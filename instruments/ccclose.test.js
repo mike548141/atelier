@@ -2394,6 +2394,22 @@ test('check 15 leg 1: the harness, its early MCP servers and its MCP-named helpe
   assert.match(lw(j).items[0], /pid 903 · 10m · zsh -c sleep/);
 });
 
+test('check 15 leg 1: a resumed session\'s harness helpers are excluded by the harness start, not the first prompt (210/700)', () => {
+  const w = world();
+  const root = repo(w);
+  transcript(w, 'sess-l2r');   // the first prompt is 60 minutes back, the harness only 20
+  psLines(w, [
+    proc(900, 1, '20:00', '/usr/local/bin/claude', 'sess-l2r'),                       // the resumed harness, started after the first prompt
+    proc(901, 900, '19:55', 'Python /srv/instruments/browser-fetch/server.py', 'sess-l2r'),   // its MCP server, no mcp word, just after the harness
+    proc(902, 901, '19:54', 'node /srv/child-of-the-server.js', 'sess-l2r'),          // what that server started
+    proc(903, 900, '10:00', 'Python /srv/launched-later.py', 'sess-l2r'),             // launched by the session ten minutes in: blocks
+  ]);
+  const j = json(w, root, ['--session', 'sess-l2r']);
+  assert.equal(lw(j).counts.processes, 1);
+  assert.equal(lw(j).counts.excluded, 3);
+  assert.match(lw(j).items[0], /pid 903 /);
+});
+
 test('check 15 leg 1: ccclose\'s own chain (itself, its ancestors, its children) is excluded', () => {
   const sid = 'sess-own';
   const table = new Map([

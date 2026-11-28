@@ -289,8 +289,10 @@ Four legs, each fail-closed:
 1. **Live processes.** Every process whose environment carries this session's
    id, less the harness: the process whose pid is the `CLAUDE_PID` (read from
    the carrier's environment, and from `ccclose`'s own), a direct child of it
-   that started before the session's first prompt (start = now − `etime`, ten
-   seconds of slack for etime's whole seconds), or a direct child whose command
+   that started before the session's first prompt or within ten seconds of the
+   harness's own start, whichever is later (a resumed session keeps its old first
+   prompt but runs a new harness; start = now − `etime`, ten seconds of slack for
+   etime's whole seconds), or a direct child whose command
    names MCP (`mcp`, `modelcontextprotocol`, `mcp-server`); and `ccclose`'s own
    chain: its pid, its ancestors up the table, and its children (the `ps` that
    read the table), and the rest of its own command: everything under its

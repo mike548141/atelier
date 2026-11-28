@@ -1,7 +1,4 @@
-- [~] 🔎 **`ccclose` counts a resumed session's own MCP server as live launched work, so
-      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
-      `/atelier:work run`.
-      (claimed 2026-11-28-1439, wt: atelier-qr-4c77-ccclose-mcp)
+- [x] ✅ 🔎 **`ccclose` counts a resumed session's own MCP server as live launched work, so
       the close reads ❌ over a process the session did not start** `[S][tool]`. Found
       2026-11-27 by session a2097e54 (`atelier-b2`) at its close. *Launched work finished*
       reported `live process: pid … · Python …/instruments/browser-fetch/server.py`, "carries
@@ -19,3 +16,11 @@
       timings. Until then the line is named at close, not fixed by killing the server.
       **Not fixed in passing:** filed under `CLAUDE.md`'s rule that a tool defect is
       reported first.
+      **2026-11-28 done:** chose the first route (the harness's own start), the smaller one.
+      In `instruments/ccclose` leg 1, "early" is now judged against the later of the
+      transcript's first prompt and the helper's own parent's start (+10 s slack), so a
+      resumed session's new harness and the servers it starts just after it are excluded
+      whatever their command line; an ordinary session is unchanged (first prompt is the
+      later). `MCP_CMD` is left as it was. A process the session launched later is still
+      reported. Test added in `instruments/ccclose.test.js`; `instruments/ccclose.design.md`
+      leg 1 updated. The second route (reading the harness's MCP config) was not needed.

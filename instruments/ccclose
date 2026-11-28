@@ -1970,7 +1970,13 @@ function liveProcesses(procs, sid, firstPrompt, now, env = process.env) {
   const helper = new Set();
   for (const p of procs.table.values()) {
     const started = p.ageSec === null ? null : now - p.ageSec * 1000;
-    const early = started !== null && firstPrompt !== null && started <= firstPrompt + START_SLACK_MS;
+    // "Early" is judged against the later of the transcript's first prompt and
+    // its own parent's start: a resumed session keeps the old first prompt but
+    // runs a new harness (210/700), whose MCP servers start just after it.
+    const parent = procs.table.get(p.ppid);
+    const parentStart = parent && parent.ageSec !== null ? now - parent.ageSec * 1000 : null;
+    const cutoff = firstPrompt === null ? parentStart : parentStart === null ? firstPrompt : Math.max(firstPrompt, parentStart);
+    const early = started !== null && cutoff !== null && started <= cutoff + START_SLACK_MS;
     if (harness.has(p.ppid) && !harness.has(p.pid) && (early || MCP_CMD.test(argvWords(p.rest).slice(0, 4).join(' ')))) helper.add(p.pid);
   }
   for (let grew = true; grew;) {
