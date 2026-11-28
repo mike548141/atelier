@@ -15,25 +15,34 @@ by name:
 
 `LineMarkerAdopters` runs the line-marker form (part 4, a `review-by` in a
 `<guard>:allow:` marker's reason) over the twelve scanners that read it, and
-`MarkerReviewByReader` pins the shared reader (`skip_words` included, for
-`indexscan`, whose marker reads an entry name before the reason).
+`NoIgnoreFileMarkerAdopters` does the same for the four scanners with no ignore
+file that read a marker (`attribscan`, `blockscan`, `pointerscan`,
+`reviewscan`; `quotescan` and `namescan` read a commit message and do not
+adopt), and `MarkerReviewByReader` pins the shared reader (`skip_words`
+included, for `indexscan`, whose marker reads an entry name before the reason).
 
 Run: `python3 -m unittest discover -s tools -p test_ignore_deferments.py`.
 """
 
 import contextlib
+import datetime
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
 import allowmarker  # noqa: E402
+import attribscan  # noqa: E402
+import blockscan  # noqa: E402
 import conflictscan  # noqa: E402
 import datescan  # noqa: E402
 import indexscan  # noqa: E402
@@ -41,6 +50,8 @@ import leakscan  # noqa: E402
 import licenscan  # noqa: E402
 import linkscan  # noqa: E402
 import pathscan  # noqa: E402
+import pointerscan  # noqa: E402
+import reviewscan  # noqa: E402
 import secretscan  # noqa: E402
 import sizescan  # noqa: E402
 import spellscan  # noqa: E402
@@ -619,6 +630,361 @@ class NewLineMarkerSites(unittest.TestCase):
         self.assertIn("🟡 LICENSE:2 licenscan:allow review-by 2020-01-01 LAPSED", out)
 
 
+# ------------------------- the scanners with no ignore file (part 4, 2026-11-28) --
+#
+# `attribscan`, `blockscan`, `pointerscan` and `reviewscan` honour a line marker
+# but have no ignore file, so a dated marker is their only deferment. They
+# print the shared `deferments:` block only when a marker carries a date (a tree
+# with none prints exactly what it always did) and always carry `deferments` in
+# `--json`. `quotescan` and `namescan` read a marker from a commit message,
+# which cannot be re-dated, and are not adopters. Each case below builds a tree
+# in a temp dir, writes one marked file whose reason is the argument, and runs
+# the scanner in process: `write(ctx, reason, dirty)` returns the marked file's
+# repo-relative path and the marker's line, `run(ctx, *extra)` gives (rc, out).
+
+def _git_in(root, *args):
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t",
+                    "-c", "user.email=tester", "-c", "commit.gpgsign=false",
+                    *args], check=True, capture_output=True,
+                   env={"GIT_CONFIG_GLOBAL": "/dev/null",
+                        "GIT_CONFIG_SYSTEM": "/dev/null",
+                        "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+                        "HOME": str(root)})
+
+
+def _inproc(main, argv):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = main(argv)
+    return rc, out.getvalue()
+
+
+class _Case:
+    name = ""
+    word = ""           # the marker word the entry names
+
+    def make(self, root):
+        """Build the baseline tree under `root`."""
+
+    def write(self, root, reason, dirty):
+        raise NotImplementedError
+
+    def run(self, root, *extra):
+        raise NotImplementedError
+
+    def blocked_rc(self):
+        return 1
+
+
+class _AttribCase(_Case):
+    name, word = "attribscan", "attribscan:allow"
+
+    def make(self, root):
+        _write(root, "docs/seed.md", "A plain line.\n")
+        _git_in(root, "init", "-q", "-b", "main")
+        _git_in(root, "add", "-A")
+        _git_in(root, "commit", "-q", "-m", "c")
+
+    def write(self, root, reason, dirty):
+        _write(root, "docs/a.md", "Ruled. " + _marker("attribscan", reason) + "\n")
+        _write(root, "docs/bad.md", "Ruled.\n" if dirty else "A plain line.\n")
+        _git_in(root, "add", "-A")
+        return "docs/a.md", 1
+
+    def run(self, root, *extra):
+        # The hook plane, after the warning date, so an unmarked attribution
+        # blocks; the tree plane only reports.
+        after = attribscan.ATTRIBUTION_WARN_UNTIL + datetime.timedelta(days=1)
+        here = os.getcwd()
+        os.chdir(root)
+        try:
+            with unittest.mock.patch.object(attribscan, "_utc_today",
+                                            return_value=after):
+                return _inproc(attribscan.main,
+                               ["--staged", "--root", str(root), *extra, "docs"])
+        finally:
+            os.chdir(here)
+
+
+_BLOCK_MAP = {
+    "region": {"path": "docs/method/PROPAGATION.md",
+               "begin_marker": "floor:begin", "end_marker": "floor:end"},
+    "template": {"path": "docs/build/templates/CLAUDE.md",
+                 "begin_marker": "stamp:begin", "end_marker": "stamp:end"},
+    "bullets": {
+        "apex": {"anchor": "**The apex:**",
+                 "sources": [{"path": "docs/method/APEX.md",
+                              "heading": "## Honesty is absolute"}]},
+        "beta": {"anchor": "**Beta:**",
+                 "sources": [{"path": "docs/method/APEX.md",
+                              "heading": "## Adaptation is continuous"}]}}}
+
+
+class _BlockCase(_Case):
+    name, word = "blockscan", "blockscan:allow"
+    # Where the marker goes: the changed section, the changed subsection
+    # beneath it, or the region's bullet (moved alone, so the template's copy
+    # did not move and only the marker keeps the finding away).
+    where = "section"
+
+    def _apex(self, body="Original honesty text.", detail="Old detail.",
+              other="Other text."):
+        return ("# Apex\n\n## Honesty is absolute\n\n" + body + "\n\n"
+                "### Detail\n\n" + detail + "\n\n"
+                "## Adaptation is continuous\n\n" + other + "\n")
+
+    def _region(self, apex="Original block wording."):
+        return ("# Propagation\n\n<!-- floor:begin -->\n## Doctrine\n\n"
+                f"- **The apex:** {apex}\n- **Beta:** beta text.\n"
+                "<!-- floor:end -->\n")
+
+    def make(self, root):
+        _write(root, "tools/blockscan_map.json", json.dumps(_BLOCK_MAP))
+        _write(root, "docs/method/APEX.md", self._apex())
+        _write(root, "docs/method/PROPAGATION.md", self._region())
+        _write(root, "docs/build/templates/CLAUDE.md",
+               "<!-- stamp:begin source=docs/method/PROPAGATION.md "
+               "region=floor -->\n## Doctrine\n\n"
+               "- **The apex:** Original block wording.\n- **Beta:** beta text.\n"
+               "<!-- stamp:end -->\n")
+        _git_in(root, "init", "-q", "-b", "main")
+        _git_in(root, "add", "-A")
+        _git_in(root, "commit", "-q", "-m", "c")
+
+    def write(self, root, reason, dirty):
+        mark = _marker("blockscan", reason)
+        other = "Changed other text." if dirty else "Other text."
+        if self.where == "section":
+            _write(root, "docs/method/APEX.md", self._apex(
+                body="Reworded honesty text. " + mark, other=other))
+            rel, line = "docs/method/APEX.md", 5
+        elif self.where == "subsection":
+            _write(root, "docs/method/APEX.md", self._apex(
+                detail="New detail. " + mark, other=other))
+            rel, line = "docs/method/APEX.md", 9
+        else:
+            _write(root, "docs/method/APEX.md", self._apex(
+                body="Reworded honesty text.", other=other))
+            _write(root, "docs/method/PROPAGATION.md",
+                   self._region("Updated block wording. " + mark))
+            rel, line = "docs/method/PROPAGATION.md", 6
+        _git_in(root, "add", "-A")
+        return rel, line
+
+    def run(self, root, *extra):
+        return _inproc(blockscan.main, ["--staged", "--root", str(root), *extra])
+
+
+class _BlockSubsectionCase(_BlockCase):
+    where = "subsection"
+
+
+class _BlockBulletCase(_BlockCase):
+    where = "bullet"
+
+
+class _PointerCase(_Case):
+    name, word = "pointerscan", "pointerscan:allow"
+    first_line = False      # True: the marker is the file's first line
+
+    def make(self, root):
+        pass
+
+    def write(self, root, reason, dirty):
+        item = (f"- {pointerscan.QUEUED} **Review queued.** Is that right?")
+        rel = "docs/roadmap/450-x/010-q.md"
+        mark = _marker("pointerscan", reason)
+        if self.first_line:
+            _write(root, rel, mark + "\n# Items\n\n" + item + "\n")
+            line = 1
+        else:
+            _write(root, rel, "# Items\n\n" + item + " " + mark + "\n")
+            line = 3
+        # A second file whose item carries no marker: the findings branch.
+        _write(root, "docs/roadmap/450-x/020-bad.md",
+               "# Items\n\n" + item + "\n" if dirty else "# Items\n")
+        return rel, line
+
+    def run(self, root, *extra):
+        # `--block` outside a git work tree: the bar gate cannot run, which
+        # is exit 2 whatever the marker says (a status a date must not move).
+        return _inproc(pointerscan.main,
+                       ["--root", str(root), "--block", *extra, "docs"])
+
+    def blocked_rc(self):
+        return 2
+
+    def clean_rc(self):
+        return 2
+
+
+class _PointerFirstLineCase(_PointerCase):
+    first_line = True
+
+
+class _ReviewCase(_Case):
+    name, word = "reviewscan", "reviewscan:allow"
+    brief = False
+
+    def make(self, root):
+        _write(root, "docs/decisions/2026-07-22-1200-ok.md",
+               "# ok\n**Review**: not warranted — test\n")
+
+    def write(self, root, reason, dirty):
+        mark = _marker("reviewscan", reason)
+        if self.brief:
+            mark = mark.replace("allow:", "allow:deferral:")
+            rel = "docs/reviews/x-brief.md"
+            _write(root, rel, "# Brief\n\n## Deferred questions\n\nlater\n" + mark + "\n")
+            line = 6
+        else:
+            rel = "docs/decisions/2026-07-22-1200-a.md"
+            _write(root, rel, "# t\n" + mark + "\n")
+            line = 2
+        if dirty:
+            _write(root, "docs/decisions/2026-07-22-1200-bad.md", "# no line\n")
+        return rel, line
+
+    def run(self, root, *extra):
+        return _inproc(reviewscan.main, ["--root", str(root), *extra, str(root)])
+
+
+class _ReviewBriefCase(_ReviewCase):
+    brief = True
+
+
+NO_IGNORE_CASES = [_AttribCase(), _BlockCase(), _BlockSubsectionCase(),
+                   _BlockBulletCase(), _PointerCase(), _PointerFirstLineCase(),
+                   _ReviewCase(), _ReviewBriefCase()]
+
+
+def _deferment_free(out):
+    """`out` without the shared block: the lines the scanner always printed."""
+    return [ln for ln in out.splitlines()
+            if not ln.startswith("  deferments:") and not ln.startswith("    \U0001F7E1")]
+
+
+class NoIgnoreFileMarkerAdopters(unittest.TestCase):
+    """The four no-ignore-file scanners that read `review-by` in a line
+    marker's reason (110/060 part 4, 2026-11-28). Warn-only and additive."""
+
+    LAPSED = "kept for now, review-by: 2020-01-01"
+
+    def _tree(self, case, dirty=False):
+        root = Path(tempfile.mkdtemp(prefix=f"{case.name}-reviewby-")).resolve()
+        self.addCleanup(shutil.rmtree, root, True)
+        case.make(root)
+        return root
+
+    def _cases(self):
+        for case in NO_IGNORE_CASES:
+            yield type(case).__name__, case
+
+    def test_a_lapsed_marker_date_is_reported(self):
+        for label, case in self._cases():
+            with self.subTest(label):
+                root = self._tree(case)
+                rel, line = case.write(root, self.LAPSED, False)
+                rc, out = case.run(root)
+                self.assertIn("  deferments: 1 deferment(s) with review-by · "
+                              "1 lapsed · 0 malformed", out)
+                self.assertIn(f"\U0001F7E1 {rel}:{line} {case.word} review-by "
+                              "2020-01-01 LAPSED", out)
+                self.assertEqual(1, out.count("  deferments:"), out)
+
+    def test_an_unreadable_marker_date_is_reported(self):
+        for label, case in self._cases():
+            with self.subTest(label):
+                root = self._tree(case)
+                rel, line = case.write(root, "kept for now, review-by: soon", False)
+                rc, out = case.run(root)
+                self.assertIn("0 lapsed · 1 malformed", out)
+                self.assertIn(f"\U0001F7E1 {rel}:{line} {case.word} review-by "
+                              "unreadable: 'soon'", out)
+
+    def test_a_future_date_is_counted_quietly_and_an_undated_marker_is_silent(self):
+        for label, case in self._cases():
+            with self.subTest(label):
+                root = self._tree(case)
+                rel, line = case.write(root, "kept for now, review-by: 2999-12-31", False)
+                rc, out = case.run(root)
+                self.assertIn("  deferments: 1 deferment(s) with review-by · "
+                              "0 lapsed · 0 malformed", out)
+                self.assertNotIn(f"\U0001F7E1 {rel}", out)
+                # No date at all: no block, and nothing else changes either.
+                case.write(root, "kept for now", False)
+                rc2, out2 = case.run(root)
+                self.assertNotIn("deferments:", out2)
+                self.assertEqual(rc, rc2)
+
+    def test_warn_only_and_every_pre_existing_line_is_unchanged(self):
+        # The same tree with the reason dated (lapsed, unreadable, future) and
+        # undated: the same exit status and, once the shared block is set
+        # aside, the very same output, on a tree that passes and on one the
+        # scanner blocks (or cannot run, for `pointerscan --block`).
+        for label, case in self._cases():
+            for dirty in (False, True):
+                with self.subTest(label, dirty=dirty):
+                    root = self._tree(case)
+                    runs = []
+                    for reason in ("kept for now",
+                                   "kept for now, review-by: 2020-01-01",
+                                   "kept for now, review-by: soon",
+                                   "kept for now, review-by: 2999-12-31"):
+                        case.write(root, reason, dirty)
+                        rc, out = case.run(root)
+                        runs.append((rc, _deferment_free(out)))
+                    for r in runs[1:]:
+                        self.assertEqual(runs[0], r)
+                    if dirty:
+                        self.assertEqual(case.blocked_rc(), runs[0][0], runs)
+
+    def test_json_carries_the_marker_deferment(self):
+        for label, case in self._cases():
+            with self.subTest(label):
+                root = self._tree(case)
+                rel, line = case.write(root, self.LAPSED, False)
+                rc, out = case.run(root, "--json")
+                self.assertEqual(
+                    [{"file": rel, "line": line, "marker": case.word,
+                      "review_by": "2020-01-01", "lapsed": True, "malformed": []}],
+                    json.loads(out)["deferments"])
+
+    def test_json_without_a_dated_marker_is_an_empty_list(self):
+        for label, case in self._cases():
+            with self.subTest(label):
+                root = self._tree(case)
+                case.write(root, "kept for now", False)
+                rc, out = case.run(root, "--json")
+                self.assertEqual([], json.loads(out)["deferments"])
+
+    def test_attribscan_tree_plane_reads_it_too(self):
+        root = Path(tempfile.mkdtemp(prefix="attribscan-tree-")).resolve()
+        self.addCleanup(shutil.rmtree, root, True)
+        _write(root, "docs/a.md", "x\n\nRuled. " + _marker("attribscan", self.LAPSED) + "\n")
+        rc, out = _inproc(attribscan.main, ["--root", str(root)])
+        self.assertEqual(0, rc, out)
+        self.assertIn("\U0001F7E1 docs/a.md:3 attribscan:allow review-by 2020-01-01 LAPSED", out)
+
+    def test_a_marker_that_exempts_nothing_is_not_dated(self):
+        # The marker is read where the scanner counts it: a line that is no
+        # attribution, and a deferral-scoped marker on a record (it waives the
+        # brief check, not the review line), are nobody's deferment.
+        root = Path(tempfile.mkdtemp(prefix="attribscan-idle-")).resolve()
+        self.addCleanup(shutil.rmtree, root, True)
+        _write(root, "docs/a.md", "A plain line. " + _marker("attribscan", self.LAPSED) + "\n")
+        rc, out = _inproc(attribscan.main, ["--root", str(root)])
+        self.assertNotIn("deferments:", out)
+        case = _ReviewCase()
+        root = self._tree(case)
+        _write(root, "docs/decisions/2026-07-22-1200-a.md",
+               "# t\n" + _marker("reviewscan", self.LAPSED).replace(
+                   "allow:", "allow:deferral:") + "\n")
+        rc, out = case.run(root)
+        self.assertEqual(1, rc, out)           # the record still lacks its line
+        self.assertNotIn("deferments:", out)
+
+
 class MarkerReviewByReader(unittest.TestCase):
     """`allowmarker.marker_review_by`: the reason a counted marker carries,
     read by the glob reader's own token rules."""
@@ -676,6 +1042,27 @@ class MarkerReviewByReader(unittest.TestCase):
         self.assertEqual(1, len(into))
         self.assertEqual(("d/a.md", 4, True), (into[0].path, into[0].line,
                                                into[0].lapsed))
+
+    def test_a_block_is_read_line_by_line_from_its_first_line(self):
+        w = "wrap" + "scan:allow: "
+        into = []
+        text = f"plain\n<!-- {w}x review-by: 2020-01-01 -->\nmore"
+        self.am.record_text_marker_deferments(into, self.W, text, "d/a.md", 10,
+                                              "2026-01-01")
+        self.assertEqual([("d/a.md", 11)], [(d.path, d.line) for d in into])
+        self.am.record_text_marker_deferments(into, self.W, "no date here",
+                                              "d/a.md", 1, "2026-01-01")
+        self.assertEqual(1, len(into))
+
+    def test_no_dated_marker_prints_no_block_at_all(self):
+        self.assertEqual([], self.am.marker_deferment_lines([]))
+        into = []
+        self.am.record_marker_deferment(
+            into, self.W, "<!-- " + "wrap" + "scan:allow: x review-by: 2999-01-01 -->",
+            "d/a.md", 1, "2026-01-01")
+        lines = self.am.marker_deferment_lines(into, "2026-01-01")
+        self.assertEqual(["  deferments: 1 deferment(s) with review-by · "
+                          "0 lapsed · 0 malformed"], lines)
 
 
 if __name__ == "__main__":

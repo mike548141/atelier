@@ -426,6 +426,37 @@ def _has_allow(*texts: str) -> bool:
     return any(allowmarker.present(ALLOW_MARKER_RX, t) for t in texts)
 
 
+def _between_first_line(text: str, begin_name: str) -> int:
+    """The 1-based file line of the first line strictly between the
+    `<!-- <begin_name> ... -->` marker `extract_between` found and its end:
+    where that region's text starts, for a marker date's line number."""
+    begin_rx = re.compile(r"^<!--\s*" + re.escape(begin_name) + r"\b.*-->\s*$")
+    for i, line in enumerate(text.splitlines()):
+        if begin_rx.match(line.strip()):
+            return i + 2
+    return 1
+
+
+def _note_allow_dates(into: list | None, specs) -> None:
+    """Keep the `review-by` of each allow-marker in the texts a `skipped`
+    finding just read (110/060 part 4). `specs` is `(path, first line of the
+    text in that file, text)` for the three places the rule reads. Warn-only:
+    `_has_allow` decided the exemption, this changes nothing."""
+    if into is None:
+        return
+    for path, first, text in specs:
+        allowmarker.record_text_marker_deferments(
+            into, ALLOW_MARKER_RX, text, path, first)
+
+
+def _bullet_spec(path: str, body: str, begin_line: int, bullet):
+    """`_note_allow_dates`' entry for a mapped bullet: its text starts at char
+    offset `bullet[1]` of the region body, which starts at `begin_line`."""
+    if not bullet:
+        return (path, 1, "")
+    return (path, begin_line + body.count("\n", 0, bullet[1]), bullet[0])
+
+
 # -------------------------------------------------------------- git plane --
 
 def _check_blob_size(root: Path, spec: str) -> None:
@@ -660,7 +691,8 @@ def _subsections(text: str, mapped: set[str]) -> dict[str, dict[tuple[str, int],
 def _subsection_findings(bullet_id: str, decl: dict, path: str, heading: str,
                          old_text: str, new_text: str, mapped: set[str],
                          cfg: dict, region_changed: bool, template_changed: bool,
-                         region_new_bullet, template_new_bullet) -> list[Finding]:
+                         region_new_bullet, template_new_bullet,
+                         note_dates=None) -> list[Finding]:
     """The sub-section check for one mapped source of one bullet (see the
     module docstring). A subsection that changed while its bullet did not move
     in both files is a `subsection` finding, unless a scoped allow marker sits
@@ -685,6 +717,8 @@ def _subsection_findings(bullet_id: str, decl: dict, path: str, heading: str,
         if _has_allow(body_text,
                       region_new_bullet[0] if region_new_bullet else "",
                       template_new_bullet[0] if template_new_bullet else ""):
+            if note_dates is not None:
+                note_dates((path, line + 1, body_text))
             findings.append(Finding(
                 "skipped", bullet_id, path, sub_heading, line,
                 f"blockscan:allow - subsection of {heading.strip()!r}, "
@@ -708,7 +742,8 @@ def _subsection_findings(bullet_id: str, decl: dict, path: str, heading: str,
 
 # ------------------------------------------------------------ staged mode --
 
-def check_costaged(root: Path, cfg: dict, read_old, read_new) -> list[Finding]:
+def check_costaged(root: Path, cfg: dict, read_old, read_new,
+                   marker_deferments: list | None = None) -> list[Finding]:
     """The co-change rule, generic over WHERE "old" and "new" come from.
 
     `--staged` (the hook plane) calls this with OLD = `HEAD` and NEW = the
@@ -723,7 +758,11 @@ def check_costaged(root: Path, cfg: dict, read_old, read_new) -> list[Finding]:
     (comparing OLD to NEW is meaningless once a heading or bullet cannot be
     located); then, for every bullet whose mapped section text changed,
     requires both the region's and the template's bullet text to have
-    changed too, or a scoped allow marker."""
+    changed too, or a scoped allow marker.
+
+    `marker_deferments`, when given, collects the `review-by` of each allow
+    marker that skipped a comparison (110/060 part 4). Warn-only: it changes
+    no finding."""
 
     findings = list(check_integrity(cfg, read_new))
     if any(f.kind in ("missing-region", "missing-bullet", "stale-heading")
@@ -748,6 +787,24 @@ def check_costaged(root: Path, cfg: dict, read_old, read_new) -> list[Finding]:
 
     new_source_cache: dict[str, str] = {}
     old_source_cache: dict[str, str] = {}
+
+    def note_dates(*extra):
+        """Date the markers a skipped comparison read: `extra` is the
+        section's `(path, first line, text)`; the region and template bullets
+        of the bullet being judged (the loop's current ones, read late) are
+        added."""
+        if marker_deferments is None:
+            return
+        _note_allow_dates(marker_deferments, [
+            *extra,
+            _bullet_spec(cfg["region"]["path"], region_new_body,
+                         _between_first_line(region_new_full,
+                                             cfg["region"]["begin_marker"]),
+                         region_new_bullet),
+            _bullet_spec(cfg["template"]["path"], template_new_body,
+                         _between_first_line(template_new_full,
+                                             cfg["template"]["begin_marker"]),
+                         template_new_bullet)])
 
     # 320/340: every heading the map names, per doc, for the sub-section check.
     mapped_by_path: dict[str, set[str]] = {}
@@ -788,7 +845,7 @@ def check_costaged(root: Path, cfg: dict, read_old, read_new) -> list[Finding]:
                     old_source_cache[path], new_source_cache[path],
                     mapped_by_path[path], cfg,
                     region_changed, template_changed,
-                    region_new_bullet, template_new_bullet))
+                    region_new_bullet, template_new_bullet, note_dates))
             if old_section is not None and _normalise(old_section) == _normalise(new_section):
                 continue  # this source's own lines did not change in this commit
 
@@ -809,6 +866,7 @@ def check_costaged(root: Path, cfg: dict, read_old, read_new) -> list[Finding]:
                 region_new_bullet[0] if region_new_bullet else "",
                 template_new_bullet[0] if template_new_bullet else "")
             if allowed:
+                note_dates((path, line, new_section_text))
                 findings.append(Finding(
                     "skipped", bullet_id, path, src["heading"], line,
                     f"blockscan:allow — comparison skipped ("
@@ -1050,18 +1108,21 @@ def _main(argv: list[str] | None = None) -> int:
 
     map_path = Path(args.map).resolve() if args.map else root / "tools" / DEFAULT_MAP_NAME
     cov = _Coverage()
+    marker_deferments: list = []
     try:
         cfg = load_map(map_path)
         if args.staged:
             findings = check_costaged(
                 root, cfg,
                 read_old=lambda p: git_show(root, "HEAD", p),
-                read_new=cov.wrap(lambda p: git_show_staged(root, p)))
+                read_new=cov.wrap(lambda p: git_show_staged(root, p)),
+                marker_deferments=marker_deferments)
         elif args.against is not None:
             findings = check_costaged(
                 root, cfg,
                 read_old=lambda p: git_show(root, args.against, p),
-                read_new=cov.wrap(lambda p: git_show(root, "HEAD", p)))
+                read_new=cov.wrap(lambda p: git_show(root, "HEAD", p)),
+                marker_deferments=marker_deferments)
         else:
             def read_disk(relpath: str) -> str:
                 p = root / relpath
@@ -1116,10 +1177,14 @@ def _main(argv: list[str] | None = None) -> int:
             "suppressed": {"by_allow_marker":
                           sum(1 for f in findings if f.kind == "skipped")},
             "coverage": cov.as_dict(),
+            "deferments": allowmarker.deferments_dict(marker_deferments),
         }, indent=2))
     else:
         print(render_human(findings))
         print(cov.line())
+        # 110/060 part 4: no ignore file, so only a dated marker prints this.
+        for ln in allowmarker.marker_deferment_lines(marker_deferments):
+            print(ln)
         if violations and args.warn and not errors:
             print("\n  (--warn: advisory only — not blocking this build.)")
 

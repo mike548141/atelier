@@ -3420,9 +3420,11 @@ counted, after the scanner has decided what it exempts, so a reason that
 already held the words `review-by:` exempts exactly what it did; the most it
 gains is a 🟡 line.
 
-**Twelve scanners read it** (`wrapscan`, `datescan`, `linkscan`, `pathscan`,
+**Sixteen scanners read it** (`wrapscan`, `datescan`, `linkscan`, `pathscan`,
 `spellscan`, `secretscan`, `leakscan`, `conflictscan`, and, from 2026-11-28,
-`indexscan`, `licenscan`, `sizescan`, `stampscan`), each calling
+`indexscan`, `licenscan`, `sizescan`, `stampscan`, and, from 2026-11-28, the
+four with no ignore file that honour a line marker: `attribscan`, `blockscan`,
+`pointerscan`, `reviewscan`), each calling
 `allowmarker.record_marker_deferment` where its reader counts a marker, once
 per file and line, and passing the result to the same `deferment_report` and
 `deferments_dict` as its ignore-file dates. One `deferments:` count line covers
@@ -3438,9 +3440,10 @@ Warn-only, as the glob form: no exit status changes. A scanner reports the
 dated markers on the lines it reads, so a hook run over a staged diff reports
 those in what it reads, not the whole tree's. The floor line and the fleet
 board do not show marker dates yet: they read ignore files without running a
-scanner, and a marker can be anywhere in the tree. The scanners with no
-ignore file (`blockscan`, `attribscan`, `quotescan`, `namescan`, `pointerscan`,
-`reviewscan`) do not read a marker's date yet.
+scanner, and a marker can be anywhere in the tree. `quotescan` and `namescan`
+read their marker from a commit message, which cannot be re-dated after the
+commit, so a date there would lapse for good and never be fixed: they do not
+read one.
 
 The four added on 2026-11-28 differ at the read site, not in the rule:
 
@@ -3457,6 +3460,30 @@ The four added on 2026-11-28 differ at the read site, not in the rule:
 - `stampscan`: a marker inside a stamped block is dated only when it skipped
   the block. On a floor stamp the marker is ignored (the floor is always
   compared), so it is not honoured and its date is not reported.
+
+The four with no ignore file (2026-11-28) have no glob dates, so a dated marker
+is their only deferment. They print the shared block (`deferments:` count line,
+then a 🟡 line per lapsed or unreadable date) only when a marker carries a date,
+after the lines they always printed, so a tree with no dates prints byte for byte
+what it did; `--json` always carries `deferments` (an empty list when none).
+`allowmarker.record_text_marker_deferments` reads a block line by line, so the
+entry names the line the marker sits on, and `marker_deferment_lines` is the
+block's printer:
+
+- `attribscan`: the marker on any line of the block that held an attribution
+  line (a marker on a line that attributes nothing exempts nothing, so is not
+  dated). On the hook and CI planes only blocks that hold an added line are read.
+- `blockscan`: where a marker skipped a comparison, the marker in the changed
+  section, in the changed subsection beneath it, or in the region's or template's
+  bullet is dated, on its line in that file (the bullet's offset in its region is
+  worked back to a file line).
+- `pointerscan`: an item's marker is dated on the item's first line (an item is
+  its lines joined, so a marker on a continuation line is reported there); a
+  file-level marker is dated on line 1. The bar gate's reads are the same
+  markers and are not dated twice.
+- `reviewscan`: the marker that exempted a decision record's missing review
+  line, and the deferral-scoped marker on a brief, each on its own line. A
+  marker that exempted nothing is not dated.
 
 ## Tests
 

@@ -278,21 +278,30 @@ def _iter_fh_lines(fh):
 
 
 def scan_record(path: Path, suppressed: list[int] | None = None,
-                lines=None) -> bool:
+                lines=None, marker_deferments: list | None = None,
+                rel: str | None = None) -> bool:
     """True if the record satisfies the rule (has the line, or is exempt).
 
     `suppressed` collects one entry per record an allow-marker exempted, so a
     clean run can state what it subtracted (`method/GUARDS.md`, rule b).
     `lines` is a ready line source (the staged index copy, 320/600); by
-    default the file on disk is read."""
+    default the file on disk is read.
+
+    `marker_deferments`, when given, collects the `review-by` of the marker
+    that exempted the record (110/060 part 4), under `rel` (default `path`).
+    Warn-only: it changes nothing returned."""
     # A `review:` inside a fenced code block is a QUOTED example, not the
     # record's own judgement (RS2) — track fence state and skip fenced lines.
     in_fence = False
+    lineno = 0
     for line, is_first in (lines if lines is not None
                            else _iter_file_lines(path)):
+        if is_first:
+            lineno += 1         # a continuation window stays on its line
         if allowmarker.covers(parse_allow(line), "review-line", FINDING_KINDS):
             if suppressed is not None:
                 suppressed.append(1)
+            _note_marker_date(marker_deferments, line, rel or str(path), lineno)
             return True
         if not is_first:
             continue
@@ -304,7 +313,16 @@ def scan_record(path: Path, suppressed: list[int] | None = None,
     return False
 
 
-def scan_brief(path: Path, lines=None) -> bool:
+def _note_marker_date(into: list | None, line: str, rel: str,
+                      lineno: int) -> None:
+    """Keep the `review-by` of the allow-marker just counted on `line`
+    (110/060 part 4). Warn-only; a no-op without a list to fill."""
+    if into is not None:
+        allowmarker.record_marker_deferment(into, ALLOW_RX, line, rel, lineno)
+
+
+def scan_brief(path: Path, lines=None, marker_deferments: list | None = None,
+               rel: str | None = None) -> bool:
     """True if the brief satisfies rule 1's placement rule (or is exempt).
 
     Fails only for the one mechanically-reliable shape: a deferred SECTION
@@ -315,9 +333,13 @@ def scan_brief(path: Path, lines=None) -> bool:
     """
     in_fence = False
     has_deferred = has_verdict = False
+    lineno = 0
     for line, is_first in (lines if lines is not None
                            else _iter_file_lines(path)):
+        if is_first:
+            lineno += 1
         if parse_allow(line) == "deferral":
+            _note_marker_date(marker_deferments, line, rel or str(path), lineno)
             return True
         if not is_first:
             continue
@@ -504,7 +526,8 @@ def staged_kind(rel: str) -> str | None:
 
 
 def scan_staged(staged: dict, suppressed: list[int] | None = None,
-                warnings: list[tuple[str, str]] | None = None
+                warnings: list[tuple[str, str]] | None = None,
+                marker_deferments: list | None = None
                 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """The hook plane (320/600): what this commit is about to make true.
 
@@ -534,11 +557,13 @@ def scan_staged(staged: dict, suppressed: list[int] | None = None,
             lines = _iter_fh_lines(fh)
             if kind == "record":
                 records.append(rel)
-                if not scan_record(Path(rel), suppressed, lines=lines):
+                if not scan_record(Path(rel), suppressed, lines=lines,
+                                   marker_deferments=marker_deferments):
                     failures.append(rel)
             else:
                 briefs.append(rel)
-                if not scan_brief(Path(rel), lines=lines):
+                if not scan_brief(Path(rel), lines=lines,
+                                  marker_deferments=marker_deferments):
                     misplaced.append(rel)
             for _ in lines:   # drain: git must see the stream read to its end
                 pass
@@ -554,16 +579,22 @@ def scan_staged(staged: dict, suppressed: list[int] | None = None,
 def run(paths: list[Path], root: Path, as_json: bool) -> int:
     records = find_records(paths)
     _suppressed: list[int] = []
-    failures = [r for r in records if not scan_record(r, _suppressed)]
-    briefs = find_briefs(paths)
-    misplaced = [b for b in briefs if not scan_brief(b)]
     rel = lambda ps: [str(p.relative_to(root)) for p in ps]  # noqa: E731
+    marker_deferments: list = []
+    failures = [r for r in records
+                if not scan_record(r, _suppressed,
+                                   marker_deferments=marker_deferments,
+                                   rel=str(r.relative_to(root)))]
+    briefs = find_briefs(paths)
+    misplaced = [b for b in briefs
+                 if not scan_brief(b, marker_deferments=marker_deferments,
+                                   rel=str(b.relative_to(root)))]
     warnings = [(str(b.relative_to(root)), k)
                 for b in briefs for k in brief_header_warnings(b)]
     return _render(rel(records), rel(failures), rel(briefs), rel(misplaced),
                    len(_suppressed), as_json,
                    unread_numbered=count_unread_numbered(paths),
-                   warnings=warnings)
+                   warnings=warnings, marker_deferments=marker_deferments)
 
 
 _WARN_SHOWN = 20
@@ -591,8 +622,10 @@ def _warning_lines(warnings: list[tuple[str, str]]) -> list[str]:
 def _render(records: list[str], failures: list[str], briefs: list[str],
             misplaced: list[str], n_suppressed: int, as_json: bool,
             unread_numbered: int = 0,
-            warnings: list[tuple[str, str]] | None = None) -> int:
+            warnings: list[tuple[str, str]] | None = None,
+            marker_deferments: list | None = None) -> int:
     warnings = warnings or []
+    marker_deferments = marker_deferments or []
     # 115/130 - coverage: every decision record gets the review-line check and
     # every brief the deferral check, one file each, so files opened and checks
     # run are one count here. Zero of both is a run that judged nothing.
@@ -607,6 +640,7 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             "review_header_warnings": [{"path": p, "missing": k} for p, k in warnings],
             "coverage": report.coverage_dict(n_checked, n_checked,
                                              unit_key="checks_run"),
+            "deferments": allowmarker.deferments_dict(marker_deferments),
         }, indent=2))
         return report.exit_code(len(failures) + len(misplaced))
 
@@ -657,6 +691,9 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             [f"{n_suppressed} record(s) by allow-marker"]))
         print(report.coverage_line(n_checked, n_checked, unit="check(s) run"))
     for ln in _warning_lines(warnings):
+        print(ln)
+    # 110/060 part 4: no ignore file, so only a dated marker prints this.
+    for ln in allowmarker.marker_deferment_lines(marker_deferments):
         print(ln)
     return report.exit_code(len(failures) + len(misplaced))
 
@@ -762,15 +799,18 @@ def main(argv: list[str] | None = None) -> int:
             return rc
         suppressed: list[int] = []
         header_warns: list[tuple[str, str]] = []
+        marker_deferments: list = []
         try:
             recs, fails, briefs, misplaced = scan_staged(staged, suppressed,
-                                                         header_warns)
+                                                         header_warns,
+                                                         marker_deferments)
         except report.STAGED_DIFF_FAILURES as e:
             return report.git_diff_failed("reviewscan", e)
         except OSError as e:
             return report.cannot_read("reviewscan", e)
         return _render(recs, fails, briefs, misplaced, len(suppressed),
-                       args.json, warnings=header_warns)
+                       args.json, warnings=header_warns,
+                       marker_deferments=marker_deferments)
     # A RELATIVE target resolves against --root, never the caller's cwd:
     # mixing the two reads one repo's file under another repo's rules,
     # and neither half of the output says so (roadmap 010/110).

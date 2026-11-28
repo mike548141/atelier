@@ -231,9 +231,14 @@ def _match_attribution(line: str) -> str | None:
     return None
 
 
-def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None) -> list[Finding]:
+def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None,
+              marker_deferments: list | None = None) -> list[Finding]:
     """Findings in one Markdown file's text. `lines_of_interest` (one-based) is
-    the added-line set of a diff plane; None means every line."""
+    the added-line set of a diff plane; None means every line.
+
+    `marker_deferments`, when given, collects the `review-by` of each allow
+    marker that exempted a block (110/060 part 4). Warn-only: it changes no
+    finding."""
     lines = text.splitlines()
     fenced = _fenced(lines)
     findings: list[Finding] = []
@@ -251,6 +256,9 @@ def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None) -
         if _has_evidence(block):
             continue
         if allowmarker.present(ALLOW_RX, "\n".join(block)):
+            if marker_deferments is not None:
+                allowmarker.record_text_marker_deferments(
+                    marker_deferments, ALLOW_RX, "\n".join(block), path, lo + 1)
             continue
         findings.append(Finding(path, lineno, word,
                                 report.safe_text(line.strip())[:120]))
@@ -295,7 +303,9 @@ def _note_read(cov: dict | None, text: str) -> None:
 
 
 def scan_staged(root: Path, paths: list[str],
-                cov: dict | None = None) -> tuple[list[Finding], int]:
+                cov: dict | None = None,
+                marker_deferments: list | None = None
+                ) -> tuple[list[Finding], int]:
     """Added lines of every staged `.md` file, in scope, against its index copy."""
     added = report.staged_added_by_path()
     rc, kept = report.scope_staged(NAME, added, paths, "docs/")
@@ -310,7 +320,7 @@ def scan_staged(root: Path, paths: list[str],
             text = stream.read().decode("utf-8", "replace")
         scanned += 1
         _note_read(cov, text)
-        findings.extend(scan_text(text, rel, linenos))
+        findings.extend(scan_text(text, rel, linenos, marker_deferments))
     return findings, scanned
 
 
@@ -324,7 +334,9 @@ def _has_parent(root: Path) -> bool:
 
 
 def scan_against(root: Path, rev: str, paths: list[str],
-                 cov: dict | None = None) -> tuple[list[Finding], int, str]:
+                 cov: dict | None = None,
+                 marker_deferments: list | None = None
+                 ) -> tuple[list[Finding], int, str]:
     """Added lines of every `.md` file between `rev` and HEAD, in scope.
     Returns (findings, files scanned, a note for the head line)."""
     verify = _git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
@@ -354,12 +366,14 @@ def scan_against(root: Path, rev: str, paths: list[str],
         scanned += 1
         text = show.stdout.decode("utf-8", "replace")
         _note_read(cov, text)
-        findings.extend(scan_text(text, rel, linenos))
+        findings.extend(scan_text(text, rel, linenos, marker_deferments))
     return findings, scanned, ""
 
 
 def scan_tree(root: Path, paths: list[str],
-              cov: dict | None = None) -> tuple[list[Finding], int, int]:
+              cov: dict | None = None,
+              marker_deferments: list | None = None
+              ) -> tuple[list[Finding], int, int]:
     """Whole tree: every `.md` under the targets, every line. Report only."""
     targets = report.resolve_targets(root, paths or ["."])
     rc = report.refuse_missing_paths(NAME, targets)
@@ -378,7 +392,7 @@ def scan_tree(root: Path, paths: list[str],
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
             _note_read(cov, text)
-            hits = scan_text(text, rel)
+            hits = scan_text(text, rel, None, marker_deferments)
             scanned += 1
             touched += 1 if hits else 0
             findings.extend(hits)
@@ -453,20 +467,22 @@ def _main(argv: list[str] | None) -> int:
     note = ""
     touched: int | None = None
     cov: dict = {"files": 0, "lines": 0}
+    marker_deferments: list = []
     if args.staged:
         rc = report.refuse_other_repo(NAME, root)
         if rc is not None:
             return rc
         try:
-            findings, scanned = scan_staged(root, args.paths, cov)
+            findings, scanned = scan_staged(root, args.paths, cov, marker_deferments)
         except report.STAGED_DIFF_FAILURES as e:
             return report.git_diff_failed(NAME, e)
         mode = "staged"
     elif args.against is not None:
-        findings, scanned, note = scan_against(root, args.against, args.paths, cov)
+        findings, scanned, note = scan_against(root, args.against, args.paths, cov,
+                                                  marker_deferments)
         mode = "against"
     else:
-        findings, scanned, touched = scan_tree(root, args.paths, cov)
+        findings, scanned, touched = scan_tree(root, args.paths, cov, marker_deferments)
         mode = "tree"
 
     gating = mode != "tree"
@@ -484,6 +500,7 @@ def _main(argv: list[str] | None) -> int:
             "blocking": blocks,
             "until": ATTRIBUTION_WARN_UNTIL.isoformat(),
             "coverage": report.coverage_dict(cov["files"], cov["lines"]),
+            "deferments": allowmarker.deferments_dict(marker_deferments),
         }, indent=2))
     else:
         print(render(findings, blocking=blocks, mode=mode, scanned=scanned,
@@ -492,6 +509,9 @@ def _main(argv: list[str] | None) -> int:
         print(report.coverage_line(cov["files"], cov["lines"]))
         if args.warn and findings and gating:
             print(report.WARN_NOTICE)
+        # 110/060 part 4: no ignore file, so only a dated marker prints this.
+        for ln in allowmarker.marker_deferment_lines(marker_deferments):
+            print(ln)
     return report.exit_code(blocks)
 
 

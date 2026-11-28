@@ -816,6 +816,32 @@ def record_marker_deferment(into: list, rx: "re.Pattern[str]", text: str,
                           by is not None and by < today_s, bad, path))
 
 
+def record_text_marker_deferments(into: list, rx: "re.Pattern[str]", text: str,
+                                  path: str, first_line: int = 1,
+                                  today: str | datetime.date | None = None
+                                  ) -> None:
+    """`record_marker_deferment` over every line of a multi-line `text`, which
+    starts at `first_line` of `path`: for a scanner whose marker exempts a
+    block (a doc section, a bullet, a list item) rather than one line, so the
+    entry names the line the marker is on. Warn-only; changes no result."""
+    if "review-by:" not in text:
+        return                  # cheap exit: most blocks carry no date
+    for off, line in enumerate(text.split("\n")):
+        record_marker_deferment(into, rx, line, path, first_line + off, today)
+
+
+def marker_deferment_lines(deferments: list[Deferment],
+                           today: str | datetime.date | None = None
+                           ) -> list[str]:
+    """`deferment_lines` for a scanner with no ignore file (110/060 part 4):
+    nothing at all while no marker carries a date, so a tree with none prints
+    what it always did; once one does, the same one count line and 🟡 lines as
+    every other scanner, each naming the file its marker sits in."""
+    if not deferments:
+        return []
+    return deferment_lines("", deferments, today)
+
+
 def deferment_lines(filename: str, deferments: list[Deferment],
                     today: str | datetime.date | None = None) -> list[str]:
     """The warn-only report for a scanner's human output: one stable count line,

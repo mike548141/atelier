@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-11-28 — four scanners with no ignore file read a line marker's `review-by` date, `110/060` slice 6)
+- **`attribscan`, `blockscan`, `pointerscan` and `reviewscan` date a line allow-marker** that
+  carries `review-by: YYYY-MM-DD` in its reason, as the twelve adopters of slices 4 and 5
+  do. With no ignore file they have no glob dates, so a dated marker is their only
+  deferment: the shared `deferments:` block (a 🟡 line for a lapsed or unreadable date)
+  prints only when a marker carries a date, after the lines they always printed, and
+  `--json` gains a `deferments` list. Warn-only: no exit status, exemption or
+  `suppressed:` line changes. `quotescan` and `namescan` keep their marker in a commit
+  message, which cannot be re-dated, so they read no date. Sixteen scanners now read
+  line-marker dates.
+- **Adopter action.** None.
+
 ### Changed (2026-11-28 — four more scanners read a line marker's `review-by` date, `110/060` slice 5)
 - **`indexscan`, `licenscan`, `sizescan` and `stampscan` date a line allow-marker** that
   carries `review-by: YYYY-MM-DD` in its reason, as the eight adopters of slice 4 do: a

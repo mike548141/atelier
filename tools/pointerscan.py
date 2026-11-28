@@ -731,7 +731,8 @@ def unmarked_findings(marker: str, body: str) -> list[str]:
 def scan_text(text: str, path: str = "",
               suppressed: list[int] | None = None,
               file_scope: str | None = None,
-              cov: dict | None = None) -> list[Finding]:
+              cov: dict | None = None,
+              marker_deferments: list | None = None) -> list[Finding]:
     """Pure, so the selftest and the tests drive it with no filesystem.
 
     `suppressed` collects one entry per item an allow-marker exempted, so the
@@ -742,7 +743,12 @@ def scan_text(text: str, path: str = "",
     names, when it names one: that detector's findings are dropped across the
     file. A file-level marker exempting every kind never reaches here.
 
-    `cov`, when given, gains one per item evaluated under `items` (115/130)."""
+    `cov`, when given, gains one per item evaluated under `items` (115/130).
+
+    `marker_deferments`, when given, collects the `review-by` of each item's
+    allow-marker (110/060 part 4), read where the marker is counted. Warn-only:
+    it changes no finding. An item's body is its lines joined by a space, so
+    the entry names the item's own first line."""
     out: list[Finding] = []
     for item in parse_items(text):
         if cov is not None:
@@ -750,6 +756,9 @@ def scan_text(text: str, path: str = "",
         unmarked = unmarked_findings(item.marker, item.body)
         scope = parse_allow(item.body)
         if scope is not None:
+            if marker_deferments is not None:
+                allowmarker.record_marker_deferment(
+                    marker_deferments, ALLOW_RX, item.body, path, item.line)
             if suppressed is not None and (
                     unmarked or is_pointer(item.marker, item.body)):
                 suppressed.append(1)
@@ -948,7 +957,8 @@ def _iter_texts(paths: list[str], root: Path, staged: bool):
 def scan(paths: list[str], root: Path,
          suppressed: list[int] | None = None,
          cov: dict | None = None,
-         staged: bool = False) -> list[Finding]:
+         staged: bool = False,
+         marker_deferments: list | None = None) -> list[Finding]:
     """`cov`, when given, is filled with what the scan looked at (115/130):
     `files` = roadmap files read, `items` = the items evaluated in them. A side
     channel, so the return value callers compare keeps its shape. `staged`
@@ -961,11 +971,15 @@ def scan(paths: list[str], root: Path,
             continue        # the board index — projections, not items (above)
         file_scope = parse_allow(text.split("\n")[0])
         if file_scope is not None:
+            if marker_deferments is not None:
+                allowmarker.record_marker_deferment(
+                    marker_deferments, ALLOW_RX, text.split("\n")[0], rel, 1)
             if suppressed is not None:
                 suppressed.append(1)
             if allowmarker.is_blanket(file_scope, FINDING_KINDS):
                 continue
-        out.extend(scan_text(text, rel, suppressed, file_scope, cov))
+        out.extend(scan_text(text, rel, suppressed, file_scope, cov,
+                             marker_deferments))
     return out
 
 
@@ -1640,8 +1654,10 @@ def main(argv: list[str] | None = None) -> int:
 
     _suppressed: list[int] = []
     cov: dict = {"files": 0, "items": 0}
+    marker_deferments: list = []
     try:
-        findings = scan(paths, root, _suppressed, cov, staged=args.staged)
+        findings = scan(paths, root, _suppressed, cov, staged=args.staged,
+                        marker_deferments=marker_deferments)
     except GitError as e:
         return report.broken("pointerscan", f"--staged cannot read the "
                                             f"index: {e}")
@@ -1660,7 +1676,8 @@ def main(argv: list[str] | None = None) -> int:
                 cov["files"], cov["items"], unit_key="items_checked"),
             "bar": {"ran": bar.ran, "note": bar.note, "base": bar.base,
                     "plane": bar.plane, "new_pointers": bar.new_pointers,
-                    "blocking": args.block}},
+                    "blocking": args.block},
+            "deferments": allowmarker.deferments_dict(marker_deferments)},
             indent=2))
         return rc
 
@@ -1672,6 +1689,8 @@ def main(argv: list[str] | None = None) -> int:
                                    unit="item(s) checked",
                                    noun="roadmap file(s) opened"))
         print(bar.line())
+        for ln in allowmarker.marker_deferment_lines(marker_deferments):
+            print(ln)
         if args.block and not bar.ran:
             print("  --block: the bar gate did not run, so this is not a "
                   "pass.", file=sys.stderr)
@@ -1752,6 +1771,9 @@ def main(argv: list[str] | None = None) -> int:
                                unit="item(s) checked",
                                noun="roadmap file(s) opened"))
     print(bar.line())
+    # 110/060 part 4: no ignore file, so only a dated marker prints this.
+    for ln in allowmarker.marker_deferment_lines(marker_deferments):
+        print(ln)
     if args.block and not bar.ran:
         print("  --block: the bar gate did not run, so this is not a pass.",
               file=sys.stderr)

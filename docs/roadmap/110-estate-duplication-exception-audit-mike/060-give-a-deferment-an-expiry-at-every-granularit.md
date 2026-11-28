@@ -131,3 +131,33 @@
       *Claim released 2026-11-28 by session 4c77ea94 (`atelier-73`): slice 5 is landed;
       part (3), the six scanners with no ignore file, and the floor line and fleet board
       are open for any session.*
+      **Slice 6 built 2026-11-28 (queue run 4c77ea94, a Sonnet worker): the six
+      scanners with no ignore file, part (4) closed for the ones that read a
+      marker.** All six honour a line marker. Four now read its `review-by`:
+      `attribscan` (a marker on a block that held an attribution line),
+      `blockscan` (a marker that skipped a comparison, in the changed section,
+      the changed subsection or the region's or template's bullet, its file line
+      worked back from the bullet's offset), `pointerscan` (an item's marker,
+      dated on the item's first line, and a file-level marker on line 1) and
+      `reviewscan` (the marker that exempted a record's review line, and the
+      deferral-scoped one on a brief). With no ignore file there are no glob
+      dates, so the shared `deferments:` block prints only when a marker carries
+      a date, after the lines the scanner always printed (a tree with no dates is
+      byte for byte what it was), and `--json` always carries `deferments`.
+      `allowmarker` gains `record_text_marker_deferments` (a block read line by
+      line, so an entry names the marker's own line) and
+      `marker_deferment_lines`. **No marker to date:** `quotescan` and `namescan`
+      keep their marker in a commit message; a message cannot be re-dated after
+      the commit, so a lapsed date there could never be fixed and would warn for
+      good. Left as they are, and `tools/README.md` says why. Warn-only: no exit
+      status, exemption or `suppressed:` line changes. Tests:
+      `NoIgnoreFileMarkerAdopters` in `tools/test_ignore_deferments.py` (lapsed
+      and unreadable reported; future counted quietly; undated silent; the same
+      exit status and the same pre-existing lines with and without a date, on a
+      passing tree and a blocked one; the JSON entry; each read site). Syntax in
+      `tools/README.md` § *Allow markers and ignore files*. **Remaining:** (3)
+      red when lapsed, where the cold pass is owed; and the floor line and fleet
+      board, which read ignore files without running a scanner and so do not show
+      marker dates. **Review:** additive and warn-only like slices 4 and 5, so it
+      folds into the cold pass already owed at (3), which reads the line-marker
+      syntax in all sixteen adopters.
