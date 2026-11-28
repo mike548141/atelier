@@ -10,5 +10,8 @@
       *Delta, scoped to paths:* `docs/method/REVIEW.md`, `tools/pointerscan.py`,
       `tools/test_pointerscan.py`, `tools/README.md`, `CHANGELOG.md`: every commit on
       `main` after `3899e84a` up to and including the commit that lands this pointer.
+      *Its own pass, not a widening of `160/1460`:* that pass shares `REVIEW.md` but has a
+      different subject (a verdict records its method) and the principal's own terms for
+      it (briefed by the next session, run at his next drain), so it is not widened.
       *Intent record:*
       [`../320-child-filed-findings-via-pointing-up/420-a-queued-review-pointer-may-name-a-moving-bound.md`](../320-child-filed-findings-via-pointing-up/420-a-queued-review-pointer-may-name-a-moving-bound.md).
