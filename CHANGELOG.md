@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-11-28 — four more scanners read a line marker's `review-by` date, `110/060` slice 5)
+- **`indexscan`, `licenscan`, `sizescan` and `stampscan` date a line allow-marker** that
+  carries `review-by: YYYY-MM-DD` in its reason, as the eight adopters of slice 4 do: a
+  lapsed or unreadable date shows on the shared `deferments:` line (🟡) and in `--json`.
+  Warn-only: no exit status, exemption or `suppressed:` count changes. The shared reader
+  (`allowmarker.marker_review_by`) gains `skip_words`, so `indexscan`'s entry name before
+  its reason is never read as a date. Twelve scanners now read line-marker dates.
+- **Adopter action.** None.
+
 ### Changed (2026-11-28 — a review pointer's upper bound is the commit that lands it, and `pointerscan` flags a symbolic one, `320/420`)
 - **`REVIEW.md` rule 4 says how to write a pointer's upper bound:** "up to and including
   the commit that lands this pointer", never a symbolic ref such as `..HEAD` or `..main`,
