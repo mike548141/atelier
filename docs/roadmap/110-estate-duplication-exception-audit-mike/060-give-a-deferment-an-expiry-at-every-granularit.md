@@ -1,7 +1,4 @@
-- [~] **Give a deferment an expiry at every granularity, not just `advisory`.**
-      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
-      `/atelier:work run` (part (4)'s last piece: marker dates on the floor line and fleet board).
-      (claimed 2026-11-28-1930, wt: atelier-qr-4c77-floormarkers)
+- [ ] **Give a deferment an expiry at every granularity, not just `advisory`.**
       Raised by the ruling above. Today `review-by` is a floor-config field, so
       the only declarable deferment is a whole check. The two cases just dated
       are path-level, and a line marker has the same hole — `<guard>:allow:` is
@@ -168,3 +165,17 @@
       *Claim released 2026-11-28 by session 4c77ea94 (`atelier-73`): slice 6 is landed;
       part (3) and the floor line and fleet board for marker dates are open for any
       session.*
+      **Slice 7, 2026-11-28 (queue run `atelier-73`, a Sonnet worker): marker dates on
+      the floor line and fleet board, measured and not built.** Neither route is sound. A
+      floor-side walk through the scanners' readers cannot reproduce where a marker counts
+      (ignore globs, fenced and example text, scope, block structure): on atelier's tree a
+      dated `wrapscan` example in `tools/README.md` counts 1 to the walk and 0 to `wrapscan`.
+      Reading the scanners' own report reaches the floor only by capturing every scanner's
+      output (the floor streams most of it live) and a next-date field on the shared count
+      line, and the fleet board runs no scanner at all. So both stay ignore-file-only, and
+      `tools/README.md` says a marker's date is read from the scanner's own `deferments:`
+      line and `--json`. **Remaining:** (3) red when lapsed, where the cold pass is owed.
+      review: not warranted — slice 7 adds one paragraph that states what the floor line
+      and fleet board already do and do not show; no code or rule changed.
+      *Claim released 2026-11-28 by session 4c77ea94 (`atelier-73`); part (3) is open for
+      any session.*

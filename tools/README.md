@@ -3393,6 +3393,15 @@ the checks that declare a date, as `advisory` does. `floorfleet` reads the
 ignore files through the same reader as the rest of a row, so `--remote` makes
 up to thirteen extra reads per repo.
 
+Both show **ignore-file dates only**, never a line marker's (`110/060` slice 7,
+2026-11-28, measured and not built): a marker counts only in its scanner's own
+context (its ignore globs, fenced and example text, scope, and block structure
+such as a `pointerscan` item), which a walk outside the scanner cannot
+reproduce. On atelier's own tree a dated `wrapscan` example in this README would
+count 1 to such a walk and 0 to `wrapscan`, so the floor would disagree with the
+scanner. A line marker's date is read from the scanner's own `deferments:` line
+and `--json`, the one surface that knows which markers count.
+
 **Warn-only for now.** A lapsed or unreadable date changes no exit status, and
 no verdict on the floor line or the board. An advisory's expired date goes red;
 a deferment's does not yet. Children run atelier's floor at `@main`, so making
