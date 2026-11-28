@@ -24,3 +24,8 @@
       later). `MCP_CMD` is left as it was. A process the session launched later is still
       reported. Test added in `instruments/ccclose.test.js`; `instruments/ccclose.design.md`
       leg 1 updated. The second route (reading the harness's MCP config) was not needed.
+      review: not warranted — the exclusion widens only to the first ten seconds of
+      the harness process's own life, the same slack the old test gave the first
+      prompt; a resumed session can launch nothing in that window, because a launch
+      needs a prompt turn that the new harness has not yet run. An ordinary session's
+      reading is unchanged, and the new test reds if a later launch is ever excluded.
