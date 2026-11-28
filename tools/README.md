@@ -1876,6 +1876,12 @@ review-bar gate for a new one (below):
   `X`", with no commit range and fewer than two written-out hashes), because a
   commit that touches the paths and does not cite the item is then missed
   (`PK21`); one start hash does not count as a bound.
+  It also fires on a pointer whose delta's **upper bound is a symbolic ref**
+  (`<base>..HEAD`, `..main`, `..origin/main`, `..HEAD~3`, "up to HEAD"): the ref
+  moves after landing, so a later taker reviews commits the author never queued,
+  its own included (`320/420`). The lawful form is self-referential, "up to and
+  including the commit that lands this pointer"; hashes, `<sha>..<sha>` and a
+  pointer whose verdict has landed are not flagged.
 - **cycle state** — an item asserting a review is owed while carrying the verdict
   of the review that ran, with the state it is *actually* in named (reviewed,
   ruled, applied) rather than only the contradiction.

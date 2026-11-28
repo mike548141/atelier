@@ -244,6 +244,98 @@ class DeltaBoundTest(unittest.TestCase):
         self.assertEqual(self.reasons(text), [])
 
 
+class MovingBoundTest(unittest.TestCase):
+    """`320/420`: a delta's upper bound that names a symbolic ref moves after the
+    pointer lands, so a later taker reviews commits the author never queued.
+    The lawful upper bound is self-referential. Every value is synthetic."""
+
+    BASE = (f"- {Q} **Rule-4 cold pass queued: the widget fixes.** Tier: the\n"
+            "      review tier. *Delta, scoped to paths:* `tools/widget.py`:\n"
+            "      every commit on `main` BOUND.\n")
+
+    def text(self, bound):
+        return self.BASE.replace("BOUND", bound)
+
+    def moving(self, text):
+        return [r for r in reasons(text, "grammar") if "moving bound" in r]
+
+    def test_each_symbolic_upper_bound_is_flagged(self):
+        for bound in ("`a1cc5f2d..HEAD`", "a1cc5f2d..HEAD", "`..main`",
+                      "`a1cc5f2d..main`", "`a1cc5f2d..origin/main`",
+                      "`a1cc5f2d..origin/HEAD`", "`a1cc5f2d...HEAD`",
+                      "`a1cc5f2d..HEAD~3`", "`a1cc5f2d..HEAD^`",
+                      "after `a1cc5f2d` up to HEAD",
+                      "after `a1cc5f2d` up to `HEAD`",
+                      "after `a1cc5f2d` through origin/main",
+                      "after `a1cc5f2d` to HEAD"):
+            self.assertEqual(len(self.moving(self.text(bound))), 1, bound)
+            self.assertEqual(dets(self.text(bound)), ["grammar"], bound)
+
+    def test_hashes_and_ranges_between_hashes_are_silent(self):
+        for bound in ("`a1cc5f2d..9b4a8f8f`", "`a1cc5f2d...9b4a8f8f`",
+                      "after `a1cc5f2d` up to `9b4a8f8f`",
+                      "after `a1cc5f2d` up to and including `9b4a8f8f`",
+                      "`a1cc5f2d`, `9b4a8f8f` and `c0ffee12`"):
+            self.assertEqual(self.moving(self.text(bound)), [], bound)
+
+    def test_the_self_referential_bound_is_silent(self):
+        for bound in (
+                "after `a1cc5f2d` up to and including the commit that lands "
+                "this pointer",
+                "after `a1cc5f2d` up to and including the commit that adds "
+                "this file"):
+            self.assertEqual(self.moving(self.text(bound)), [], bound)
+            self.assertEqual(dets(self.text(bound)), [], bound)
+
+    def test_a_ref_beside_the_self_referential_form_is_silent(self):
+        text = self.text("after `a1cc5f2d` (not `..HEAD`: up to the commit "
+                         "that lands this pointer)")
+        self.assertEqual(self.moving(text), [])
+
+    def test_a_ref_in_a_later_sentence_is_still_flagged(self):
+        text = self.text("after `a1cc5f2d` up to the commit that lands this "
+                         "pointer. Then `9b4a8f8f..HEAD`")
+        self.assertEqual(len(self.moving(text)), 1)
+
+    def test_prose_that_is_not_a_bound_is_silent(self):
+        for bound in ("after `a1cc5f2d`, merged to main", "after `a1cc5f2d`, "
+                      "touching `tools/main.py`", "after `a1cc5f2d`, see ..main.py"):
+            self.assertEqual(self.moving(self.text(bound)), [], bound)
+
+    def test_the_finding_names_each_ref_once(self):
+        found = self.moving(self.text("`a1cc5f2d..HEAD` and `9b4a8f8f..HEAD`"))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].count("`HEAD`"), 1)
+
+    def test_a_pointer_whose_verdict_landed_is_not_flagged(self):
+        text = self.text("`a1cc5f2d..HEAD`") + "      Pass RAN 2026-11-01.\n"
+        self.assertEqual(self.moving(text), [])
+
+    def test_a_completed_item_is_not_a_pointer(self):
+        text = self.text("`a1cc5f2d..HEAD`").replace(Q, "[x]", 1)
+        self.assertEqual(dets(text), [])
+
+    def test_a_scoped_marker_exempts_it(self):
+        text = self.text("`a1cc5f2d..HEAD`").replace(
+            "Tier:", "pointerscan:allow:grammar: synthetic. Tier:")
+        self.assertEqual(self.moving(text), [])
+
+    def test_it_stays_warn_only_and_machine_readable(self):
+        import json
+        import io
+        import contextlib
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "roadmap" / "160-x" / "010-p.md"
+            f.parent.mkdir(parents=True)
+            f.write_text(self.text("`a1cc5f2d..HEAD`"))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = pointerscan.main(["--root", d, "--json", d])
+        self.assertEqual(rc, 0)
+        self.assertIn("moving bound", buf.getvalue())
+        json.loads(buf.getvalue())
+
+
 class CycleStateTest(unittest.TestCase):
     """Detector 2 — whether the pointer is still true."""
 

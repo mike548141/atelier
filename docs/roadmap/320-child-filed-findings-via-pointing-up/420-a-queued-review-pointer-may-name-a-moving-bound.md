@@ -1,7 +1,4 @@
-- [~] 🔎 **Hand-up: a queued-review pointer may name a moving bound, and
-      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
-      `/atelier:work run` (part (b) only: the bound grammar and the pointerscan check).
-      (claimed 2026-11-28-1613, wt: atelier-qr-4c77-movingbound)
+- [x] ✅ 🔎 **Hand-up: a queued-review pointer may name a moving bound, and
       `pointerscan` calls it current.** Filed from the public child `tuhura`
       2026-09-20, found by the rule-4 cold pass it queued on 2026-08-17 and
       took 2026-09-20 (finding F5 of that verdict, raised by the reviewer,
@@ -56,3 +53,14 @@
         rule 4 says the taker pins a moving bound to a fixed SHA in its claim and
         records the pin in the verdict's scope. **(b) stays open**: the grammar
         and the guard wait until `pointerscan` is next opened.
+  - [x] ✅ **(b) done 2026-11-28** (queue run 4c77ea94): `REVIEW.md` rule 4 now says the
+        author spells the upper bound self-referentially ("up to and including
+        the commit that lands this pointer", the form `160/1910` and `160/1920`
+        already used) and never as a symbolic ref. `tools/pointerscan.py` gains a
+        second leg of its `grammar` detector: a queued pointer whose delta's upper
+        end is `..HEAD`, `..main`, `..origin/main`, `..origin/HEAD`, a `HEAD~N` or
+        `HEAD^` end, or "up to/through/to HEAD" is flagged, with the self-referential
+        sentence, hashes, `<sha>..<sha>`, a landed verdict and `[x]` items exempt.
+        Warn-only, as before. Measured on this tree: the new check flags 0 open
+        pointers (none names a symbolic bound; the guard is prospective).
+        Tests in `tools/test_pointerscan.py`; `tools/README.md` names the check.

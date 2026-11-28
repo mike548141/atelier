@@ -49,6 +49,14 @@ Four things go wrong with a pointer, and one parse answers all of them:
      that bind nothing (a pinned verdict, session ids) do not count (DP19).
      Advisory like the rest; `grammar` is reused rather than a fourth kind
      added, so the kinds other tools pin stay three.
+     A second leg of the same detector (`320/420`, the hand-up from a child
+     repo): a bound whose UPPER end is a symbolic ref -- `<base>..HEAD`,
+     `..main`, `..origin/main`, `HEAD~N` as the end of a range, "up to HEAD" --
+     moves after the pointer lands, so a later taker reviews commits the author
+     never queued, its own included. The landing commit cannot name its own
+     SHA, so the lawful upper bound is self-referential: "up to and including
+     the commit that lands this pointer". Not flagged: hashes, `<sha>..<sha>`,
+     that self-referential form, and a pointer whose verdict has landed.
 
 WHY NOT `reviewscan`
 --------------------
@@ -555,6 +563,58 @@ def delta_by_citation(body: str) -> bool:
     return True
 
 
+# A symbolic ref as the UPPER end of a range (`320/420`): `..HEAD`, `...main`,
+# `..origin/main`, `..HEAD~3`, `..HEAD^`. A hex SHA never matches (the ref names
+# are literal), and the lookahead stops `..main.py` or `..HEAD/x` reading as one.
+_REF = r"(?:HEAD|FETCH_HEAD|main|master|origin/(?:HEAD|main|master))(?:[~^]\d*)*"
+_MOVING_RANGE = re.compile(r"\.\.\.?\s*`?(" + _REF + r")(?![\w/-]|\.\w)")
+# The same bound in words: "up to HEAD", "through origin/main", "to HEAD". Bare
+# "to main" is not matched (prose says "merged to main"); "to HEAD" is.
+_MOVING_WORDS = re.compile(
+    r"\b(?:up\s+to|through|until)\s+`?(" + _REF + r")(?![\w/-]|\.\w)"
+    r"|\bto\s+`?(HEAD(?:[~^]\d*)*|origin/(?:HEAD|main|master))(?![\w/-]|\.\w)")
+# The self-referential upper bound the landing commit can write.
+_SELF_BOUND = re.compile(
+    r"\b(?:lands|adds|introduces|writes)\s+this\s+(?:pointer|file|item)\b",
+    re.I)
+
+
+def moving_bound(body: str) -> list[str]:
+    """The symbolic refs a pointer names as its delta's upper bound (`320/420`).
+
+    Read from the raw body, code spans included: a bound is normally written as
+    code (`<sha>..HEAD`). A sentence that also writes the self-referential form
+    ("the commit that lands this pointer") is the lawful spelling and is not
+    flagged, so a pointer that explains the form beside the ref stays silent."""
+    found: list[str] = []
+    for sentence in _SENTENCE_END.split(body):
+        if _SELF_BOUND.search(sentence):
+            continue
+        for rx in (_MOVING_RANGE, _MOVING_WORDS):
+            for m in rx.finditer(sentence):
+                ref = next(g for g in m.groups() if g)
+                if ref not in found:
+                    found.append(ref)
+    return found
+
+
+def moving_bound_findings(body: str) -> list[str]:
+    """Grammar leg: a delta's upper bound that moves after landing (`320/420`).
+    A pointer whose pass has already returned a verdict is history, not a
+    queued bound, so it is left to the queue-state detector."""
+    if _LANDED.search(strip_code(body)):
+        return []
+    refs = moving_bound(body)
+    if not refs:
+        return []
+    named = ", ".join(f"`{r}`" for r in refs)
+    return [f"names a moving bound as its delta's upper end ({named}) -- a "
+            "symbolic ref moves after the pointer lands, so a later taker "
+            "reviews commits the author never queued, its own included; "
+            "write the upper bound as \"up to and including the commit that "
+            "lands this pointer\""]
+
+
 def grammar_findings(body: str) -> list[str]:
     """Reviewer-steering content inside a pointer. Pass type and tier are lawful
     (FG6, see the docstring) and are not matched by anything here."""
@@ -571,6 +631,7 @@ def grammar_findings(body: str) -> list[str]:
                    "that touches the paths and does not cite the item is "
                    "missed; name the delta by path and a bound (a commit "
                    "range, or the hashes listed as the delta)")
+    out.extend(moving_bound_findings(body))
     return out
 
 
@@ -1420,6 +1481,12 @@ _SPEC_CITED_DELTA = (
     "      the commits citing `210/600`, on `main`, after `a1cc5f2d`.\n")
 
 
+# 320/420: the upper bound is a symbolic ref; the lawful form is self-referential.
+_SPEC_MOVING = (
+    f"- {QUEUED} **Rule-4 cold pass queued: the widget fixes.** Tier: the review\n"
+    "      tier. *Delta, scoped to paths:* `tools/widget.py`: `a1cc5f2d..HEAD`.\n")
+
+
 def _selftest() -> int:
     fails: list[str] = []
 
@@ -1460,6 +1527,15 @@ def _selftest() -> int:
     check("the same delta with a commit range is silent",
           dets(_SPEC_CITED_DELTA.replace(
               "`210/600`", "`210/600`, `a1cc5f2d..9b4a8f8f`")), [])
+
+    check("a symbolic upper bound is flagged (320/420)",
+          dets(_SPEC_MOVING), ["grammar"])
+    check("the self-referential upper bound is silent",
+          dets(_SPEC_MOVING.replace(
+              "`a1cc5f2d..HEAD`.", "after `a1cc5f2d` up to and including the "
+              "commit that lands this pointer.")), [])
+    check("a pinned range is silent",
+          dets(_SPEC_MOVING.replace("..HEAD", "..9b4a8f8f")), [])
 
     # --- detector 2: cycle state ---------------------------------------------
     check("stale residue flagged", dets(_SPEC_RESIDUE), ["cycle"])
@@ -1628,6 +1704,12 @@ def main(argv: list[str] | None = None) -> int:
         print("  the delta); \"the commits citing X\" alone misses a commit "
               "that touches the paths")
         print("  and does not cite X.")
+        print("  The delta's upper bound is not a symbolic ref (`..HEAD`, "
+              "`..main`, \"up to")
+        print("  HEAD\"): it moves after landing and a later taker reviews "
+              "commits never queued.")
+        print("  Write \"up to and including the commit that lands this "
+              "pointer\" instead.")
     if cycle:
         print("  CYCLE STATE. The item asserts a review is owed and carries the "
               "verdict of the")
