@@ -45,6 +45,11 @@ sessions). The run waited twice and started at 14:38 UTC, when both averages wer
   tests pass. Floor CI green on every pushed head it completed; two runs were cancelled
   by a newer push and their successors passed.
 
+- **A hand-up landed at the close** (PR 146, filed 14:17 UTC by a private child's session
+  while this run worked, found by `ccclose`; read for names first: none): `320/980`,
+  `ccfleet`'s review drain and fleet sweep need one load, heat and pace governor. Queued,
+  not built.
+
 ## Found
 
 - `pointerscan` reports 17 queue-state findings on `160` items whose state glyph is 🎯
