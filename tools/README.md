@@ -758,6 +758,19 @@ leakscan --staged --disable ipv4,ipv6,mac-address tiki/
   floor**, which checks atelier out beside the repo and fetches them at CI
   time (`docs/build/templates/workflows/floor.yml`); the per-clone hook still
   guards local commits. (Swept 2026-07-23, SC2 — this note predated floor.yml.)
+- **What the floor board's state column says.** Four states, on every plane and
+  in `--list` and `--json` alike (`floor.py`'s docstring, *Four states*):
+  `✅ enforced` (its findings block), `👁️ warn-only` (the parent wired it to
+  report only, and it can never block), `⏳ warns until <date>` (a dated warning
+  period in the scanner: it reports until that UTC date and blocks from it), and
+  `⚠️ advisory` (this repo softened it, with a why and a review date). The date
+  in the third is read out of the scanner's own constant, which the registry
+  entry names in `warn_until`, so the board turns `enforced` on the day the
+  scanner does (`115/550`). `--list` keeps the state one word, `warns-until`,
+  and ends the line `[until <date>]`; `--json` carries `warns_until` on every
+  result, empty for the other states. A test reds on any `*_UNTIL` or `*_FROM`
+  date constant in `tools/` that is neither named in `warn_until` nor listed,
+  with why, as not a check's state.
 
 ## `secretscan.py` — keep plaintext credentials out of git history
 
@@ -2172,7 +2185,8 @@ finding exits `1`, unless `--warn` was given. Registered in `floor.py` for every
 child, like any registry line, with an `advisory` form a child can declare for
 adoption with a why and a review date. On the first commit of a repo `HEAD^` does
 not exist and the run passes and says so; any other unresolvable revision is a
-broken scan (exit `2`).
+broken scan (exit `2`). Until the date the floor board prints it `⏳ warns until
+2027-02-08`, read from the constant.
 
 Exit codes: `0` nothing blocking (clean, a warning before the date, `--warn`, or
 any whole-tree run) · `1` a finding on the staged or CI plane on or after the
@@ -2238,7 +2252,9 @@ python3 tools/namescan.py --selftest
 Until `NAME_WARN_UNTIL` (**2027-05-03**, UTC, a constant no flag moves; the date
 is the run's choice, the second of `320/810`'s later dates) a finding on the
 message plane is reported and exits `0`; on and after it, it exits `1`, unless
-`--warn`. On the CI plane it only reports. A line `namescan:allow: <reason>` in
+`--warn`. The floor board prints the message plane `⏳ warns until 2027-05-03`
+until then, read from the constant. On the CI plane it only reports. A line
+`namescan:allow: <reason>` in
 the message body exempts it; a bare marker exempts nothing, and a subject cannot
 exempt itself. Measured over atelier: 0 of 2,285 commit titles and 0 of 41 refs
 carry a hit. Exit codes: `0` nothing blocking · `1` a finding on the message
@@ -2263,9 +2279,10 @@ python3 tools/quotescan.py --selftest
 
 Until `QUOTE_WARN_UNTIL` (**2027-05-31**, UTC, a constant no flag moves; the date
 is the run's choice) a finding on the message plane is reported and exits `0`; on
-and after it, it exits `1`, unless `--warn`. A line `quotescan:allow: <reason>`
-exempts it; a bare marker exempts nothing. Measured over atelier: 19 commits
-touch the prompt and 8 carry a quote (42%), so about 1 in 120
+and after it, it exits `1`, unless `--warn`. The floor board prints the message
+plane `⏳ warns until 2027-05-31` until then, read from the constant. A line
+`quotescan:allow: <reason>` exempts it; a bare marker exempts nothing. Measured
+over atelier: 19 commits touch the prompt and 8 carry a quote (42%), so about 1 in 120
 commits meets it. Exit codes: `0` nothing blocking (an authority finding never
 blocks) · `1` a prompt finding on the message plane on or after the date · `2`
 the scan is broken.
@@ -2316,8 +2333,9 @@ sources hold the scanners' own invented fixtures; a child's `tools/` is read
 like any other path. Until `PERSONAL_DATA_WARN_UNTIL` (**2027-03-08**, UTC, a
 constant no flag moves; the date is the run's choice, four weeks after
 `attribscan`'s) a finding reports and exits `0`; on and after it, it exits `1`
-unless `--warn` was given. No child declares itself public with a list yet, so
-today it reads only atelier: 21 children are out of scope, and atelier is clean.
+unless `--warn` was given; the floor board prints it `⏳ warns until 2027-03-08`
+until then, read from the constant. No child declares itself public with a list
+yet, so today it reads only atelier: 21 children are out of scope, and atelier is clean.
 
 ```sh
 python3 tools/pdlistscan.py --root .

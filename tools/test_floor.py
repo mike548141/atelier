@@ -26,7 +26,10 @@ and what the config is allowed to mean.
 Zero third-party deps, same as the rest of the suite.
 """
 
+import ast
 import contextlib
+import datetime
+import importlib
 import io
 import json
 import os
@@ -65,8 +68,16 @@ def _cfg(payload: object) -> floor.Config:
         return floor.Config.load(p)
 
 
-def _states(plane: str, cfg: floor.Config) -> dict[str, str]:
-    return {s.name: state for s, state in floor.plan(plane, cfg)}
+def _states(plane: str, cfg: floor.Config,
+            today: "datetime.date | None" = None) -> dict[str, str]:
+    return {s.name: state for s, state in floor.plan(plane, cfg, today=today)}
+
+
+# A day inside every dated warning period the registry carries today, and a day
+# after all of them, so a test that pins a state does not change meaning when a
+# real date passes (115/550 item 1).
+INSIDE_EVERY_PERIOD = datetime.date(2026, 11, 29)
+AFTER_EVERY_PERIOD = datetime.date(2099, 1, 1)
 
 
 class RegistryTest(unittest.TestCase):
@@ -233,7 +244,10 @@ class MsgPlaneTest(unittest.TestCase):
         self.assertNotIn("--warn", s.msg)
         self.assertTrue(s.warns_only("ci"))
         self.assertFalse(s.warns_only("msg"))
-        self.assertEqual(_states("msg", floor.Config())["namescan"], "enforced")
+        self.assertEqual(_states("msg", floor.Config(), INSIDE_EVERY_PERIOD)
+                         ["namescan"], floor.WARNS_UNTIL)
+        self.assertEqual(_states("msg", floor.Config(), AFTER_EVERY_PERIOD)
+                         ["namescan"], "enforced")
         self.assertEqual(_states("ci", floor.Config())["namescan"], "warn-only")
         self.assertNotIn("namescan", _states("hook", floor.Config()))
         cfg = floor.Config(advisory=("namescan",))
@@ -255,7 +269,10 @@ class MsgPlaneTest(unittest.TestCase):
         self.assertIn("{msgfile}", s.msg)
         self.assertIn("--warn", s.ci)
         self.assertNotIn("--warn", s.msg)
-        self.assertEqual(_states("msg", floor.Config())["quotescan"], "enforced")
+        self.assertEqual(_states("msg", floor.Config(), INSIDE_EVERY_PERIOD)
+                         ["quotescan"], floor.WARNS_UNTIL)
+        self.assertEqual(_states("msg", floor.Config(), AFTER_EVERY_PERIOD)
+                         ["quotescan"], "enforced")
 
     def test_a_child_cannot_reach_the_message_modes_through_flags(self):
         for flag in ("--messages", "--message-file", "--range"):
@@ -296,7 +313,9 @@ class ConfigTest(unittest.TestCase):
         for s in floor.SCANNERS:
             if s.opt_in or s.name in floor.HOOK_ONLY:
                 continue
-            want = "warn-only" if s.warns_only("ci") else "enforced"
+            want = ("warn-only" if s.warns_only("ci") else
+                    floor.WARNS_UNTIL if floor.in_warning_period(s, "ci")
+                    else "enforced")
             self.assertEqual(states[s.name], want, f"{s.name} must default on")
 
     def test_advisory_and_disabled_are_honoured(self):
@@ -473,7 +492,9 @@ class LocalSeamTest(unittest.TestCase):
                 # Untouched means "the state the registry gives it", which for
                 # the warn-only three is not `enforced` — read off the entry so
                 # this asserts non-interference rather than a frozen list.
-                want = "warn-only" if s.warns_only("ci") else "enforced"
+                want = ("warn-only" if s.warns_only("ci") else
+                        floor.WARNS_UNTIL if floor.in_warning_period(s, "ci")
+                        else "enforced")
                 self.assertEqual(states[s.name], want, f"{s.name} must be untouched")
 
     def test_a_local_check_may_not_shadow_a_fleet_scanner(self):
@@ -2315,6 +2336,239 @@ class ThirdRenderStateTest(unittest.TestCase):
         cfg = _cfg({"advisory": {"pointerscan": {
             "why": "re-baselining", "review-by": "2999-01-01"}}})
         self.assertEqual(_states("ci", cfg)["pointerscan"], "advisory")
+
+
+# Module-level dated constants in tools/ that are NOT a whole check's warning
+# period, each with why. The tripwire below reds on any `*_UNTIL` or `*_FROM`
+# date constant that is neither carried by a registry entry's `warn_until` nor
+# named here, and on an entry here that no longer exists.
+DATED_CONSTANTS_NOT_A_CHECK_STATE = {
+    ("blockscan", "SUBSECTION_WARN_UNTIL"):
+        "one finding class only, and blockscan is not a registry check",
+    ("leakscan", "TYPE_LEVEL_UNTIL"):
+        "past; its warning path is removed and the refusal names the date",
+    ("allowmarker", "MALFORMED_GRACE_UNTIL"):
+        "a grace on what a malformed marker exempts, in a shared library; no "
+        "check's state",
+    ("board", "FULL_FORM_ACCEPTED_UNTIL"):
+        "the board check accepts one older index form with a warning and "
+        "blocks on everything else",
+    ("pins", "COPY_BLOCKS_FROM"):
+        "pins is not a registry check",
+    ("floor", "ADVISORY_BARRED_FROM"):
+        "a bar on a child's declaration, rendered as Result.barred_from",
+    ("floor", "DISABLED_BARRED_FROM"):
+        "a bar on a child's declaration, rendered as Result.barred_from",
+}
+
+_DATED_NAME_RX = re.compile(r"^[A-Z][A-Z0-9_]*_(?:UNTIL|FROM)$")
+
+
+def _dated_constants() -> set[tuple[str, str]]:
+    """(module, name) for every module-level `*_UNTIL` / `*_FROM` constant in a
+    non-test tools/*.py whose value is a date call or a dict of them."""
+    found = set()
+    for path in sorted(TOOLS_DIR.glob("*.py")):
+        if path.name.startswith("test_"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                targets, value = node.targets, node.value
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                targets, value = [node.target], node.value
+            else:
+                continue
+            if not isinstance(value, (ast.Call, ast.Dict)):
+                continue
+            for t in targets:
+                if isinstance(t, ast.Name) and _DATED_NAME_RX.match(t.id):
+                    found.add((path.stem, t.id))
+    return found
+
+
+class FourthRenderStateTest(unittest.TestCase):
+    """A check in a dated warning period must not wear the green tick
+    (115/550 item 1, the principal's pick 2026-11-27: "Add the label").
+
+    `attribscan`, `pdlistscan`, `namescan` and `quotescan` each report and exit
+    0 before a date held in the scanner, and block from it. The board printed
+    them `✅ enforced` (the validators census, defect 1). They are not
+    warn-only either: each has a blocking form, and uses it on the date. So the
+    board prints "warns until <date>", with the date read out of the scanner.
+    """
+
+    DATED = {"attribscan": "ATTRIBUTION_WARN_UNTIL",
+             "pdlistscan": "PERSONAL_DATA_WARN_UNTIL",
+             "namescan": "NAME_WARN_UNTIL",
+             "quotescan": "QUOTE_WARN_UNTIL"}
+
+    def test_the_four_dated_checks_name_their_constant(self):
+        carried = {s.name: s.warn_until for s in floor.SCANNERS
+                   if s.warn_until}
+        self.assertEqual(carried, self.DATED)
+
+    def test_the_date_is_the_scanners_own_not_a_copy(self):
+        """Read from source by the floor, and imported here: the two agree, so
+        moving the constant moves the board with no second edit."""
+        for name, const in self.DATED.items():
+            with self.subTest(scanner=name):
+                module = importlib.import_module(name)
+                self.assertEqual(
+                    floor.warning_period_end(floor.BY_NAME[name]),
+                    getattr(module, const))
+
+    def test_every_dated_constant_in_tools_is_carried_or_named(self):
+        """The census's third tripwire. A new dated warning period in a scanner
+        that the floor does not carry reds here, so the board cannot go back to
+        claiming a gate the scanner will not hold until its date."""
+        found = _dated_constants()
+        carried = {(s.name, s.warn_until) for s in floor.SCANNERS
+                   if s.warn_until}
+        unknown = found - carried - set(DATED_CONSTANTS_NOT_A_CHECK_STATE)
+        self.assertEqual(unknown, set(),
+                         "a dated constant the floor does not know about: set "
+                         "warn_until on its registry entry, or name it in "
+                         "DATED_CONSTANTS_NOT_A_CHECK_STATE with why")
+        self.assertEqual(carried - found, set(),
+                         "a registry warn_until names no constant in its script")
+        self.assertEqual(set(DATED_CONSTANTS_NOT_A_CHECK_STATE) - found, set(),
+                         "a stale exemption: the constant is gone")
+
+    def test_before_the_date_it_warns_and_from_it_it_is_enforced(self):
+        """Strictly before, as each scanner compares, on every plane whose own
+        form is not already warn-only."""
+        for name in self.DATED:
+            s = floor.BY_NAME[name]
+            end = floor.warning_period_end(s)
+            for plane in ("hook", "ci", "msg"):
+                if s.template(plane) is None or s.warns_only(plane):
+                    continue
+                with self.subTest(scanner=name, plane=plane):
+                    day_before = end - datetime.timedelta(days=1)
+                    self.assertEqual(
+                        _states(plane, floor.Config(), day_before)[name],
+                        floor.WARNS_UNTIL)
+                    self.assertEqual(
+                        _states(plane, floor.Config(), end)[name], "enforced")
+
+    def test_the_default_clock_is_utc(self):
+        end = floor.warning_period_end(floor.BY_NAME["attribscan"])
+        with unittest.mock.patch.object(
+                floor, "_utc_date", return_value=end - datetime.timedelta(1)):
+            self.assertEqual(_states("hook", floor.Config())["attribscan"],
+                             floor.WARNS_UNTIL)
+        with unittest.mock.patch.object(floor, "_utc_date", return_value=end):
+            self.assertEqual(_states("hook", floor.Config())["attribscan"],
+                             "enforced")
+
+    def test_a_warn_flag_on_a_plane_outranks_the_date(self):
+        """namescan's and quotescan's CI forms carry `--warn`: they can never
+        block there, so they stay warn-only, date or no date."""
+        for name in ("namescan", "quotescan"):
+            with self.subTest(scanner=name):
+                self.assertEqual(
+                    _states("ci", floor.Config(), INSIDE_EVERY_PERIOD)[name],
+                    "warn-only")
+
+    def test_a_child_declaration_still_wins_the_state_column(self):
+        cfg = _cfg({"advisory": {"attribscan": {
+            "why": "re-baselining", "review-by": "2999-01-01"}}})
+        self.assertEqual(_states("hook", cfg, INSIDE_EVERY_PERIOD)
+                         ["attribscan"], "advisory")
+
+    def test_the_board_prints_the_date_and_no_green_tick(self):
+        board = floor.render([floor.Result(
+            "attribscan", floor.WARNS_UNTIL, 0, warns_until="2027-02-08")],
+            "hook")
+        self.assertIn("⏳ attribscan  warns until 2027-02-08", board)
+        self.assertIn(floor.WARNS_UNTIL_NOTE, board)
+        self.assertNotIn("✅", board)
+        self.assertNotIn("enforced", board)
+
+    def test_the_glyph_is_its_own(self):
+        board = floor.render(
+            [floor.Result("linkscan", "enforced", 0),
+             floor.Result("pathscan", "warn-only", 0),
+             floor.Result("wrapscan", "advisory", 0, review_by="2999-01-01"),
+             floor.Result("attribscan", floor.WARNS_UNTIL, 0,
+                          warns_until="2027-02-08")], "hook")
+        marks = [line.split()[0] for line in board.splitlines()[1:5]]
+        self.assertEqual(len(set(marks)), 4, marks)
+
+    def test_a_dated_check_that_errors_still_blocks(self):
+        r = floor.Result("attribscan", floor.WARNS_UNTIL, 2,
+                         warns_until="2027-02-08")
+        self.assertTrue(r.failed)
+        self.assertFalse(floor.Result("attribscan", floor.WARNS_UNTIL, 0).failed)
+        board = floor.render([r], "hook")
+        self.assertIn("BLOCKED by: attribscan", board)
+        self.assertNotIn(floor.WARNS_UNTIL_NOTE, board)
+
+    def test_an_unreadable_date_is_not_a_green_tick(self):
+        """A tools dir whose scanner lost its constant: the floor cannot say
+        when the gate starts, so it says that, in red, and claims no gate."""
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "attribscan.py").write_text(
+                "ATTRIBUTION_WARN_UNTIL = some_call()\n", encoding="utf-8")
+            s = floor.BY_NAME["attribscan"]
+            self.assertIsNone(floor.warning_period_end(s, Path(td)))
+            self.assertTrue(floor.in_warning_period(
+                s, "hook", AFTER_EVERY_PERIOD, Path(td)))
+        board = floor.render([floor.Result("attribscan", floor.WARNS_UNTIL, 0)],
+                             "hook")
+        self.assertIn("🔴 attribscan  warns until ?", board)
+        self.assertIn("ATTRIBUTION_WARN_UNTIL could not be read", board)
+
+    def test_the_reader_reads_both_date_spellings_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "x.py"
+            for src, want in (
+                    ("A_UNTIL = datetime.date(2027, 1, 2)\n",
+                     datetime.date(2027, 1, 2)),
+                    ("A_UNTIL = date(2027, 1, 2)\n", datetime.date(2027, 1, 2)),
+                    ("A_UNTIL: datetime.date = datetime.date(2027, 1, 2)\n",
+                     datetime.date(2027, 1, 2)),
+                    ("A_UNTIL = datetime.date(2027, 2, 30)\n", None),
+                    ("A_UNTIL = datetime.date(Y, 1, 2)\n", None),
+                    ("def f():\n    A_UNTIL = datetime.date(2027, 1, 2)\n",
+                     None)):
+                with self.subTest(src=src):
+                    f.write_text(src, encoding="utf-8")
+                    self.assertEqual(floor.read_date_constant(f, "A_UNTIL"),
+                                     want)
+
+    def test_list_keeps_column_two_one_word_and_carries_the_date(self):
+        """ci.yml's selftest loop splits `--list` on whitespace; the dated
+        checks must still be selected, and the date is on the line."""
+        out = io.StringIO()
+        with unittest.mock.patch.object(
+                floor, "_utc_date", return_value=INSIDE_EVERY_PERIOD), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(floor.main(["--list", "--plane", "hook"]), 0)
+        lines = {ln.split()[0]: ln for ln in out.getvalue().splitlines()}
+        for name in ("attribscan", "pdlistscan"):
+            self.assertEqual(lines[name].split()[1], floor.WARNS_UNTIL)
+            self.assertNotEqual(lines[name].split()[2], "local")
+            end = floor.warning_period_end(floor.BY_NAME[name]).isoformat()
+            self.assertTrue(lines[name].endswith(f"[until {end}]"))
+
+    def test_json_gains_the_date_without_losing_a_key(self):
+        """One light run: every check disabled but pdlistscan, which reads a
+        repo with no visibility as out of scope and exits 0."""
+        cfg = floor.Config(disabled={s.name: "test" for s in floor.SCANNERS
+                                     if s.name != "pdlistscan"})
+        with tempfile.TemporaryDirectory() as td, \
+                unittest.mock.patch.object(
+                    floor, "_utc_date", return_value=INSIDE_EVERY_PERIOD), \
+                contextlib.redirect_stdout(io.StringIO()):
+            results = floor.run("hook", Path(td), TOOLS_DIR, cfg, ci=False,
+                                json_mode=True)
+        by = {r.name: r.__dict__ for r in results}
+        self.assertEqual(by["pdlistscan"]["state"], floor.WARNS_UNTIL)
+        self.assertEqual(by["pdlistscan"]["warns_until"], "2027-03-08")
+        self.assertEqual(by["secretscan"]["warns_until"], "")
+        self.assertEqual(set(by["pdlistscan"]), set(by["secretscan"]))
 
 
 class PathscanPromotionTest(unittest.TestCase):

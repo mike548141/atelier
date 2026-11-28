@@ -63,10 +63,11 @@ Both planes read this one registry, so a scanner added here reaches every child'
 hook and every child's CI at once, with no child edit. A commit-msg hook is a
 file each clone installs (`commit_msg_hook_note`, below).
 
-THREE STATES, NOT TWO — what a green tick is allowed to mean
--------------------------------------------------------------
-The board draws a line between three materially different things, on every
-plane and in `--json` and `--list` alike (ruled 2026-08-04):
+FOUR STATES, NOT TWO — what a green tick is allowed to mean
+------------------------------------------------------------
+The board draws a line between four materially different things, on every
+plane and in `--json` and `--list` alike (three ruled 2026-08-04; the fourth
+added 2026-11-28, board 115/550 item 1, the principal's pick "Add the label"):
 
   ✅ enforced   the check ran and its findings BLOCK. A green tick here is a
                 gate that held.
@@ -77,6 +78,12 @@ plane and in `--json` and `--list` alike (ruled 2026-08-04):
   ⚠️ advisory   the check runs and reports because THIS CHILD declared it so,
                 with a reason and a review date. A blocking check, softened
                 here, on the record, until a stated date.
+  ⏳ warns until <date>
+                the check ran and reports, and cannot block YET: the scanner
+                itself is in a dated warning period, for every repo, and blocks
+                from that date. The date is read from the scanner's own
+                constant (`Scanner.warn_until` names it), never typed twice, so
+                the board flips to `✅ enforced` on the day the scanner does.
 
 Until this landed, warn-only entries rendered `✅ enforced` — the same tick a
 blocking scanner earns — while printing findings nobody had to act on. That is
@@ -84,6 +91,10 @@ EP3's "identical output for materially different cover" one surface over: the
 board claimed gate cover the registry never gave it. The state is DERIVED from
 the registry entry (`Scanner.warns_only`), never from a list of names beside it,
 because a list is the vendored-policy shape this whole file exists to end.
+The dated state was missing the same way: `attribscan`, `pdlistscan`,
+`namescan` and `quotescan` each carry a date in the scanner, before which a
+finding reports and exits 0, and the board printed them `✅ enforced` (the
+validators census, 2026-11-23, defect 1).
 
 Read the marks precisely — two of them are about findings that do not block, and
 they are not the same fact:
@@ -300,6 +311,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime
 import json
 import os
@@ -560,6 +572,16 @@ class Scanner:
     # both entries already said it in prose. Declared and derived must agree, in
     # both directions, or the selftest fails.
     warn_only: bool = False
+    # The NAME of a module-level date constant in this check's own script
+    # (`ATTRIBUTION_WARN_UNTIL`), for a check in a dated warning period: before
+    # that UTC date a finding reports and exits 0, from it the same finding
+    # blocks. The name, never the date: the floor reads the date out of the
+    # scanner (`warning_period_end`), so the board and the scanner cannot
+    # disagree about when the gate starts (115/550 item 1). It applies on every
+    # plane whose own form is not already warn-only, and it is the fourth render
+    # state (`in_warning_period`), separate from `warn_only` because a dated
+    # check has a blocking form and will use it. Fleet checks only.
+    warn_until: str | None = None
     # Argument template on the commit-message plane; None for nearly every
     # check. See the class docstring. Keyword-only in practice, so the
     # registry's existing positional entries need no edit.
@@ -604,6 +626,82 @@ class Scanner:
         if argv is None:
             return False
         return self.warn_only or any(f in argv for f in WARN_MODE_FLAGS)
+
+
+# THE FOURTH RENDER STATE (115/550 item 1). The plan's word for a check in a
+# dated warning period; the board prints it as "warns until <date>".
+WARNS_UNTIL = "warns-until"
+
+
+def _utc_date() -> datetime.date:
+    """Today in UTC, as every scanner's own `_utc_today` reads it."""
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def _is_date_ctor(func: ast.expr) -> bool:
+    """`datetime.date` or a bare `date`, the two spellings tools/ uses."""
+    if isinstance(func, ast.Attribute):
+        return (func.attr == "date" and isinstance(func.value, ast.Name)
+                and func.value.id == "datetime")
+    return isinstance(func, ast.Name) and func.id == "date"
+
+
+def read_date_constant(path: Path, const: str) -> datetime.date | None:
+    """The value of module-level `const = datetime.date(Y, M, D)` in `path`,
+    read from the source and never imported, so a scanner's import-time code
+    does not run inside the floor. None when the file is unreadable or the
+    constant is missing or not spelled as three integer literals: the caller
+    treats that as "cannot say when the gate starts", never as "gates now"."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == const for t in targets):
+            continue
+        if (isinstance(value, ast.Call) and _is_date_ctor(value.func)
+                and len(value.args) == 3 and not value.keywords
+                and all(isinstance(a, ast.Constant) and type(a.value) is int
+                        for a in value.args)):
+            try:
+                return datetime.date(*(a.value for a in value.args))
+            except ValueError:
+                return None
+        return None
+    return None
+
+
+def warning_period_end(s: Scanner, tools: Path | None = None
+                       ) -> datetime.date | None:
+    """The date `s` starts to block, read from its own script in `tools`
+    (default: the tools dir this file is in). None if it declares none, or if
+    the constant cannot be read."""
+    if not s.warn_until or s.is_local:
+        return None
+    base = tools if tools is not None else Path(__file__).resolve().parent
+    return read_date_constant(base / f"{s.name}.py", s.warn_until)
+
+
+def in_warning_period(s: Scanner, plane: str,
+                      today: datetime.date | None = None,
+                      tools: Path | None = None) -> bool:
+    """Is `s` still inside its dated warning period on `plane`? Strictly before
+    the date, in UTC, as the scanners compare it. A plane whose form is already
+    warn-only stays warn-only: the date never gates a form that carries
+    `--warn`. A declared constant that cannot be read counts as inside the
+    period, so a broken read can never put the green tick back."""
+    if not s.warn_until or s.template(plane) is None or s.warns_only(plane):
+        return False
+    end = warning_period_end(s, tools)
+    if end is None:
+        return True
+    return (today or _utc_date()) < end
 
 
 # The board item the registry's Unmet fields are owed by, and the three Unmet
@@ -1167,7 +1265,9 @@ SCANNERS: tuple[Scanner, ...] = (
         # the flip is the constant's and needs no edit here, and `--warn` stays
         # out of the templates: `warns_only` then says what is true, that the
         # check will gate on its date. Its count of warnings reaches the board
-        # through `advisory_count`, not the tick alone.
+        # through `advisory_count`, not the tick alone. `warn_until` names the
+        # constant, so the board prints "warns until <date>" read from the
+        # scanner, and `✅ enforced` from the day it blocks (115/550 item 1).
         hook=["--staged", "--root", "{root}", "{scope}"],
         ci=["--against", "HEAD^", "--root", "{root}", "{scope}"],
         # A child may soften it for adoption, with a why and a review-by, like
@@ -1178,6 +1278,7 @@ SCANNERS: tuple[Scanner, ...] = (
             "citation of where he said it, or says it is an agent's decision",
         default_scope="docs",
         advisory_count=True,
+        warn_until="ATTRIBUTION_WARN_UNTIL",
         declares=Declares(
             rule=Unmet("names board 320/100, no passage of a rule", _OWED),
             grounding=Unmet("320/100's incident class is named; no test "
@@ -1198,13 +1299,15 @@ SCANNERS: tuple[Scanner, ...] = (
         # planes: a marker or listed string is a property of what is tracked, and
         # a file named by the list can change without the diff saying so. The
         # warning period is the date in pdlistscan (`PERSONAL_DATA_WARN_UNTIL`),
-        # so `--warn` stays out of these templates, as in attribscan.
+        # so `--warn` stays out of these templates, as in attribscan, and
+        # `warn_until` names it for the board.
         hook=["--root", "{root}"],
         ci=["--root", "{root}"],
         advisory=["--warn", "--root", "{root}"],
         why="in a public repo, personal data stands only where the closed "
             "list names it, and a marker is not a grant",
         advisory_count=True,
+        warn_until="PERSONAL_DATA_WARN_UNTIL",
         declares=Declares(
             rule=("docs/build/REPO-STANDARD.md § Repo-craft conventions",),
             grounding=Unmet("160/630 named; no test names the incident",
@@ -1266,7 +1369,8 @@ SCANNERS: tuple[Scanner, ...] = (
         # reads the pushed range and only reports, so it carries `--warn`; the
         # hook plane has no template because it runs one hook later, from
         # commit-msg. The warning period is the date in namescan
-        # (`NAME_WARN_UNTIL`), so `--warn` stays out of the msg template.
+        # (`NAME_WARN_UNTIL`), so `--warn` stays out of the msg template, and
+        # `warn_until` names it for the board.
         hook=None,
         msg=["--message-file", "{msgfile}", "--root", "{root}",
              "--require-terms"],
@@ -1274,6 +1378,7 @@ SCANNERS: tuple[Scanner, ...] = (
         advisory=["--warn", "--message-file", "{msgfile}", "--root", "{root}"],
         why="in a public repo, no private name in a branch name or commit title",
         advisory_count=True,
+        warn_until="NAME_WARN_UNTIL",
         declares=Declares(
             rule=Unmet("names board 160/360 finding NP2, no passage of a "
                        "rule", _OWED),
@@ -1292,7 +1397,8 @@ SCANNERS: tuple[Scanner, ...] = (
         # action"). A commit touching his prompt carries a quotation of him. The
         # commit-message plane, because the say-so lives in the message; CI reads
         # the pushed range and only reports. The warning period is the date in
-        # quotescan (`QUOTE_WARN_UNTIL`), so `--warn` stays out of the msg template.
+        # quotescan (`QUOTE_WARN_UNTIL`), so `--warn` stays out of the msg template,
+        # and `warn_until` names it for the board.
         # 115/110 added the authority surfaces (AUTONOMY.md, the floor region and
         # its stamped copies in CLAUDE.md, a settings file's `permissions`): the
         # same evidence, reported as advisory findings on every plane and every
@@ -1305,6 +1411,7 @@ SCANNERS: tuple[Scanner, ...] = (
         why="a commit touching the principal's prompt, or the agent's grant of "
             "authority, carries his words",
         advisory_count=True,
+        warn_until="QUOTE_WARN_UNTIL",
         declares=Declares(
             rule=Unmet("the prompt slice names board 160/900 finding QK1, no "
                        "passage of a rule; the authority slice (115/110) backs "
@@ -2342,7 +2449,7 @@ DEFERMENTS_NONE = {"dated": 0, "lapsed": 0, "malformed": 0,
 @dataclass
 class Result:
     name: str
-    state: str  # enforced | warn-only | advisory | disabled | skipped
+    state: str  # enforced | warn-only | warns-until | advisory | disabled | skipped
     rc: int
     reason: str = ""
     local: bool = False  # declared by this repo, not inherited from the fleet
@@ -2407,6 +2514,11 @@ class Result:
     # lapsed or unreadable date renders 🟡 and moves NO exit status: red is a
     # later slice's, and children run this floor at @main.
     deferments: dict = field(default_factory=lambda: dict(DEFERMENTS_NONE))
+    # The date a `warns-until` check starts to block, ISO, as read from the
+    # scanner's own constant this run; "" for every other state, and "" too
+    # when the constant could not be read (the board says so). Always present,
+    # so a --json consumer's field set stays comparable (115/550 item 1).
+    warns_until: str = ""
 
     @property
     def failed(self) -> bool:
@@ -2421,8 +2533,10 @@ class Result:
         render distinction that quietly turned an environment error into a
         pass would be a softening nobody ruled, hidden inside a fix for
         overstated cover. So the state is a render fact; the exit code is
-        untouched."""
-        return self.state in ("enforced", "warn-only") and self.rc != 0
+        untouched. `warns-until` is the same: its date is about findings,
+        and a broken scan blocks before the date as after it."""
+        return (self.state in ("enforced", "warn-only", WARNS_UNTIL)
+                and self.rc != 0)
 
 
 def _wc(text: str) -> str:
@@ -2542,10 +2656,13 @@ def _interpreter(path: Path) -> list[str]:
     return []
 
 
-def plan(plane: str, cfg: Config) -> list[tuple[Scanner, str]]:
+def plan(plane: str, cfg: Config, today: datetime.date | None = None,
+         tools: Path | None = None) -> list[tuple[Scanner, str]]:
     """Decide what runs, in what state, before running anything. Kept separate
     from execution so `--list` and the selftest can prove the decision without
-    invoking a single scanner."""
+    invoking a single scanner. `today` (UTC) and `tools` (where the scanners'
+    own dates are read) serve the dated state; both default to the real
+    ones."""
     out: list[tuple[Scanner, str]] = []
     # Fleet checks first, then the child's own — the floor a repo inherits is
     # read before the floor it adds, in the output as in the doctrine.
@@ -2584,6 +2701,10 @@ def plan(plane: str, cfg: Config) -> list[tuple[Scanner, str]]:
             out.append((s, "advisory"))
         elif s.warns_only(plane):
             out.append((s, "warn-only"))
+        elif in_warning_period(s, plane, today, tools):
+            # Below warn-only on purpose: a plane whose form already carries
+            # `--warn` can never block, date or no date, and says so.
+            out.append((s, WARNS_UNTIL))
         else:
             out.append((s, "enforced"))
     return out
@@ -2827,7 +2948,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
     child_stdout = sys.stderr if json_mode else None
     results: list[Result] = []
     later = moved_later(root, cfg) if plane == "hook" else {}
-    for scanner, state in plan(plane, cfg):
+    for scanner, state in plan(plane, cfg, tools=tools):
         if state == "disabled":
             # `local=` here for the same reason the other four branches carry
             # it: without it a --json consumer cannot tell a disabled LOCAL
@@ -3089,7 +3210,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
             # a warn-first check returning non-zero has hit something its warn
             # flag was never about, and that reds the build. An annotation is
             # how a runner reader finds out which step did it.
-            if rc != 0 and state in ("enforced", "warn-only"):
+            if rc != 0 and state in ("enforced", "warn-only", WARNS_UNTIL):
                 print(f"::error::{_wc(scanner.name)} failed — {_wc(scanner.why)}",
                       file=child_stdout, flush=True)
         # Read off the argv actually invoked, not off the plane name: the plane
@@ -3175,8 +3296,18 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
                          if adv and scanner.name in ADVISORY_BARRED_FROM
                          else ""),
             deferments=deferments,
+            warns_until=_warns_until_iso(scanner, state, tools),
         ))
     return results
+
+
+def _warns_until_iso(scanner: Scanner, state: str, tools: Path | None) -> str:
+    """The `Result.warns_until` value: the scanner's date for a check the
+    plan put in the dated state; "" otherwise, or when it cannot be read."""
+    if state != WARNS_UNTIL:
+        return ""
+    end = warning_period_end(scanner, tools)
+    return end.isoformat() if end else ""
 
 
 # The note a warn-only line carries, every run. Deliberately shares no wording
@@ -3186,6 +3317,11 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
 # "blocking check that also reported findings it passed on" from "check that can
 # never block", and two notes both spelled "advisory" would not let them.
 WARN_ONLY_NOTE = "warn-only wiring — reports findings, can never block this build"
+# The fourth state's note (115/550 item 1). Says what differs from the line
+# above: this check HAS a blocking form, and the date in its state column is
+# when it starts using it.
+WARNS_UNTIL_NOTE = ("dated warning period — reports findings, blocks from "
+                    "that date")
 
 
 def _deferment_problem(summary: dict) -> str:
@@ -3194,8 +3330,8 @@ def _deferment_problem(summary: dict) -> str:
 
 
 def render(results: list[Result], plane: str) -> str:
-    icon = {"enforced": "✅", "warn-only": "👁️ ", "advisory": "⚠️ ",
-            "disabled": "⏭ ", "skipped": "⏭ "}
+    icon = {"enforced": "✅", "warn-only": "👁️ ", WARNS_UNTIL: "⏳",
+            "advisory": "⚠️ ", "disabled": "⏭ ", "skipped": "⏭ "}
     lines = [f"atelier floor — {plane} plane"]
     for r in results:
         # A partial pass gets its own mark. It passed and it blocks, so it is
@@ -3245,6 +3381,20 @@ def render(results: list[Result], plane: str) -> str:
         # warn-only check with a shrinking scope says both things.
         warn_note = (WARN_ONLY_NOTE
                      if r.state == "warn-only" and not r.failed else "")
+        # The fourth state: the date stands in the state column itself, and the
+        # note says it is a period that ends. A date that could not be read is
+        # 🔴, never a block, and never the green tick.
+        state_word = r.state
+        if r.state == WARNS_UNTIL:
+            state_word = f"warns until {r.warns_until or '?'}"
+            if not r.failed:
+                warn_note = WARNS_UNTIL_NOTE
+                if not r.warns_until:
+                    const = getattr(BY_NAME.get(r.name), "warn_until", "")
+                    warn_note = (f"🔴 the date in {const or 'its constant'} "
+                                 "could not be read from the scanner — not "
+                                 "claimed as a gate")
+                    mark = "🔴"
         barred_note = (f"🔴 {r.state} barred from {r.barred_from}: from that "
                        "date this declaration is a config error and the floor "
                        "blocks" if r.barred_from else "")
@@ -3292,7 +3442,7 @@ def render(results: list[Result], plane: str) -> str:
         # a fleet check, so it belongs in the same list — but a reader must be
         # able to tell which line came from this repo's own decision.
         tag = " · local" if r.local else ""
-        lines.append(f"  {mark} {r.name:<11} {r.state}{tag}{note}")
+        lines.append(f"  {mark} {r.name:<11} {state_word}{tag}{note}")
     bad = [r.name for r in results if r.failed]
     if bad:
         lines.append("")
@@ -3634,6 +3784,28 @@ def _selftest() -> int:
     check("a blocking check is not warn-only on either plane",
           not any(BY_NAME["secretscan"].warns_only(p) for p in PLANES))
 
+    # THE FOURTH STATE (115/550 item 1): each dated check's date is read from
+    # its own script, and the plan flips on that date, strictly before, in UTC.
+    for s in SCANNERS:
+        if not s.warn_until:
+            continue
+        end = warning_period_end(s)
+        check(f"{s.name}: {s.warn_until} reads as a date", end is not None)
+        if end is None:
+            continue
+        for p in PLANES:
+            if s.template(p) is None or s.warns_only(p):
+                continue
+            before = {x.name: st for x, st in plan(
+                p, Config(), today=end - datetime.timedelta(days=1))}
+            on = {x.name: st for x, st in plan(p, Config(), today=end)}
+            check(f"{s.name} warns until its date on {p}",
+                  before[s.name] == WARNS_UNTIL)
+            check(f"{s.name} is enforced from its date on {p}",
+                  on[s.name] == "enforced")
+    check("a dated check that errors still blocks",
+          Result("attribscan", WARNS_UNTIL, 2).failed)
+
     default = Config()
     states = {s.name: st for s, st in plan("ci", default)}
     check("default enforces secretscan", states["secretscan"] == "enforced")
@@ -3915,12 +4087,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list:
         caches: dict[Path, dict] = {root: {}, tools.parent: {}}
-        for s, state in plan(args.plane, cfg):
+        for s, state in plan(args.plane, cfg, tools=tools):
             origin = "local" if s.is_local else "fleet"
             base = root if s.is_local else tools.parent
             decl = read_declaration(s, base, caches[base])
+            # Column 2 stays one word (the CI selftest loop splits on it), so
+            # the date goes at the end of the line.
+            until = ""
+            if state == WARNS_UNTIL:
+                end = warning_period_end(s, tools)
+                until = f" [until {end.isoformat() if end else '?'}]"
             print(f"{s.name:<11} {state:<9} {origin:<6} "
-                  f"decl {decl['met']}/{decl['of']} {s.why}")
+                  f"decl {decl['met']}/{decl['of']} {s.why}{until}")
         return 0
 
     ci = args.plane == "ci" and os.environ.get("GITHUB_ACTIONS") == "true"

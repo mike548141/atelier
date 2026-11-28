@@ -1,7 +1,4 @@
-- [~] 🔎 **Defects the enforcement census found in slice 8, in the
-      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
-      `/atelier:work run` (item 1 only, the "warns until <date>" state).
-      (claimed 2026-11-28-1439, wt: atelier-qr-4c77-warns-until)
+- [x] ✅ 🔎 **Defects the enforcement census found in slice 8, in the
       validators' own stated contracts.** Found 2026-11-23 UTC by
       `020/220` slice 8
       (`docs/method/census/2026-11-23-1836-validators-personal-data-roadmap-summary.md`);
@@ -106,3 +103,26 @@
       guard itself so it cannot drift; a small build plus a test; every child's board
       output changes; one cold review owed. **Item 1 is now buildable** by any session.
 
+      **Progress 2026-11-28 (queue run `atelier-73`, session 4c77ea94): item 1
+      built, so all eight are done.** The floor has a fourth render state,
+      `⏳ warns until <date>` (`warns-until` in `--list`'s one-word column, which
+      ends the line `[until <date>]`; `state: "warns-until"` and an always-present
+      `warns_until` date in `--json`). A registry entry names its scanner's
+      constant in `warn_until`, never the date: `tools/floor.py` reads the date
+      out of the scanner's source (`read_date_constant`, no import), compares
+      it with the UTC date strictly before, as the scanners do, and renders
+      `enforced` from the day the scanner blocks. Set on `attribscan` and
+      `pdlistscan` (hook and CI) and on `namescan` and `quotescan` (msg plane;
+      their CI forms carry `--warn` and stay warn-only). A constant that cannot
+      be read renders 🔴 "warns until ?", never the green tick. No scanner's
+      blocking or date changed, and a broken scan still blocks in the new state.
+      `tools/test_floor.py` `FourthRenderStateTest` carries the census's third
+      tripwire (every module-level `*_UNTIL` or `*_FROM` date constant in
+      `tools/` is carried by a `warn_until` or named, with why, as not a check's
+      state; a stale name reds too), the floor's date against the scanner's
+      imported constant, the before/on-date render with an injected clock, and
+      the `--list` and `--json` shapes; `_selftest` checks the same flip. The
+      four states are described in `floor.py`'s docstring and
+      `tools/README.md` (*Wiring it in*, and each of the four scanners'
+      sections); `docs/method/GUARDS.md` describes no render state, so it was
+      not edited.
