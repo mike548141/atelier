@@ -5,6 +5,20 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-11-28 — the floor prints "warns until <date>" for a check in a dated warning period, `115/550`; `ccclose` stops counting a resumed session's MCP server, `210/700`)
+- **A fourth floor render state, `⏳ warns until <date>`.** `attribscan`, `pdlistscan`,
+  `namescan` and `quotescan` each report and exit 0 until a date in the scanner, and the
+  board printed them `✅ enforced`. A registry entry now names the scanner's constant in
+  `warn_until`, and `floor.py` reads the date from the scanner's source, so the board flips
+  to `enforced` on the day the scanner starts blocking. `--list` shows `warns-until` with
+  `[until <date>]`; `--json` adds `state: "warns-until"` and a `warns_until` field. A
+  constant that cannot be read renders red, never the green tick. A test reds on any dated
+  constant in `tools/` the registry does not carry.
+- **`ccclose`'s *Launched work finished* check judges a helper's "early" start against its
+  own harness process's start as well as the first prompt**, so a resumed session's MCP
+  server is no longer reported as work it launched.
+- **Adopter action.** None; every child's next floor run prints the new state.
+
 ### Changed (2026-11-27 — `ccclose` reads a subagent's background shells, and workers' waits must be able to end, `210/690`)
 - **`ccclose`'s *Launched work finished* check now reads each subagent's own log**
   (`<session>/subagents/agent-<id>.jsonl`) for `run_in_background` shells, which the

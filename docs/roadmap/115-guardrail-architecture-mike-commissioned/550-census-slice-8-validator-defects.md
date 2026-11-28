@@ -126,3 +126,11 @@
       `tools/README.md` (*Wiring it in*, and each of the four scanners'
       sections); `docs/method/GUARDS.md` describes no render state, so it was
       not edited.
+      review: owed — item 1 changes what every child's board, `--list` and
+      `--json` say about four gates. *Commitment:* `enforced` is printed only
+      for a check whose findings block on that plane today. *Worst failure:* the
+      date is read wrongly but still as a valid date, so the board says
+      `enforced` before the scanner blocks, or "warns until" after it does.
+      *Why the floor misses it:* it shows only near a flip date, and the tests
+      compare against the imported constant with a faked clock. Cold pass
+      queued as `160/1920`.
