@@ -10,5 +10,8 @@
       *Delta, scoped to paths:* `tools/floor.py`, `tools/test_floor.py`, `tools/README.md`,
       `CHANGELOG.md`: every commit on `main` after `ab8d9313` up to and including the
       commit that lands this pointer.
+      *Its own pass, not a widening of `160/1570`:* the principal's pick for this item read
+      "one cold review owed", and `160/1570` shares only `quotescan`'s declarations in
+      `tools/floor.py`, under its own approval terms (API credit if parity).
       *Intent record:*
       [`../115-guardrail-architecture-mike-commissioned/550-census-slice-8-validator-defects.md`](../115-guardrail-architecture-mike-commissioned/550-census-slice-8-validator-defects.md).
