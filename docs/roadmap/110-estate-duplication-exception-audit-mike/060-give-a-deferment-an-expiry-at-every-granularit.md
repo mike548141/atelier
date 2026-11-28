@@ -1,4 +1,7 @@
-- [ ] **Give a deferment an expiry at every granularity, not just `advisory`.**
+- [~] **Give a deferment an expiry at every granularity, not just `advisory`.**
+      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
+      `/atelier:work run` (the rest of part (4): line-marker dates in four scanners).
+      (claimed 2026-11-28-1645, wt: atelier-qr-4c77-markerdates)
       Raised by the ruling above. Today `review-by` is a floor-config field, so
       the only declarable deferment is a whole check. The two cases just dated
       are path-level, and a line marker has the same hole — `<guard>:allow:` is
