@@ -1,4 +1,7 @@
-- [ ] 🔎 **Hand-up: a queued-review pointer may name a moving bound, and
+- [~] 🔎 **Hand-up: a queued-review pointer may name a moving bound, and
+      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
+      `/atelier:work run` (part (b) only: the bound grammar and the pointerscan check).
+      (claimed 2026-11-28-1613, wt: atelier-qr-4c77-movingbound)
       `pointerscan` calls it current.** Filed from the public child `tuhura`
       2026-09-20, found by the rule-4 cold pass it queued on 2026-08-17 and
       took 2026-09-20 (finding F5 of that verdict, raised by the reviewer,
