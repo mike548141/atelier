@@ -281,10 +281,15 @@ class Tally:
     # (`allowmarker.read_ignore_deferments`). A lapsed or unreadable date
     # WARNS and never blocks.
     deferments: list = field(default_factory=list)
+    # 110/060 part 4 - the `review-by` dates the index's own line markers
+    # declare (`allowmarker.record_marker_deferment`); warn-only, like the glob
+    # form, and reported on the same `deferments:` line.
+    marker_deferments: list = field(default_factory=list)
     _materialized: int = field(default=0, repr=False, compare=False)
 
     def deferment_report(self) -> str:
-        return allowmarker.deferment_report(IGNORE_FILE, self.deferments)
+        return allowmarker.deferment_report(
+            IGNORE_FILE, self.deferments + self.marker_deferments)
 
     @property
     def out_of_scope(self) -> bool:
@@ -335,6 +340,14 @@ class Tally:
                                      MAX_MATERIALIZED_FINDINGS)],
                     breakdown=self.by_marker_kind)
                 + "\n" + self.deferment_report())
+
+
+def note_marker_date(into: list, line: str, path: str, lineno: int) -> None:
+    """Record into `into` the `review-by` of a marker the readers have just
+    counted (110/060 part 4). The marker's reason is `<entry> <reason>`, so the
+    entry word is skipped (`skip_words=1`) and never read as part of the date."""
+    allowmarker.record_marker_deferment(into, ALLOW_RX, line, path, lineno,
+                                        skip_words=1)
 
 
 def parse_allow(line: str) -> tuple[str, str] | None:
@@ -462,14 +475,17 @@ def _parse_decl(text: str, lineno: int, index_rel: str) -> Decl:
     return Decl(index_rel, lineno, mapped, globs("match"), globs("exclude"), before)
 
 
-def discover(path: Path, index_rel: str
+def discover(path: Path, index_rel: str, deferments: "list | None" = None
              ) -> tuple[list[Decl], dict[str, int], list[tuple[int, str, str]]]:
     """Pass 1 over one Markdown file: its declarations, its unscoped allow
     markers (entry -> line) and the markers whose scope names a kind this
     scanner does not have, as `(line, kind, entry)`. Those exempt nothing and
     are reported `stale-allow` (160/810 DM2): the rule-matching scanners
     already read an unknown scope that way, and indexscan has no live scoped
-    marker to protect, so there is no reason to widen it."""
+    marker to protect, so there is no reason to widen it.
+
+    `deferments`, when given, collects the `review-by` of each marker read
+    here (110/060 part 4); the caller keeps it only for a file that declares."""
     decls: list[Decl] = []
     allows: dict[str, int] = {}
     unknown: list[tuple[int, str, str]] = []
@@ -482,6 +498,8 @@ def discover(path: Path, index_rel: str
         hit = parse_allow_scoped(text)
         if hit is None or hit[0] == DATE_KIND:   # that form is line-bound
             continue
+        if deferments is not None:
+            note_marker_date(deferments, text, index_rel, lineno)
         if hit[0]:
             unknown.append((lineno, hit[0], hit[1]))
         else:
@@ -638,6 +656,7 @@ def check_dates(path: Path, index_rel: str, decls: list[Decl],
             hit = parse_allow_scoped(text)
             if hit is not None and hit[0] == DATE_KIND:
                 marker = hit[1]
+                note_marker_date(tally.marker_deferments, text, index_rel, lineno)
         why = entry = None
         name = ""
         m = LEAD_LINK_RX.match(text)
@@ -773,9 +792,11 @@ def scan_paths(paths: list[Path], root: Path, tally: Tally) -> list[Finding]:
     findings: list[Finding] = []
     for p, rel in _index_files(paths, root, globs, tally):
         tally.files_opened += 1
-        decls, allows, unknown = discover(p, rel)
+        read_dates: list = []
+        decls, allows, unknown = discover(p, rel, read_dates)
         if not decls:
-            continue
+            continue    # not an index: a marker in it is nobody's to date
+        tally.marker_deferments.extend(read_dates)
         findings.extend(check_index(p, rel, decls, allows, root, tally,
                                     unknown))
     return findings
@@ -862,7 +883,8 @@ def _main(argv: list[str] | None = None) -> int:
                            "by_exclude": tally.by_exclude,
                            "by_before": tally.by_before,
                            "files_by_ignore_glob": tally.files_by_glob},
-            "deferments": allowmarker.deferments_dict(tally.deferments),
+            "deferments": allowmarker.deferments_dict(
+                tally.deferments + tally.marker_deferments),
         }, indent=2))
     else:
         print(render_human(findings, tally))

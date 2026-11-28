@@ -352,10 +352,15 @@ def _line_text_at(text: str, pos: int) -> str:
 
 
 def declarations_in(rel: str, text: str,
-                    suppressed: list[int] | None = None) -> list[Declaration]:
+                    suppressed: list[int] | None = None,
+                    deferments: list | None = None) -> list[Declaration]:
     """Licence declarations a single file makes (not the LICENSE body itself).
     Line numbers come from the match offset, not a re-search for the captured
-    text — a captured fragment can recur elsewhere and mislocate the finding."""
+    text — a captured fragment can recur elsewhere and mislocate the finding.
+
+    `deferments`, when given, collects the `review-by` a counted line marker
+    declares (110/060 part 4), where the marker is read; it never changes what
+    the marker exempts."""
     out: list[Declaration] = []
     if suppressed is None:
         suppressed = []
@@ -363,7 +368,11 @@ def declarations_in(rel: str, text: str,
 
     def add(source: str, m: "re.Match[str]", raw: str | None = None):
         pos = m.start()
-        scope = parse_allow(_line_text_at(text, pos))
+        line_text = _line_text_at(text, pos)
+        scope = parse_allow(line_text)
+        if scope is not None and deferments is not None:
+            allowmarker.record_marker_deferment(
+                deferments, ALLOW_RX, line_text, rel, _line_at(text, pos))
         if allowmarker.is_blanket(scope, FINDING_KINDS):
             suppressed.append(1)
             return
@@ -478,12 +487,17 @@ class Report:
     # (`allowmarker.read_ignore_deferments`). A lapsed or unreadable date
     # WARNS and never blocks.
     deferments: list = field(default_factory=list)
+    # 110/060 part 4 - the `review-by` dates the line markers declare, filled
+    # where each marker is read in `scan_repo`; warn-only, and reported on the
+    # same `deferments:` line.
+    marker_deferments: list = field(default_factory=list)
 
     def coverage(self) -> str:
         return report.coverage_line(self.files_opened, self.lines_read)
 
     def deferment_report(self) -> str:
-        return allowmarker.deferment_report(IGNORE_FILE, self.deferments)
+        return allowmarker.deferment_report(
+            IGNORE_FILE, self.deferments + self.marker_deferments)
 
     @property
     def clean(self) -> bool:
@@ -532,9 +546,14 @@ def scan_repo(root: Path, files: list[tuple[str, str]],
                 # nothing (LC1, ruled 2026-08-06; this site previously keyed
                 # on a raw substring). Rule (b): the retirement is tallied,
                 # never silent (LC2).
-                if any(allowmarker.covers(parse_allow(ln), "unknown-license",
-                                          FINDING_KINDS)
-                       for ln in txt.splitlines()):
+                covering = next(
+                    ((n, ln) for n, ln in enumerate(txt.splitlines(), 1)
+                     if allowmarker.covers(parse_allow(ln), "unknown-license",
+                                           FINDING_KINDS)), None)
+                if covering is not None:
+                    allowmarker.record_marker_deferment(
+                        rep.marker_deferments, ALLOW_RX, covering[1], rel,
+                        covering[0])
                     _suppressed.append(1)
                 else:
                     rep.findings.append(Finding(
@@ -564,7 +583,7 @@ def scan_repo(root: Path, files: list[tuple[str, str]],
             1 if txt and not txt.endswith("\n") else 0)
         if rel == rep.repo_license_path:
             continue
-        for d in declarations_in(rel, txt, _suppressed):
+        for d in declarations_in(rel, txt, _suppressed, rep.marker_deferments):
             f = _judge(d, rep.repo_license, rep.repo_license_declared)
             # SUBTRACT SECOND: a marker scoped to one kind exempts this
             # declaration only if what it produced is that kind (or nothing —
@@ -871,7 +890,8 @@ def _main(argv: list[str] | None = None) -> int:
             "repo_license_path": rep.repo_license_path,
             "findings": report.finding_dicts("licenscan", rep.findings,
                                              lambda f: f.kind),
-            "deferments": allowmarker.deferments_dict(rep.deferments),
+            "deferments": allowmarker.deferments_dict(
+                rep.deferments + rep.marker_deferments),
             "coverage": report.coverage_dict(rep.files_opened,
                                              rep.lines_read),
         }, indent=2))

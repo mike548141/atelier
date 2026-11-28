@@ -286,7 +286,7 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -418,6 +418,11 @@ class StampBlock:
     narrow: str | None  # the declared narrow reason, if any
     payload: list[str]  # the lines strictly between begin and end
     allow: bool        # True if an allow-marker was found anywhere in block
+    # 110/060 part 4: the `review-by` each counted allow-marker in the block
+    # declares, read where the marker is read. Kept on the block, not reported
+    # there: whether the marker is HONOURED (it is not on a floor stamp, FV2)
+    # is only known once the block is judged, in `scan_paths`.
+    allow_deferments: list = field(default_factory=list)
 
 
 @dataclass
@@ -625,6 +630,15 @@ def find_stamp_blocks_in_file(path: str, file_path: Path,
     return _find_stamp_blocks_from_lines(path, lines)
 
 
+def _note_marker_date(open_stamp: dict, scan_line: str, path: str,
+                      lineno: int) -> None:
+    """Keep the `review-by` of an allow-marker just read inside the open
+    stamp block (110/060 part 4), on the same code-stripped view the marker
+    itself was recognised on. Warn-only: `allow` is decided by `present`."""
+    allowmarker.record_marker_deferment(
+        open_stamp["deferments"], ALLOW_MARKER_RX, scan_line, path, lineno)
+
+
 def _find_stamp_blocks_from_lines(
         path: str, content_lines) -> tuple[list[StampBlock], list[Finding]]:
     """The shared engine underneath `find_stamp_blocks`/`find_stamp_blocks_in_file`
@@ -653,7 +667,9 @@ def _find_stamp_blocks_from_lines(
                 "narrow": _narrow_of(m_begin),
                 "payload": [],
                 "allow": allowmarker.present(ALLOW_MARKER_RX, scan_line),
+                "deferments": [],
             }
+            _note_marker_date(open_stamp, scan_line, path, lineno)
             continue
 
         if m_end:
@@ -665,13 +681,15 @@ def _find_stamp_blocks_from_lines(
             blocks.append(StampBlock(
                 path=path, line=open_stamp["line"], source=open_stamp["source"],
                 region=open_stamp["region"], narrow=open_stamp["narrow"],
-                payload=open_stamp["payload"], allow=open_stamp["allow"]))
+                payload=open_stamp["payload"], allow=open_stamp["allow"],
+                allow_deferments=open_stamp["deferments"]))
             open_stamp = None
             continue
 
         if open_stamp is not None:
             if allowmarker.present(ALLOW_MARKER_RX, scan_line):
                 open_stamp["allow"] = True
+                _note_marker_date(open_stamp, scan_line, path, lineno)
             open_stamp["payload"].append(raw_line)
 
     if open_stamp is not None:
@@ -1115,11 +1133,16 @@ def scan_paths(paths: list[Path], root: Path,
                skipped: list[int] | None = None,
                truncated: list[int] | None = None,
                cov: dict | None = None,
-               atelier: Path | None = None) -> list[Finding]:
+               atelier: Path | None = None,
+               marker_deferments: list | None = None) -> list[Finding]:
     """Every finding for the stamped blocks under `paths`. `atelier` turns on
     the child-side resolution at the child's pin (see THE CHILD'S PIN above
     `default_atelier`); None, the default for a direct caller, keeps a source
-    missing from `root` a config error."""
+    missing from `root` a config error.
+
+    `marker_deferments`, when given, collects the `review-by` of every allow
+    marker that skipped a block (110/060 part 4): the markers that were
+    honoured, so one on a floor stamp, which is ignored (FV2), is not dated."""
     globs = load_ignore_globs(root)
     # Built on first need: a run that never meets an out-of-tree source never
     # asks git anything.
@@ -1169,6 +1192,7 @@ def scan_paths(paths: list[Path], root: Path,
                                 pin_ctx[0], rel, block.region)
                         findings.append(_evaluate_pinned(
                             block, rel, pin_ctx[0], *pinned_cache[key]))
+                        _note_skipped(findings[-1], block, marker_deferments)
                         continue
                 if source_path is None:
                     source_error_cache[block.source] = source_error
@@ -1199,8 +1223,17 @@ def scan_paths(paths: list[Path], root: Path,
                 continue
 
             findings.append(evaluate_block(block, canonical, floor))
+            _note_skipped(findings[-1], block, marker_deferments)
 
     return findings
+
+
+def _note_skipped(found: Finding, block: StampBlock,
+                  into: list | None) -> None:
+    """If `found` is a block an allow-marker skipped, keep that block's marker
+    dates in `into`. Warn-only; changes nothing in `found`."""
+    if into is not None and found.kind == "skipped":
+        into.extend(block.allow_deferments)
 
 
 def _evaluate_pinned(block: StampBlock, rel: str, ctx: PinContext,
@@ -1406,16 +1439,19 @@ def _main(argv: list[str] | None = None) -> int:
     _skipped: list[int] = []
     _truncated: list[int] = []
     cov: dict = {"files": 0, "lines": 0}
+    marker_deferments: list = []
     try:
         atelier = (Path(args.atelier).expanduser().resolve() if args.atelier
                    else default_atelier())
         findings = scan_paths(targets, root, _skipped, _truncated, cov,
-                              atelier=atelier)
+                              atelier=atelier,
+                              marker_deferments=marker_deferments)
     except OSError as e:
         print(f"stampscan: cannot read {e.filename}: {e.strerror}", file=sys.stderr)
         return 2
 
-    deferments = allowmarker.read_ignore_deferments(root, IGNORE_FILE)
+    deferments = (allowmarker.read_ignore_deferments(root, IGNORE_FILE)
+                  + marker_deferments)
     errors = [f for f in findings if f.kind in _CONFIG_ERROR_KINDS]
     drifts = [f for f in findings if f.kind in _DRIFT_KINDS]
     unverified = [f for f in findings if f.kind in _UNVERIFIED_KINDS]

@@ -787,6 +787,20 @@ def iter_candidates(paths: list[Path], root: Path, globs: list[str],
             yield p
 
 
+def _note_header_marker_date(into: list, header: str, rel: str) -> None:
+    """Record into `into` the `review-by` of the header marker `parse_allow`
+    just counted on `header` (110/060 part 4): the first counted marker, as
+    `parse_allow` reads it, found line by line so the entry names its line in
+    the file (the header starts at line 1). Warn-only: nothing here changes
+    what the marker exempts."""
+    if "review-by:" not in header:
+        return                  # cheap exit: most markers carry no date
+    for lineno, text in enumerate(header.split("\n"), 1):
+        if parse_allow(text) is not None:
+            allowmarker.record_marker_deferment(into, ALLOW_RX, text, rel, lineno)
+            return
+
+
 def _inert_hatches(basename: str, header: str, scope: str | None,
                    ignored_by_glob: bool, archive: bool | None = None
                    ) -> list[str]:
@@ -818,7 +832,8 @@ def _inert_hatches(basename: str, header: str, scope: str | None,
 def scan_paths(paths: list[Path], root: Path,
                counts: dict[str, int] | None = None,
                inert: list[InertHatch] | None = None,
-               loose: list[LooseScope] | None = None) -> list[Finding]:
+               loose: list[LooseScope] | None = None,
+               marker_deferments: list | None = None) -> list[Finding]:
     globs = load_ignore_globs(root)
     skipped: list[int] = []
     store_skipped: list[int] = []
@@ -835,7 +850,7 @@ def scan_paths(paths: list[Path], root: Path,
                        if looked_at
                        else (_read_header(p), 0, 0, 0, [])))
     return _judge(sources(), globs, skipped, counts, inert, loose,
-                  store_skipped)
+                  store_skipped, marker_deferments)
 
 
 def _staged_candidates(staged, globs: list[str], skipped: list[int],
@@ -876,7 +891,8 @@ def _staged_candidates(staged, globs: list[str], skipped: list[int],
 def scan_staged(staged, root: Path,
                 counts: dict[str, int] | None = None,
                 inert: list[InertHatch] | None = None,
-                loose: list[LooseScope] | None = None) -> list[Finding]:
+                loose: list[LooseScope] | None = None,
+                marker_deferments: list | None = None) -> list[Finding]:
     """The hook plane (320/600): what this commit is about to make true.
 
     Both of this scanner's checks judge a WHOLE file (does the roadmap carry a
@@ -892,14 +908,16 @@ def scan_staged(staged, root: Path,
     skipped: list[int] = []
     store_skipped: list[int] = []
     return _judge(_staged_candidates(staged, globs, skipped, store_skipped),
-                  globs, skipped, counts, inert, loose, store_skipped)
+                  globs, skipped, counts, inert, loose, store_skipped,
+                  marker_deferments)
 
 
 def _judge(sources, globs: list[str], skipped: list[int],
            counts: dict[str, int] | None,
            inert: list[InertHatch] | None,
            loose: list[LooseScope] | None = None,
-           store_skipped: list[int] | None = None) -> list[Finding]:
+           store_skipped: list[int] | None = None,
+           marker_deferments: list | None = None) -> list[Finding]:
     """The verdict on each source file, whichever plane it is read from.
     `sources` yields `(basename, repo-relative path, read)`, where
     `read(looked_at, slots)` gives `(header, n, cold, live, items)`."""
@@ -937,6 +955,8 @@ def _judge(sources, globs: list[str], skipped: list[int],
         slots -= len(items)
         cold_over_cap += cold - len(items)
         scope = parse_allow(header)
+        if scope is not None and marker_deferments is not None:
+            _note_header_marker_date(marker_deferments, header, rel)
         # A hatch is counted as a suppression only where it still exempts
         # something: an allow-marker on an archive store that covers its
         # harvest-integrity check. Every other hatch is inert (115/270 c).
@@ -1180,6 +1200,7 @@ def _main(argv: list[str] | None = None) -> int:
                               "files_opened": 0, "lines_read": 0}
     inert: list[InertHatch] = []
     loose: list[LooseScope] = []
+    marker_deferments: list = []
     if args.staged:
         try:
             staged = dict.fromkeys(report.staged_paths())
@@ -1191,7 +1212,8 @@ def _main(argv: list[str] | None = None) -> int:
         if rc is not None:
             return rc
         try:
-            findings = scan_staged(staged, root, counts, inert, loose)
+            findings = scan_staged(staged, root, counts, inert, loose,
+                                   marker_deferments)
         except report.STAGED_DIFF_FAILURES as e:
             return report.git_diff_failed("sizescan", e)
         except OSError as e:
@@ -1208,11 +1230,13 @@ def _main(argv: list[str] | None = None) -> int:
         if rc is not None:
             return rc
         try:
-            findings = scan_paths(targets, root, counts, inert, loose)
+            findings = scan_paths(targets, root, counts, inert, loose,
+                                  marker_deferments)
         except OSError as e:
             return report.cannot_read("sizescan", e)
 
-    deferments = allowmarker.read_ignore_deferments(root, IGNORE_FILE)
+    deferments = (allowmarker.read_ignore_deferments(root, IGNORE_FILE)
+                  + marker_deferments)
     if args.json:
         print(json.dumps({
             "clean": not findings,

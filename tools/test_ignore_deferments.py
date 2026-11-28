@@ -14,8 +14,9 @@ by name:
   - an unreasoned glob still refuses first (exit 2).
 
 `LineMarkerAdopters` runs the line-marker form (part 4, a `review-by` in a
-`<guard>:allow:` marker's reason) over the eight scanners that read it, and
-`MarkerReviewByReader` pins the shared reader.
+`<guard>:allow:` marker's reason) over the twelve scanners that read it, and
+`MarkerReviewByReader` pins the shared reader (`skip_words` included, for
+`indexscan`, whose marker reads an entry name before the reason).
 
 Run: `python3 -m unittest discover -s tools -p test_ignore_deferments.py`.
 """
@@ -363,6 +364,56 @@ def _marked_conflict(reason):
     return "docs/a.md", "<<<<<<< HEAD " + _marker("conflictscan", reason, False) + "\n"
 
 
+def _marked_licence(reason):
+    # Pieces: the SPDX header is a fixture, not a header of this file.
+    head = "# SPDX-License-" + "Identifier: GPL-3.0-only  # "
+    return "y.py", head + _marker("licenscan", reason, False) + "\n"
+
+
+def _marked_index(reason):
+    # The marker is the file's first line; its entry is `y.md`, a file the
+    # index does not list. A second file, so the dirty tree's own index stays.
+    text = (_marker("indexscan", "y.md " + reason) + "\n"
+            "<!-- indexscan:maps dir=m match=*.md -->\n- [x](m/x.md)\n")
+    return "docs/MARKED.md", text, {"docs/m/x.md": "x\n", "docs/m/y.md": "y\n"}
+
+
+def _marked_index_date(reason):
+    # The line-bound form, `indexscan:allow:date-mismatch: <entry> <reason>`:
+    # an index line dated before the file it links.
+    mark = _marker("indexscan", "", False).replace("allow:", "allow:date-mismatch:")
+    text = ("<!-- indexscan:maps dir=m match=*.md -->\n"
+            "- [2026-07-01 · t](m/2026-07-14-1200-x.md) <!-- "
+            + mark + "2026-07-14-1200-x.md " + reason + " -->\n")
+    return "docs/MARKED.md", text, {"docs/m/2026-07-14-1200-x.md": "x\n"}
+
+
+def _marked_size(reason):
+    # An archive store with a live item, exempted by its header marker.
+    return "docs/ROADMAP-DONE.md", (_marker("sizescan", reason) + "\n"
+                                    "- [ ] still open\n")
+
+
+_STAMP_PARENT = {
+    "docs/PARENT.md": "<!-- floor:begin -->\n- one\n- two\n<!-- floor:end -->\n"}
+
+
+def _marked_stamp(reason):
+    # The marker trails the stamp:begin line, where the scanner allows it.
+    text = ("<!-- stamp:begin source=docs/PARENT.md region=floor --> "
+            + _marker("stampscan", reason) + "\n"
+            "- one\n- changed\n<!-- stamp:end -->\n")
+    return "docs/marked.md", text, _STAMP_PARENT
+
+
+def _marked_stamp_inside(reason):
+    # The marker on a line INSIDE the stamped block, line 3 of the file.
+    text = ("<!-- stamp:begin source=docs/PARENT.md region=floor -->\n"
+            "- one\n- changed " + _marker("stampscan", reason) + "\n"
+            "<!-- stamp:end -->\n")
+    return "docs/marked.md", text, _STAMP_PARENT
+
+
 def _dirty_wrap(root):
     _write(root, "docs/bad.md", "y " * 70 + "\n")
 
@@ -376,23 +427,34 @@ MARKER_SPECS = [
     _spec("secretscan", secretscan, ".secretscanignore", _dirty_secret),
     _spec("leakscan", leakscan, ".leakscanignore", _dirty_leak, argv=_argv_leak),
     _spec("conflictscan", conflictscan, ".conflictscanignore", _dirty_conflict),
+    _spec("licenscan", licenscan, ".licenscanignore", _dirty_licence,
+          argv=_argv_licence, clean=_licence_tree),
+    _spec("indexscan", indexscan, ".indexscanignore", _dirty_index),
+    _spec("sizescan", sizescan, ".sizescanignore", _dirty_size, argv=_argv_size),
+    _spec("stampscan", stampscan, ".stampscanignore", _dirty_stamp),
 ]
 _MARKED = {"wrapscan": _marked_wrap, "datescan": _marked_date,
            "linkscan": _marked_link, "pathscan": _marked_path,
            "spellscan": _marked_spell, "secretscan": _marked_secret,
-           "leakscan": _marked_leak, "conflictscan": _marked_conflict}
+           "leakscan": _marked_leak, "conflictscan": _marked_conflict,
+           "licenscan": _marked_licence, "indexscan": _marked_index,
+           "sizescan": _marked_size, "stampscan": _marked_stamp}
 
 
 class LineMarkerAdopters(unittest.TestCase):
-    """The eight scanners that read `review-by` in a line marker's reason
+    """The twelve scanners that read `review-by` in a line marker's reason
     (110/060 part 4): reported on the same `deferments:` line and in the same
     `--json` field, warn-only, and never a change to what the marker exempts."""
 
     _tree = Adopters._tree
     _run = Adopters._run
 
-    def _marked(self, spec, root, reason):
-        rel, text = _MARKED[spec["name"]](reason)
+    def _marked(self, spec, root, reason, builders=_MARKED):
+        # A builder returns `(rel, text)` or `(rel, text, {extra rel: text})`:
+        # the fixtures a scanner needs beside the marked file.
+        rel, text, *extra = builders[spec["name"]](reason)
+        for other, body in (extra[0] if extra else {}).items():
+            _write(root, other, body)
         _write(root, rel, text)
         return rel
 
@@ -477,6 +539,84 @@ class LineMarkerAdopters(unittest.TestCase):
                 self.assertEqual(1, out.count("  deferments:"))
                 self.assertIn("  deferments: 3 deferment(s) with review-by · "
                               "2 lapsed · 1 malformed", out)
+
+
+class NewLineMarkerSites(unittest.TestCase):
+    """The marker sites the twelve-scanner loop above does not reach: the
+    second `indexscan` form, a `stampscan` marker inside the block, and the
+    `licenscan` marker that retires an unrecognised LICENSE."""
+
+    _tree = Adopters._tree
+    _run = Adopters._run
+    _marked = LineMarkerAdopters._marked
+    LAPSED = "kept for now, review-by: 2020-01-01"
+
+    def _spec(self, name):
+        return next(sp for sp in MARKER_SPECS if sp["name"] == name)
+
+    def test_the_line_bound_index_marker_is_dated_too(self):
+        spec = self._spec("indexscan")
+        root = self._tree(spec)
+        rel = self._marked(spec, root, self.LAPSED,
+                           {"indexscan": _marked_index_date})
+        rc, out = self._run(spec, root)
+        self.assertEqual(0, rc, out)
+        self.assertIn("1 by allow-marker", out)
+        self.assertIn(f"🟡 {rel}:2 indexscan:allow review-by 2020-01-01 LAPSED", out)
+        # An undated one exempts exactly the same, with no deferment.
+        self._marked(spec, root, "kept for now", {"indexscan": _marked_index_date})
+        rc2, out2 = self._run(spec, root)
+        self.assertEqual(0, rc2, out2)
+        self.assertIn("1 by allow-marker", out2)
+        self.assertIn("deferments: 0 deferment(s)", out2)
+
+    def test_the_index_entry_word_is_never_read_as_the_date(self):
+        # The entry sits where the reason would start, so it is skipped: a
+        # file literally named like a date token is an entry, not a deferment.
+        into = []
+        allowmarker.record_marker_deferment(
+            into, indexscan.ALLOW_RX,
+            "<!-- " + "index" + "scan:allow: " + "review-by:2020-01-01 why -->",
+            "d/I.md", 1, "2026-01-01", skip_words=1)
+        self.assertEqual([], into)
+        allowmarker.record_marker_deferment(
+            into, indexscan.ALLOW_RX,
+            "<!-- " + "index" + "scan:allow: " + "f.md why review-by: 2020-01-01 -->",
+            "d/I.md", 1, "2026-01-01", skip_words=1)
+        self.assertEqual([("d/I.md", True)], [(d.path, d.lapsed) for d in into])
+
+    def test_a_stampscan_marker_inside_the_block_is_dated(self):
+        spec = self._spec("stampscan")
+        root = self._tree(spec)
+        rel = self._marked(spec, root, self.LAPSED,
+                           {"stampscan": _marked_stamp_inside})
+        rc, out = self._run(spec, root)
+        self.assertEqual(0, rc, out)
+        self.assertIn(f"🟡 {rel}:3 stampscan:allow review-by 2020-01-01 LAPSED", out)
+
+    def test_a_stampscan_marker_on_a_floor_stamp_is_ignored_and_so_not_dated(self):
+        # FV2: a marker inside a floor stamp skips nothing, so nothing is
+        # honoured and nothing is reported.
+        spec = self._spec("stampscan")
+        root = self._tree(spec)
+        _write(root, "docs/method/PROPAGATION.md",
+               "<!-- floor:begin -->\n- one\n- two\n<!-- floor:end -->\n")
+        _write(root, "docs/child.md",
+               "<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor --> "
+               + _marker("stampscan", self.LAPSED) + "\n- one\n- changed\n"
+               "<!-- stamp:end -->\n")
+        rc, out = self._run(spec, root)
+        self.assertEqual(1, rc, out)            # the floor drift still blocks
+        self.assertIn("deferments: 0 deferment(s)", out)
+
+    def test_a_licenscan_marker_retiring_an_unrecognised_licence_is_dated(self):
+        spec = self._spec("licenscan")
+        root = self._tree(spec)
+        _write(root, "LICENSE", "Acme internal terms, all rights reserved.\n"
+               + _marker("licenscan", self.LAPSED, False) + "\n")
+        rc, out = self._run(spec, root)
+        self.assertEqual(0, rc, out)
+        self.assertIn("🟡 LICENSE:2 licenscan:allow review-by 2020-01-01 LAPSED", out)
 
 
 class MarkerReviewByReader(unittest.TestCase):

@@ -3420,8 +3420,9 @@ counted, after the scanner has decided what it exempts, so a reason that
 already held the words `review-by:` exempts exactly what it did; the most it
 gains is a 🟡 line.
 
-**Eight scanners read it** (`wrapscan`, `datescan`, `linkscan`, `pathscan`,
-`spellscan`, `secretscan`, `leakscan`, `conflictscan`), each calling
+**Twelve scanners read it** (`wrapscan`, `datescan`, `linkscan`, `pathscan`,
+`spellscan`, `secretscan`, `leakscan`, `conflictscan`, and, from 2026-11-28,
+`indexscan`, `licenscan`, `sizescan`, `stampscan`), each calling
 `allowmarker.record_marker_deferment` where its reader counts a marker, once
 per file and line, and passing the result to the same `deferment_report` and
 `deferments_dict` as its ignore-file dates. One `deferments:` count line covers
@@ -3437,10 +3438,25 @@ Warn-only, as the glob form: no exit status changes. A scanner reports the
 dated markers on the lines it reads, so a hook run over a staged diff reports
 those in what it reads, not the whole tree's. The floor line and the fleet
 board do not show marker dates yet: they read ignore files without running a
-scanner, and a marker can be anywhere in the tree. `indexscan` (its marker
-reads an entry name before the reason), `licenscan`, `sizescan`, `stampscan`
-and the scanners with no ignore file (`blockscan`, `attribscan`, `quotescan`,
-`namescan`, `pointerscan`, `reviewscan`) do not read a marker's date yet.
+scanner, and a marker can be anywhere in the tree. The scanners with no
+ignore file (`blockscan`, `attribscan`, `quotescan`, `namescan`, `pointerscan`,
+`reviewscan`) do not read a marker's date yet.
+
+The four added on 2026-11-28 differ at the read site, not in the rule:
+
+- `indexscan`: the marker is `indexscan:allow: <entry> <reason>`, so the reason
+  begins after the entry name. `marker_review_by(rx, text, skip_words=1)` (and
+  `record_marker_deferment`'s `skip_words`) says so: the first word is the
+  entry, never read as a date. Both forms are dated, the unlisted-entry marker
+  and the line-bound `date-mismatch` one, and only in a file that declares an
+  index (a marker in any other file is nobody's).
+- `licenscan`: dated where a declaration's line marker is read, and on the
+  LICENSE line whose marker retires the "licence not recognised" note.
+- `sizescan`: the marker lives in the file's first 15 lines (its header); the
+  first counted one is dated, on its own line.
+- `stampscan`: a marker inside a stamped block is dated only when it skipped
+  the block. On a floor stamp the marker is ignored (the floor is always
+  compared), so it is not honoured and its date is not reported.
 
 ## Tests
 

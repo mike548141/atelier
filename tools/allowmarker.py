@@ -763,11 +763,16 @@ def _counted_match(rx: "re.Pattern[str]", text: str):
     return rx.search(blank_code_spans(text))
 
 
-def marker_review_by(rx: "re.Pattern[str]", text: str
+def marker_review_by(rx: "re.Pattern[str]", text: str, skip_words: int = 0
                      ) -> tuple[str | None, tuple[str, ...]] | None:
     """`(review_by, malformed)` declared in the reason of the marker `rx`
     counts on `text`, as `_read_review_by` reads a glob's comment; None when
-    no marker counts or its reason has no `review-by:` at all."""
+    no marker counts or its reason has no `review-by:` at all.
+
+    `skip_words` says where the reason begins, for a marker whose grammar puts
+    something before it: `indexscan:allow: <entry> <reason>` has the entry name
+    first, so it passes 1 and the entry word is never read as a date. 0, the
+    default, is the whole text after the colon."""
     if "review-by:" not in text:
         return None             # cheap exit: most marked lines carry no date
     m = _counted_match(rx, text)
@@ -777,6 +782,8 @@ def marker_review_by(rx: "re.Pattern[str]", text: str
     start = m.end() - 1                 # every pattern ends on the reason's 1st char
     end = blanked.find("\n", start)
     reason = blanked[start:end if end != -1 else len(blanked)]
+    for _ in range(skip_words):
+        reason = re.sub(r"^\s*\S+", "", reason, count=1)
     for cut in (_NEXT_MARKER_RX, _COMMENT_CLOSE_RX):
         hit = cut.search(reason)
         if hit is not None:
@@ -789,13 +796,15 @@ def marker_review_by(rx: "re.Pattern[str]", text: str
 
 def record_marker_deferment(into: list, rx: "re.Pattern[str]", text: str,
                             path: str, line: int,
-                            today: str | datetime.date | None = None) -> None:
+                            today: str | datetime.date | None = None,
+                            skip_words: int = 0) -> None:
     """Append to `into` the `Deferment` a counted line marker's `review-by`
     declares (110/060 part 4), once per (path, line). A scanner calls this
     where its reader has just counted a marker, with the file and line it is
     reading, and reports `into` beside its ignore-file deferments. Changes no
-    result: warn-only, like the glob form."""
-    got = marker_review_by(rx, text)
+    result: warn-only, like the glob form. `skip_words` is
+    `marker_review_by`'s: the words of the marker's grammar before its reason."""
+    got = marker_review_by(rx, text, skip_words)
     if got is None:
         return
     if any(d.path == path and d.line == line for d in into):

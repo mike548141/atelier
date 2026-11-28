@@ -99,3 +99,29 @@
       rest, since (3) is where a lapsed marker date would start to block.
       *Claim released 2026-11-27 at the close of session a2097e54 (`atelier-b2`): slice 4 (line
       markers) is landed; parts (3) and the rest of (4), as listed above, are open for any session.*
+      **Slice 5 built 2026-11-28 (queue run 4c77ea94, a Sonnet worker): the
+      rest of part (4) that has an ignore file, warn-only.** `indexscan`,
+      `licenscan`, `sizescan` and `stampscan` now read a line marker's
+      `review-by`, on the one shared `deferments:` line and in `--json`
+      `deferments`, as the eight slice-4 adopters do. `indexscan`: the shared
+      reader gained `skip_words` (`marker_review_by`, `record_marker_deferment`)
+      for a marker whose reason begins after something else, here the entry
+      name, so there is no second parser; both forms are dated (unlisted-entry
+      and the line-bound `date-mismatch`), and only in a file that declares an
+      index. `licenscan`: dated where a declaration's marker is read and on the
+      LICENSE line that retires the unrecognised-licence note; a new
+      `marker_deferments` list on its report. `sizescan`: the first counted
+      header marker, on its own line; the list rides the existing out-params
+      through `scan_paths` and `scan_staged`. `stampscan`: kept on the block as
+      the marker is read, reported only when the marker skipped the block, so a
+      marker on a floor stamp (ignored, FV2) is not dated. No exit status, no
+      exemption and no `suppressed:` line changes. Tests: `LineMarkerAdopters`
+      now runs all twelve, plus `NewLineMarkerSites` (index's second form and
+      entry-word skip, stamp marker inside the block and on a floor stamp,
+      licence retire) in `tools/test_ignore_deferments.py`. Syntax and the four
+      read sites in `tools/README.md` § *Allow markers and ignore files*.
+      **Remaining:** (3) red when lapsed, where the cold pass is owed; the six
+      scanners with no ignore file (`blockscan`, `attribscan`, `quotescan`,
+      `namescan`, `pointerscan`, `reviewscan`); and the floor line and fleet
+      board, which read ignore files without running a scanner and so do not
+      show marker dates.
