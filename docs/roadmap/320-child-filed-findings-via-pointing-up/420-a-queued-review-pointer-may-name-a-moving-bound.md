@@ -64,3 +64,11 @@
         Warn-only, as before. Measured on this tree: the new check flags 0 open
         pointers (none names a symbolic bound; the guard is prospective).
         Tests in `tools/test_pointerscan.py`; `tools/README.md` names the check.
+      review: owed — part (b) adds a sentence to `REVIEW.md` rule 4 and a check
+      every author's pointer meets. *Commitment:* a queued pointer's delta cannot
+      grow past the landing by its own spelling. *Worst failure:* a symbolic form
+      the check misses is called clean, and a later taker reviews commits it was
+      never queued for, its own included. *Why the floor misses it:* the check is
+      warn-only and its tests pin only the forms the builder thought of; a pointer
+      that wrongly passes reads the same as a correct one. Cold pass queued as
+      `160/1930`.

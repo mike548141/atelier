@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-11-28 — a review pointer's upper bound is the commit that lands it, and `pointerscan` flags a symbolic one, `320/420`)
+- **`REVIEW.md` rule 4 says how to write a pointer's upper bound:** "up to and including
+  the commit that lands this pointer", never a symbolic ref such as `..HEAD` or `..main`,
+  which moves after landing so a later taker could review commits never queued for it.
+- **`pointerscan` reports such a bound** as a `grammar` finding (warn-only, as the rest
+  of `pointerscan`): `..HEAD`, `..main`, `..origin/main`, `..HEAD~N`, and "up to HEAD"
+  in words. Hashes, hash ranges and the self-referential form are silent. On atelier's
+  tree it flags no open pointer.
+- **Adopter action.** None.
+
 ### Changed (2026-11-28 — the floor prints "warns until <date>" for a check in a dated warning period, `115/550`; `ccclose` stops counting a resumed session's MCP server, `210/700`)
 - **A fourth floor render state, `⏳ warns until <date>`.** `attribscan`, `pdlistscan`,
   `namescan` and `quotescan` each report and exit 0 until a date in the scanner, and the
