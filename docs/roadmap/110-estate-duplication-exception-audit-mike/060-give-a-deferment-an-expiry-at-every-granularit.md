@@ -1,7 +1,4 @@
-- [~] **Give a deferment an expiry at every granularity, not just `advisory`.**
-      🔒 Claimed by session 4c77ea94 (`atelier-73`, Opus 5.5), principal-opened by
-      `/atelier:work run` (the rest of part (4): line-marker dates in four scanners).
-      (claimed 2026-11-28-1645, wt: atelier-qr-4c77-markerdates)
+- [ ] **Give a deferment an expiry at every granularity, not just `advisory`.**
       Raised by the ruling above. Today `review-by` is a floor-config field, so
       the only declarable deferment is a whole check. The two cases just dated
       are path-level, and a line marker has the same hole — `<guard>:allow:` is
@@ -125,3 +122,9 @@
       `namescan`, `pointerscan`, `reviewscan`); and the floor line and fleet
       board, which read ignore files without running a scanner and so do not
       show marker dates.
+      **Review:** slice 5 is additive and warn-only like slice 4, so it folds into the
+      cold pass already owed at (3), which reads the line-marker syntax in all twelve
+      scanners, `allowmarker.marker_review_by`'s `skip_words` included.
+      *Claim released 2026-11-28 by session 4c77ea94 (`atelier-73`): slice 5 is landed;
+      part (3), the six scanners with no ignore file, and the floor line and fleet board
+      are open for any session.*
