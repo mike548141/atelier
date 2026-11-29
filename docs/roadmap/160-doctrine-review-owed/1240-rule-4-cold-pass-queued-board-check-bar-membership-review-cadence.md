@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the report-only switch barred on the board
+- [ ] 🎯 **Rule-4 cold pass queued: the report-only switch barred on the board
       check (`160/790`), membership read as own or control (`160/020`), the
       transcript review (`200/030`), the archive's rollback check (`160/670`) and
       the rule-copy report (`160/340`).** The authoring session (a principal-opened Opus 5.5
@@ -32,3 +32,18 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (a2c067e3, 58027096, 722ac2e2 and everything it started). Sibling held out of the
       tree until act 1 is committed.
+      ✅ PASS RAN 2026-11-29T23:10Z (fresh Fable 5.2 reviewer under orchestrator
+      session 419b4473, which held the partition and formed no finding; act 2 resumed once
+      after a usage-limit cut). Verdict **FAIL**: 1 MAJOR, 12 MODERATE, 10 minor, 3 notes
+      (`CB1`–`CB26`), in `docs/reviews/2026-11-14-0052-floor-bars-copy-report-rollback-membership-cold.md`, with
+      the sibling and the review log folded in. Standing MAJOR, CB1: a rollback placed behind
+      a symlink at the archive's own name is adopted as current (`--verify`, `--audit` and a
+      plain run exit 0), because the local record is keyed by the resolved path.
+      🎯 Owed to the principal (rule 3; doctrine by function, so every finding is his): CB1
+      first; then the MODERATEs CB2–CB7, CB9–CB13 and CB24 (CB24 and CB5 as one ask: what the
+      sizescan gate checks, and whether the board design gets its own check); CB26 with CB16
+      (his confirmation on HF8 and three applied sets, two attributions to correct); the
+      minors and notes as one batch. ⏳ CB6 is dated: two `test_pins` tests turn atelier's
+      own CI red on 2026-12-09 UTC with no change to the tree. The reviewer's checklist marks
+      CB1 fix-before-use and CB6 dated, so those two lead the asks. Routing: each ruled finding
+      becomes its own atelier board item; nothing is applied until he rules.
