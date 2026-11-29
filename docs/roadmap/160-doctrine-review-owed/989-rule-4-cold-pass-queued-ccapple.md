@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: `ccapple`, a read-only search of the
+- [ ] 🎯 **Rule-4 cold pass queued: `ccapple`, a read-only search of the
       Apple apps' local stores, landed before its review on the principal's
       word.** Mike, 2026-11-03, through the decision device, of three routes
       for PR #126 (keep it open for a review, merge it now and review after,
@@ -33,3 +33,32 @@
       commits the records; it forms no finding and writes no severity. Neither it nor 3df9970b
       wrote any part of the delta or the brief; neither is a barred session. Approved by the
       principal for this drain (the words are in the drain's private record).
+      ✅ PASS RAN 2026-11-29T20:57Z: **PASS-WITH-FINDINGS**, 1 MAJOR, 5 MODERATE, 9 minor, 4 notes
+      (`AX1` to `AX19`, two formed at reconcile), by one fresh Fable 5.2 reviewer under off-tier
+      orchestrator d8c4d9bb, which formed no finding. Verdict, folded sibling and review log:
+      [`../../reviews/2026-11-09-0207-ccapple-cold.md`](../../reviews/2026-11-09-0207-ccapple-cold.md).
+      The core reproduced: one read-only open for every store, no write path, a locked note never
+      decoded, no credential column selected.
+      **Standing MAJOR — `AX1`:** the real boundary is the Full Disk Access grant, not the tool:
+      any session the granted app hosts can read the same stores, and more, without `ccapple`,
+      and no surface says so.
+      🎯 **Owed to the principal (rule 3: the work is doctrine by function, so every finding is
+      his to rule; nothing applied):**
+      - `AX1`: state the grant's breadth, confine it, or accept it in his words.
+      - MODERATE: `AX2` (a threat table in the ADR 0006 addendum, and where results end up);
+        `AX4` (a blank filter returns everything; `--limit` and `--near` have no ceiling);
+        `AX5` (the unread write-ahead log is announced for Home only); `AX6` with `CA1` of
+        `160/1000`, **one ruling for both** (a missing or re-laid-out Contacts or Reminders store
+        reads as "(no matches)", exit 0); `AX7` (`--person` unions every contact the name
+        matches).
+      - minor `AX3`, `AX8` to `AX14`, `AX18`; notes `AX15` to `AX17`, `AX19`: as the verdict's
+        follow-up checklist lists them.
+      - **Publication (from `AX17`):** the verdict names security-class findings on a shipped
+        instrument and landed publicly under the drain's standing landing order. The reviewer
+        judged the exposure low (local access or a generic class) and left when to push to whoever
+        holds it; `SECURITY.md`'s scope omits `instruments/` while `REVIEW.md` routes a confirmed
+        security finding in shipped tooling to its private path. Options: (a) accept the public
+        landing and widen `SECURITY.md`'s scope to `instruments/`; (b) also open a private
+        advisory for the fixes. *Recommendation (orchestrator, process only):* (a).
+      *Routing:* the fixes go to the `210` instruments lane once he rules; the `CA1`/`AX6` fix
+      may ride one change.
