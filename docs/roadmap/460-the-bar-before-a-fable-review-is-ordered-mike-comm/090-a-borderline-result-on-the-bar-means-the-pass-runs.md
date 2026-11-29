@@ -1,0 +1,16 @@
+- [ ] **A borderline result on the bar means the pass runs** `[S][doctrine]`. The
+      principal's typed words, 2026-11-30 ~10:20 NZDT (drain session 90038f6a, a
+      private child's, during the weekly drain), told one brief of 36 checked against
+      `REVIEW.md`'s bar before the drain was "borderline but leans fail", verbatim:
+      *"if its borderline between it meets the bar to need a review or not, then run
+      the review"*.
+      **The gap.** `REVIEW.md` § *The bar, checked before a pass is queued* gives the
+      three questions, the never list and the both-ways test for a narrowing, but says
+      nothing about a check that cannot decide between owed and not owed. A checker
+      left to itself leaned towards not owed.
+      **Owed:** say in that section that a borderline result counts as owed (the pass
+      runs, or joins the subject's open pass), and that only a clear fail is recorded
+      as `review: not warranted` or sent back as not owed. The exact wording is the
+      building session's; where it goes beyond his words, put the reading to him.
+      Doctrine, so its review folds into `160/1880` (the review bar's open pass).
+      Filed as a hand-up from a private child's drain session.
