@@ -826,8 +826,9 @@ Screened. It claims nothing the delta's own text does not; its pin sentence is t
 ## Deferred sibling, folded below the verdict (orchestrator, 2026-11-29)
 
 Held out of the tree by the orchestrator, session `c7fe381b`, at a held user-local path, until
-act 1 was committed (`26c1449e`, local at the time; it lands with this fold); released to the
-reviewer for act 2 by the message quoted in the reconcile; folded here verbatim by the
+act 1 was committed (`f5b9b0ed` on the mainline; the release message quoted in the reconcile
+names it by its pre-rebase hash `26c1449e`); released to the reviewer for act 2 by that message;
+folded here verbatim by the
 orchestrator, which formed no finding and wrote no severity. The tracked copy at
 `docs/reviews/2026-11-09-0207-datescan-blockquote-reports-cold.deferred.md` is removed in the
 fold commit.
