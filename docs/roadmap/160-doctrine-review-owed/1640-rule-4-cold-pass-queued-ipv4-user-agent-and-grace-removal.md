@@ -25,3 +25,6 @@
       [`../115-guardrail-architecture-mike-commissioned/460-ipv4-rule-reads-a-browser-version-as-an-address.md`](../115-guardrail-architecture-mike-commissioned/460-ipv4-rule-reads-a-browser-version-as-an-address.md).
       No brief yet: a brief-writer this run did not start writes it. **Drain
       priority: not set by the principal; this run suggests low.**
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1944-ipv4-user-agent-and-grace-removal-cold.md`](../../reviews/2026-11-29-1944-ipv4-user-agent-and-grace-removal-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
+        for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
