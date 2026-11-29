@@ -225,10 +225,10 @@ nice -n 10 python3 tools/flipcheck.py mike548141/atelier; echo "exit=$?"
 
 Observed: `test_flipcheck` ran 15 tests, OK; `test_quotescan` ran 26 tests, OK (about 25 s);
 `test_commitmsg` ran 12 tests, OK; `quotescan --selftest` printed `selftest OK — quotescan`, exit
-0; **`test_floor` did not complete**: run once, niced, it was stopped by the worker's harness at
-its 10-minute background limit with the load average between 120 and 430 (three copies of the
-module were running on the machine from parallel workers), so no result is recorded and the line
-is handed to the orchestrator to run before this brief lands; the live `flipcheck` read of this public
+0; `test_floor` did not complete in the worker's first run (stopped at its harness's 10-minute
+background limit, load average 120 to 430 with three copies running), so it was run again for
+the brief-writer, alone, niced, at the same HEAD `78bf586e`: `Ran 294 tests in 1163.688s`, `OK`,
+exit 0 (2026-11-29 UTC, under load; expect it to be slow); the live `flipcheck` read of this public
 repo exited 0 with every setting `read` (none `partial` or `not available`) at
 2026-11-29T19:46Z. That read is a network GET against GitHub; it is the one live check, and it
 proves nothing about the private-repo refusal paths, which only stubs exercise.
