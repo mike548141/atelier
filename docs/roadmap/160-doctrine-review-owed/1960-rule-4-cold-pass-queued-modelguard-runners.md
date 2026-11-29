@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: `modelguard` reads the runners a multiplexer (claimed 2026-11-29-2101, wt: atelier-work2-2047)
+- [ ] **Rule-4 cold pass queued: `modelguard` reads the runners a multiplexer
       starts (`210/650`).** `modelguard` is a `PreToolUse` hook on every Bash
       call where it is wired, so a fault either refuses real work or lets a
       model-less launch through. The authoring session (session a8aa51a3,
@@ -22,3 +22,6 @@
       real commands) sound evidence, given only 4 of them were denied.
       *Test evidence at authoring:* `python3 -m unittest
       tools.test_modelguard` passed (14 tests), niced, under heavy load.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-2100-modelguard-runners-cold.md`](../../reviews/2026-11-29-2100-modelguard-runners-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by an Opus subagent of headless work-run session ae8b85f3-fb57-4f98-9d34-2f3b979e2179 for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
