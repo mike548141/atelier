@@ -80,3 +80,6 @@
       brief goes to the next session that passes rule 4's criterion and is writing briefs (an
       Opus brief-writer, no Fable); the pass is in scope for his next weekly drain, not before,
       and that drain is his to start. An answer, not a ruling: it covers this item only.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1924-verdict-records-its-method-cold.md`](../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
