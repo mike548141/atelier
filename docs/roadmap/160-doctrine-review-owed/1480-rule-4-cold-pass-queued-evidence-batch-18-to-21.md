@@ -22,3 +22,6 @@
       credit only, where the pass reaches laptop parity; a pass that cannot
       waits for his next weekly drain. The authoring run (78ca9153) neither
       briefs nor starts it.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1950-evidence-18-to-21-cold.md`](../../reviews/2026-11-29-1950-evidence-18-to-21-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
