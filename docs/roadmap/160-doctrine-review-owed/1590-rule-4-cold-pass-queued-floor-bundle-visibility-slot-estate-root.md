@@ -14,6 +14,12 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (78ca9153 and everything it started; 8a554ca5 and its workers). Sibling held out
       of the tree until act 1 is committed.
+      📍 PROGRESS 2026-11-29T22:06Z (orchestrator 75afd413, written ahead of a usage limit): act 1 is
+      landed (the Fable verdict, FAIL 2/4/5/2, committed unrevised); the sibling is released
+      and act 2 (the reconcile) was running when this was written. Left to do: act 2, then the
+      fold (the sibling and the review log appended below the verdict, then this item flipped to
+      rulings). The claim, the review worktree and the review log stay where they are; a resume
+      or fold after a limit runs only on the principal's word.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4; the floor
