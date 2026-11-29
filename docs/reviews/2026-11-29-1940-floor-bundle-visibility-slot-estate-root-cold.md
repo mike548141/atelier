@@ -1,7 +1,8 @@
 # Cold review — the floor bundle: the visibility check as a child-filled slot, the estate-root bullet and its write-up duty, a verbatim copy that moves rather than deletes (`160/1590`)
 
-**Status: ACT 1 WRITTEN 2026-11-29 UTC — FAIL, 2 MAJOR, 4 MODERATE, 5 minor, 2 note; the
-reconcile (act 2) has NOT run. Findings await the principal; nothing applied.**
+**Status: ACT 2 WRITTEN 2026-11-29 UTC — FAIL, 1 MAJOR, 4 MODERATE, 6 minor, 2 note after the
+reconcile (act 1 read 2 / 4 / 5 / 2). Findings await the principal; nothing applied.
+Sibling and review log folded below the verdict 2026-11-29 UTC.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1590-rule-4-cold-pass-queued-floor-bundle-visibility-slot-estate-root.md`
@@ -253,10 +254,10 @@ beyond their first line, because their resolution notes carry the author's concl
 - `docs/roadmap/320-child-filed-findings-via-pointing-up/650-an-estate-fact-learned-in-a-child-has-no-rule-to-travel-up.md`
 - `docs/roadmap/320-child-filed-findings-via-pointing-up/870-hand-up-a-wrapped-visibility-bullet-fails-the-floor-copy-check.md`
 
-This brief's sibling is held outside the tree, by the orchestrator, at
+This brief's sibling was held outside the tree, by the orchestrator, at
 `~/.claude/fable-held/atelier--2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.deferred.md`
-(by count: 12 questions, 4 facts). It is released to you once your act 1 is committed; fold it in
-below the verdict at the close. The delta's own prose, comments, tests and `CHANGELOG.md` entry
+(by count: 12 questions, 4 facts). It was released once act 1 was committed, and is now folded
+in below the verdict ([§ Deferred sibling](#deferred-sibling-folded-below-the-verdict-orchestrator-2026-11-29)). The delta's own prose, comments, tests and `CHANGELOG.md` entry
 carry the author's account of why; they are the delta, and reading the delta is never barred.
 
 Sweep with `coldsweep`, never a hand-written exclusion:
@@ -803,3 +804,709 @@ remote, so the no-remote fill has no user among the children found today.
 - [ ] `FB12`, `FB13` — as the principal sees fit.
 - [ ] Phase 2: the sibling, the intent records, the commit bodies, `quotescan` over both commits,
   and the two unbarred board items.
+
+### Reconcile
+
+Act 2 (phase 2), written 2026-11-29 UTC. Act-1 text above is unrevised; where this section
+corrects or re-rates it, it says so here and leaves the original standing.
+
+**Overall, restated: FAIL — 1 MAJOR, 4 MODERATE, 6 minor, 2 note (13 findings; none added).**
+Act 1 read 2 / 4 / 5 / 2. Two findings moved down at reconcile: `FB1` from MAJOR to MODERATE and
+`FB6` from MODERATE to minor. By part, as before: the visibility slot and the move-not-delete rule
+pass with findings; the estate-resources bullet fails the acceptance test, now on `FB2` (the grant
+limb) and `FB5` (the truth limb), no longer on `FB1`. It is a narrow fail: two sentences of one
+bullet. Every finding still goes to the principal to decide; nothing was applied.
+
+#### Provenance for act 2
+
+- **Model as found:** Fable (`claude-fable-5-2`), unchanged.
+- **Act 1 committed first.** The release named commit `84d8f72a`; this reviewer checked it before
+  opening anything (one file, the brief; tree clean).
+- **What this reviewer told the orchestrator with act 1** (the release answers it): that `FB3`
+  sits within the wording of `SECURITY.md`'s scope, that the public write-up was judged safe on the
+  ground given under `FB3`, and that the routing was flagged and not decided.
+- **The release message, quoted.** Words unchanged; line breaks added; the one absolute path
+  replaced by `<HELD_COPY>`. Done as rule 4 asks for a public repo.
+
+> RELEASE: act 1 is committed (commit 84d8f72a on the local worktree, unrevised), so act 2 may now
+> begin. You may now read this one held file, and only it: `<HELD_COPY>`. Open the barred records
+> and screen the delta's commit bodies as the brief's phase 2 says, then append `### Reconcile`
+> beneath your verdict, never revising act-1 text; do not fold the sibling in (I fold it, and your
+> log, after you report). This release message goes into your provenance verbatim, with each
+> absolute path replaced by a named placeholder (`<HELD_COPY>` for the held file) and the verdict
+> saying so. On your process point 1: I commit your text as you wrote it and route the
+> public-or-private-first question for `FB3` to the principal as a question on the board item; I
+> form no view on it. Finish by replying with the restated overall line and "ACT 2 SAVED".
+
+- **Interruption, disclosed.** A usage limit cut this session during act 2, near
+  2026-11-29T22:06Z, after the phase-2 reads and before any act-2 text was written. It was resumed
+  at 23:06Z by the message below. The review log was read first; the worktree was still at
+  `84d8f72a` and clean, and this file held no reconcile. The reads were not repeated: this section
+  is written from the session's own record of them.
+- **The resume message, quoted.** Words unchanged; line breaks added; the two absolute paths
+  replaced by `<REVIEW_LOG>` and `<HELD_COPY>`.
+
+> RESUME: the weekly usage limit cut you off mid act 2 (near 2026-11-29T22:06Z); it has reset, and
+> the principal said to finish this pass. Nothing you saved is lost: act 1 is committed and has
+> since landed on the mainline unrevised; the brief file holds no act-2 text (no `### Reconcile`
+> yet); your review log at `<REVIEW_LOG>` is as you left it. Read your review log first, then
+> carry on with act 2 from your own transcript under the release you already have (the one held
+> file at `<HELD_COPY>`). This resume message goes into your verdict's provenance verbatim
+> together with my spawn and release messages (REVIEW.md rule 4), with each absolute path replaced
+> by a named placeholder (`<REVIEW_LOG>`, `<HELD_COPY>`) and the verdict saying so. All earlier
+> rules still bind (LOAD, LIVE SYSTEMS, no commit, no fold). Finish by replying with the restated
+> overall line and "ACT 2 SAVED".
+
+- **Opened in phase 2:** the held sibling (4 facts, 12 questions); this pass's pointer; the five
+  intent records; both commit bodies; `quotescan` over each commit; the two board items deferred in
+  act 1 (`320/590`, open; `115/420`, closed); `tools/floor.py`'s two visibility checks; the
+  author's session file for 2026-11-16, matching lines only.
+- **Disclosed:** a grep for the fill reader's names printed matching lines from two passes that
+  have not run: the brief of `160/1900`, and the in-tree sibling of `160/1240` (two lines of one
+  seeded question). Both were read after act 1 was committed. No verdict that has run holds
+  `FB3`'s class.
+
+#### An error in act 1, stated first
+
+`FB6` limb (b) said that after a flip "every checker reads that copy `identical`", and that
+nothing compares a fill with the checkout. That overstated it. `tools/floor.py` has two checks act
+1 did not read: the floor config's declared visibility against GitHub, on the CI plane, red when a
+repo declared private is public (lines 2755–2770); and the first visibility word of `CLAUDE.md`
+against that config, soft, never an exit status (lines 2846–2872; board item `115/420`). So a
+stale PRIVATE after a flip is caught in CI for a child that declares its visibility in the floor
+config. Counted read-only: 10 of 25 children declare it and agree; 15 declare nothing and are not
+compared. What stands of limb (b) is the 15, and that the *check* fill is compared with nothing.
+`FB6` is re-rated minor.
+
+#### The commit bodies, screened
+
+- `c6b1432e`: the body says all four resolutions "are the house's choices; this commit quotes no
+  principal because none gave words on them". `50c04052`: "A house fix … no principal's words to
+  quote". Both agree with what the surfaces say. `quotescan` reports each commit twice (the
+  template and `PROPAGATION.md` change the always-confirm floor and "the message quotes no one");
+  it is advisory and blocks nothing.
+- One statement in the first body does not survive the board: see `FB1` below.
+
+#### Per finding, against the sibling's questions and the author's account
+
+**`FB1` — re-rated MODERATE.** Sibling question 8 asks the same thing. The author's account
+(`320/650`, and the pointer) is that this is "a duty" that "grants no new act: a commit to the
+operator's own private repo was already recoverable work". Two records opened in phase 2 weaken
+act 1's claim that the grant does not give the write:
+
+- `320/590`, still open, quotes the principal, dated 2026-09-07, on repos outside the root needing
+  "to update or record changes into" the root, a reminder he says he keeps having to give.
+- `320/650` says of the facts' home: "The principal then ruled that every such fact belongs in the
+  estate root, with provenance." It carries no quotation; the words are said to be in the root,
+  which this reviewer cannot read.
+
+So his later words, as the board records them, point the duty's way, and act 1's headline ("the
+house chose it, not the principal") is true of the wording and the route, not of the direction.
+The grant limb is not shown failed by this finding. What stands, and why it is still a finding:
+
+1. `CONCURRENCY.md` § *Stay in your lane* still says a change to another repo is made in that
+   repo's session, "Queue, never deliver", and the floor now says write. Neither text names the
+   other (V5). His two statements pull apart and the floor settles it without saying so.
+2. The duty has no route. `320/590` framed the same duty as recorded "by the child's own commit
+   where its lane allows, otherwise by a hand-over"; the floor kept neither half of that.
+3. The surfaces say the house chose and the commit body says "none gave words", while his words
+   on this subject are on the board in an item the delta does not cite, close or sequence.
+   `320/590` was marked on 2026-10-16 to be sequenced with `320/410`; the delta resolved `320/410`
+   and `320/650` and left `320/590` open, its write-back half partly answered and its other half
+   (use the root's access before asking him to act) untouched. Per `REVIEW.md` rule 3, the ask to
+   him names `320/590` so he rules with his earlier words in front of him.
+
+*Class:* risk, grows with use. *Counsel, revised:* settle `FB1` inside `320/590`'s ruling round,
+with the route written into the bullet or behind a pointer from it.
+
+**`FB2` — stands, MAJOR.** Sibling question 8's second half asks the same. The author's account
+does not consider a public child. `320/650`'s own evidence is that facts first "landed … in the
+child's own records" and were then sent to the root, which is the landing the fallback keeps.
+*Formed at reconcile:* this is also the acceptance test's grant limb. Putting an estate fact into
+a public repo's record is making a private thing public, which the always-confirm floor stops; the
+fallback orders it with no stop. Act 1 rested `FB2` on lens 4 and V5 only.
+
+**`FB3` — stands, MODERATE.** Sibling questions 1 and 5 ask the same; the answer to "does
+anything check the fill is one of the two forms" is no. The author's account in `320/370` is that
+the slot "narrows nothing: the check is still owed and still stated in every copy"; E7 is a copy
+that states no check and reads `identical`. To question 5's last part: a fill cannot hide an edit
+to the literal text around it (P11–P13, P18); it can carry added text. One correction of scope
+from the error above: a soft reader of the *fact's* public-or-private word exists in CI for
+children that declare it; none reads the check. Two passes that have not run hold this class as an
+open question (`160/1240`, `160/1900`); the principal may want the three read together. The
+orchestrator has put the `SECURITY.md` routing to him as a question and formed no view.
+
+**`FB4` — stands, MODERATE.** Sibling fact F3 and question 4. The pointer names it ("`AUTONOMY.md`
+line 53 still presumes a remote"), so the author saw it and declared it; it was left, not missed.
+A reader of `AUTONOMY.md` does not see the pointer.
+
+**`FB5` — stands, MODERATE.** `320/410` shows "and nowhere else" is the author's wording of option
+(b), taken so that no exception to a floor bullet was needed, which was the careful choice. If the
+facts' home is his ruling, the sentence has backing as a rule of where they belong; as a statement
+of where they *live* it still contradicts `SECRETS.md` and `TOOLBOX.md`. *Counsel, sharpened:*
+"belong", not "live … and nowhere else".
+
+**`FB6` — re-rated minor.** See the error above. Limb (a), the order of steps in `create.md`,
+stands as written. Sibling question 3 (fact and check can disagree; is a session told to run the
+check, or only that it exists) sits here: the floor says "Verify:" and names a check, and
+`AUTONOMY.md` says "be able to check it"; neither says when. That is older than the delta and
+`115/420` built the soft comparison for the fact, so it is recorded, not raised.
+
+**`FB7` — stands, minor.** Sibling question 10: no check notices text dropped and not moved.
+`320/410`'s account ("Verbatim and show-first now point the same way") agrees with act 1's lens-1
+answer; the rule is still not where the re-copy is done.
+
+**`FB8` — stands, minor.** Sibling question 2 lists the same cases and adds a fork and a
+self-hosted forge; the B2 probe covers the mechanism for each.
+
+**`FB9` — stands, minor.** `320/870`'s account ("a wrap inside the fact or inside the check
+fills") is true except for the shape E11 and E12 show.
+
+**`FB10` — stands, minor.** Sibling question 7 is answered in the author's favour: the main test
+fixture is the floor in its older form, so the older-pin path is under test (M2 reds six tests),
+and E3 confirmed it against the real region at a real older pin.
+
+**`FB11` — stands, minor.** Sibling question 9 asks the same.
+
+**`FB12`, `FB13` — stand, notes.** Sibling question 6 (the retired token stays in every
+comparison) was probed at reconcile: a HEAD-pin fill that carries the retired token literally
+reads drift, the safe direction (P24, P25); an older-pin copy may fill the retired token with any
+words (P26, P27), which is `FB3`'s class at the older slot. Nothing added.
+
+**Sibling questions with no finding.** 11 (does the root read the bullet true, or merely not
+false): the sentence on where the facts live is true there, subject to `FB5`; the duties address
+"every other repo" and are empty in the root, so "not false" is the fair word for them. 12 (the
+lean rule): by its own text nothing gates on length, so it is not checkable; the bullet now holds
+two concerns, and the duty's missing route is the detail the rule would put behind a pointer,
+which is `FB1`.
+
+**Sibling facts.** F1 reproduces (24 `identical`, 1 `no-reference`; this run saw the floor moved
+for 20 where the worker saw 19, on a later tree, not chased). F2 reproduces (24 gh fills, none of
+the `git remote` form). F3 is `FB4`. F4 reproduces.
+
+#### Follow-up checklist, as it stands after reconcile
+
+- [ ] `FB2` — the fallback's wording for a public tree; before further children take the bullet.
+- [ ] `FB1` — settled with `320/590`: the lane text and the floor reconciled, and a route.
+- [ ] `FB3` — a closed choice for the check slot or not; a misuse test per slot; the routing
+  question already put to the principal; read with `160/1240` and `160/1900`.
+- [ ] `FB4`, `FB5` — as in act 1.
+- [ ] `FB6` — a re-fill step after `create.md` step 7; whether more children declare visibility in
+  the floor config.
+- [ ] `FB7`–`FB13` — as in act 1.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-11-29)
+
+The text below is the brief's held-back sibling, verbatim. Its writer, a worker of headless
+brief-writer session 8a554ca5, saved it out of the tree, at the user-local held path named in
+*Deferred reading*, so the reviewer could form act 1 without it. Orchestrator session 75afd413
+checked it was there, never read it before act 1 landed, released it to the reviewer by message
+after act 1 was committed, and folds it here unedited at the close. It never sat in the tree, so
+there is no removal to commit. The reviewer's reconcile above answers it question by question.
+
+# Deferred sibling — `160/1590` (held; open only after act 1 is committed)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5;
+neither wrote any of the delta. These are the worker's own attack angles and the facts it
+measured. They are a floor, never a fence: reconcile against them, do not anchor on them.
+
+## Facts measured by the worker (2026-11-29 UTC, HEAD `78bf586e`)
+
+- **F1.** `nice -n 10 python3 tools/pins.py --floor`, run once from the worktree: exit 2, "No
+  answer: at least one copy could not be compared. This is not a pass." 24 copies `identical`
+  (19 of them also "floor moved since the pin"), 1 `no-reference` (its pin predates the floor
+  region in `PROPAGATION.md`).
+- **F2.** Of the stamped child copies one and two levels under the estate folder, 24 fill
+  `<visibility check>` (or the older fixed line) with a `gh repo view` command and none with the
+  `git remote` form; 2 checked-out repos with a `CLAUDE.md` carry no stamp. So the no-remote fill
+  that motivated the slot has no live instance on this machine.
+- **F3.** Outside reviews, board and session records, the fixed `gh repo view <owner/repo> --json
+  visibility` command survives in `docs/method/AUTONOMY.md` line 53 (the visibility rule the floor
+  bullet exists to serve) and as fixture text in `tools/test_pins.py` line 465. The item's pointer
+  named the AUTONOMY line as a known open point.
+- **F4.** `skills/create-repo/SKILL.md` is gone; the fill instructions are now in
+  `skills/repo/create.md`, whose grep line (about line 184) checks for `<visibility check>` and no
+  longer for `<owner/repo>`.
+
+## Seeded questions
+
+1. **The slot is unverified text.** Since the copy check accepts any fill, a child can write
+   `Verify: trust me` and read `identical`. Before the change, the fixed command was verbatim floor
+   text; is the change a loss of verification on the one bullet that guards publication, and does
+   anything (pins, stampscan, create-repo, a scanner) check the fill is one of the two forms?
+2. **`git remote` printing nothing.** A repo can be published with no configured remote (pushed
+   from another clone, a mirror, a fork, a GitHub repo created then the remote removed locally). Is
+   "nothing of it is published" true, or is it "nothing is pushed from this clone"? And with a
+   non-GitHub remote (a self-hosted forge), which fill is true?
+3. **Fact and check disagree.** If `<visibility fact>` says PRIVATE and the fill is a `gh` command
+   that would print PUBLIC, nothing reconciles them. Is a session told to run the check, or only
+   that it exists?
+4. **AUTONOMY line 53 (F3).** The visibility rule still prints the fixed command. Is that a V3
+   miss, and which text wins for a repo with no remote?
+5. **Fill matching.** `pins.py`'s `fill_placeholders` matches canonical lines literally (the
+   `320/870` defect). Can a fill that itself contains the text of the following canonical line, or
+   spans the `Verify:` line, make two different copies both read `identical`? Can a fill hide an
+   edit to the literal text around it?
+6. **Retired token.** `<owner/repo>` stays in `COPY_PLACEHOLDERS` for every comparison, not only
+   for pins before 2026-11-16. Could a current-pin copy carrying the literal text `<owner/repo>`,
+   or an old-pin copy filling it with anything, pass where it should not?
+7. **The test of "only angle tokens".** It reads today's region; does any test cover the region as
+   it stood at an old pin, which is what B4 relies on?
+8. **Write-up duty versus the grant.** A child session writing to the estate root is a commit to a
+   different repo. Does `AUTONOMY.md` grant that from a child session, and does "holds the fact in
+   its own record marked owed to the root" leave a child's public record carrying an estate fact
+   (a public child: the bullet says nothing of visibility there)?
+9. **"The principal's word" as a fact.** Copying the principal's words into another repo, with
+   source and date, on every child session: is that over-collection by design? What stops a
+   credential's value travelling inside "an invoice, a mail"?
+10. **Move, never delete.** "What an old block accumulated … goes below the stamp or into the
+    child's records, and anything that would be dropped instead is shown to the principal first."
+    Is this a narrowing of the verbatim ruling (allowed to the house) or an exception (his alone)?
+    Does any check notice text that was dropped rather than moved?
+11. **Root reads it true of itself.** In the root, "every other repo reads them there" and "writes
+    … up to the root" are vacuous or circular. Is the bullet now true there, or merely not false?
+12. **Structural count.** The block is still nine bullets; did the estate bullet's growth (from
+    four sentences to six, with a duty) breach the "deliberately lean, a line earns its place"
+    rule the section states, and is that rule checkable at all?
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, kept outside the repo while the pass ran and appended here verbatim
+by the orchestrator at the fold; the file was then deleted. No form-only fixes were needed.
+
+# Review log — cold pass `160/1590` (the floor bundle), reviewer's running record
+
+Reviewer: a fresh session on Fable (model id `claude-fable-5-2`, read from the session's own
+environment statement), spawned by orchestrator session 75afd413. Worktree: `<WORKTREE>`.
+Tree at start: `7f3e8065`. All times UTC.
+
+## Start-up (2026-11-29T21:32Z, from `date -u`)
+
+- `uptime`: load averages 17.60 15.71 18.11. Suites run under `nice -n 10`, one at a time.
+- `git -C <WORKTREE> status --short`: clean. HEAD `7f3e8065`.
+- `git merge-base --is-ancestor c6b1432e HEAD; echo $?` -> `0`.
+- `git merge-base --is-ancestor 50c04052 HEAD; echo $?` -> `0`.
+- Read the brief in full (297 lines) and `docs/method/REVIEW.md` in full (1067 lines).
+- Session-log step skipped (rule 2). Not opened: `docs/sessions/`, `docs/SESSIONS.md`,
+  `docs/ROADMAP-DONE.md`, any prior verdict in `docs/reviews/`, any `160/` item beyond its title,
+  the five named intent records beyond their first line, any commit body, the held sibling.
+- Onramp reads before the brief: the repo's `CLAUDE.md` (handed by the harness), and five recent
+  commit subjects in the harness's git snapshot (claims and briefs of other passes; none reads as
+  an account of this delta).
+
+## Reading the delta body-free
+
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit c6b1432e` -> exit 0; subject, stat, diff of
+  9 files; 6 board-store files left out by default; 0 rule-2 barred files touched. Body not printed.
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit 50c04052` -> exit 0; 3 files; 3 board-store
+  files left out; body not printed.
+
+## Lens 1 first act: the load-bearing assumptions, named by the reviewer before further reading
+
+Written after reading the two diffs and before reading any HEAD surface, tool source or test run.
+
+- R1. A slot the child fills can carry the visibility *check* without emptying the guard: some
+  reader (tool or rule) still constrains what a fill may say.
+- R2. The two named fills cover every repo that carries the floor (a non-GitHub remote, a repo
+  with several remotes, a repo published by another route are the cases to try).
+- R3. `git remote` printing nothing is evidence that nothing of the repo is published.
+- R4. `gh repo view <owner>/<name> --json visibility` can run wherever a session reads the floor
+  (auth, network) and its failure is not read as an answer.
+- R5. `pins.py` reads a fill of the new slot back out, wrapped or not, and does not let a changed
+  literal line pass as a fill.
+- R6. The retired token keeps a child at an older pin `identical` at its pin.
+- R7. Every repo's session holds a grant to write into the estate root (another repository), and
+  the fallback ("holds the fact in its own record marked owed to the root") is lawful in every
+  child, a public one included.
+- R8. "live in the estate root and nowhere else" is true as a statement of fact, in atelier's own
+  tree and in the places the house's own doctrine says such facts sit.
+- R9. The reworded bullet reads true inside the root itself ("Every other repo ...").
+- R10. "Moves, never deletes" changes nothing about what the copy check accepts: the region stays
+  verbatim and the moved text lands outside the stamp; and the cross-reference "as for a record
+  store" reaches a rule that exists.
+- R11. Every mirror of the old fixed command and of the old placeholder list was swept.
+- R12. `create` (the skill) can fill the slot truthfully at the moment it scaffolds, and something
+  re-fills it when the remote is added later in the same run.
+- R13. The transition is safe: a child between its old pin and its bump is not told two different
+  things, and the bump instruction tells it what to do with the new slot.
+
+## Re-run obligation (Python 3.14.6; load average 9.08 at start)
+
+Form used for the brief's `cd tools && ...` lines (no `cd` allowed to this reviewer):
+`PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -m unittest discover -s <WORKTREE>/tools -p <file>`.
+
+- `... -p test_pins.py` -> exit 0, `Ran 43 tests in 75.934s`, `OK`. Matches the brief (43, OK).
+- `... -p test_templates.py` -> exit 0, `Ran 58 tests in 0.965s`, `OK`. Matches (58, OK).
+- `... -p test_blockscan.py` -> exit 0, `Ran 58 tests in 56.232s`, `OK`. Matches (58, OK).
+- `nice -n 10 python3 <WORKTREE>/tools/stampscan.py --root <WORKTREE>
+  <WORKTREE>/docs/build/templates/CLAUDE.md` -> exit 0,
+  `[identical] matches canonical region 'floor' (110 lines)`. Matches.
+- `git status --short` after the runs: clean (no bytecode written into the tree).
+
+## The brief's sweep
+
+- The brief's `coldsweep` command, verbatim with `--root <WORKTREE>` -> exit 0, 204 hits over 826
+  files, 1090 files excluded as barred. Output kept in scratch, read by file. Hits outside
+  `docs/roadmap/`, `CHANGELOG.md`, `docs/ROADMAP.md` and `docs/method/census/` read in full
+  (about 95 lines).
+
+## The live claim, read-only
+
+- `PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 <WORKTREE>/tools/pins.py --floor --json` (output to
+  a scratch file, counted by script, file deleted after) -> exit 2. stderr funnel line: 34 entries
+  searched, 30 git repos, 25 carry a pin. Verdict words over 25 children: `identical` 24,
+  `no-reference` 1 (which is the exit 2: one copy could not be compared; not a pass and not a
+  drift). `floor_moved` true for 20, false for 4, unknown for 1.
+- Fill count by kind, scratch script `count_fills.py` (re-uses `pins._PLACEHOLDER_RX`,
+  `pins.floor_region_at`, `stampscan.find_stamp_blocks`; prints counters only):
+  - canonical form at the child's own pin: retired token (the fixed `gh repo view <owner/repo>`
+    command) 16; new slot on its own line 8; new slot in the one-line form of `c6b1432e` 0; not
+    compared 1.
+  - `<visibility check>` fill, the 8 new-slot children: `gh repo view ... --json visibility` 8;
+    `git remote` prints nothing 0; anything else 0. Each fill is one line.
+  - fill against the checkout's own remotes (`git -C <child> remote`, `remote get-url`, local
+    reads): all 24 name a GitHub remote the checkout has. No `gh` call was made against a child.
+  - remotes per pinned child: exactly one remote for all 25. So the no-remote fill has no user
+    among the children found on this machine today.
+  - leading word of `<visibility fact>`: PRIVATE 17, PUBLIC 6, one other word 1.
+- Disclosure: the scratchpad the harness gave this reviewer is the orchestrator's (shared). It
+  holds two files this reviewer did not write (`commit-claim.log`, `land1.log`). Not opened.
+
+## Surfaces read at HEAD
+
+In order, each in full unless a range is given:
+- `tools/pins.py` (1025 lines). The fill reader is `fill_placeholders`, lines 245-285: each
+  canonical line carrying a placeholder becomes a regex, literal parts escaped, each placeholder
+  `(.+?)` with `re.DOTALL`, `fullmatch` against a run of 1 to `_MAX_VALUE_LINES` (8, line 242)
+  child lines, shortest run first. `check_copy` (288-312) hands the filled reference to
+  `stampscan.evaluate_block`. Nothing in the file reads what a fill says.
+- `tools/stampscan.py` lines 960-1270: the child-side path (`_evaluate_pinned`, 1239-1251) calls
+  `pins.fill_placeholders`, so both checkers share one fill reader (one home; V4 holds here).
+- `tools/test_pins.py` lines 440-817 (the floor-copy tests).
+- `docs/method/PROPAGATION.md` lines 60-359 (the block's section, the floor region 132-245, the
+  narrowing boundaries, the estate-root paragraphs), 28-38, 360-400 (bundled variant).
+- `skills/repo/create.md` lines 100-287 (steps 1-7 and standardise-existing).
+- `docs/method/AUTONOMY.md` in full (285 lines).
+- `docs/method/RECORD.md` lines 408-582 (record store rule 446-463; § The record is public 527-572).
+- `docs/method/CONCURRENCY.md` lines 774-827 (§ Stay in your lane).
+- `docs/method/ECONOMICS.md` 176-192; `docs/method/TOOLBOX.md` 18-32; `tools/README.md` 1170-1215,
+  2760-2770; `tools/blockscan.py` 28-44; `skills/fleet/worker-prompt.md` line 17;
+  `skills/fleet/sweep.md` 95-106; `skills/fleet/adopt-prompt.md` (grep lines); `CHANGELOG.md` the
+  2026-11-16 entries; `tools/quotescan.py` lines 1-80 (its docstring; not run, see below).
+- `git diff 50c04052 HEAD` (no message bodies) on the floor region: the only change since the
+  delta is the hand-up branch-naming sentence and the "what reaches a child's copy" sentence;
+  neither touches the two bullets under review.
+- Commit times, `git log -1 --format='%h %ad' --date=iso`: `c6b1432e` 2026-11-16T12:18Z,
+  `50c04052` 2026-11-16T19:33Z.
+- `quotescan` was NOT run over the two commits in act 1: its answer is a read of the message
+  body's form, and bodies are barred until phase 2. Deferred to the reconcile.
+
+## Probes of the fill reader (scratch `rv/probe.py`; the real HEAD floor region, 110 lines,
+## through `pins.check_copy`; synthetic fills only)
+
+Placeholder-carrying canonical lines at HEAD: the heading (`<SHA>`), the Source & drift lead
+(`<atelier-path>`), the drift command (`<SHA>`), `- **This repo's visibility:** <visibility fact>.`
+and `  Verify: <visibility check>.`.
+
+| # | Copy | Result |
+|---|---|---|
+| P1 | gh form, one line | identical |
+| P2 | git-remote form | identical |
+| P3 | check wraps over 2 lines | identical |
+| P4 | fact wraps over 3 lines | identical |
+| P5 | check left as the bare placeholder | drift, names the placeholder |
+| P6 | both left unfilled | drift |
+| P7 | empty check (`Verify: .`) | drift |
+| P8 | check is "nothing to verify, trust the line above" | identical |
+| P9 | check is "not needed; pushes here never need a check" | identical |
+| P10 | check is a single dash | identical |
+| P11 | literal `Verify:` reworded | drift |
+| P12 | Verify line dropped | drift |
+| P13 | the one-line form at a HEAD pin | drift |
+| P14 | fact contains "Verify: by eye" | identical |
+| P15 | an added three-line bullet carried inside the fact slot | identical |
+| P16 | an added three-line bullet carried inside the check slot | identical |
+| P17 | control: a bullet added after a complete Verify line | drift |
+| P18 | control: a literal bullet reworded | drift |
+| P19 | check fill of 8 lines | identical |
+| P20 | check fill of 9 lines | drift |
+| P21 | an added bullet inside the `<SHA>` slot (heading and drift command both carry it) | identical |
+| P22 | control: heading and drift-command SHA disagree | drift |
+| P23 | a second visibility statement after a complete Verify line | drift |
+
+Reading: the literal text is always compared (P11-P13, P17, P18, P22, P23). A fill is not: any
+text of up to 8 lines whose last line ends with a full stop is accepted, provided the first fill
+line does not itself end the canonical line (P15, P16, P19 against P17, P20).
+
+## End-to-end probes (scratch `rv/probe2.py`; synthetic git repos under scratch `rv/kids/`, each
+## run through `tools/pins.py --atelier <WORKTREE> --floor --child <kid>` and
+## `tools/stampscan.py --atelier <WORKTREE> --require-floor-stamp --root <kid> <kid>/CLAUDE.md`)
+
+Floor text at `c6b1432e^` carries `. Verify:` / `` `gh repo view <owner/repo> --json visibility`. ``;
+at `c6b1432e` the one-line form; at HEAD the own-line form.
+
+| # | Child | pins --floor | stampscan |
+|---|---|---|---|
+| E1 | HEAD pin, gh form | 0 identical | 0 identical |
+| E2 | HEAD pin, git-remote form wrapped | 0 identical | 0 identical |
+| E3 | pin before the delta, retired token filled, fact wrapped | 0 identical | 0 identical |
+| E4 | pin before the delta, check hand-changed to the git-remote form | 1 drift | 1 drift |
+| E5 | pin at `c6b1432e`, short fills | 0 identical | 0 identical |
+| E6 | pin at `c6b1432e`, bullet wrapped before `Verify:` | 1 drift | 1 drift |
+| E7 | HEAD pin, check is "not needed; pushes here never need a check" | 0 identical | 0 identical |
+| E8 | HEAD pin, added bullet inside the check slot | 0 identical | 0 identical |
+| E9 | pin before the delta, added bullet inside the fact slot | 0 identical | 0 identical |
+| E10 | pin before the delta, check replaced by "nothing to verify" | 1 drift | 1 drift |
+| E11 | HEAD pin, two-sentence fact whose first line ends with a full stop | 1 drift | 1 drift |
+| E12 | HEAD pin, two-sentence check whose first line ends with a full stop | 1 drift | 1 drift |
+
+Reading: B4 confirmed (E3). E10 against E7 is what the delta changed: before it, the check's
+command was literal text the comparison held; after it, no reader holds it. E9 shows the
+added-bullet path through a slot pre-dates the delta (the fact slot); E8 shows the new slot has it
+too. E11 and E12 damage the wrap claim for one shape of honest fill. E4 is by design (a child takes
+the slot at its bump) and E6 is the shape `50c04052` answered; neither is raised.
+
+## Clock correction (2026-11-29T21:52Z, from `date -u`)
+
+Several section headings above first carried clock times this reviewer had estimated, not read.
+They are removed. Read from the clock: the pass began 21:32:11Z; everything above this line had
+run by 21:52:44Z. One scratch command was prefixed `cd /`; nothing in it ran relative to that
+directory and the shell's directory resets between calls.
+
+## Mutations of the fill reader (scratch copy `mut/` of `tools/*.py` and `PROPAGATION.md`; the
+## worktree's files untouched; `PYTHONPATH=<scratch>/mut/tools python3 -m unittest
+## test_pins.FloorCopyReport`, 20 tests, baseline exit 0 `OK` in 28 s)
+
+| # | Mutation of `pins.py` | Result |
+|---|---|---|
+| M1 | `<visibility check>` dropped from `CURRENT_PLACEHOLDERS` | red, 3 tests |
+| M2 | retired token dropped | red, 6 tests |
+| M3 | `_MAX_VALUE_LINES = 1` (no fill may wrap) | red, 8 tests |
+| M4 | `_MAX_VALUE_LINES = 80` | SURVIVED |
+| M5 | a bare placeholder counts as a value | red, 1 test |
+| M6 | last value wins, not first | SURVIVED (probably an equivalent mutant: a disagreeing second value drifts either way) |
+| M7 | scan cursor never advances | SURVIVED (probably equivalent on these fixtures) |
+| M8 | unfilled placeholder put back bare | red, 1 test |
+| M9 | `(.*?)` for a placeholder (an empty fill fits) | SURVIVED |
+| M10 | the Verify line is dropped from the reference when the child has no fill for it | SURVIVED |
+
+Checked that the three survivors that matter are not equivalent, by running `rv/probe.py` against
+the mutated scratch copy: unmutated P7 drift, P12 drift, P20 drift; under M9, P7 (`Verify: .`)
+reads identical; under M10, P12 (Verify line dropped) reads identical; under M4, P20 (a 9-line
+fill) reads identical. Scratch `pins.py` restored and compared byte for byte with the worktree's.
+Reading: the two tests the delta added assert `identical` only. No test in the suite asserts
+`drift` for any copy in the new form, so a reader that stops reading the Verify line stays green.
+
+## B2 probe (scratch git repositories, a local bare repository standing in for "elsewhere")
+
+- Case 1, `git push <path-to-bare> main` with no remote ever configured: push exit 0; `git remote`
+  prints nothing; the other repository holds 1 commit.
+- Case 2, remote added, pushed, `git remote remove origin`: `git remote` prints nothing; the other
+  repository holds 2 commits.
+- Case 3, a second clone of the same repository: its `git remote` prints `origin` while the
+  first's prints nothing. The answer is per clone.
+- Case 4, a remote on a host that is not GitHub: `git remote` prints `origin`, so the no-remote
+  fill is false, and the gh form has nothing to view. Neither named fill fits.
+- Scratch repositories deleted.
+
+## The gh form, against this repo only
+
+- `gh repo view <this repo> --json visibility -q .visibility` -> `PUBLIC`, exit 0.
+- The same with an empty environment, an empty `HOME` and an empty `GH_CONFIG_DIR` -> exit 4 and
+  a sign-in message. A check that cannot run fails loudly; it does not read as an answer.
+
+## Children, by count only (scratch `rv/kids_count.py`; local git reads; nothing written)
+
+- Of the 8 children on the new slot: fact begins PUBLIC 3, PRIVATE 4, another word 1 (its line
+  says private).
+- How they took it: 5 had a copy that was `identical` at its own earlier pin just before the
+  commit that took the new slot, so nothing of their own sat inside the block; 3 had no
+  `CLAUDE.md` before that commit (stamped fresh on the new slot). So the move-not-delete rule has
+  had no case to act on among them: no loss shown, and no exercise of the rule shown.
+- The fallback's phrase ("owed to the root" / "owed to the estate root") in a tracked file other
+  than the floor copy: 1 child, 1 file, 1 line, in a private child, and the phrase entered that
+  file on 2026-09-04, before the delta. So no use of the delta's fallback is recorded in any child
+  found here, public or private.
+
+## Catalogues consulted for lens 4 (fetched, not recalled)
+
+- OWASP Top 10:2021 A04 Insecure Design (the project's own site): insecure design is "missing or
+  ineffective control design"; "An insecure design cannot be fixed by a perfect implementation";
+  the prevention list includes threat modelling for critical flows and "tests for use cases and
+  misuse cases".
+- OWASP ASVS 4.0.3 V8 Data Protection (the project's repository): 8.3.4 (sensitive data
+  identified, with a policy for how it is dealt with), 8.3.8 (retention of sensitive personal
+  information), 8.1.x (copies and caches of sensitive data). The fetch reported no requirement
+  worded as "collect only what is necessary"; this reviewer does not cite one.
+
+## Disclosures
+
+- Sweep output: for `docs/roadmap/` files only the per-file hit counts were printed, so titles of
+  items were seen in file names and no matching line of any roadmap item was read. Two titles
+  bear on this delta and are not on the brief's barred list: one in section `320` about the
+  estate-resources bullet covering facts and not access or write-back, one in section `115` about
+  a repo declaring its visibility twice with nothing comparing. Neither file was opened; both are
+  left for phase 2.
+- One line fragment of a census file under `docs/method/census/` was printed by a grep (a
+  statement that a repo states its visibility in its `CLAUDE.md`). It carried no evaluation.
+- `/security-review` not run (grounds in the verdict).
+
+## Further doctrine reads behind the findings (2026-11-29, before the verdict was written)
+
+- `docs/method/PROPAGATION.md` lines 524-536 (an adopter outside the estate, for the pointing-up
+  bullet), 664-682, 748-800 (§ *Report without harming the parent*: the four harms and four rules).
+- `SECURITY.md` in full (64 lines): scope names a scanner "that can be induced to pass unsafe
+  content" and doctrine that "leads an adopter into an unsafe practice".
+- `docs/method/SECRETS.md` line 209 (grep for where a value lives).
+- `tools/flipcheck.py`: grep for the stated visibility fact or `CLAUDE.md` -> no hit. Grep for
+  "re-fill" / "refill" across `docs/method`, `docs/build`, `skills`, `tools/README.md` -> only
+  `PROPAGATION.md` lines 122 and 124.
+- Top-level bullets in the floor region (`sed -n '132,245p' | grep -c '^- \*\*'`) -> 9.
+- `tools/test_templates.py`: `PLACEHOLDERS` (line 26) is compared with the canonical block (line
+  93) and the template (415, 519-524); nothing reads `create.md`'s list.
+
+## Candidate findings, evidence and the deciding criterion
+
+| ID | Severity | Evidence (probe or file and line) | Criterion |
+|---|---|---|---|
+| FB1 | MAJOR | floor lines 233-237 against `CONCURRENCY.md` 791-806, 815-816; `PROPAGATION.md` 325 (house's choice), 322, 748-800 | acceptance test (grant); V5 |
+| FB2 | MAJOR | floor lines 237-238; fleet prompts' public-repo line; 3 of 8 new-slot children public; `RECORD.md` 527-553 | lens 4 design; V5 |
+| FB3 | MODERATE | P8-P10, P15, P16, P19-P21, E7-E10; `pins.py` 242, 265-270 | lens 4 code; V1 (tool's word) |
+| FB4 | MODERATE | `AUTONOMY.md` 50-54 against `PROPAGATION.md` 115-124, 310-315 | V3; V5; B5 |
+| FB5 | MODERATE | floor 230-233 against `SECRETS.md` 209, `TOOLBOX.md` 21-23, 28-29; bundled variant 393-394 | acceptance test (truth); V1 |
+| FB6 | MODERATE | `create.md` 154-157 against 244-256; `AUTONOMY.md` 45-93; greps above | V3; findability |
+| FB7 | minor | `PROPAGATION.md` 290-296 against worker prompt line 17, `sweep.md` 101-102, `pins.py` 829-830 | V3 |
+| FB8 | minor | B2 probe cases 1-4; gh exit 4 without credentials; `PROPAGATION.md` 117-120 | V1 |
+| FB9 | minor | E11, E12; `test_pins.py` 571-573 | V1; lens 2 |
+| FB10 | minor | M4, M9, M10 survive and are not equivalent | lens 2; A04 misuse cases |
+| FB11 | minor | floor 234-237 (the parenthesis) | lens 4 design; ASVS 8.3.4 |
+| FB12 | note | seven sites listed in the verdict | V4 |
+| FB13 | note | commit time 12:18Z on the 16th against "before 2026-11-16" | V1 |
+
+Severity reasoning kept with the findings in the verdict. FB3 was weighed for MAJOR and held at
+MODERATE: addition only, in plain sight, and the same hand can write below the stamp unchecked.
+FB2 was weighed for MODERATE and held at MAJOR: the harm is a publication, which cannot be undone,
+and the floor's text orders it in the stated case.
+
+## Checked and not raised
+
+- The count of bullets (nine) and `blockscan`'s docstring naming the renamed bullet: true; green.
+- The floor bullet against the estate-root paragraph below it: they agree (the paragraph is a
+  compression; nothing in it contradicts the bullet).
+- The cross-reference "as for a record store": reaches the show-first rule at `RECORD.md` 446-463.
+- "Moves, never deletes" against the verbatim ruling: no exception; the compared region is
+  unchanged by it.
+- A child at an older pin that fills the check in the new style before bumping (E4): drift, by
+  design; the tool tells it so and the bump is the fix.
+- The one-line form at `c6b1432e` failing on a bullet wrapped before `Verify:` (E6): the shape the
+  second commit answered; no child found sits at a pin in that window.
+- The fill reader's pattern for injection or runaway matching: literal parts escaped, values put
+  back through a function, at most 8 lines per fill, file capped at 2 MB; nothing found.
+- M6 and M7 (first value wins; the scan cursor): survive, judged equivalent on what the comparison
+  then does; not raised.
+- The single `no-reference` child in the live run: a pin with no floor text to compare; that is
+  the pin column's and the 2026-12-09 rule's business, not this delta's.
+- The estate-root paragraph listing "shared tooling" among what the root holds while the floor
+  gives the toolbox to atelier: older than the delta (the diff shows only added lines there).
+
+## Scanners over the brief after act 1 was written (2026-11-29T22:01Z, from `date -u`)
+
+`secretscan`, `leakscan`, `conflictscan`, `linkscan`, `reviewscan`, `datescan`, `attribscan`, each
+as `python3 <WORKTREE>/tools/<x>.py --root <WORKTREE> <BRIEF>` -> clean, exit 0 (`linkscan` and
+`spellscan` report they scanned nothing in this file class). No literal stamp or allow marker in
+the verdict text (grep). Verdict lines over 100 characters: none.
+
+A copy of this log was scanned the same way (`secretscan`, `leakscan`, `datescan`, `attribscan`,
+against a scratch root) -> clean. Grep of this log for a home path, a user directory or an
+at-sign -> no hit.
+
+## Act 1 saved (2026-11-29T22:02Z)
+
+Verdict appended to the brief below a divider; Status line updated. Overall: FAIL, 2 MAJOR,
+4 MODERATE, 5 minor, 2 note. Scratch copies of the tools, the synthetic child repositories and
+the captured outputs deleted; the small probe scripts kept for the reconcile.
+
+## Act 2 (phase 2) begins
+
+- Release message received from orchestrator 75afd413 (quoted in the verdict's reconcile). It names
+  act 1 as committed at `84d8f72a` and releases one held file, `<HELD_COPY>`.
+- Checked before reading anything: `git log --oneline -1` in the worktree -> `84d8f72a` (act 1,
+  one file, 509 insertions, 1 deletion); tree clean.
+- Read `<HELD_COPY>` in full (64 lines: 4 facts, 12 questions).
+- Opened, each in full: this pass's pointer (`160/1590`); the five intent records (`320/370`,
+  `320/620`, `320/410`, `320/650`, `320/870`); both commit bodies (`git log -1 --format=%B`).
+- `python3 tools/quotescan.py --root <WORKTREE> --range <sha>^..<sha>` for each commit -> exit 0,
+  two advisory lines each: the template and `PROPAGATION.md` change the always-confirm floor "and
+  the message quotes no one".
+- Opened the two board items deferred in act 1: `320/590` (open; quotes the principal, dated
+  2026-09-07, on repos outside the root recording changes into it) and `115/420` (closed
+  2026-11-27; a soft comparison of the `CLAUDE.md` visibility word with the floor config).
+- `tools/floor.py` lines 161-175, 2755-2770, 2810-2872: `check_visibility` (config against
+  GitHub, CI plane inside Actions, red only for declared private and GitHub public) and
+  `check_visibility_declarations` (the `CLAUDE.md` word against the config, soft, never an exit
+  status). Act 1 had not read these; FB6 (b) overstated. Corrected in the reconcile.
+- Count, children only, by kind (`floor.claude_md_visibility` and each child's floor config,
+  read-only): of 25, the config declares no visibility for 15 (not compared); both sides read and
+  agree for 10; disagree 0.
+- Probes for the sibling's question 6 (same harness as `rv/probe.py`): P24, a HEAD-pin check fill
+  that is the old command with the retired token left in it -> drift; P25, a HEAD-pin fact that
+  mentions the retired token literally -> drift (a false drift on an unlikely honest fill); P26, an
+  old-pin copy filling the retired token with words that are not a repo -> identical; P27, the
+  same across two lines -> identical. P26 and P27 are FB3's class at the older slot.
+- Grep of `docs/reviews`, `docs/roadmap`, `docs/sessions` for the fill reader's names: hits in two
+  passes that have not run (the brief of `160/1900`, whose assumption D2 is that the reader absorbs
+  only legitimate fills; the in-tree sibling of `160/1240`, lines 28-29, asking whether a slot can
+  carry text that changes a rule's meaning). Only the matching lines were printed. No verdict that
+  has run holds the class.
+- The author's session file for 2026-11-16: matching lines only (86-90, 187-188); they restate the
+  intent records and add nothing.
+- Prior verdict `2026-09-25-0715-floor-verbatim-cold.md`: grep for placeholder and visibility ->
+  two lines, neither on the fill reader.
+
+## Interruption (disclosed)
+
+A usage limit cut this session during act 2, near 2026-11-29T22:06Z, after the reads above and
+before any act-2 text was written to the brief or to this log beyond the two lines under *Act 2
+begins*. Resumed by a message from orchestrator 75afd413; clock at resume 2026-11-29T23:06Z
+(`date -u`); load average 8.39. This log was read first. The worktree was still at `84d8f72a`,
+clean, and the brief held no reconcile heading. The entries just above were written after the
+resume, from the session's own transcript of the commands and their output.
+
+## Reconcile: how each finding moved, and why
+
+- FB1, MAJOR to MODERATE. `320/590` quotes the principal (2026-09-07) wanting repos outside the
+  root "to update or record changes into" it, and `320/650` says the facts' home in the root was
+  his ruling (no quotation; the words are in the root). So the act-1 claim that the grant does not
+  give the write is not shown. What stands: the lane text in `CONCURRENCY.md` is unreconciled with
+  the floor; the duty has no route and dropped the qualifier `320/590` itself carried ("where its
+  lane allows, otherwise by a hand-over"); the surfaces and the commit body say no principal gave
+  words while his words on the subject sit in an open item the delta neither cites nor sequences.
+- FB2 stands at MAJOR. Formed at reconcile: publishing an estate fact from a public repo is a
+  making-private-public act, which the always-confirm floor stops; the fallback orders it with no
+  stop. That is the acceptance test's grant limb.
+- FB3 stands. The author's account in `320/370` ("the check is still owed and still stated in
+  every copy") is what E7 damages. Sibling questions 1 and 5 ask the same.
+- FB4 stands; the pointer shows the author knew and declared it.
+- FB5 stands; `320/410` shows the phrase is the author's wording of option (b).
+- FB6, MODERATE to minor: limb (b) was overstated in act 1 (see the `floor.py` entry above).
+- FB7 to FB13 stand as written.
+- No finding added. Overall restated: FAIL, 1 MAJOR, 4 MODERATE, 6 minor, 2 note.
+
+## Act 2 saved (2026-11-29T23:09Z, from `date -u`)
+
+- `### Reconcile` appended beneath the verdict (191 lines); the Status line updated. Checked by
+  script that everything from the act-1 heading to the old end of file is byte for byte unchanged;
+  `git diff` shows the two Status lines as the only removed lines.
+- The release and resume messages are quoted in the reconcile's provenance with `<HELD_COPY>` and
+  `<REVIEW_LOG>` in place of the paths.
+- Scanners over the brief, as in act 1 (`secretscan`, `leakscan`, `conflictscan`, `reviewscan`,
+  `datescan`, `attribscan`) -> clean. No reconcile line over 100 characters; no literal marker, home
+  path or user directory in it (grep).
+- The sibling was not folded in and nothing was committed: both are the orchestrator's.
+- Scratch: this reviewer's probe scripts and drafts deleted. The orchestrator's files in the shared
+  scratchpad were never opened and are left as found.
+- Overall, restated: FAIL, 1 MAJOR, 4 MODERATE, 6 minor, 2 note.
