@@ -43,3 +43,7 @@
       otherwise lapse."*). So it runs in the drain that starts 2026-11-29 23:00 UTC, by a
       session that wrote none of it; it gates nothing. Barred from briefing or running it:
       4ccec293.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1933-review-bar-and-fix-before-use-cold.md`](../../reviews/2026-11-29-1933-review-bar-and-fix-before-use-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1830`
+        scope (commit `f239dc3b`) as well. Its full-suite re-run line is the orchestrator's to run.
