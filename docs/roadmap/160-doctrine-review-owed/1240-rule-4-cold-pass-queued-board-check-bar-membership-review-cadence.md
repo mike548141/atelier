@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: the report-only switch barred on the board
+- [~] ⏳ **Rule-4 cold pass queued: the report-only switch barred on the board
       check (`160/790`), membership read as own or control (`160/020`), the
       transcript review (`200/030`), the archive's rollback check (`160/670`) and
       the rule-copy report (`160/340`).** The authoring session (a principal-opened Opus 5.5
@@ -24,3 +24,11 @@
       `d1189996`, the last two landed after this pointer. Pass size: large. Review
       NOT run: it waits for a criterion-passing cold Fable session and the
       principal's explicit permission for Fable work. Neither named session may run it.
+      🔒 CLAIMED 2026-11-29T20:20Z by headless orchestrator session 419b4473 (Opus 5.5, a rule-4 off-tier
+      orchestrator: it holds the context partition, forms no finding and writes no
+      severity), started by drain session 3df9970b under the principal's weekly drain order of
+      2026-11-30 NZDT: approved by the principal for this drain (the words are in the drain's
+      private record). That order is the approval of Fable this item waits for. Reviewer: a
+      fresh Fable session, tier checked at selection; not started or instructed by any barred
+      session (a2c067e3, 58027096, 722ac2e2 and everything it started). Sibling held out of the
+      tree until act 1 is committed.
