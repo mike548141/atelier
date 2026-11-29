@@ -1,4 +1,4 @@
-- [ ] 🔎 **`ccclose` lists a board item as completed when a later commit in the window
+- [~] 🔎 **`ccclose` lists a board item as completed when a later commit in the window (claimed 2026-11-29-1952, wt: atelier-work-1929)
       reopened it** `[S][tool]`. A hand-up from a private child, found 2026-11-29 at a
       queue run's close. A worker's commit ticked two items `[x]`; the orchestrator then
       judged each item's "done means" unmet and a later commit set both back to `[ ]`,
