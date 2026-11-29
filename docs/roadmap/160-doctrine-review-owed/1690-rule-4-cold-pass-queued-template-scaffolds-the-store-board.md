@@ -29,3 +29,6 @@
       [`../010-board-store-migration-per-item-files-mik/240-the-repo-template-still-scaffolds-the-old-board.md`](../010-board-store-migration-per-item-files-mik/240-the-repo-template-still-scaffolds-the-old-board.md).
       No brief yet: a brief-writer this run did not start writes it. **Drain
       priority: not set by the principal; this run suggests low.**
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1932-template-scaffolds-store-board-cold.md`](../../reviews/2026-11-29-1932-template-scaffolds-store-board-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
