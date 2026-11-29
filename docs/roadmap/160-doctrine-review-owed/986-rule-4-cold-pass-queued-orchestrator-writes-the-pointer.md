@@ -29,7 +29,8 @@
       ✅ **PASS RAN 2026-11-29 (UTC)**, acts 1 and 2, by a Fable 5.2 reviewer
       under orchestrator session 07693811, which held the deferred sibling out of <!-- leakscan:allow:nz-phone: a session id, not a phone number -->
       the tree until act 1 was committed, then folded it and the reviewer's log
-      below the verdict:
+      below the verdict (act 1 on `main` as `97d7b9b5`, the worktree's
+      `d306b3e0` rebased; the fold as `8641773b`):
       [`reviews/2026-11-09-0207-orchestrator-writes-the-pointer-cold.md`](../../reviews/2026-11-09-0207-orchestrator-writes-the-pointer-cold.md).
       **PASS-WITH-FINDINGS — 0 MAJOR / 1 MODERATE / 7 minor / 1 note
       (OP1–OP9; OP9 formed at reconcile).** No MAJOR stands. The MODERATE,
