@@ -17,5 +17,9 @@
       for a hostile session id; does the command pattern misfire on a
       prompt that merely starts with the prefix.
       - [ ] ⏳ **Review:** brief [`2026-11-29-1927-titlehook-cold.md`](../../reviews/2026-11-29-1927-titlehook-cold.md) — BRIEF ONLY, not yet run.
+        - 🎯 **Not owed, for Mike** (bar check before the drain ending 2026-11-29 23:00 UTC,
+          drain session 90038f6a, on the principal's order to check each brief against
+          `REVIEW.md`'s bar first): the intent record carries no answers to the bar's three questions and no `review:` line, and the pointer's only grounds are reach (it runs on every prompt in every session); the risks it names (blocking a prompt, replacing a hand-set title) all show in normal use, so the floor and normal use catch them. Not run in that drain; the principal rules
+          whether it runs, joins another pass, or closes.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
