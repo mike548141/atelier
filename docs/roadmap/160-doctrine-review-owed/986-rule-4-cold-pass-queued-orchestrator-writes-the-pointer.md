@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the orchestrator writes the review
+- [ ] 🎯 **Rule-4 cold pass queued: the orchestrator writes the review
       pointer at the landing, and the worker writes none (`180/190`).**
       Doctrine every orchestrated run follows, so the authoring session (a
       principal-opened Opus 5.5 queue run, session deeac927, 2026-11-03,
@@ -26,3 +26,22 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (d4a0fcf3, 74f2b8cd, deeac927 and everything it started). Sibling held out of the
       tree until act 1 is committed.
+      ✅ **PASS RAN 2026-11-29 (UTC)**, acts 1 and 2, by a Fable 5.2 reviewer
+      under orchestrator session 07693811, which held the deferred sibling out of <!-- leakscan:allow:nz-phone: a session id, not a phone number -->
+      the tree until act 1 was committed, then folded it and the reviewer's log
+      below the verdict:
+      [`reviews/2026-11-09-0207-orchestrator-writes-the-pointer-cold.md`](../../reviews/2026-11-09-0207-orchestrator-writes-the-pointer-cold.md).
+      **PASS-WITH-FINDINGS — 0 MAJOR / 1 MODERATE / 7 minor / 1 note
+      (OP1–OP9; OP9 formed at reconcile).** No MAJOR stands. The MODERATE,
+      OP1: "the commit that closes `NNN/NNN`" is often a board-only commit, not
+      the delta; 11 live pointers name such a commit (3 with no brief yet:
+      `160/1540`, `160/1640`, `160/1710`), and the form differs from rule 4's
+      and `pointerscan`'s path-and-bound grammar.
+      🎯 **The principal to rule (rule 3, doctrine by function):** all nine;
+      nothing applied. The reviewer's follow-up checklist: OP1 is the one that
+      changes what an orchestrator writes, and OP2 falls away if OP1's first
+      counsel (point at rule 4's path-and-bound form) is taken; whoever applies
+      OP1 corrects the eleven pointers, the three unbriefed first, and sweeps
+      `pointerscan`'s closing-family blind spot in the same change.
+      Routing: back to the principal's ruling queue; the item stays open until
+      the rulings are applied.
