@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: `ccclose` lists a reopened item as reopened, (claimed 2026-11-29-2101, wt: atelier-work2-2047)
+- [ ] **Rule-4 cold pass queued: `ccclose` lists a reopened item as reopened,
       not completed (`210/720`).** `ccclose`'s identifiers block is pasted into
       records as fact, so the authoring session (session a8aa51a3, `atelier-50`,
       Opus 5.5, a headless work run started by the review drain session 3df9970b
@@ -21,3 +21,6 @@
       `instruments/ccclose.test.js` (14 tests, `--test-name-pattern`) passed;
       the full suite was not run locally under a load near 300 on 12 cores,
       so CI's run on `main` is the full-suite evidence.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-2100-ccclose-reopened-items-cold.md`](../../reviews/2026-11-29-2100-ccclose-reopened-items-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by an Opus subagent of headless work-run session ae8b85f3-fb57-4f98-9d34-2f3b979e2179 for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
