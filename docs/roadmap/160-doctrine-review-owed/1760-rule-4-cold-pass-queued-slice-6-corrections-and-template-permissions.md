@@ -26,3 +26,7 @@
       💬 **Answered 2026-11-23 ~19:20 UTC (session 608d8123, AskUserQuestion), his pick:** *"Next drain (Recommended)"*:
       this pass and the other three of run 608d8123 (`160/1740`–`1770`)
       wait for his next weekly drain.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-2000-slice-6-corrections-and-template-permissions-cold.md`](../../reviews/2026-11-29-2000-slice-6-corrections-and-template-permissions-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by an Opus 5.5 subagent worker of headless brief-writer
+        8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the 2026-11-30 drain; Fable-gated, it runs only
+        in Mike's drain. Briefed as owed under `460/070` and his 2026-11-27 pick.
