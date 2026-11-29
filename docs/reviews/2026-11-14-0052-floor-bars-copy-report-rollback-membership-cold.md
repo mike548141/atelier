@@ -1,9 +1,11 @@
 # Cold pass — the board-check bar, the rule-copy report, the archive's rollback check, membership and the transcript review
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/1240-rule-4-cold-pass-queued-board-check-bar-membership-review-cadence.md`
-**Status:** BRIEF ONLY, not run. Written 2026-11-14 UTC by session `a2c067e3`, a headless Opus 5.5
-brief-writer. Queued, waiting on the principal's explicit approval of Fable work; this brief is not
-that approval.
+**Status:** ACT 1 WRITTEN 2026-11-29 UTC; act 2 (reconcile) pending. Verdict below: **FAIL**, 1
+MAJOR, 11 MODERATE, 8 minor, 3 notes (`CB1`–`CB23`); all findings are the principal's to decide.
+Run on the Fable tier by a fresh reviewer under orchestrator session `419b4473` (off-tier; forms
+no finding, writes no severity), in the principal's drain. Brief written 2026-11-14 UTC by
+session `a2c067e3`, a headless Opus 5.5 brief-writer.
 
 **Pass type:** code and doctrine cold pass, per `docs/method/REVIEW.md` rule 4 (floor checks, a
 fleet gate and doctrine text that every child inlines are doctrine by function, rule 3).
@@ -337,3 +339,528 @@ restated. Never revise act-1 text. Then fold the sibling in below the reconcile 
 
 The work is doctrine by function, so every finding is the principal's to decide (rule 3): record
 all, apply nothing. Counsel per finding is welcome, labelled as counsel and kept beneath it.
+
+---
+
+# Verdict — act 1 (cold pass, written 2026-11-29 UTC, before the sibling was opened)
+
+**FAIL — 1 MAJOR, 11 MODERATE, 8 minor, 3 notes (23 findings, `CB1`–`CB23`).**
+The MAJOR and three of the MODERATE findings sit in one commit, `7ba836a6` (the archive's
+rollback check). The other eight commits are PASS-WITH-FINDINGS taken alone. Every finding is the
+principal's to decide (rule 3); nothing was applied.
+
+## Provenance (rule 4, V7)
+
+- **Reviewer:** a fresh session started for this pass alone. Model found at start: Fable 5.2
+  (`claude-fable-5-2`). `REVIEW.md` rule 4 names the tier as "currently Fable", so the bar is met;
+  this brief's header says "Fable 5.1" and the spawn prompt says tier `fable`. Disclosed, not
+  hidden: the header's version is one behind the model that ran.
+- **Spawned by:** the per-pass orchestrator, headless session `419b4473` (Opus 5.5, off-tier),
+  which holds the context partition, forms no finding and writes no severity. It was started by
+  drain session `3df9970b`, which wrote no brief and built nothing under review.
+- **Barred set:** this brief bars `a2c067e3`, `58027096` and `722ac2e2` with everything it
+  started. Neither `419b4473` nor `3df9970b` is on it, and no barred session started or
+  instructed this one. No contact from any author session reached this pass.
+- **Approval:** the spawn prompt states the principal approved this drain (his weekly drain
+  order of 2026-11-30 NZDT; the words are in the drain's private record). This reviewer did not
+  see those words and repeats the orchestrator's statement as the orchestrator's.
+- **Review worktree:** `<WORKTREE>` (last two path parts `atelier-160-1240-2019/atelier`), at
+  `d5f6c14e`, detached. Read-only to this pass except this file.
+- **Partition:** the sibling was absent from the tree when the pass began and was not looked for.
+  One disclosure: to drive the suite on the cut-off day this pass ran `git archive HEAD` into
+  scratch, and an archive is of the commit, so it wrote the sibling's file into the scratch
+  copy. It was removed by exact path in the same command, unread, and the scratch copy's
+  `docs/reviews`, `docs/sessions`, `docs/SESSIONS.md`, `docs/ROADMAP-DONE.md` and
+  `docs/roadmap/160-doctrine-review-owed` were then removed unread. No barred byte was read.
+- **Read:** this brief whole; `docs/method/REVIEW.md` whole; all nine delta commits whole through
+  `coldsweep --commit` (never `git show`); at HEAD, the delta's code and doctrine where a
+  finding or a non-finding needed it (`floor.py`, `pins.py`, `stampscan.py`, `sizescan.py`,
+  `report.py`, `floorfleet.py`, `instruments/ccarchive`, its tests and man page, `GUARDS.md`,
+  `PROPAGATION.md`, `CONCURRENCY.md`, `GLOSSARY.md`, `TOOLBOX.md`, `00-APEX.md`, `AUTONOMY.md`,
+  `RECORD.md` § *The record is public*, the onramp skill, the child workflow template, `ci.yml`).
+  The session-log step was skipped. The harness loaded user-level and repo instruction files,
+  which hold private context this verdict does not carry. Commit **subjects** were read through
+  `git log --oneline` (the delta range and about 100 later commits on these paths); no message
+  body. The two board files `coldsweep` left out were not named with `--path`. No
+  `--include-barred` sweep was run.
+- **Outside reads:** one `gh repo view … --json visibility` for one child (CB10), printing that
+  field only; two pages of OWASP ASVS 5.0.0 fetched for lens 4 (no repo data sent).
+- **Spawn prompt:** quoted in full under *Spawn prompt (verbatim)* at the end of this verdict.
+  It is process only. Each absolute path in it is replaced by a named placeholder
+  (`<WORKTREE>`, `<REVIEW_LOG>`, `<TMP_ROOT>`), and it is re-wrapped to this file's width with
+  no word changed. No release or resume message exists yet at act 1.
+
+## Method
+
+In order: (1) tier check, `uptime`, the delta-ancestry check; (2) all nine commits read
+body-free; (3) the re-run list, each line, heavy ones under `nice -n 10` one at a time; (4) my
+own load-bearing assumptions written down, then a probe aimed at each; (5) the dated gates
+driven on both sides of 2026-12-09 in scratch, then the house suite run with the clock on the
+day; (6) the archive check probed against the adversary its man page names, in scratch only;
+(7) mutation runs on scratch copies of `ccarchive` and `pins.py`; (8) doctrine read at HEAD for
+contradiction, mirror sites and the rule each cross-reference reaches; (9) lens 4 at both
+altitudes against ASVS 5.0 V11 and V16.4.1. Every command and its result is in the review log,
+appended at the fold. Scratch probes used synthetic repos and throwaway keys only; child repos
+were read for counts and never named.
+
+**Left out, and why.** `/security-review`: discharged, not run. It reads the session's pending
+diff, which here is this brief and its removed sibling, not the landed delta (lens 4, SL2); the
+code-altitude read was done by hand. `pins` without `--head` (the fetching form): not run; the
+brief's line is `--head`. The live `gh` archive lookup: not exercised, since the date has not
+come; its unit tests were run and two mutations of it were killed. Whether the principal's own
+archive volume preserves a symlink (CB1): not established, and no real archive, key or state
+directory was touched. The intent records, prior verdicts and commit bodies: barred until act 2.
+
+## Load-bearing assumptions, named before the probes
+
+1. *The sizescan bar closes every floor lane round "Never allow it".* **Damaged** (CB5).
+2. *The dated config error reaches only repos that chose a barred lane, tells them first and
+   leaves a way out.* **Confirmed**: both sides driven; by count no repo on this machine declared
+   either lane on 2026-11-29; the config is read from the working tree, so the fix commit is
+   not locked out (by reading, `floor.py:2267`).
+3. *Something runs the copy gate, and its result changes on the day.* **Damaged** (CB7).
+4. *A child's copy is judged against the right text and nothing but four values is let
+   through.* The reference is right (test, and a mutation killed); the let-through is not
+   (CB9). **Damaged in part.**
+5. *The gate's denominator is every child.* **Damaged** (CB8).
+6. *The rollback check holds against a writer to the volume.* **Damaged** (CB1, CB2).
+7. *A save number that verifies came from a save.* **Confirmed** for the number (reasoned, and
+   the house test); the MAC scheme beside it lets one published MAC verify as another message
+   (CB3).
+8. *The clear for a rollback is safe to use.* **Damaged** for more than one archive (CB4).
+9. *The dated code does not change what atelier's own tests mean on the day.* **Damaged** (CB6).
+10. *The membership rule decides the cases its text calls plain.* **Damaged** (CB11).
+11. *The floor's stop list has one home.* **Damaged** at HEAD (CB13).
+12. *The mining pass cannot carry private content onto a public surface.* **Not answered** by
+    the text (CB12).
+13. *A repo that is not archived cannot take the archived exemption.* **Confirmed** for a
+    failed or missing lookup (two mutations killed); residual in CB22.
+
+## Per-lens answers
+
+**Lens 1, approach and assumptions.** Three of the five pieces are the right problem at the right
+altitude: the two sizescan bars are a dated config error with notice, driven and found to do
+what they say; `safe_text` and the stamp's identity-by-file are small, tested closures; the
+rollback check is the right idea (a save number plus a record kept off the volume). Two are
+mis-aimed. The copy gate's "block" is an exit code nothing consumes (CB7), reaching only repos
+that already carry a pin (CB8). The rollback record is keyed by a path the adversary can
+re-point (CB1), and its only clear is a key roll, which is the wrong instrument for a state in
+which the key is not in doubt (CB4). On the day itself: no child on this machine is reddened by
+the sizescan bars (0 declarers by count), one child would newly fail the copy check, and
+atelier's own CI turns red through two undated tests (CB6).
+
+**Lens 2, correctness and quality.** Claims re-driven and found true: both bars on both sides of
+the date and in the object spelling; an inert glob named; a store-directory roadmap counted;
+control and format characters dropped from the listing; a respelled floor source still the
+floor; an allow marker ignored in a floor stamp; the reference being the floor at the child's
+own pin; the four blocking states and the fail-closed archive lookup; `--rekey` refusing all but
+`verified` and naming what `--accept-unverified` cleared; the floor region and the template
+stamp byte-identical at HEAD (110 lines each). Overclaims are recorded against their text in
+CB1–CB5, CB7, CB9, CB11, CB13, CB18.
+
+**Lens 3, completeness and harvest.** Surfaces swept: `--help` (both tools), the man page, both
+READMEs, docstrings, `--json` keys, the child workflow template, the floor region and its
+stamped copy, the onramp skill. Gaps: CB13, CB17. Mutations that the tests do not notice: CB14.
+
+**Lens 4, security and privacy.** Design altitude: the public parent points at a private
+register by type only, which leaks nothing (not raised); the mining pass names no boundary
+(CB12); a private child is named with its floor state (CB10). Code altitude, against ASVS 5.0
+V11 (cryptography) and V16.4.1 (log injection): tamper and rollback of signed state, CB1–CB4;
+terminal-escape injection through echoed tracked text, checked in `sizescan` and in `pins`
+(which echoes a child's line with `!r`), not raised beyond note CB21; path resolution and
+case-folding in `stampscan`, tests run, not raised; subprocess calls in `pins` (argv lists, no
+shell, a hex-checked pin, an owner that cannot begin with `-`), not raised beyond note CB22.
+`/security-review` discharged as stated under *Method*.
+
+## Findings
+
+Each says how it was shown. "Probe" means the failure was made to happen in scratch (an issue,
+in `REVIEW.md`'s terms); "by reading" means it was not (a risk). Counsel is labelled and sits
+beneath the finding.
+
+### MAJOR
+
+**CB1 — A rollback placed behind a re-pointed destination is adopted as current.** (`7ba836a6`;
+probe P7.) The local record of the last save is filed under an id made from the destination's
+*resolved* path (`instruments/ccarchive:1213`, `destId = sha256(realpathNearest(dest))`, used by
+`lastSavedPath` at `:884`). A writer to the volume, the adversary the man page names
+(`ccarchive.1:795`, "Someone able to write to the archive volume"), can change what that path
+resolves to without touching the machine. In scratch, working only inside the volume
+directory: rename the archive folder, put the older manifest and signature back in it, erase the
+later session's mirror (its live copy already pruned), and leave a symlink at the old name. The
+control (the same rollback done in place) gives `--verify` rc 1 `rolled-back`. The re-pointed
+one gives `--verify` rc 0 `verified`, `--audit` rc 0, and an ordinary run rc 0 that silently
+starts a second record. That is this brief's named worst failure. Not established: whether the
+principal's own volume keeps a symlink in that position; a local process with write access to
+the volume folder needs no sync at all. Security finding: severity MAJOR; the kinds are silent
+and security hole.
+*Counsel:* key the record by something the volume cannot move: the destination as the operator
+named it, and an archive identity minted at the first save, carried inside the signed bytes and
+kept in the local record; refuse a destination that resolves through a link held on the volume.
+*Recurrence prevention:* a test that replays each rollback shape through a moved or linked
+destination, and CB15's line, so a record started on a long-used archive is seen.
+
+### MODERATE
+
+**CB2 — A vanished index reads `absent`, and green, when its signature is left behind.**
+(`7ba836a6`; probes P1–P3.) `indexRollbackOnly` (`ccarchive:951`) returns `absent` whenever the
+signature file exists. With a record at save #2: manifest and signature both removed gives
+`--verify` rc 1 `rolled-back` (the documented case, `ccarchive.1:816`); manifest and every
+mirror removed with the signature left gives `--verify` rc 0, "0 in manifest … ✓ every archived
+transcript matches its recorded sha256"; manifest removed with mirrors left gives `--audit` rc 0
+and an ordinary "run ccarchive to catch up". Erasing less reads better. An ordinary run still
+refuses (`orphan-signature`, rc 2), which is why this is not MAJOR, but `--verify` then
+`--audit` is exactly what the rollback message tells the operator to run.
+*Counsel:* let the two read-only verbs use `indexState` whole, so an orphan signature is its own
+failing state there as it is for a run. *Recurrence prevention:* one table-driven test over
+{manifest, signature, mirrors} present or gone, for all three verbs.
+
+**CB3 — One published MAC verifies as a signature over a different message.** (`7ba836a6`;
+probe P5.) The plain `mac` is HMAC(key, bytes); `seqMac` is HMAC(key, "ccarchive-seq N\n" +
+bytes) under the same key (`ccarchive:864-869`). So the `seqMac` in any numbered sidecar is a
+valid plain `mac` for the manifest "ccarchive-seq N\n" + bytes. Built with no key, that pair
+makes `verifySignature` say `verified`. With a local record the run still refuses (the forged
+pair has no number). With none, an ordinary run sets the index aside as `manifest.json.corrupt-…`
+and starts a new signed one, rc 0. The man page's "Invalid JSON never carries a valid
+signature … Only after the operator's deliberate `--rekey --accept-unverified`"
+(`ccarchive.1:1293`) and the comment at `ccarchive:1199` are no longer true. Unlike a rollback
+this needs no old copy, only the current sidecar. Bounded by the stated limit (a machine with no
+record). Nearest catalogue line: ASVS 5.0 11.1.2 (say where a key may and may not be used).
+*Counsel:* separate the two uses: prefix both messages, or make one MAC over a tagged tuple that
+includes the number. *Recurrence prevention:* a test that no MAC'd field in the sidecar, the
+journal or the record verifies as any other.
+
+**CB4 — The only clear for `rolled-back` is a key roll, and with two archives it disarms the
+check on the other.** (`7ba836a6`; probe P6.) In a rollback, or the sync fault the message says
+looks the same, the key is not in doubt, yet the clear is `--rekey --accept-unverified`. The
+man page says "do not roll the key while you keep more than one archive" (`ccarchive.1:892`).
+In scratch, clearing archive A this way left untouched archive B `key-mismatch` (run rc 2) and
+B's local record unreadable under the new key; B was then rolled back to save #1 and cleared
+the documented way, and the report named `key-mismatch`, not `rolled-back`. A second-archive
+rollback is laundered by the first archive's clear.
+*Counsel:* a clear that re-bases the local record and leaves the key alone, kept apart from the
+roll. *Recurrence prevention:* the HD2 test extended to assert what the second archive's clear
+names.
+
+**CB5 — `scope.sizescan` is a third floor lane round the bar, and it reads green.**
+(`be217b1a`, `4170a804`; probe, review log § 3.) With `{"scope": {"sizescan": {"paths":
+["src"]}}}` and a roadmap carrying two completed items, the floor on 2026-12-09 gives
+`✅ sizescan enforced`, rc 0. No `why` is asked (`floor.py:2356` asks only for a check with no
+advisory form) and there is no date. The delta says otherwise in four places: the registry
+`why` ("neither a report-only switch nor an off switch may be used to keep one",
+`floor.py:904`), `sizescan.py:141` ("The two ways the gate can still not read a roadmap"),
+`GUARDS.md` and `CHANGELOG.md`. It is the class the delta itself records as HX1, a lane the
+briefing did not name, recurring in HX1's fix. In mitigation: sizescan's own output says
+"scanned nothing", the fleet board prints a scoped check, and by count no child declared it
+on 2026-11-29. Other ways a flat log stands, for the same decision: a roadmap under a store-named
+directory (counted), a board not named `ROADMAP.md` (by design), fenced lines (by design), and
+a child whose workflow freezes `atelier-ref` at an older commit (by design).
+*Counsel:* either bar `scope.sizescan` paths that leave the roadmap unread, or mark a scoped
+sizescan as partial on the floor line, and put the full lane list to the principal.
+
+**CB6 — Two of atelier's own tests turn red on 2026-12-09 UTC with no change to the tree.**
+(`d1189996`; review log § 11.) In `tools/test_pins.py`, `RealRepos.test_report_exit_codes`
+(`:152`) and the `PublishedMainlineReference` test at `:209`
+(`test_default_fetches_and_measures_against_origin_main`) each build a current child with no
+floor stamp and expect exit 0. From the date `unstamped` fails. With the two clock functions
+set to the day, both fail ("1 != 0"); `ci.yml:108` runs them. The newer tests patch the clock;
+these two older ones were not swept.
+Loud, and date-certain. `test_floor`, `test_precommit`, the selftests and the `ccclose` and
+`ccopen` suites showed no date effect.
+*Counsel:* stamp the fixture children or patch the clock in both, before the date.
+
+**CB7 — From the date the copy gate stops nothing.** (`4694ec4a`, `d1189996`, `2dd4aafd`; by
+reading and by run.) `PROPAGATION.md:303` says the report "fails the fleet check from then", and
+the principal's words are "then we move to blocking". What changes is `pins`' exit code and
+its `failing` list. No workflow and no hook runs `pins --check`. The exit code was already 1
+on 2026-11-29, with or without `--check`, because 25 of 25 pins were behind (`pins.py:752`),
+the normal state of a fleet whose parent moves daily. Two later consumers read `failing`:
+`ccclose` check 14 at session close and `floorhook`'s warn-only session-start line. No commit,
+push or CI run in a child is stopped. `tools/README.md` says plainly this is a fleet view; the
+doctrine sentence does not.
+*Counsel:* say in `PROPAGATION.md` what is and is not stopped, and ask the principal whether
+that is the blocking he meant.
+
+**CB9 — `identical` lets up to eight lines of any text through each slot.** (`4694ec4a`;
+probes Q2b, Q2c, Q3, Q4.) `fill_placeholders` (`pins.py:245`) reads each slot's value from the
+child with `(.+?)` over one to eight joined lines and writes it back into the reference. Four
+lines of rule text that contradict the stop-and-confirm list, written as one sentence inside
+`<visibility fact>`, read `identical`; so does prose in `<atelier-path>`, and a `<SHA>` slot
+that is neither a hash nor the pin. The values are printed nowhere, and `tools/README.md:1185`
+calls the state "word for word". A full stop at the end of the first line is all that turns
+the same text into `drift` (Q2). The stamped block is where the house says additions must red.
+*Counsel:* give each slot a shape (the SHA a hash that is the pin; the path a path; the fact one
+bounded sentence) and print the values in the report and in `--json`.
+
+**CB10 — A private child is named beside its floor state in six public lines.** (`be217b1a`,
+`169c194c`; grep and one visibility read.) The quoted answer on `160/790` carries a child's
+name. It is printed at `GUARDS.md:552`, `floor.py:336`, `tools/README.md:1404`,
+`CHANGELOG.md:1372` and `test_floor.py:2890`, and `test_floor.py:2932` adds that child's
+declared review date. The repo is private. `RECORD.md` § *The record is public* ("A private
+repo's state is described by its type only", decided 2026-11-08, the day before) and its rule
+that a doctrine file names no private child both apply. The state is not sensitive posture.
+Privacy finding: severity MODERATE; history cannot be scrubbed, so the remedy is forward only.
+*Counsel:* quote the answer with the name replaced, in brackets, on public surfaces.
+*Recurrence prevention:* option labels offered to the principal are written safe to quote in
+public, since the house quotes his picks word for word.
+
+**CB11 — The membership rule's own examples fail its test.** (`606e6dcf`; by reading.)
+`PROPAGATION.md:435-458` makes a child "every repo the principal owns or controls, and works an
+agent in", then lists as outside "without a ruling" a fork held to send a patch (`:439`), which
+he owns, and a client's repo, which he may control. Neither "owns" nor "controls" is defined
+(the remote, the clone, push rights, admin). The same paragraph says a repo outside the model
+"has to be a decision someone made rather than one nobody noticed", while this class leaves no
+record at all, so "decidable (there is a fact of the matter)" claims more than the text gives.
+Line 442 also records every answer "as an exclusion", including an answer that the repo is a
+child.
+*Counsel:* define the two words, and record the outside-by-test cases in the same private
+register as the exclusions.
+
+**CB12 — The mining pass names what it reads and what it files, and no boundary between
+them.** (`69fe9c3b`; by reading.) `PROPAGATION.md:1171-1184`: a session reads the session
+transcripts, which span every repo, and files board items "each with its evidence". It does not
+say which board, and atelier's is public; it does not tie the pass to the closed personal-data
+list or to *The record is public*. General rules cover it, but this is the one pass built to
+move content out of private transcripts, and lens 4 asks that a design name its threats.
+*Counsel:* one sentence: where an item is filed, and that evidence is cited by session id and
+class, never quoted, on a public board.
+
+**CB13 — The floor's stop list is not held once at HEAD, and the onramp skill now only points
+at it.** (`2dd4aafd`, changed since by `920d63f3`; by reading.) `00-APEX.md:86` says
+`AUTONOMY.md` § *Always confirm* "holds it once" and the floor block "carries the copy". At HEAD
+the block lists bulk deletion from a record store (`PROPAGATION.md:147-150`); § *Always confirm*
+(`AUTONOMY.md:40-168`) does not, and holds that stop at `:281` under another heading. The
+skill's § 2 (`skills/session/onramp.md:42`) is now a pointer to that section, while its front
+matter and line 14 still say the floor binds from the start. An agent that follows the pointer
+reads a list short of one stop every child's block carries. The house's own remedy for a copy
+at the point of use is a stamp (V4), not a pointer.
+*Counsel:* put the record-store stop in the one list, and stamp the skill's copy.
+
+### minor
+
+**CB8 — "Require a stamp" reaches only a repo that already carries a pin.** (`d1189996`; run.)
+Discovery drops a repo with no pin. Under the search root 30 git repos, 25 with a pin; the five
+others are in neither table, named only as a count on stderr. Whether any is a child this pass
+cannot say. *Counsel:* list them under the copy section as "no pin: not checked".
+
+**CB14 — Four mutations pass the whole suite.** (review log § 8.) `seqMacFor` no longer covering
+the manifest bytes (233 of 233 pass; the claim "bound to that manifest by its own MAC" is
+unpinned, and it is what stops a newer number being moved onto an older pair when the volume is
+ahead of the record); a dry run writing the local record; `check_copy` judging only the first
+floor stamp in a file; `_MAX_VALUE_LINES` raised from 8 to 200. The code is right in each case.
+
+**CB15 — A run that starts a record from nothing says nothing.** (probe P4.) The delta says a
+failed write of the record is "said aloud" (`ccarchive:911`); a missing, damaged or re-keyed
+record is replaced in silence. One line would have shown CB1.
+
+**CB16 — Two surfaces disagree on who decided.** `stampscan.py:127` and `test_stampscan.py:416`
+attribute the allow-marker rule to "the principal, 2026-11-09"; `PROPAGATION.md:286` says it was
+"applied 2026-11-09 and put to the principal the same day". `PROPAGATION.md:126` says "by
+decision" and names no decider. To be settled against the records at act 2.
+
+**CB17 — Three stale surfaces in `pins`.** `--head` is documented as offline (`pins.py:21`) and
+from the date calls `gh` for each failing child (`:720`); the `--check` help line (`:965`) omits
+the copy gate; `tools/README.md:1187` keeps a `skipped` row that cannot occur for a floor stamp
+(probe Q7).
+
+**CB18 — "`scope` and `flags` already require a `why`"** (`PROPAGATION.md:1052`, and the
+`GUARDS.md:548` row) is true only of a check with no advisory form (`floor.py:2356`, `:2433`).
+
+**CB19 — The no-queue fallback loses its target.** `CONCURRENCY.md:812` queues the finding in the
+estate root's own board "naming the target by type". That board is private, where a name is
+allowed and is what makes the item findable. The same bullet says it "adds no permission to
+write into a repo" while it writes the estate root's board.
+
+**CB20 — The glossary's *Child* is "carrying the floor"** (`GLOSSARY.md:63`), against "an
+unwired child" in `CONCURRENCY.md:810` and adoption by default in `PROPAGATION.md`.
+
+### notes
+
+**CB21** — `report.safe_text` keeps U+2028 and U+2029 (not `Cc` or `Cf`) while its docstring
+names CWE-117. No caller in the delta is affected: `sizescan` collapses whitespace first.
+
+**CB22** — The archived exemption is read from the child's own `origin` URL, and
+`GITHUB_REMOTE_RX` (`pins.py:330`) is not anchored on the left.
+
+**CB23** — Nothing surfaces that the about-monthly mining pass is due; the cadence rests on the
+principal remembering it. The first month ends about the day the gates turn.
+
+## Per-commit ledger
+
+All nine were read body-free with `coldsweep --commit`, whole.
+
+- `be217b1a` scanners: CB5, CB10, CB16, CB21. Bars, `safe_text`, stamp identity and the
+  ignored marker re-driven and found as claimed.
+- `69fe9c3b` mining pass, background jobs: CB12, CB23. The background-jobs text follows his
+  quoted words; not raised.
+- `606e6dcf` membership: CB11, CB19, CB20.
+- `169c194c` changelog: CB10 (one line). Census claims re-run by count.
+- `7ba836a6` ccarchive: CB1, CB2, CB3, CB4, CB14, CB15.
+- `4694ec4a` pins copy report: CB7, CB9, CB14, CB17.
+- `2dd4aafd` doctrine agreement: CB7 (the "fails the fleet check" sentence), CB13, CB16, CB18.
+- `4170a804` disabled bar: CB5.
+- `d1189996` unstamped block: CB6, CB7, CB8, CB17, CB22.
+
+## The standing checklist
+
+- **V1, no claim stronger than its evidence.** Run. Findings: CB1–CB5, CB7, CB9, CB11, CB13,
+  CB18.
+- **V2, recorded proofs re-run.** Run. Every re-run line below. `CHANGELOG.md`'s count of two
+  children declaring the advisory lane cannot be re-run as of 2026-11-09; the count on
+  2026-11-29 is 0, consistent with both having converted. "No repo on the machine lists" a
+  disabled sizescan reproduces (0 of 24 configs). Over this one machine's working trees only.
+- **V3, a changed rule swept to its mirrors.** Run. CB13, CB17; the template, both READMEs, the
+  man page and `--json` otherwise agree with the code.
+- **V4, one fact, one home.** Run. CB13. The floor region and its stamped template copy are
+  byte-identical at HEAD.
+- **V5, no internal contradiction.** Run. CB11, CB16, CB19, CB20. Cross-references checked for
+  the rule reached, all three resolve: `GLOSSARY.md` → `PROPAGATION.md` § *Who is a child*
+  (heading at `:429`, the membership rule beneath it); `PROPAGATION.md` → `TOOLBOX.md`
+  § *Background jobs* (`:113`, the ruled-out and fine lists); `AUTONOMY.md` → `00-APEX.md` *One
+  exception, and it is the always-confirm floor* (`:112`, the re-brief-first order).
+- **V6, security and privacy.** Run, lens 4 above. `/security-review` discharged with grounds.
+  Security findings carry a severity and a recurrence-prevention step: CB1, CB2, CB3, CB4, CB10.
+- **V7, spawn provenance.** Stated in the brief and repeated above.
+
+## Re-run ledger
+
+All from `<WORKTREE>`, 2026-11-29 UTC, load between 8 and 104 at the time.
+
+- Six `--selftest` lines (sizescan, stampscan, floor, pins, floorfleet, report): rc 0 each.
+- `python3 -m unittest` over the seven named modules, from `tools/`: 940 tests, OK, rc 0 (789 s).
+- `node --test instruments/ccarchive.test.js`: 233 tests, 233 pass, rc 0.
+- `mandoc -T lint -W style instruments/man/ccarchive.1`: no output, rc 0.
+- `python3 tools/floor.py --plane ci --root .`: rc 0; 21 checks run of 22 listed.
+- `python3 tools/pins.py --head`: rc 1. By count: 25 children with a pin, 25 behind; floor copy
+  24 identical, 1 no-reference, 0 differing; one would fail from the date. `--head --check`:
+  rc 1.
+
+## Follow-up checklist (for the principal to decide; nothing applied)
+
+- [ ] CB1: re-key the rollback record so the volume cannot move it; test moved and linked
+      destinations. Fixed-before-use class (issue, shown by probe; silent; a security hole).
+- [ ] CB2: an orphan signature fails `--verify` and `--audit`.
+- [ ] CB3: separate the two MAC uses; correct the man page line.
+- [ ] CB4: a rollback clear that does not roll the key.
+- [ ] CB5: decide the `scope` lane, with the full list of lanes in front of him.
+- [ ] CB6: fix the two tests before 2026-12-09 UTC. ⏳
+- [ ] CB7, CB8: say what the copy gate stops and whom it reaches; ask whether that is the
+      blocking he meant.
+- [ ] CB9: shape and print the slot values.
+- [ ] CB10: replace the name in the quoted answer, forward only.
+- [ ] CB11, CB19, CB20: the membership wording.
+- [ ] CB12, CB23: the mining pass's boundary, before its first run.
+- [ ] CB13: one list, and a stamped copy in the skill.
+- [ ] CB14–CB18, CB21, CB22: tests, one line, attribution, stale surfaces.
+
+## Spawn prompt (verbatim)
+
+The orchestrator's whole message to this reviewer, as received. Changed only as the public-repo
+rule requires and says: each absolute path is a named placeholder (`<WORKTREE>`, `<REVIEW_LOG>`,
+`<TMP_ROOT>`; `<HELD_COPY>` is the prompt's own word), and long lines are re-wrapped to this
+file's width, a wrapped bullet's continuation indented two spaces. No word is added, dropped or
+changed. One line runs over the width because it is a single path, as the brief's own `Board:`
+line does. The message contains no question about the delta and no pointer to where a risk
+lives.
+
+```text
+You are the cold reviewer for one review pass in the `atelier` repo (PUBLIC on GitHub). This
+message is your whole instruction list.
+
+## Who you are and what you review
+- Item: `atelier:160/1240` (board file
+  `docs/roadmap/160-doctrine-review-owed/1240-rule-4-cold-pass-queued-board-check-bar-membership-review-cadence.md`
+  — beyond its title it is on the brief's barred list until act 2).
+- Worktree: `<WORKTREE>`. Use absolute paths and `git -C "<path>"` everywhere; never `cd` (where
+  the brief writes `cd tools && …`, use a subshell with `python3 -m unittest` run via `-C`-free
+  equivalent, e.g. `(cd "<WORKTREE>/tools" && nice -n 10 python3 -m unittest …)` is acceptable
+  only inside a subshell). Double-quote every path in a shell command; a path may hold a space.
+- Brief:
+  `<WORKTREE>/docs/reviews/2026-11-14-0052-floor-bars-copy-report-rollback-membership-cold.md`.
+  Read it in full first and follow it, with `docs/method/REVIEW.md` for the verdict shape.
+
+## Start-up reading
+Skip the repo's session-log step (CLAUDE.md read-order step 4), whatever the read order says:
+`docs/sessions/` and `docs/SESSIONS.md` are on the barred list (REVIEW.md rule 2), and the brief
+says so too. Honour every other item on the brief's deferred-reading list until act 2.
+
+## Provenance (put this in your verdict's provenance)
+- Review tier: `fable`, checked at selection.
+- You were spawned by the per-pass orchestrator, headless session 419b4473 (Opus 5.5, off-tier),
+  which holds the context partition, forms no finding and writes no severity. It was started by
+  drain session 3df9970b. Drain session 3df9970b wrote no brief and built no subject under review;
+  it generated the drain config, ranked and sealed the queue, and started the passes.
+- Barred-set choice: the brief bars sessions a2c067e3, 58027096 and 722ac2e2 (with everything
+  722ac2e2 started). Neither the orchestrator nor drain session 3df9970b is on that list, and you
+  were not started or instructed by any barred session.
+- Approval: approved by the principal for this drain (the words are in the drain's private record)
+  — the principal's weekly drain order of 2026-11-30 NZDT, which is the approval of Fable work the
+  brief and item wait for.
+- Quote this spawn prompt, the release message and any resume message verbatim in the provenance,
+  or as an attached section (REVIEW.md rule 4), so a reader can check the orchestrator formed no
+  finding. Because the repo is public, replace each absolute path when quoting: the worktree path
+  by `<WORKTREE>`, the review-log path by `<REVIEW_LOG>`, the held copy's path by `<HELD_COPY>`,
+  and any other home path by a named placeholder; say in the verdict that you did.
+
+## The model you run as
+State in the verdict's provenance the model you find yourself running as. If it is not the `fable`
+review tier, stop at once, review nothing, write nothing, and tell the orchestrator so in your
+reply.
+
+## The partition
+The brief's `.deferred.md` sibling was removed from the tree on purpose. Never look for it in git
+history, other checkouts, scratchpads, temp directories or anywhere else. The orchestrator will
+hand you its path after act 1 is committed.
+
+## The review log
+A review earns trust only if its method can be checked, so keep a running log at `<REVIEW_LOG>`
+(outside the repo; create it; it does not exist yet). Record: each check and its result, with the
+exact command or file and line; each candidate finding with its evidence and the criterion that
+decides it; each point checked and not raised. Enough for a third party to re-run the method and
+reach the same verdict. No secrets or live captures in it. Keep the wording to checks and
+evidence. Child repos by count only, never name or path. Because it will be published at the fold,
+write home/worktree paths in it as the placeholders above.
+
+Private while running: until act 2 is saved, no other session reads, edits or comments on the log
+or steers the review, except on the principal's order or to stop harm. At the fold the
+orchestrator appends it verbatim to the review under *Review log (reviewer, verbatim; private
+while the pass ran, opened at the fold)* and deletes the file. If you are revived, read your own
+log first.
+
+## What you may write
+The review log, and otherwise only the brief file: act 1 below a `---` divider, an updated Status
+line, the file's own column width (≤ 100), absolute dates from `date -u`. Scratch probes go under
+your own scratchpad (or a `mktemp -d` under `<TMP_ROOT>/`), deleted when done. Note: the brief's
+Process says the reviewer folds and deletes the sibling at phase 2 — in this drain the
+orchestrator does the fold, so act 2 only appends `### Reconcile`; do not fold, move or delete
+anything.
+
+## Live systems
+Read-only reads as the review needs them. A verb of unsure effect counts as a write. No live write
+of any kind: a check that needs one is NOT RUN, with the reason. `pins` may call `gh repo view`
+(read) and may `git fetch` in this worktree, as the brief allows. Never run `ccarchive` against a
+real archive, key or state directory. Allowlist fields before printing, because provider reads can
+carry credentials; leave no captures in scratch.
+
+## Load
+Several passes run at once on this machine. Check `uptime` first. Run any test suite under `nice
+-n 10`, one suite at a time, single process (no parallel runners), foreground with a long timeout;
+prefer the targeted tests a finding needs over the whole suite where the brief's re-run list
+allows.
+
+## What you must not do
+Commit or push (the orchestrator commits); open GUI apps; print a secret; write to a live system;
+read the held sibling before release.
+
+## Public repo
+Refer to orchestrators by session id only. Never a private repo's name or path, an estate fact, a
+person's contact detail, or a home path (use placeholders as above).
+
+## How to finish
+Act 1: append your verdict per the brief's Phase 1, update the Status line, save, then reply with
+the verdict line, the tally, the brief path, and the words "ACT 1 SAVED". Then stop and wait: the
+orchestrator commits act 1 and sends you a release message naming the held copy. Act 2: on
+release, read that one file and the barred records, append `### Reconcile` per the brief's Phase 2
+(never revise act-1 text), save, and reply ending "ACT 2 SAVED". If a commit gate blocks act 1,
+the orchestrator will message you to fix your own text.
+```
