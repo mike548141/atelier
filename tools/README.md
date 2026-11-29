@@ -2490,7 +2490,9 @@ choice ECONOMICS.md says is made on purpose. It finds `claude` in command
 position past keywords, wrappers (`timeout`, `sudo -u`, `npx`, `find -exec` …)
 and the text a shell runs as code (`bash -c`, `eval`, `$( )`, a heredoc fed to a
 shell, `<( )`, what `echo` prints through a pipeline into a shell), and it also
-reads `tmux`, `screen`, `systemd-run` and an `awk` `system()` call. After a head
+reads `tmux`, `screen`, `systemd-run`, an `awk` `system()` call, and the
+runners `byobu`, `zellij run`, `script`, `dtach`, `abduco` and
+`reattach-to-user-namespace` (210/650). After a head
 it does not know, a later `claude` counts as a launch only when a session flag
 or a prompt follows it, and it denies where it cannot tell a name from the
 binary: `claude` straight after a short option (`-u claude`), joined to a long

@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-11-29 — `modelguard` reads the runners a multiplexer starts, `210/650`)
+- **`modelguard` now catches a model-less `claude` started by `byobu`, `zellij run`,
+  `script`, `dtach`, `abduco` or `reattach-to-user-namespace`**, alone or inside tmux or
+  screen. Each passed with a bare `claude` before (20 of 20 probed shapes). Attach modes
+  and session names still pass, and the harmless shapes a blanket tmux rule would have
+  refused (`tmux new -d docker logs claude`) are unchanged. Measured: old and new agree on
+  every one of 115,320 real commands from one machine's transcripts.
+- **Adopter action.** None; a wired hook picks it up on the next pull.
+
 ### Fixed (2026-11-29 — `ccclose` judges a completed board item by its state at the window's end, `210/720`)
 - **`ccclose --identifiers` no longer lists a reopened item as completed.** An item ticked
   `- [x]` that a later commit in the window set back was still printed on the `completed`

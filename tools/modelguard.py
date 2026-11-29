@@ -38,7 +38,11 @@ options skipped; `screen -S`, `-r`, `-x` take a session's name, alone or ending
 a cluster, `-dmS claude`), `tmux new`, `new-window`, `split-window`,
 `run-shell`, `if-shell` and `send-keys` (a value option such as `-s claude`,
 or `-ds claude`, is a name, not a command; tmux's options end at the first
-word that is not one, and every word after it is the command's), what
+word that is not one, and every word after it is the command's), `byobu` as
+the tmux or screen it fronts, `zellij run` and `zellij action new-pane`,
+`script` (the words after its typescript file, or `-c`'s value), `dtach` and
+`abduco` past their socket or session name (an attach, `-a claude`, runs
+nothing), and `reattach-to-user-namespace` (210/650), what
 `echo` or `printf` prints into a shell through any pipeline (`echo ... | tee
 log | sh`), into `bash <(...)`, `source <(...)`, or `sh -c "$(echo ...)"`, and
 the literal command in an `awk` `system()` call or `| getline` pipe. What a
@@ -58,8 +62,9 @@ container, and only a long flag only `claude` takes makes it a launch. Not
 after `screen` or `tmux`: there only a name option's value is a name, and a
 `claude` anywhere else in the command they run is that command. The cost of
 that, stated: an unknown wrapper given a short option just before the binary
-(`somewrapper -q claude -p x`) passes, as does a bare `claude` last after an
-unknown runner (`script -q /dev/null claude`, in tmux or not), and the
+(`somewrapper -q claude -p x`) passes, as does a bare `claude` last after a
+runner this file does not know, in tmux or not (the runners named above were
+added for exactly that, 210/650), and the
 long-flag table is a snapshot of one CLI version, so a launch that carries
 only a flag newer than it passes there too. What is still refused, and the
 refusal says how to
@@ -106,8 +111,8 @@ What this hook does not see -- it is a net, not a proof:
     command awk builds in its own variables (`system(c " -p x")`); `sed 'e'`, as
     in `sed '1e claude -p x'`; a tmux key binding or hook that runs the binary
     (`tmux bind C-a run-shell claude`); a runner not named above whose own
-    options this file does not know (`dtach` and `abduco` happen to be read as
-    unknown heads and are denied).
+    options this file does not know, given a bare `claude` (`mosh host
+    claude`; with a session flag or a prompt after it, it is denied).
 Each bypass found is added to the deny table in tools/test_modelguard.py, so
 the table grows with every shape this misses.
 
@@ -227,6 +232,12 @@ WRAPPER_OPTS = {
     # `-L` turns logging on and takes no value, `-Logfile` does.
     "screen": {"-S", "-t", "-c", "-e", "-p", "-h", "-T", "-s", "-Logfile",
                "-r", "-R", "-x", "-ls", "-list", "-wipe"},
+    # 210/650: runners that start the command after their own options and a
+    # socket or session name (`dtach -c sock claude`, `abduco -c w claude`);
+    # their attach modes take the name and run nothing (`abduco -a claude`).
+    "dtach": {"-a", "-A", "-c", "-n", "-N", "-p", "-e", "-r"},
+    "abduco": {"-a", "-A", "-c", "-n", "-e"},
+    "reattach-to-user-namespace": set(),
     "systemd-run": {"-u", "--unit", "-p", "--property", "-E", "--setenv",
                     "--description", "--slice", "--uid", "--gid", "-M",
                     "--machine", "-H", "--host", "--working-directory",
@@ -249,6 +260,19 @@ TMUX_KEYS = {"send", "send-keys"}
 TMUX_SHELL = {"run", "run-shell", "if", "if-shell"}
 TMUX_VALUED = {"-L", "-S", "-f", "-c", "-t", "-s", "-n", "-x", "-y", "-e",
                "-F", "-l", "-p", "-T", "-w"}
+# 210/650: byobu hands its arguments to tmux (or to screen), so it is read as
+# the one it fronts.
+MUX_ALIASES = {"byobu": "tmux", "byobu-tmux": "tmux", "byobu-screen": "screen"}
+# `script`: its options, then the typescript file, then the command it runs
+# (BSD and macOS), or the command as `-c`'s value (util-linux).
+SCRIPT_VALUED = {"-t", "-T", "-I", "-O", "-B", "-E", "-m", "-o", "--log-in",
+                 "--log-out", "--log-io", "--log-timing", "--echo",
+                 "--logging-format", "--output-limit"}
+# zellij: `run` and `action new-pane` start the command after their options.
+ZELLIJ_TOP_VALUED = {"-s", "--session", "-l", "--layout", "-c", "--config",
+                     "--config-dir", "--data-dir", "--max-panes"}
+ZELLIJ_RUN_VALUED = {"-d", "--direction", "-n", "--name", "--cwd", "--x",
+                     "--y", "--width", "--height", "-p", "--plugin"}
 AWK_HEADS = {"awk", "gawk", "mawk", "nawk"}
 # A string literal in awk program text that is a command: `system("x")`,
 # `print | "x"`, `"x" | getline` (PK13).
@@ -734,6 +758,55 @@ def tmux_hit(args, ctx, depth, model_set):
     return classify(words, ctx, depth, model_set)
 
 
+def script_hit(args, ctx, depth, model_set):
+    """`script`: the command is `-c`'s value, or the words after the
+    typescript file (`script -q /dev/null claude`), 210/650. A `script` given
+    only a file runs a shell and nothing here."""
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-c", "--command") and i + 1 < len(args):
+            return offending(args[i + 1], depth + 1, ctx)
+        if a.startswith("--command="):
+            return offending(a.split("=", 1)[1], depth + 1, ctx)
+        if a == "--":
+            i += 1
+            break
+        if a.startswith("-") and len(a) > 1:
+            i += 2 if a in SCRIPT_VALUED else 1
+            continue
+        break
+    rest = args[i + 1:]
+    return classify(rest, ctx, depth, model_set) if rest else None
+
+
+def zellij_hit(args, ctx, depth, model_set):
+    """zellij: `run` and `action new-pane` start the words after their own
+    options (or after `--`) as a command, 210/650. False for any other
+    subcommand (`attach claude` names a session), so the generic reading
+    applies."""
+    i = 0
+    while i < len(args) and args[i].startswith("-") and args[i] != "--":
+        i += 2 if args[i] in ZELLIJ_TOP_VALUED else 1
+    if i >= len(args):
+        return False
+    sub, rest = args[i], args[i + 1:]
+    if sub in ("action", "ac"):
+        if not rest or rest[0] not in ("new-pane", "np"):
+            return False
+        rest = rest[1:]
+    elif sub not in ("run", "r"):
+        return False
+    j = 0
+    while j < len(rest) and rest[j].startswith("-") and len(rest[j]) > 1:
+        if rest[j] == "--":
+            j += 1
+            break
+        j += 2 if rest[j] in ZELLIJ_RUN_VALUED else 1
+    words = rest[j:]
+    return classify(words, ctx, depth, model_set) if words else None
+
+
 def classify(words, ctx, depth, model_set=False, loose=False):
     """The offending launch in one simple command, else None."""
     words = list(words)
@@ -812,10 +885,17 @@ def classify(words, ctx, depth, model_set=False, loose=False):
                     if hit:
                         return hit
         return None
+    head = MUX_ALIASES.get(head, head)
     if head == "tmux":
         hit = tmux_hit(args, ctx, depth, model_set)
         if hit is not False:
             return hit
+    if head == "zellij":
+        hit = zellij_hit(args, ctx, depth, model_set)
+        if hit is not False:
+            return hit
+    if head == "script":
+        return script_hit(args, ctx, depth, model_set)
     if head == "command":
         # Only `command`'s leading options are its own: `command claude -p x`
         # keeps the `-p` (RK15).
