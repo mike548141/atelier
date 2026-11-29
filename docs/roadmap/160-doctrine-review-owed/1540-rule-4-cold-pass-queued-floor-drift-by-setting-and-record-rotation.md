@@ -1,9 +1,17 @@
-- [ ] ⏳ **Rule-4 cold pass queued: the floor's drift check finds atelier by
+- [~] ⏳ **Rule-4 cold pass queued: the floor's drift check finds atelier by
       the hooks' tools setting, never `../` (`320/180`), and a reading cost,
       never a length, owes the session index a rotation (`115/330`).** The
       authoring session (queue run 78ca9153, Opus 5.5, principal-opened,
       2026-11-16 UTC, which dispatched the worker that wrote it) queues this and
       does not take it.
+      🔒 CLAIMED 2026-11-29T21:36Z by headless orchestrator session 6a429d9d (Opus 5.5, a rule-4 off-tier
+      orchestrator: it holds the context partition, forms no finding and writes no
+      severity), started by drain session 90038f6a under the principal's weekly drain order of
+      2026-11-30 NZDT: approved by the principal for this drain (the words are in the drain's
+      private record). That order is the approval of Fable this item waits for. Reviewer: a
+      fresh Fable session, tier checked at selection; not started or instructed by any barred
+      session (78ca9153, 08cd3b95 and everything either started; 4ce066ba; 8a554ca5 and its
+      workers). Sibling held out of the tree until act 1 is committed.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4; the floor
