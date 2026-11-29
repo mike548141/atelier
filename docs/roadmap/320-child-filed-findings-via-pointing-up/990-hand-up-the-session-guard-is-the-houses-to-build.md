@@ -46,3 +46,20 @@
       child's design stay open with the principal. They cover block or ask,
       the override route, block-all when the guard itself breaks, the rollout,
       the interpreter, and how far the output side goes.
+
+      **A second ruling, the same night (the child's question Q2: what happens
+      when a rule fires), verbatim:** *"Block and fail noisy, notify the claude
+      session that gave the command  that it has been intercepted and why and
+      not to try and avoid the safety this guard is providing. And pop up a
+      permission prompt to both notify me its happended and ask if its allowed
+      to run the command. I must type "I agree" (case insensitive) to allow it
+      to avoid accidental clicks to approve i.e. it fails safe. If I dont reply
+      the claude session should be allowed to carry on working on what it can
+      without me in case I'm away from the computer etc. This also must be
+      notified clearly in the session close"*. Build checks from it: the call
+      is blocked and the session told what, why, and not to work around it;
+      the principal is notified and asked; approval only by typing "I agree"
+      (case-insensitive), never a click; no reply leaves the command blocked
+      while the session carries on; every interception shows at session close.
+      The harness's own `ask` prompt is a click, so the typed approval needs
+      another surface; that is the design's to settle.
