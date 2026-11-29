@@ -1,0 +1,321 @@
+# Cold review — `leakscan`'s G3 reader for Office and PDF metadata (`160/1600`)
+
+**Status: BRIEF ONLY — the review has NOT run.**
+Briefed 2026-11-29 UTC by a subagent worker (Opus 5.5) of headless brief-writer 8a554ca5
+for the 2026-11-30 drain. Fable-gated: it waits for the principal's own drain.
+**Board:** `docs/roadmap/160-doctrine-review-owed/1600-rule-4-cold-pass-queued-office-pdf-metadata-reader.md`
+
+**Pass type:** cold pass on a blocking guard's new read surface, per `docs/method/REVIEW.md` rule 4:
+`leakscan` is the floor's personal-data gate (doctrine by function, rule 3), and this delta makes
+it parse untrusted zip, XML and PDF bytes in every child that runs atelier's tools.
+**Tier:** the principal-named review tier (currently Fable), checked at selection by whoever takes
+the pass. A session that cannot run on it stops (rule 4).
+**Approval, as the item records it:** the principal, 2026-11-17 UTC, his pick verbatim: *"API
+credit if parity"* (option text: *"Run them on the API credit lane where a pass can match laptop
+quality; any that can't wait for the drain."*). So the pass runs on the API credit lane only where
+it reaches laptop parity, and otherwise in his weekly drain, which is where this brief is aimed.
+Whoever takes it checks the lane question at selection; this brief does not decide it.
+**Size of this pass:** medium to large: about 810 lines added to `tools/leakscan.py` (the *G3
+documents* block and its wiring), 454 lines of tests, and README text, in one commit.
+
+## Why it earns a review
+
+The reader is first-of-kind on this floor: a standard-library parser of hostile binary formats
+inside a gate whose green exit is read as "nothing personal is in this commit". Its worst failures,
+in order:
+
+1. **A silent false negative.** A document carrying an author, a company, a comment or a custom
+   property that names a person passes as clean, because the reader looked at the wrong revision,
+   part or stream, or decided "nothing to read" where it should have said `unknown`.
+2. **A parser that can be made to misbehave by its input**: memory or time blown by a crafted zip
+   or PDF (a decompression bomb, an XML entity expansion, a window or budget that does not bound
+   what it claims), on a pre-commit hook or CI job.
+3. **A parser that crashes the scan** where it should fail closed.
+
+The tests were written with the reader; the estate probe that grounds it is one snapshot; and
+normal use, in a public repo that tracks no documents, never exercises it at all.
+
+## Spawn provenance
+
+- **Author of the work under review:** a worker dispatched by queue run `78ca9153` (Opus 5.5,
+  principal-opened, 2026-11-16 UTC), per the item. The run queued this pass and neither takes nor
+  briefs it.
+- **Who wrote this brief:** an Opus 5.5 subagent worker of headless brief-writer session
+  `8a554ca5`, started 2026-11-29 UTC by the principal's review drain to write briefs for owed
+  passes. Neither the worker nor `8a554ca5` wrote any of this delta. **Off-tier for review,
+  disclosed: the brief-writer forms no finding and writes no severity**, and stops after writing.
+  It ran no review and used no Fable model.
+- **Barred from running this pass:** session `8a554ca5` and its workers (whoever writes a brief does
+  not run it), and session `78ca9153` with everything it started. Session `08cd3b95` and queue run
+  `c7a1e36e`, which later changed this delta's rollout (below), should not take it either.
+- **Contact, disclosed (rule 4):** the worker's only instructions came from `8a554ca5`: the item
+  numbers, the order, the rules of the brief-writing run, and one provenance correction (how to name
+  the worker here). They carried no framing of the work. No contact with the author session or its
+  workers.
+- **Who reviews:** a fresh session on the review tier, started for this pass by a session that
+  passes rule 4's criterion. An orchestrator may hold the context partition and commit the records
+  off-tier, only if it forms no finding, writes no severity, and is disclosed in the claim, the
+  pointer and the verdict.
+- ⚠️ **Brief-writer's exposure, disclosed** (author-account material met before writing): its
+  launch brief; `REVIEW.md` rules 1–4 and the standing checklist; the brief skill; two prior briefs
+  for house form (brief halves only); the item `160/1600` whole, **including its "what to test
+  hardest" line** (the author's seeded questions, carried in the sibling, not here); the intent
+  record `115/390` whole, **including its built note and estate probe**; the items `115/480` and
+  `115/490` whole (the later rollout changes, with their authors' accounts); the reader's code at
+  HEAD and the commit's stat; commit subjects through `git log`; the results of the re-run lines
+  below. It did **not** open any prior verdict, the session log, the census file, or any commit's
+  message body. Its harness also loaded user-level and repo instruction files, which hold private
+  context this brief does not carry. Everything evaluative it formed is in the held sibling.
+
+## The acceptance test
+
+`docs/method/SECRETS.md` and `docs/PERSONAL-DATA.md` (what may not be published), `tools/README.md`
+§ *Binary files (G3)* (the gate's contract: a named set blocks until a reasoned line keeps it; what
+cannot be read is `unknown`, never clean), and `REVIEW.md` V1 applied to the gate's silence. The
+principal's answer that commissioned it, *"Build the reader"*, and the option text it picked (a
+~300–450 line standard-library reader for Office then PDF metadata under the binary-file check,
+plus one review-tier cold pass) are on the intent record; his later answer on the rollout,
+*"Move both to blocking from today"* (2026-11-20), is on `115/480`. Both are quoted here because
+they bear on the pass; the records' other content is barred until phase 2.
+
+## What the work is
+
+- **`51720d97`** — `leakscan: G3 reads Office and PDF metadata, warning until 2027-01-18 (115/390)`,
+  on `main`, 2026-11-16 UTC.
+
+Delta paths: `tools/leakscan.py` (the *G3 documents* block, its set descriptions and its wiring into
+the metadata dispatch), `tools/test_leakscan.py` (classes `OfficeReader`, `PdfReader`,
+`DocumentGate`, `DocumentBoundedMemory` and others), `tools/test_report.py`, `tools/README.md`. The
+commit also creates this pass's item and edits the intent record and the board index; those are
+barred until phase 2.
+
+**The rollout has moved since.** The subject's "warning until 2027-01-18" is no longer true at HEAD:
+`5c2fc7e6` (2026-11-20, `115/480`) set the documents cut-off to 2026-11-20 on the principal's
+answer, and `dd429d19` (2026-11-23, `115/490`) removed the warn-only path and `DOCUMENT_UNTIL`. So
+**the reader blocks at HEAD**. Review the reader as a blocking gate, at HEAD; read those two commits
+only as far as they change this delta's code.
+
+First confirm the tree holds the delta, then read it body-free:
+
+```
+git merge-base --is-ancestor 51720d97 HEAD; echo $?
+python3 tools/coldsweep.py --root . --commit 51720d97 --path tools/leakscan.py \
+  --path tools/test_leakscan.py --path tools/test_report.py --path tools/README.md
+python3 tools/coldsweep.py --root . --commit 5c2fc7e6 --path tools/leakscan.py
+python3 tools/coldsweep.py --root . --commit dd429d19 --path tools/leakscan.py
+```
+
+Plain `git show` is barred: it prints the message body (the author's account) before the diff, and
+reading is atomic (rule 1). Then see what else has landed on `tools/leakscan.py` since (ten commits
+when this brief was written, at `78bf586e`), and read anything that touches the documents block the
+same way:
+
+```
+git log --format='%h %ad %s' --date=short 51720d97..HEAD -- tools/leakscan.py
+```
+
+## The claims the delta makes
+
+Extracted from the delta's comments, set descriptions and README text, not evaluated here. They are
+the author's claims to test, not settled scope. Name your own load-bearing assumptions first
+(lens 1).
+
+1. The zip is opened "only inside caps": the end-of-central-directory record is read first, and a
+   Zip64 archive, more than `_ZIP_MAX_MEMBERS` members or a central directory over
+   `_ZIP_MAX_CD_BYTES` is `unknown` "before `zipfile` builds its member list"; a zip declaring more
+   than `_ZIP_MAX_UNCOMPRESSED` in all is `unknown` too.
+2. Only the property and comment parts are inflated, each through `read(cap + 1)` so a member that
+   inflates past `META_SEGMENT_CAP` is refused "whatever its header claims", under a whole-file
+   budget of parts and bytes.
+3. XML is parsed by expat as a stream, never a tree, with a DOCTYPE, an entity declaration or an
+   external entity refused, "which closes entity expansion".
+4. A zip with no `[Content_Types].xml` is not an Office file and is not read.
+5. Office properties gate only where a person or organisation is named (core `creator`,
+   `lastModifiedBy`; app `Company`, `Manager`); every other value is text-scanned; custom properties
+   gate field by field; comment parts gate as one set.
+6. A PDF is read in bounded windows, never whole: the trailer's last `/Info` reference ("the newest
+   revision's"), any `/Encrypt`, object streams, XMP packets and XML metadata streams; streams are
+   inflated with `zlib` only, each to `META_SEGMENT_CAP` and all to `_PDF_INFLATE_BUDGET`.
+7. PDF `Author` and every non-standard Info key gate as `pdf-info`; Title, Subject, Keywords,
+   Creator, Producer and the dates are text-scanned only; a PDF's XMP is the `xmp` set.
+8. An encrypted PDF, an Info reference that resolves to nothing readable, or a stream the reader
+   cannot decode is `unknown`, never clean; a reader that raises "fails CLOSED".
+9. What it cannot see is listed: a document's body, tracked changes, embedded files and images,
+   macros, external links, legacy `.doc`/`.xls`, OpenDocument, strings in an encrypted PDF.
+10. Standard library only; memory is bounded (the `DocumentBoundedMemory` test).
+11. The estate probe: no sibling's blocking findings or exit code changed; 53 new warnings in three
+    siblings (as the intent record states it).
+
+## Scope
+
+The widest the work admits: intent, decisions, assumptions, design, docs, code, test code and live
+behaviour. The lenses organise it; they do not bound it. Anything not named a non-goal is in scope,
+and a non-goal that fences off the risk is a finding.
+
+**Non-goals:** the image walkers (PNG, JPEG, WebP, Exif, IPTC, XMP-in-images) except where the
+documents block shares their code (`META_SEGMENT_CAP`, the XMP walker, `_inflate`); the G3 file gate
+and its manifest; the ipv4 user-agent skip (its own pass, `160/1640`); the rollout decisions of
+`115/480` and `115/490` as decisions. That the reader now blocks, and what that means for each claim
+above, is **in scope**.
+
+## The four lenses
+
+1. **Approach & assumptions.** Name the load-bearing assumptions yourself, before anything else. Is
+   a metadata-only read the right first cut against what a document can hide? Is the split between
+   gating fields and text-scanned fields (claims 5 and 7) the right line, and is the Office/PDF-Info
+   rule consistent with PDF XMP gating every field? Is "not an Office file, not read" (claim 4) and
+   "last `/Info`" (claim 6) a place a false negative lives? Is a reader of about 800 lines the right
+   size against the commissioned 300–450?
+2. **Correctness & quality.** Re-drive claims 1–10 with crafted fixtures built by a scratch script
+   under your scratchpad: zips with a fake or duplicated end record, lying headers, duplicate member
+   names, Zip64 markers, oversized members and encrypted members; XML with a DOCTYPE, an internal
+   subset, entities, deep nesting and namespaced attributes; PDFs with incremental updates, object
+   streams, hex and UTF-16 strings, a `/Info` token split across a window boundary, non-Flate
+   filters, predictors, and an `/Encrypt` key. For each, say what the reader returns and whether
+   that is `unknown`, a finding, or clean. Record each overclaim against the text that makes it.
+3. **Completeness / harvest.** Every surface that states the reader's contract agrees at HEAD (V3,
+   V5): the code comments, the set descriptions, `tools/README.md` § *Binary files (G3)*,
+   `CHANGELOG.md`, and anything still saying "warning until 2027-01-18". One home for the caps and
+   the field lists (V4). Mutate scratch copies of the reader (remove a cap, a refusal, a fail-closed
+   branch) to find tests that stay green on a broken reader.
+4. **Security & privacy**, mandatory, and the centre of this pass. At code altitude: the parser is
+   an input-handling surface for hostile bytes; check it against an open catalogue (OWASP ASVS V5
+   and V12 file handling, CWE-409 decompression bombs, CWE-776 XML entity expansion, CWE-611 XXE,
+   CWE-400 resource exhaustion, CWE-834 excessive iteration). Measure time and peak memory on your
+   worst fixtures (`/usr/bin/time -l` on macOS), with the inputs capped so the probe cannot harm the
+   machine. At design altitude: what the reader puts in its output (a finding quotes an excerpt of a
+   value it found; is that excerpt itself a leak on CI logs?), and what it over-collects. Aim
+   `/security-review` at the code only from a clean tree, as *House rules* says; weigh a clean pass
+   over markdown as nothing.
+
+Run the standing checklist V1–V7 unasked (`REVIEW.md` § *The standing checklist*).
+
+## Load-bearing assumptions to attack
+
+Falsifiable; damage each with a probe or confirm it by re-driving it.
+
+- A1. No crafted zip, XML part or PDF makes the reader use memory or time beyond what its caps
+  state.
+- A2. Every path by which the reader fails to read something ends in `unknown`, never in clean.
+- A3. A document that names a person in any field the reader claims to see is reported.
+- A4. The reader sees the same zip `zipfile` sees: the caps are checked on the structure that is
+  later opened.
+- A5. The estate figures (claim 11) reproduce, or the method is recorded well enough to re-derive.
+
+## Re-run obligation
+
+Re-run, do not read. The brief-writer ran each line once, on 2026-11-29 UTC, at `78bf586e`, from
+`tools/`, single-process under `nice`; its observed results:
+
+```
+cd tools && nice -n 10 python3 -m unittest test_leakscan   # Ran 481 tests, OK (about 200 s)
+cd tools && nice -n 10 python3 -m unittest test_report     # Ran 112 tests, OK
+nice -n 10 python3 tools/leakscan.py --selftest            # "selftest OK"
+```
+
+Check `uptime` first (load average was between about 70 and 100 when these ran: other passes share
+this machine), run one heavy line at a time, and read exit codes explicitly. To run only the
+document classes while you work: `cd tools && nice -n 10 python3 -m unittest
+test_leakscan.OfficeReader test_leakscan.PdfReader test_leakscan.DocumentGate
+test_leakscan.DocumentBoundedMemory` (not run by the brief-writer on its own; the full module above
+covers them).
+
+**The estate probe.** Claim 11 is an asserted proof in scope, and its meaning has changed: the 53
+were warnings then and would block now. Re-derive it read-only if your machine holds the sibling
+repos: run `leakscan` from your worktree over each with documents read, and report counts only (how
+many repos track Office or PDF files, findings by set, how many `unknown`, and how many you judge
+true positives, with why), never a repo name, path, file name or value. If the corpus has moved,
+say what you measured instead. The brief-writer did not run this.
+
+## House rules for this run
+
+- **Live systems:** read-only reads of live systems as needed; no live writes. A check that needs a
+  write is marked NOT RUN, with why. No push, no write to GitHub, no network service changed.
+- **Never print a secret** or any personal data. Documents in sibling repos are read only through
+  `leakscan` and reported by count and class; quote none of their values. Fixtures are synthetic,
+  built by your own script, and carry invented names only.
+- **Probe safely:** a crafted bomb is capped by construction (build it to a size that would exceed
+  the reader's cap by a small factor, not by gigabytes), run under a time limit, and deleted when
+  you finish.
+- Name your own review worktree in the verdict (as a placeholder). It is read-only to you except for
+  THIS file. Other sessions may be live on this machine: touch nothing outside your worktree and
+  scratchpad. Child repos are read-only and reported by count only, never by name or path.
+- One heavy process at a time, foreground, with a long timeout. Never run an installed tool by bare
+  name from `PATH`: use `python3 tools/<x>.py` from your worktree.
+- `/security-review` reads the session's pending diff, not this delta. Aim it at the code by
+  reproducing the diff in a scratch clone, or discharge it by grounds and do the code-altitude read
+  by hand, never with this brief or its sibling dirty.
+- This pass is pending while you run it: anything you write to a commit subject before phase 2
+  names the sibling by count only.
+- Absolute ISO 8601 dates from `date -u`; prose wrapped at about 100 columns; NZ English. This repo
+  is PUBLIC: quote no secret, email address, home path, private repo name or estate fact.
+- Review deep, not fast: a finding needs a probe or a re-driven claim behind it, and says whether it
+  is *reproduced* or a *risk*.
+
+**Reviewer's start-up reading:** skip the session-log step of the repo's read order, whatever your
+spawn prompt says; the log is on rule 2's barred list. If you met any of it anyway, disclose what.
+
+## Deferred reading — do not open before your findings are durably written
+<!-- reviewscan:allow:deferral: this section BARS reading and carries no deferred content; the deferred material is held outside the repo under the rule-1 split and released only after the reviewer's act-1 findings are committed -->
+
+Rule 2 bars until phase 2: `docs/sessions/`, every prior verdict in `docs/reviews/`, every item under
+`docs/roadmap/160-doctrine-review-owed/` beyond its title (this pass's item included: it carries
+the author's own questions), every commit's message body, and beyond their first line:
+
+- `docs/roadmap/115-guardrail-architecture-mike-commissioned/390-investigate-scanning-inside-binary-files.md`
+  (the intent record; its built note carries the author's account and estate probe)
+- `docs/roadmap/115-guardrail-architecture-mike-commissioned/480-both-leakscan-metadata-cut-offs-move-to-today.md`
+  and `docs/roadmap/115-guardrail-architecture-mike-commissioned/490-remove-leakscan-s-dead-type-level-and-document-warn-paths.md`
+  (the later rollout changes, with their authors' measured reach; the principal's answer they hold
+  is quoted above)
+- `docs/method/census/2026-11-16-1206-binary-kinds-investigation.md` (the authoring run's census
+  and ranking: the author's case for the approach; the reader's comments cite it, and you open it
+  in phase 2 to reconcile, not before)
+
+The board index, `docs/ROADMAP.md`, lists items by title; read no further in it than a title.
+
+**This brief's held-back sibling is not in the tree.** Whoever orchestrates the pass holds it
+outside the repo and every worktree, and releases it to you only after your act 1 is committed; by
+count it holds 12 questions and 4 facts. Never look for it in git history, other checkouts,
+scratchpads or temporary directories. Run by hand with no orchestrator, you open it yourself, as a
+deliberate second act, after act 1 is committed, and disclose when.
+
+The delta's own comments, set descriptions, tests and README text carry the author's account of
+why; they are the delta, and reading the delta is never barred.
+
+Sweep with `coldsweep`, never a hand-written exclusion:
+
+```
+python3 tools/coldsweep.py --root <your-worktree> \
+  --also-exclude docs/roadmap/160-doctrine-review-owed \
+  --also-exclude docs/roadmap/115-guardrail-architecture-mike-commissioned/390-investigate-scanning-inside-binary-files.md \
+  --also-exclude docs/roadmap/115-guardrail-architecture-mike-commissioned/480-both-leakscan-metadata-cut-offs-move-to-today.md \
+  --also-exclude docs/roadmap/115-guardrail-architecture-mike-commissioned/490-remove-leakscan-s-dead-type-level-and-document-warn-paths.md \
+  --also-exclude docs/method/census/2026-11-16-1206-binary-kinds-investigation.md \
+  "office-props|office-custom|office-comments|pdf-info|_ooxml_metadata|_pdf_metadata|DOCUMENT_UNTIL"
+```
+
+`--include-barred` only with disclosure in the verdict.
+
+## Process
+
+**Phase 1 (act 1).** Reproduce the floor first; work the lenses, your own assumptions, A1–A5 and the
+re-run list. Append your verdict below a `---` divider in THIS file: provenance repeated (how you
+were spawned, your tier and lane, any orchestrator with its spawn prompt and release message quoted
+with paths replaced by placeholders, what you read, the UTC day), per-lens answers, V1–V7 each
+answered or discharged with grounds, each load-bearing assumption damaged or confirmed with its
+probe, a per-commit ledger (read body-free yes/no, findings by id), findings with stable IDs (prefix
+`DR`: `DR1`, `DR2`, …) and severities (MAJOR / MODERATE / minor / note), an overall PASS /
+PASS-WITH-FINDINGS / FAIL line with counts, a re-run ledger and a follow-up checklist. **Record your
+method beside them** (`REVIEW.md` § *The lifecycle*): what you examined, in what order, for which
+check, what you left out and why; every check with its exact command or file and line and its
+result; for every finding and non-finding, the evidence and the criterion that decides it. Then
+STOP: act 1 is committed, unrevised, **before** the sibling is opened. Edit no other file.
+
+**Phase 2 (act 2).** Open the sibling and the barred records; screen the commits' bodies; append
+`### Reconcile` beneath your verdict, with per-finding notes against the sibling's questions and the
+author's account, any finding formed at reconcile marked as such, and the overall line restated.
+Never revise act-1 text. Then fold the sibling in below the reconcile.
+
+The work is doctrine by function, so every finding is the principal's to decide (rule 3): record
+all, apply nothing. Counsel per finding is welcome, labelled as counsel and kept beneath it.
