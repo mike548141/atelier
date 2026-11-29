@@ -63,3 +63,28 @@
       while the session carries on; every interception shows at session close.
       The harness's own `ask` prompt is a click, so the typed approval needs
       another surface; that is the design's to settle.
+
+      **The remaining forks, ruled the same night** (his picks from the
+      child's options; picks are quoted, not paraphrased):
+      - *Standing approvals:* *"Yes, a file only you edit"*: each entry the
+        rule, the exact command, an expiry and his words; no session may edit
+        it.
+      - *When the guard itself breaks:* *"Let through, warn loudly"*. It fails
+        open, so the warning has to reach him by the same route as an
+        interception and show at session close.
+      - *Rollout:* *"Staged (Recommended)"*: kill by name, login items, ZFS-
+        and BTRFS-class operations and cloud-resource deletion enforced from
+        day one; the data-loss rules watch-only for a week, then enforced on
+        his word with the misfire count.
+      - *Scheduled jobs on the machine:* *"Allow clock schedules"*, and in his
+        words: *"My ruling was never no scheduled or recurrng (timer), it was
+        no login items etc, especially without asking. We are now making that
+        policy as code"*. The guard blocks login items only; it has to tell a
+        timer job from a login item by mechanism.
+      - *Interpreter:* *"We can go to the latest version of python if its
+        useful/valuable"*: the latest stable where measured start-up cost
+        justifies it.
+      - *Output side:* *"Targeted (Recommended)"*: redact what the model sees
+        for every content tool, plus a rewrite of named risky reads; revisit
+        after a test of whether redacted output still shows on screen and in
+        the transcript.
