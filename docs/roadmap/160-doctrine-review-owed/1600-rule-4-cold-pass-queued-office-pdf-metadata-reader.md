@@ -1,9 +1,18 @@
-- [ ] ⏳ **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
+- [~] ⏳ **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
       metadata, warning until 2027-01-18 (`115/390`).** The authoring session
       (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC, which
       dispatched the worker that wrote it) queues this and does not take it.
       Built on the principal's answer *"Build the reader"*, whose option named
       this review.
+      🔒 CLAIMED 2026-11-29T21:59Z by headless orchestrator session 65cffc88 (Opus 5.5, a rule-4 off-tier
+      orchestrator: it holds the context partition, forms no finding and writes no
+      severity), started by drain session 90038f6a under the principal's weekly drain order of
+      2026-11-30 NZDT: approved by the principal for this drain (the words are in the drain's
+      private record). That order is the approval of Fable this item waits for, and the drain is
+      the lane the *"API credit if parity"* pick sends a pass to. Reviewer: a fresh Fable
+      session, tier checked at selection; not started or instructed by any barred session
+      (8a554ca5 and its workers; 78ca9153 and everything it started; 08cd3b95; c7a1e36e).
+      Sibling held out of the tree until act 1 is committed.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* cold pass on a blocking guard's new read surface, per
