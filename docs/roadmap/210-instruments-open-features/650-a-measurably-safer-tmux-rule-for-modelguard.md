@@ -1,4 +1,4 @@
-- [ ] 🔧 **Look for a measurably safer way for `modelguard` to catch a model-less `claude`
+- [~] 🔧 **Look for a measurably safer way for `modelguard` to catch a model-less `claude` (claimed 2026-11-29-2000, wt: atelier-work-1929)
       started inside tmux or screen, without refusing harmless commands (the `DP1` leftover of
       `210/630`).** `210/630` kept tmux's options from swallowing the command and denied the
       seven reviewed shapes again, but did not build the counsel's "any `claude` word after a
