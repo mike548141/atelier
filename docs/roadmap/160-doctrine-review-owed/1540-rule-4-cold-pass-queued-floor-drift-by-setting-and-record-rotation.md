@@ -12,6 +12,11 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (78ca9153, 08cd3b95 and everything either started; 4ce066ba; 8a554ca5 and its
       workers). Sibling held out of the tree until act 1 is committed.
+      ⏸️ RESUME POINT 2026-11-29T22:05Z (written on a usage-limit warning): act 1 landed (`a3a76105`,
+      unrevised); the held sibling is released to the Fable reviewer and act 2 is running. Owed
+      if cut off: act 2's reconcile, then the fold (sibling text, review log, item flip). The
+      claim, worktree, held copy and review log stay where they are; a resume or fold after the
+      reset runs only on the principal's word.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4; the floor
