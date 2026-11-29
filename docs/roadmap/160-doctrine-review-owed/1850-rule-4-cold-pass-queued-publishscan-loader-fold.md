@@ -10,3 +10,6 @@
       including the commit that lands this pointer.
       *Intent record:*
       [`../210-instruments-open-features/590-publishscan-keeps-its-own-ignore-loader.md`](../210-instruments-open-features/590-publishscan-keeps-its-own-ignore-loader.md).
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1954-publishscan-loader-fold-cold.md`](../../reviews/2026-11-29-1954-publishscan-loader-fold-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
+        for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
