@@ -1,4 +1,4 @@
-- [ ] 🤔 **A shorter prefix (`/a:` for `/atelier:`), and whether
+- [ ] **A shorter prefix (`/a:` for `/atelier:`), and whether
       `/atelier:worktree` belongs under another subject** `[M][skills]`.
       The principal, 2026-11-28 (session a78630a6, `atelier-e6`), verbatim:
       *"Put this on the board. I am considering renaming all the /atelier:
@@ -6,7 +6,8 @@
       at commands like /atelier:worktree to decide if they have a better
       home e.g. perhaps it should be /atelier:work tree or /atelier:session
       worktree"*. **He is still considering both; nothing is built or
-      renamed until he rules.**
+      renamed until he rules.** *(The prefix is now ruled: see the
+      2026-11-29 entry below. The worktree home is still open.)*
 
       **What a build would have to know (grounded 2026-11-28):**
       - **The prefix is the plugin's name.** `/atelier:` comes from
@@ -43,6 +44,15 @@
       `list`), and the second action level in the menu and tests; put the
       shape to him in one line before moving anything.
 
+      ✅ **Ruled, the prefix, 2026-11-29 ~07:50 UTC (session 7e1d3266,
+      `atelier-95`), verbatim:** *"Also put on the board - the previous
+      discussion about changing /atelier: to /a: - I have decided to do it"*.
+      So `/atelier:` becomes `/a:`: queued for a later work run, not built
+      now. The worktree home (`work tree <branch>`, his leaning) is not part
+      of that ruling; confirm it with him in one line when this is built,
+      since both moves land together or the menu moves twice.
+
       **To do when he rules:** confirm the prefix and the worktree home with
       him in one line, then rename in one landing (plugin name, skills,
-      tests, menu, every live reference), full suite green before it lands.
+      tests, menu, every live reference, and `tools/titlehook.py`'s
+      command pattern, `210/710`), full suite green before it lands.
