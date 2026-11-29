@@ -17,3 +17,14 @@
       - [ ] **Open: turning this from a warning into a block: date and fleet
         probe owed.** Kept open on purpose: the rule (`020/170`) says a lowering
         must expire, and a warning does not enforce that.
+        **Fleet probe 2026-11-29** (headless Opus work run a8aa51a3,
+        `atelier-50`; read-only): of the 25 `.atelier-floor.json` files under
+        the estate root, one child's lists anything under `disabled`. It has one
+        entry, a `licenscan` disable in the legacy string form, fully reasoned
+        (the scanner cannot read that repo's proprietary licence) and
+        **undated**. So a block today would red exactly that child, and it
+        clears by adding a `review-by` (or by `licenscan` growing the
+        proprietary mode its reason waits on). Not filed on the child's
+        board: it had several live sessions at the time, and the fix is its
+        own. 🎯 **Owed to the principal:** the date the warning becomes a
+        block. Once it is set, the child needs a `review-by` before that date.
