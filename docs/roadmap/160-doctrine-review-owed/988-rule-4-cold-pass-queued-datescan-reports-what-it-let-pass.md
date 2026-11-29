@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: datescan's blockquoted lines report
+- [ ] 🎯 **Rule-4 cold pass queued: datescan's blockquoted lines report
       their dating without blocking (`115/090`).** This is a response tier
       on a blocking guard, the second built to Mike's answers on the item.
       So the authoring session (a principal-opened Opus 5.5 queue run,
@@ -26,3 +26,27 @@
       commits the records; it forms no finding and writes no severity. Neither it nor 3df9970b
       wrote any part of the delta or the brief; neither is a barred session. Approved by the
       principal for this drain (the words are in the drain's private record).
+      ✅ PASS RAN 2026-11-29 UTC: a fresh Fable 5.2 reviewer, spawned by orchestrator c7fe381b
+      (off-tier, formed no finding). **Verdict: PASS-WITH-FINDINGS, 0 MAJOR, 2 MODERATE,
+      5 minor, 4 notes** (`DQ1` to `DQ11`; DQ11 formed at reconcile), in
+      `docs/reviews/2026-11-09-0207-datescan-blockquote-reports-cold.md`, sibling and review log
+      folded in. No MAJOR stands; the blocking set is unchanged across 27,872 generated documents.
+      🎯 **Owed to the principal (rule 3: every finding is his to rule; none applied):**
+      - **DQ1 (MODERATE):** "pinned" overclaims; nine of ten one-line narrowings of what blocks
+        leave the suite green. Options: add mutation-shaped pins, or narrow the wording.
+        Reviewer's counsel in the verdict.
+      - **DQ2 (MODERATE):** nothing shows the report-only count being read (estate counts only
+        grew in 26 days). Options: route the count to an owner or the fleet view, or accept it
+        as a residual.
+      - **DQ4 (minor, security) — routing ask:** `REVIEW.md` sends a security finding in shipped
+        tooling to the private path in `SECURITY.md`; the verdict is already public. The
+        orchestrator landed it, judging the class already public (`floor.py`'s own comment) and
+        the effect confined to a non-blocking count. The reconcile found the same hole is
+        `160/860`'s undecided AV1, so one ruling closes both. Recommendation: rule AV1 and DQ4
+        together; no private advisory needed.
+      - **DQ7 (minor):** the hook-plane report of bare `today` needs the principal's go and has
+        no open ask; put it to him with DQ11's figures.
+      - DQ3, DQ5, DQ6 (minor) and DQ8 to DQ11 (notes): small fixes and notes, per the
+        verdict's follow-up checklist.
+      *Routing:* rulings to the principal; fixes follow each ruling (a fresh pass reviews any
+      fix to the blocking set).
