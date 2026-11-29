@@ -15,3 +15,6 @@
       it (briefed by the next session, run at his next drain), so it is not widened.
       *Intent record:*
       [`../320-child-filed-findings-via-pointing-up/420-a-queued-review-pointer-may-name-a-moving-bound.md`](../320-child-filed-findings-via-pointing-up/420-a-queued-review-pointer-may-name-a-moving-bound.md).
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1930-pointer-bound-no-symbolic-ref-cold.md`](../../reviews/2026-11-29-1930-pointer-bound-no-symbolic-ref-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
