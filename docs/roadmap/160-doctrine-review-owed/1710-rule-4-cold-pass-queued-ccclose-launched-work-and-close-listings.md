@@ -39,3 +39,6 @@
       clear a launch that is still running (a pid reused, a pattern that
       misses the live process, a stale result file from an earlier run).
       *Approval:* none yet; owed to the principal before the pass runs.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md`](../../reviews/2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
