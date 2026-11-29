@@ -757,7 +757,12 @@ the numbers still print and the state reads unknown.
 Read from the commits' own diffs of the item store, one line per group:
 .B completed
 (an item whose first line became
-.BR "\- [x]" ),
+.BR "\- [x]" ,
+and still is at the end of the window),
+.B "completed, then reopened"
+(an item ticked
+.B "\- [x]"
+that a later commit in the window set back, so it is open at the end),
 .B created
 (an item file added),
 .B "claimed (still open)"

@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-11-29 — `ccclose` judges a completed board item by its state at the window's end, `210/720`)
+- **`ccclose --identifiers` no longer lists a reopened item as completed.** An item ticked
+  `- [x]` that a later commit in the window set back was still printed on the `completed`
+  line, so a pasted block recorded open work as done. `completed` now lists only items still
+  `- [x]` at the window's end; the rest print on a new line, *completed, then reopened in
+  the window (open at its end)*, and `--json` gains `board.reopened` (and `reopened` in
+  `board.unconfirmed` and `board.viaSquash`).
+- **Adopter action.** None.
+
 ### Added (2026-11-29 — `titlehook` names a session for its repo and run, `210/710`)
 - **`tools/titlehook.py`**, a `UserPromptSubmit` hook: an `/atelier:work run` (and the other
   run-shaped commands) titles the session `<messaging name> · queue run`, plus any words

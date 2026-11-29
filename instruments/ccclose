@@ -2635,8 +2635,13 @@ function boardReduce({ dir, text }, pick) {
   }
   finish();
   const sorted = (x) => [...x].sort(boardOrder);
+  // Completed is judged by the item's state at the window's end, not by the
+  // commit that ticked it: an item ticked [x] and set back by a later commit
+  // is open on main, so it is listed as reopened instead (210/720).
   return {
-    completed: sorted(completed), created: sorted(created),
+    completed: sorted([...completed].filter((id) => final.get(id) === 'x')),
+    reopened: sorted([...completed].filter((id) => final.get(id) !== 'x')),
+    created: sorted(created),
     claimed: sorted([...claimed].filter((id) => final.get(id) === '~')),
     review: sorted(review), reviewElsewhere: sorted(reviewElsewhere),
     final,
@@ -2650,7 +2655,7 @@ function boardReduce({ dir, text }, pick) {
 // own line (IE7). A left-out squash merge carries the movement of branch commits
 // that may no longer be on any ref: what only it carries is listed, marked as
 // coming through a merge the session did not run (IE14).
-const BOARD_KEYS = ['completed', 'created', 'claimed', 'review', 'reviewElsewhere'];
+const BOARD_KEYS = ['completed', 'reopened', 'created', 'claimed', 'review', 'reviewElsewhere'];
 function boardChanges(repo, w, b, attrib) {
   const log = boardLog(repo, w, b);
   if (!log) return null;
@@ -2659,6 +2664,11 @@ function boardChanges(repo, w, b, attrib) {
   const squash = new Set(attrib.leftOut.map((x) => x.sha));
   const { final: _m, ...mine } = boardReduce(log, (sha) => sure.has(sha));
   const { final: bothFinal, ...both } = boardReduce(log, (sha) => sure.has(sha) || maybe.has(sha));
+  // A confirmed completion that an unconfirmed commit reopened is reopened, the
+  // same end-of-window reading the claims get below (210/720).
+  const reopenedLater = mine.completed.filter((id) => bothFinal.get(id) !== 'x');
+  mine.completed = mine.completed.filter((id) => bothFinal.get(id) === 'x');
+  mine.reopened = [...mine.reopened, ...reopenedLater].sort(boardOrder);
   const { final: _f, ...sq } = boardReduce(log, (sha) => squash.has(sha));
   const unconfirmed = {}, viaSquash = {};
   for (const k of BOARD_KEYS) {
@@ -3011,12 +3021,13 @@ function renderIdentifiers(r) {
     const rv = b.review.length || b.reviewElsewhere.length ? [...b.review, ...b.reviewElsewhere].join(', ') : 'none';
     const u = b.unconfirmed, vs = b.viaSquash;
     const urv = [...u.review, ...u.reviewElsewhere];
-    const parts = [['completed', u.completed], ['created', u.created], ['claimed', u.claimed], ['⏳', urv]]
+    const parts = [['completed', u.completed], ['reopened', u.reopened], ['created', u.created], ['claimed', u.claimed], ['⏳', urv]]
       .filter(([, a]) => a.length).map(([k, a]) => `${k} ${a.join(', ')}`);
     const vrv = [...vs.review, ...vs.reviewElsewhere];
-    const sparts = [['completed', vs.completed], ['created', vs.created], ['claimed', vs.claimed], ['⏳', vrv]]
+    const sparts = [['completed', vs.completed], ['reopened', vs.reopened], ['created', vs.created], ['claimed', vs.claimed], ['⏳', vrv]]
       .filter(([, a]) => a.length).map(([k, a]) => `${k} ${a.join(', ')}`);
-    list('- **Board**:', [`completed: ${ids(b.completed)}`, `created: ${ids(b.created)}`,
+    list('- **Board**:', [`completed: ${ids(b.completed)}`,
+      `completed, then reopened in the window (open at its end): ${ids(b.reopened)}`, `created: ${ids(b.created)}`,
       `claimed (still open): ${ids(b.claimed)}`,
       `claimed, then closed or released by an unconfirmed commit: ${ids(b.claimedMoved)}`,
       `⏳ review items created: ${rv}`,

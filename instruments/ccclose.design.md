@@ -729,10 +729,13 @@ for the paths it could not place, or when there is no transcript.
   another repo is counted and left to hand.
 - **Board.** From one `git log -p -U0` over the item store, reduced once per
   commit tier: an added item file is *created*; a first line that becomes
-  `- [x]` is *completed*; one that becomes `- [~]` is *claimed*, listed only if
+  `- [x]` is *completed*, listed only if it is still `- [x]` at the end, and
+  otherwise listed as *completed, then reopened* (a worker's tick an
+  orchestrator set back is open on `main`, and pasting it as done is a false
+  close, 210/720); one that becomes `- [~]` is *claimed*, listed only if
   it is still claimed at the end (a claim released inside the window is not
   owed); a state line that gains `⏳` marks a *review item created*. Ids come
-  from the path's two numeric prefixes. The four lines follow the credited
+  from the path's two numeric prefixes. The five lines follow the credited
   commits only (a claim counts as still open only if nothing in the window moved
   the item since, so a confirmed claim an unconfirmed commit closed or released
   has its own line); a further line lists what the unconfirmed commits add on
