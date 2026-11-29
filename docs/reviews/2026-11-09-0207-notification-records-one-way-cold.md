@@ -4,10 +4,11 @@
 function, rule 3).
 **Tier:** Fable 5.1, the principal-named review tier, checked at selection by whoever takes the
 pass. A session that cannot run on it stops (rule 4).
-**Status:** ACT 1 WRITTEN 2026-11-29 UTC: PASS-WITH-FINDINGS (0 MAJOR, 1 MODERATE, 5 minor, 5 note).
-Reviewed by a fresh Fable 5.2 session under orchestrator `6c006055`, in the drain the principal
-approved. Act 2 (reconcile against the held sibling) is pending; no finding is decided. Brief
-written 2026-11-09 UTC by session `d4a0fcf3`, a headless Opus 5.5 brief-writer.
+**Status:** REVIEWED 2026-11-29 UTC, acts 1 and 2 written: PASS-WITH-FINDINGS (0 MAJOR, 1 MODERATE,
+5 minor, 6 note; one note formed at reconcile). Reviewed by a fresh Fable 5.2 session under
+orchestrator `6c006055`, in the drain the principal approved. No finding is decided. The
+sibling and the review log are folded below the reconcile (2026-11-29 UTC). Brief written 2026-11-09 UTC by session `d4a0fcf3`, a
+headless Opus 5.5 brief-writer.
 **Queue pointer:**
 `docs/roadmap/160-doctrine-review-owed/991-rule-4-cold-pass-queued-notification-records-one-way.md`.
 **Size of this pass:** small: about 40 lines of code, one commit.
@@ -160,8 +161,8 @@ nice -n 10 python3 -m unittest discover -s tools
 
 Rule 2 bars until phase 2: `docs/ROADMAP-DONE.md`, `docs/SESSIONS.md`, `docs/sessions/`, every prior
 verdict in `docs/reviews/`, this brief's sibling
-`docs/reviews/2026-11-09-0207-notification-records-one-way-cold.deferred.md` (a held-back file; by
-count: 5 questions, 0 facts), every other item under `docs/roadmap/160-doctrine-review-owed/` beyond
+`docs/reviews/2026-11-09-0207-notification-records-one-way-cold.deferred.md` (a held-back file,
+now folded below the verdict; by count: 5 questions, 0 facts), every other item under `docs/roadmap/160-doctrine-review-owed/` beyond
 its title, every delta commit's message body, and these intent records beyond their first line:
 
 - `docs/roadmap/210-instruments-open-features/260-notification-records-read-two-ways.md`
@@ -813,3 +814,658 @@ Quoted whole, as rule 4 asks. Each absolute path is replaced by a named placehol
 > `### Reconcile` beneath your verdict, never revising act-1 text. Do NOT fold the sibling in or
 > delete it yourself: the orchestrator does the fold. End act 2 with the restated overall line and
 > "ACT 2 SAVED".
+
+### Reconcile — act 2 (2026-11-29 UTC)
+
+Written after act 1 was committed. Nothing above this heading is revised; where act 2 would now
+weigh something differently, it says so here and the act-1 text stands.
+
+**Overall, restated: PASS-WITH-FINDINGS — 0 MAJOR, 1 MODERATE (TN1), 5 minor (TN2–TN6), 6 note
+(TN7–TN12).** TN1–TN11 stand as written. TN12 is the one finding formed at reconcile.
+
+#### Provenance for this act
+
+- **Released by** the same orchestrator, session `6c006055`. I checked the release before opening
+  anything barred (`C20`): `b6bbf5ef` is a commit on `main`, it changes this file and no other,
+  and the file it holds is byte-identical to the act 1 I saved. Same reviewer session, same model
+  (Fable 5.2).
+- **The release message, verbatim**, with the one absolute path replaced by `<HELD_COPY>` and the
+  lines re-wrapped to this file's width:
+
+  > Release for act 2 of atelier:160/991: act 1 is committed unrevised and landed on main as
+  > b6bbf5ef. Act 2 may now read one more file, the held sibling, at "<HELD_COPY>" (<HELD_COPY>),
+  > together with the records the brief bars until phase 2. Put this release message verbatim in
+  > your provenance, with each absolute path replaced by its named placeholder. Per the brief's
+  > Phase 2, append `### Reconcile` beneath your verdict in the brief, never revising act-1 text.
+  > Do not fold the sibling in or delete it: the orchestrator does the fold. Commit nothing.
+  > Delete your scratch probes when done. End with the restated overall line and "ACT 2 SAVED".
+
+  It reached me through the harness as a coordinator message. It holds process only: no question
+  about the delta, no pointer to a risk, no request to revise a finding. No resume message was
+  sent; the pass ran in one session.
+- **Read in this act** (`C20`–`C22` in the log): the sibling, whole; the commit body of `3de818b`;
+  the `160/991` pointer and the `210/260` intent record, whole; the 2026-10-17 verdict on harness
+  classification, by passage (its findings HC4, HC5, HC8–HC12 and its reconcile answers 5 and 7);
+  single lines of two other verdicts and two session logs that name this item; two lines of the
+  `160/880` item; the headings of the 2026-08-15 search verdict. I did not read any of them whole
+  beyond the first four.
+- **This act edits** the Status line at the head of the file, which is the file's state and not
+  verdict text, and appends this section. The fold and the sibling's deletion are the
+  orchestrator's.
+
+#### The sibling's five questions
+
+All five were reached in act 1 without the sibling. None opens a finding act 1 lacks; two led me
+to check further (questions 2 and 3).
+
+| # | The question, in short | Where act 1 answered it | What act 2 adds |
+|---|---|---|---|
+| 1 | Branch order: the notification test runs before `isHumanQueuedCommand`; can a typed message carry the notification mode? | A2, `C10`: the two predicates split on `commandMode`, so order cannot matter. All 4,138 records of that mode open with the tag and leave no other text; `M12` (ignore the mode) is killed by the legacy mid-turn test. | Nothing. Subagent logs agree: 5,099 of 5,099 (`C22`). |
+| 2 | Is the census re-runnable, and did it cover subagent logs, older formats and resumed sessions? | TN3: the shape statements re-run, the count does not. Both origin forms (before and after 2026-10) were covered. Act 1 left subagent logs out and said so. | **Run now** (`C22`): 4,389 subagent logs, 5,099 notifications, every shape statement holds. Two record shapes turned up that no predicate claims: TN12. The author's records give the census no scope (below). The archive mirror stays unread: older than 2026-07 is unchecked. |
+| 3 | What does `extractText` return for a non-string prompt, and can a real notification vanish? | `P4`: an array of text blocks is read; a blank prompt gives no turn; `M7` survives. 0 blank and 0 non-string live. | **Probed now** (`P7`): a bare object, or an array whose blocks are not `type: "text"`, yields no turn and no count. A third route to the silence TN6 names. Still 0 live, top-level and subagent. |
+| 4 | Does `ccclose` read this channel, or does it now disagree with `cctranscript` about what exists? | A6, `P5`, `M17`: `ccclose` reads the channel for an agent's end status only and numbers nothing for it; every number the two print still agrees. | Nothing. The two do differ on what is a turn (one has a harness turn, the other lists prompts only), which is by design and stated. |
+| 5 | Does any header count or total change for a session holding these records? | TN4: `N turns` and `N harness` do; `N you` and `N mid-turn` do not (`P2`). | The earlier pass graded the same class a note; see TN4 below. |
+
+**The sibling's re-run results** agree with mine: all three lines exit 0 for both of us. Its tools
+suite ran 2,643 tests and mine 3,737, which is the tree's growth in three weeks; my durations are
+about double under heavier load.
+
+#### The author's account, screened
+
+The commit body, the intent record and one paragraph of the author's session log say the same
+thing as the code comments and the changelog, with no claim the delta does not also make in its
+own files.
+
+- "One event read two ways. It now reads one way" (commit body); "reads the notification the same
+  way whichever record carries it" (intent record). The source of the heading TN8 names. The next
+  paragraph of each states the difference in numbering.
+- "census of ~980 real records" (commit body); "Census of about 980 real records" (intent record).
+  Neither says which store, which days or whether subagent logs were in it, so the author's
+  records do not settle TN3. Neither mentions the origin field at all; only the code comment does.
+- The intent record framed the work as a decision: "decide whether those records should show as
+  harness too". The author session decided it and built it the same day. No record I read shows
+  the question put to the principal, which matches the brief's own statement. The three parts of
+  that decision this verdict leaves for him are the missing ref (TN1's counsel), the refusal rule
+  (TN6) and the peer's message (TN7).
+- The pointer and the intent record predate the review bar of 2026-11-24, so the absence of its
+  three labelled answers in the intent record is not a defect of this delta.
+- Nothing in the commit body is personal data or a private name.
+
+#### Against the earlier verdict on this tool
+
+The sibling names two prior records. One, the 2026-10-17 pass on harness classification, bears on
+four of my findings (`C21`). The other mentions this item in one line and adds nothing.
+
+- **It foresaw this delta's design question.** Its reconcile, answering its own sibling: "a turn
+  given to the attachment shape must not bump `N` — the mid-turn `N+K` precedent is the only shape
+  that keeps every quoted ref." The delta honoured the first half and not the second: it kept
+  every ref by giving this turn none. TN1 is what the missing ref costs, and its fuller counsel is
+  that earlier sentence, reached here independently.
+- **HC9 there is TN10 here**, the same pre-existing note in nearly the same words. It was recorded
+  as a note when that pass's findings were applied, and nothing was built.
+- **HC12 there is the precedent for TN4.** It was a note, applied by adding the man page sentence
+  at 145–149.
+- **HC4 there produced the paragraph TN1 quotes.** It asked for a `harness` bullet in the search
+  design note. The bullet was written on 2026-11-09 and describes a harness turn as always
+  numbered, six days after this delta had made that untrue. So one sentence in TN1 is the residue
+  of an earlier fix applied without re-reading the code at HEAD.
+
+#### Per finding
+
+- **TN1 (MODERATE) stands.** No sibling question points at the search surface, and neither the
+  search verdict of 2026-08-15 nor the 2026-10-17 one has a finding on harness rows or on `cited`.
+  The author's account says only that the turn is "found by `--search` as harness". Unreached by
+  the brief-writer and the author alike.
+- **TN2 (minor) stands.** The author's records never mention the origin field, so nothing there
+  explains why the three older sentences were left.
+- **TN3 (minor) stands, unresolved as to cause.** See question 2 and the author's account. With
+  subagent logs counted the gap is wider: 5,099 more records of the same shape.
+- **TN4 (minor) stands as written, with a caution on its weight.** The earlier pass graded the
+  same class a note. A grep of the repo's own records finds one header line quoted from the tool,
+  in a session log of 2026-07-25 (`C21`), so the figures are rarely quoted here. Had I held both
+  facts in act 1 I would have set this at note. The remedy is the same one sentence either way.
+- **TN5 (minor) stands.** No earlier record names the loose-comparison behaviour (`C21`); the
+  class is new to the board. The sibling's question 3 touches the blank-prompt survivor (`M7`)
+  only.
+- **TN6 (minor) stands, with more behind it.** `P7` adds a third silent route. `C22` shows the
+  condition its counsel guards against already exists in the store, though not for notifications:
+  TN12.
+- **TN7 (note) stands.** The intent record gives the same reason as the code ("another agent's
+  words, not a harness event"). `C22` adds 362 messages to subagents to the 1,140 peer messages
+  counted in act 1.
+- **TN8 (note) stands.** The heading comes from the author's own summary sentence.
+- **TN9 (note) stands.** Not raised by any earlier pass. The device is the earlier delta's.
+- **TN10 (note) stands, and is a repeat.** It is HC9 of 2026-10-17, already seen and left as a
+  note. Whoever weighs it should weigh it once, with that earlier word in front of them.
+- **TN11 (note) stands.** The sibling confirms the brief-writer ran the three lines; it does not
+  bear on the three points.
+
+#### TN12 — note, formed at reconcile — Two record shapes in subagent logs are claimed by nothing
+
+Formed in answering the sibling's question 2, from a count act 1 did not make (`C22`).
+
+- 362 `queued_command` records in subagent logs have **no `commandMode` at all**: 344 with origin
+  kind `coordinator`, 18 with origin kind `peer`. `isHumanQueuedCommand` requires the `prompt`
+  mode and `isNotificationQueuedCommand` the notification mode, so neither takes them. Neither
+  shape appears in the six the top-level logs hold, in the census comments, or in the man page's
+  NOTES; `coordinator` is an origin kind the tool's text never names.
+- Rendered by path, such a log shows these records under no role and counts them nowhere. They
+  are not notifications and not the principal's typing, so nothing is misread; the delta's
+  predicate is right to leave them. This is outside what the delta changed.
+- Why it is recorded here: it is the live instance of what TN6 argues from a constructed case.
+  Records this build does not recognise already exist, and the tool is silent about them. It also
+  bounds every census this tool's comments cite, mine in act 1 included: all were taken over
+  top-level logs and none says so.
+- **Criterion:** lens 3 (harvest), and V1 for the unstated scope of the cited censuses.
+- **Class:** risk; nothing is shown wrong, something is not shown.
+
+*Counsel.* TN6's first step (count what no predicate claims, print it when not zero) covers this
+without a line of shape-specific code. When a census is cited in a comment, say which logs it
+read.
+
+#### Follow-up, added by this act
+
+- [x] Act 2: reconciled against the sibling, the barred records and the commit body.
+- [ ] TN12: covered by TN6's count if that is built; otherwise decide whether a subagent's
+      coordinator and peer messages should show.
+- [ ] For whoever puts these to the principal: TN10 has an earlier word (HC9, 2026-10-17, left as a
+      note), and TN4's class has one too (HC12, applied); name both in the ask.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-11-29)
+
+The text below is the brief's held-back sibling,
+`2026-11-09-0207-notification-records-one-way-cold.deferred.md`, copied verbatim. It was removed
+from the review worktree before the reviewer started, held outside the tree until act 1 was
+committed (`b6bbf5ef`), then released to the reviewer for act 2. The orchestrator, session
+`6c006055`, forms no finding and has not edited it; the sibling file itself is deleted in the fold
+commit, so the brief's mentions of it by name now point here.
+
+# Sibling to the notification-records-one-way cold pass — held under rule 1's split
+
+Sibling of `docs/reviews/2026-11-09-0207-notification-records-one-way-cold.md`, held under
+`docs/method/REVIEW.md` rule 1's split. **Open only after the phase-1 findings in the brief are
+committed.** Written 2026-11-09 UTC by the brief-writer, session `d4a0fcf3` (Opus 5.5), named in the
+brief's provenance; it forms no finding and assigns no severity. Fold this file in below the
+reconcile and delete it at phase 2.
+
+## Re-run results held back from the brief
+
+Run once by the brief-writer, 2026-11-09 UTC, from the worktree root at `b1f9499`, machine load
+averages 10 to 22 throughout:
+
+- `node --test instruments/cctranscript.test.js`: exit 0 (ℹ duration_ms 18487.354076).
+- `node --test instruments/ccclose.test.js`: exit 0 (ℹ duration_ms 214628.846232).
+- Full suite, `nice -n 10 python3 -m unittest discover -s tools`, Python 3.14.6: 2,643 tests, OK,
+  exit 0, 1,167 s. An earlier run on the system Python 3.9.6: 2,307 tests, 4 import errors
+  (`test_floor`, `test_floorfleet`, `test_personal_data`, `test_precommit`: a module-level `str |
+  None` annotation) and 1 timeout under load (`test_spellscan.BoundedMemory`, which passed alone on
+  3.14).
+
+## Prior records on nearby surfaces (named by filename, not opened unless the brief says so, not exhaustive)
+
+- `docs/reviews/2026-10-17-1010-harness-classification-cold.md`
+- `docs/reviews/2026-10-17-1010-ccclose-close-checker-cold.md`
+
+## Seeded questions (the brief-writer's suspicions, a floor not a fence)
+
+1. Order of the branches: the notification test runs before `isHumanQueuedCommand`, which returns
+   true on an absent origin. Is there a shape a human typed that also has `commandMode` set? The
+   census is the only evidence.
+2. Is the census re-runnable, and did it look at the subagent logs, the older formats and resumed
+   sessions?
+3. `extractText(o.attachment.prompt)` on a non-string prompt returns what? A turn with empty text is
+   dropped: can a real notification disappear silently?
+4. `ccclose` numbers the same log "the same way": does `ccclose` read this attachment channel, or
+   does it now disagree with `cctranscript` about what exists? `instruments/ccclose.test.js` gained
+   a test here.
+5. Header chips and counts: does "N prompts" or any total change for a session that has these
+   records?
+
+## Facts held back from the brief
+
+None.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+No form fix was needed at the fold; the text is unchanged.
+
+# Review log: atelier 160/991, cold pass on `3de818b` (cctranscript attachment notification)
+
+Reviewer: Fable 5.2 (`claude-fable-5-2`), spawned by orchestrator session 6c006055.
+Worktree: `<WORKTREE>`. Started 2026-11-29 UTC (`date -u` at start: Sun Nov 29 20:14:13 UTC 2026).
+HEAD at start: `d99493cb`. Tree: one deletion (the held `.deferred.md` sibling), nothing else.
+
+Conventions: C = check, with command or file:line and result. F = candidate finding. N = point
+checked and not raised.
+
+## Reading record (what entered context, in order)
+
+1. The spawn prompt.
+2. Harness-loaded instruction files (user-level and repo `CLAUDE.md`); the user-level one holds
+   private context this log does not carry. Not session-log material.
+3. The brief, whole (`docs/reviews/2026-11-09-0207-notification-records-one-way-cold.md`).
+4. `docs/method/REVIEW.md`, whole (lines 1-1067).
+5. `git status --short` and `git log --oneline -3` (three commit subjects: the claim, two
+   unrelated review-brief subjects).
+6. Session-log step skipped, as the brief and REVIEW.md rule 2 direct. `docs/ROADMAP.md` (the board
+   index) not opened.
+
+Process slip, disclosed: my first delta command was written `cd "<WORKTREE>" && python3
+tools/coldsweep.py --root . --commit 3de818b ...`, against the spawn prompt's "never `cd`". It had
+no effect beyond that one command (the harness resets cwd). All later commands use absolute paths.
+
+## Checks
+
+C1. `uptime` -> load averages 19.25 37.78 87.65 (high, falling). Heavy lines run under `nice -n 10`.
+
+C2. `git -C <WORKTREE> merge-base --is-ancestor 3de818b HEAD; echo $?` -> `0`. Tree holds the delta.
+
+C3. `python3 tools/coldsweep.py --root . --commit 3de818b --path instruments/cctranscript --path
+instruments/cctranscript.test.js --path instruments/ccclose.test.js --path
+instruments/man/cctranscript.1 --path instruments/README.md` -> subject, stat, diff of 5 files;
+"message body not printed"; 3 board-store files left out (index, the 160/991 pointer, the 210/260
+item); 0 rule-2 barred files touched. Stat: README +4/-2 (net), ccclose.test.js +22,
+cctranscript +41/-.. (37 added, 4 changed), cctranscript.test.js 107, man 23. 178 insertions, 19
+deletions.
+
+C4. `git -C <WORKTREE> diff-tree --no-commit-id --name-status -r 3de818b` (names only, no body) ->
+9 paths: `CHANGELOG.md`, `docs/ROADMAP.md`, the 160/991 pointer (A), the 210/260 item (M), and the
+five instrument paths. The brief's delta list names `CHANGELOG.md` but its `coldsweep` line omits
+it; read separately (C-later).
+
+C5. `git log --format='%h %ad %s' 3de818b..HEAD -- instruments/cctranscript
+instruments/cctranscript.test.js instruments/man/cctranscript.1` -> 5 later commits: `63303d24`,
+`457f374d` (both named non-goals except as they bear on HEAD), `f5104125`, `c11c5371`, `e8c7d631`
+(the --search cold-pass fixes, 2026-11-26). Commit date of `3de818b`: 2026-11-03 (author date
+2026-11-03T22:34:05+13:00).
+
+C6. Delta read at HEAD, whole relevant spans of `instruments/cctranscript`: header comment 1-79;
+430-669 (first-prompt reader, `classifyUserRecord`, `isHumanQueuedCommand` 630-637,
+`isNotificationQueuedCommand` 651-656); 760-916 (`readTurns` 798-875, `numberTurns` 907-916);
+929-1129 (roles, render pieces, `harnessLine` 1066-1069, `turnHeader` 1074-1084); 1340-1722
+(search 1394-1419, `--json` 1611, header chips 1628-1640, render loop 1671-1692).
+`instruments/man/cctranscript.1` 40-160, 255-394, 725-815. `instruments/README.md` 350-370.
+`instruments/cctranscript.test.js` 676-875, 925-1175. `instruments/ccclose` 215-250, 780-890.
+`instruments/ccclose.design.md` 98-114; `instruments/ccclose.test.js` 262-320;
+`instruments/man/ccclose.1` 228-242.
+
+C7. `python3 tools/coldsweep.py --root <WORKTREE> --commit 3de818b --path CHANGELOG.md` -> one
+17-line `### Changed (2026-11-03 ...)` entry; body not printed. Entry is at `CHANGELOG.md:2619` at
+HEAD.
+
+C8. Brief's sweep, verbatim pattern and both `--also-exclude`s, no `--include-barred`:
+`python3 tools/coldsweep.py --root <WORKTREE> --also-exclude docs/roadmap/160-doctrine-review-owed
+--also-exclude docs/roadmap/210-instruments-open-features/260-notification-records-read-two-ways.md
+'isNotificationQueuedCommand|task-notification|inline'`, output filtered to lines naming the
+predicate, the tag or harness+inline. Surfaces outside the two cctranscript files: `CHANGELOG.md`
+2622/2629; `instruments/ccclose` 224-241, 816, 2226; `instruments/ccclose.design.md` 107, 154, 222,
+309, 326; `instruments/ccclose.test.js` 170-171, 201, 273-275, 310, 674, 2769;
+`instruments/man/ccclose.1` 237, 405; `instruments/man/cctranscript.1` 104, 127, 749; five board
+items outside the barred set (titles/one line each seen in the sweep output: 020/420, 210/070,
+210/460 twice, 210/690), none an account of this delta. Disclosure: the sweep printed one matching
+line from each of those five board items; none speaks of 210/260.
+
+C9. Scratch copies for comparison, under my scratchpad (`tn991/`): `git show
+3de818b:instruments/cctranscript` -> `cct_at.js`; `git show '3de818b^':instruments/cctranscript` ->
+`cct_pre.js`; HEAD copy -> `cct_head.js`. (`git show <sha>:<path>` prints a file, no message body.)
+
+C10. LIVE READ, read-only, counts and shapes only (`tn991/census.js`, run `nice -n 10 node`, 2m31s,
+over the 1,831 top-level session logs of the live store; subagent logs not read, as the tool's own
+discovery does not read them). Printed nothing but counters and shape keys. Results:
+- `queued_command` attachment records: 8,218. Shapes (mode / origin kind / prompt type / opens with
+  the tag / isMeta): 2,674 prompt/human/array/no/no; 2,312 task-notification/absent/string/yes/no;
+  1,826 task-notification/task-notification/string/yes/no; 1,135 prompt/peer/string/no/yes; 228
+  prompt/absent/array/no/no; 43 prompt/human/string/no/no. Six shapes, no other.
+- Accepted by `isNotificationQueuedCommand` (HEAD): 4,138. Empty text 0; text left after
+  `stripElements(HARNESS_TAGS)` 0; not opening with the tag 0; more than one block 0; no block 0;
+  prompt an array 0.
+- `commandMode: "task-notification"` but NOT accepted: 0. Prompt opening with the tag under any
+  other mode: 0 (so 0 read as `you-mid`).
+- By month and origin: 2026-07 absent 392; 2026-08 absent 885; 2026-09 absent 1,025; 2026-10
+  absent 10, task-notification 841; 2026-11 task-notification 985.
+- Status values in accepted records: completed 3,700; failed 156; killed 49; 233 carry no status.
+- Control characters (C0 except tab/newline/CR, and C1) in accepted text: 0.
+- Text length: max 78,166 chars; 1,719 over 1,000; 254 over 10,000. 1,935 carry a `<result>`
+  element; 3,903 an `<output-file>` element.
+- Ref stability, the delta commit against its parent over the same bytes
+  (`cct_at.readTurns+numberTurns` with `inline` turns dropped, against `cct_pre`, comparing
+  role|ref|text length turn by turn): 1,831 sessions compared, 1,831 identical, 0 differing, 0
+  failures. HEAD reads the same number of inline turns as the delta commit in every session.
+- Sessions holding at least one inline turn: 647 of 1,831; 4,138 inline turns. Inline before any
+  exchange (encl 0): 0. Sessions whose first turn is inline: 0; whose last is: 1.
+- The turn after an inline one: `claude` 2,603; `you`/`you-mid` 107; another harness or tool 1,427;
+  none 1.
+- Events by (task-id|status) per session across three record kinds (attachment, user record,
+  `queue-operation` enqueue): in attachment 3,732; in user record 4,209; in enqueue 13,981;
+  attachment and user both 282 (first pass, keyless blocks collapsing; refined in C11); attachment
+  only 0; user only 0; enqueue only 6,322. Same whole text in an attachment and a user record of one
+  session: 0.
+
+C11. LIVE READ, read-only, counts and shapes only (`tn991/census2.js`, `nice -n 10 node`, 45 s).
+- Accepted attachment records 4,140 (the store is live: two more than C10). Timestamped before
+  2026-11-04: 3,265. Before 2026-11-01: 3,153. From 2026-10-04 to 2026-11-03: 819.
+- User-record notifications (classified harness, opening with the tag): 5,257; none with more than
+  one block.
+- Keys (task-id|status, both present) found in BOTH an attachment record and a user record of one
+  session: 245, in 112 sessions. Blocks byte-identical: 0. Identical after whitespace collapse: 0.
+  Differing: 245. Gap between the two records: under 1 s 0; under 60 s 20; over 60 s 225.
+  Attachment first 103, user record first 142. The same key recurs within the attachment channel
+  alone in 172 cases. Reading: these are separate ends of the same task id (a resumed agent ends
+  again), not one event written twice.
+- `queue-operation` ops seen: enqueue 28,447; remove 14,561; dequeue 13,738. Keys enqueued and never
+  delivered as an attachment or user record: 5,990; 5,799 of them have a `remove` op naming the id;
+  5 only in an `api-request-blob` record; 2 only in a tool result; 187 nowhere else.
+
+## Re-run list
+
+R1. From the worktree root (no `cd`; the harness starts each command there), `TMPDIR=<scratch>
+nice -n 10 node --test instruments/cctranscript.test.js` -> exit 0; tests 126, pass 126, fail 0;
+34 s. (A first run of the same file by absolute path from `/` gave the same 126/126; that run used
+`cd /`, a second slip against "never `cd`", disclosed; this line is the one that counts.) Node
+v24.18.0. The ten delta-touched tests all pass by name.
+
+R2. `TMPDIR=<scratch> nice -n 10 node --test instruments/ccclose.test.js` -> exit 0; tests 166,
+pass 166, fail 0; 638 s (load average 46 at start; the command outran a 600 s foreground limit and
+finished in the background, one process, nothing else heavy beside it). The delta's test `an
+attachment notification (210/260) leaves ccclose numbering and cctranscript refs unchanged` passes.
+
+R3. `nice -n 10 python3 -m unittest discover -s tools` -> started 2026-11-29 20:36 UTC in the
+background; result recorded below when it ends. python3 is 3.14 from the machine's PATH.
+
+## Probes (synthetic fixtures under my scratchpad; no live data)
+
+P1. Fixture: prompt 1 (holds "zebra"), reply, inline notification A, reply, user-record
+notification B, reply, inline notification C, reply; every notification's summary holds "zebra".
+- `instruments/cctranscript --no-color --utc --width 80 <fixture>` -> header `8 turns · 1 you · 4
+  Claude · 0 mid-turn · 3 harness`; A and C print ` ◦ Harness  <time>` with no rule and no ref; B
+  prints the `◦ 2` rule and ` ◦ Harness 2`. Replies number 1.1, 1.2, 2.1, 2.2.
+- `HOME=<scratch store> TZ=UTC instruments/cctranscript --repo synthetic-repo --no-color --width 80
+  --search zebra` -> four rows: `1  you`, `1  harness` (A), `2  harness` (B), `2  harness` (C).
+  Rows B and C are identical in ref and role; row A carries the principal's prompt number.
+- Same with `--json`: `[["1",true,"you"],["1",false,"harness"],["2",true,"harness"],
+  ["2",false,"harness"]]` (ref, cited, role).
+- `grep -n cited instruments/man/cctranscript.1 instruments/README.md` -> no line. The field is
+  documented in neither.
+
+P2. Header line on the same fixture, three builds: parent of the delta `6 turns · 1 you · 4 Claude ·
+1 harness`; the delta commit `8 turns · 1 you · 4 Claude · 3 harness`; HEAD `8 turns · ... · 3
+harness`. `--json` refs: parent `you 1, claude 1.1, claude 1.2, harness 2, claude 2.1, claude 2.2`;
+delta the same six with `harness null` inserted twice. No ref moved; two counts did.
+
+P3. Control characters: an inline notification whose task-id holds ESC `[31m` and an OSC title
+sequence renders with the raw ESC and BEL bytes in the output under `--no-color` (`od -c` shows
+`033 [ 3 1 m` and `033 ] 0 ; t i t l e \a`). A `claude` turn holding ESC does the same, so the
+render sanitises no role's text; not specific to this delta. Live store: 0 of 4,138 (C10).
+
+P4. Edge shapes at HEAD: a notification before any prompt -> `harness null`, then `you 1`; a prompt
+given as an array of text blocks is read (136 chars); `origin: null` is accepted; a blank prompt
+yields no turn. `--list` on a log opening with an attachment notification gives the real first
+prompt at HEAD and ALSO at the delta's parent (so the delta's `--list` test is green without the
+delta).
+
+P5. `git diff --stat '3de818b^' 3de818b -- instruments/ccclose
+instruments/cctranscript.search.design.md instruments/ccclose.design.md` -> empty: the commit
+changed none of the three.
+
+C12. Second sweep, same exclusions: `'readTurns|numberTurns|cctranscript.*--json|
+--json.*cctranscript|role === .harness|\.role == .harness'` -> consumers outside the two
+cctranscript files: `instruments/ccclose:849` (comment), `instruments/ccclose.test.js:347` (the
+delta's test), `instruments/cctranscript.search.design.md` 62, 227, 247, 398-399,
+`instruments/man/cctranscript.1:316`, and board items 210/080, 210/250 (four lines), 290/070 (two
+lines). Disclosure: the 210/250 lines are that earlier item's account of the user-record
+classifier (a named non-goal), not of this delta. No program in the repo consumes
+`cctranscript --json` turns; `ccclose` requires the module and uses `classifyUserRecord`,
+`isHumanQueuedCommand`, `extractText`, `friendlyModel`, never `readTurns`/`numberTurns`.
+
+C13. `instruments/cctranscript.search.design.md` 84-92 (amendment dated 2026-10-16, last touched by
+`457f374d` and `e8c7d631`): says a harness turn "still takes an exchange number" and "a hit tells it
+apart by role alone". 220-231: "Every row carries the citable N.M reference for the turn ... A hit
+in a tool call or result has no ref of its own". Neither mentions the attachment form.
+
+R3 (result). `TMPDIR=<scratch> nice -n 10 python3 -m unittest discover -s tools`, from the worktree
+root -> exit 0; `Ran 3737 tests in 2270.710s`, `OK`. Python 3.14.6, the first `python3` on PATH.
+One process; the only other work of mine while it ran was reading and writing text.
+`git status --short` after all three suites: the one sibling deletion, nothing else.
+
+C14. LIVE READ, read-only, counts and shapes only (`tn991/census3.js`, `nice -n 10 node`, 44 s, run
+after R3 ended).
+- Accepted attachment notifications timestamped before 2026-11-04T00:00Z: 3,265, in 448 files.
+  Every one of those files has a birth time before 2026-11-04 (3,265 of 3,265 records; 448 of 448
+  files). So the store held at least that many on the census date; none arrived by a later
+  restore.
+- Last day a record has no origin: 2026-10-18. First day one has an origin: 2026-10-01. Origin key
+  sets: `kind,producer` 1,836; `kind` alone 1. `producer` value: `session-task` 1,836.
+- Attachment key sets among accepted records: 14 distinct (the base four keys, plus combinations
+  of `source_uuid`, `usage`, `origin`, `delivery_id`, `runId`, `rowSource`, `toolsUsedDelta`).
+- Peer messages as attachments (`commandMode: prompt`, `origin.kind: peer`): 1,140 in 304 sessions.
+  User records opening with `<cross-session-message`: 0.
+- What the render's one line holds, at the widest clip (94 chars after whitespace collapse), over
+  4,149 accepted attachment notifications: `<status>` 0; the start of `<summary>` 234; a whole
+  summary 0; the start of `<output-file>` 264. Over 5,295 user-record notifications: `<status>` 1;
+  start of `<summary>` 296; start of `<output-file>` 547.
+
+C15. `git log -S'did not know about the `harness` role' --format='%h %ad %s' --
+instruments/cctranscript.search.design.md` -> `457f374d`, 2026-11-09. `git show
+3de818b:instruments/man/cctranscript.1 | grep -n ...` -> at the delta commit the man page already
+held "Every row carries the citable reference for its turn" (258), "A hit in a tool call or a tool
+result has no reference of its own" (270-271) and "carrying no origin field at all" (660); the
+code comment "carries no origin field at all" stood at 511-512.
+
+## Mutation run (scratch copies only; the worktree untouched)
+
+Method: `tn991/mutate.js` copies `instruments/cctranscript.test.js`, `fixtures/`, `README.md` and
+`man/cctranscript.1` to a scratch folder, writes a copy of `instruments/cctranscript` with ONE
+anchored string replaced (anchor checked to occur exactly once), runs `node --test
+--test-reporter=tap` on the copied test file under `nice -n 10`, and records the failing test
+names. Whole file each time (126 tests), one mutant at a time. Node v24.18.0.
+
+- M1 `numberTurns` numbers an inline turn -> KILLED, 4 tests.
+- M2 render prints the exchange rule for an inline turn -> **SURVIVED**. Seen by hand: the mutant
+  prints a rule reading `◦ undefined ──` above the Harness line. The delta's test checks
+  `doesNotMatch(lines[at - 1], /◦ \d+ ──$/)` and `doesNotMatch(out, /◦ 2 ──/)`; a rule for a turn
+  with no number never holds a digit, so neither can see it.
+- M3 predicate accepts any origin -> KILLED, 1 test.
+- M4 predicate refuses `origin: null` -> SURVIVED (no test passes a null origin; 0 live).
+- M5 the channel left unread (the parent's behaviour) -> KILLED, 7 tests.
+- M6 the turn pushed without `inline` -> KILLED, 5 tests.
+- M7 a blank prompt kept as an empty turn -> SURVIVED (no test; 0 live).
+- M8 `--json` prints `ref: t.ref || t.encl || null` (an inline turn gets its exchange's number)
+  -> **SURVIVED**. Seen by hand: the mutant prints `["harness","1"]`; the delta's test expects
+  `['harness', null]` and passes. Cause, shown by command: on this Node, legacy
+  `assert.deepEqual(['1'], [null])` passes. More cases, same command: actual `0`, `''`, `true`,
+  `{a:1}` against expected `[null]` all pass; `deepEqual('1', null)` throws; `deepEqual({r:'1'},
+  {r:null})` throws; expected `[undefined]` throws; `deepStrictEqual(['1'], [null])` throws. So a
+  `null` ELEMENT of an expected ARRAY matches anything under `require('node:assert').deepEqual`.
+  Both test files import `node:assert` (not `/strict`): `cctranscript.test.js:18` (55
+  `assert.deepEqual`, 0 `deepStrictEqual`), `ccclose.test.js:11`.
+  Assertions of the delta that lean on it: `cctranscript.test.js:1139` (`['harness', null]`) and
+  `ccclose.test.js:347` (`[null, null]`). Older ones with the same shape: `cctranscript.test.js`
+  186 and 374; `ccclose.test.js` 2142, 2143, 2145, 2149.
+- M9 search marks every row cited -> KILLED, 2 tests.
+- M10 search skips inline turns -> KILLED, 2 tests.
+- M11 the harness chip leaves inline turns out -> KILLED, 1 test.
+- M12 predicate ignores the command mode -> KILLED, 2 tests.
+- M13 an inline turn's body is not clipped to a line -> **SURVIVED** (the test checks the label
+  line and the absent rule, not the body's length; the largest live record is 78 KB).
+- M14 the turn pushed as `you-mid` -> KILLED, 7 tests.
+- M15 predicate also accepts `origin.kind: "peer"` under the notification mode -> SURVIVED (the
+  test's peer case uses `commandMode: "prompt"`, the real peer shape; 0 live of the mutant's).
+- M16 search reports an inline hit against exchange 0 -> KILLED, 1 test.
+- M17 (`ccclose`, in a scratch copy of the whole `instruments/` folder with `tools` linked): the
+  mid-turn branch also takes a notification, so a notification uses up a mid-turn `K`. Run against
+  the 19 tests whose names match `readTranscript|refs|harness|notification|mid-turn`, baseline
+  first (19 pass). Mutant: 18 pass, 1 fails (`readTranscript streams the window, the principal's
+  prompts, asks and bypasses`). The delta's own test passes on the mutant (its fixture has no
+  mid-turn message after a notification), but the suite kills it. Whole `ccclose` suite not run
+  on the mutant: 10 minutes a run at this load, and a copy outside a git repo changes other tests'
+  ground. Not raised.
+
+C16. `.github/workflows/ci.yml:85` pins `node-version: '20'`; line 115 runs `node --test
+instruments/*.test.js`. This machine has one Node, v24.18.0 (`which -a node`). The M8 cause was
+shown on v24.18.0 only. On Node 20: NOT RUN (none installed; fetching and running a binary is
+outside this pass's bounds).
+
+P6. Drift, constructed: a log holding two notifications one step from today's shape (origin kind
+`task-notification-v2` under the right mode; mode `task-notice` with the right origin). Render:
+`3 turns · 1 you · 2 Claude · 0 mid-turn · 0 harness`; `--json` turns: `you 1, claude 1.1, claude
+1.2`; top-level keys `session, repo, cwd, source, timezone, context, agents, turns`; stderr empty.
+Both records are dropped with no turn, no count and no message.
+
+## Candidate findings, with the criterion that decides each
+
+- TN1 MODERATE. Evidence P1, C13, C15. Criterion: the man page's own account of search refs
+  (262-284) and the brief's worst failure (a ref that points at the wrong turn).
+- TN2 minor. Evidence C10 (1,826 records carry the origin), C14 (dates), files and lines read in
+  C6. Criterion: V5, and the delta's own census comment.
+- TN3 minor. Evidence C11, C14. Criterion: V1/V2, the comment at `cctranscript:642`.
+- TN4 minor. Evidence P2, C10 (647 sessions). Criterion: V3; man 145-149 does this for `you`.
+- TN5 minor. Evidence M2, M8, M13, C16. Criterion: lens 3, tests green on a broken delta.
+- TN6 minor. Evidence C10, C14 (shape moved 2026-10-01 to 2026-10-18), P6. Criterion: lens 1; the
+  tool's own no-silence rule (man 334-337).
+- TN7 note. Evidence C14 (1,140 peer attachments, 304 sessions, 0 user records), lines 545-546 and
+  646-648.
+- TN8 note. Evidence CHANGELOG 2619 against 2625-2628; test comment 1074-1075.
+- TN9 note. Evidence C14 clip counts, P1 render.
+- TN10 note. Evidence P3, C10.
+- TN11 note. Evidence C3, C4, C7; the brief's command block.
+
+## Checked and not raised
+
+- N1 The same event shown twice (once per channel): C11, 0 shared blocks.
+- N2 A third delivery channel (`queue-operation`): C11; enqueue is bookkeeping.
+- N3 Default search now reaching notification text: man 317-323 says so; PRIVACY covers it.
+- N4 `ccclose` numbering: M17 killed by the suite; P5.
+- N5 The test fixture's origin shape (`kind`, `producer: session-task`): matches 1,836 of 1,837
+  live origins (C14).
+- N6 An inline turn before any prompt: P4, renders and numbers sanely; 0 live.
+- N7 `--json` null ref breaking a consumer: C12, none in the repo.
+- N8 Replies that answer an inline notification numbering under the enclosing exchange (2,603 of
+  4,138 are followed directly by a reply): the module's account says so in terms; the same choice
+  as mid-turn.
+- N9 The brief's non-goals: neither fences the risk; both were read at HEAD where they state this
+  behaviour.
+- N10 Regular-expression cost and path handling on the new text: no new pattern, no path opened.
+
+C17. `ls -d docs/roadmap/990-done-before-the-split docs/SESSIONS.md docs/ROADMAP-DONE.md
+docs/sessions` (under <WORKTREE>) -> the first and last exist; `docs/SESSIONS.md` and
+`docs/ROADMAP-DONE.md` do not. The brief's *Deferred reading* section bars both by name. Commit
+subjects seen in C5's wider list say why (`sessions: retire the one-file index`, `board: cut
+docs/ROADMAP-DONE.md into the archive section 990`). `coldsweep`'s banner lists
+`docs/roadmap/990-done-before-the-split` among its default exclusions. Not opened.
+
+C18. Floor scanners over the saved brief file, read-only, each `python3 tools/<x>.py --root
+<WORKTREE> docs/reviews/2026-11-09-0207-notification-records-one-way-cold.md`: reviewscan exit 0
+("1 review brief(s) keep deferred material out of the brief"); datescan exit 0, clean; secretscan
+exit 0, clean; leakscan exit 0, clean (structural + local). pathscan, with the record named
+explicitly (records are excluded by default): exit 1 before my rewording, 8 missing-path lines, 5 in
+the brief's own text (lines 41, 48, 161 twice, 163: the retired skill path, the two retired files,
+the held sibling) and 3 in mine (two in the provenance, reworded since; one inside the verbatim
+spawn prompt, which stays as sent).
+
+## Act 1 saved
+
+Verdict appended to the brief below a `---` divider; Status line updated. Overall:
+PASS-WITH-FINDINGS, 0 MAJOR, 1 MODERATE (TN1), 5 minor (TN2-TN6), 5 note (TN7-TN11). No file other
+than the brief and this log was written in the worktree or outside the scratchpad. Scratch: large
+material (mutant copies, test temp folders) deleted; the small scripts and synthetic fixtures are
+kept until act 2 ends, then deleted. No live capture is held anywhere: the three census scripts
+printed counts and shape keys to the terminal only.
+
+C19. Proof-read of the saved act 1 before reporting it, 2026-11-29 21:3x UTC. Corrections made to my
+own text before any commit: probe range `P1`-`P6`; which comment holds the "see
+isHumanQueuedCommand" pointer (the predicate's, not the header's); a sentence tying the clipped
+line to the PRIVACY section removed as stronger than the page's wording supports (it names an
+excerpt, a session id and a path; the line shows task and tool-use ids); TN9's account of a
+record's opening made exact. Scanners re-run on the final file: reviewscan, datescan, secretscan,
+leakscan all exit 0. `git status --short`: the sibling deletion and this brief modified; nothing
+else.
+
+## Act 2 (reconcile), 2026-11-29 UTC
+
+C20. Before opening anything barred: `git cat-file -t b6bbf5ef` -> commit; subject `reviews: act 1 of
+the 160/991 cold pass (cctranscript notifications)`; `git diff-tree --name-status -r b6bbf5ef` ->
+one path, the brief, `M`; `git show b6bbf5ef:<brief> | diff -q - <working brief>` -> identical. Act 1
+is committed as I saved it. HEAD of my worktree is `b6bbf5ef`; `git status --short` shows only the
+sibling deletion.
+
+Reading record, act 2, in order:
+1. The release message.
+2. The held sibling at `<HELD_COPY>`, whole (45 lines: re-run results, two prior records named by
+   filename, 5 seeded questions, 0 facts).
+3. `git log -1 --format=%B 3de818b`: the delta's commit body, whole.
+4. `docs/roadmap/160-doctrine-review-owed/991-...md`, whole. `docs/roadmap/210-instruments-open-
+   features/260-notification-records-read-two-ways.md`, whole.
+5. `grep -rl "210/260|3de818b|isNotificationQueuedCommand|notification-records"` over
+   `docs/reviews`, `docs/sessions`, `docs/roadmap` -> 8 files. Opened by line: the
+   harness-classification verdict 2026-10-17-1010 (lines 511-527, 547-566, 654-666, 680-700,
+   755-770, its findings' headings, and grep lines for HC4/HC5/HC9/HC12); the close-checker verdict
+   of the same date (one grep line, 270); the worktree-variables verdict 2026-11-09-0207 (one grep
+   line, 582); session logs 2026-10-16-1501 (three grep lines) and 2026-11-03-0630 (lines 100-110,
+   190).
+6. `docs/roadmap/160-doctrine-review-owed/880-...md`, grep lines only (53, 63).
+7. `docs/reviews/2026-08-15-1032-cctranscript-search-cold.md`: the CS findings' headings and a grep
+   for `cited|harness|inline|encl` (no line beyond the headings matched).
+8. Greps across `docs/` for `deepStrictEqual|assert/strict`, for control-sequence terms, and for
+   quoted header lines (`N turns · N you`).
+
+C21. Prior word on my findings' classes.
+- Control bytes (TN10): the 2026-10-17 verdict's HC9, "note, pre-existing", same content. Its
+  application record (`160/880` line 63) says "HC7-HC10 are notes": recorded, nothing built. No
+  board item names the class (`grep -rln "control sequence|control byte|CWE-150" docs/roadmap` ->
+  none).
+- Counts not comparable (TN4): the same verdict's HC12, a note formed at its reconcile; applied
+  "as counselled" (`160/880` line 63), which is the man page sentence at 145-149.
+- The search design note (TN1): HC4 asked for a banner bullet for `harness`; its application on
+  2026-11-09 wrote the paragraph at 84-92.
+- An own ref for the attachment shape (TN1's counsel): that verdict's reconcile answer 5 (lines
+  658-663) says of `210/260`, "a turn given to the attachment shape must not bump `N` - the
+  mid-turn `N+K` precedent is the only shape that keeps every quoted ref."
+- Loose `deepEqual` (TN5): `grep -rln "deepStrictEqual|assert/strict|loose.*deepEqual" docs/reviews
+  docs/roadmap` -> only this review. No earlier record of the class.
+- Search rows and `cited` (TN1), the clipped line (TN9): no earlier finding (the search verdict's
+  CS1-CS14 headings; a grep of the 2026-10-17 verdict for `clip|one line|harnessLine` finds HC9
+  only).
+- Header figures quoted in the repo's records: `grep -rhoE "[0-9]+ turns · [0-9]+ you · [0-9]+
+  Claude..." docs` -> two distinct lines in two files: one in a 2026-07-25 session log, one inside
+  the 2026-10-17 verdict (a probe's output).
+
+C22. LIVE READ at reconcile, read-only, counts and shapes only (`tn991/census4.js`, `nice -n 10
+node`, 83 s; load average 9): SUBAGENT logs, which act 1 left out and the sibling's question 2
+asks about. 4,389 files; 5,461 `queued_command` records. Shapes: 4,272
+task-notification/task-notification/string/opens with the tag; 827
+task-notification/absent/string/opens with the tag; 344 with NO commandMode, origin kind
+`coordinator`, string prompt, isMeta true, not opening with the tag; 18 with no commandMode, origin
+kind `peer`, string, isMeta true. Accepted as notifications: 5,099 (in 1,155 files); refused under
+the notification mode 0; opening with the tag under another mode 0; empty 0; residual text 0;
+non-string prompt 0. The 362 records with no commandMode are claimed by neither predicate.
+
+P7 (formed at reconcile; sibling question 3). Synthetic: a notification of the right mode whose
+prompt is a bare object `{type:"text", text:...}`, and one whose prompt is an array with a block of
+type `input_text`. Render header: `3 turns · 1 you · 2 Claude · 0 mid-turn · 0 harness`. Both are
+dropped: `extractText` returns '' for a non-array object and filters an array to `type === 'text'`
+blocks. Live: 0 non-string prompts in 4,138 + 5,099 accepted records.
+
+Sibling's re-run results against mine: all three lines exit 0 in both. Brief-writer at `b1f9499`:
+18 s, 215 s, 2,643 tests in 1,167 s on Python 3.14.6. Mine at `d99493cb`: 34 s, 638 s, 3,737 tests
+in 2,271 s. The differences are tree growth and load.
+
+C23. Reconcile written. `### Reconcile — act 2 (2026-11-29 UTC)` appended beneath act 1; the
+Status line at the head of the file updated to the reviewed state. `git diff` of the brief against
+`b6bbf5ef`: 161 insertions, 4 deletions, the four deleted lines being the old Status line and
+nothing in the verdict. Scanners on the final file: reviewscan, datescan, secretscan, leakscan all
+exit 0. No prose line over 100 columns below the divider. No absolute path, held-copy path or log
+path in the file.
+
+Candidate formed at reconcile: TN12, note. Evidence C22. Criterion: lens 3, and V1 for the scope of
+the cited censuses. Not charged to the delta's predicate.
+
+Reweighing recorded, act-1 text unrevised: TN4 would sit at note with the earlier pass's grade
+(HC12) and the one quoted header line (C21) in hand.
+
+## Act 2 saved
+
+Overall restated: PASS-WITH-FINDINGS, 0 MAJOR, 1 MODERATE (TN1), 5 minor (TN2-TN6), 6 note
+(TN7-TN12; TN12 formed at reconcile). The sibling was read at `<HELD_COPY>` only, after C20; it was
+not copied, folded or deleted by me. Scratch folder `tn991/` deleted whole at the end of this act;
+it held scripts, three copies of the instrument and synthetic fixtures, and no live capture.
+Nothing committed, nothing pushed, no live write.

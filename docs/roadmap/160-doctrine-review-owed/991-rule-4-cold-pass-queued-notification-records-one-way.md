@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: `cctranscript` reads a task notification
+- [ ] 🎯 **Rule-4 cold pass queued: `cctranscript` reads a task notification
       the same way as an attachment record and as a user record, with no
       exchange number for the attachment (`210/260`).** `cctranscript`'s turn numbering and harness
       classification are what `ccclose` and the session records quote as
@@ -29,3 +29,20 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (d4a0fcf3, 74f2b8cd, 4c65083c and its workers). Sibling held out of the tree until
       act 1 is committed.
+      ✅ PASS RAN 2026-11-29 UTC (fresh Fable 5.2 reviewer; act 1 `b6bbf5ef`, reconcile and fold
+      below it). Verdict: **PASS-WITH-FINDINGS — 0 MAJOR · 1 MODERATE · 5 minor · 6 note**
+      (`TN1`–`TN12`; `TN12` formed at reconcile). No standing MAJOR. Leading finding, `TN1`
+      (MODERATE): a `--search` row for an attachment notification prints the enclosing exchange's
+      number under role `harness`, so it reads as a citable ref though the turn has none. No ref
+      shifts across the 1,831 live logs and no notification reads as the principal's words.
+      Review, sibling and review log:
+      `docs/reviews/2026-11-09-0207-notification-records-one-way-cold.md`.
+      🎯 *Owed to the principal (rule 3; the work is doctrine by function, so every finding is the
+      principal's; nothing applied).* Rule on `TN1` first (mark an uncited search row and document
+      it, or give the turn its own ref form; the review's counsel sets out both),
+      then `TN2`–`TN6` (stale statements of the record shape, an unreproduced census count, header
+      counts changed without a note, three tests that do not pin their claims, a silent drop for an
+      unrecognised record shape), then the notes `TN7`–`TN12`. Two have an earlier word to name in
+      the ask: `TN10` repeats HC9 of the 2026-10-17 harness-classification pass, and `TN4`'s class
+      is its HC12. Recommendation (routing only): take `TN1`–`TN6` as one instruments follow-up item under
+      `210`, with `TN12` riding on `TN6`'s count. Routing: the instruments work section, once ruled.
