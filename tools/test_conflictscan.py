@@ -229,9 +229,10 @@ class WholeTree(unittest.TestCase):
         self.assertEqual("opener", payload["findings"][0]["kind"])
 
 
-class ToolMarkupAdvisory(unittest.TestCase):
-    """320/490 — the write tool's own markup saved into a file's body. The
-    scanner's advisory tier: reported, counted, never gating."""
+class ToolMarkupBlocks(unittest.TestCase):
+    """320/490 — the write tool's own markup saved into a file's body. It
+    landed advisory and blocks since 2026-11-29 (320/780), once every repo
+    under the estate root read zero; the advisory count line stays, at 0."""
 
     CLOSE_C = "</content>"
     CLOSE_I = "</invoke>"
@@ -253,13 +254,13 @@ class ToolMarkupAdvisory(unittest.TestCase):
             code = cs.main(["--root", str(self.tmp), *extra])
         return code, out.getvalue()
 
-    def test_each_shape_is_an_advisory_finding(self):
+    def test_each_shape_is_a_blocking_finding(self):
         for line in (self.CLOSE_C, self.CLOSE_I, self.OPEN_I, self.OPEN_P,
                      '<invoke name=', self.CLOSE_C + "  ", self.CLOSE_C + "\r"):
             with self.subTest(line=line):
                 got = scan("body\n" + line + "\n")
                 self.assertEqual(["tool-markup"], [f.kind for f in got])
-                self.assertEqual([False], [f.blocks for f in got])
+                self.assertEqual([True], [f.blocks for f in got])
                 self.assertEqual([2], [f.line for f in got])
 
     def test_the_real_tail_is_two_findings(self):
@@ -290,14 +291,14 @@ class ToolMarkupAdvisory(unittest.TestCase):
         line = self.OPEN_I + "  <!-- conflictscan:allow: quoted example -->\n"
         self.assertEqual([], scan(line))
 
-    def test_it_never_blocks_but_is_reported_and_counted(self):
+    def test_it_blocks_and_the_advisory_count_stays_a_known_zero(self):
         self._write("docs/rec.md", "text\n" + self.CLOSE_C + "\n" + self.CLOSE_I + "\n")
         code, out = self._run()
-        self.assertEqual(0, code)
-        self.assertIn("conflictscan advisory: 2 finding(s) — reported, not blocking.", out)
-        self.assertIn("ADVISORY FINDINGS", out)
+        self.assertEqual(1, code)
+        self.assertIn("conflictscan advisory: 0 finding(s) — reported, not blocking.", out)
+        self.assertNotIn("ADVISORY FINDINGS", out)
         self.assertIn("docs/rec.md:2", out)
-        self.assertIn("clean", out)          # the blocking verdict is still clean
+        self.assertIn("tool-markup", out)
 
     def test_clean_tree_prints_the_known_zero(self):
         self._write("a.md", "fine\n")
@@ -306,13 +307,13 @@ class ToolMarkupAdvisory(unittest.TestCase):
         self.assertIn("conflictscan advisory: 0 finding(s) — reported, not blocking.", out)
         self.assertNotIn("ADVISORY FINDINGS", out)
 
-    def test_blocking_and_advisory_findings_together(self):
+    def test_a_conflict_marker_and_markup_both_block(self):
         self._write("a.md", "<<<<<<< HEAD\n" + self.CLOSE_C + "\n")
         code, out = self._run()
         self.assertEqual(1, code)
-        self.assertIn("1 finding", out.replace("finding(s)", "finding"))
-        self.assertIn("conflictscan advisory: 1 finding(s)", out)
-        self.assertIn("[advisory/tool-markup]", out)
+        self.assertIn("conflictscan advisory: 0 finding(s)", out)
+        self.assertNotIn("[advisory/tool-markup]", out)
+        self.assertIn("tool-markup", out)
 
     def test_reasoned_ignore_glob_exempts_a_frozen_record(self):
         self._write("docs/sessions/old.md", "x\n" + self.CLOSE_C + "\n")
@@ -324,19 +325,21 @@ class ToolMarkupAdvisory(unittest.TestCase):
 
     def test_every_file_type_is_scanned(self):
         self._write("notes/memory.txt", "x\n" + self.CLOSE_I + "\n")
-        self.assertIn("advisory: 1 finding(s)", self._run()[1])
+        code, out = self._run()
+        self.assertEqual(1, code)
+        self.assertIn("notes/memory.txt:2", out)
 
     def test_json_shape_carries_blocking_and_advisory_counts(self):
         self._write("a.md", self.CLOSE_C + "\n")
         code, out = self._run("--json")
         payload = json.loads(out)
-        self.assertEqual(0, code)
+        self.assertEqual(1, code)
         self.assertFalse(payload["clean"])
-        self.assertFalse(payload["blocked"])
-        self.assertEqual({"blocking": 0, "advisory": 1}, payload["counts"])
-        self.assertFalse(payload["findings"][0]["blocks"])
+        self.assertTrue(payload["blocked"])
+        self.assertEqual({"blocking": 1, "advisory": 0}, payload["counts"])
+        self.assertTrue(payload["findings"][0]["blocks"])
 
-    def test_cap_counts_advisory_overflow_separately(self):
+    def test_cap_counts_markup_overflow_as_blocking(self):
         t = cs.Tally()
         old = cs.MAX_MATERIALIZED_FINDINGS
         cs.MAX_MATERIALIZED_FINDINGS = 2
@@ -345,10 +348,10 @@ class ToolMarkupAdvisory(unittest.TestCase):
             cs.scan_text("t", "<<<<<<< HEAD\n", t)
         finally:
             cs.MAX_MATERIALIZED_FINDINGS = old
-        self.assertEqual(3, t.advisory_over_cap)
-        self.assertEqual(1, t.findings_over_cap)
+        self.assertEqual(0, t.advisory_over_cap)
+        self.assertEqual(4, t.findings_over_cap)
 
-    def test_staged_added_markup_is_advisory_too(self):
+    def test_staged_added_markup_is_found_too(self):
         text = "kept\n" + self.CLOSE_C + "\n"
         got = cs.scan_lines("f.md", list(enumerate(text.splitlines(), start=7)))
         self.assertEqual([8], [f.line for f in got])

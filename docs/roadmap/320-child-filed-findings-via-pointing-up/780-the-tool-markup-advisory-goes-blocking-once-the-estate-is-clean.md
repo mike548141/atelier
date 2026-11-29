@@ -1,4 +1,4 @@
-- [~] **Turn `conflictscan`'s tool-markup rule from advisory to blocking (claimed 2026-11-29-2015, wt: atelier-work-1929)
+- [x] **Turn `conflictscan`'s tool-markup rule from advisory to blocking
       once no child's tree carries the leak.** Follow-up to `320/490`, filed
       2026-11-03 by queue run 4c65083c. The rule landed advisory (`92dd817`)
       because a read-only probe found the leaked closing markup in frozen
@@ -23,3 +23,18 @@
       3 unexempted `tool-markup` findings, all in two frozen review records
       (down from 8 across three children). Its own board item, filed
       2026-11-06, still owns them. Flip when the probe reads zero.
+      **DONE 2026-11-29** (headless Opus work run a8aa51a3, `atelier-50`).
+      **Probed again, and it reads zero:** `conflictscan --root <repo> <repo>`
+      over every git repo under the estate root (31 repos, found with `find
+      -maxdepth 3 -name .git`), each repo's `conflictscan advisory:` count
+      read: 0 in every one. The probe was proved first on a planted leak (it
+      counted 1). The child that held the last 3 has cleaned or exempted them.
+      **Flipped:** `_tool_markup_finding` builds blocking findings, so the
+      shape exits 1 on the hook and in CI like the four conflict shapes; the
+      advisory count line stays, a known 0, for `floor.py`'s read. The blocking
+      output now says what a `tool-markup` line is and how to clear it.
+      Tests (`tools/test_conflictscan.py`, the conflictscan-related part of
+      `tools/test_floor.py`), the selftest, the module docstring and
+      `tools/README.md` updated; `CHANGELOG.md` carries the notice. atelier's
+      own tree is clean under the blocking rule. Cold pass queued as
+      `160/1970`.

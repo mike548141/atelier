@@ -1690,7 +1690,7 @@ class AdvisoryCountContract(unittest.TestCase):
 
     def _markup_repo(self, td: str, blocking: bool = False) -> Path:
         """A tiny repo whose one doc ends in the write tool's closing markup
-        (320/490): one advisory conflictscan finding, nothing blocking."""
+        (320/490): one conflictscan finding, blocking since 320/780."""
         root = Path(td)
         (root / "docs").mkdir()
         body = "text\n" + "</" + "content>\n"
@@ -1716,19 +1716,20 @@ class AdvisoryCountContract(unittest.TestCase):
                 [sys.executable, str(TOOLS_DIR / "conflictscan.py"),
                  "--root", str(root), str(root / "docs" / "ok.md")],
                 capture_output=True, text=True)
-        self.assertEqual(0, out.returncode, "an advisory finding must not block")
-        self.assertEqual(1, floor._read_advisory_count(out.stdout, "conflictscan"))
+        # 320/780: the markup blocks now, and the count line reads a known 0.
+        self.assertEqual(1, out.returncode, "tool markup blocks since 320/780")
+        self.assertEqual(0, floor._read_advisory_count(out.stdout, "conflictscan"))
         self.assertEqual(2, clean.returncode, "a missing path is a broken scan")
         # A zero is read as zero, never as silence.
         self.assertEqual(0, floor._read_advisory_count(zero.stdout, "conflictscan"))
 
-    def test_the_board_carries_conflictscans_count(self):
+    def test_the_board_fails_on_tool_markup(self):
+        # 320/780: the tool-markup tier blocks since the estate read clean.
         with tempfile.TemporaryDirectory() as td:
             root = self._markup_repo(td)
             r = self._run("--plane", "ci", "--root", str(root))
-        self.assertEqual(0, r.returncode, r.stderr)
-        self.assertIn("1 advisory finding(s) — reported, not blocking", r.stderr)
-        self.assertRegex(r.stderr, r"🟡 conflictscan\s+enforced")
+        self.assertEqual(1, r.returncode, r.stderr)
+        self.assertRegex(r.stderr, r"❌ conflictscan\s+enforced")
 
     def _off_rule_repo(self, td: str, blocking: bool = False) -> Path:
         """A tiny repo that turns leakscan's ipv4 rule off in `flags`, with one
@@ -1853,7 +1854,7 @@ class AdvisoryCountContract(unittest.TestCase):
         self.assertEqual(0, r.returncode, r.stderr)
         self.assertRegex(r.stderr, r"✅ board\s+enforced")
 
-    def test_a_conflict_marker_still_fails_the_floor_beside_the_advisory(self):
+    def test_a_conflict_marker_and_markup_fail_the_floor_together(self):
         with tempfile.TemporaryDirectory() as td:
             root = self._markup_repo(td, blocking=True)
             r = self._run("--plane", "ci", "--root", str(root))

@@ -21,8 +21,8 @@ marker is never correct — the same severity class as `secretscan`
 (`advisory=None` in `tools/floor.py`'s registry): there is no "adopting the
 check, N findings to clear" state for a marker that fences broken content.
 It has no `--warn` flag and no advisory form for the conflict markers; see the
-module's exit-code contract below (the one advisory tier is the tool-markup
-shape, further down).
+module's exit-code contract below (the tool-markup shape, further down, was
+advisory until 2026-11-29 and blocks now).
 
 THE CHECK — four marker shapes, one deliberately gated on the other three:
 
@@ -80,22 +80,20 @@ THE CHECK — four marker shapes, one deliberately gated on the other three:
   to catch, so treating everything after an unclosed opener as suspect is the
   safer of the two directions, not a bug to fix.
 
-A FIFTH SHAPE, ADVISORY — TOOL-CALL MARKUP (roadmap `320/490`, filed by a
-child 2026-10-02). Files written with the harness's file-write tool sometimes
-end in the call's own closing markup, saved into the body: a last line of just
-the content parameter's closing tag, then one of just the invoke block's. It
-corrupts a record, a doc or an agent memory silently, and no scanner saw it.
-Flagged, anchored at column 0: a line that is exactly that closing tag or the
-invoke block's (an allow-marker may trail it), or one that starts with an
-opening `invoke name=` or `parameter name=` tag. This is the scanner's second
-response, the advisory tier `secretscan` and `licenscan` already use: reported
-and counted (`conflictscan advisory: N finding(s) — reported, not blocking.`,
-read by `tools/floor.py` onto the board) but NEVER gating, because the estate
-holds real, frozen instances this scan had not met, and a blocking rule would
-red a child on its next CI run for a file it may not touch. Everything above
-about the four conflict shapes is unchanged and still blocks. The flip to
-blocking is one edit (the `blocks=False` arguments in
-`_tool_markup_finding`) once the estate is clean. A frozen record that carries the leak is exempted by a
+A FIFTH SHAPE, TOOL-CALL MARKUP (roadmap `320/490`, filed by a
+child 2026-10-02; blocking since 2026-11-29, `320/780`). Files written with
+the harness's file-write tool sometimes end in the call's own closing markup,
+saved into the body: a last line of just the content parameter's closing tag,
+then one of just the invoke block's. It corrupts a record, a doc or an agent
+memory silently, and no scanner saw it. Flagged, anchored at column 0: a line
+that is exactly that closing tag or the invoke block's (an allow-marker may
+trail it), or one that starts with an opening `invoke name=` or `parameter
+name=` tag. It landed on the advisory tier `secretscan` and `licenscan` use,
+because the estate held real, frozen instances this scan had not met; it was
+flipped to blocking once a probe of every repo under the estate root read
+zero. The advisory count line (`conflictscan advisory: N finding(s) —
+reported, not blocking.`) still prints, always 0, so `tools/floor.py`'s count
+read keeps a known zero. A frozen record that carries the leak is exempted by a
 reasoned glob in `.conflictscanignore`, never rewritten. Exemption routes are
 the shared ones: the per-line allow-marker and the ignore glob.
 
@@ -152,8 +150,8 @@ EXEMPTIONS, same contract as every sibling scanner:
 
 Exit codes (fail-safe, no `--warn` — this check has no advisory form, so
 there is nothing to soften to):
-  0  clean, or advisory (tool-markup) findings only — reported, never a gate
-  1  conflict-marker findings — the commit is blocked
+  0  clean (the advisory tier is empty since tool-markup blocks, 320/780)
+  1  conflict-marker or tool-markup findings — the commit is blocked
   2  usage / config error (a broken scan is NOT a pass)
 
 Zero third-party dependencies; stdlib only, so a peer who adopts atelier can
@@ -310,14 +308,15 @@ SEPARATOR_TEXT = "=" * 7
 #     the line on purpose can say so);
 #   * an OPENING line starting `<invoke name=`;
 #   * an OPENING line starting `<parameter name=`.
-# ADVISORY BY CONSTRUCTION, for now: the estate holds real instances of the
-# leak (frozen records in more than one repo) that no scan has met, so a
-# blocking rule would red a child on its next CI run for a file it may not
-# touch. It uses the scanner's second response (`Finding.blocks` False): the
-# finding is reported, never gates, and its count reaches the board through
-# `floor.py`'s advisory-count read, as `secretscan`'s and `licenscan`'s do.
-# The flip to blocking is one line (`blocks=True` at the call site) once the
-# estate is clean. Unlike a merge-conflict marker this has no
+# BLOCKING since 2026-11-29 (`320/780`). It landed advisory (`Finding.blocks`
+# False) because the estate held frozen instances of the leak that no scan
+# had met, and a blocking rule would have redded a child on its next CI run
+# for a file it may not touch. The flip waited for a read-only probe of every
+# repo under the estate root to read zero unexempted findings, which it did
+# on 2026-11-29 (31 repos). A frozen record that still carries the leak is
+# exempted by a reasoned glob in `.conflictscanignore`. The advisory count
+# line still prints, always 0 now, so `floor.py`'s count read keeps a known
+# zero (the board's own count line did the same when its grace ended). Unlike a merge-conflict marker this has no
 # open-region state: a stray line is a finding wherever it is.
 TOOL_MARKUP_KIND = "tool-markup"
 TOOL_CLOSE_RX = re.compile(r"^</(?:content|invoke)>(?P<rest>.*)$")
@@ -366,13 +365,12 @@ def _tool_markup_finding(path: str, lineno: int, window: str,
             return Finding(
                 path, lineno, TOOL_MARKUP_KIND, _excerpt(window),
                 "the write tool's closing markup saved into the file — "
-                "delete the line, and check the file's tail for more",
-                blocks=False)
+                "delete the line, and check the file's tail for more")
     if TOOL_OPEN_RX.match(window):
         return Finding(
             path, lineno, TOOL_MARKUP_KIND, _excerpt(window),
             "a tool call's opening markup saved into the file — delete "
-            "the line, and check the lines around it", blocks=False)
+            "the line, and check the lines around it")
     return None
 
 
@@ -727,6 +725,9 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
                  f"'<!-- {ALLOW_MARKER}: <reason> -->'")
     lines.append("  to the line, or add a path glob to .conflictscanignore.")
     lines.append("  A marker with no reason exempts nothing.")
+    if any(f.kind == TOOL_MARKUP_KIND for f in blocking):
+        lines.append("  A tool-markup line is the write tool's own markup saved into the file:")
+        lines.append("  delete it (a frozen record is exempted by a reasoned glob instead).")
     if advisory:
         lines.extend(_render_advisory(advisory, advisory_over))
     return "\n".join(lines)
@@ -881,7 +882,7 @@ def _selftest() -> int:
         encoding="utf-8",
     )
     (tmp / "docs" / "leak.md").write_text(
-        "body\n" + "</" + "content>\n" + "</" + "invoke>\n",       # advisory
+        "body\n" + "</" + "content>\n" + "</" + "invoke>\n",       # blocks (320/780)
         encoding="utf-8")
     findings = [f for f in scan_paths([tmp / "docs"], tmp) if f.blocks]
     got = sorted((f.path, f.kind) for f in findings)
@@ -893,15 +894,17 @@ def _selftest() -> int:
         ("docs/diff3.md", "base"),
         ("docs/diff3.md", "separator"),
         ("docs/diff3.md", "closer"),
+        ("docs/leak.md", "tool-markup"),
+        ("docs/leak.md", "tool-markup"),
     ])
     ok = got == expected
     if not ok:
         print(f"FAIL: got {got}, expected {expected}")
 
-    advisory = [f for f in scan_paths([tmp / "docs" / "leak.md"], tmp)]
-    if [f.kind for f in advisory] != ["tool-markup"] * 2 \
-            or any(f.blocks for f in advisory):
-        print(f"FAIL: tool markup should be two advisory findings, got {advisory}")
+    markup = [f for f in scan_paths([tmp / "docs" / "leak.md"], tmp)]
+    if [f.kind for f in markup] != ["tool-markup"] * 2 \
+            or not all(f.blocks for f in markup):
+        print(f"FAIL: tool markup should be two blocking findings, got {markup}")
         ok = False
 
     if main(["--root", str(tmp), str(tmp / "docs")]) != 1:

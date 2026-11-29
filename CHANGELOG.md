@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-11-29 — `conflictscan`'s tool-markup rule blocks, `320/780`)
+- **A line of the write tool's own markup saved into a file now blocks the commit and CI**,
+  like the four conflict-marker shapes. It landed advisory (`320/490`) because frozen
+  records in several children carried it; a read-only probe of every repo under the estate
+  root now reads zero. The `conflictscan advisory:` count line still prints, always 0.
+- **Adopter action.** At your next atelier pin bump, run `python3 tools/conflictscan.py`
+  once. A finding is either a live leak to delete or a frozen record to exempt by a reasoned
+  glob in `.conflictscanignore`.
+
 ### Fixed (2026-11-29 — `modelguard` reads the runners a multiplexer starts, `210/650`)
 - **`modelguard` now catches a model-less `claude` started by `byobu`, `zellij run`,
   `script`, `dtach`, `abduco` or `reattach-to-user-namespace`**, alone or inside tmux or
