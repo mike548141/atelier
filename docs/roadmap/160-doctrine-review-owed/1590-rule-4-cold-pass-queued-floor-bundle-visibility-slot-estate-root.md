@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the floor bundle — the visibility check
+- [ ] 🎯 **Rule-4 cold pass queued: the floor bundle — the visibility check
       becomes a child-filled slot, both visibility slots are the child's facts,
       the estate-resources bullet is true of the root itself and carries a
       write-up duty, and taking the verbatim copy moves a child's old text
@@ -20,6 +20,38 @@
       fold (the sibling and the review log appended below the verdict, then this item flipped to
       rulings). The claim, the review worktree and the review log stay where they are; a resume
       or fold after a limit runs only on the principal's word.
+      ✅ PASS RAN 2026-11-29T23:11Z: **FAIL**, 1 MAJOR, 4 MODERATE, 6 minor, 2 notes (`FB1` to `FB13`;
+      act 1 read 2 / 4 / 5 / 2, and the reconcile re-rated `FB1` MAJOR to MODERATE and `FB6`
+      MODERATE to minor), by one fresh Fable 5.2 reviewer under off-tier orchestrator 75afd413,
+      which formed no finding. The pass was cut once by the weekly usage limit in act 2 and
+      resumed on the principal's word after the reset. Verdict, folded sibling and review log:
+      [`../../reviews/2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md`](../../reviews/2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md).
+      The visibility slot and the move-not-delete rule pass with findings; the estate-resources
+      bullet fails the acceptance test.
+      **Standing MAJOR:** `FB2`: the fallback tells a repo to hold an estate fact in its own
+      record, and three of the eight children that carry the bullet say they are public.
+      🎯 **Owed to the principal (rule 3: the delta is doctrine by function, so every finding is
+      his to rule; nothing applied):**
+      - MAJOR `FB2` first, before more children take the bullet (no use of the fallback is
+        recorded yet).
+      - MODERATE: `FB1` (the write-up duty against the lane rule; settle it with open item
+        `320/590`, which quotes him); `FB3` (security: a fill that negates the check reads
+        `identical` in both checkers; read it with passes `160/1240` and `160/1900`, which hold
+        the same class); `FB4` (`AUTONOMY.md` still states the fixed command); `FB5` ("and
+        nowhere else" is contradicted by the tree).
+      - minor `FB6` to `FB11`; notes `FB12`, `FB13`: as the verdict's follow-up checklist lists
+        them.
+      - 🤔 **Routing ask on `FB3`:** `PROPAGATION.md` routes a doctrine defect that is a
+        vulnerability privately first, and `SECURITY.md` puts a scanner "that can be induced
+        to pass unsafe content" in scope. The reviewer judged a public write-up safe (the
+        crafted fill needs write access to the child, which can already write unchecked text)
+        and flagged the routing for him; the brief had already named the probe publicly. The
+        orchestrator landed the reviewer's text as written and forms no view. Options: (a)
+        ratify public handling and fix it in the open; (b) take the fix by the private route.
+        Recommendation (orchestrator, mechanical): (a), since the text is already published.
+      *Routing:* doctrine edits to the floor region of `PROPAGATION.md`, the template,
+      `skills/repo/create.md` and `AUTONOMY.md`, plus `pins.py`/`stampscan` tests for `FB3`,
+      one application once he rules; `FB2` first.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4; the floor
@@ -46,7 +78,7 @@
       credit only, where the pass reaches laptop parity; a pass that cannot
       waits for his next weekly drain. The authoring run (78ca9153) neither
       briefs nor starts it.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md`](../../reviews/2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md) — BRIEF ONLY, not yet run.
+      - [x] ✅ **Review:** brief [`2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md`](../../reviews/2026-11-29-1940-floor-bundle-visibility-slot-estate-root-cold.md) — PASS RAN, FAIL 1/4/6/2; sibling and review log folded.
         Briefed 2026-11-29 by an Opus 5.5 subagent worker of headless brief-writer
         8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the 2026-11-30 drain; Fable-gated, it runs only
         in Mike's drain.
