@@ -21,3 +21,6 @@
       💬 **Answered 2026-11-23 ~12:35 UTC (session c7a1e36e, AskUserQuestion), his pick:** *"Next drain (Recommended)"*, for this pass and
       the widened `160/1710` and `160/1680`: they wait for his next weekly
       drain.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md`](../../reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
+        for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
