@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: a verdict records its method and reasoning.** The authoring
+- [ ] 🎯 **Rule-4 cold pass queued: a verdict records its method and reasoning.** The authoring
       session (a principal-opened Opus 5.5 session, b27a9a78, 2026-11-15 UTC) queues this and does
       not take it.
       🔒 CLAIMED 2026-11-29T21:21Z by headless orchestrator session 6466fb26 (Opus 5.5, a rule-4 off-tier <!-- leakscan:allow:nz-phone: a session id, not a phone number -->
@@ -9,6 +9,25 @@
       fresh Fable session, tier checked at selection; not started or instructed by any barred
       session (b27a9a78 and everything it started or instructed; 8a554ca5). Sibling held out
       of the tree until act 1 is committed.
+      ✅ PASS RAN 2026-11-29T21:50Z: **PASS-WITH-FINDINGS**, 0 MAJOR, 5 MODERATE, 8 minor, 2 notes
+      (`VM1` to `VM15`, `VM15` formed at reconcile), by one fresh Fable 5.2 reviewer under off-tier
+      orchestrator 6466fb26, which formed no finding. Verdict, folded sibling and review log:
+      [`../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md`](../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md).
+      Both rules capture the substance of the words they quote; the floor re-ran clean.
+      **Standing MAJOR:** none.
+      🎯 **Owed to the principal (rule 3: the delta is doctrine by function, so every finding is
+      his to rule; nothing applied):**
+      - MODERATE: `VM1` (the record rule says nothing of what a published record must not hold;
+        an issue at reconcile, as most landed verdicts' appended logs carry a home path, a
+        segment already on the closed list); `VM2` (the "same verdict" test cannot be secured by
+        a re-run; the wording came with his own pasted example); `VM3` (what "incomplete" does
+        and who reads for it); `VM4` (the join between the limits section and *A refused call is
+        an ask*); `VM5` (the no-restatement rule's reach, and doctrine that already restates).
+      - minor `VM6` to `VM12`, `VM15` (the home of his message's second and third paragraphs);
+        notes `VM13`, `VM14`: as the verdict's follow-up checklist lists them.
+      *Routing:* the fixes are doctrine edits to `REVIEW.md`, `AUTONOMY.md` and their mirrors,
+      one application once he rules; `VM1` first, since every verdict published meanwhile is
+      bound by it.
       *Tier:* Fable, the principal-named review tier, checked at selection; the pass waits for his
       explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4.
@@ -88,6 +107,6 @@
       brief goes to the next session that passes rule 4's criterion and is writing briefs (an
       Opus brief-writer, no Fable); the pass is in scope for his next weekly drain, not before,
       and that drain is his to start. An answer, not a ruling: it covers this item only.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1924-verdict-records-its-method-cold.md`](../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md) — BRIEF ONLY, not yet run.
+      - [x] ✅ **Review:** brief [`2026-11-29-1924-verdict-records-its-method-cold.md`](../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md) — PASS RAN 2026-11-29, PASS-WITH-FINDINGS; findings owed above.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.

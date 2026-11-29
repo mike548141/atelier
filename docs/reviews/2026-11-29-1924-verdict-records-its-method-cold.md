@@ -1,8 +1,8 @@
 # Cold review — a verdict records its method, and a tooling limit is managed, never fatal (`160/1460`)
 
-**Status: ACT 1 SAVED 2026-11-29 UTC — PASS-WITH-FINDINGS, 0 MAJOR · 5 MODERATE · 7 minor ·
-2 notes. Act 2 (reconcile) waits on the sibling's release. Findings are the principal's to
-decide; nothing applied.**
+**Status: PASS RAN — act 1 and act 2 written 2026-11-29 UTC. PASS-WITH-FINDINGS; reconciled
+tally 0 MAJOR · 5 MODERATE · 8 minor · 2 notes. Findings are the principal's to decide;
+nothing applied. Sibling and review log folded below by the orchestrator, 2026-11-29.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1460-rule-4-cold-pass-queued-a-verdict-records-its-method.md`
@@ -245,8 +245,8 @@ among them), `docs/ROADMAP-DONE.md`, every prior verdict in `docs/reviews/`, eve
   method notes name this delta's section:
   `docs/reviews/2026-11-09-0207-close-loose-ends-refusals-cold.md`.
 - **The held sibling** (seeded questions and attack angles, by count: 9 questions, 3 facts), which
-  the orchestrator holds outside the tree and releases after your act 1 is committed:
-  `~/.claude/fable-held/atelier--2026-11-29-1924-verdict-records-its-method-cold.deferred.md`.
+  the orchestrator held outside the tree and released after act 1 was committed; now folded
+  below the verdict, § *Deferred sibling, folded below the verdict*.
 
 Sweep with `coldsweep`, never a hand-written exclusion:
 
@@ -878,3 +878,718 @@ second lacks its join to the rule beside it and is not true of the doctrine arou
 >   revising act-1 text, and reply ending "ACT 2 SAVED". Do not fold the sibling or delete the
 >   held copy; I do that.
 > - If you hit a usage-limit error at any point, stop and tell me which act you were in.
+
+### Reconcile
+
+Act 2, written 2026-11-29 UTC, after the orchestrator released the sibling. Act 1 above is as
+committed (`4ebfd9d9`) and is not revised here; where act 2 corrects it, the correction is
+stated. Opened for this act, in order: the held sibling (9 questions, 3 facts); the board item,
+whole; the three delta commits' bodies; the authoring session's file
+(`docs/sessions/2026-11-15-2026-review-integrity-b27a.md`); the 2026-10-17 batch's session file,
+lines 80-95; the prior verdict on the adjacent section
+(`2026-11-09-0207-close-loose-ends-refusals-cold.md`: header, lens 1, LE2, reconcile answers 5
+to 7, one log passage); and two later verdicts' outlines and log openings, sampled for the
+test. Checks R1 to R9 are in the review log with their commands.
+
+#### What the barred records changed
+
+- **The quoted rulings are verbatim (R1).** Both quotations stand in the item's record of his
+  messages, character for character after whitespace.
+- **Act 1's A1 was wrong on one point of source, and VM7 narrows.** The item and the second
+  commit's body say the principal pasted the drain session's summary of its reviewer log "as his
+  example of what he meant", and the item quotes it. Its four lines are the paragraph's three
+  parts and the test sentence; the paragraph adds only "and lenses". So "in what order", "what
+  it left out and why" and evidence with a criterion for every non-finding are not the author's
+  additions, as act 1 said ("from neither"); I had compared against the drain prompt at HEAD,
+  which is shorter. What remains unlabelled in `REVIEW.md` is "binds a FAIL as much as a PASS",
+  "incomplete", and the limit sentence; and the paragraph never says the list is his pasted
+  example, which undersells it. `AUTONOMY.md`'s five bullets are untouched by this: nothing I
+  read says he saw them. VM7 stays minor. The paste is the author's account of a transcript in
+  a private record; I have not seen it.
+- **VM2 stands, with its ownership changed.** The test sentence came with the paste, so the
+  wording is his example's and changing it is more squarely his call. Its conflict with
+  `REVIEW.md` 46-48 is as act 1 found. The test, applied as the brief asked (R8) to three
+  verdicts landed since the rule: the refusals pass rests its key counts on a census of the
+  machine's own transcript store, which no third party can open and which its own text calls
+  "superseded by growth"; the 2026-11-12 answers pass abbreviates one path list; the datescan
+  pass is fully placeholdered. In each the checks either re-run or cannot for a reason the log
+  shows, and in none does a re-run settle a severity. The test sorts none of the three into
+  complete or incomplete.
+- **VM1 is now shown happening: its class moves from risk to issue.** Of the 51 verdicts that
+  carry an appended reviewer log, 43 hold at least one home-directory absolute path inside the
+  log, 80 occurrences in all (R5): 20 of the 25 logs folded on 2026-11-16 NZDT, 23 of the 23
+  folded on 2026-11-23, and none of the 3 folded on 2026-11-30. The drain prompt gained "no home
+  path" on 2026-11-26 (`b7a3a694`), between the second group and the third. That is the finding
+  in one table: the guard works where it is written, and it is written in one prompt, not in
+  the rule. Severity stays MODERATE, on what was exposed: the path's name segment equals a
+  first name already on the closed list (R6), and no worktree path in those logs names anything
+  but atelier. I swept for the path shape only; other private shapes (a host, a name outside a
+  path) were not swept, beyond the floor reading green on the tree. The record stores are
+  append-only, so this is a forward fix, not a scrub, and that call is his.
+- **VM3 gains its real-world half.** 59 verdicts have landed since the rule; by a heading-keyed
+  count 51 carry a log and 23 a method section (R7). Nothing in the record stores has been
+  called incomplete. The count is itself the answer to the question of a scanner: it sees a
+  heading and cannot see whether anything under it re-runs.
+- **VM4 gains reach.** The prior verdict's LE2 found the refused-call section's list of refusers
+  narrower than the live ones (the harness's own safety blocks, hooks) and counselled widening
+  the principle to "anything that stands between the call and its effect". Widened so, the
+  refused-call section covers still more of what the limits section calls a maker's limit, and
+  the two first moves collide more often. That pass did not weigh the two sections together.
+- **VM5 stands.** The authoring session's own file paraphrases the ruling as "limits the model
+  or harness maker enforces", the narrowing act 1 found in the doctrine.
+- **VM8, each limb.** (a) Confirmed: the session file says the instructions that carried the
+  narrowing were "the principal's user-level drain instructions", outside the repo at landing.
+  (b) The first case has a record in the tree the note does not cite
+  (`docs/sessions/2026-10-17-0900-review-batch-twenty-one-cold-passes.md` 83-86), and it
+  differs in one respect: the note says each agent was resumed "once it lifted"; the record says "On
+  Mike's word that the budget was resolved". The second case has no record in the tree beyond
+  the two statements act 1 found (R4), and the wider wording that was declined is written
+  nowhere I can open; unverified, not false. (c) Stands.
+- **"Grounded in the weekly Fable drain (2026-11-15)" is verified for the practice (R2).** The
+  first six verdicts with an appended log were folded between 21:47 and 22:28 UTC that day.
+- **VM12 gains a count.** 17 of the 59 carry both a method section and a log.
+- **The commit bodies** restate the item's account and change nothing.
+- **Whether the limits rule belonged under this item** (left open in act 1): the item explains
+  it as the correction of the second commit on his ruling, covered by "the same pass". Not
+  raised. The board title still names only the review rule, so the index shows no pass on
+  `AUTONOMY.md`'s new section; a note for whoever closes the item.
+
+#### Formed at reconcile
+
+**VM15 — minor — risk — formed at reconcile. Two thirds of the message this delta quotes have
+no home in the doctrine.** His 2026-11-15 20:15 message has three paragraphs (the item quotes all
+three). The delta binds the first. The second (the working notes let a resumed reviewer pick up
+everything) and the third (a review is private while it runs, no other session may influence
+it short of his order or a harm to stop, and "once the review is complete that veil of secrecy
+is no longer required") live only in a prompt template (`skills/review/orchestrator-prompt.md`
+60-76; `skills/review/resume-prompt.md`), without his words, and bind only passes run through
+that prompt. His words are in a board item that closes when this pass does. The item asks the
+pass to judge whether they belong "in this rule or in their own item". My answer: in
+`REVIEW.md`, beside the paragraph, quoted; the prompt then becomes a stamped copy, which also
+settles VM12. Criterion: V4; rule 3 (a skill is doctrine by function).
+
+#### The sibling's nine questions
+
+1. The other two paragraphs → VM15.
+2. The child template → VM6 (found cold).
+3. "Incomplete" has no consequence → VM3 (found cold).
+4. No guard → VM3. A heading-keyed check would be met by a heading; R7 is such a count. A named
+   reader is the cheaper answer.
+5. The quote at HEAD against the third commit → VM11 (found cold). The pointer to `AUTONOMY.md`
+   explains how to meet a limit, not what this one bounds.
+6. "Change the request, never smuggle it" → VM4 (found cold). On the grounding case: by the
+   doctrine's account the narrowing gave up the declined part and kept checks and evidence,
+   which is not the re-routing the earlier section forbids. No record lets a reader check that
+   account (VM8 b).
+7. Does the section restate vendor limits → A3 and VM5 (found cold): the list of kinds does
+   not; the doctrine around it does.
+8. Public-record exposure → VM1 (found cold), now shown in 43 landed logs.
+9. Is the test testable for judgement findings → VM2 (found cold): "the rule or criterion that
+   decides it" records the judgement; it does not make a second reader reach it.
+
+The sibling's three facts: the first agrees with VM12; the second with C11; the third (the
+item's delta still names the skill's old path) is true and harmless.
+
+#### The author's questions, from the item
+
+Whether the listed parts capture his words: yes, they are the example he pasted (above). Whether
+"incomplete" needs a consequence: VM3. Whether a guard should check for the record: VM3. Whether
+the paragraph sits in the right section: not raised. Other mirror sites: VM6, VM12. Whether the
+record should cite the working notes once the review is complete: the drain already appends
+them; the doctrine says so only as grounding (VM12, VM15). Whether the limits section restates
+a vendor limit, squares with the refused-call section, and is carried by its two cases: A3 and
+VM5; VM4; VM8.
+
+#### Overall, restated
+
+**PASS-WITH-FINDINGS — 0 MAJOR · 5 MODERATE (VM1-VM5) · 8 minor (VM6-VM12, VM15) · 2 notes
+(VM13, VM14).** One finding formed at reconcile (VM15). One class changed (VM1, risk to issue).
+One act 1 statement corrected (A1's source for three details; VM7 narrowed, severity
+unchanged). No finding withdrawn. By class after reconcile: issue VM1, VM5 (in part), VM6, VM8
+(in part); arguably a fix-before-use risk VM4; plain risk the rest.
+
+Follow-up, as it stands: act 1's checklist, with the act 2 line done, and one added line:
+
+- [ ] VM15: decide the home of the message's second and third paragraphs.
+
+#### Release message (orchestrator `6466fb26` to this reviewer; path replaced, re-wrapped)
+
+The held copy's absolute path is replaced by `<HELD_COPY>`; the words are otherwise unchanged.
+The harness delivered it under the line "The coordinator sent a message while you were
+working:" and closed it with "Address this before completing your current task."
+
+> Act 2 released: your act 1 is committed and landed on main as 4ebfd9d9, unrevised. You may now
+> read the held sibling, this one file only: `<HELD_COPY>`. The brief's other phase-2 records
+> (the item, the prior verdicts, the session log, the delta commits' bodies) are open to you now
+> too, per the brief's phase 2. Append `### Reconcile` beneath your verdict per the brief, never
+> revising act-1 text; keep logging to your review log. Do not fold the sibling into the brief
+> and do not delete the held copy: I do both at the fold. Do not commit. This release message
+> goes into your verdict's provenance verbatim, with each absolute path replaced by a named
+> placeholder (`<HELD_COPY>` for the held copy's path), saying you did so. Reply ending "ACT 2
+> SAVED".
+
+It holds process only: no question about the delta, no pointer to a risk, no request about a
+finding.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-11-29)
+
+*Released to the reviewer only after its act-1 findings were committed (`4ebfd9d9` on `main`);
+folded here verbatim (headings demoted two levels, form only). The sibling was never in the tree:
+it was held user-local, outside the repo, from the brief-writer's save to the release, and the
+held copy is deleted once this fold lands. The orchestrator (headless session `6466fb26`, Opus
+5.5, started by drain session `90038f6a`) held the partition, formed no finding and wrote no
+severity.*
+
+### Deferred — seeded questions for `2026-11-29-1924-verdict-records-its-method-cold.md` (`160/1460`)
+
+Held by the orchestrator outside the tree. Open only after act 1 is committed. Written by an Opus 5.5
+subagent worker of headless brief-writer 8a554ca5, 2026-11-29 UTC; neither wrote any of the delta, and
+the worker forms no finding.
+These are the brief-writer's attack angles, a floor and never a fence; the author's own seeded
+questions are in the item file (barred until phase 2), not here.
+
+#### Questions (9)
+
+1. **The other two paragraphs of his message.** His 2026-11-15 20:15 message (quoted whole in the
+   item) has three paragraphs: integrity of method; the working-notes file that lets a resumed
+   reviewer pick up everything; and "private / secret while its running … once the review is
+   complete that veil of secrecy is no longer required". `skills/review/orchestrator-prompt.md`
+   (lines ~60-75 at `78bf586e`) carries a running review log, "Private while running, open once
+   done", and a revived reviewer reading its own log first. `REVIEW.md` carries none of that. Is the
+   prompt now the only home of a rule that governs every drain (V4, and rule 3's "doctrine by
+   function")? Should it point up to a `REVIEW.md` home, or is a prompt the right home?
+2. **The child template.** `docs/build/templates/docs/reviews/README.md` lists what a brief carries
+   but, as far as the brief-writer read (lines 85-110), says nothing of what a verdict must carry.
+   Every adopting repo's reviewers read that file first. A missed mirror site (V3)?
+3. **"Incomplete" has no consequence.** The paragraph says a verdict without the record "is
+   incomplete, however right its findings turn out to be". Does anything follow: may it be closed,
+   decided, relied on? If nothing follows, is it a rule or a label? If something should, is it
+   grounded or would it be invented (the item raises this too)?
+4. **No guard.** No test or scanner checks for the record. `docs/method/census/2026-11-16-1142-record-review-concurrency.md`
+   lists the rule as `REV34`, "directive-only". Is a heading-keyed check worth having, or would it
+   be gamed into a heading with nothing under it (compare reviewscan's own stated limit on
+   `deferred`/`seeded` vocabulary)?
+5. **The quote at HEAD vs the third commit.** `aa7746e8` added "Within the realms that calude will
+   allow noting the model extraction limitations" to the quoted ruling and wrote a gloss on it;
+   `aa3409b0` removed the gloss but left the sentence inside the quote. Does the quote now carry a
+   limit the paragraph no longer explains, so a reader takes "the model extraction limitations" as a
+   rule with no home? Or is the pointer to `AUTONOMY.md` the explanation?
+6. **"Change the request, never smuggle it."** `AUTONOMY.md` § *A refused call is an ask* says a
+   refused call is put to the principal, never routed round. The new bullet lets a session narrow a
+   declined request and try again without asking. Which wins when a safeguard declines a reviewer's
+   wording, and is the 2026-11-15 grounding case (narrowing the log wording) exactly the kind of
+   rewording the earlier section forbids?
+7. **Does the limits section restate vendor limits?** Its first sentence lists "a usage cap, a
+   session or context cap, a safeguard that declines a request, a sandbox with no network". Is that
+   a list of kinds (fine) or a restatement that drifts when the vendor changes (his ruling)?
+8. **Public-record exposure.** A method record lists exact commands and outputs. In a public repo,
+   what stops a record quoting an absolute home path, a private repo's name or captured output from
+   another session? Rule 4 has a placeholder rule for spawn prompts; nothing comparable binds the
+   method record. Is that a gap (lens 4)?
+9. **Is "a third party could re-run it" testable for judgement findings?** A lens-1 finding is a
+   judgement. What does "re-run" mean for it, and does the list's "the rule or criterion that
+   decides it" cover it?
+
+#### Facts (3)
+
+- At `78bf586e`, `grep -rn -i "method record\|record your method"` over `skills docs/build
+  docs/method` (excluding `REVIEW.md`) found only `skills/review/brief.md:156` and the census rows;
+  the orchestrator prompt uses "review log", not "method record".
+- The orchestrator prompt line ~67 says "a wider wording was refused by a model safeguard, and the
+  orchestrators stopped at their first message": this is where the second grounding case's
+  "the drain's own instructions record the narrowing" can be checked.
+- `skills/review-brief/SKILL.md` no longer exists; its content moved to `skills/review/brief.md` in
+  `0c67dc0f` (`450/020`). The pointer's delta still names the old path.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+*Appended by the orchestrator at the fold (2026-11-29). The text is the reviewer's, unedited except that
+its headings are demoted two levels to sit under this one (form only). The user-local file was then
+deleted.*
+
+### Review log — atelier 160/1460 cold pass (reviewer's own, private while the pass runs)
+
+Placeholders: `<WORKTREE>` = the review worktree; `<REVIEW_LOG>` = this file; `<HELD_COPY>` = the
+held sibling. Reviewer model as found: Fable 5.2 (`claude-fable-5-2`). All times UTC from `date -u`.
+
+#### Act 1
+
+##### Start-up (2026-11-29T21:23Z)
+
+- `uptime`: load averages 13.49 17.05 20.27 on 12 cores (`sysctl -n hw.ncpu` = 12). Heavy; every
+  suite niced, one at a time, targeted only.
+- `git -C <WORKTREE> rev-parse HEAD` = `0135d9f48f47200e8967b8cf26af927bb27135c6`; `git status
+  --short` empty (clean). The brief pinned `78bf586e`; my HEAD is later.
+- Read the brief whole: `docs/reviews/2026-11-29-1924-verdict-records-its-method-cold.md`, 277
+  lines.
+- Session-log step skipped (`docs/sessions/` not opened). `docs/ROADMAP.md` not opened.
+- `git merge-base --is-ancestor aa3409b0 HEAD` -> exit=0. Delta is in the tree.
+- `git log --oneline aa3409b0..HEAD -- docs/method/REVIEW.md docs/method/AUTONOMY.md
+  docs/method/DOCUMENTATION.md skills/review/brief.md skills/review-brief` -> 17 commits (brief
+  said eight at `78bf586e`): 865b430d a19daefb 27254070 bbcbf273 340e573f 641ec7d2 ec294f16
+  6b734631 f239dc3b 10b32435 0c67dc0f b68cf410 2f3aed4b 34c62cb7 571cd373 9e0ac28f bc383fb1.
+  Subjects only read (one-line format prints no body).
+
+##### Reading, in order (2026-11-29T21:24Z to 21:40Z)
+
+1. `docs/method/REVIEW.md` whole, lines 1-1067 (verdict shape, rules 1-4, the lenses, V1-V7, the
+   lifecycle, the delta at 494-497, 524-547, 1053-1054). Lens: all.
+2. `docs/method/AUTONOMY.md` whole, lines 1-285 (delta at 188-223; sibling section 169-186).
+3. `docs/method/DOCUMENTATION.md` lines 150-262 (delta at 206-210; the seam section 190-225).
+4. `skills/review/brief.md` whole, lines 1-187 (mirror at 154-163; stamp at 6-13).
+5. The three delta commits, body-free:
+   - `python3 tools/coldsweep.py --root <WORKTREE> --commit a879c93a --path docs/method --path
+     skills` -> exit 0; 3 files (EVIDENCE.md, REVIEW.md, skills/review-brief/SKILL.md); body not
+     printed; 2 board files and 2 barred files left out.
+   - same for `aa7746e8` -> exit 0; 2 files (REVIEW.md, the skill).
+   - `--commit aa3409b0 --path docs/method` -> exit 0; 3 files (AUTONOMY.md, DOCUMENTATION.md,
+     REVIEW.md).
+   - EVIDENCE.md hunk in a879c93a: an allow-marker comment moved up one line, same marker text, no
+     rule text changed. Confirmed as the brief says; no finding.
+6. `skills/review/orchestrator-prompt.md` lines 28-103 (the reviewer prompt the drain fills in).
+7. `docs/build/templates/docs/reviews/README.md` lines 1-108 and `docs/reviews/README.md` lines
+   1-38 (the brief's lens 3 names both; the second sits in a folder coldsweep bars by default, it
+   is a folder map and not a verdict; disclosed).
+
+Not opened: `docs/sessions/`, `docs/SESSIONS.md`, `docs/ROADMAP.md`, `docs/ROADMAP-DONE.md`, any
+item under `docs/roadmap/160-doctrine-review-owed/`, any verdict in `docs/reviews/`, any delta
+commit's message body, the held sibling.
+
+Met by accident (disclosed): a `git ls-files | grep` for review templates printed five verdict file
+names and five `160` item file names (names only, no content); sweep A below printed one-line
+snippets from three board items outside `160` (`140/020`, `210/600`, `340/010`), none about this
+delta.
+
+##### Floor re-run (2026-11-29T21:27Z), load 22.55 on 12 cores, niced, one at a time
+
+- `nice -n 10 python3 tools/pathscan.py <four delta files>` -> "pathscan clean", 4 files opened,
+  17 path references checked, exit=0. Matches the brief.
+- `nice -n 10 python3 tools/linkscan.py <four delta files>` -> "linkscan clean", 4 files, 2
+  internal links, exit=0. Matches the brief.
+- `nice -n 10 python3 -m unittest discover -s <WORKTREE>/tools -p test_subject_skills.py` -> Ran
+  45 tests, OK, exit=0. Matches the brief (run without `cd`, by the spawn prompt's direction).
+
+##### Sweeps (coldsweep, both `--also-exclude` paths from the brief on every call)
+
+- The brief's own pattern `method record|only as trustworthy|managed, never fatal|vendor-docs seam`
+  -> 15 hits over 831 files, 1085 barred. Homes: REVIEW.md 524, 1017, 1054; AUTONOMY.md 188;
+  DOCUMENTATION.md 190, 209; census rows REV34 and RBF2; README.md 79; CHANGELOG.md 5072.
+- Sweep A, `-i "review log|reviewer log|checks and evidence|running log|re-run the method|third
+  party"` -> 66 hits. Relevant: AUTONOMY.md 222; REVIEW.md 538, 546; brief.md 160;
+  orchestrator-prompt.md 60-76; fold-prompt.md 12; census rows REV34, AUT25, RDR27-29.
+- Sweep B, `-i "safeguard|declin(ed|es) (a|the|two|both)|model extraction|extraction
+  limit|transcript of thought|internal deliberation|chain of thought|reasoning transcript"` -> 13
+  hits. Relevant: AUTONOMY.md 191, 220; REVIEW.md 528; orchestrator-prompt.md 67.
+
+##### Asserted proof re-driven: "the drain's own instructions record the narrowing and why"
+
+- At HEAD: `skills/review/orchestrator-prompt.md` 66-68 reads "Keep the wording to checks and
+  evidence: a wider wording was refused by a model safeguard, and the orchestrators stopped at
+  their first message." The narrowing and the why are both there. Reproduces at HEAD.
+- When it entered the tree: `git log --format='%h %cI %s' -S'refused by a model safeguard'` ->
+  earliest `d9d1589e` 2026-11-18T22:43:24+13:00. The claim was written by `aa3409b0`
+  2026-11-16T13:49:35+13:00.
+- `git grep -n -i -e "checks and evidence" -e "model safeguard" aa3409b0 -- skills instruments
+  docs/method tools commands` -> only AUTONOMY.md 219, 221 (the claim itself).
+- `git show aa3409b0:skills/review-drain/{SKILL,orchestrator-prompt,fold-prompt}.md | grep -n -i
+  "review log|running log|method|third party|narrow|wording"` -> no review log, no narrowing, no
+  third-party test in any of the three.
+- Reading: for about 57 hours after landing, the grounding named instructions no reader of the
+  repo could open (they sat in a record outside it); from `d9d1589e` on they are in the tree.
+  Candidate finding (V1/V5 pointer by description, no path). Criterion: V2, V5.
+- Also read for this: `skills/review/orchestrator-prompt.md` 60-70 blames to `a1cc5f2d`
+  (2026-11-25), text first added by `d9d1589e`.
+
+##### Attribution and later commits
+
+- `git blame -s -L494,497 -L524,547 -L1053,1054 -- docs/method/REVIEW.md` -> 9 lines `a879c93a`,
+  14 lines `aa7746e8`, 7 lines `aa3409b0`. `-L188,223 AUTONOMY.md` -> 36 lines `aa3409b0`.
+  `-L206,210 DOCUMENTATION.md` -> 5 lines `aa3409b0`. `-L154,163 skills/review/brief.md` -> 8
+  lines `aa7746e8`, 1 `a879c93a`, 1 `90c42ece` (older). No later commit has rewritten a delta line.
+- `git log --format='%h %cs %s' -L538,539:docs/method/REVIEW.md -s` -> the test sentence was
+  written by `aa7746e8`, replacing `a879c93a`'s wording.
+- `git merge-base --is-ancestor 78bf586e HEAD` -> exit 0; `git log --oneline 78bf586e..HEAD --
+  <delta paths>` -> empty (no commit on the delta's paths since the brief's HEAD; 58 commits in
+  all). `git log --oneline aa3409b0..78bf586e -- <delta paths> | wc -l` -> 17. The brief says its
+  run "returned eight commits"; the same command returns 17 at the brief's own HEAD. Not
+  reproduced. Note against the brief, not the delta.
+
+##### Probe P1: does the doctrine restate third-party constraints at HEAD? (A3, lens 3, V1)
+
+- `grep -n -i -E "five-hour|...|weekly (usage |allowance|cap|limit|budget)|context
+  (window|cap|limit)|rate limit|usage (cap|limit)|session cap|...|sandbox"` over
+  `docs/method/*.md`, `skills/*/*.md`, `CLAUDE.md`, `docs/build/*.md`, templates (census
+  excluded). Hits read in place:
+  - `docs/method/ECONOMICS.md` 10-18: the model vendor's three billing states, incl. "past the cap
+    the same model's next token silently becomes usage-billed"; 22-24 draw-down rate.
+  - `docs/method/ECONOMICS.md` 152-158: the forge's CI billing (public free, private metered,
+    rounded up to the whole minute); 195-198: "Linux 1x, Windows 2x, macOS 10x" (blame:
+    `035ce65a`, 2026-07-13).
+  - `docs/method/AUTONOMY.md` 89-91: branch protection and fork-PR approval "cannot be set while a
+    repo is private on the free plan" (blame `dd3d60d4`, 2026-11-10), 100 lines above the delta's
+    "The doctrine does not restate them".
+  - `docs/method/REVIEW.md` 377-380, `skills/review/brief.md` 122-124: the harness scanner's own
+    exclusions bar markdown.
+  - `skills/review/run.md` 241: "A sandboxed API route (no network, no `gh`, temp-only writes)".
+  - `docs/method/CONCURRENCY.md` 1291: "session cap, the harness limit; per-item close means the
+    cut costs at most the in-flight item". This is the rule AUTONOMY.md 206-207 points at: reached
+    (V5 ok). No number in it.
+- The principal's quoted words (AUTONOMY.md 194-200) say "third party or external constraints";
+  the delta's rule (191-192, DOCUMENTATION.md 206-210) reaches "the model and the harness" only.
+- Positive control for the grep: it matched AUTONOMY.md 191-192 (the delta itself) in the same run.
+- Candidate finding: scope narrower than the quoted words, unlabelled; "does not restate" untrue
+  of the doctrine as it stands; no test to tell a forbidden restatement from the seam's
+  live-proven delta (DOCUMENTATION.md 201-205 says the wrapper owns those). Criterion: the
+  acceptance test (captures, narrows, widens), V1, V5.
+
+##### Probe P2: the floor against a record carrying exact commands (lens 4)
+
+- Built a scratch file `docs/reviews/sample-log.md` under the scratchpad (constructed, no real
+  data): lines carrying a home-directory absolute path naming an invented private repo, an ssh
+  command with a user-at-host token, an invented API read returning a private repo's name, a
+  private-range IPv4 and a MAC address.
+- `nice -n 10 python3 tools/leakscan.py --root <scratch> <file>` -> 3 findings: the user-at-host
+  token (as the email shape), the MAC, the IPv4. Not flagged: both home-directory paths, the
+  private repo name in the path, the captured API output. This is the positive control: the
+  instrument fires on shapes it knows.
+- Second file: this machine's real worktree path and real home path (variables, never printed),
+  a bare internal-style hostname with no user token, an invented `gh api` read naming a private
+  repo. `leakscan` -> "clean (structural + local)", with the machine's own term list in play
+  (default location outside the repo; not printed or read by me).
+- `tools/pathscan.py` on the first file -> clean, "0 path reference(s) checked". `secretscan` ->
+  clean (no credential shape was planted; no claim made about it).
+- `grep -l -E "/Users/|home[ -]path" tools/*.py` -> pathscan, pins, secretscan, worktree and
+  tests; `pathscan.py` 704, 939 treat a home-path prefix as not-a-repo-path (skipped, not
+  flagged). No floor tool flags a home path in a Markdown record.
+- `docs/method/RECORD.md` 527-553 (*The record is public*): "no scanner can hold this rule ...
+  it binds through write-time discipline plus periodic review sweeps".
+- `docs/method/REVIEW.md` 277-280: the placeholder rule covers "the spawn prompt, the release
+  message and any resume message" only. The method-record paragraph (524-547) and the skill
+  mirror (156-163) say "exact command ... and what it returned" with no limit on what may be
+  written. The drain prompt carries one (orchestrator-prompt.md 66, 80-84, 91-93).
+- Catalogue: OWASP ASVS 4.0.3 V7, fetched read-only from the project's public repository
+  (`4.0/en/0x15-V7-Error-Logging.md`). 7.1.1 no credentials in logs; 7.1.2 no other sensitive
+  data as defined by local policy; 7.1.4 each event allows a timeline; 7.3.1 encode to prevent
+  log injection; 7.3.3 logs protected from unauthorised access and modification; 7.3.4 time
+  sources, prefer UTC.
+- Scratch files deleted (`rm -rf` of my own probe folder) at 2026-11-29T21:34Z.
+- Candidate finding: the rule compels exact commands and outputs into a published file and says
+  nothing of what the record must not carry; the guard lives in one review shape's prompt; the
+  floor passes a home path, a bare hostname and a captured private name. Criterion: lens 4 at
+  design altitude; ASVS 7.1.2; RECORD.md *The record is public*; REVIEW.md *When a finding is
+  fixed before use* (irreversible kind: publication).
+
+##### Probe P3: propagation surfaces (V3, lens 3)
+
+- `docs/build/templates/docs/reviews/README.md` 1-108: "a thin floor (enough to act on without
+  opening atelier)"; its *Format* section lists the brief's fields; no line says what a verdict
+  carries; nothing on a method record.
+- `docs/method/PROPAGATION.md` 28-32: "`CHANGELOG.md` carries one human-readable line per
+  doctrine change"; 404-406: "a commit that changes what a skill, command or method file tells a
+  session to do carries its entry in the same commit". Both present at `aa3409b0` (`git grep` at
+  that commit: lines 29 and 371).
+- `git show --stat --format='%h' <c> | grep -c CHANGELOG` for the three delta commits -> 0, 0, 0.
+- `grep -n -E "160/1460|\(2026-11-1[4567]" CHANGELOG.md` -> entries dated 2026-11-14 and
+  2026-11-16 for other items (positive control), none for this delta. `grep -n -i -E
+  "managed|never fatal|vendor limit|method record|its method|irrefutable|records its method"`
+  -> only line 828, inside the `430/010` entry ("a verdict with its method").
+- Candidate finding: neither rule reached the adopter's two signals. Criterion: V3; PROPAGATION.md
+  as quoted. Shown by command.
+- `nice -n 10 python3 tools/stampscan.py --root <WORKTREE>` -> clean, 1 stamped block verified
+  (the template's floor region). The skill's stamp comment is not compared by any tool, so A5
+  rests on reading.
+
+##### Reading checks (file and line), with the criterion each was read against
+
+- A1, the three parts against the quoted words (REVIEW.md 525-528) and the cited practice
+  (orchestrator-prompt.md 60-66): "methodology" -> part 1 and part 2; "reasoning" -> part 3 and
+  step 3's "findings with the reasoning behind each" (495). Author's additions: "in what order",
+  "what it left out and why" (in neither the words nor the drain prompt); evidence and criterion
+  for every non-finding (the drain prompt asks only for "each point checked and not raised"); the
+  third-party test (the drain prompt's, not his); "binds a FAIL as much as a PASS"; "incomplete".
+  None carries a label of the kind the file uses elsewhere (REVIEW.md 594-596, 610, 827-830, 153).
+- The test sentence (538-539) against REVIEW.md 46-48 ("two cold reviewers diverge anyway"),
+  `00-APEX.md` truth test ("repeatable, challengeable, contrastable") and EVIDENCE.md 87-94 (fact
+  and interpretation are different claims). `a879c93a`'s wording was "re-run each check and either
+  reach the same result or name the step where they part".
+- "Incomplete" (541-542): searched REVIEW.md for what follows from it. Withdrawn (577-591),
+  accepted in part (593-606) and degraded (608-629) each name who decides and what happens;
+  rule 4 says "unauditable is non-compliant" (292). "Incomplete" names neither. Census row REV34
+  classes the rule "directive-only".
+- A4, the two sections side by side: AUTONOMY.md 171-180 against 190-192 and 211-214. The
+  harness's classifier is named in the first ("by the harness's classifier") and is plainly "a
+  safeguard that declines a request" in the second. First move differs: put the refusal to the
+  principal (175-177) against narrow and try again, asking only where narrowing costs quality
+  (211-214). `instruments/ccclose` 194-199, 885-891: the workaround check flags a delete reached
+  by a route no refused call used, and by design does not flag a retry.
+- AUTONOMY.md 209-210 ("Other items, other repos") against CONCURRENCY.md 776-797 (*Stay in your
+  lane*; *Work lands in the repo it changes*).
+- AUTONOMY.md 204-216 against the two grounding cases (218-223): case 1 shows naming and
+  resuming; case 2 shows narrowing. Neither shows "carry on with what does not depend on it",
+  "hand it up", or the stop-and-ask clause. Neither case names a board item or record (compare
+  182, "`180/180`").
+- AUTONOMY.md 206-208 against CONCURRENCY.md 867-929 (*Surviving an interrupted session*, which
+  names "a session-limit stop" first): the fuller home is not pointed at.
+- A5, skill 154-163 against REVIEW.md 532-542: parts match in compressed form ("and lenses" and
+  "rule or" dropped). The skill ties "incomplete" to failing the third-party test; the parent
+  ties it to lacking the record. The skill drops the FAIL/PASS sentence and the limit sentence.
+- A6: DOCUMENTATION.md 206-210 -> AUTONOMY.md 188-202 holds "The doctrine does not restate
+  them" and the ruling. Rule reached. AUTONOMY.md 201-202 -> DOCUMENTATION.md 196-200 holds the
+  reason (rot, drift). Rule reached.
+- REVIEW.md 1053-1054 -> "the lifecycle's verdict step" (494-497) -> the paragraph (524-547).
+  Reached. REVIEW.md 1017-1019 (a later commit) points at the same place. Consistent.
+- `00-APEX.md` 1-283 read whole for the acceptance test's last sibling.
+- Headings confirmed to exist: COMMUNICATION.md 214 (*Asking for a ruling*); EVIDENCE.md 121
+  (§9), 403 (§18), 489 (§19).
+
+##### Checked and not raised (act 1)
+
+- EVIDENCE.md hunk in `a879c93a`: marker move only.
+- The limit kinds list (AUTONOMY.md 190-192) as a restatement: no value, threshold or product
+  rule in it; read as recognition aids. Not raised on its own; "a sandbox with no network" is
+  often the operator's setting and not the maker's, recorded as an aside under the finding on
+  the rule's reach.
+- "a weekly usage cap" in the grounding note: a dated incident, not a rule. Not raised.
+- "Name it ... in the record" as a privacy channel: naming a limit kind exposes nothing the
+  record rule does not already govern. Not raised.
+- Log injection (ASVS 7.3.1) and log protection (7.3.3): they bear on the drain's fold and the
+  out-of-repo log file, which later commits wrote and other passes own. Not raised here; noted.
+- Every-verdict reach of the rule onto small inline reviews: the record scales with the checks
+  run; his words say "a review". Not raised.
+- Home of the limits rule in AUTONOMY.md: adjacent to its sibling section; acceptable. Not raised
+  beyond the missing pointer to CONCURRENCY.md 867.
+- The two delta rules riding one board item: cannot be judged before the item is read (phase 2).
+
+##### Not run, with reason
+
+- `/security-review`: the delta is Markdown, which the scanner's own exclusions bar, so a clean
+  pass would be empty by definition; and the brief file is dirty in this tree once act 1 is
+  appended. Discharged in one line in the verdict.
+- No live safeguard, usage cap or classifier refusal was triggered to test the limits section:
+  doing so would be the act the section governs and proves nothing about its wording. A4 is
+  answered by constructed cases set against the two texts.
+- Verdicts appended since 2026-11-16 (the rule's real-world behaviour) and the 2026-11-15 drain's
+  records: barred until phase 2.
+- The principal's quoted words against their source (the board item): barred until phase 2.
+- Full test suite: not needed by any finding; load 13 to 22 on 12 cores.
+
+##### Exact patterns for the sweeps abbreviated above
+
+- Probe P1's grep, in full: `grep -n -i -E "five-hour|5-hour|5 hour|five hour|weekly (usage
+  |allowance|cap|limit|budget)|context (window|cap|limit)|rate limit|usage (cap|limit)|session
+  cap|[0-9]+k tokens|200k|1M context|per week|resets? (at|on|every)|subagents? (cannot|can't|can
+  not)|maximum of [0-9]+|at most [0-9]+ (agents|tools)|sandbox"` (one line, no break inside the
+  pattern) over `docs/method/*.md skills/*/*.md CLAUDE.md docs/build/*.md
+  docs/build/templates/*.md docs/build/templates/docs/*.md`, then `grep -v "census/"`.
+- ECONOMICS.md follow-up: `grep -n -i -E "cap\b|allowance|weekly|window|reset"
+  docs/method/ECONOMICS.md`, then lines 1-30, 150-160, 190-200 read in place.
+
+##### A2 applied to this pass (written before the verdict)
+
+- Re-runnable by a third party at HEAD `0135d9f4`: every coldsweep, git, grep, scanner and test
+  line above; every file-and-line reading; the ASVS fetch (public).
+- Re-creatable but not identical: probe P2 (files deleted; shapes described, values not kept;
+  the second file's result depends on a machine's own term list, though the home-path result
+  held with and without one).
+- Not re-runnable: the load figures; the order I read in and what I did not open (my word only;
+  the harness transcript that could show it is not part of the record).
+- Not decided by a re-run at all: every severity, every class, and whether two texts that give
+  different first moves "contradict". A third party re-running these checks gets the same
+  evidence; nothing in the method makes them reach the same verdict. This is the evidence for
+  the candidate finding on the test sentence.
+
+##### Candidate findings carried to the verdict (id, severity, class, deciding criterion)
+
+- VM1 MODERATE, risk (irreversible kind) — record content unguarded in a public repo. Lens 4;
+  ASVS 7.1.2; RECORD.md 527-553. Probe P2.
+- VM2 MODERATE, risk — the third-party test asks for the same verdict. V5 (REVIEW.md 46-48);
+  apex truth test; EVIDENCE.md §5. A2 above.
+- VM3 MODERATE, risk — "incomplete" has no consequence and no checker; self-attested record.
+  V1; brief's worst failure 1.
+- VM4 MODERATE, risk (way-round-a-check kind) — limits section against the refused-call
+  section. V5; A4.
+- VM5 MODERATE, issue for the shown limb — the no-restatement rule's reach, truth and test.
+  Acceptance test; V1; V5. Probe P1.
+- VM6 minor, issue — no changelog entry, template silent. V3; PROPAGATION.md 28-32, 404-406.
+- VM7 minor, risk — additions carry no label. Acceptance test.
+- VM8 minor, issue at landing and risk at HEAD — grounding cites records by description.
+  V1, V2; apex (repeatable proof).
+- VM9 minor, risk — bullets a cut session cannot carry out. Lens 1.
+- VM10 minor, risk — sibling pointers ("other repos"; the interrupted-session section; the
+  decision device). V4, V5.
+- VM11 minor, risk — the quoted third sentence left without a bearing after `aa3409b0`. Lens 2.
+- VM12 minor, risk — the record defined in two places that differ; written twice in the drain
+  shape. V4.
+- VM13 note — the brief's "eight commits" is 17.
+- VM14 note — EVIDENCE.md §18 and §5 not pointed at for non-findings.
+
+##### Corrections and late checks before saving act 1
+
+- Correction to probe P2 above: I wrote that `pathscan.py` 704 and 939 skip a home path. Read
+  again (lines 700-708): that code blanks a leading tilde prefix, not an absolute home path. What
+  the probe showed is only that `pathscan` checked 0 references in the file. The verdict says
+  that and no more.
+- C24: `grep -n -i -E "method record|third party|re-run the method" tools/reviewscan.py` -> no
+  line. The scanner does not read for a method record.
+- `python3 tools/wrapscan.py --help` and its header: the wrap gate covers the doctrine folders,
+  not the review store. Act 1 is still kept to 100 columns: `awk 'length > 100'` on the draft ->
+  no line.
+- A whole-repo `pathscan` run (to learn how the gate treats record files) printed seven board
+  item file names with the path tokens it flagged in them (sections `010` and `020`); names and
+  tokens only, nothing about this delta. Disclosed here; it came after the verdict text was
+  drafted.
+
+##### Act 1 saved (2026-11-29T21:41:29Z)
+
+- Appended below a `---` divider in the brief; Status line updated; brief now 880 lines.
+- Gate scanners run on the brief file after the append, each `nice -n 10 python3 tools/<x>.py
+  --root <WORKTREE> <brief>`: leakscan clean; secretscan clean (1 advisory, the 40-character
+  HEAD hash); conflictscan clean; linkscan clean; reviewscan clean; datescan clean; attribscan
+  clean; spellscan and sizescan opened no file (the review store is outside their surface);
+  pathscan 5 warn-only findings (3 in the brief's own text, 2 in mine: a path that existed only
+  at `aa3409b0`, and the ASVS file's path in its own repository); `floor.py --list` shows
+  pathscan as warn-only.
+- Tally: 0 MAJOR, 5 MODERATE (VM1-VM5), 7 minor (VM6-VM12), 2 notes (VM13, VM14).
+  PASS-WITH-FINDINGS.
+- Scratch: probe folder and verdict draft deleted. Nothing staged, nothing committed.
+- Waiting for the release. Nothing barred has been opened.
+
+#### Act 2 — reconcile, after the release (2026-11-29T21:43Z onward)
+
+Release received from the orchestrator: act 1 committed and landed as `4ebfd9d9`, unrevised;
+the held sibling and the brief's other phase-2 records opened to me. `git log --oneline -3` ->
+`4ebfd9d9` at HEAD, tree clean; `git show --stat --format='%h %s' 4ebfd9d9` -> one file, 604
+insertions, 1 deletion (the brief). Load 11.31 on 12 cores.
+
+##### Opened, in order
+
+1. `<HELD_COPY>` whole, 60 lines: 9 questions, 3 facts.
+2. The board item, `docs/roadmap/160-doctrine-review-owed/1460-...md`, whole, 93 lines.
+3. The three delta commits' bodies: `git show -s --format='%h %aI%n%B' a879c93a aa7746e8
+   aa3409b0`.
+4. `docs/sessions/2026-11-15-2026-review-integrity-b27a.md` whole, 43 lines (the authoring
+   session's file).
+5. `docs/sessions/2026-10-17-0900-review-batch-twenty-one-cold-passes.md` 80-95 (found by `grep
+   -rn -i -E "usage (cap|limit)|weekly (cap|limit)"` over the three record stores, filtered to
+   2026-10-16 to 19).
+6. `docs/reviews/2026-11-09-0207-close-loose-ends-refusals-cold.md`: status header 1-12, the
+   outline, lens 1 (268-300), LE2 (403-412), reconcile answers 5-7 (555-566), log 716-726.
+7. Two later verdicts sampled for the test: `2026-11-14-0300-the-2026-11-12-answers-cold.md`
+   (outline; log 744-790) and `2026-11-09-0207-datescan-blockquote-reports-cold.md` (outline; log
+   889-935).
+
+##### Checks
+
+- R1, the quotes against their source: a script normalising whitespace and testing each quoted
+  ruling as a substring of the item -> the `REVIEW.md` quotation (229 characters) is in the item's
+  20:15 message, verbatim; the `AUTONOMY.md` quotation (506 characters) is in the item, verbatim.
+  The item also carries the drain summary the principal pasted "as his example of what he meant":
+  its four lines are the paragraph's three parts and the test sentence (the paragraph adds only
+  "and lenses").
+- R2, the 2026-11-15 drain's practice: `grep -l -E '^#+ .*Review log \(reviewer, verbatim'
+  docs/reviews/*.md | wc -l` -> 51 of 297 files. `git log --format='%h %cI %s' -S'Review log
+  (reviewer, verbatim' --reverse -- docs/reviews | head -6` -> the first six folds are
+  2026-11-16 10:47 to 11:28 NZDT (2026-11-15 21:47 to 22:28 UTC). The practice was real on the
+  date the paragraph cites.
+- R3, the first grounding case: `docs/sessions/2026-10-17-0900-...md` 83-86: "Three reviewers
+  died with a 429 within a minute of spawning ... On Mike's word that the budget was resolved,
+  each reviewer was resumed by message to its own transcript and disclosed the interruption".
+  Verified in the tree. One drift: `AUTONOMY.md` 219 says "once it lifted"; the record says the
+  resume was on the principal's word.
+- R4, the second grounding case: `grep -rn -i -E "safeguard|refused at (its|their)
+  first|stopped at their first"` over `docs/sessions` and `docs/roadmap` -> three hits, none
+  about it. No record in the tree beyond the two statements act 1 found; the authoring session's
+  file says "The principal's user-level drain instructions carried the same restatement and now
+  point to the new section instead", so at landing the instructions were a user-level record
+  outside the repo. Unverified, not false. The wider wording is recorded nowhere I can open.
+- R5, home-directory paths in landed logs (the act 2 check VM1 named). A script over the 51
+  files: split each at its review-log heading, count matches of a home-directory path pattern
+  (the macOS users root, one name segment, a slash) at and below the heading, and date the
+  heading line by `git blame`. Result by fold date (NZDT): 2026-11-16, 25 verdicts with a log, 20
+  with at least one such path in the log, 39 occurrences; 2026-11-23, 23 verdicts, 23 with one,
+  41 occurrences; 2026-11-30, 3 verdicts, 0 with one. Total 43 of 51 logs, 80 occurrences. First
+  segment after the home directory: `worktrees` 61, the harness's dot-folder 17, one other
+  dot-folder 2. Worktree paths in those logs that do not name atelier: 0. No value printed.
+  `git log --format='%h %cI %s' -S'no home path' -- skills` -> `b7a3a694`, 2026-11-26 NZDT: the
+  drain prompt gained its guard between the second and third groups.
+- R6, the closed list: `grep -n -E "^## PD|Data:" docs/PERSONAL-DATA.md` -> PD1 to PD5. The home
+  directory's name segment equals the listed first name in lower case (PD4), so R5 shows no
+  unlisted personal datum; what it shows is the path class the drain prompt and rule 4's
+  placeholder clause now bar from a public record.
+- R7, verdicts since the rule by form (heading-keyed, so a rough count): a script finding each
+  file's first "Verdict" heading, dating it by `git blame`, keeping those on or after 2026-11-16
+  NZDT -> 59 files; 51 with an appended log; 23 with a method heading inside the verdict; 17 with
+  both; 2 with neither (both folded 2026-11-16). `grep -rn -i -E "verdict (is|was|as)
+  incomplete|incomplete verdict|called incomplete"` over the three record stores -> one hit,
+  dated 2026-10-17, before the rule. Nothing has been called incomplete under it.
+- R8, the test applied to three later verdicts: (a) the refusals pass (fold 2026-11-23): its
+  load-bearing counts are a census of the machine's own transcript store (107, 28, 22, 4 files;
+  1618 / 89 / 12), which a third party cannot open and which its own text says is "superseded by
+  growth"; its git and scanner lines re-run at its pinned HEAD. (b) the 2026-11-12 answers pass
+  (fold 2026-11-22): commands and results per step; one check abbreviates its path list ("the 8
+  non-board delta paths"); a home path in its header line. (c) the datescan pass (fold
+  2026-11-29): a Method section in the verdict and a 582-line log with placeholders, the record
+  written twice. In all three the checks can be re-run or cannot for reasons the log shows; in
+  none does a re-run settle the severities. The test as worded sorts none of them into complete
+  or incomplete.
+- R9, the prior verdict on the adjacent section: its LE2 says the refused-call section's list of
+  refusers is narrower than the live ones (the harness's own safety blocks, hooks), and counsels
+  widening the principle. Its log (722) notes the limits section only as a later section that
+  cross-references. It did not weigh the two sections against each other.
+
+##### Reconcile outcomes (ids as in act 1; one finding formed here)
+
+- VM1: class moves from risk to issue, shown by R5. Severity unchanged: R6 and the zero count of
+  non-atelier worktree names bound what was exposed. Other private shapes (hosts, names outside a
+  path) were not swept; the floor's term list reads green on the tree, which is all I can say.
+- VM2: stands. New fact: the test sentence is from the summary the principal pasted as his
+  example, so its wording is his example's, not only the author's. The conflict with `REVIEW.md`
+  46-48 is unchanged. R8 is the evidence the brief asked for.
+- VM3: stands; R7 (nothing ever called incomplete; a heading-keyed count cannot see content).
+- VM4: stands; R9 widens the overlap (the harness's own checks sit in both sections).
+- VM5: stands; the authoring session's own file paraphrases the ruling as "limits the model or
+  harness maker enforces", the narrowing act 1 found.
+- VM6: stands (sibling question 2 is the same site).
+- VM7: narrowed. Act 1's A1 called "in what order", "what it left out and why" and the
+  per-non-finding evidence "from neither"; R1 shows all three are in the pasted summary. What
+  stays unlabelled in `REVIEW.md` is "binds a FAIL", "incomplete" and the limit sentence, and the
+  paragraph does not say the list is his pasted example. `AUTONOMY.md`'s five bullets are
+  unchanged by this.
+- VM8: (a) stands, confirmed by the session file; (b) half answered: case 1 has an in-tree
+  record the note does not cite, with the drift in R3; case 2 has none (R4). (c) stands.
+- VM9 to VM12: stand. VM12 gains R7 (17 verdicts carry both a method section and a log).
+- VM13, VM14: stand.
+- VM15, formed at reconcile, minor, risk: the second and third paragraphs of his 20:15 message
+  (a resumed reviewer picks up from its notes; a review is private while it runs and open once
+  done, short of his order or harm) have their only home in a prompt template
+  (`skills/review/orchestrator-prompt.md` 60-76, `resume-prompt.md`), unquoted there; his words
+  are in the board item alone. Criterion: V4; rule 3 (a skill is doctrine by function); the
+  item's own question.
+
+##### Sibling and author questions, one line each
+
+- Sibling 1 -> VM15. 2 -> VM6. 3 -> VM3. 4 -> VM3 (a heading-keyed guard would count headings;
+  R7 is one). 5 -> VM11. 6 -> VM4. 7 -> A3, VM5. 8 -> VM1, now shown. 9 -> VM2.
+- Sibling facts: 1 agrees with VM12 (the prompt says "review log", the doctrine "method
+  record"); 2 agrees with C11; 3 (the item's delta names the skill's old path) is true and
+  harmless, the move is `0c67dc0f`.
+- Author's questions (item): parts capture his words -> yes, they are his pasted example (R1);
+  "incomplete" -> VM3; a guard -> VM3; right section -> not raised; mirror sites -> VM6, VM12;
+  citing the working notes once complete -> practice does (R2), doctrine says so only as
+  grounding (VM12, VM15); restating a vendor limit -> A3, VM5; squares with the refused-call
+  section -> VM4; grounding cases -> VM8.
+- Commit bodies screened: each restates the item's account; nothing in them changes a finding.
+
+##### Act 2 saved (2026-11-29T21:48:45Z)
+
+- `### Reconcile` appended beneath the verdict; the Status line (three header lines) is the
+  only earlier text changed: `git diff | grep -c '^-[^-]'` -> 3, all three the old Status. No
+  act 1 line touched. Reconcile kept to 100 columns (`awk` check, one line re-wrapped).
+- Scanners on the brief after the append, as in act 1: leakscan, secretscan, conflictscan,
+  linkscan, reviewscan, datescan, attribscan all clean.
+- Reconciled tally: 0 MAJOR, 5 MODERATE (VM1-VM5), 8 minor (VM6-VM12, VM15), 2 notes (VM13,
+  VM14). PASS-WITH-FINDINGS.
+- The release message is quoted in the reconcile with the held copy's path replaced.
+- Not done, by direction: the sibling's fold, the held copy's deletion, any commit.
+- No scratch file remains from this pass.
+- Two over-long lines found by the awk check (VM15's heading line; one in the VM8 bullet) re-wrapped; re-check prints none. leakscan, reviewscan, datescan re-run clean.
