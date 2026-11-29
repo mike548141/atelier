@@ -12,3 +12,6 @@
       on `main` after `3d3ded90` up to and including the commit that lands this pointer.
       *Intent record:*
       [`../115-guardrail-architecture-mike-commissioned/520-hosted-session-commits-fail-signscan.md`](../115-guardrail-architecture-mike-commissioned/520-hosted-session-commits-fail-signscan.md).
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1952-signscan-accepted-exceptions-cold.md`](../../reviews/2026-11-29-1952-signscan-accepted-exceptions-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
+        for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
