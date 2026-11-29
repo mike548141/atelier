@@ -179,6 +179,9 @@ say so.
 **The full suite** is the orchestrator's to run before this brief lands (`CONCURRENCY.md`
 § *Orchestrated queue runs*); a reviewer may re-run it single-process if load allows:
 `cd tools && nice -n 10 python3 -m unittest discover -p 'test_*.py'`.
+Observed for the brief-writer (`8a554ca5`, this line's runner under `CONCURRENCY.md`), once,
+niced, single-process, from `tools/` at HEAD `78bf586e`, 2026-11-29 20:16–20:53 UTC (load
+average 13–80 at start): `Ran 3737 tests in 2244.394s`, `OK`, exit 0.
 
 **The live proof.** The intent record claims a fresh headless session recorded the hook's title
 for a slash-command prompt. Re-derive it read-only if you can: from the local transcript store,

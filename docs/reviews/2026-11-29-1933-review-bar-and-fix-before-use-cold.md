@@ -254,6 +254,9 @@ Observed at `78bf586e`: every ancestor check exit 0; `test_pointerscan` ran 131 
 **Full-suite line, for the orchestrator** (per `CONCURRENCY.md` § *Orchestrated queue runs*, the
 rule under review; the brief-writer did not run it): `cd tools && nice -n 10 python3 -m unittest
 discover -p 'test_*.py'`. The reviewer runs it too, once, foreground.
+Observed for the brief-writer (`8a554ca5`, this line's runner under `CONCURRENCY.md`), once,
+niced, single-process, from `tools/` at HEAD `78bf586e`, 2026-11-29 20:16–20:53 UTC (load
+average 13–80 at start): `Ran 3737 tests in 2244.394s`, `OK`, exit 0.
 
 **Live behaviour, read-only.** Run the gate on the board as it stands, from the worktree root:
 
