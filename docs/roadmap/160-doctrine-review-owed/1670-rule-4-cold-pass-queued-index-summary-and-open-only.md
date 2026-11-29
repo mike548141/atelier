@@ -24,3 +24,6 @@
       [`../010-board-store-migration-per-item-files-mik/250-remove-the-full-form-index-grace-after-its-date.md`](../010-board-store-migration-per-item-files-mik/250-remove-the-full-form-index-grace-after-its-date.md).
       No brief yet: a brief-writer this run did not start writes it. **Drain
       priority: not set by the principal; this run suggests medium.**
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1925-board-index-summary-open-only-cold.md`](../../reviews/2026-11-29-1925-board-index-summary-open-only-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
