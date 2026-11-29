@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-11-29 — `titlehook` names a session for its repo and run, `210/710`)
+- **`tools/titlehook.py`**, a `UserPromptSubmit` hook: an `/atelier:work run` (and the other
+  run-shaped commands) titles the session `<messaging name> · queue run`, plus any words
+  typed after the command, instead of the generated "Atelier work …" title every run
+  shared. A title set by hand is never overwritten.
+- **Adopter action.** Optional: wire it user-level (see `tools/README.md`).
+
 ### Changed (2026-11-28 — four scanners with no ignore file read a line marker's `review-by` date, `110/060` slice 6)
 - **`attribscan`, `blockscan`, `pointerscan` and `reviewscan` date a line allow-marker** that
   carries `review-by: YYYY-MM-DD` in its reason, as the twelve adopters of slices 4 and 5

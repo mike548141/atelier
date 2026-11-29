@@ -2595,6 +2595,30 @@ as "not yet assigned", never a guess. It never blocks and always exits 0.
 
 The plugin does not wire it for you. Tests: `tools/test_idhook.py`.
 
+## `titlehook.py` — a session is named for its repo and run, not the command
+
+Not a commit gate: a Claude Code `UserPromptSubmit` hook (board `210/710`).
+Claude Code titles an unnamed session from its first prompt, so every
+`/atelier:work run` tab read alike ("Atelier work plan command"). When the
+prompt is an `/atelier:<subject> <action>` command that says what the session
+is for, the hook sets the title to the messaging name and the run, plus the
+words typed after the command: `shed-4c · queue run`, or
+`shed-4c · queue run: NAS backup fixes`. Session, worktree and bare-menu
+commands leave the title alone. A title set by hand (`/rename`, the tab's
+Rename action, `--name`) is never overwritten: the hook keeps the title it
+last set in `<config>/session-titles/<session id>` and replaces only that.
+A hook can set a title only when a prompt is submitted (or at session start),
+so the title cannot change mid-turn. It never blocks and always exits 0.
+Wiring, user-level:
+
+```json
+"hooks": {"UserPromptSubmit": [{"hooks": [
+    {"type": "command", "command": "python3 <atelier>/tools/titlehook.py",
+     "timeout": 5}]}]}
+```
+
+The plugin does not wire it for you. Tests: `tools/test_titlehook.py`.
+
 ## `secretguard.py` — a Bash command that would print a secret file is refused
 
 Not a commit gate: a Claude Code `PreToolUse` hook (board `450/010` row 6; first
