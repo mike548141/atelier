@@ -1,4 +1,4 @@
-- [~] 🔥 **`pathscan` reds on three reference shapes that are never real, and (claimed 2026-11-29-2058, wt: atelier-work2-2047)
+- [ ] 🎯 **`pathscan` reds on three reference shapes that are never real, and
       the package-source-root gap is three quarters of it** `[M][tool]` —
       filed from a private child 2026-08-18 via § *Pointing up*, then
       **measured twice at atelier HEAD (`6f54489`)**, because the first
@@ -163,3 +163,55 @@
       finer, span-level scope does not exist yet (`110/100`).
       **Still open here:** the trailing-slash question, class B, and the
       re-measurement this item names as its close.
+      ---
+      📏 **RE-MEASURED 2026-11-29 (session ae8b85f3, `atelier-21`, a headless
+      Opus work run). The close condition is met: the count is lower, and the
+      true-positive rate is not zero.** Read-only, with `tools/pathscan.py`
+      at `origin/main` `7efa3001`, each repo's declared `pathscan` scope
+      (default `docs`), records excluded by default. Counts only; no child is
+      named, and the scratch scripts were not kept.
+      - **Atelier:** 0 findings over 310 references (12 suppressed by
+        reasoned markers), from 59 on 2026-10-03.
+      - **Estate:** 26 repos had a scope on disk; 16 report findings, 803 in
+        all. Per repo: 288, 168, 145, 110, 39, then 13 or fewer.
+      - **By surface:** 175 on decision records, 383 on open board items, 245
+        on live pages.
+      - **A mechanical test for "real":** the named path existed in that
+        repo's git history and is gone now. 308 of 803 pass it: 131 on
+        decision records, 131 on board items, 46 on live pages.
+      - **Judged by reading each line:** a seeded sample of 20 of the 46
+        live-page hits held **3 clearly real stale paths** (architecture or
+        spec text naming a code file that no longer exists), 2 probable, and
+        15 written as history ("was", "retired", "is deleted", a quoted
+        source, a file in another repo). So roughly 15 to 25% of those 46,
+        about 7 to 12 real stale paths estate-wide, about 1% of all findings.
+        The decision-record and board hits were not sampled: they are
+        point-in-time by kind, which is `320/880`'s question, not this one.
+      - **Class A:** 24 findings in 2 repos still resolve under
+        `src/<package>/`. Six repos have that layout; one declares
+        `roots.pathscan`. Ruling part (2) is the children's to do.
+      - **Class B:** 111 findings name a path that exists in atelier (80 of
+        them on live pages).
+      - **Trailing slash:** 71 findings were directory tokens ending in `/`.
+        48 of them are atelier shorthand (class B again) and 15 name a
+        directory that once existed and is gone, so they are real-stale
+        candidates: exempting a trailing slash would hide them.
+      🔎 **Where the noise is now:** 558 of 803 (69%) sit on decision records
+      and open board items, which name the tree as it was when written. That
+      is `320/880` (parts 2 to 4); the evidence is copied there.
+      🎯 **Owed to the principal, unchanged and now measured** (the 🔥 is
+      dropped: the 0%-true-positive alarm no longer holds):
+      1. **Class B, 111 findings.** Should a child's bare name for an atelier
+         path (`docs/method/RECORD.md`) resolve against the atelier sibling,
+         as one more anchor that can only drop a finding? Or stay a finding,
+         so the author writes `../atelier/…`? *Recommended:* the extra
+         anchor. It is a real file, and the trailing-slash count shrinks with
+         it.
+      2. **Trailing slash, 71 findings.** Keep stripping the slash and
+         checking the directory (today's behaviour), or exempt such tokens?
+         *Recommended:* keep checking, because exempting hides the 15
+         once-real directories.
+      Once these are ruled the item can close. Blocking (`320/310`) still
+      waits on `320/880`, since most of today's red is records by kind.
+      review: not warranted — a read-only measurement recorded on the board;
+      no code or doctrine changed.

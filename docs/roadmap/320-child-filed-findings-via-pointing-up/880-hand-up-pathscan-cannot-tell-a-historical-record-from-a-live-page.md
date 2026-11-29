@@ -87,3 +87,12 @@
       parts 2 (a child declares its record folders), 3 (a records region in
       a mixed file) and 4 (blame-time "true when written"), which want his
       choice of which; then a cold pass over the lot.
+      📏 **Estate evidence, 2026-11-29 (session ae8b85f3, the `320/010`
+      re-measure, after part 1).** Across 26 repos, 558 of 803 `pathscan`
+      findings (69%) sit on decision records (175) and open board items
+      (383). 262 of those 558 name a path that existed in that repo's git
+      history and is gone now: the "true when written" class part 4 would
+      take off red. On live pages, the same test plus reading a sample found
+      about 1 in 5 hits a real stale path. That supports a separate tally
+      for part 4, rather than a wider exclusion: it keeps the live-page
+      signal.
