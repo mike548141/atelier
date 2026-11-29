@@ -1,4 +1,4 @@
-- [ ] **Turn `conflictscan`'s tool-markup rule from advisory to blocking
+- [~] **Turn `conflictscan`'s tool-markup rule from advisory to blocking (claimed 2026-11-29-2015, wt: atelier-work-1929)
       once no child's tree carries the leak.** Follow-up to `320/490`, filed
       2026-11-03 by queue run 4c65083c. The rule landed advisory (`92dd817`)
       because a read-only probe found the leaked closing markup in frozen
