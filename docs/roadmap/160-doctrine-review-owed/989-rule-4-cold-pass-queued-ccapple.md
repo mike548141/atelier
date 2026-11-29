@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: `ccapple`, a read-only search of the
+- [~] ⏳ **Rule-4 cold pass queued: `ccapple`, a read-only search of the
       Apple apps' local stores, landed before its review on the principal's
       word.** Mike, 2026-11-03, through the decision device, of three routes
       for PR #126 (keep it open for a review, merge it now and review after,
@@ -26,3 +26,10 @@
       sibling. Pass size: large. Review NOT run: this pass waits for a
       criterion-passing cold Fable session and the principal's explicit
       permission for Fable work. Neither named session may run it.
+      🔒 CLAIMED 2026-11-29T19:27Z (wt: atelier-160-989-1925, detached HEAD) by headless session
+      d8c4d9bb (Opus 5.5), started by drain session 3df9970b, to run the pass on the review tier
+      (Fable). **Off-tier orchestrator, disclosed (rule 4):** it spawns one fresh Fable reviewer,
+      holds the context partition, releases the held-back sibling after act 1 is committed and
+      commits the records; it forms no finding and writes no severity. Neither it nor 3df9970b
+      wrote any part of the delta or the brief; neither is a barred session. Approved by the
+      principal for this drain (the words are in the drain's private record).
