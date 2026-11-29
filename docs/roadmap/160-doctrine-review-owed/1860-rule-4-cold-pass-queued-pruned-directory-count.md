@@ -17,3 +17,6 @@
       [`../115-guardrail-architecture-mike-commissioned/560-git-mode-skips-untracked-files-under-skip-named-dirs-uncounted.md`](../115-guardrail-architecture-mike-commissioned/560-git-mode-skips-untracked-files-under-skip-named-dirs-uncounted.md).
       *Intent record:*
       [`../320-child-filed-findings-via-pointing-up/900-hand-up-scanner-walk-prunes-directories-uncounted.md`](../320-child-filed-findings-via-pointing-up/900-hand-up-scanner-walk-prunes-directories-uncounted.md).
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1942-pruned-directory-count-cold.md`](../../reviews/2026-11-29-1942-pruned-directory-count-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
