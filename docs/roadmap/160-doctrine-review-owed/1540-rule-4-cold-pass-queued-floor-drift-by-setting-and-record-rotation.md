@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the floor's drift check finds atelier by
+- [ ] 🎯 **Rule-4 cold pass queued: the floor's drift check finds atelier by
       the hooks' tools setting, never `../` (`320/180`), and a reading cost,
       never a length, owes the session index a rotation (`115/330`).** The
       authoring session (queue run 78ca9153, Opus 5.5, principal-opened,
@@ -17,6 +17,7 @@
       if cut off: act 2's reconcile, then the fold (sibling text, review log, item flip). The
       claim, worktree, held copy and review log stay where they are; a resume or fold after the
       reset runs only on the principal's word.
+      Resumed after the reset on the principal's word (finish this pass only); closed below.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4; the floor
@@ -49,7 +50,28 @@
       credit only, where the pass reaches laptop parity; a pass that cannot
       waits for his next weekly drain. The authoring run (78ca9153) neither
       briefs nor starts it.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1925-floor-drift-by-setting-and-record-rotation-cold.md`](../../reviews/2026-11-29-1925-floor-drift-by-setting-and-record-rotation-cold.md) — BRIEF ONLY, not yet run.
+      - [ ] 🎯 **Review:** brief [`2026-11-29-1925-floor-drift-by-setting-and-record-rotation-cold.md`](../../reviews/2026-11-29-1925-floor-drift-by-setting-and-record-rotation-cold.md) — PASS RAN, 2026-11-29 UTC.
+        **Verdict:** PASS-WITH-FINDINGS — 0 MAJOR, 3 MODERATE, 9 minor, 2 notes (FS1–FS14;
+        FS14 formed at reconcile). No standing MAJOR. Act 1 landed unrevised (`a3a76105`); act 2
+        reconcile, the folded sibling and the reviewer's log are in the same file. Reviewer: a
+        fresh Fable session (it states `claude-fable-5-2`), spawned by headless orchestrator
+        6a429d9d, started by drain session 90038f6a.
+        🎯 **Owed to the principal (rule 3: doctrine by function, so every finding is his to
+        rule; nothing applied):** MODERATE first. FS1: the tools setting promises only a
+        directory holding `floor.py`, and `/atelier:repo hook` can write a plugin copy that is in
+        no git repo, so the drift check exits 128 there. FS2: point 4 says "absolute", but the
+        template's rewire line writes the value sibling-relative, and a relative value fails from
+        a worktree. FS3: "stays at the last landed state" was measured untrue (the called checkout
+        was 66 commits behind its own `origin/main`). Then minor FS4–FS11 and FS14, and notes FS12
+        and FS13, each with a one-line ask in the verdict's *Follow-up checklist*.
+        *Recommendation (orchestrator, form only):* rule FS1–FS3 together, since they all concern
+        what the setting promises, then send the minors as one doctrine-and-test fix.
+        *Also for his eye, outside the findings:* 17 of 25 children still run the old drift
+        command. One probe was NOT RUN: the sibling's question 3, with `GIT_DIR` exported, which
+        the harness refused three times. It is owed as a probe and has no finding.
+        *Routing:* once he decides, fixes land in atelier (`PROPAGATION.md` point 4 and the floor bullet, the
+        template, `skills/repo/create.md` and `hook.md`, `tools/test_estate.py`, `EVIDENCE.md`
+        §17, `CHANGELOG.md`), and the floor is re-copied to the children by a later sweep.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1650`
         part too.
