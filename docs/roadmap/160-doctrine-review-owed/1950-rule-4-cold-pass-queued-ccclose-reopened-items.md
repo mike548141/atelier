@@ -1,4 +1,4 @@
-- [ ] **Rule-4 cold pass queued: `ccclose` lists a reopened item as reopened,
+- [~] **Rule-4 cold pass queued: `ccclose` lists a reopened item as reopened, (claimed 2026-11-29-2101, wt: atelier-work2-2047)
       not completed (`210/720`).** `ccclose`'s identifiers block is pasted into
       records as fact, so the authoring session (session a8aa51a3, `atelier-50`,
       Opus 5.5, a headless work run started by the review drain session 3df9970b

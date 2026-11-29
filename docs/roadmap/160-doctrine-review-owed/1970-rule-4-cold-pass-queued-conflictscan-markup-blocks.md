@@ -1,4 +1,4 @@
-- [ ] **Rule-4 cold pass queued: `conflictscan`'s tool-markup rule blocks
+- [~] **Rule-4 cold pass queued: `conflictscan`'s tool-markup rule blocks (claimed 2026-11-29-2101, wt: atelier-work2-2047)
       (`320/780`).** `conflictscan` is a floor scanner every child runs on its
       hook and in CI, so turning a shape from advisory to blocking can red a
       child's next commit. The authoring session (session a8aa51a3,

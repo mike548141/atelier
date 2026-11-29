@@ -1,4 +1,4 @@
-- [ ] **Rule-4 cold pass queued: `modelguard` reads the runners a multiplexer
+- [~] **Rule-4 cold pass queued: `modelguard` reads the runners a multiplexer (claimed 2026-11-29-2101, wt: atelier-work2-2047)
       starts (`210/650`).** `modelguard` is a `PreToolUse` hook on every Bash
       call where it is wired, so a fault either refuses real work or lets a
       model-less launch through. The authoring session (session a8aa51a3,
