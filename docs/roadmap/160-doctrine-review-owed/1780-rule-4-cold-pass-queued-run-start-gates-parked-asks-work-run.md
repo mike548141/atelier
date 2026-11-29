@@ -37,3 +37,6 @@
       (`85da9586`: the prompt's close step, `COMMUNICATION.md` § *When to
       ask*, `ccclose` check 16 removed, `ccopen` and its man page). Review
       the round as it now stands: withdrawn.
+      - [ ] ⏳ **Review:** brief [`2026-11-29-1950-run-start-gates-parked-work-run-cold.md`](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
+        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
