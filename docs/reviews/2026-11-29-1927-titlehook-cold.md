@@ -1,6 +1,6 @@
 # Cold review — `titlehook`, the session-title hook (`160/1940`)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: WITHDRAWN — not owed; never run (Mike ruled 2026-11-30, accepting the bar check).**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1940-rule-4-cold-pass-queued-titlehook.md`

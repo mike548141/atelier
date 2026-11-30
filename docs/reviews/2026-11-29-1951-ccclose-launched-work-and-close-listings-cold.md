@@ -1,6 +1,6 @@
 # Cold review — `ccclose` check 15 and its four close listings, check 14 and the two session-open hooks `idhook` and `floorhook` (`160/1710`, with `160/1560` folded in)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: HELD — re-brief first: widen the delta to cover `160/1910` (Mike ruled 2026-11-30). The pass has not been started.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1710-rule-4-cold-pass-queued-ccclose-launched-work-and-close-listings.md`

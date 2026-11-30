@@ -42,3 +42,4 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md`](../../reviews/2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+        - ⏳ **Held: re-brief first.** Mike ruled 2026-11-30 (see `160/1910`) that `160/1910`'s delta (`210/690`: `ccclose` counts a subagent's background shells) joins this pass. Before it runs, a fresh brief-writer that wrote none of either widens this brief's delta and questions to cover `160/1910`'s paths and commits; its Status says HELD until then. The held deferred sibling (`~/.claude/fable-held/atelier--2026-11-29-1951-…deferred.md`) is re-written with it.

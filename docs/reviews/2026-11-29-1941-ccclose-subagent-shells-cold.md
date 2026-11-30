@@ -1,6 +1,6 @@
 # Cold review — `ccclose` counts a subagent's background shells, and a worker's wait must be able to end (`160/1910`)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: WITHDRAWN — never run on its own; Mike ruled 2026-11-30 that its delta joins `160/1710`'s pass.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1910-rule-4-cold-pass-queued-ccclose-reads-subagent-shells.md`
