@@ -73,6 +73,10 @@ as a headless session in atelier, not as an Agent.
 
 ## Steps
 
+Before step 5 starts any session, `/atelier:fleet plan` shows what the sweep
+would start in each repo and its estimated share of the weekly budget, and
+words the one question to put first (board `210/750`).
+
 1. **Survey** (inline, cheap): `cclive`; `tools/pins.py --atelier <atelier>`
    (pin and floor copy per child); `tools/floorfleet.py`; per repo
    `gh run list -L 3`; per repo, whether the hook plane carries

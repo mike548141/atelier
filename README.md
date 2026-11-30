@@ -51,7 +51,7 @@ we work:
 | `docs/reviews/` | peer-review briefs (work earns trust through independent review — see `method/REVIEW.md`) |
 | `tools/` | the mechanical controls that *enforce* the doctrine — e.g. `leakscan.py`, the pre-commit net catching the shape of personal/estate data before it is committed |
 | `instruments/` | tools whose only value is the Claude teammateship — observing it (its cost, `ccrepo`; its history, `cctranscript`) or extending its reach (`browser-fetch`, `ccmail`) (see `docs/decisions/0006-instruments-in-atelier.md`) |
-| `skills/` | the plugin's six subjects (`review`, `work`, `fleet`, `worktree`, `repo`, `session`), each a router plus one file per action: sixteen actions in all |
+| `skills/` | the plugin's six subjects (`review`, `work`, `fleet`, `worktree`, `repo`, `session`), each a router plus one file per action: seventeen actions in all |
 | `.claude-plugin/` | the plugin and marketplace manifests that make this repo installable |
 
 ### `docs/method/` — the operating model
@@ -103,7 +103,7 @@ What you get:
 
 Every command is **subject, space, action** (`/atelier:review brief`), and a
 bare subject (`/atelier:review`) shows that subject's menu and runs nothing.
-Six subjects, sixteen actions:
+Six subjects, seventeen actions:
 
 - **`/atelier:review`**
   - **`brief`** — the peer-review lifecycle that turns "looks right" into
@@ -124,6 +124,8 @@ Six subjects, sixteen actions:
   - **`sweep`** — bring every child repo of an estate to a healthy state
     (latest pin, floor re-copied, CI green, owed reviews briefed), each repo's
     work run as a headless session inside that repo.
+  - **`plan`** — show what a sweep would start in each child repo and its
+    estimated share of the weekly budget, starting nothing.
   - **`pins`** — report which child repos are behind the doctrine SHA they pin
     (wraps the bundled `tools/pins.py`).
 - **`/atelier:worktree`** — one worktree per line of work (wraps the bundled

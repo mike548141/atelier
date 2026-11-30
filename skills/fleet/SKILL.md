@@ -1,7 +1,7 @@
 ---
 name: fleet
-description: The child repos of an atelier estate. Pass the action as the first argument. sweep: bring every child repo to a healthy state (latest atelier pin with the floor re-copied, CI green, doctrine conformance, owed reviews briefed, asks de-duplicated, record stores split), each repo's work run as a headless session inside it ("health sweep", "bring the repos up to healthy", "bump every pin", or one repo by name). pins: show which children's atelier pins are stale, by how much, and the commits they would inspect. A bare /atelier:fleet shows this menu and runs nothing.
-argument-hint: "sweep | pins"
+description: The child repos of an atelier estate. Pass the action as the first argument. sweep: bring every child repo to a healthy state (latest atelier pin with the floor re-copied, CI green, doctrine conformance, owed reviews briefed, asks de-duplicated, record stores split), each repo's work run as a headless session inside it ("health sweep", "bring the repos up to healthy", "bump every pin", or one repo by name). plan: show what a sweep would start in each child repo (pin gap, whether the floor moved, the jobs) and its estimated share of the weekly budget, per repo and in total, and start or ask nothing ("what would a sweep do", "size the sweep"). pins: show which children's atelier pins are stale, by how much, and the commits they would inspect. A bare /atelier:fleet shows this menu and runs nothing.
+argument-hint: "sweep | plan | pins"
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/instruments/atelier-menu/menu.py" fleet)
 ---
 
@@ -37,6 +37,7 @@ placeholder (a dollar sign, then ARGUMENTS), it means those words.
 | Action | File | What it does |
 |---|---|---|
 | `sweep` | [`sweep.md`](sweep.md) | Bring every child repo of an atelier estate to a healthy state |
+| `plan` | [`plan.md`](plan.md) | Show what a fleet sweep would run and what it would cost |
 | `pins` | [`pins.md`](pins.md) | Fleet view of child-repo atelier pins |
 
 **Check the first word before anything else.** It must be exactly one of the

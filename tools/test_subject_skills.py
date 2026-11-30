@@ -342,6 +342,19 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         self.assertIn("never into a brief", flat)
         self.assertIn("review candidates", flat)
 
+    def test_fleet_plan_is_read_only_and_measured(self):
+        """210/750 point 1: a sweep is sized and priced before it launches,
+        and the plan starts, asks and invents nothing."""
+        flat = self.flat("skills/fleet/plan.md")
+        self.assertIn("Read-only from start to finish: no session started, no job "
+                      "file written, no claim, no worktree, no commit, no question put.", flat)
+        self.assertIn("Measured, never invented.", flat)
+        self.assertIn("never shows a guess", flat)
+        self.assertIn("from `pins.md`'s source and no other", flat)
+        self.assertIn("and not put here", flat)
+        sweep = self.flat("skills/fleet/sweep.md")
+        self.assertIn("Before step 5 starts any session, `/atelier:fleet plan` shows", sweep)
+
     def test_review_run_plans_every_run(self):
         flat = self.flat("skills/review/run.md")
         self.assertIn("Every run, before any pass starts, run `/atelier:review plan`", flat)
@@ -545,7 +558,7 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         the principal's."""
         for rel in ("skills/review/run.md", "skills/session/close.md",
                     "skills/work/run.md", "skills/work/plan.md",
-                    "skills/review/plan.md"):
+                    "skills/review/plan.md", "skills/fleet/plan.md"):
             flat = self.flat(rel)
             self.assertIn("Where he did not type the command (a model reached this "
                           "skill on a casual phrase), there are no typed words", flat, rel)
