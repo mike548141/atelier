@@ -1,4 +1,4 @@
-- [~] 🔎 **Five review-drain tooling gaps, found running two drains at once**
+- [ ] 🔎 **Five review-drain tooling gaps, found running two drains at once**
       `[M][tool]`. A hand-up from a private child, found 2026-11-30 during a weekly
       review drain in which one session started brief-writers and a second drain session
       ran the briefs they wrote. Each gap is described by its class. Evidence is from the
@@ -29,5 +29,15 @@
          read at all. Three launches stayed ❌ although every run they started had
          ended. **Owed:** accept the proofs per unit, and read ccfleet's END files.
 
-      🔒 CLAIMED 2026-11-30T11:32Z (claimed 2026-11-30-1132, wt: atelier-qr-73f8-fleet-gate + atelier-qr-73f8-close-proofs) by
-      queue run 73f853c9: gaps 2 and 3 (ccfleet) and 5 (ccclose); gaps 1 and 4 (queue-side) not taken.
+      **Gaps 2 and 3 built, 2026-11-30 (queue run 73f853c9)** in
+      `instruments/ccfleet`: the gate is live (`<kit_dir>/gate`, re-read each
+      loop; a bad file keeps the last good gate), and a pass on another brief
+      moves the earlier result to `<repo>-<item>~<brief>.md` so each pass
+      keeps its verdict. Gaps 1 and 4 are the queue's side and stay open.
+
+      **Gap 5 built, 2026-11-30 (queue run 73f853c9)** in `instruments/ccclose`:
+      a command that starts several runs is proven ended per unit (each unit
+      on its own pid, pattern, result file or ccfleet END line), and
+      ccfleet's END lines count as proof. Cold pass queued at `160/1980`.
+      **Still owed:** gaps 1 and 4 (the queue's starter field and one seal
+      per drain).
