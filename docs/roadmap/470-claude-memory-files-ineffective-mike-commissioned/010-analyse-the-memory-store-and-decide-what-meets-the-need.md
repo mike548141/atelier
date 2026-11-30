@@ -2,6 +2,14 @@
       behaviour, and propose what should meet the need instead** `[L][doctrine]`.
       Mike commissioned this, 2026-11-30 (words in this section's README).
 
+      **His framing, same day, verbatim** (on being told any cleanup is shown
+      to him first): *"agreed. There is probably still a use case for
+      memories as Anthropic created it for but I think we are misusing it"*.
+      So the question is not whether to drop the store. It is what the store is
+      designed for, how the house's use has drifted from that, and how to bring
+      it back. Step 1 starts from Anthropic's own account of the feature, read
+      from its documentation and not from memory.
+
       **What the house already says.** `RECORD.md` § *Record and close*:
       *"Nothing reusable is left only in the person's memory store, which no
       future session of the repo will read."* `AUTONOMY.md`: *"Encode the
