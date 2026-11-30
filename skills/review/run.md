@@ -372,7 +372,10 @@ brief, which may sit outside the worktree. This file does not restate it.
    session ended and what it found, not that it closed. (Grounded: board item
    `210/740`: a drain reported every launched session finished on exactly
    those, and `ccclose` then found four repos with no record of their
-   passes.)
+   passes.) `ccfleet close` does this walk: it runs `ccclose` on each
+   session the kit's logs name, prints one table with the failing checks,
+   and lists each repo with no session record (read-only; exit 1 when a
+   session failed). The manual form above is the fallback.
 7. Report per repo, outcome first: the verdicts; the principal's rulings owed,
    MAJORs first; what is left ready; when the budget ran out, or that it
    did not, said plainly.

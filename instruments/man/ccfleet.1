@@ -62,6 +62,15 @@ billed to its own repo
 .br
 .B ccfleet
 .RI [ common ]
+.B close
+.RB [ \-\-since
+.I UTC
+.RB "| " \-\-day
+.IR YYYY-MM-DD ]
+.RB [ \-\-json ]
+.br
+.B ccfleet
+.RI [ common ]
 .B pass
 .I repo item brief
 .RB [ \-\-dry\-run ]
@@ -733,6 +742,67 @@ line, so its
 .I .out
 gives no verdict, and a resume that finishes it is not counted either.
 .TP
+.B close
+Check how each session the logs name closed, not only that it ended.
+It reads every
+.I <kit_dir>/logs/*.json
+(a drain's passes, folds and resumes, and any
+.B run
+job), takes each session's id from the
+.B session=
+field of the
+.B END
+line kept beside its log
+.RI ( <log>.end ),
+else from the log's own JSON, else from a
+.B START
+line in
+.IR logs/*.out ,
+and its repo from the
+.B wt=
+of that
+.B START
+line, else from the log's name matched against the repos under
+.BR repos_root .
+For each it runs
+.B ccclose \-\-session
+.I id
+.B \-\-root
+.I repos_root/repo
+.BR \-\-json ,
+under
+.BR nice (1),
+one at a time.
+The
+.B ccclose
+used is the file beside
+.BR ccfleet ,
+never the one on
+.BR PATH .
+.IP
+It prints one table: the session, its repo, its label, the verdict
+(pass, warn or fail) and the names of the failing checks.
+A repo none of whose sessions passed
+.BR ccclose 's
+session record check is listed after it as
+.BR "NO SESSION RECORD" ,
+and a summary line ends the output.
+A session with no
+.B END
+line that a launcher recorded as still running is reported running, not
+failed; one with no
+.B END
+line that is not running is checked all the same and says so.
+A session that cannot be checked (no id, or no repo under
+.BR repos_root )
+is a warning with its reason, and a
+.B ccclose
+that gives no JSON is a failure: a session never passes unread.
+.IP
+It is read-only.
+It claims, starts, stops and writes nothing, and removes no session record.
+It exits 0 when no session failed its close and 1 when one did.
+.TP
 .BI pass " repo item brief"
 One drain pass; the command
 .B drain
@@ -985,6 +1055,27 @@ when this is given and dropped when it is not.
 An entry with no
 .B {FETCH}
 fetches nothing, and plan says so.
+.SS Of close
+.TP
+.BI \-\-since " UTC"
+Only the logs begun at or after this time,
+.IR YYYY-MM-DDTHH:MM[:SS] ,
+in UTC.
+A log's time is the stamp in its name (its modified time for an older,
+minute-only name).
+.TP
+.BI \-\-day " YYYY-MM-DD"
+Only the logs begun on this UTC day.
+Not with
+.BR \-\-since .
+.TP
+.B \-\-json
+Print one JSON object for an agent:
+.BR sessions ,
+.B repos_without_record
+and
+.BR summary ,
+instead of the table.
 .SS Of drive and drain
 .TP
 .BI \-\-max " n"
@@ -2290,6 +2381,18 @@ for resume).
 .PP
 A mistake in the command line itself is caught by the argument parser first,
 which exits 2.
+.PP
+For
+.BR close ,
+0 means no session failed its close and 1 means at least one did; 64 is a
+bad
+.B \-\-since
+or
+.BR \-\-day ,
+no logs folder, or no
+.B ccclose
+beside
+.BR ccfleet .
 .SH ENVIRONMENT
 .TP
 .B CCFLEET_CONFIG
@@ -2360,6 +2463,7 @@ reads the queue through
 is a hook that blocks a launch that names no model.
 .SH SEE ALSO
 .BR ccrepo (1),
+.BR ccclose (1),
 .BR cclive (1),
 .BR claude (1),
 .BR nice (1),

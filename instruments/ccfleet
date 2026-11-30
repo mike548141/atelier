@@ -128,6 +128,10 @@ Usage:
   ccfleet drive JOBS [--max N] [--serial-per-repo] [--day YYYY-MM-DD] [--dry-run]
   ccfleet drain [--max N] [--dry-run]
   ccfleet plan [--json] [--fetch]               read the queue and the cost history; starts nothing
+  ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
+                                      run ccclose on each session the logs name; starts nothing
+  ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
+                                      run ccclose on each session the logs name; starts nothing
   ccfleet pass REPO ITEM BRIEF [--dry-run]      one drain pass (drain starts these)
   ccfleet resume REPO WORKTREE SESSION --prompt FILE [--item ITEM] [--set K=V ...]
   common: --config PATH (else $CCFLEET_CONFIG)  --by ID (else $CCFLEET_BY): the
@@ -235,6 +239,22 @@ refuses to seal it) and otherwise rests on that session's own account (the
 pass prompt's PROVENANCE). A reference queue that keeps this contract, which
 the tests drive, ships as instruments/fixtures/review_queue_reference.py
 (every name in it fictional).
+THE CLOSE CHECK (`ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]`).
+Reads <kit_dir>/logs/*.json (every pass, fold, resume and run job; --since and
+--day keep those begun in the window, by the UTC stamp in the log's name) and,
+for each, takes the session id from its .end file's END line (else the log's
+own JSON, else a START line in logs/*.out) and the repo from the START line's
+wt= (else the log's name, matched to a repo under repos_root). It runs
+`ccclose --session ID --root <repos_root>/<repo> --json` on each, niced, one at
+a time, using the ccclose file beside ccfleet (never PATH), and prints one
+table: session, repo, label, the verdict (pass, warn, fail) and the names of
+the failing checks. A repo none of whose sessions passed ccclose's session
+record check is listed apart. A session with no END line that a launcher
+recorded as running is reported running, not failed; one that cannot be
+checked (no id, no repo) is a warning. READ-ONLY: it claims, starts, stops and
+writes nothing. Exit 0 when no session failed, 1 when one did, 64 for usage or
+no ccclose.
+
   evidence plan only (and a dry drain): prints a JSON array, one object per
            briefed, unrun review, each with at least repo, item, brief, title;
            every other field (say briefed, his_words, dates_ahead, signals,
@@ -3197,6 +3217,261 @@ def resume(cfg, repo, wt, sid, template, item, extra, by):
     return 0
 
 
+# ---------- close ----------
+
+CLOSE_TIMEOUT = 300  # seconds one ccclose run is given (its pin check may fetch)
+CLOSE_ICON = {"pass": "✅", "warn": "⚠️", "fail": "❌"}
+LOG_STAMP_RX = re.compile(r"-(\d{8})T(\d{6})\.json$")
+END_FIELDS_RX = re.compile(r" rc=(-?\d+) result=(.*?) session=(\S+)")
+RESUME_START_RX = re.compile(r"^START \S+ resume (\S+)\s+(?:(\S+)\s+)?of (\S+) log=(.*)$")
+
+
+def ccclose_bin():
+    """ccclose, the file beside this one, never found through PATH (a
+    symlinked install would reach another checkout's copy). The tests patch
+    this function; nothing in production reads an override."""
+    return os.path.join(os.path.dirname(os.path.realpath(__file__)), "ccclose")
+
+
+def parse_close_since(since, day):
+    """(from, until) as aware UTC datetimes, either may be None."""
+    if since and day:
+        raise Refusal(EXIT_USAGE, "give --since or --day, not both")
+    try:
+        if day:
+            start = dt.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+            return start, start + dt.timedelta(days=1)
+        if since:
+            text = since[:-1] if since.endswith("Z") else since
+            for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+                try:
+                    return dt.datetime.strptime(text, fmt).replace(tzinfo=dt.timezone.utc), None
+                except ValueError:
+                    pass
+            raise ValueError(since)
+    except ValueError:
+        raise Refusal(EXIT_USAGE, f"--since must be YYYY-MM-DDTHH:MM[:SS] in UTC and --day YYYY-MM-DD; "
+                                  f"got {since or day!r}")
+    return None, None
+
+
+def close_known_repos(cfg):
+    names = set(cfg["repos"])
+    try:
+        names |= {n for n in os.listdir(cfg["repos_root"]) if os.path.isdir(os.path.join(cfg["repos_root"], n))}
+    except OSError:
+        pass
+    return names
+
+
+def repo_by_prefix(text, known):
+    """The longest known repo name that `text` is, or begins with before a
+    dash (a pass's label is <repo>-<item>, so a repo name may hold dashes)."""
+    best = [r for r in known if text == r or text.startswith(r + "-")]
+    return max(best, key=len) if best else None
+
+
+def close_start_lines(logs):
+    """{log basename: what a START line in logs/*.out says of it}: label,
+    session, repo, the worktree's job folder, and the .out's kind (pass-*.out
+    is a drain's pass, anything else a run job)."""
+    found = {}
+    for out in sorted(glob.glob(os.path.join(glob.escape(logs), "*.out"))):
+        kind = "pass" if os.path.basename(out).startswith("pass-") else "run"
+        try:
+            with open(out, encoding="utf-8", errors="replace") as f:
+                text = f.read().splitlines()
+        except OSError:
+            continue
+        for line in text:
+            if not line.startswith("START "):
+                continue
+            m = RESUME_START_RX.match(line)
+            if m:
+                found[os.path.basename(m.group(4))] = {"label": "resume " + (m.group(2) or m.group(3)),
+                                                       "sid": None, "repo": m.group(1), "folder": None,
+                                                       "kind": "resume"}
+                continue
+            lg, wt = re.search(r" log=(.*)$", line), re.search(r" wt=(.*?) log=", line)
+            sid, parts = re.search(r" session=(\S+)", line), line.split()
+            if lg and wt:
+                found[os.path.basename(lg.group(1))] = {
+                    "label": parts[2] if len(parts) > 2 else "", "sid": sid.group(1) if sid else None,
+                    "repo": os.path.basename(wt.group(1)), "folder": os.path.basename(os.path.dirname(wt.group(1))),
+                    "kind": kind}
+    return found
+
+
+def session_running(cfg, sid):
+    """Whether a launcher recorded session `sid` and it still runs. Unlike
+    live_session it removes nothing: close writes nothing."""
+    try:
+        pid = read_session_record(session_pid_path(cfg, sid))["pid"]
+    except (OSError, ValueError, IndexError):
+        return False
+    if not alive(pid):
+        return False
+    r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True)
+    return sid in r.stdout
+
+
+def close_log_records(cfg, since=None, until=None):
+    """One record per session log in <kit_dir>/logs/*.json: what it was, the
+    session id and repo it names (from its .end file, the log's own JSON and
+    the START lines of logs/*.out, in that order), and whether it ended."""
+    logs = os.path.join(cfg["kit_dir"], "logs")
+    if not os.path.isdir(logs):
+        raise Refusal(EXIT_USAGE, f"no logs folder under the kit_dir: {logs}")
+    starts, known, records = close_start_lines(logs), close_known_repos(cfg), []
+    for path in sorted(glob.glob(os.path.join(glob.escape(logs), "*.json"))):
+        name = os.path.basename(path)
+        stamp = LOG_STAMP_RX.search(name)
+        if stamp:
+            at = dt.datetime.strptime(stamp.group(1) + stamp.group(2), "%Y%m%d%H%M%S").replace(tzinfo=dt.timezone.utc)
+        else:
+            at = dt.datetime.fromtimestamp(os.path.getmtime(path), dt.timezone.utc)
+        if (since and at < since) or (until and at >= until):
+            continue
+        base = LOG_STAMP_RX.sub("", name) if stamp else name[:-len(".json")]
+        st = starts.get(name) or {}
+        kind = st.get("kind") or ("resume" if base.startswith("resume-") else "fold" if base.endswith("-in")
+                                  else "run")
+        if base.endswith("-in"):
+            base = base[:-3]
+        repo = st.get("repo")
+        if not repo and kind == "resume":
+            repo = repo_by_prefix(base[len("resume-"):], known)
+        if not repo:
+            folders = {s["folder"]: s["repo"] for s in starts.values() if s.get("folder")}
+            repo = folders.get(base) or repo_by_prefix(base, known)
+        end = None
+        try:
+            with open(path + ".end", encoding="utf-8", errors="replace") as f:
+                m = END_FIELDS_RX.search(f.read())
+            end = {"rc": int(m.group(1)), "result": m.group(2), "session": m.group(3)} if m else None
+        except OSError:
+            pass
+        sid = (end or {}).get("session")
+        if sid in (None, "", "-"):
+            sid = (read_log_json(path) or {}).get("session_id") or st.get("sid")
+        records.append({"log": path, "name": name, "kind": kind, "label": st.get("label") or base,
+                        "repo": repo, "session": sid, "end": end, "at": at,
+                        "dry": bool(end and end["session"] == "-" and end["result"] == "DRY")})
+    return sorted((r for r in records if not r["dry"]), key=lambda r: (r["at"], r["name"]))
+
+
+def close_summary(j):
+    """What the table needs of one `ccclose --json` reading: the verdict, the
+    names of the failing checks (the unknown or partial ones when nothing
+    fails but the verdict is a warning), and the session-record check, which
+    is the one this command lifts out per repo."""
+    checks = j.get("checks") or []
+    fails = [c["label"] for c in checks if c.get("status") == "fail"]
+    for rp in (j.get("otherRepos") or {}).get("items") or []:
+        fails += [f"{rp['name']}: {c['label']}" for c in rp.get("checks") or [] if c.get("status") == "fail"]
+    warns = [c["label"] for c in checks if c.get("status") == "warn"]
+    sess = j.get("session") or {}
+    note = [] if sess.get("found") else [f"no transcript ({sess.get('why') or 'not found'})"]
+    status = (j.get("verdict") or {}).get("status") or "warn"
+    names = fails or (["unknown or partial: " + ", ".join(warns)] if warns and status == "warn" else [])
+    if status == "fail" and not fails:
+        names = ["(see ccclose)"]
+    rec = next((c for c in checks if c.get("id") == "session-record"), None)
+    return {"verdict": status, "failing": names + note,
+            "record": rec.get("status") if rec else None, "record_summary": rec.get("summary") if rec else None}
+
+
+def run_ccclose(cfg, sid, root):
+    """Run ccclose for one session, niced, and return (its parsed --json
+    reading, None), or (None, why) when it gave none."""
+    argv = (["nice", "-n", str(cfg["nice"])] if cfg["nice"] else []) + [
+        ccclose_bin(), "--session", sid, "--root", root, "--json"]
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=CLOSE_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"ccclose did not run ({e if isinstance(e, OSError) else 'timed out'})"
+    try:
+        j = json.loads(r.stdout)
+        if isinstance(j, dict) and isinstance(j.get("verdict"), dict):
+            return j, None
+    except ValueError:
+        pass
+    return None, f"ccclose gave no JSON (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:120]}"
+
+
+def close_reading(cfg, since=None, until=None):
+    """Walk the drain's logs and check each session's close: the data behind
+    `ccfleet close`. It runs ccclose (itself read-only), one session at a
+    time, and writes nothing."""
+    exe = ccclose_bin()
+    if not os.path.isfile(exe):
+        raise Refusal(EXIT_USAGE, f"ccclose is not beside ccfleet: {exe}")
+    rows = []
+    for rec in close_log_records(cfg, since, until):
+        row = {"session": rec["session"], "repo": rec["repo"], "label": rec["label"], "kind": rec["kind"],
+               "log": rec["log"], "verdict": None, "failing": [], "record": None, "record_summary": None,
+               "end": rec["end"]}
+        root = os.path.join(cfg["repos_root"], rec["repo"]) if rec["repo"] else None
+        if rec["end"] is None and rec["session"] and session_running(cfg, rec["session"]):
+            row["verdict"] = "running"
+        elif not rec["session"]:
+            row["verdict"], row["failing"] = "warn", ["cannot check: the log names no session id"]
+        elif not root or not os.path.isdir(root):
+            row["verdict"] = "warn"
+            row["failing"] = [f"cannot check: no repo under repos_root for {rec['name']}" if not rec["repo"]
+                              else f"cannot check: {rec['repo']} is not under repos_root"]
+        else:
+            j, why = run_ccclose(cfg, rec["session"], root)
+            if j is None:
+                row["verdict"], row["failing"] = "fail", [why]
+            else:
+                row.update(close_summary(j))
+            if rec["end"] is None:
+                row["failing"].append("no END line (cut off or still starting)")
+        rows.append(row)
+    by_repo = {}
+    for r in rows:
+        if r["record"]:
+            by_repo.setdefault(r["repo"], []).append(r)
+    no_record = [{"repo": repo, "sessions": [x["session"] for x in rs], "why": rs[0]["record_summary"]}
+                 for repo, rs in sorted(by_repo.items())
+                 if not any(x["record"] == "pass" for x in rs) and any(x["record"] in ("fail", "warn") for x in rs)]
+    count = lambda v: sum(1 for r in rows if r["verdict"] == v)
+    return {"sessions": rows, "repos_without_record": no_record,
+            "summary": {"sessions": len(rows), "pass": count("pass"), "warn": count("warn"),
+                        "fail": count("fail"), "running": count("running"),
+                        "repos_without_record": len(no_record)}}
+
+
+def close_text(data):
+    """The human reading of close_reading()'s result, as lines."""
+    rows, s = data["sessions"], data["summary"]
+    out = []
+    if rows:
+        shown = {"running": "⏳ running"}
+        out += table(["session", "repo", "label", "close", "failing checks"],
+                     [[r["session"] or "?", r["repo"] or "?", r["label"],
+                       shown.get(r["verdict"]) or CLOSE_ICON[r["verdict"]], "; ".join(r["failing"]) or "-"]
+                      for r in rows])
+    out.append("")
+    for n in data["repos_without_record"]:
+        out.append(f"NO SESSION RECORD: {n['repo']}: {n['why']} (sessions: {', '.join(n['sessions'])})")
+    if s["running"]:
+        out.append(f"RUNNING: {s['running']} session(s) still run: check them once they end")
+    out.append(f"CLOSE: {s['sessions']} session(s) · {s['pass']} {CLOSE_ICON['pass']} · "
+               f"{s['warn']} {CLOSE_ICON['warn']} · {s['fail']} {CLOSE_ICON['fail']} · "
+               f"{s['running']} running · {s['repos_without_record']} repo(s) with no session record")
+    return out
+
+
+def close(cfg, since, day, as_json):
+    start, until = parse_close_since(since, day)
+    data = close_reading(cfg, start, until)
+    print(json.dumps(data, indent=2, ensure_ascii=False, default=str) if as_json
+          else "\n".join(close_text(data)))
+    return 1 if data["summary"]["fail"] else 0
+
+
 # ---------- CLI ----------
 
 def check_settings(cfg):
@@ -3377,10 +3652,11 @@ def main(argv=None):
                     "while the machine has headroom.",
         epilog="Every estate value (repos, tiers, queue, reset time) comes from a JSON config:\n"
                "--config PATH or $CCFLEET_CONFIG. `run`, `drive`, `drain`, `pass` and `resume`\n"
-               "start real sessions; --dry-run prints the launch instead; `plan` only reads. One driver (drive or\n"
+               "start real sessions; --dry-run prints the launch instead; `plan` and `close` only read. One driver (drive or\n"
                "drain) per kit_dir; a jobs file's labels must not repeat.\n"
                "Exit: 0 ran, 1 setup failed (or not ranked), 2 claim or release refused,\n"
                "3 reset reached, 4 queue empty, 5 private name or unfilled placeholder, 64 usage.\n"
+               "`close`: 0 no session failed its close, 1 one did, 64 usage or no ccclose.\n"
                "Needs Python 3.8+ (tested on 3.9, 3.14), git, nice, ps; memory_pressure on macOS.\n"
                "Full manual: man ccfleet")
     ap.add_argument("--config", metavar="PATH", help="the JSON config (else $CCFLEET_CONFIG)")
@@ -3414,6 +3690,10 @@ def main(argv=None):
     p = sub.add_parser("plan", help="read the review queue and the cost history; start nothing")
     p.add_argument("--json", action="store_true", help="print JSON for an agent, not a table")
     p.add_argument("--fetch", action="store_true", help="have the queue read each repo's remote first")
+    p = sub.add_parser("close", help="check how each launched session closed (runs ccclose); starts nothing")
+    p.add_argument("--since", metavar="UTC", help="only logs begun at or after YYYY-MM-DDTHH:MM[:SS] (UTC)")
+    p.add_argument("--day", metavar="YYYY-MM-DD", help="only logs begun on this UTC day")
+    p.add_argument("--json", action="store_true", help="print JSON for an agent, not a table")
     p = sub.add_parser("pass", help="one drain pass (drain starts these)")
     p.add_argument("repo"); p.add_argument("item"); p.add_argument("brief")
     p.add_argument("--dry-run", action="store_true", help="print the launch, start nothing")
@@ -3477,6 +3757,8 @@ def main(argv=None):
             data = plan_reading(cfg, fetch=a.fetch)
             print(json.dumps(data, indent=2, ensure_ascii=False) if a.json else "\n".join(plan_text(data)))
             return 0
+        if a.cmd == "close":
+            return close(cfg, a.since, a.day, a.json)
         if a.cmd == "pass":
             return one_pass(cfg, a.repo, a.item, a.brief, a.by, a.dry_run)
         if a.cmd == "resume":

@@ -2,8 +2,10 @@
 result harvesting, and end-to-end runs of `run`, `drive` and `drain` against a
 throwaway git repo with a local bare remote and a stand-in `claude` binary.
 No network, no real Claude session. Every repo name here is fictional."""
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 import re
@@ -2063,7 +2065,7 @@ class Config(unittest.TestCase):
 class HelpAndManual(unittest.TestCase):
     """The two-register convention: --help is a digest that points at the man
     page, and the page covers every flag --help prints."""
-    SUBCOMMANDS = ["check", "gate", "run", "drive", "drain", "plan", "pass", "resume"]
+    SUBCOMMANDS = ["check", "gate", "run", "drive", "drain", "plan", "close", "pass", "resume"]
 
     def help_text(self, *argv):
         r = subprocess.run([sys.executable, TOOL, *argv, "--help"], capture_output=True, text=True,
@@ -2991,6 +2993,238 @@ class DPFixes(unittest.TestCase):
         self.assertRegex(names[0], r"^pass-beta-001-\d{8}T\d{6}\.out$")
         local = json.loads(self.cli("plan", "--json").stdout)["history"]["routes"]["local"]
         self.assertEqual(local["passes_seen"], 1)
+
+
+# A stand-in for ccclose: answers `--session ID --root DIR --json` from the
+# JSON file $STUB_DATA (keyed by session id) and notes each call, with the
+# niceness it ran at, in $STUB_REC. Exits 1 on a failing verdict, as ccclose does.
+FAKE_CCCLOSE = textwrap.dedent("""\
+    #!@PY@
+    import json, os, sys
+    a = sys.argv[1:]
+    sid, root = a[a.index("--session") + 1], a[a.index("--root") + 1]
+    with open(os.environ["STUB_REC"], "a") as f:
+        f.write(json.dumps({"argv": a, "nice": os.nice(0)}) + "\\n")
+    r = json.load(open(os.environ["STUB_DATA"])).get(sid)
+    if r is None:
+        print("no such session", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(r))
+    sys.exit(1 if r["verdict"]["status"] == "fail" else 0)
+    """)
+
+
+def stub_reading(status, checks, found=True):
+    """The parts of a `ccclose --json` reading that ccfleet close reads."""
+    return {"tool": "ccclose", "session": {"found": found, "why": None if found else "no transcript found"},
+            "checks": [{"id": i, "label": l, "status": s, "summary": m, "items": [], "itemsTotal": 0}
+                       for i, l, s, m in checks],
+            "otherRepos": {"known": True, "items": []}, "verdict": {"status": status}}
+
+
+RECORD_OK = ("session-record", "Session record written", "pass", "1 commit(s) to docs/sessions/ in the window")
+RECORD_MISSING = ("session-record", "Session record written", "fail",
+                  "no commit in the window adds a session file under docs/sessions/")
+TREE_DIRTY = ("tree", "Working tree clean", "fail", "2 uncommitted change(s)")
+
+
+class FleetClose(unittest.TestCase):
+    """`ccfleet close`: walk <kit_dir>/logs, run ccclose per session, print one
+    table. Three sessions in two throwaway repos, a stub ccclose. Names are
+    fictional."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ccfleet-close-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.tmp])
+        t = self.tmp
+        self.world = os.path.join(t, "world")  # everything ccfleet close may not touch
+        self.aside = os.path.join(t, "aside")  # the stub's own notes and data
+        self.kit = os.path.join(self.world, "kit")
+        self.logs = os.path.join(self.kit, "logs")
+        self.src = os.path.join(self.world, "src")
+        for d in (self.logs, self.src, self.aside):
+            os.makedirs(d)
+        for r in ("alpha", "beta"):
+            sh("git", "init", "-q", "-b", "main", os.path.join(self.src, r))
+        self.stub = os.path.join(self.aside, "ccclose")
+        wr(self.stub, FAKE_CCCLOSE.replace("@PY@", sys.executable))
+        os.chmod(self.stub, 0o755)
+        self.rec, self.data = os.path.join(self.aside, "rec.jsonl"), os.path.join(self.aside, "data.json")
+        self.cfgpath = os.path.join(self.aside, "cfg.json")
+        wr(self.cfgpath, json.dumps({"kit_dir": self.kit, "repos_root": self.src,
+                                     "worktrees_root": os.path.join(self.world, "wt"), "default_model": "m"}))
+        self.readings = {}
+        # A drain's pass: its START and END in pass-*.out, its log and its .end file.
+        self.add_log("alpha-010-1000-20261130T100000.json", "sid-pass", out="pass-alpha-010-20261130T100000.out",
+                     start="START 2026-11-30T10:00:00Z alpha-010 model=m session=sid-pass "
+                           f"wt={self.world}/wt/alpha-010-1000/alpha log=LOG")
+        # A resume: no .out, so its repo is read from the log's name.
+        self.add_log("resume-alpha-010-20261130T110000.json", "sid-fail")
+        # A fold into the second pass's worktree: its repo is the folder's name.
+        self.add_log("beta-020-1030-in-20261130T120000.json", "sid-norec")
+        self.readings = {"sid-pass": stub_reading("pass", [RECORD_OK]),
+                         "sid-fail": stub_reading("fail", [TREE_DIRTY, RECORD_OK]),
+                         "sid-norec": stub_reading("fail", [RECORD_MISSING])}
+
+    def add_log(self, name, sid, out=None, start=None, end=True):
+        path = os.path.join(self.logs, name)
+        wr(path, json.dumps({"session_id": sid, "result": "x"}))
+        if end:
+            wr(path + ".end", f"END 2026-11-30T10:30:00Z rc=0 result=DONE session={sid} models=- review_model=- "
+                              f"result_line=in-shape out=x\n")
+        if out:
+            wr(os.path.join(self.logs, out), start.replace("LOG", path) + "\n" if start else "")
+
+    def snapshot(self):
+        """Every file under the world: path, size, mtime, content."""
+        snap = {}
+        for p in glob_all(self.world):
+            st = os.stat(p)
+            snap[p] = (st.st_size, st.st_mtime_ns, rd(p) if p.endswith((".json", ".out", ".end")) else None)
+        return snap
+
+    def close(self, *args, readings=None):
+        wr(self.data, json.dumps(self.readings if readings is None else readings))
+        out, err = io.StringIO(), io.StringIO()
+        env = {"STUB_REC": self.rec, "STUB_DATA": self.data}
+        with mock.patch.object(cf, "ccclose_bin", return_value=self.stub), mock.patch.dict(os.environ, env), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = cf.main(["--config", self.cfgpath, "close", *args])
+        return rc, out.getvalue(), err.getvalue()
+
+    def calls(self):
+        return [json.loads(l) for l in rd(self.rec).splitlines()] if os.path.exists(self.rec) else []
+
+    def test_the_table_the_exit_code_and_the_repos_with_no_record(self):
+        before = self.snapshot()
+        rc, out, err = self.close()
+        self.assertEqual(rc, 1, out + err)
+        lines = {l.split()[0]: l for l in out.splitlines() if l.startswith("sid-")}
+        self.assertEqual(sorted(lines), ["sid-fail", "sid-norec", "sid-pass"])
+        self.assertIn("alpha", lines["sid-pass"])
+        self.assertIn("alpha-010", lines["sid-pass"])
+        self.assertIn("✅", lines["sid-pass"])
+        self.assertIn("❌", lines["sid-fail"])
+        self.assertIn("Working tree clean", lines["sid-fail"])
+        self.assertNotIn("Session record written", lines["sid-fail"])
+        self.assertIn("beta", lines["sid-norec"])
+        self.assertIn("Session record written", lines["sid-norec"])
+        self.assertIn("NO SESSION RECORD: beta", out)
+        self.assertNotIn("NO SESSION RECORD: alpha", out, "one passing record is a record")
+        self.assertIn("CLOSE: 3 session(s) · 1 ✅ · 0 ⚠️ · 2 ❌ · 0 running "
+                      "· 1 repo(s) with no session record", out)
+        self.assertEqual(self.snapshot(), before, "close writes nothing")
+
+    def test_ccclose_is_run_in_order_niced_json_against_each_repos_checkout(self):
+        self.close()
+        calls = self.calls()
+        self.assertEqual([c["argv"][1] for c in calls], ["sid-pass", "sid-fail", "sid-norec"])
+        for c, repo in zip(calls, ("alpha", "alpha", "beta")):
+            self.assertEqual(c["argv"], ["--session", c["argv"][1], "--root", os.path.join(self.src, repo),
+                                         "--json"])
+            self.assertGreater(c["nice"], os.nice(0), "run under nice")
+
+    def test_no_failure_exits_0(self):
+        self.readings["sid-fail"] = stub_reading("pass", [RECORD_OK])
+        self.readings["sid-norec"] = stub_reading("warn", [("tree", "Working tree clean", "warn", "unknown")])
+        rc, out, _ = self.close()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("1 ⚠️", out.splitlines()[-1])
+        self.assertIn("unknown or partial: Working tree clean", out)
+
+    def test_json_output(self):
+        rc, out, _ = self.close("--json")
+        self.assertEqual(rc, 1)
+        data = json.loads(out)
+        self.assertEqual(data["summary"], {"sessions": 3, "pass": 1, "warn": 0, "fail": 2, "running": 0,
+                                           "repos_without_record": 1})
+        self.assertEqual([r["session"] for r in data["sessions"]], ["sid-pass", "sid-fail", "sid-norec"])
+        self.assertEqual(data["repos_without_record"][0]["repo"], "beta")
+
+    def test_a_session_still_running_is_running_not_failed(self):
+        self.add_log("alpha-030-1300-20261130T130000.json", "sid-live", end=False)
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "sid-live"])
+        self.addCleanup(lambda: (child.kill(), child.wait()))
+        os.makedirs(os.path.join(self.kit, "sessions"))
+        pidfile = os.path.join(self.kit, "sessions", "sid-live.pid")
+        wr(pidfile, f"{child.pid}\t{os.getpid()}\t2026-11-30T13:00:00Z\t/x\n")
+        before = self.snapshot()
+        rc, out, _ = self.close("--day", "2026-11-30", readings={
+            **self.readings, "sid-fail": stub_reading("pass", [RECORD_OK]),
+            "sid-norec": stub_reading("pass", [RECORD_OK])})
+        self.assertEqual(rc, 0, out)
+        live = next(l for l in out.splitlines() if l.startswith("sid-live"))
+        self.assertIn("running", live)
+        self.assertNotIn("❌", live)
+        self.assertIn("RUNNING: 1 session(s)", out)
+        self.assertNotIn("sid-live", [c["argv"][1] for c in self.calls()], "a live session is not checked")
+        self.assertTrue(os.path.exists(pidfile), "a close never tidies a record")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_no_end_line_and_not_running_is_still_checked_and_said(self):
+        self.add_log("alpha-030-1300-20261130T130000.json", "sid-cut", end=False)
+        self.readings["sid-cut"] = stub_reading("pass", [RECORD_OK])
+        rc, out, _ = self.close()
+        cut = next(l for l in out.splitlines() if l.startswith("sid-cut"))
+        self.assertIn("no END line", cut)
+        self.assertIn("sid-cut", [c["argv"][1] for c in self.calls()])
+
+    def test_a_session_that_cannot_be_checked_is_a_warning_with_its_reason(self):
+        self.add_log("zeta-1-1000-20261130T140000.json", "sid-nowhere")  # no repo named zeta under repos_root
+        wr(os.path.join(self.logs, "alpha-040-1400-20261130T141500.json"), "{}")  # no id anywhere
+        rc, out, _ = self.close()
+        self.assertEqual(rc, 1)  # the other failures stand
+        self.assertIn("cannot check: no repo under repos_root", out)
+        self.assertIn("cannot check: the log names no session id", out)
+        self.assertIn("2 ⚠️", out.splitlines()[-1])
+
+    def test_a_ccclose_that_gives_no_json_is_a_failure_not_a_pass(self):
+        rc, out, _ = self.close(readings={"sid-pass": self.readings["sid-pass"]})
+        lines = {l.split()[0]: l for l in out.splitlines() if l.startswith("sid-")}
+        self.assertIn("ccclose gave no JSON (exit 2)", lines["sid-fail"])
+        self.assertEqual(rc, 1)
+
+    def test_a_transcript_ccclose_could_not_find_is_named(self):
+        self.readings["sid-pass"] = stub_reading("warn", [], found=False)
+        _, out, _ = self.close()
+        line = next(l for l in out.splitlines() if l.startswith("sid-pass"))
+        self.assertIn("no transcript (no transcript found)", line)
+
+    def test_since_and_day_keep_the_logs_begun_in_the_window(self):
+        _, out, _ = self.close("--since", "2026-11-30T10:30")
+        self.assertEqual(sorted(l.split()[0] for l in out.splitlines() if l.startswith("sid-")),
+                         ["sid-fail", "sid-norec"])
+        _, out, _ = self.close("--day", "2026-12-01")
+        self.assertIn("CLOSE: 0 session(s)", out)
+        _, out, _ = self.close("--day", "2026-11-30")
+        self.assertIn("CLOSE: 3 session(s)", out)
+
+    def test_usage_and_setup_refusals_exit_64(self):
+        for args in (("--since", "last tuesday"), ("--day", "30/11/2026"), ("--since", "2026-11-30", "--day",
+                                                                          "2026-11-30")):
+            rc, _, err = self.close(*args)
+            self.assertEqual(rc, cf.EXIT_USAGE, args)
+            self.assertIn("ccfleet:", err)
+        subprocess.run(["rm", "-rf", self.logs])
+        rc, _, err = self.close()
+        self.assertEqual((rc, "no logs folder" in err), (cf.EXIT_USAGE, True))
+        os.makedirs(self.logs)
+        with mock.patch.object(cf, "ccclose_bin", return_value=os.path.join(self.aside, "gone")), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = cf.main(["--config", self.cfgpath, "close"])
+        self.assertEqual(rc, cf.EXIT_USAGE)
+        self.assertIn("ccclose is not beside ccfleet", err.getvalue())
+
+    def test_the_production_ccclose_is_the_file_beside_ccfleet(self):
+        self.assertEqual(cf.ccclose_bin(), os.path.join(os.path.realpath(HERE), "ccclose"))
+        self.assertTrue(os.path.isfile(cf.ccclose_bin()))
+
+    def test_empty_logs_say_so_and_exit_0(self):
+        subprocess.run(["rm", "-rf", self.logs])
+        os.makedirs(self.logs)
+        rc, out, _ = self.close()
+        self.assertEqual(rc, 0)
+        self.assertIn("CLOSE: 0 session(s)", out)
 
 
 def glob_all(root):
