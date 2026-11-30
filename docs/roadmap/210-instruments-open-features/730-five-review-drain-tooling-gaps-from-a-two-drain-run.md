@@ -1,0 +1,30 @@
+- [ ] 🔎 **Five review-drain tooling gaps, found running two drains at once**
+      `[M][tool]`. A hand-up from a private child, found 2026-11-30 during a weekly
+      review drain in which one session started brief-writers and a second drain session
+      ran the briefs they wrote. Each gap is described by its class. Evidence is from the
+      run's logs unless marked otherwise.
+      1. **The queue's names-session guard misses the session that started the writer.**
+         The queue refuses a brief only when the brief names the asking session's id.
+         A brief-writer started by a drain session names only itself, so that drain's
+         runner took one of those briefs (`160/1460`). It was stopped before its reviewer
+         spawned. The run worked around it with per-driver skip lists. **Owed:** the
+         brief-writer's dispatch or the brief template records "started by <id>", or the
+         queue reads a starter field.
+      2. **Result files overwrite within a chained item.** `results/<date>/<repo>-<item>.md`
+         is keyed by item, so the second to fourth passes of an item with several briefs
+         overwrote the earlier verdict text. The verdicts survive in the briefs. **Owed:**
+         key the result file by brief (or append).
+      3. **The load gate is not live.** ccfleet reads `<kit_dir>/max` live, but it reads
+         `gate` (max_load, min_mem_pct, min_disk_gb) only once, at start. A gate set too
+         low held every start for about 30 minutes, and could be raised only by starting a
+         second driver on a second kit_dir. **Owed:** read `gate` each loop, as `max` is.
+      4. **The seal is one per reset across drains.** A second drain's seal replaces the
+         first's stamp. Unseal-on-close ends only its own, so whichever drain closes last
+         must check by hand. **Owed:** a seal per drain, or a close that names every
+         sealer still open.
+      5. **ccclose cannot clear a multi-launch command without pids.** When one shell
+         call starts several `nohup … &` runs, only a pid read proves them ended. The
+         `pgrep -f` and result-file proofs are read for single launches only
+         (`e.units === 1`), and ccfleet's own `.json.end` files (`END … rc=0`) are not
+         read at all. Three launches stayed ❌ although every run they started had
+         ended. **Owed:** accept the proofs per unit, and read ccfleet's END files.
