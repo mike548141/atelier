@@ -1,4 +1,4 @@
-- [ ] 🔎 **The review drain's close checks how each session it launched closed, not only
+- [~] 🔎 **The review drain's close checks how each session it launched closed, not only
       that it ended** `[M][tool][doctrine]`. A hand-up from a private child, found
       2026-11-30 at a weekly drain's close. The drain session reported every launched
       session finished, on its END lines (`rc=0`), its verdict lines and its folds on main.
@@ -24,3 +24,6 @@
       every pass, fold and resume, and every other headless session the drain
       started. Cold pass queued at `160/1980`. **Still owed:** the `ccfleet
       close` tool (second bullet).
+
+      🔒 CLAIMED 2026-11-30T12:41Z (claimed 2026-11-30-1241,
+      wt: atelier-qr-73f8-fleet-close) by queue run 73f853c9: the `ccfleet close` tool (second bullet).

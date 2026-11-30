@@ -1,4 +1,4 @@
-- [ ] 🔎 **A fleet sweep is sized and paced before it launches, the way a review drain
+- [~] 🔎 **A fleet sweep is sized and paced before it launches, the way a review drain
       is** `[M][tool]`. A hand-up from a private child, raised 2026-11-30 while planning an
       estate-wide catch-up: 25 of 25 pinned children were behind origin/main, 19 of them
       with the floor moved, and the largest group was 865 commits behind. The principal
@@ -23,3 +23,6 @@
          digest is written once per origin/main SHA and shared by every worker. Each
          worker reads the floor diff in full plus the digest (`worker-prompt.md` step 1),
          not the whole delta, so a large gap is read once, not once per repo.
+
+      🔒 CLAIMED 2026-11-30T12:41Z (claimed 2026-11-30-1241,
+      wt: atelier-qr-73f8-fleet-plan) by queue run 73f853c9: point 1, a pre-launch size and spend estimate for a sweep.
