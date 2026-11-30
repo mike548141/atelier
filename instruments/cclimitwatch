@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""cclimitwatch -- wake the Claude Code sessions a usage limit stopped.
+
+When the usage limit is reached, every session stops at once: each one's
+transcript ends on the API error `rate_limit`, and none of them can notice
+when the budget comes back. A watcher therefore cannot be a Claude session
+itself. This is plain Python, one ordinary foreground process that sleeps
+between checks, started and stopped by hand. It installs nothing: no launchd
+job, no login or background item, no cron or systemd entry. It does not
+survive a reboot or a log-out, by design.
+
+Each check (`once`, or every N minutes under `watch`):
+  1. Reads the tail of each top-level transcript under <config>/projects
+     written in the last few days. One whose last user or assistant entry is
+     the API error `rate_limit` is a stopped session. A stop already woken
+     (the state file) is skipped.
+  2. None left: the check ends. Nothing is called, nothing is spent.
+  3. Probes the budget with one tiny `claude -p` call: no tools, no MCP, no
+     transcript kept. A refusal means wait for the next check.
+  4. Budget back: one headless relay call, whose only tools are ListAgents,
+     SendMessage and ToolSearch, sends each stopped session that is still
+     live the configured message. A stop that is reported SENT or NOT LISTED
+     is recorded and never messaged again; a stop whose session has exited is
+     reported and recorded, never messaged.
+
+Resuming a headless pass a limit cut off is not this tool's job: that is
+`ccfleet resume`, run by its operator. This tool only detects and wakes.
+
+Usage: cclimitwatch {watch,once,status,stop} [options]; `man cclimitwatch`.
+Standard-library Python 3.8+.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import datetime as dt
+import fcntl
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+PROG = "cclimitwatch"
+TAIL_BYTES = 262144          # the last message sits in a transcript's tail
+HEAD_BYTES = 400000          # the id hook's line sits near a transcript's start
+PROBE_TIMEOUT_S = 180
+RELAY_TIMEOUT_S = 600
+MAX_RELAY_TRIES = 3          # a stop the relay never reports on is given up after this
+STOP_POLL_S = 5.0            # how often a sleeping watcher looks for the stop file
+
+# A messaging name as Claude Code assigns it. Anything else is not sent to the
+# relay, so nothing read from a transcript can steer its prompt.
+NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+# The id hook (tools/idhook.py) prints this line at a session's start; "not
+# yet assigned" is its placeholder, never a name.
+NAME_IN_TRANSCRIPT = re.compile(r"Messaging name: (?!not yet assigned)([A-Za-z0-9][A-Za-z0-9._-]*)")
+STAMP_OK = re.compile(r"^[0-9T:.+Z-]{1,40}$")
+LIMIT_WORDS = ("hit your", "usage limit", "rate_limit", "limit · resets", "rate limit")
+
+DEFAULT_MESSAGE = (
+    "cclimitwatch: this session stopped on the Claude usage limit at {stopped_at}. "
+    "The budget is available again: a test call succeeded at {probe_at}. "
+    "Resume the work you were doing, as planned, from where you stopped, and keep to "
+    "every rule and hold you were working under. If a step needs the user's answer, "
+    "record the question and carry on with what does not need it."
+)
+
+EXIT_OK, EXIT_FAIL, EXIT_BUSY, EXIT_USAGE = 0, 1, 2, 64
+
+
+# --------------------------------------------------------------------------- paths
+
+def config_dir() -> str:
+    """Claude Code's own directory: $CLAUDE_CONFIG_DIR, else ~/.claude."""
+    return os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude")
+
+
+def default_state_dir() -> str:
+    return os.path.expanduser(os.environ.get("CCLIMITWATCH_DIR")
+                              or os.path.join(config_dir(), PROG))
+
+
+class Paths:
+    def __init__(self, state_dir: str):
+        self.dir = state_dir
+        self.state = os.path.join(state_dir, "state.json")
+        self.log = os.path.join(state_dir, "log.txt")
+        self.last = os.path.join(state_dir, "last.json")
+        self.lock = os.path.join(state_dir, "watch.lock")
+        self.pid = os.path.join(state_dir, "watch.pid")
+        self.stop = os.path.join(state_dir, "stop")
+        self.message = os.path.join(state_dir, "message.txt")
+
+    def ensure(self) -> None:
+        os.makedirs(self.dir, mode=0o700, exist_ok=True)
+
+
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def log(paths: Paths, msg: str, out=None) -> None:
+    paths.ensure()
+    line = "%s %s" % (utc_now(), msg)
+    print(line, file=out or sys.stdout, flush=True)
+    with open(paths.log, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def read_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path: str, data) -> None:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+# --------------------------------------------------------------------------- detection
+
+def last_message(path: str) -> dict | None:
+    """The last user or assistant entry in a transcript, read from its tail."""
+    size = os.path.getsize(path)
+    with open(path, "rb") as f:
+        f.seek(max(0, size - TAIL_BYTES))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in reversed(lines):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("type") in ("user", "assistant"):
+            return d
+    return None
+
+
+def is_limit_stop(d: dict | None) -> bool:
+    return bool(d and d.get("type") == "assistant" and d.get("isApiErrorMessage")
+                and d.get("error") == "rate_limit")
+
+
+def name_in_transcript(path: str) -> str | None:
+    with open(path, "rb") as f:
+        head = f.read(HEAD_BYTES).decode("utf-8", "ignore")
+    m = NAME_IN_TRANSCRIPT.search(head)
+    return m.group(1) if m and NAME_OK.match(m.group(1)) else None
+
+
+def pid_alive(pid) -> bool:
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def registry(cfg: str) -> dict:
+    """Claude Code's live-session registry, <config>/sessions/<pid>.json,
+    keyed by session id: {sid: {"name", "pid", "alive"}}."""
+    out = {}
+    for p in glob.glob(os.path.join(glob.escape(cfg), "sessions", "*.json")):
+        rec = read_json(p, None)
+        if not isinstance(rec, dict) or not isinstance(rec.get("sessionId"), str):
+            continue
+        name = rec.get("name")
+        out[rec["sessionId"]] = {
+            "name": name if isinstance(name, str) and NAME_OK.match(name) else None,
+            "pid": rec.get("pid"),
+            "alive": pid_alive(rec.get("pid")),
+        }
+    return out
+
+
+def find_stopped(cfg: str, since_days: float, now: float | None = None) -> list[dict]:
+    """Every top-level transcript written in the window whose last entry is a
+    usage-limit stop. `live` is True or False when the session registry knows
+    the session, None when it does not (the relay's ListAgents then decides)."""
+    now = time.time() if now is None else now
+    cutoff = now - since_days * 86400
+    reg = registry(cfg)
+    out = []
+    # Top level only: a subagent's log sits a level deeper and is not a session.
+    for path in sorted(glob.glob(os.path.join(glob.escape(cfg), "projects", "*", "*.jsonl"))):
+        try:
+            if os.path.getmtime(path) < cutoff:
+                continue
+            d = last_message(path)
+            if not is_limit_stop(d):
+                continue
+            sid = os.path.basename(path)[:-len(".jsonl")]
+            rec = reg.get(sid)
+            name = (rec or {}).get("name") or name_in_transcript(path)
+        except OSError:
+            continue
+        stamp = d.get("timestamp") if isinstance(d.get("timestamp"), str) else ""
+        out.append({
+            "session": sid,
+            "stopped_at": stamp if STAMP_OK.match(stamp or "") else "",
+            "cwd": d.get("cwd") if isinstance(d.get("cwd"), str) else "",
+            "name": name,
+            "live": rec["alive"] if rec else None,
+        })
+    return out
+
+
+def woken(state: dict, s: dict) -> bool:
+    rec = state.get(s["session"])
+    return isinstance(rec, dict) and rec.get("stopped_at") == s["stopped_at"] and rec.get("done")
+
+
+# --------------------------------------------------------------------------- claude calls
+
+def run_claude(claude: str, args: list, prompt: str, timeout: int, cwd: str) -> tuple:
+    """(exit code, stdout, stderr) of one `claude -p` call."""
+    try:
+        p = subprocess.run([claude, "-p", *args, prompt], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, timeout=timeout, cwd=cwd)
+    except subprocess.TimeoutExpired:
+        return 124, "", "timeout after %ds" % timeout
+    except OSError as e:
+        return 127, "", "cannot run %s: %s" % (claude, e)
+    return p.returncode, p.stdout or "", p.stderr or ""
+
+
+def probe(opts, paths: Paths) -> tuple:
+    """Is the budget back? One tool-less call that keeps no transcript. Back
+    means exit 0, OK as the last line of stdout (a session-start hook may print
+    first), and no limit wording anywhere in either stream."""
+    code, out, err = run_claude(opts.claude, ["--model", opts.model, "--tools", "",
+                                              "--strict-mcp-config", "--no-session-persistence"],
+                                "Reply with the single word OK.", PROBE_TIMEOUT_S, paths.dir)
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    last = lines[-1] if lines else ""
+    both = (out + "\n" + err).lower()
+    if code == 0 and re.fullmatch(r"\W*ok\W*", last, re.I) and not any(w in both for w in LIMIT_WORDS):
+        return True, ""
+    return False, "exit %d: %s" % (code, " ".join((out + " " + err).split())[:160])
+
+
+def message_template(opts, paths: Paths) -> str:
+    if opts.message:
+        return opts.message
+    try:
+        with open(paths.message, encoding="utf-8") as f:
+            text = f.read().strip()
+        if text:
+            return text
+    except OSError:
+        pass
+    return DEFAULT_MESSAGE
+
+
+def render_message(template: str, stopped_at: str, probe_at: str) -> str:
+    return template.replace("{stopped_at}", stopped_at or "an unrecorded time") \
+                   .replace("{probe_at}", probe_at)
+
+
+def relay_prompt(targets: list, template: str, probe_at: str) -> str:
+    blocks = []
+    for t in targets:
+        blocks.append("NAME: %s\nTEXT: %s" % (t["name"], render_message(template, t["stopped_at"], probe_at)))
+    return (
+        "You are a message relay. Do exactly this and nothing else.\n"
+        "1. Call ListAgents (load it with ToolSearch first if it is not loaded).\n"
+        "2. For each NAME below that ListAgents lists as a peer session, call SendMessage "
+        "with `to` set to that name and `message` set to its TEXT, exactly as written.\n"
+        "3. Finally print one line per NAME, nothing else: 'SENT <name>' or 'NOT LISTED <name>'.\n\n"
+        + "\n\n".join(blocks) + "\n"
+    )
+
+
+def relay(opts, paths: Paths, targets: list, probe_at: str) -> tuple:
+    prompt = relay_prompt(targets, message_template(opts, paths), probe_at)
+    # The tool list is the boundary: the relay can see peers, message them and
+    # load those two tools, nothing else. The permission mode only lets those
+    # three run without a prompt nobody is there to answer.
+    return run_claude(opts.claude, ["--model", opts.model, "--permission-mode", "bypassPermissions",
+                                    "--strict-mcp-config", "--tools", "ListAgents,SendMessage,ToolSearch",
+                                    "--no-session-persistence"], prompt, RELAY_TIMEOUT_S, paths.dir)
+
+
+def relay_verdict(out: str, name: str) -> str | None:
+    n = re.escape(name)
+    # Bullets or bold around a verdict are tolerated; a longer name is not.
+    if re.search(r"^\W*SENT\W+%s\W*$" % n, out, re.M):
+        return "SENT"
+    if re.search(r"^\W*NOT\s+LISTED\W+%s\W*$" % n, out, re.M):
+        return "NOT LISTED"
+    return None
+
+
+# --------------------------------------------------------------------------- one check
+
+def check_once(opts, paths: Paths, now: float | None = None) -> dict:
+    """One check. Returns a summary dict; writes the state and last.json."""
+    paths.ensure()
+    state = read_json(paths.state, {})
+    if not isinstance(state, dict):
+        state = {}
+    stopped = find_stopped(opts.config_dir, opts.since_days, now)
+    fresh = [s for s in stopped if not woken(state, s)]
+    summary = {"at": utc_now(), "stopped": len(stopped), "fresh": len(fresh),
+               "probe": None, "sent": [], "not_listed": [], "not_live": [],
+               "no_name": [], "retry": [], "given_up": []}
+
+    def finish(outcome: str) -> dict:
+        summary["outcome"] = outcome
+        write_json(paths.state, state)
+        write_json(paths.last, summary)
+        return summary
+
+    if not fresh:
+        return finish("nothing stopped" if not stopped else "every stop already woken")
+    for s in fresh:
+        log(paths, "stopped: %s %s at %s in %s%s" % (
+            s["name"] or "(no name)", s["session"], s["stopped_at"] or "?", s["cwd"] or "?",
+            "" if s["live"] is not False else " (session exited)"))
+
+    ok, why = probe(opts, paths)
+    summary["probe"] = "back" if ok else "refused"
+    if not ok:
+        log(paths, "budget not back yet: %s" % why)
+        return finish("budget not back")
+    probe_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    log(paths, "budget back at %s" % probe_at)
+
+    def record(s, verdict, done=True):
+        rec = state.get(s["session"]) if isinstance(state.get(s["session"]), dict) else {}
+        tries = rec.get("tries", 0) if rec.get("stopped_at") == s["stopped_at"] else 0
+        state[s["session"]] = {"stopped_at": s["stopped_at"], "verdict": verdict,
+                               "done": done, "tries": tries + (0 if done else 1),
+                               "name": s["name"], "at": utc_now()}
+        return state[s["session"]]
+
+    targets = []
+    for s in fresh:
+        if s["live"] is False:
+            log(paths, "not live: %s %s has exited; recorded, not messaged" % (s["name"] or "(no name)", s["session"]))
+            record(s, "NOT LIVE")
+            summary["not_live"].append(s["session"])
+        elif not s["name"]:
+            log(paths, "no messaging name for %s: cannot message it; recorded" % s["session"])
+            record(s, "NO NAME")
+            summary["no_name"].append(s["session"])
+        else:
+            targets.append(s)
+    if targets:
+        code, out, err = relay(opts, paths, targets, probe_at)
+        log(paths, "relay exit %d for %s" % (code, ", ".join(t["name"] for t in targets)))
+        for s in targets:
+            verdict = relay_verdict(out, s["name"])
+            if verdict:
+                record(s, verdict)
+                log(paths, "%s %s (%s)" % (verdict, s["name"], s["session"]))
+                summary["sent" if verdict == "SENT" else "not_listed"].append(s["name"])
+                continue
+            rec = record(s, "NO VERDICT", done=False)
+            if rec["tries"] >= MAX_RELAY_TRIES:
+                rec["done"], rec["verdict"] = True, "GAVE UP"
+                log(paths, "no verdict for %s after %d relays; given up" % (s["name"], rec["tries"]))
+                summary["given_up"].append(s["name"])
+            else:
+                log(paths, "no verdict for %s; will retry next check. relay said: %s"
+                    % (s["name"], " ".join((out + " " + err).split())[-300:]))
+                summary["retry"].append(s["name"])
+    return finish("relayed" if targets else "nothing to message")
+
+
+# --------------------------------------------------------------------------- the loop
+
+@contextlib.contextmanager
+def watch_lock(paths: Paths):
+    """Held for the whole watch (and a `once`): one checker per state dir.
+    The kernel drops it when the process ends, however it ends."""
+    paths.ensure()
+    fd = os.open(paths.lock, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+
+
+def lock_held(paths: Paths) -> bool:
+    if not os.path.exists(paths.lock):
+        return False
+    fd = os.open(paths.lock, os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return True
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return False
+    finally:
+        os.close(fd)
+
+
+def stop_requested(paths: Paths, started: float) -> bool:
+    """The stop file counts only when written after this watcher started, so
+    a stale one from an earlier stop never ends a fresh watch."""
+    try:
+        return os.path.getmtime(paths.stop) >= started
+    except OSError:
+        return False
+
+
+def watch(opts, paths: Paths, sleep=time.sleep, clock=time.time, max_checks=None) -> int:
+    """Check, then sleep `every` minutes, until Ctrl-C or the stop file.
+    `sleep`, `clock` and `max_checks` are for tests."""
+    with watch_lock(paths) as got:
+        if not got:
+            print("%s: another watcher holds %s; not starting a second" % (PROG, paths.lock), file=sys.stderr)
+            return EXIT_BUSY
+        started = clock()
+        with open(paths.pid, "w") as f:
+            f.write("%d %s %g\n" % (os.getpid(), utc_now(), opts.every))
+        log(paths, "watching every %g min, pid %d; stop with Ctrl-C or `%s stop`"
+            % (opts.every, os.getpid(), PROG))
+        checks = 0
+        try:
+            while True:
+                if stop_requested(paths, started):
+                    log(paths, "stop file seen; stopped")
+                    return EXIT_OK
+                try:
+                    check_once(opts, paths)
+                except Exception as e:  # one bad check never ends the watch
+                    log(paths, "check failed: %r" % (e,))
+                checks += 1
+                if max_checks is not None and checks >= max_checks:
+                    return EXIT_OK
+                # Time based: sleep the interval, in slices so a stop file is
+                # seen within seconds rather than at the next check.
+                remaining = opts.every * 60.0
+                while remaining > 0:
+                    if stop_requested(paths, started):
+                        break
+                    step = min(STOP_POLL_S, remaining)
+                    sleep(step)
+                    remaining -= step
+        except KeyboardInterrupt:
+            log(paths, "interrupted; stopped")
+            return EXIT_OK
+        finally:
+            with contextlib.suppress(OSError):
+                os.remove(paths.pid)
+
+
+# --------------------------------------------------------------------------- status
+
+def status(opts, paths: Paths) -> dict:
+    running = lock_held(paths)
+    pid_line = ""
+    if running:
+        with contextlib.suppress(OSError):
+            with open(paths.pid, encoding="utf-8") as f:
+                pid_line = f.read().strip()
+    state = read_json(paths.state, {})
+    state = state if isinstance(state, dict) else {}
+    stops = find_stopped(opts.config_dir, opts.since_days)
+    for s in stops:
+        rec = state.get(s["session"])
+        s["woken"] = rec.get("verdict") if isinstance(rec, dict) and woken(state, s) else None
+    return {"state_dir": paths.dir, "running": running, "watcher": pid_line,
+            "stop_file": os.path.exists(paths.stop), "last_check": read_json(paths.last, None),
+            "since_days": opts.since_days, "stopped": stops}
+
+
+def print_status(st: dict) -> None:
+    w = st["watcher"].split()
+    print("watcher   %s" % ("running, pid %s since %s, every %s min" % (w[0], w[1], w[2])
+                            if st["running"] and len(w) == 3 else
+                            "running" if st["running"] else "not running"))
+    print("state     %s" % st["state_dir"])
+    last = st["last_check"]
+    print("last      %s" % ("%s: %s" % (last.get("at"), last.get("outcome")) if isinstance(last, dict) else "no check yet"))
+    print("stopped   %d on the limit in the last %g days" % (len(st["stopped"]), st["since_days"]))
+    for s in st["stopped"]:
+        live = {True: "live", False: "exited", None: "liveness unknown"}[s["live"]]
+        print("  %-24s %-36s %-24s %-16s %s" % (s["name"] or "(no name)", s["session"],
+                                                s["stopped_at"] or "?", live,
+                                                ("woken: " + s["woken"]) if s["woken"] else "not yet woken"))
+
+
+# --------------------------------------------------------------------------- CLI
+
+def build_parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--state-dir", default=None,
+                        help="where state, log and stop file live (default $CCLIMITWATCH_DIR, else <config>/cclimitwatch)")
+    common.add_argument("--since-days", type=float, default=3.0,
+                        help="read transcripts written in the last N days (default 3)")
+    common.add_argument("--claude", default=None,
+                        help="the claude CLI to call (default $CCLIMITWATCH_CLAUDE, else claude on PATH)")
+    common.add_argument("--model", default="haiku", help="model for the probe and the relay (default haiku)")
+    common.add_argument("--message", default=None,
+                        help="the wake message; {stopped_at} and {probe_at} are filled in "
+                             "(default <state-dir>/message.txt, else a built-in text)")
+
+    ap = argparse.ArgumentParser(
+        prog=PROG, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Wake the Claude Code sessions a usage limit stopped, once the budget is back.\n"
+                    "One foreground process that sleeps between checks; installs nothing.",
+        epilog="Full manual: man cclimitwatch")
+    sub = ap.add_subparsers(dest="cmd", metavar="{watch,once,status,stop}")
+    w = sub.add_parser("watch", parents=[common], help="check now, then every N minutes, in the foreground")
+    w.add_argument("--every", type=float, default=10.0, help="minutes between checks (default 10)")
+    sub.add_parser("once", parents=[common], help="one check, then exit")
+    s = sub.add_parser("status", parents=[common], help="is a watcher running; which sessions are stopped")
+    s.add_argument("--json", action="store_true", help="machine-readable output")
+    sub.add_parser("stop", parents=[common], help="ask a running watcher to stop (writes the stop file)")
+    return ap
+
+
+def resolve(opts) -> tuple:
+    opts.config_dir = config_dir()
+    paths = Paths(os.path.expanduser(opts.state_dir) if opts.state_dir else default_state_dir())
+    claude = opts.claude or os.environ.get("CCLIMITWATCH_CLAUDE") or "claude"
+    opts.claude = shutil.which(claude) or claude
+    return opts, paths
+
+
+def main(argv=None) -> int:
+    ap = build_parser()
+    opts = ap.parse_args(argv)
+    if not opts.cmd:
+        ap.print_help()
+        return EXIT_USAGE
+    if opts.since_days <= 0 or getattr(opts, "every", 1) <= 0:
+        print("%s: --since-days and --every must be positive" % PROG, file=sys.stderr)
+        return EXIT_USAGE
+    opts, paths = resolve(opts)
+
+    if opts.cmd == "status":
+        st = status(opts, paths)
+        if opts.json:
+            print(json.dumps(st, indent=1))
+        else:
+            print_status(st)
+        return EXIT_OK
+    if opts.cmd == "stop":
+        paths.ensure()
+        with open(paths.stop, "w") as f:
+            f.write(utc_now() + "\n")
+        print("stop file written: %s%s" % (paths.stop, "" if lock_held(paths) else " (no watcher is running)"))
+        return EXIT_OK
+
+    if not (os.path.isfile(opts.claude) and os.access(opts.claude, os.X_OK)):
+        print("%s: cannot find the claude CLI (%s); pass --claude" % (PROG, opts.claude), file=sys.stderr)
+        return EXIT_FAIL
+    if opts.cmd == "watch":
+        return watch(opts, paths)
+    with watch_lock(paths) as got:  # once
+        if not got:
+            print("%s: a watcher is running on %s; `%s status` shows it" % (PROG, paths.dir, PROG), file=sys.stderr)
+            return EXIT_BUSY
+        summary = check_once(opts, paths)
+    print("%s: %s (%d stopped, %d not yet woken)" % (PROG, summary["outcome"], summary["stopped"], summary["fresh"]))
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

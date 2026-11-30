@@ -61,6 +61,7 @@ how to install it when it is missing.
 | `cclive`, `ccopen` | live work on the machine; what a session is opening onto | user bin | `./instruments/install` |
 | `ccapple` | read-only search of the Apple apps' local stores | user bin | `./instruments/install` |
 | `ccfleet` | headless sessions across a fleet of repos, billed to each repo | user bin | `./instruments/install` |
+| `cclimitwatch` | wakes the sessions a usage limit stopped, once the budget is back; a foreground process started by hand | user bin | `./instruments/install` |
 | `ccstatusline` | status line that flags a session off the build model; needs `jq` | user bin | `./instruments/install` |
 | `ccpdf` (installs as `pdftoppm`) | PDF page renderer on macOS's PDFKit, for the file reader | user bin | `instruments/ccpdf/setup`; needs `swiftc` (Xcode command-line tools) at build time |
 | `atelier-menu` | the bare `/atelier` command's menu | `~/.claude/skills/atelier` | `./instruments/install` |

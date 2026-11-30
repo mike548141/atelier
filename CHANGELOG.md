@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-01 — `cclimitwatch` wakes the sessions a usage limit stopped, `210/670`)
+- **`instruments/cclimitwatch`**: when the usage limit stops every session, nothing inside
+  Claude can notice the reset. This watcher is plain Python, one foreground process that
+  checks, then sleeps (`watch --every <minutes>`), started and stopped by hand. It finds the
+  sessions whose transcript ends on the `rate_limit` error, probes the budget with one
+  tool-less call only when one is waiting, and, once it is back, has a relay whose only tools
+  are `ListAgents`, `SendMessage` and `ToolSearch` tell each live one to resume its planned
+  work, once per stop. An exited session is reported, never messaged; `ccfleet resume`
+  still resumes a headless pass. It installs no launchd, login, background, cron or systemd
+  item. `man cclimitwatch`.
+- **Adopter action.** None. Optional: re-run `./instruments/install`, then start it by hand
+  in a terminal when you want sessions woken after a reset.
+
 ### Changed (2026-11-29 — `conflictscan`'s tool-markup rule blocks, `320/780`)
 - **A line of the write tool's own markup saved into a file now blocks the commit and CI**,
   like the four conflict-marker shapes. It landed advisory (`320/490`) because frozen

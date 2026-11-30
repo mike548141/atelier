@@ -1,0 +1,271 @@
+.TH CCLIMITWATCH 1 "2026-12-01" "atelier instruments" "User Commands"
+.SH NAME
+cclimitwatch \- wake the Claude Code sessions a usage limit stopped
+.SH SYNOPSIS
+.B cclimitwatch watch
+.RB [ \-\-every
+.IR minutes ]
+.RI [ options ]
+.br
+.B cclimitwatch once
+.RI [ options ]
+.br
+.B cclimitwatch status
+.RB [ \-\-json ]
+.RI [ options ]
+.br
+.B cclimitwatch stop
+.RB [ \-\-state\-dir
+.IR dir ]
+.br
+.B cclimitwatch
+.BR \-h " | " \-\-help
+.SH DESCRIPTION
+When the Claude usage limit is reached, every session stops at once.
+Each one's transcript ends on the API error
+.BR rate_limit ,
+and none of them can notice when the budget comes back.
+So whatever watches for that cannot be a Claude session itself.
+.PP
+.B cclimitwatch
+is plain Python: one ordinary process that sleeps between checks, started
+and stopped by hand.
+Once the budget is back, it tells each stopped session that is still running
+what happened and asks it to resume its planned work.
+.PP
+It installs nothing.
+There is no launchd job, no login or background item, and no cron or systemd
+entry.
+It does not survive a reboot or a log-out, by design; start it again by hand
+when it is wanted.
+The loop is time based: it checks, then sleeps for
+.I minutes
+before the next check.
+.SS Each check
+.IP 1. 4
+It reads the tail of each top-level transcript under
+.I <config>/projects
+written in the last
+.B \-\-since\-days
+days.
+A transcript whose last user or assistant entry is the API error
+.B rate_limit
+is a stopped session.
+A subagent's log, one level deeper, is not read.
+A stop already woken is skipped.
+.IP 2. 4
+If none is left, the check ends there.
+Nothing is called and nothing is spent.
+.IP 3. 4
+It probes the budget with one small
+.B claude \-p
+call: no tools, no MCP servers, and no transcript kept.
+The budget is back only when the call exits 0, the last line it prints is
+.BR OK ,
+and no limit wording appears in its output.
+Anything else means wait for the next check.
+.IP 4. 4
+With the budget back, one headless relay call sends each stopped session the
+wake message.
+The relay's only tools are
+.BR ListAgents ,
+.B SendMessage
+and
+.BR ToolSearch ;
+it messages a session only if
+.B ListAgents
+lists it as a peer, and reports
+.B SENT
+or
+.B NOT LISTED
+for each.
+Both verdicts are recorded, and that stop is never messaged again.
+.SS Which sessions it can reach
+A session is addressed by its messaging name.
+The name comes from Claude Code's session registry,
+.IR <config>/sessions/<pid>.json ,
+or, failing that, from the line atelier's id hook prints at a session's start
+.RB ( "Messaging name: ..." ).
+A stop with no name is recorded and left alone.
+.PP
+A stop whose registry record names a process that has ended has exited: it is
+reported and recorded, never messaged.
+That is usually a headless pass, and resuming one is not this tool's job;
+.B ccfleet resume
+does that, when its operator runs it.
+This tool only detects and wakes.
+.PP
+A relay that gives no verdict for a session is tried again at the next
+check, at most three times in all, then given up and logged.
+A relay that delivered but printed nothing readable can therefore deliver a
+second time; that is the price of not losing a wake.
+.SH COMMANDS
+.TP
+.B watch
+Check now, then every
+.B \-\-every
+minutes, in the foreground, until Ctrl-C or the stop file.
+One failed check is logged and the watch carries on.
+It refuses to start, with exit 2, while another watcher holds the same state
+directory.
+.TP
+.B once
+One check, then exit.
+Refused, with exit 2, while a watcher is running on the same state directory.
+.TP
+.B status
+Whether a watcher is running, its last check, and each session stopped on the
+limit in the window: its name, when it stopped, whether it is live, and
+whether it has been woken.
+Calls nothing and writes nothing.
+.TP
+.B stop
+Write the stop file.
+A running watcher sees it within seconds, finishes nothing new and exits.
+The stop file counts only when it is newer than the watcher, so a stale one
+never ends a later watch.
+.SH OPTIONS
+.TP
+.BI \-\-every " minutes"
+For
+.BR watch :
+minutes between checks.
+Default 10.
+.TP
+.BI \-\-since\-days " n"
+Read transcripts written in the last
+.I n
+days.
+Default 3.
+.TP
+.BI \-\-state\-dir " dir"
+Where the state, log and stop file live.
+Default
+.BR $CCLIMITWATCH_DIR ,
+else
+.IR <config>/cclimitwatch .
+.TP
+.BI \-\-claude " path"
+The Claude Code CLI to call.
+Default
+.BR $CCLIMITWATCH_CLAUDE ,
+else
+.B claude
+on
+.BR PATH .
+.TP
+.BI \-\-model " name"
+The model for the probe and the relay.
+Default
+.BR haiku ,
+the cheapest that can relay.
+.TP
+.BI \-\-message " text"
+The wake message.
+.B {stopped_at}
+and
+.B {probe_at}
+are filled in.
+Default: the contents of
+.I <state-dir>/message.txt
+if it exists, else a built-in text that says the session stopped on the usage
+limit, that the budget is back, and asks it to resume its planned work and to
+record any question that needs the user rather than wait on it.
+.TP
+.B \-\-json
+For
+.BR status :
+machine-readable output.
+.TP
+.BR \-h ", " \-\-help
+A one-screen digest; each command takes it too.
+.SH FILES
+.TP
+.I <config>
+Claude Code's own directory:
+.BR $CLAUDE_CONFIG_DIR ,
+else
+.IR ~/.claude .
+Read only.
+.TP
+.I <state-dir>/state.json
+Each stop handled: its session id, stop time, verdict and relay tries.
+.TP
+.I <state-dir>/log.txt
+Every check's findings, one timestamped line each, also printed.
+.TP
+.I <state-dir>/last.json
+The last check's summary, read by
+.BR status .
+.TP
+.I <state-dir>/watch.lock
+Held by a running watcher, and by
+.BR once ;
+the kernel releases it when the process ends, however it ends.
+.TP
+.I <state-dir>/watch.pid
+The running watcher's pid, start time and interval, for
+.BR status .
+.TP
+.I <state-dir>/stop
+The stop file.
+.TP
+.I <state-dir>/message.txt
+An optional wake message, used when
+.B \-\-message
+is not given.
+.SH EXIT STATUS
+.TP
+.B 0
+The command ran; for
+.BR once ,
+whatever the check found.
+.TP
+.B 1
+The Claude Code CLI could not be found.
+.TP
+.B 2
+Another watcher holds the state directory.
+.TP
+.B 64
+A usage error.
+.SH EXAMPLES
+Watch in a terminal you keep open, checking every ten minutes:
+.PP
+.RS
+.EX
+cclimitwatch watch \-\-every 10
+.EE
+.RE
+.PP
+Or let it outlive the terminal, with its output in a file you choose:
+.PP
+.RS
+.EX
+nohup cclimitwatch watch > ~/cclimitwatch.out 2>&1 &
+cclimitwatch status
+cclimitwatch stop
+.EE
+.RE
+.PP
+See what it would find, without probing or messaging anything:
+.PP
+.RS
+.EX
+cclimitwatch status \-\-since\-days 30
+.EE
+.RE
+.SH NOTES
+Start it from your own terminal, not from inside a Claude session's shell: a
+watcher started by a session is that session's child.
+.PP
+The probe and the relay each spend a little of the budget, and only when a
+stopped session is waiting to be woken.
+A quiet machine calls nothing.
+.PP
+Not proven: what the probe prints while the budget really is used up.
+It treats a non-zero exit, or any limit wording in its output, as refused.
+.SH SEE ALSO
+.BR ccfleet (1),
+.BR cclive (1),
+.BR ccclose (1)
