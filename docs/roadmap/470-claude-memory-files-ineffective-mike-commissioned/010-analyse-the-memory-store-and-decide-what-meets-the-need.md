@@ -1,4 +1,4 @@
-- [~] **Analyse how sessions use the memory store, measure whether it changes
+- [ ] 🎯 **Analyse how sessions use the memory store, measure whether it changes
       behaviour, and propose what should meet the need instead** `[L][doctrine]`.
       Mike commissioned this, 2026-11-30 (words in this section's README).
 
@@ -39,22 +39,22 @@
         assume.
 
       **Work owed.**
-      - [ ] **Use case.** What is a memory meant to do that the repo record,
+      - [x] **Use case.** What is a memory meant to do that the repo record,
             onramps, rulings files, skills and gates do not? List the real
             needs (for example the principal's personal preferences across
             repos, a cross-repo fact, a lesson learned mid-session), and say
             which have a better home already.
-      - [ ] **Transcript study.** Over a sample of past sessions in several
+      - [x] **Transcript study.** Over a sample of past sessions in several
             repos, find each memory write. For each one, check later sessions:
             was it loaded? Was it acted on? Was the same mistake made again
             after it existed? Did it contradict or duplicate a record, a
             rulings file or the principal's own words? Has it gone stale? Give
             counts, with the method stated.
-      - [ ] **Audit the stores.** Classify every memory: duplicates a record
+      - [x] **Audit the stores.** Classify every memory: duplicates a record
             or rule, stale, contradicts a source, paraphrases the principal
             (drift risk), or unique and still true. Read-only: delete nothing
             in this step.
-      - [ ] **Impact analysis.** Risks, issues, benefits and costs of each
+      - [x] **Impact analysis.** Risks, issues, benefits and costs of each
             option. Options to consider include: keep it but narrow it to
             personal preferences only; memory as a pointer only, never as the
             rule itself; move rules into gates, hooks and onramps, and stop
@@ -69,5 +69,20 @@
       change, so they earn a rule-4 cold pass. Queue it when the analysis
       lands, not now.
 
-      🔒 CLAIMED 2026-11-30T11:32Z (claimed 2026-11-30-1132, wt: atelier-qr-73f8-memory-store) by
-      queue run 73f853c9: steps 1-4 (use case, transcript study, audit, impact); recommendation to follow.
+      **Steps 1–4 done, step 5 drafted, 2026-11-30 (queue run 73f853c9).**
+      The record is
+      [`../../method/census/2026-11-30-1136-memory-store-use-and-drift.md`](../../method/census/2026-11-30-1136-memory-store-use-and-drift.md)
+      (classes and totals only); the per-memory evidence is in the
+      principal's private working folder, outside every repo. Headline: the
+      store works as Anthropic built it (notes about the person, context not
+      enforcement), and the house uses it as a rulebook. About four in ten
+      memories repeat a source, sessions read the one-line index entry and
+      almost never the body, and ten memories record the same failure
+      recurring after they were written.
+      🎯 **Owed: the principal's ruling on the recommendation**, option F:
+      keep the store on, narrowed to preferences, corrections and pointers,
+      with a charter in the user-level onramp, a warn-first hook on every
+      memory write, and one scripted triage shown to him by class before
+      anything moves (129 memories hold the only copy of his words; they move
+      verbatim to rulings files first). Put to him at the run's close (he
+      was asleep during the run). Cold pass queued at `160/1990`.

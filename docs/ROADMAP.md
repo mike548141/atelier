@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 131 | 2 | 81 | 29 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 132 | 2 | 81 | 30 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 3 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -61,9 +61,9 @@ line, so they overlap Open and Claimed.
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 2 | 0 | 0 | 0 |
-| [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 0 | 1 | 0 | 0 |
+| [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 286 | 3 | 113 | 30 |
+| **All sections** | 289 | 2 | 114 | 31 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -311,6 +311,7 @@ line, so they overlap Open and Claimed.
 - [ ] [Rule-4 cold pass queued: modelguard reads the runners a multiplexer…](roadmap/160-doctrine-review-owed/1960-rule-4-cold-pass-queued-modelguard-runners.md)
 - [ ] [Rule-4 cold pass queued: conflictscan's tool-markup rule blocks…](roadmap/160-doctrine-review-owed/1970-rule-4-cold-pass-queued-conflictscan-markup-blocks.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the drain's live gate, per-brief result…](roadmap/160-doctrine-review-owed/1980-rule-4-cold-pass-queued-drain-gate-result-keys-close-proofs.md)
+- [ ] ⏳ [Rule-4 cold pass queued: the memory-store measurement and its…](roadmap/160-doctrine-review-owed/1990-rule-4-cold-pass-queued-memory-store-measurement.md)
 
 ## build/ layer — open strands
 
@@ -514,4 +515,5 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md)*
 
-- [~] [Analyse how sessions use the memory store, measure whether it changes…](roadmap/470-claude-memory-files-ineffective-mike-commissioned/010-analyse-the-memory-store-and-decide-what-meets-the-need.md)
+- [ ] 🎯 [Analyse how sessions use the memory store, measure whether it changes…](roadmap/470-claude-memory-files-ineffective-mike-commissioned/010-analyse-the-memory-store-and-decide-what-meets-the-need.md)
+- [ ] 🔎 [RECORD.md says no future session reads the memory store; the index…](roadmap/470-claude-memory-files-ineffective-mike-commissioned/020-record-md-says-no-session-reads-the-memory-store.md)
