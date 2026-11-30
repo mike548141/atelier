@@ -359,11 +359,12 @@ Four legs, each fail-closed:
    named by its command, cut to 70 characters, with "the command let go of it
    and nothing shows it finished; stop it by its pid, or show it ended: a later
    ps -p/kill -0 read of its pid gone, a pgrep -f of its command line that
-   found nothing, or its result file read showing an exit or END line".
+   found nothing, its result file read showing an exit or END line, or a
+   ccfleet END line read for its session".
 
    **Shown ended after the fact (210/540, 210/550).** A launch whose pid its
    command never printed used to have no way to clear: the ❌ said "show it
-   ended" and no later act counted. Three forms now do, read from the
+   ended" and no later act counted. Four forms now do (the fourth, a ccfleet END line, since 210/730), read from the
    transcript's own later calls. All are fail-closed: evidence that does not
    match is no evidence, and the ❌ stays.
    *Which calls count.* Only a call made after the launch's *result* came back
@@ -395,9 +396,36 @@ Four legs, each fail-closed:
    code: 1`, `exited with code 0`, `rc=0`, `EXIT=3`) or `END`, `DONE`,
    `FINISHED` or `COMPLETED` alone. "Done with step 3" is a progress line, not
    an end.
-   (b) and (c), and a pid found by a later read, are taken only for a launch
-   that let go of one thing (one `&`, or one `nohup`/`setsid`): with two in the
-   command, a pattern, a file or a later pid cannot say which one it shows.
+   (d) *A ccfleet END line (210/730 item 5).* ccfleet prints `END <UTC time>
+   rc=N result=W session=ID ... out=PATH` as each session ends, and keeps it
+   beside the session's log (`<log>.json.end`; a drain's `pass-*.out` carries
+   it too). A later read, by the same readers as (c), whose successful output
+   has such a line is a proof for a launch it belongs to. It belongs when the
+   line's time is not before the launch (an earlier run's file is no proof) and
+   either its session id (8+ characters) is a word of the launch's own command
+   (a `resume`, which names the session; for a single launch, also its result
+   text), or its label is the launch's: the `out=` file is `<label>.md`, or the
+   file read is named `<label>-…` or `resume-<label>-…`, where the label is the
+   command's `--label`, a `pass`'s `<repo>-<item>`, or a `run`'s repo (with
+   `--item`, `<repo>-<item>`). A label tie says "weaker than a session id" in
+   its line. The `rc` is not judged: the question is whether it ended, not
+   whether it went well, as for (c).
+   **Several launches in one command (210/730 item 5).** (a) to (d) are read
+   per unit, a unit being what one `&` or one `nohup`/`setsid` let go of. The
+   command is cut at its unquoted `&`, `&&`, `||`, `;` and newlines, so each
+   unit has its own words and its own redirect targets, and each is judged on
+   those: its own result file, a `pgrep -f` pattern that is a plain substring
+   of its own words (a pattern that two units both hold, read empty, shows
+   both gone, because no process matched either), a later pid whose argv is its
+   own, or a ccfleet END line tied to it. **Every unit must be shown, and one
+   unit's proof never clears another's.** The ✅ then lists each unit's proof,
+   and a ❌ names each unit not shown ("unit 3 of 3 "nohup ./c.sh > …""). Pids
+   the launch printed count as before, but they clear several units only when
+   there are at least as many pids as units (a pid cannot be told to be one
+   unit's); otherwise the units are read on (a) to (d) alone. Where the cut
+   disagrees with the launch scan's count (a `for` loop that detaches once and
+   runs many, a nested `sh -c`), no unit can be named, so only pids are taken,
+   as before: fail-closed.
    Not accepted, so a session does not hunt for them: a `ps -p` with `||
    echo gone` after it (the read must be bare); a file that was not the
    launch's own redirect target; `nohup sh -c '…'` (its inner redirects are not
@@ -635,7 +663,8 @@ now includes a failing check in another repo. Exit `0` when no check fails
 - **Launched work it cannot see (check 15).** An Apple platform binary shows no
   environment to `ps -E`, so leg 1 cannot see a bare `nohup sh -c …`; leg 3
   covers it from the command, and a launch no pid, wait, undo or later read
-  (pid gone, `pgrep -f` empty, result file with an exit line) shows finished
+  (pid gone, `pgrep -f` empty, result file with an exit line, a ccfleet END
+  line) shows finished
   is a blocker. A launch hidden inside a script file, a Python `Popen`, an
   `ssh`, or any form not in leg 3's list is missed, not guessed. A background
   command is proven ended only by the transcript (a notification, a stop, its

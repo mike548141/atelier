@@ -3036,7 +3036,7 @@ async function shown(events, procs = { ok: false, why: 'not read' }) {
 const call = (id, command, text = '', err = false) => [useOf(id, 'Bash', { command }), resultOf(id, text, { stdout: text }, err)];
 const GONE = 'Exit code 1';           // what the harness prints for a command that exited 1
 const PS_HEAD = `${GONE}\n  PID TTY           TIME CMD`;
-const blocked = (r) => { assert.equal(r.c.counts.launches, 1, r.c.items.join('\n')); assert.match(r.line, /^❌ .*nothing shows it finished(?: \([^)]*\))?; stop it by its pid, or show it ended: a later ps -p\/kill -0 read of its pid gone, a pgrep -f of its command line that found nothing, or its result file read showing an exit or END line$/); };
+const blocked = (r) => { assert.equal(r.c.counts.launches, 1, r.c.items.join('\n')); assert.match(r.line, /^❌ .*nothing shows (?:it|every one) finished(?: \([^)]*\))?; stop it by its pid, or show it ended: a later ps -p\/kill -0 read of its pid gone, a pgrep -f of its command line that found nothing, its result file read showing an exit or END line, or a ccfleet END line read for its session(?:; .*)?$/); };
 const ended = (r, re) => { assert.equal(r.c.counts.launches, 0, r.c.items.join('\n')); assert.equal(r.c.counts.ended, 1); assert.match(r.line, /^✅ detached launch: /); assert.match(r.line, re); };
 const DRIVER = 'python3 -c \'import os; os.setsid()\' drain-driver.sh --all > drive.log 2>&1 &';
 
@@ -3066,7 +3066,7 @@ test('check 15 shown ended (a): a pid found by a later read of its command line,
   blocked(await shown([...launch, ...find, ...call('r1', 'ps -p 71600', PS_HEAD, true)]));            // another pid read gone
   blocked(await shown([...launch, ...call('f1', 'pgrep -fl drain-driver.sh', '71599 zsh other-script.sh\n'), ...call('r1', 'ps -p 71599', PS_HEAD, true)]));
   blocked(await shown([...launch, ...call('r1', 'ps -p 71599', PS_HEAD, true), ...find]));            // gone read came first
-  // Two launches in one command: a pid cannot be told to be either's.
+  // Two launches in one command: a pid found for one shows only that one.
   blocked(await shown([...call('l1', 'python3 drain-driver.sh & python3 other-driver.sh &'), ...find, ...call('r1', 'ps -p 71599', PS_HEAD, true)]));
 });
 
@@ -3095,7 +3095,9 @@ test('check 15 shown ended (b): a pgrep -f of the launch\'s own command line tha
   blocked(await shown([...launch, ...call('p1', "pgrep -f 'ccclose --session' || echo gone", 'gone\n')]));
   blocked(await shown([...launch, ...call('p1', "pgrep -f 'ccclose --session'; true", GONE, true)]));
   blocked(await shown([...call('p1', "pgrep -f 'ccclose --session'", GONE, true), ...launch]));
-  blocked(await shown([...call('l1', 'ccclose --session abc-123 & ccclose --session def-456 &'), ...call('p1', "pgrep -f 'ccclose --session'", GONE, true)]));
+  // Two launches in one command: a pattern in both shows both gone (see the
+  // multi-launch test below); a pattern in only one shows only that one.
+  blocked(await shown([...call('l1', 'ccclose --session abc-123 & ccclose --session def-456 &'), ...call('p1', "pgrep -f 'ccclose --session abc-123'", GONE, true)]));
   // A pgrep that failed for another reason says nothing about the process.
   blocked(await shown([...launch, ...call('p1', "pgrep -f 'ccclose --session'", `${GONE}\npgrep: command not permitted`, true)]));
 });
@@ -3123,6 +3125,101 @@ test('check 15 shown ended (c): the launch\'s own result file, read after it, wi
   blocked(await shown([...launch, ...call('c1', 'echo exit=0 > /w/job.res', 'exit=0\n')]));
   blocked(await shown([...call('l1', 'nohup ./run-job.sh > /dev/null 2>&1 &'), ...call('c1', 'cat /dev/null', 'exit=0\n')]));
   blocked(await shown([...call('l1', 'nohup ./a.sh > /w/a.res & nohup ./b.sh > /w/b.res &'), ...call('c1', 'cat /w/a.res', 'exit=0\n')]));
+});
+
+// --- check 15: several launches in one command, each shown on its own (210/730 item 5) ---
+
+const THREE = 'nohup ./a.sh > /w/a.res 2>&1 & nohup ./b.sh > /w/b.res 2>&1 & nohup ./c.sh > /w/c.res 2>&1 &';
+const notShown = (r, re) => { blocked(r); assert.match(r.line, re); };
+
+test('check 15 multi-launch: three launches in one command, each shown ended by its own result file, pass', async () => {
+  const launch = call('l1', THREE);
+  const reads = ['a', 'b', 'c'].flatMap((n, i) => call(`c${i}`, `tail -2 /w/${n}.res`, 'step\nexit=0\n'));
+  const r = await shown([...launch, ...reads]);
+  ended(r, /3 things let go of, each shown finished \(unit 1: its result file \/w\/a\.res .*; unit 2: .*\/w\/b\.res .*; unit 3: .*\/w\/c\.res /);
+  // The proofs may differ per unit: a file, a pattern that names only one, a pid found by a later read.
+  const mixed = [...call('l1', 'nohup ./alpha-driver.sh > /w/a.res & nohup ./beta-driver.sh > /w/b.res & nohup ./gamma-job.sh --run 7 > /w/c.res &'),
+    ...call('c0', 'cat /w/a.res', 'exit=0\n'),
+    ...call('f1', 'pgrep -fl beta-driver.sh', '71599 zsh beta-driver.sh\n'), ...call('r1', 'ps -p 71599', PS_HEAD, true),
+    ...call('p1', "pgrep -f 'gamma-job.sh --run 7'", GONE, true)];
+  ended(await shown(mixed), /unit 1: its result file .*unit 2: pid 71599 .*unit 3: gone, by command line/);
+});
+
+test('check 15 multi-launch: one unit unproven keeps the launch blocked, and names it', async () => {
+  const launch = call('l1', THREE);
+  const two = ['a', 'b'].flatMap((n, i) => call(`c${i}`, `tail -2 /w/${n}.res`, 'exit=0\n'));
+  notShown(await shown([...launch, ...two]), /not shown finished: unit 3 of 3 "nohup \.\/c\.sh > \/w\/c\.res 2>&1"$/);
+  // One proof does not clear all: the same file read three times, or one unit's file twice.
+  notShown(await shown([...launch, ...call('c0', 'cat /w/a.res', 'exit=0\n'), ...call('c1', 'cat /w/a.res', 'exit=0\n')]), /not shown finished: unit 2 of 3 .*, unit 3 of 3 /);
+  // A progress line is no end, and a read before the launch is no proof, per unit as for one.
+  notShown(await shown([...launch, ...two, ...call('c2', 'tail -2 /w/c.res', 'done with step 2\n')]), /not shown finished: unit 3 of 3/);
+  notShown(await shown([...call('c2', 'cat /w/c.res', 'exit=0\n'), ...launch, ...two]), /not shown finished: unit 3 of 3/);
+  // A pgrep pattern that names only the others shows nothing for this one.
+  notShown(await shown([...call('l1', 'python3 first-driver.sh & python3 second-driver.sh &'), ...call('p1', "pgrep -f 'python3 first-driver.sh'", GONE, true)]), /not shown finished: unit 2 of 2 "python3 second-driver\.sh"/);
+  // A pgrep pattern both hold, found nothing: neither runs, so both are shown.
+  ended(await shown([...call('l1', 'ccclose --session abc-123 & ccclose --session def-456 &'), ...call('p1', "pgrep -f 'ccclose --session'", GONE, true)]), /2 things let go of, each shown finished \(unit 1: gone, by command line.*; unit 2: gone, by command line/);
+});
+
+test('check 15 multi-launch: a pid that was printed clears several launches only if each has one', async () => {
+  const r1 = await shown([...call('l1', 'nohup ./a.sh > /w/a.res & nohup ./b.sh > /w/b.res & echo pid=31337', 'pid=31337\n'), ...call('r1', 'ps -p 31337', PS_HEAD, true)]);
+  notShown(r1, /not shown finished: unit 1 of 2 .*, unit 2 of 2 /);
+  assert.match(r1.line, /1 printed pid\(s\) cover fewer than 2/);
+  // With a file for each, the pid is not needed.
+  const r2 = await shown([...call('l1', 'nohup ./a.sh > /w/a.res & nohup ./b.sh > /w/b.res & echo pid=31337', 'pid=31337\n'), ...call('c0', 'cat /w/a.res', 'exit=0\n'), ...call('c1', 'cat /w/b.res', 'exit=0\n')]);
+  ended(r2, /2 things let go of, each shown finished/);
+  // A unit's pid, found by a later read, still alive in the table: blocked as running.
+  const table = new Map([[71599, { pid: 71599, ppid: 1, ageSec: 60, rest: 'zsh beta-driver.sh' }]]);
+  const r3 = await shown([...call('l1', 'python3 alpha-driver.sh & python3 beta-driver.sh &'), ...call('f1', 'pgrep -fl beta-driver.sh', '71599 zsh beta-driver.sh\n')], { ok: true, table });
+  assert.match(r3.line, /^❌ .*pid 71599 is still alive/);
+});
+
+test('check 15 multi-launch: a command the cut cannot read as the scan does takes pid proof only', async () => {
+  // A loop is one `&` written once and run many times: the count and the cut
+  // disagree (or both say one), so nothing but its pid can clear it.
+  const lp = 'for n in 1 2 3; do nohup ./job.sh $n > /w/job-$n.res & done; nohup ./other.sh > /w/o.res &';
+  const r = await shown([...call('l1', lp), ...call('c0', 'cat /w/job-1.res', 'exit=0\n'), ...call('c1', 'cat /w/o.res', 'exit=0\n')]);
+  blocked(r);
+});
+
+// --- check 15: a ccfleet END line read after the launch (210/730 item 5) ------
+
+const AT = (min) => new Date(NOW - min * MIN).toISOString().replace(/\.\d+Z$/, 'Z');
+const FLEET_END = (min, sid, out, rc = 0) => `END ${AT(min)} rc=${rc} result=DONE session=${sid} models=opus review_model=opus result_line=in-shape out=${out}\n`;
+
+test('check 15 ccfleet END line: a later read of the session\'s END file shows a single launch ended', async () => {
+  const SID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const launch = call('l1', `nohup ccfleet --by me resume repo-x /w/wt ${SID} --prompt p.md --item 12/3 > /dev/null 2>&1 &`);
+  const END = FLEET_END(20, SID, '/k/results/2026-11-30/repo-x-12-3.md');
+  ended(await shown([...launch, ...call('e1', `cat /k/logs/resume-repo-x-12-3-20261130T010203.json.end`, END)]), /a ccfleet END line \(rc=0, session 0a1b2c3d\) was read after the launch; the launch names that session/);
+  // rc other than 0 still ended; the verdict is not ccclose's question.
+  ended(await shown([...launch, ...call('e1', `cat /k/logs/x.json.end`, FLEET_END(20, SID, '/k/results/x.md', 1))]), /rc=1/);
+  // Tied by label: a pass launched by repo and item, its END line's result file named for them.
+  const pass = call('l1', 'nohup ccfleet --by me pass repo-x 12-3 /w/brief.md > /dev/null 2>&1 &');
+  ended(await shown([...pass, ...call('e1', 'cat /k/logs/repo-x-12-3-0932-20261130T010203.json.end', FLEET_END(20, 'ffffffff-0000', '/k/results/2026-11-30/repo-x-12-3.md'))]), /tied to the launch by its label repo-x-12-3 \(weaker than a session id\)/);
+  // Blocks: an END line of another session and another label; one from before
+  // the launch (an earlier run's file); one read before the launch; a failed
+  // read; a compound read; a line that is prose, not the END shape; no id long enough.
+  blocked(await shown([...launch, ...call('e1', 'cat /k/logs/x.json.end', FLEET_END(20, 'ffffffff-0000', '/k/results/other-1.md'))]));
+  blocked(await shown([...launch, ...call('e1', 'cat /k/logs/x.json.end', FLEET_END(50, SID, '/k/results/repo-x-12-3.md'))]));
+  blocked(await shown([...call('e1', 'cat /k/logs/x.json.end', END), ...launch]));
+  blocked(await shown([...launch, ...call('e1', 'cat /k/logs/x.json.end', END, true)]));
+  blocked(await shown([...launch, ...call('e1', 'cat /k/logs/x.json.end; true', END)]));
+  blocked(await shown([...launch, ...call('e1', 'cat /k/logs/x.json.end', `finished ${SID}\n`)]));
+  blocked(await shown([...launch, ...call('e1', 'echo done', END)]));
+});
+
+test('check 15 ccfleet END line: each of several launches needs its own END line', async () => {
+  const S = ['1111aaaa-0000', '2222bbbb-0000', '3333cccc-0000'];
+  const cmd = S.map((sid, i) => `nohup ccfleet resume repo-${i} /w/wt${i} ${sid} --prompt p.md > /dev/null 2>&1 &`).join(' ');
+  const launch = call('l1', cmd);
+  const all = S.flatMap((sid, i) => call(`e${i}`, `cat /k/logs/r${i}.json.end`, FLEET_END(20, sid, `/k/results/r${i}.md`)));
+  ended(await shown([...launch, ...all]), /3 things let go of, each shown finished \(unit 1: a ccfleet END line .*; unit 3: a ccfleet END line/);
+  notShown(await shown([...launch, ...all.slice(0, 4)]), /not shown finished: unit 3 of 3 "nohup ccfleet resume repo-2 /);
+  // Three END lines read in one call (a drain's output) show all three.
+  const out = S.map((sid, i) => FLEET_END(20, sid, `/k/results/r${i}.md`)).join('');
+  ended(await shown([...launch, ...call('e9', 'grep ^END /k/logs/pass-1.out', out)]), /3 things let go of/);
+  // One session named twice shows one unit only: two launches of different sessions.
+  notShown(await shown([...launch, ...all.slice(0, 2), ...call('e8', 'cat /k/logs/r0.json.end', FLEET_END(20, S[0], '/k/results/r0.md'))]), /not shown finished: unit 2 of 3 "nohup ccfleet resume repo-1 .*, unit 3 of 3/);
 });
 
 test('check 15 shown ended: the order of calls is kept, and the table-read pid path still works as before', async () => {

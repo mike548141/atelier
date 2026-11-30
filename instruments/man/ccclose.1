@@ -468,8 +468,24 @@ and so on) of a file the launch itself writes to
 whose output has an exit code
 .RB ( exit=0 )
 or a line of
-.BR END ", " DONE ", " FINISHED " or " COMPLETED .
-The pgrep and file forms are taken only for a launch that let go of one thing.
+.BR END ", " DONE ", " FINISHED " or " COMPLETED ;
+or a read of a ccfleet
+.B END
+line
+.RB ( "END <time> rc=N ... session=ID" ,
+kept beside a session's log as
+.IR <log>.json.end )
+that is from after the launch and is tied to it by the session id its
+command names, or by its label (weaker, and said so).
+When one command lets go of several things
+.RB ( "a & b &" ", " "nohup a & nohup b &" ),
+each of these is read for each thing on its own words and its own
+redirect targets, and every one must be shown ended: one proof never clears
+another, and the blocker names each thing not shown.
+Printed pids clear several things only when there is one for each.
+A command whose things cannot be told apart (a loop, a nested
+.BR "sh \-c" )
+takes pids only.
 A launch should print its pid,
 .BR "cmd & echo $!" ,
 which needs none of this.
