@@ -2657,7 +2657,7 @@ test('check 15 leg 4: harness tools that start work elsewhere are listed; unfini
   const root = repo(w);
   const MS = NOW;
   transcript(w, 'sess-l8', [
-    useOf('h1', 'Monitor', { command: 'tail -f build.log' }), resultOf('h1', 'Monitor started (task mon1, expires in 30m unless the source ends first).', { taskId: 'mon1', timeoutMs: 1800000, persistent: false }),
+    useOf('h1', 'Monitor', { command: 'tail -f build.log' }), resultOf('h1', 'Monitor started (task mon1, expires in 240m unless the source ends first).', { taskId: 'mon1', timeoutMs: 240 * MIN, persistent: false }),
     useOf('h2', 'Monitor', { command: 'watch done' }), resultOf('h2', 'Monitor started (task mon2, expires in 30m).', { taskId: 'mon2', timeoutMs: 1800000, persistent: false }),
     viaAttachment('mon2', 'completed'),
     useOf('h3', 'Workflow', { workflow: 'big-job' }), resultOf('h3', 'Workflow launched.', { stdout: '' }),
@@ -2667,11 +2667,13 @@ test('check 15 leg 4: harness tools that start work elsewhere are listed; unfini
     useOf('h7', 'CronCreate', { cron: '0 9 * * *', prompt: 'x' }), resultOf('h7', 'Scheduled recurring job cron2.', { id: 'cron2', durable: true }),
     useOf('h8', 'CronDelete', { id: 'cron2' }), resultOf('h8', 'Cancelled job cron2.', { id: 'cron2' }),
     useOf('h9', 'ScheduleWakeup', { delaySeconds: 60, reason: 'r', prompt: 'p' }), resultOf('h9', 'Next wakeup scheduled', { scheduledFor: MS - 5 * MIN }),
-    useOf('h10', 'ScheduleWakeup', { delaySeconds: 1800, reason: 'r', prompt: 'p' }), resultOf('h10', 'Next wakeup scheduled', { scheduledFor: MS + 30 * MIN }),
+    useOf('h10', 'ScheduleWakeup', { delaySeconds: 14400, reason: 'r', prompt: 'p' }), resultOf('h10', 'Next wakeup scheduled', { scheduledFor: MS + 240 * MIN }),
   ]);
   const j = json(w, root, ['--session', 'sess-l8']);
   assert.equal(lw(j).status, 'fail');
-  // Monitor mon1 (no notice, 30 min not yet elapsed from its call 20 min back), Workflow, RemoteTrigger run: three blockers.
+  // Monitor mon1 (no notice, its 240 min not yet elapsed from its call 20 min back), Workflow, RemoteTrigger run: three blockers.
+  // The limit is long because NOW is fixed at module load: under heavy load this file has run past
+  // 10 min, and a 30-min limit then read mon1 as ended (a false fail seen 2026-11-30 at load ~145).
   assert.equal(lw(j).counts.harness, 3);
   assert.equal(lw(j).counts.scheduled, 2);      // cron1 (session-only) and the pending wakeup
   assert.equal(lw(j).counts.ended, 3);          // mon2 notified, cron2 deleted, the fired wakeup
