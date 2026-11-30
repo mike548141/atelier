@@ -1,5 +1,6 @@
 - [ ] ⏳ **Rule-4 cold pass queued: `/atelier:fleet plan`, which sizes and
-      prices a sweep before it launches (`210/750` point 1).** The principal
+      prices a sweep before it launches (`210/750` point 1), and `ccfleet
+      close`, which checks every session a drain launched (`210/740`).** The principal
       will approve many headless sessions on a lapsing weekly budget from
       this table. The authoring session (queue run 73f853c9, `atelier-19`,
       Opus 5.5 orchestrating an Opus 5.5 worker, principal-opened,
@@ -11,7 +12,11 @@
       `skills/fleet/SKILL.md`, the pointer added before step 1 of
       `skills/fleet/sweep.md`, the action count in `README.md` and
       `.claude-plugin/*.json`, and `tools/test_subject_skills.py` (the
-      commit that builds `210/750` point 1, on `main`, 2026-11-30).
+      commit that builds `210/750` point 1, on `main`, 2026-11-30);
+      `instruments/ccfleet` (`close` and `stamp_dir`), `instruments/man/ccfleet.1`,
+      `instruments/test_ccfleet.py` (`FleetClose`) and the sentence added to
+      `skills/review/run.md` § *Close* step 6 (the commits that close
+      `210/740` and fix the same-second worktree collision).
       *Intent record:*
       [`../210-instruments-open-features/750-a-fleet-sweep-is-sized-and-paced-before-it-launches.md`](../210-instruments-open-features/750-a-fleet-sweep-is-sized-and-paced-before-it-launches.md).
       *The bar, answered.* What rests on it: the principal's approval of a
@@ -19,7 +24,10 @@
       to approve a sweep the budget cannot cover (a calibration taken over
       another model mix, or one thin measurement standing in for every
       repo). Why tests and use would not surface it: the tests pin wording
-      only; a wrong estimate shows only after the budget is gone.
+      only; a wrong estimate shows only after the budget is gone. For
+      `ccfleet close`: a repo missing its session record reads clean (a
+      wrong id or repo, a misread `session-record` result); the tests stub
+      `ccclose`, so a schema change in its JSON would pass them.
       *Questions for the pass:* is the cost source (`run-<label>.out` to the
       session's JSON log, `ccrepo` as fallback) exact; is the meter
       calibration sound, or should the plan refuse a share without one; does

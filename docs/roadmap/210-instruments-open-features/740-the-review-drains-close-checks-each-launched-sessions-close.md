@@ -1,4 +1,4 @@
-- [~] 🔎 **The review drain's close checks how each session it launched closed, not only
+- [x] 🔎 **The review drain's close checks how each session it launched closed, not only
       that it ended** `[M][tool][doctrine]`. A hand-up from a private child, found
       2026-11-30 at a weekly drain's close. The drain session reported every launched
       session finished, on its END lines (`rc=0`), its verdict lines and its folds on main.
@@ -22,8 +22,11 @@
       **First bullet built, 2026-11-30 (queue run 73f853c9):**
       `skills/review/run.md` § *Close* step 6 runs `ccclose --session` for
       every pass, fold and resume, and every other headless session the drain
-      started. Cold pass queued at `160/1980`. **Still owed:** the `ccfleet
-      close` tool (second bullet).
+      started. Cold pass queued at `160/1980`.
 
-      🔒 CLAIMED 2026-11-30T12:41Z (claimed 2026-11-30-1241,
-      wt: atelier-qr-73f8-fleet-close) by queue run 73f853c9: the `ccfleet close` tool (second bullet).
+      **Second bullet built, 2026-11-30 (queue run 73f853c9):** `ccfleet
+      close` walks a kit's logs, runs `ccclose --session` on each session
+      one at a time, and prints one table plus every repo with no session
+      record; read-only, exit 1 when a session fails. Cold pass queued at
+      `160/2000`. **Closed 2026-11-30:** nothing more is owed here; the
+      pairing with `210/730` gap 5 is built too.
