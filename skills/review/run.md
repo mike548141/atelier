@@ -359,6 +359,20 @@ brief, which may sit outside the worktree. This file does not restate it.
    list, never from memory. A close once reported totals from memory and was
    wrong twice. A pass that step 4 found off-tier by its `models=` is
    reported as off-tier, never counted as a trusted verdict.
-6. Report per repo, outcome first: the verdicts; the principal's rulings owed,
+6. Check how each session the drain launched closed, not only that it ended.
+   For every pass, fold and resume in `<kit_dir>/logs/*.json`, run `ccclose
+   --session <session_id> --root <its repo>`: the id is the `session=` field
+   of the `END` line in the log's `.end` file (the log's own `session_id`
+   says the same), and the repo is the one the session ran in (the basename
+   of `wt=` on its `START` line in `logs/pass-*.out`; for a resume, the repo
+   its `START` line names). Do the same for any other headless session the
+   drain started (a brief-writer, a work run). Fix each ❌, or name it in the
+   report with why it stays; a missing session record (step 1) is the usual
+   one. An `END` line, a verdict line and a fold on the mainline say a
+   session ended and what it found, not that it closed. (Grounded: board item
+   `210/740`: a drain reported every launched session finished on exactly
+   those, and `ccclose` then found four repos with no record of their
+   passes.)
+7. Report per repo, outcome first: the verdicts; the principal's rulings owed,
    MAJORs first; what is left ready; when the budget ran out, or that it
    did not, said plainly.
