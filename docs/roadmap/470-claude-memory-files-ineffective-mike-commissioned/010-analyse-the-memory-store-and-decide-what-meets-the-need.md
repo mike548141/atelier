@@ -1,4 +1,4 @@
-- [ ] **Analyse how sessions use the memory store, measure whether it changes
+- [~] **Analyse how sessions use the memory store, measure whether it changes
       behaviour, and propose what should meet the need instead** `[L][doctrine]`.
       Mike commissioned this, 2026-11-30 (words in this section's README).
 
@@ -68,3 +68,6 @@
       *Review:* the finished analysis and recommendation are a doctrine
       change, so they earn a rule-4 cold pass. Queue it when the analysis
       lands, not now.
+
+      🔒 CLAIMED 2026-11-30T11:32Z (claimed 2026-11-30-1132, wt: atelier-qr-73f8-memory-store) by
+      queue run 73f853c9: steps 1-4 (use case, transcript study, audit, impact); recommendation to follow.

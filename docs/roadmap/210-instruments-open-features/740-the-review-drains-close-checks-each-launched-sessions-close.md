@@ -1,4 +1,4 @@
-- [ ] 🔎 **The review drain's close checks how each session it launched closed, not only
+- [~] 🔎 **The review drain's close checks how each session it launched closed, not only
       that it ended** `[M][tool][doctrine]`. A hand-up from a private child, found
       2026-11-30 at a weekly drain's close. The drain session reported every launched
       session finished, on its END lines (`rc=0`), its verdict lines and its folds on main.
@@ -18,3 +18,6 @@
         window (step 1). It prints one table the closing session works through.
       - It pairs with `210/730` item 5 (ccclose does not read ccfleet's END files).
       A change to `run.md` is doctrine, so it earns its own rule-4 pass.
+
+      🔒 CLAIMED 2026-11-30T11:32Z (claimed 2026-11-30-1132, wt: atelier-qr-73f8-close-proofs) by
+      queue run 73f853c9: the run.md Close step; the `ccfleet close` tool not taken yet.
