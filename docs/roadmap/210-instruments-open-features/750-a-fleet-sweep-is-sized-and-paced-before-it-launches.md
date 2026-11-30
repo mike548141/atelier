@@ -1,4 +1,4 @@
-- [~] 🔎 **A fleet sweep is sized and paced before it launches, the way a review drain
+- [x] 🔎 **A fleet sweep is sized and paced before it launches, the way a review drain
       is** `[M][tool]`. A hand-up from a private child, raised 2026-11-30 while planning an
       estate-wide catch-up: 25 of 25 pinned children were behind origin/main, 19 of them
       with the floor moved, and the largest group was 865 commits behind. The principal
@@ -24,5 +24,14 @@
          worker reads the floor diff in full plus the digest (`worker-prompt.md` step 1),
          not the whole delta, so a large gap is read once, not once per repo.
 
-      🔒 CLAIMED 2026-11-30T12:41Z (claimed 2026-11-30-1241,
-      wt: atelier-qr-73f8-fleet-plan) by queue run 73f853c9: point 1, a pre-launch size and spend estimate for a sweep.
+      **Point 1 built, 2026-11-30 (queue run 73f853c9):**
+      `skills/fleet/plan.md`, a read-only `/atelier:fleet plan` that lists
+      each child's pin gap, floor move, CI and the jobs a sweep would start,
+      priced from past sweep jobs' measured cost (median to maximum, with
+      the count; "no measurement" rather than a guess) and turned into a
+      weekly-budget share only through a stated meter calibration. Measured
+      at build: 1 of the live sweep config's 22 run logs carried a cost, so
+      early plans will mostly read "thin". Cold pass queued at `160/2000`.
+      **Closed 2026-11-30:** nothing more is owed here. Point 2's
+      measurement is now on `320/980`, which owns the governor; point 3
+      needs nothing. The cold pass at `160/2000` is tracked there.

@@ -36,3 +36,10 @@
       Related: `210/470` (the ccfleet and skill fixes) and `320/970` (the
       kill rule; a heavy run's load is also how a machine gets pushed into
       failure).
+
+      **A further measurement, from `210/750` (2026-11-30):** a review drain
+      on 2026-11-30 peaked at load about 340, with heat capping the CPU at
+      37–64% most of the morning, and needed a watching session to lower the
+      ceiling by hand. Since then `ccfleet`'s gate is re-read each loop
+      (`210/730` gap 3), so a governor can now steer it live; the governor
+      itself is still owed here, for `sweep` as well as `review run`.
