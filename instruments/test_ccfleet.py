@@ -280,6 +280,38 @@ class PacingFiles(unittest.TestCase):
         pace.close()
         self.assertFalse(os.path.exists(path))
 
+    def test_gate_file_is_written_read_live_and_removed(self):
+        """Gap 3 (210/730): the gate is live as the ceiling is. A changed
+        number is the next loop's gate, a corrupt file keeps the last good one
+        (said once, never loosened), and a partial file changes only what it names."""
+        self.cfg["gate"] = {"max_load": 8, "min_mem_pct": 25, "min_disk_gb": 20}
+        pace = cf.Pacing(self.cfg, 2)
+        path = os.path.join(self.kit, "gate")
+        self.assertEqual(json.loads(rd(path)), {"max_load": 8, "min_mem_pct": 25, "min_disk_gb": 20})
+        self.assertEqual(pace.gate()["max_load"], 8, "unchanged: the start gate")
+        wr(path, json.dumps({"max_load": 40, "min_mem_pct": 25, "min_disk_gb": 20}))
+        self.assertEqual(pace.gate()["max_load"], 40)
+        self.assertEqual(self.cfg["gate"]["max_load"], 40, "cfg holds the gate in force")
+        bad = ["{not json", "[1, 2]", "{}", '{"max_load": "lots"}', '{"max_load": true}',
+               '{"max_load": -1}', '{"max_lod": 99}', '{"max_load": NaN}', "\xff\xfe", ""]
+        for text in bad:
+            with open(path, "wb") as f:
+                f.write(b"\xff\xfe" if text == "\xff\xfe" else text.encode())
+            self.assertEqual(pace.gate(), {"max_load": 40, "min_mem_pct": 25, "min_disk_gb": 20}, repr(text))
+        wr(path, '{"min_mem_pct": 5}')
+        self.assertEqual(pace.gate(), {"max_load": 40, "min_mem_pct": 5, "min_disk_gb": 20})
+        os.remove(path)
+        self.assertEqual(pace.gate()["max_load"], 40, "a missing file keeps the last good gate")
+        log = rd(os.path.join(self.kit, "driver.log"))
+        self.assertIn("gate {'max_load': 8", log)
+        self.assertIn("-> {'max_load': 40", log)
+        self.assertIn("is not a usable gate", log)
+        self.assertIn("cannot be read", log)
+        self.assertEqual(log.count("not a usable gate (unknown key max_lod)"), 1)
+        self.assertEqual(log.count("is not a usable gate (not a JSON object of gate numbers)"), 2, "said once per text")
+        pace.close()
+        self.assertFalse(os.path.exists(path))
+
 
 class EndToEnd(unittest.TestCase):
     def setUp(self):
@@ -1418,6 +1450,84 @@ class RKLifecycle(unittest.TestCase):
         self.assertEqual(cf.harvest(self.json_log("not json at all\nITEM: a:b\nRESULT: DONE\n"))[2], "UNKNOWN")
         self.assertEqual(cf.harvest(self.json_log({"session_id": "", "result": "ITEM: a:b\nRESULT: DONE"}))[2],
                          "DONE", "the control: the final-output shape reads DONE")
+
+    # ----- 210/730 -----
+
+    def test_a_running_drive_picks_up_a_gate_changed_in_its_file(self):
+        """Gap 3: a drive held by a gate set too low starts its job once the
+        gate file is raised, with no second driver; a corrupt edit changes nothing."""
+        self.cfg["gate"] = {"max_load": 0, "min_mem_pct": 0, "min_disk_gb": 0}  # load is never below 0
+        self.write_cfg()
+        jobs = os.path.join(self.tmp, "jobs.tsv")
+        wr(jobs, f"alpha\talpha-one\t{self.prompt}\n")
+        out, gate = os.path.join(self.tmp, "drive.out"), os.path.join(self.tmp, "kit", "gate")
+        log = os.path.join(self.tmp, "kit", "driver.log")
+        with open(out, "w") as f:
+            p = subprocess.Popen([sys.executable, TOOL, "--config", self.cfgpath, "--by", "orch-1", "drive", jobs],
+                                 stdout=f, stderr=subprocess.STDOUT, env=self.env)
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+        self.wait_for(lambda: "holding:" in rd(log) if os.path.exists(log) else False, "the first hold")
+        wr(gate, "{oops")
+        self.wait_for(lambda: "is not a usable gate" in rd(log), "the corrupt gate to be refused")
+        time.sleep(0.5)  # several polls at poll_seconds 0.1
+        self.assertNotIn("start alpha-one", rd(log), "a corrupt gate must not loosen the hold")
+        wr(gate, json.dumps({"max_load": 10**6}))
+        self.wait_for(lambda: "start alpha-one" in rd(log), "the job to start on the raised gate")
+        self.wait_for(lambda: p.poll() is not None, "the drive to end")
+        self.assertEqual(p.returncode, 0, rd(out))
+        self.assertIn("gate {'max_load': 0", rd(log))
+        self.assertFalse(os.path.exists(gate), "the gate file goes when the driver does")
+
+    def test_a_chained_items_passes_each_leave_their_own_result_file(self):
+        """Gap 2: two passes of one item on two briefs leave two result files,
+        the newest under the item's own name, so a resume and a fold still find
+        it; a rerun on the same brief replaces its earlier end; a drive job with
+        no brief is unchanged."""
+        r = self.cli("pass", "beta", "010", "docs/brief.md", env={**self.env, "FAKE_RESULT": "FAILED"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        res = os.path.join(self.day_dir(), "beta-010.md")
+        self.assertEqual(rd(res).splitlines()[1], "<!-- brief: docs/brief.md -->")
+        r = self.cli("pass", "beta", "010", "docs/the brief.md")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("EARLIER result of beta-010 (another brief) kept as ", r.stdout)
+        self.assertEqual(sorted(os.listdir(self.day_dir())), ["beta-010.md", "beta-010~brief.md"])
+        self.assertIn("result=FAILED", rd(os.path.join(self.day_dir(), "beta-010~brief.md")).splitlines()[0])
+        self.assertIn("result=DONE", rd(res).splitlines()[0])
+        self.assertEqual(rd(res).splitlines()[1], "<!-- brief: docs/the brief.md -->")
+        # A third brief; the one before it moves aside under its own name.
+        r = self.cli("pass", "beta", "010", "docs/brief.md", env={**self.env, "FAKE_RESULT": "FAILED"})
+        self.assertEqual(sorted(os.listdir(self.day_dir())),
+                         ["beta-010.md", "beta-010~brief.md", "beta-010~the-brief.md"])
+        # A fourth pass, back on the other brief: a name already taken gets a counter.
+        self.cli("pass", "beta", "010", "docs/the brief.md")
+        self.assertEqual(sorted(os.listdir(self.day_dir())),
+                         ["beta-010.md", "beta-010~brief-2.md", "beta-010~brief.md", "beta-010~the-brief.md"])
+        self.cli("pass", "beta", "010", "docs/brief.md")  # leaves the rerun check below one file ahead
+        self.assertEqual(len(os.listdir(self.day_dir())), 5)
+        # A rerun on the same brief replaces its earlier end: nothing more is set aside.
+        r = self.cli("pass", "beta", "010", "docs/brief.md")
+        self.assertNotIn("EARLIER result", r.stdout)
+        self.assertEqual(len(os.listdir(self.day_dir())), 5)
+        self.assertIn("result=DONE", rd(res).splitlines()[0])
+
+    def test_a_resume_and_a_fold_still_find_the_newest_pass_file_and_keep_its_brief(self):
+        wr(os.path.join(self.tmp, "queue.txt"), "beta 030 docs/brief.md\n")
+        r = self.cli("pass", "beta", "030", "docs/the brief.md", env={**self.env, "FAKE_RESULT": "FAILED"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.cli("pass", "beta", "030", "docs/brief.md", env={**self.env, "FAKE_RESULT": "FAILED"})
+        res = os.path.join(self.day_dir(), "beta-030.md")
+        self.assertEqual(sorted(os.listdir(self.day_dir())), ["beta-030.md", "beta-030~the-brief.md"])
+        (wt,) = [w for w in self.worktrees() if os.path.isdir(w)][-1:]
+        r = self.cli("resume", "beta", wt, "sess-beta", "--prompt", self.prompt, "--item", "030")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"out={res}", r.stdout, "the resume wrote the item's own file")
+        text = rd(res)
+        self.assertIn("result=DONE -->", text.splitlines()[0])
+        self.assertEqual(text.splitlines()[1], "<!-- brief: docs/brief.md -->", "the pass's brief is kept")
+        self.assertIn("superseded", text)
+        self.assertEqual(sorted(os.listdir(self.day_dir())), ["beta-030.md", "beta-030~the-brief.md"],
+                         "the earlier brief's pass is left alone")
+        self.assertEqual(cf.pass_result_path(self.cfg | {"kit_dir": os.path.join(self.tmp, "kit")}, "beta-030"), res)
 
     # ----- RK4 -----
 

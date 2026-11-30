@@ -74,7 +74,16 @@ THE LESSONS IT CARRIES (each one paid for in a real run):
     stop file older than the driver is ignored (and logged): last week's file
     once ended a new run before it started anything.
   * The ceiling is live: <kit_dir>/max holds it while a driver runs; edit the
-    number to pace a run without stopping it.
+    number to pace a run without stopping it. So is the gate: <kit_dir>/gate
+    holds the config's gate as JSON; edit a number and the next loop uses it,
+    and the log records the change. A file that cannot be read, or holds a
+    key or value that is not a gate number, is refused whole: the last good
+    gate stays and the log says so, so a typo never loosens it or ends the run.
+  * A pass's result file is <kit_dir>/results/<date>/<repo>-<item>.md, its
+    second line recording the brief. A later pass of the same item on another
+    brief moves the earlier file to <repo>-<item>~<brief>.md first, so each
+    pass leaves its own verdict; the newest keeps <repo>-<item>.md, the name a
+    resume, a fold and a skip look up. A rerun on the same brief replaces it.
   * One driver (drive or drain) per kit_dir: a second is refused while the
     first lives (flock), and children a dead driver started still hold slots.
   * A dry drain writes its own launched list and calls no queue.ranked, so a
@@ -148,6 +157,7 @@ CONFIG is JSON (see instruments/ccfleet.example.json, every value fictional):
   session_timeout_minutes  default 480; 0 for no limit
   nice            default 5;  max_concurrent  default 4;  stagger_seconds  default 90;  poll_seconds 30
   gate            {max_load (default 2 x cores), min_mem_pct 25, min_disk_gb 20}
+                  (a running driver re-reads it from <kit_dir>/gate each loop)
   reset_utc       "YYYY-MM-DDTHH:MM": no new start at or after it (a budget reset);
                   a resume, and a fold of a pass that started (its result file
                   or a drain's START line for <repo>-<item>), still run
@@ -461,9 +471,8 @@ def load_config(path):
             raise Refusal(EXIT_USAGE, f"config {path}: reset_utc must be YYYY-MM-DDTHH:MM in UTC, "
                                       f"not {cfg['reset_utc']!r}")
     gate = cfg.setdefault("gate", {})
-    gate.setdefault("max_load", 2 * (os.cpu_count() or 4))
-    gate.setdefault("min_mem_pct", 25)
-    gate.setdefault("min_disk_gb", 20)
+    for k, v in default_gate().items():
+        gate.setdefault(k, v)
     cfg.setdefault("private_names", [])
     if cfg.setdefault("instructions_guard", "refuse") not in INSTRUCTIONS_GUARD:
         raise Refusal(EXIT_USAGE, f"config {path}: instructions_guard must be one of "
@@ -1023,6 +1032,13 @@ def read_headroom(cfg):
         probe = os.path.dirname(probe)
     disk_gb = shutil.disk_usage(probe).free // 2**30
     return {"load": (l1, l5, l15), "mem_pct": read_mem_pct(), "disk_gb": disk_gb}
+
+
+GATE_KEYS = ("max_load", "min_mem_pct", "min_disk_gb")
+
+
+def default_gate():
+    return {"max_load": 2 * (os.cpu_count() or 4), "min_mem_pct": 25, "min_disk_gb": 20}
 
 
 def gate_ok(gate, reading):
@@ -1748,10 +1764,57 @@ def pass_result_path(cfg, label, day=None):
     return found[-1] if found else os.path.join(cfg["kit_dir"], "results", day or results_day(), label + ".md")
 
 
-def write_result(path, sid, rc, result, text, keep_earlier=True):
+BRIEF_HEAD_RX = re.compile(r"^<!-- brief: (.*) -->$")
+
+
+def brief_note(brief):
+    """A brief as it is written on a result file's second line: one line, with
+    nothing in it that could close the comment."""
+    return " ".join(str(brief or "").split()).replace("--", "- -")
+
+
+def result_brief(path):
+    """The brief a result file records on its second line ("" for none: a
+    file written before briefs were recorded, or a run with no brief)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            f.readline()
+            m = BRIEF_HEAD_RX.match(f.readline().rstrip("\n"))
+    except OSError:
+        return ""
+    return m.group(1) if m else ""
+
+
+def set_aside_other_brief(path, brief):
+    """A fresh pass is about to write `path` (<repo>-<item>.md). When the file
+    holds an earlier pass of the same item on a different brief, that pass's
+    verdict is not this pass's to replace: it is moved to
+    <repo>-<item>~<brief slug>.md in the same folder (a counter if that name
+    is taken), so each pass leaves its own file and a count of the folder
+    reads every pass. The newest pass keeps <repo>-<item>.md: that is the name
+    a resume, a fold and the drive's skip look up. A rerun on the same brief
+    still replaces its earlier end, as before. Returns the new path or None."""
+    if not os.path.isfile(path):
+        return None
+    old = result_brief(path)
+    if old == brief_note(brief):
+        return None
+    stem = path[:-3] if path.endswith(".md") else path
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "-", os.path.splitext(os.path.basename(old))[0]).strip("-.")[:60]
+    dest, n = f"{stem}~{slug or 'earlier'}.md", 1
+    while os.path.exists(dest):
+        n += 1
+        dest = f"{stem}~{slug or 'earlier'}-{n}.md"
+    os.replace(path, dest)
+    return dest
+
+
+def write_result(path, sid, rc, result, text, keep_earlier=True, brief=None):
     """Write a result file: the session id, exit code and RESULT on its first
-    line, then the text. An earlier end already in the file is kept below,
-    marked superseded (a resume or a fold of a pass that was cut off)."""
+    line, the brief it ran (when there is one) on its second, then the text.
+    An earlier end already in the file is kept below, marked superseded (a
+    resume or a fold of a pass that was cut off); the file's own brief stays
+    as the pass's when `brief` is not given."""
     earlier = ""
     if keep_earlier:
         try:
@@ -1759,9 +1822,13 @@ def write_result(path, sid, rc, result, text, keep_earlier=True):
                 earlier = f.read()
         except OSError:
             pass
+        if brief is None and earlier:
+            brief = result_brief(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    note = brief_note(brief)
     with open(path, "w", encoding="utf-8") as f:
-        f.write(f"<!-- session {sid} rc={rc} result={result} -->\n{text}\n")
+        f.write(f"<!-- session {sid} rc={rc} result={result} -->\n"
+                + (f"<!-- brief: {note} -->\n" if note else "") + f"{text}\n")
         if earlier:
             f.write(f"\n<!-- an earlier end of this label, superseded by the one above -->\n{earlier}")
 
@@ -1938,7 +2005,11 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
         write_result(out, sid, rc, result, text)
     else:
         out = os.path.join(results, f"{label}.md")
-        write_result(out, sid, rc, result, text, keep_earlier=False)
+        brief = extra.get("BRIEF") or ""
+        aside = set_aside_other_brief(out, brief)
+        if aside:
+            print(f"EARLIER result of {label} (another brief) kept as {aside}", flush=True)
+        write_result(out, sid, rc, result, text, keep_earlier=False, brief=brief)
     shape = result_line(text, clean + stop_on(cfg), stop_on(cfg))
     end_line(log, f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc={rc} result={result} session={sid} "
                   f"models={models_used(log)} review_model={told_review_model(values, template_text)} "
@@ -2105,22 +2176,36 @@ def overdue_after(cfg):
 
 
 class Pacing:
-    """What a driver re-reads every loop: the stop file and the live ceiling.
+    """What a driver re-reads every loop: the stop file, the live ceiling and
+    the live headroom gate.
 
     The stop file counts only when written after this driver started: one left
     by an earlier run is ignored, and the log says so once. The ceiling is the
     file <kit_dir>/max, written with the starting value when the driver starts
     and removed when it ends; edit the number mid-run to lower or raise it
-    (0 holds every new start). Running sessions are never stopped by it."""
+    (0 holds every new start). Running sessions are never stopped by it.
+
+    The gate works the same way: the file <kit_dir>/gate holds the config's
+    gate as JSON, written when the driver starts and removed when it ends;
+    edit a number in it and the next loop uses it. A file that cannot be
+    read, is not a JSON object, names a key other than the three gate keys or
+    holds a value that is not a number of 0 or more is refused whole: the
+    last good gate stays in force and the log says so once per bad text, so
+    a typo never loosens the gate and never ends the driver."""
 
     def __init__(self, cfg, max_n):
         self.cfg, self.n = cfg, max_n
         self.started = int(time.time())  # whole seconds: a coarse mtime still compares right
         self.stop_path = os.path.join(cfg["kit_dir"], "stop")
         self.max_path = os.path.join(cfg["kit_dir"], "max")
+        self.gate_path = os.path.join(cfg["kit_dir"], "gate")
         self.said_stale = self.said_bad = False
+        self.said_gate = None
+        cfg.setdefault("gate", default_gate())
         with open(self.max_path, "w") as f:
             f.write(f"{max_n}\n")
+        with open(self.gate_path, "w") as f:
+            f.write(json.dumps(cfg["gate"], sort_keys=True) + "\n")
 
     def stop(self):
         try:
@@ -2157,11 +2242,46 @@ class Pacing:
             self.n = v
         return self.n
 
-    def close(self):
+    def gate(self):
+        """The gate in force this loop: the file's, when it reads clean, else
+        the last good one. cfg["gate"] always holds the one in force."""
         try:
-            os.remove(self.max_path)
-        except OSError:
-            pass
+            with open(self.gate_path, encoding="utf-8") as f:
+                text = f.read().strip()
+        except (OSError, ValueError) as e:
+            self._bad_gate(f"<{type(e).__name__}>", f"cannot be read ({getattr(e, 'strerror', None) or e})")
+            return self.cfg["gate"]
+        try:
+            new = json.loads(text)
+            if not isinstance(new, dict) or not new:
+                raise ValueError("not a JSON object of gate numbers")
+            odd = sorted(set(new) - set(GATE_KEYS))
+            if odd:
+                raise ValueError(f"unknown key {', '.join(odd)}")
+            for k, v in new.items():
+                if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v or v < 0:
+                    raise ValueError(f"{k} must be a number of 0 or more")
+        except ValueError as e:
+            self._bad_gate(text, f"is not a usable gate ({e})")
+            return self.cfg["gate"]
+        self.said_gate = None
+        merged = {**self.cfg["gate"], **new}
+        if merged != self.cfg["gate"]:
+            say(self.cfg, f"gate {self.cfg['gate']} -> {merged} (from {self.gate_path})")
+            self.cfg["gate"] = merged
+        return self.cfg["gate"]
+
+    def _bad_gate(self, key, why):
+        if self.said_gate != key:
+            say(self.cfg, f"gate file {self.gate_path} {why}; keeping {self.cfg['gate']}")
+            self.said_gate = key
+
+    def close(self):
+        for path in (self.max_path, self.gate_path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
 
 def result_head(path):
@@ -2268,7 +2388,7 @@ def drive(cfg, jobs, common, max_n, serial_per_repo, dry, day=None):
             ceiling = pace.max()
             if nxt and len(running) + watch.held() < ceiling:
                 reading = read_headroom(cfg)
-                if gate_ok(cfg["gate"], reading) or dry:
+                if gate_ok(pace.gate(), reading) or dry:
                     queue.remove(nxt)
                     rest = ["run", nxt["repo"], "--prompt", nxt["prompt"], "--label", nxt["label"]]
                     for k, v in nxt["vars"].items():
@@ -2283,7 +2403,7 @@ def drive(cfg, jobs, common, max_n, serial_per_repo, dry, day=None):
                         time.sleep(cfg["stagger_seconds"])
                     continue
                 if time.time() - last_hold > 600:
-                    say(cfg, f"holding: {describe(reading)}")
+                    say(cfg, f"holding: {describe(reading)} (gate {cfg['gate']})")
                     last_hold = time.time()
             time.sleep(0.2 if dry else cfg["poll_seconds"])
     finally:
@@ -2413,7 +2533,7 @@ def drain(cfg, common, max_n, dry):
             print("DRAIN EXIT: not ranked")
             return EXIT_SETUP
     pace, watch = Pacing(cfg, max_n), Watch(cfg)
-    say(cfg, f"drain up: max {max_n}, gate {cfg['gate']}, launched list {launched}")
+    say(cfg, f"drain up: max {max_n}, gate {cfg['gate']} (live: {pace.gate_path}), launched list {launched}")
 
     def on_signal(signum, _frame):
         say(cfg, f"drain stopped by signal {signum}; passes running are left to run")
@@ -2508,7 +2628,7 @@ def drain(cfg, common, max_n, dry):
             ceiling = pace.max()
             if len(running) + watch.held() < ceiling:
                 reading = read_headroom(cfg)
-                if gate_ok(cfg["gate"], reading) or dry:
+                if gate_ok(pace.gate(), reading) or dry:
                     offer_from = launched
                     if refused:
                         with open(launched, encoding="utf-8") as f:

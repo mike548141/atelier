@@ -329,6 +329,17 @@ Disk holds when the free space under
 is below
 .B gate.min_disk_gb
 gigabytes.
+.PP
+The gate is live.
+A driver writes the gate it started with, as JSON, to
+.IR <kit_dir>/gate ,
+and reads it again on every loop, so editing a number there raises or lowers
+the gate without starting a second driver; the log records each change.
+A file may name only the three gate keys, each a number of 0 or more.
+One that cannot be read, is not a JSON object, or holds anything else is
+refused whole: the last good gate stays in force and the log says so, so a
+typo never loosens the gate and never ends the driver.
+The file is removed when the driver ends.
 .SH COMMANDS
 .TP
 .B check
@@ -825,6 +836,7 @@ without
 .BR \-\-item ),
 with the earlier end kept below it, so a count from the result files reads
 the pass as the resume ended it.
+A resume keeps the brief its file records.
 In a repo with no remote, the landing line names the worktree's own branch,
 which is deleted with the worktree.
 .SH OPTIONS
@@ -1180,6 +1192,8 @@ Default 30.
 and
 .IR min_disk_gb ;
 defaults are twice the core count, 25 and 20.
+A running driver re-reads it from
+.IR <kit_dir>/gate .
 .TP
 .B reset_utc
 .B YYYY\-MM\-DDTHH:MM
@@ -1711,7 +1725,18 @@ A pass whose only model is the orchestrator's spawned no reviewer on
 another tier.
 The result text is written to
 .IR <kit_dir>/results/<date>/<label>.md ,
-with the session id, exit code and verdict in a comment on its first line.
+with the session id, exit code and verdict in a comment on its first line
+and, for a pass, the brief it ran in a comment on its second.
+A later pass of the same item on a different brief first moves the earlier
+file to
+.IR <label>~<brief>.md ,
+named for the earlier brief's file name (a counter is added if that name is
+taken), so each pass leaves its own verdict and a count of the folder reads
+every pass.
+The newest pass keeps
+.IR <label>.md ,
+the name a resume, a fold and a drive's skip look up.
+A rerun on the same brief replaces its earlier end.
 A resume and a fold write their pass's file instead; see
 .BR resume .
 .PP
@@ -1759,7 +1784,9 @@ A drain's is
 an earlier ccfleet's carried the time of day only, and is still read.
 .TP
 .I <kit_dir>/results/<date>/
-One result file per label, per UTC day.
+One result file per label, per UTC day; an item's earlier passes on other
+briefs sit beside it as
+.IR <label>~<brief>.md .
 .TP
 .I <kit_dir>/scratch/<repo>/
 A folder for the session's own working files.
@@ -1837,6 +1864,10 @@ removed when it ends, so a rehearsal never empties the real queue.
 .I <kit_dir>/max
 The live ceiling while a driver runs; see
 .BR STOPPING .
+.TP
+.I <kit_dir>/gate
+The live headroom gate while a driver runs; see
+.BR "The headroom gate" .
 .TP
 .I <kit_dir>/stop
 See
