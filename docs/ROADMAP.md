@@ -30,12 +30,12 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 133 | 2 | 81 | 31 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 134 | 2 | 81 | 32 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 3 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 2 | 0 | 0 | 0 |
-| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 15 | 1 | 5 | 1 |
+| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 16 | 0 | 5 | 1 |
 | [Observability of the collaboration itself (2026-07-30)](roadmap/220-observability-of-the-collaboration-itsel/README.md) | 4 | 0 | 0 | 0 |
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 2 | 0 | 1 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
@@ -63,7 +63,7 @@ line, so they overlap Open and Claimed.
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 2 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 287 | 3 | 114 | 32 |
+| **All sections** | 289 | 2 | 114 | 33 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -313,6 +313,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the drain's live gate, per-brief result…](roadmap/160-doctrine-review-owed/1980-rule-4-cold-pass-queued-drain-gate-result-keys-close-proofs.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the memory-store measurement and its…](roadmap/160-doctrine-review-owed/1990-rule-4-cold-pass-queued-memory-store-measurement.md)
 - [ ] ⏳ [Rule-4 cold pass queued: /atelier:fleet plan, which sizes and prices…](roadmap/160-doctrine-review-owed/2000-rule-4-cold-pass-queued-fleet-plan-and-ccfleet-close.md)
+- [ ] ⏳ [Rule-4 cold pass queued: cclimitwatch, which wakes the sessions a…](roadmap/160-doctrine-review-owed/2010-rule-4-cold-pass-queued-cclimitwatch.md)
 
 ## build/ layer — open strands
 
@@ -353,7 +354,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯🔥 [Fix ccfleet, fleet-sweep, review-drain and modelguard: findings…](roadmap/210-instruments-open-features/470-fix-ccfleet-and-its-two-skills-fl1-fl25.md)
 - [ ] ⏳ [A commit gate refuses a review claimed by the session that authored,…](roadmap/210-instruments-open-features/530-a-commit-gate-refuses-a-review-claim-by-its-author.md)
 - [ ] [🔧 ccfleet loads a file a private repo's instructions name mid-sentence…](roadmap/210-instruments-open-features/660-ccfleet-loads-a-mid-sentence-import-in-a-private-repo.md)
-- [~] [🔧 Make a watcher, run outside every Claude session, that finds the…](roadmap/210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md)
+- [ ] [🔧 Make a watcher, run outside every Claude session, that finds the…](roadmap/210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md)
 - [ ] 🔎 [Five review-drain tooling gaps, found running two drains at once](roadmap/210-instruments-open-features/730-five-review-drain-tooling-gaps-from-a-two-drain-run.md)
 
 ## Observability of the collaboration itself (2026-07-30)

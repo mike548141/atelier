@@ -1,4 +1,4 @@
-- [~] 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
+- [ ] 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
       usage-limit stop left idle and, once the budget is back, tells each to resume its
       planned work.** A child built a working prototype in the estate root on 2026-11-27 (shed
       `fleet/limit-watch/`: `limit-watch.py` and its README; first installed as a LaunchAgent,
@@ -82,6 +82,19 @@
       relay's message wording generic and configurable; start and stop commands for the
       sleeping process; a cold review before it is used again.
 
-      🔒 CLAIMED 2026-11-30T12:54Z (claimed 2026-11-30-1254,
-      wt: atelier-qr-73f8-limit-watch) by queue run 73f853c9: the
-      instrument, its tests and man page; the end-of-session guard not taken.
+      **Built, 2026-11-30 (queue run 73f853c9):** `instruments/cclimitwatch`,
+      its own `cc*` instrument rather than a `ccfleet` subcommand, because it
+      must reach interactive sessions too and keep running when no drain is.
+      `watch --every <min>` is one foreground process that sleeps between
+      checks (Ctrl-C or a stop file ends it); `once`, `status`, `stop`. It
+      installs no launchd, login, background or cron item. Ported from the
+      prototype: an exited session is reported, never messaged (read from
+      the harness's session registry); names read from transcripts are
+      checked before they reach the relay's prompt; a relay with no report is
+      retried at most 3 times; the wake message is configurable. 37 tests on
+      a stub `claude`; nothing real was probed or messaged.
+      **Still owed:** (1) the cold pass at `160/2010` before it is used live,
+      as this item says; (2) the end-of-session guard against a session
+      installing a startup, login or cron item, designed from a close-time
+      check beside `ccclose`, per his answer above. Unproven until a real
+      reset: the probe's output while the budget is spent.

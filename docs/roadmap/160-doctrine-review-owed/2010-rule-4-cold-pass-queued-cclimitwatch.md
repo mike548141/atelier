@@ -1,0 +1,33 @@
+- [ ] ⏳ **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
+      sessions a usage limit stopped (`210/670`).** It acts unattended at a
+      reset: it decides the budget is back and tells sessions to resume and
+      spend it. The item itself requires a cold review before it is used
+      live. The authoring session (queue run 73f853c9, `atelier-19`, Opus
+      5.5 orchestrating an Opus 5.5 worker, principal-opened, 2026-11-30 UTC)
+      queues this and does not take it. Owed reviews run in the next drain.
+      *Tier:* Fable, the principal-named review tier, checked at selection.
+      *Pass type:* code cold pass, per `method/REVIEW.md` rule 4.
+      *Delta, scoped to paths:* `instruments/cclimitwatch`,
+      `instruments/test_cclimitwatch.py`, `instruments/man/cclimitwatch.1`,
+      its rows in `instruments/README.md` and `docs/method/TOOLBOX.md`, the
+      count in `docs/build/REPO-STANDARD.md` and its `CHANGELOG.md` entry
+      (the commit that builds `210/670`, on `main`, 2026-11-30).
+      *Intent record:*
+      [`../210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md`](../210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md).
+      *The bar, answered.* What rests on it: sessions resuming and spending
+      budget with no one watching. Worst failure: the probe reads a limit
+      refusal as "budget back", or the relay wakes a session that should
+      stay stopped (or wakes one up to three times). Why tests and use would
+      not surface it: the tests stub `claude`; the real probe's output while
+      the budget is spent has never been seen; it meets its case once a
+      week, at a reset, unwatched.
+      *Questions for the pass:* is the probe's verdict safe when the CLI's
+      refusal text changes (does it fail closed); is a relay running with
+      `bypassPermissions` safe given its three-tool allowlist and
+      `--strict-mcp-config`; can text read from a transcript reach the
+      relay's prompt; does anything it does count as a background or
+      startup item under the principal's rule; is the once-per-stop state
+      sound across a crash mid-relay.
+      *Test evidence at authoring:* `instruments/test_cclimitwatch.py` (37),
+      `test_allowmarker`, `test_report`, `test_templates`, `test_floor`,
+      `test_indexscan`, indexscan and linkscan, all clean.

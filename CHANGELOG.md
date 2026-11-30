@@ -5,7 +5,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
-### Added (2026-12-01 — `cclimitwatch` wakes the sessions a usage limit stopped, `210/670`)
+### Added (2026-11-30 — `cclimitwatch` wakes the sessions a usage limit stopped, `210/670`)
 - **`instruments/cclimitwatch`**: when the usage limit stops every session, nothing inside
   Claude can notice the reset. This watcher is plain Python, one foreground process that
   checks, then sleeps (`watch --every <minutes>`), started and stopped by hand. It finds the
