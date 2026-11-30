@@ -1442,10 +1442,17 @@ def end_line(log, line):
 
 
 def stamp_dir(root, label):
-    stamp = now_utc().strftime("%H%M")
-    parent = os.path.join(root, f"{label}-{stamp}")
+    """A fresh parent for a launch's worktree: <label>-HHMM, then HHMMSS, then
+    HHMMSS-2, -3 ... A third launch of one label inside one second (a chain
+    of short passes) once found HHMMSS taken and failed its worktree add."""
+    now = now_utc()
+    parent = os.path.join(root, f"{label}-{now:%H%M}")
     if os.path.exists(parent):
-        parent += now_utc().strftime("%S")
+        parent += f"{now:%S}"
+        base, n = parent, 1
+        while os.path.exists(parent):
+            n += 1
+            parent = f"{base}-{n}"
     return parent
 
 
@@ -1963,7 +1970,10 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
     elif existing:
         branch_name = worktree_branch(wt)  # a fold or an adopted tree: its own branch (RK17)
     else:
-        branch_name = f"fleet/{label}-{now_utc().strftime('%H%M%S')}"
+        # The parent's counter, when stamp_dir needed one, keeps the branch
+        # name as unique as the directory.
+        tail = re.fullmatch(re.escape(label) + r"-\d{6}(-\d+)", os.path.basename(os.path.dirname(wt)))
+        branch_name = f"fleet/{label}-{now_utc().strftime('%H%M%S')}{tail.group(1) if tail else ''}"
     sid0 = str(uuid.uuid4())
     template_text = read_template(template)
     values = base_values(cfg, repo, facts, wt, by, {**extra, "SESSION": sid0}, template_text, branch_name)
