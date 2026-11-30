@@ -5,6 +5,9 @@
       run 73f853c9, `atelier-19`, Opus 5.5 orchestrating an Opus 5.5 worker,
       principal-opened, 2026-11-30 UTC) queues this and does not take it.
       Owed reviews run in the next drain.
+      *Gates a ruling:* asked at the close, the principal chose to decide
+      `470/010` only after this pass (2026-11-30, *"Wait for the review"*),
+      so its verdict unblocks his decision; rank it with that in view.
       *Tier:* Fable, the principal-named review tier, checked at selection.
       *Pass type:* analysis cold pass, per `method/REVIEW.md` rule 4.
       *Delta, scoped to paths:*

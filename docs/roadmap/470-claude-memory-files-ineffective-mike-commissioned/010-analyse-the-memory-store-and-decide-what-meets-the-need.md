@@ -60,7 +60,7 @@
             rule itself; move rules into gates, hooks and onramps, and stop
             writing memories for lessons; scheduled expiry or review; turn the
             store off.
-      - [ ] **Recommend** an option for the principal's ruling (an ask with
+      - [x] **Recommend** an option for the principal's ruling (an ask with
             options, pros and cons, and a recommendation). Any cleanup of
             existing memories is a bulk deletion from a record store, so it is
             shown to him first (the floor).
@@ -86,3 +86,13 @@
       anything moves (129 memories hold the only copy of his words; they move
       verbatim to rulings files first). Put to him at the run's close (he
       was asleep during the run). Cold pass queued at `160/1990`.
+
+      **Put to him at the close, 2026-11-30 19:2x UTC (session 73f853c9,
+      AskUserQuestion; options Claude's: F, wait for the review, C, E).** His
+      pick: *"Wait for the review"* (option text: *"The independent review of
+      the study (already queued) runs in the next drain, and you decide after
+      it. Nothing changes for about a week."*). An answer, not a ruling: no
+      option is chosen yet. So nothing changes in any store; `160/1990` runs
+      in the next drain, and the session that folds its verdict puts this ask
+      to him again with the verdict beside it. 🎯 stays: the ruling is still
+      owed, after `160/1990`.

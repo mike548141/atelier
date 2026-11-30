@@ -56,7 +56,8 @@ ruling owed waits for the close.
 
 - 🎯 `470/010`: the principal's ruling on option F (keep the store, narrowed to preferences,
   corrections and pointers; a charter, a warn-first write hook, one triage shown to him by
-  class first). Put to him at this run's close.
+  class first). Put to him at the close: he chose *"Wait for the review"*, so the
+  ruling waits for `160/1990`'s verdict and nothing changes until then.
 - `210/730` gaps 1 and 4 (the queue's starter field; one seal per drain).
 - `210/670`'s end-of-session guard (his answer: queue it, build later, close-time design).
 - `320/980`, the load and heat governor: buildable now that the gate is live, but a design
