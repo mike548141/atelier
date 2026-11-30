@@ -61,8 +61,9 @@ line, so they overlap Open and Claimed.
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 2 | 0 | 0 | 0 |
+| [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 282 | 2 | 113 | 29 |
+| **All sections** | 283 | 2 | 113 | 29 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -504,3 +505,9 @@ line, so they overlap Open and Claimed.
 
 - [ ] [Enforce the bar where a machine can: refuse a review pointer that…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/030-gate-pointers-that-lack-the-grounds.md)
 - [ ] [A borderline result on the bar means the pass runs](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/090-a-borderline-result-on-the-bar-means-the-pass-runs.md)
+
+## Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)
+
+*[Narrative](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md)*
+
+- [ ] [Analyse how sessions use the memory store, measure whether it changes…](roadmap/470-claude-memory-files-ineffective-mike-commissioned/010-analyse-the-memory-store-and-decide-what-meets-the-need.md)
