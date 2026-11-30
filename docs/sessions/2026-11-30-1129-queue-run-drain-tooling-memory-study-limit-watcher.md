@@ -62,6 +62,10 @@ ruling owed waits for the close.
 - `320/980`, the load and heat governor: buildable now that the gate is live, but a design
   item better begun in a fresh session.
 
+- `210/760` (filed at the close): `ccclose` still lists a wakeup the run cancelled with
+  `ScheduleWakeup` `stop: true` as pending, the one ⚠️ the close could not clear. CI on
+  `ee7d9f42` passed.
+
 ## Why the run stopped
 
 **Economics.** The buildable items this run could see are done or landed; what is left is
