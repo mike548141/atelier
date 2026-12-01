@@ -1,8 +1,8 @@
 - [ ] 🔎 **`ccrepo`'s Actual column does not show real spend** `[M][tool]`. Found
-      2026-12-02 by the principal on a whole-range run (session 3ab245fa). His words,
+      2026-12-01 by the principal on a whole-range run (session 3ab245fa). His words,
       verbatim: *"We need to find a way that the real costs (Actual (NZD) column)
       reported in ccrepo represents reality"*, then *"Put that on the board"*.
-      **Measured on the operator's logs, 2026-12-02, seven months in range:** the
+      **Measured on the operator's logs, 2026-12-01, seven months in range:** the
       Actual column's TOTAL equals exactly one month's plan fee. The spend footnote
       under it reports invoiced figures for two of the seven months and a ⚠ that the
       other five have none. So the column understates the range's outlay several
