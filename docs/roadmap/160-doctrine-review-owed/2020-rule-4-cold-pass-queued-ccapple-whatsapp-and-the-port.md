@@ -44,3 +44,11 @@
       *Test evidence at authoring:* `instruments/test_ccapple.py` (179) on
       3.9 and the default interpreter; the real WhatsApp store was run for
       counts and dates only.
+      ✅ **2026-12-02, Mike's ruling on `AX5`, `AX6` (with `CA1` of `160/1000`) and `AX7`:** asked
+      through the decision device whether the port that landed `210/780` answers them, his
+      pick, verbatim: *"Yes, answered (Recommended)"* (option text: *"The three count as
+      answered by the port. The queued review checks the fixes are right. The other open
+      findings from those reviews still wait on you."*). So these three are answered by
+      that change, and `160/2020` checks the fixes rather than re-deriving the faults. Every
+      other finding here still waits on his ruling. Recorded by a session in a private child
+      that put the question; it wrote none of the code.
