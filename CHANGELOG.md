@@ -5,6 +5,30 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-02 — `ccapple whatsapp`, and `ccapple` brought level with the reader it was ported from, `210/780`)
+- **`ccapple whatsapp`**: a read-only search of the WhatsApp desktop app's messages, in the style
+  of `messages`. Chat first (`--chat` by name, phone number or full JID; a name matching several
+  chats is refused without `--all-matches`), then `--since`, `--until` and `--text`. Group
+  messages name their sender; media shows as `[attachment]`. Every query names its columns, and
+  the media table, which holds key material, is never joined. Because the desktop app syncs only
+  while it runs, every search reports each store's newest message time (stderr, and
+  `newest_message` in `--json`) and `status` shows it, with a note for a container (the business
+  app's, on a Mac that does not run it) that exists but holds no store. `man ccapple`.
+- **The port catches up with the estate-root reader it came from** (it had not moved since the
+  2026-11-03 landing): every store a search opens now reports a pending write-ahead log (stderr
+  line, `wal_pending_kb` in `--json` and `status`), where only Home did; `--json` for a search
+  prints `{rows, truncated, wal_pending_kb}` instead of a bare list; a result cut at `--limit` says
+  so; `--person` naming several contacts is refused without `--all-matches`; a wrong or missing
+  Contacts or Reminders store exits 1, not "(no matches)"; `--text` sees past the 400-character
+  clip on calendar and reminder notes; all-day events compare by date, not UTC instant; a column
+  name read from a store is quoted before it goes back into SQL, and a `sqlite3.Warning` is a
+  store error; the note-size cap is 4 MiB with a memoised fold; a threat list in the docstring.
+- **Adopter action.** A caller that parsed `--json` output from a search as a list must read
+  `.rows`. Re-run `./instruments/install` only if the man page is not yet linked.
+- **Overlap with the open cold pass on `ccapple` (`160/989`).** The write-ahead-log reporting, the
+  missing-store exit and the `--person` refusal answer `AX5`, `AX6` (with `CA1` of `160/1000`) and
+  `AX7`; the principal ordered the port, and the rest of that verdict stays owed to him.
+
 ### Added (2026-11-30 — `cclimitwatch` wakes the sessions a usage limit stopped, `210/670`)
 - **`instruments/cclimitwatch`**: when the usage limit stops every session, nothing inside
   Claude can notice the reset. This watcher is plain Python, one foreground process that

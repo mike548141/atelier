@@ -1,4 +1,4 @@
-.TH CCAPPLE 1 "2026-11-01" "atelier instruments" "User Commands"
+.TH CCAPPLE 1 "2026-12-02" "atelier instruments" "User Commands"
 .SH NAME
 ccapple \- read\-only search of the Apple apps' local stores on a Mac
 .SH SYNOPSIS
@@ -17,7 +17,19 @@ ccapple \- read\-only search of the Apple apps' local stores on a Mac
 .br
 .B ccapple messages
 .RI [ \-\-person
-.IR name\-or\-handle ]
+.IR name\-or\-handle
+.RI [ \-\-all\-matches ]]
+.RI [ \-\-since
+.IR date ]
+.RI [ \-\-until
+.IR date ]
+.RI [ \-\-text
+.IR words ]
+.br
+.B ccapple whatsapp
+.RI [ \-\-chat
+.IR name\-number\-or\-jid
+.RI [ \-\-all\-matches ]]
 .RI [ \-\-since
 .IR date ]
 .RI [ \-\-until
@@ -107,6 +119,9 @@ no network access.
 .PP
 Six of the subcommands each read one app: contacts, messages, calendar,
 reminders, notes and photos.
+.B whatsapp
+reads the WhatsApp desktop app's messages, which are not an Apple app's but sit
+in the same kind of store under the same grant.
 .B home
 reads the layout of the Apple Home (HomeKit) configuration.
 .B status
@@ -138,7 +153,18 @@ Every search subcommand refuses to run without at least one filter (exit
 status 2, checked before any store is looked for, so it is 2 even on a Mac that
 has no such store), and every search is capped by
 .B \-\-limit
-(default 20). Whole\-store extraction is not offered.
+(default 20), and says on standard error, and with
+.I truncated
+in
+.BR \-\-json ,
+when it cut one. Whole\-store extraction is not offered. The check is for a
+filter, not for a narrow one: any one satisfies it (\fB\-\-since
+2001\-01\-01\fR)
+and
+.B \-\-limit
+has no ceiling, so a wide filter with a high limit is a bulk read. The tool
+holds the line against an accidental dump; it does not stop a caller who asks
+for one.
 .TP
 .B Locked notes stay locked
 A password\-protected note's body is encrypted. The tool never reads it and
@@ -151,12 +177,14 @@ search cannot see inside one (it says how many it skipped).
 .B Credentials are never selected
 The Home store holds credential\-shaped columns beside the ones the tool keeps
 (passwords, pre\-shared keys, pairing keys, Matter credentials, a Wi\-Fi
-name). Every
+name), and the WhatsApp media table holds key material. Every
 query names the columns it wants and none of those is among them; there is no
 .IR "SELECT *" ,
 so a column a future macOS adds is not exposed by accident. A test fails if any
 of the known credential columns appears in the Home code, and another plants
-sentinel values in them and checks that no output carries one.
+sentinel values in them and checks that no output carries one. The WhatsApp
+media
+table is never joined.
 .TP
 .B A stale view, said plainly
 Because
@@ -166,8 +194,13 @@ edit made seconds ago) can be missing, and in principle a page can be torn
 if the
 app is mid\-write. That is acceptable for search; re\-check a value that
 matters.
-For Home, which is checkpointed only now and then, the tool warns on standard
-error when a non\-empty log sits beside the store.
+So that this is never silent, every search that opens a store with a non\-empty
+log beside it says so on standard error, once per store, and
+.B \-\-json
+carries the sizes in
+.IR wal_pending_kb .
+A result that is empty or short beside that line is not evidence that nothing
+is there.
 .PP
 What a search prints goes wherever the caller's output goes \(em into the
 session
@@ -217,6 +250,46 @@ formatting and links, and where the shape is not what it expects it reports the
 body as not decoded rather than guess. Because of this,
 .B \-\-text
 is matched in the tool, newest messages first, not in the database.
+.SS whatsapp
+Searches the WhatsApp desktop app's messages by
+.B \-\-chat
+first, as
+.B messages
+does by person: a chat name (case\- and accent\-insensitive; a chat named
+exactly
+as given wins over longer names that contain it), a phone number (matched on its
+last nine digits against one\-to\-one chats) or a full JID (for a person, the
+number, an at sign and
+\fIs.whatsapp.net\fR). A chat that matches nothing is a usage error,
+and so is a name that matches several chats unless
+.B \-\-all\-matches
+is given; the chats resolved to are named on standard error. Then
+.BR \-\-since / \-\-until
+and
+.B \-\-text
+(words in the body, matched in the tool; a media caption is not searched).
+Group messages name their sender. Media shows as
+.IR [attachment] ,
+and rows with no text and no media (system events) as
+.IR [no text] .
+.PP
+.B Freshness.
+The desktop app syncs only while it runs, so the store can lag the phone by
+hours
+or days. Every search prints the newest message time of each store it opened on
+standard error and carries it in
+.B \-\-json
+as
+.IR newest_message ;
+.B status
+shows it too. The write\-ahead log notice described above applies as for every
+store. The personal app and the business app (WhatsAppSMB) each keep a store;
+.B whatsapp
+searches every one it finds, and
+.B status
+names a container that exists but holds no store, which is the usual state of
+the
+business container on a Mac that does not run that app.
 .SS calendar
 Searches events by
 .BR \-\-since / \-\-until ,
@@ -325,13 +398,22 @@ The output is a map of a home's devices. Keep it for the operator's own use.
 Maximum results (default 20, at least 1). Applies to every search.
 .TP
 .B \-\-json
-Machine\-readable output: a JSON array of result objects (for
+Machine\-readable output: for a search, an object
+.RI { rows ,
+.IR truncated ,
+.IR wal_pending_kb }
+(and
+.I newest_message
+for
+.BR whatsapp );
+for
 .BR status ,
-an array of per\-store reports). Never styled.
+an array of per\-store reports. Never styled.
 .TP
 .B \-\-db \fIpath\fR
 Read this store file instead of the default location. Repeatable for
-.B contacts
+.BR contacts ,
+.B whatsapp
 and
 .BR reminders ,
 which span several files. For
@@ -344,6 +426,17 @@ package; the search index and image files are found beside it.
 .TP
 .B \-\-contacts\-db \fIpath\fR
 (messages) Contacts store to resolve names against. Repeatable.
+.TP
+.B \-\-all\-matches
+(messages, whatsapp) When
+.B \-\-person
+or
+.B \-\-chat
+names several contacts or chats, search all of them. Without it that is a usage
+error.
+.TP
+.B \-\-chat \fIname\-number\-or\-jid\fR
+(whatsapp) The chat to search; see above.
 .TP
 .B \-\-since \fIdate\fR, \-\-until \fIdate\fR
 Dates are
@@ -400,6 +493,9 @@ Containers/group.com.apple.reminders/Container_v1/Stores/Data\-*.sqlite
 ~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite
 ~/Pictures/Photos Library.photoslibrary/database/Photos.sqlite
 ~/Library/HomeKit/core.sqlite
+~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite
+~/Library/Group
+Containers/group.net.whatsapp.WhatsAppSMB.shared/ChatStorage.sqlite
 .fi
 .RE
 .PP
@@ -475,6 +571,15 @@ The accessories in one room:
 ccapple home \-\-accessories \-\-room kitchen
 .fi
 .RE
+.PP
+The last WhatsApp messages in a chat that mention an invoice, and how fresh the
+store is:
+.PP
+.RS
+.nf
+ccapple whatsapp \-\-chat 'alex example' \-\-text invoice \-\-limit 5
+.fi
+.RE
 .SH EXIT STATUS
 .TP
 .B 0
@@ -483,12 +588,15 @@ Success (including \(lqno matches\(rq).
 .B 1
 A store could not be read: missing, locked by macOS privacy (no Full Disk
 Access),
-or not the layout the tool expects. For
+or not the layout the tool expects. This holds for every subcommand, Contacts
+and Reminders included: a missing or wrong store is never answered as
+\(lqno matches\(rq. For
 .BR status ,
 at least one store cannot be opened.
 .TP
 .B 2
-Usage: no filter given, a bad date or coordinate, an unknown person, a
+Usage: no filter given, a bad date or coordinate, an unknown or ambiguous
+person or chat, a
 .B \-\-full
 that did not match exactly one note, or a
 .B home

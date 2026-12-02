@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """ccapple -- read-only search of the Apple apps' local stores on this Mac:
-Contacts, Messages, Calendar, Reminders, Notes, Photos and Home.
+Contacts, Messages, Calendar, Reminders, Notes, Photos and Home, and of the
+WhatsApp desktop app's messages (not an Apple app, but the same kind of store
+and the same floor).
 
 Why it exists: the data a person keeps in the Apple apps (the address book, the
 calendar, reminders, notes, messages, the photo library) is reachable only
@@ -19,13 +21,36 @@ operator's private material, so:
     refuses writes; `immutable=1` also takes no lock and never touches the
     -wal/-shm files, so the app that owns the store is never disturbed. Nothing
     here writes, copies a store, or drives a GUI app (no osascript, no `open`).
-  * SEARCH, NEVER DUMP. Every search subcommand refuses to run with no filter,
-    and every search is capped by --limit (default 20). Whole-store extraction
-    is not a feature.
-  * `immutable=1` reads the main database file only and skips the uncommitted
-    write-ahead log, so the newest few rows (the last few messages, an edit
-    made seconds ago) can be missing. It can in principle also read a torn page
-    if the app is mid-write. Fine for search; re-check a value that matters.
+  * SEARCH, NOT DUMP. Every search subcommand refuses to run with no filter,
+    and every search stops at --limit (default 20) and SAYS SO when it did
+    (stderr line, and `truncated` in --json). What the code cannot do is tell
+    a vacuous filter from a narrow one: any one filter satisfies the check
+    (`--since 2001-01-01`, a bare `--open-only`) and --limit has no ceiling,
+    so a wide filter with a high --limit is a bulk read of the store. The tool
+    holds the line against an accidental dump; it does not stop a caller who
+    asks for one (whether to cap --limit as well is the operator's call).
+  * THE WRITE-AHEAD LOG IS NEVER READ, AND THE TOOL SAYS SO ON EVERY STORE.
+    `immutable=1` reads the main database file only and skips the -wal, so the
+    newest rows (the last few messages, an edit made seconds ago) can be
+    missing; Messages' chat.db is in WAL mode permanently, so its newest
+    messages live there. When a non-empty -wal sits beside any store a search
+    opens, one line per store goes to stderr and --json carries the sizes in
+    `wal_pending_kb`. A search that comes back empty or short beside that line
+    is NOT evidence that nothing is there. The tool can also in principle read
+    a torn page if the app is mid-write. Fine for search; re-check a value
+    that matters.
+  * THREATS THIS TOOL IS BUILT AGAINST, AND THOSE IT IS NOT. Not stopped, by
+    design: any session with the shell's Full Disk Access can run it (it adds
+    no gate of its own); and its output (other people's messages, a security
+    map of the home) is for the operator's own use and lands in a transcript,
+    so it is never for pasting into a repo, a client file or an issue, and
+    nothing here enforces that. Held by the code: a crafted store named with
+    --db / --contacts-db (identifiers are quoted, a note over MAX_NOTE_BYTES
+    is refused, and a store that is not the app's store exits 1 instead of
+    reading as "no matches"); hostile blobs inside a real store
+    (attributedBody and note ZDATA decoders refuse rather than guess); a
+    credential-shaped column (Home never SELECTs one); and a wide --person
+    name (more than one matching contact is refused without --all-matches).
   * Sending a message, or writing to any Apple app, is not here. It would need
     the operator's explicit approval first, on a briefing of what would change.
   * What a search prints goes wherever the caller's output goes -- into a
@@ -35,7 +60,7 @@ operator's private material, so:
 Usage:
   ccapple status                       # per store: path, opens read-only?, row counts only
   ccapple contacts  [--name N] [--phone P] [--email E] [--org O]
-  ccapple messages  [--person NAME|HANDLE] [--since D] [--until D] [--text T]
+  ccapple messages  [--person NAME|HANDLE [--all-matches]] [--since D] [--until D] [--text T]
   ccapple calendar  [--since D] [--until D] [--calendar C] [--text T]
   ccapple reminders [--list L] [--text T] [--open-only]
   ccapple notes     [--title T] [--text T] [--folder F] [--since D] [--until D] [--id N]
@@ -44,10 +69,13 @@ Usage:
                     [--uuid U] [--include-deleted]
   ccapple home      (--homes | --rooms | --zones | --accessories | --scenes | --automations)
                     [--home H] [--room R] [--text T]
+  ccapple whatsapp  [--chat NAME|NUMBER|JID [--all-matches]] [--since D] [--until D] [--text T]
   common: --limit N (default 20)  --json  --db PATH (override the store; repeatable
-  for contacts and reminders; for photos it is Photos.sqlite inside the .photoslibrary)
-  messages also takes --contacts-db PATH.
+  for contacts, reminders and whatsapp; for photos it is Photos.sqlite inside the
+  .photoslibrary) messages also takes --contacts-db PATH.
   Dates are YYYY-MM-DD (or YYYYMMDD) in local time; --until is inclusive of that day.
+  --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB}}
+  for every search (status prints a list of per-store dicts).
   Runtime: Python 3.8 or later (exercised on 3.9 and 3.14), standard library only.
   Full manual: man ccapple.
 
@@ -55,7 +83,9 @@ HOW EACH STORE IS READ (observed on macOS 26, not assumed; the layouts are
 Apple's private business and can change, so a reader must fail loudly, never
 guess -- every decoder below returns None or raises rather than invent a value)
   Contacts   ~/Library/Application Support/AddressBook/Sources/*/AddressBook-v22.abcddb
-             (every source; one is often empty). ZABCDRECORD + ZABCDPHONENUMBER +
+             (every source; one is often empty) and the top-level
+             AddressBook-v22.abcddb beside Sources/ (local "On My Mac" cards,
+             where present). ZABCDRECORD + ZABCDPHONENUMBER +
              ZABCDEMAILADDRESS. Names match accent- and case-insensitively, so
              "maori" finds "Māori". Phones match on digits, never on spaces.
   Messages   ~/Library/Messages/chat.db. Dates are Apple-epoch NANOSECONDS on
@@ -72,6 +102,9 @@ guess -- every decoder below returns None or raises rather than invent a value)
              rows are decoded in Python while scanning newest first.
              --person is resolved through Contacts to phone/email handles; a
              value containing '@' or mostly digits is used as a handle as-is.
+             A name that matches more than one distinct contact is refused
+             (exit 2, the names listed) unless --all-matches says to union
+             their threads; one match is named on stderr.
              One-to-one chats plus that person's own messages in groups are
              returned; other people's messages in a group are not.
              Handles match on the last 9 digits of a phone number (so +44 20...
@@ -79,7 +112,9 @@ guess -- every decoder below returns None or raises rather than invent a value)
   Calendar   ~/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb.
              CalendarItem (entity_type 2 = event) + Calendar + Location. Times
              are Apple-epoch seconds, UTC; all-day events are stored at UTC
-             midnight and shown as plain dates. RECURRING events are not
+             midnight, shown as plain dates, and compared with --since/--until
+             by DATE, not by instant (a one-day event's stored end may be that
+             day or the next midnight; both read as one day). RECURRING events are not
              expanded by this tool: inside a date range they appear only for
              occurrences in Calendar's own OccurrenceCache (a rolling window),
              and with no date filter they appear once, as the series master,
@@ -258,6 +293,31 @@ guess -- every decoder below returns None or raises rather than invent a value)
              immutable=1 skips the -wal. When a non-empty -wal sits beside the
              store the CLI says so on stderr; a device added in the last few
              days can be missing.
+  WhatsApp   ~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/
+             ChatStorage.sqlite (the desktop app; the business app, WhatsAppSMB,
+             would keep its own beside it, and on a Mac that does not run it that
+             container can hold only a Library folder: `status` names a
+             container that holds no store and never assumes either way).
+             ZWAMESSAGE: ZTEXT (NULL for media and system rows), ZISFROMME,
+             ZMESSAGEDATE (Apple-epoch SECONDS, floats), ZMESSAGETYPE (0 is
+             text; the non-text types are not decoded, only whether a media row
+             is linked: ZMEDIAITEM), ZFROMJID, ZPUSHNAME, ZCHATSESSION,
+             ZGROUPMEMBER. ZWACHATSESSION: ZPARTNERNAME (the chat's name),
+             ZCONTACTJID, ZSESSIONTYPE (1 = group). ZWAGROUPMEMBER:
+             ZCONTACTNAME, ZFIRSTNAME, ZMEMBERJID, which name a group message's
+             sender. --chat is the first filter, as --person is for Messages: a
+             name (accent- and case-insensitive; a chat named exactly as asked
+             wins over longer names that contain it), a phone number (last nine
+             digits) or a full JID; a name matching several chats is refused
+             without --all-matches. Media shows as [attachment], system rows as
+             [no text]; a caption is not searched. NEVER READ: the media table
+             (ZWAMEDIAITEM, which holds ZMEDIAKEY and ZMETADATA key material)
+             is not joined and no column of it is selected.
+             FRESHNESS. The desktop app syncs only while it runs, so the store's
+             newest message can be hours or days behind the phone. Every search
+             reports the newest message time in each store it opened (stderr,
+             and `newest_message` in --json), and `status` shows it, beside the
+             write-ahead log notice every store gets.
 
 Exit codes: 0 ok, 1 store unreadable, 2 usage (including "no filter given").
 """
@@ -286,15 +346,19 @@ DEFAULT_LIMIT = 20
 TEXT_WIDTH = 400  # plain-text output truncates a body to this many characters
 
 DEFAULT_PATTERNS = {
-    "contacts": [os.path.join(HOME, "Library/Application Support/AddressBook/Sources/*/AddressBook-v22.abcddb")],
+    "contacts": [os.path.join(HOME, "Library/Application Support/AddressBook/Sources/*/AddressBook-v22.abcddb"),
+                 os.path.join(HOME, "Library/Application Support/AddressBook/AddressBook-v22.abcddb")],
     "messages": [os.path.join(HOME, "Library/Messages/chat.db")],
     "calendar": [os.path.join(HOME, "Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb")],
     "reminders": [os.path.join(HOME, "Library/Group Containers/group.com.apple.reminders/Container_v1/Stores/Data-*.sqlite")],
     "notes": [os.path.join(HOME, "Library/Group Containers/group.com.apple.notes/NoteStore.sqlite")],
     "photos": [os.path.join(HOME, "Pictures/Photos Library.photoslibrary/database/Photos.sqlite")],
     "home": [os.path.join(HOME, "Library/HomeKit/core.sqlite")],
+    # the personal app's store; the business app (WhatsAppSMB) keeps its own beside it, when it has one
+    "whatsapp": [os.path.join(HOME, "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"),
+                 os.path.join(HOME, "Library/Group Containers/group.net.whatsapp.WhatsAppSMB.shared/ChatStorage.sqlite")],
 }
-MAX_NOTE_BYTES = 64 * 1024 * 1024  # cap on one note's gunzipped body
+MAX_NOTE_BYTES = 4 * 1024 * 1024  # cap on one note's gunzipped body; a real note is kilobytes, and the fold loop below costs ~1 s per MiB
 SNIPPET_CONTEXT = 80  # characters either side of a text match
 PSI_TEXT_CATEGORIES = (1202, 1203)  # psi.sqlite: 1203 recognised text, 1202 captions
 NEAR_DEFAULT_KM = 1.0
@@ -346,6 +410,37 @@ def resolve_paths(app: str, override: Optional[Sequence[str]] = None) -> List[st
 
 def _tables(con: sqlite3.Connection) -> set:
     return {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
+def _ident(name: str) -> str:
+    """A SQL identifier, quoted with embedded quotes doubled, for the few
+    places a name read FROM a store has to go back INTO a statement."""
+    return '"%s"' % str(name).replace('"', '""')
+
+
+def pending_wal_bytes(path: str) -> int:
+    """Size of a non-empty write-ahead log beside the store, which immutable=1 does not read."""
+    try:
+        return os.path.getsize(path + "-wal")
+    except OSError:
+        return 0
+
+
+def wal_pending_kb(paths: Sequence[str]) -> Dict[str, int]:
+    """store path -> KB (rounded up, at least 1) of write-ahead log this read-only
+    open cannot see, for the stores that have one. Empty when none does."""
+    out: Dict[str, int] = {}
+    for path in paths:
+        n = pending_wal_bytes(path)
+        if n:
+            out[os.path.abspath(path)] = max(1, -(-n // 1024))
+    return out
+
+
+def wal_notice(store: str, kb: int) -> str:
+    return ("ccapple: %s has %d KB in its write-ahead log that this read-only open cannot see; "
+            "the newest rows (recent messages, edits, changes) may be missing, so an empty or short "
+            "result is not proof" % (store, kb))
 
 
 # ------------------------------------------------------------------ times ----
@@ -569,29 +664,50 @@ def contact_index(paths: Sequence[str]) -> Dict[str, str]:
 
 # ---------------------------------------------------------------- messages ----
 
-def resolve_person(person: str, contact_paths: Sequence[str]) -> List[str]:
-    """A name or handle -> handle keys. A name must match at least one contact
-    with at least one phone/email, or it is a usage error (never a silent
-    'no messages')."""
+def resolve_person_detail(person: str, contact_paths: Sequence[str], all_matches: bool = False):
+    """A name or handle -> (contact names, handle keys). A name must match at
+    least one contact with at least one phone/email, or it is a usage error
+    (never a silent 'no messages'). A name that matches MORE THAN ONE distinct
+    contact is also a usage error unless `all_matches`: otherwise "sam" would
+    quietly return three people's threads. The same name in two
+    address-book sources is one person, not an ambiguity."""
     if looks_like_handle(person):
-        return [handle_key(person)]
-    keys: List[str] = []
+        return [], [handle_key(person)]
+    by_name: Dict[str, set] = {}
+    shown: Dict[str, str] = {}
     for p in load_contacts(contact_paths):
         if _name_matches(p, person):
-            keys.extend(handle_key(x["number"]) for x in p["phones"])
-            keys.extend(handle_key(x["address"]) for x in p["emails"])
-    keys = sorted({k for k in keys if k})
-    if not keys:
+            ks = {handle_key(x["number"]) for x in p["phones"]} | {handle_key(x["address"]) for x in p["emails"]}
+            ks.discard("")
+            if ks:
+                key = fold(p["name"])
+                by_name.setdefault(key, set()).update(ks)
+                shown.setdefault(key, p["name"])
+    if not by_name:
         raise UsageError("no contact with a phone or email matches %r" % person)
-    return keys
+    names = sorted(shown.values())
+    if len(by_name) > 1 and not all_matches:
+        raise UsageError("%r matches %d contacts (%s); narrow --person, or pass --all-matches to search all of them"
+                         % (person, len(by_name), ", ".join(names)))
+    return names, sorted(set().union(*by_name.values()))
+
+
+def resolve_person(person: str, contact_paths: Sequence[str], all_matches: bool = False) -> List[str]:
+    """A name or handle -> handle keys (see resolve_person_detail)."""
+    return resolve_person_detail(person, contact_paths, all_matches)[1]
 
 
 def search_messages(path, contact_paths=(), person=None, since=None, until=None, text=None,
-                    limit=DEFAULT_LIMIT) -> List[dict]:
+                    limit=DEFAULT_LIMIT, all_matches=False, on_resolved=None) -> List[dict]:
     require_filter("messages", ("--person", person), ("--since", since), ("--until", until), ("--text", text))
     lo = datetime_to_apple(parse_day(since)) if since else None
     hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
-    keys = set(resolve_person(person, contact_paths)) if person else None
+    keys = None
+    if person:
+        who, found = resolve_person_detail(person, contact_paths, all_matches)
+        if on_resolved and who:
+            on_resolved(who)  # the CLI names the resolved contacts on stderr
+        keys = set(found)
     names: Dict[str, str] = {}
     if contact_paths:
         try:
@@ -657,6 +773,162 @@ def search_messages(path, contact_paths=(), person=None, since=None, until=None,
         con.close()
 
 
+# ---------------------------------------------------------------- whatsapp ----
+
+WA_GROUP_SESSION = 1  # ZWACHATSESSION.ZSESSIONTYPE: 0 one-to-one, 1 group (2 and 3 are hidden and status/broadcast rows)
+
+
+def _wa_user(jid: Optional[str]) -> str:
+    """The part of a WhatsApp JID before the @: a phone number for a person."""
+    return (jid or "").split("@")[0]
+
+
+def _wa_chat_label(partner: Optional[str], jid: Optional[str]) -> str:
+    return partner or _wa_user(jid) or "?"
+
+
+def _wa_matching_chats(con, chat: str, all_matches: bool):
+    """A chat filter -> (labels, chat ids) in one store. A name matches a chat's
+    name accent- and case-insensitively; a phone number matches a one-to-one
+    chat on its last nine digits; a full JID (with an @) matches exactly. No
+    match is the caller's usage error, and so is a name that matches several
+    chats unless `all_matches`: otherwise "sam" would quietly return three
+    people's threads (the same rule as `messages --person`)."""
+    rows = con.execute("SELECT Z_PK, ZPARTNERNAME, ZCONTACTJID, ZSESSIONTYPE FROM ZWACHATSESSION").fetchall()
+    query = fold(chat)
+    handle = looks_like_handle(chat)
+    hits = []  # (chat id, label, named exactly as asked)
+    for r in rows:
+        jid = r["ZCONTACTJID"] or ""
+        named = fold(r["ZPARTNERNAME"])
+        if "@" in chat:
+            ok = jid.lower() == chat.strip().lower()
+        elif handle:
+            ok = jid.endswith("@s.whatsapp.net") and handle_key(_wa_user(jid)) == handle_key(chat)
+        else:
+            ok = bool(query) and query in named
+        if ok:
+            hits.append((r["Z_PK"], _wa_chat_label(r["ZPARTNERNAME"], jid), bool(query) and query == named))
+    exact = [h for h in hits if h[2]]
+    if len(hits) > 1 and len(exact) == 1:
+        hits = exact  # a chat named exactly as asked is not ambiguous because a longer name contains it
+    if len(hits) > 1 and not all_matches:
+        raise UsageError("%r matches %d WhatsApp chats (%s); narrow --chat, or pass --all-matches to search all of them"
+                         % (chat, len(hits), ", ".join(sorted(h[1] for h in hits))))
+    return [h[1] for h in hits], [h[0] for h in hits]
+
+
+def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=DEFAULT_LIMIT,
+                    all_matches=False, on_resolved=None) -> List[dict]:
+    """Search WhatsApp desktop's ChatStorage across every store given (the
+    personal and the business app keep one each). Chat first, then dates and
+    words, like `messages`. Newest `limit` rows, oldest first. Every column is
+    named; no media key or message-info blob is selected."""
+    require_filter("whatsapp", ("--chat", chat), ("--since", since), ("--until", until), ("--text", text))
+    lo = datetime_to_apple(parse_day(since)) if since else None
+    hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
+    needle = fold(text) if text else None
+    found: List[tuple] = []  # (raw date, row), newest first within a store
+    labels: List[str] = []
+    matched_store = False
+    for path in paths:
+        con = open_ro(path)
+        try:
+            tables = _tables(con)
+            if "ZWAMESSAGE" not in tables or (chat and "ZWACHATSESSION" not in tables):
+                continue
+            ids = None
+            if chat:
+                who, ids = _wa_matching_chats(con, chat, all_matches)
+                if not ids:
+                    continue
+                labels.extend(who)
+            matched_store = True
+            sql = ("SELECT m.Z_PK, m.ZMESSAGEDATE, m.ZTEXT, m.ZISFROMME, m.ZMESSAGETYPE, m.ZPUSHNAME, m.ZFROMJID, "
+                   "m.ZMEDIAITEM, c.ZPARTNERNAME, c.ZCONTACTJID, c.ZSESSIONTYPE, "
+                   "g.ZCONTACTNAME, g.ZFIRSTNAME, g.ZMEMBERJID "
+                   "FROM ZWAMESSAGE m "
+                   "LEFT JOIN ZWACHATSESSION c ON c.Z_PK=m.ZCHATSESSION "
+                   "LEFT JOIN ZWAGROUPMEMBER g ON g.Z_PK=m.ZGROUPMEMBER")
+            where, args = [], []
+            if ids is not None:
+                where.append("m.ZCHATSESSION IN (%s)" % ",".join("?" * len(ids)))
+                args += ids
+            if lo is not None:
+                where.append("m.ZMESSAGEDATE >= ?")
+                args.append(lo)
+            if hi is not None:
+                where.append("m.ZMESSAGEDATE < ?")
+                args.append(hi)
+            if where:
+                sql += " WHERE " + " AND ".join(where)
+            sql += " ORDER BY m.ZMESSAGEDATE DESC"
+            store = os.path.basename(os.path.dirname(os.path.abspath(path)))
+            kept = 0
+            for r in con.execute(sql, args):
+                body = r["ZTEXT"]
+                if needle is not None and needle not in fold(body):
+                    continue
+                group = r["ZSESSIONTYPE"] == WA_GROUP_SESSION
+                if r["ZISFROMME"]:
+                    who = "me"
+                elif group:
+                    who = (r["ZCONTACTNAME"] or r["ZFIRSTNAME"] or r["ZPUSHNAME"] or _wa_user(r["ZMEMBERJID"]) or "unknown")
+                else:
+                    who = (r["ZPARTNERNAME"] or r["ZPUSHNAME"] or _wa_user(r["ZFROMJID"]) or "unknown")
+                found.append((r["ZMESSAGEDATE"] or 0, {
+                    "id": r["Z_PK"],
+                    "when": fmt_when(r["ZMESSAGEDATE"]),
+                    "from": who,
+                    "chat": _wa_chat_label(r["ZPARTNERNAME"], r["ZCONTACTJID"]),
+                    "group": group,
+                    "attachments": bool(r["ZMEDIAITEM"] is not None and r["ZMESSAGETYPE"]),
+                    "text": body,
+                    "store": store,
+                }))
+                kept += 1
+                if kept >= limit:
+                    break
+        finally:
+            con.close()
+    if chat and not matched_store:
+        raise UsageError("no WhatsApp chat matches %r" % chat)
+    if on_resolved and labels:
+        on_resolved(sorted(set(labels)))
+    found.sort(key=lambda t: t[0], reverse=True)
+    rows = [row for _, row in found[:limit]]
+    rows.reverse()  # newest N, shown oldest first so a thread reads in order
+    return rows
+
+
+def whatsapp_newest(paths: Sequence[str]) -> Dict[str, Optional[str]]:
+    """store path -> the local time of its newest message, or None. The desktop
+    app syncs only while it runs, so this is the honest answer to "how fresh?"."""
+    out: Dict[str, Optional[str]] = {}
+    for path in paths:
+        try:
+            con = open_ro(path)
+            try:
+                out[os.path.abspath(path)] = fmt_when(con.execute("SELECT MAX(ZMESSAGEDATE) FROM ZWAMESSAGE").fetchone()[0])
+            finally:
+                con.close()
+        except sqlite3.Error:
+            out[os.path.abspath(path)] = None
+    return out
+
+
+def whatsapp_notes() -> List[str]:
+    """Container folders WhatsApp could keep a store in that exist but hold none
+    (a business container with only a Library folder is the known case). Reported
+    by `status`, never assumed either way."""
+    notes = []
+    for pattern in DEFAULT_PATTERNS["whatsapp"]:
+        folder = os.path.dirname(pattern)
+        if os.path.isdir(folder) and not glob.glob(pattern):
+            notes.append("%s exists but holds no %s" % (os.path.basename(folder), os.path.basename(pattern)))
+    return notes
+
+
 # ---------------------------------------------------------------- calendar ----
 
 def search_calendar(path, since=None, until=None, calendar=None, text=None, limit=DEFAULT_LIMIT) -> List[dict]:
@@ -677,12 +949,10 @@ def search_calendar(path, since=None, until=None, calendar=None, text=None, limi
         # one-off events: overlap the window directly
         q, a = list(plain), list(args)
         q.append("AND ci.has_recurrences=0")
-        if hi is not None:
-            q.append("AND ci.start_date < ?")
-            a.append(hi)
-        if lo is not None:
-            q.append("AND COALESCE(ci.end_date, ci.start_date) >= ?")
-            a.append(lo)
+        if lo is not None or hi is not None:
+            clause, extra = _overlap("ci.start_date", "ci.end_date", lo, hi)
+            q.append(clause)
+            a += extra
         for r in con.execute(" ".join(q), a):
             events.append(_event(r, r["start_date"], r["end_date"], repeats=False))
         # recurring series: occurrences from Calendar's own cache when a window is given,
@@ -700,40 +970,92 @@ def search_calendar(path, since=None, until=None, calendar=None, text=None, limi
             if calendar:
                 q.append("AND c.title LIKE ? ESCAPE '\\'")
                 a.append(args[0])
-            if hi is not None:
-                q.append("AND oc.occurrence_start_date < ?")
-                a.append(hi)
-            if lo is not None:
-                q.append("AND COALESCE(oc.occurrence_end_date, oc.occurrence_start_date) >= ?")
-                a.append(lo)
+            if lo is not None or hi is not None:
+                clause, extra = _overlap("oc.occurrence_start_date", "oc.occurrence_end_date", lo, hi)
+                q.append(clause)
+                a += extra
             for r in con.execute(" ".join(q), a):
                 events.append(_event(r, r["start_date"], r["end_date"], repeats=True))
     finally:
         con.close()
+    if lo is not None or hi is not None:
+        # All-day events are dates, not instants: the SQL window was widened a day for them,
+        # so settle them here on their own date span against the dates the caller typed.
+        lo_day = _typed_day(since) if since else None
+        hi_day = _typed_day(until) if until else None
+        events = [e for e in events if not e["all_day"] or e["_span"][0] is None
+                  or ((hi_day is None or e["_span"][0] <= hi_day) and (lo_day is None or e["_span"][1] >= lo_day))]
     if text:
-        n = fold(text)
-        events = [e for e in events if n in fold(e["title"]) or n in fold(e["notes"]) or n in fold(e["location"])]
+        n = fold(text)  # on the RAW description: the 400-char clip is for display only
+        events = [e for e in events if n in fold(e["title"]) or n in fold(e["_raw_notes"]) or n in fold(e["location"])]
     events.sort(key=lambda e: e["_sort"])
     if lo is None and hi is None:
         events.reverse()  # no window: show the most recent matches
     out = events[:limit]
     for e in out:
-        e.pop("_sort")
+        for k in ("_sort", "_span", "_raw_notes"):
+            e.pop(k)
     return out
+
+
+DAY_SECONDS = 86400.0
+
+
+def _typed_day(text: str):
+    """The calendar date the caller typed (already validated by parse_day)."""
+    return datetime.strptime(text, "%Y-%m-%d").date()
+
+
+def _overlap(start_col: str, end_col: str, lo, hi):
+    """SQL clause + args for 'overlaps [lo, hi)'. Timed rows are compared as
+    instants. All-day rows are stored at UTC midnight but asked about in local
+    dates, so their window is widened a day each side (no zone is more than a day
+    from UTC) and `search_calendar` settles them on their dates."""
+    timed, t_args, wide, w_args = [], [], [], []
+    if hi is not None:
+        timed.append("%s < ?" % start_col); t_args.append(hi)
+        wide.append("%s < ?" % start_col); w_args.append(hi + DAY_SECONDS)
+    if lo is not None:
+        cond = "COALESCE(%s, %s) >= ?" % (end_col, start_col)
+        timed.append(cond); t_args.append(lo)
+        wide.append(cond); w_args.append(lo - DAY_SECONDS)
+    return ("AND ((COALESCE(ci.all_day,0)=0 AND %s) OR (ci.all_day=1 AND %s))" % (" AND ".join(timed), " AND ".join(wide)),
+            t_args + w_args)
+
+
+def _all_day_span(start, end):
+    """(first date, last date) of an all-day event, as plain dates. A one-day
+    event's stored end is either its own midnight or the NEXT midnight; an end
+    after the start that sits exactly on a UTC midnight is read as the exclusive
+    boundary, so both shapes come out as one day."""
+    s = ts_to_datetime(start)
+    e = ts_to_datetime(end) if end is not None else None
+    if s is None:
+        return None
+    first = s.date()
+    if e is None or end <= start:
+        return first, first
+    last = e.date()
+    if e.time() == datetime.min.time() and last > first:
+        last = last - timedelta(days=1)
+    return first, max(first, last)
 
 
 def _event(r, start, end, repeats: bool) -> dict:
     all_day = bool(r["all_day"])
+    span = _all_day_span(start, end) if all_day else None
     return {
         "id": r["id"],
         "title": r["summary"],
         "calendar": r["calendar"],
-        "start": fmt_when(start, all_day),
-        "end": fmt_when(end, all_day),
+        "start": span[0].isoformat() if span else fmt_when(start, all_day),
+        "end": span[1].isoformat() if span else fmt_when(end, all_day),
         "all_day": all_day,
         "location": r["location"],
         "repeats": repeats,
         "notes": clip(r["description"]),
+        "_raw_notes": r["description"],
+        "_span": span if span else (None, None),
         "_sort": start if start is not None else 0,
     }
 
@@ -769,17 +1091,20 @@ def search_reminders(paths, list_name=None, text=None, open_only=False, limit=DE
                     "priority": r["ZPRIORITY"] or 0,
                     "flagged": bool(r["ZFLAGGED"]),
                     "notes": clip(r["ZNOTES"]),
+                    "store": os.path.basename(path),  # ids are per-store Z_PKs and can collide across the Data-*.sqlite files
+                    "_raw_notes": r["ZNOTES"],
                     "_due": r["ZDUEDATE"],
                 })
         finally:
             con.close()
     if text:
         n = fold(text)
-        rows = [x for x in rows if n in fold(x["title"]) or n in fold(x["notes"])]
+        rows = [x for x in rows if n in fold(x["title"]) or n in fold(x["_raw_notes"])]  # raw notes, not the 400-char clip
     # open ones by due date (undated last); completed after
     rows.sort(key=lambda x: (x["done"], x["_due"] is None, x["_due"] or 0))
     for x in rows:
         x.pop("_due")
+        x.pop("_raw_notes")
     return rows[:limit]
 
 
@@ -863,8 +1188,11 @@ def _find_folded(text: str, needle: str):
     per character so positions survive 'ā' -> 'a' and similar."""
     folded: List[str] = []
     owner: List[int] = []
+    memo: Dict[str, str] = {}  # a note has few distinct characters; fold each once
     for idx, ch in enumerate(text):
-        f = fold(ch)
+        f = memo.get(ch)
+        if f is None:
+            f = memo[ch] = fold(ch)
         folded.append(f)
         owner.extend([idx] * len(f))
     flat = "".join(folded)
@@ -1243,7 +1571,7 @@ def _join_table(con, a_ent: int, a_tag: str, b_ent: int, b_tag: str):
     carry exactly those prefixes. Returns (table, a_column, b_column) or None."""
     pa, pb = "Z_%d%s" % (a_ent, a_tag), "Z_%d%s" % (b_ent, b_tag)
     for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'Z\\_%' ESCAPE '\\'"):
-        cols = [r[1] for r in con.execute('PRAGMA table_info("%s")' % name.replace('"', ""))]
+        cols = [r[1] for r in con.execute("PRAGMA table_info(%s)" % _ident(name))]
         a = [c for c in cols if c.startswith(pa)]
         b = [c for c in cols if c.startswith(pb)]
         if len(cols) == 2 and len(a) == 1 and len(b) == 1:
@@ -1263,7 +1591,7 @@ def _links(con, a_name, a_tag, b_name, b_tag) -> List[tuple]:
     if not found:
         return []
     table, ca, cb = found
-    return [(r[0], r[1]) for r in con.execute('SELECT "%s", "%s" FROM "%s"' % (ca, cb, table))]
+    return [(r[0], r[1]) for r in con.execute("SELECT %s, %s FROM %s" % (_ident(ca), _ident(cb), _ident(table)))]
 
 
 def _home_names(con) -> Dict[int, str]:
@@ -1291,6 +1619,9 @@ def search_home(path, mode, home=None, room=None, text=None, limit=DEFAULT_LIMIT
     so credential-shaped columns beside them are never read."""
     if mode not in HOME_MODES:
         raise UsageError("home mode must be one of %s" % ", ".join("--" + m for m in HOME_MODES))
+    if mode == "homes" and (room or text):
+        # a homes listing has no room or free text to narrow by; refusing beats ignoring
+        raise UsageError("--homes takes only --home (--room and --text do not apply to a list of homes)")
     con = open_ro(path)
     try:
         homes, rooms = _home_names(con), _room_names(con)
@@ -1378,14 +1709,6 @@ def search_home(path, mode, home=None, room=None, text=None, limit=DEFAULT_LIMIT
         con.close()
 
 
-def pending_wal_bytes(path: str) -> int:
-    """Size of a non-empty write-ahead log beside the store, which immutable=1 does not read."""
-    try:
-        return os.path.getsize(path + "-wal")
-    except OSError:
-        return 0
-
-
 # ------------------------------------------------------------------ status ----
 
 def _count(con, sql) -> Optional[int]:
@@ -1444,6 +1767,11 @@ STATUS_COUNTS: Dict[str, Dict[str, str]] = {
         "scenes": "SELECT COUNT(*) FROM ZMKFACTIONSET WHERE COALESCE(ZTYPE,'')<>'%s'" % TRIGGER_OWNED,
         "automations": "SELECT COUNT(*) FROM ZMKFTRIGGER",
     },
+    "whatsapp": {
+        "messages": "SELECT COUNT(*) FROM ZWAMESSAGE",
+        "chats": "SELECT COUNT(*) FROM ZWACHATSESSION",
+        "group_chats": "SELECT COUNT(*) FROM ZWACHATSESSION WHERE ZSESSIONTYPE=%d" % WA_GROUP_SESSION,
+    },
 }
 
 
@@ -1451,12 +1779,19 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None) -> List[dict]:
     """Per store: path, whether it opens read-only, row counts. No content."""
     overrides = overrides or {}
     report: List[dict] = []
-    for app in ("contacts", "messages", "calendar", "reminders", "notes", "photos", "home"):
+    for app in ("contacts", "messages", "calendar", "reminders", "notes", "photos", "home", "whatsapp"):
         paths = resolve_paths(app, overrides.get(app))
+        notes = whatsapp_notes() if app == "whatsapp" and not overrides.get(app) else []
         if not paths:
-            report.append({"app": app, "path": None, "opens_read_only": False, "error": "store not found", "counts": {}})
+            entry = {"app": app, "path": None, "opens_read_only": False, "error": "store not found", "counts": {}}
+            if notes:
+                entry["notes"] = notes
+            report.append(entry)
         for path in paths:
-            entry = {"app": app, "path": path, "opens_read_only": False, "counts": {}}
+            entry = {"app": app, "path": path, "opens_read_only": False, "counts": {},
+                     "wal_pending_kb": next(iter(wal_pending_kb([path]).values()), 0)}
+            if app == "whatsapp":
+                entry["notes"] = notes
             try:
                 con = open_ro(path)
                 try:
@@ -1465,6 +1800,8 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None) -> List[dict]:
                     entry["counts"] = {k: _count(con, q) for k, q in STATUS_COUNTS[app].items()}
                     if app == "photos":
                         entry["counts"].update(photos_extra_counts(path))
+                    if app == "whatsapp":
+                        entry["newest_message"] = whatsapp_newest([path])[os.path.abspath(path)]
                 finally:
                     con.close()
             except sqlite3.Error as exc:
@@ -1491,6 +1828,9 @@ def render_text(app: str, rows: List[dict]) -> str:
                 lines.append("  email:  %s%s" % (x["address"], " [%s]" % x["label"] if x["label"] else ""))
         elif app == "messages":
             body = clip(r["text"]) if r["text"] else ("[attachment]" if r["attachments"] else "[no text decoded]")
+            lines.append("%s  %s  (%s)  %s" % (r["when"], r["from"], r["chat"] or "?", body))
+        elif app == "whatsapp":
+            body = clip(r["text"]) if r["text"] else ("[attachment]" if r["attachments"] else "[no text]")
             lines.append("%s  %s  (%s)  %s" % (r["when"], r["from"], r["chat"] or "?", body))
         elif app == "calendar":
             span = r["start"] if r["start"] == r["end"] or not r["end"] else "%s -> %s" % (r["start"], r["end"])
@@ -1574,6 +1914,13 @@ def render_status(report: List[dict]) -> str:
         lines.append("          %s" % state)
         if e["counts"]:
             lines.append("          " + ", ".join("%s=%s" % kv for kv in e["counts"].items()))
+        if e.get("newest_message"):
+            lines.append("          newest message: %s (the desktop app syncs only while it runs)" % e["newest_message"])
+        if e.get("wal_pending_kb"):
+            lines.append("          write-ahead log: %d KB this read-only open cannot see (newest rows may be missing)"
+                         % e["wal_pending_kb"])
+        for note in e.get("notes") or []:
+            lines.append("          note: %s" % note)
     return "\n".join(lines)
 
 
@@ -1582,7 +1929,8 @@ def render_status(report: List[dict]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="ccapple",
-        description="Read-only search of Apple Contacts, Messages, Calendar, Reminders, Notes, Photos and Home.",
+        description="Read-only search of Apple Contacts, Messages, Calendar, Reminders, Notes, Photos and Home, "
+                    "and of the WhatsApp desktop app's messages.",
         epilog="Every search needs at least one filter. Dates are YYYY-MM-DD (or YYYYMMDD), local time. "
                "Full manual: man ccapple")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1602,10 +1950,19 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp, many_db=True)
     sp = sub.add_parser("messages", help="search iMessage/SMS by person, dates and text")
     sp.add_argument("--person", help="a contact name, or a phone/email handle")
+    sp.add_argument("--all-matches", action="store_true",
+                    help="when --person names several contacts, search all of them (default: refuse)")
     sp.add_argument("--since", help="YYYY-MM-DD"); sp.add_argument("--until", help="YYYY-MM-DD (inclusive)")
     sp.add_argument("--text", help="words to find in the message body")
     sp.add_argument("--contacts-db", action="append", help="Contacts store override (repeatable)")
     common(sp)
+    sp = sub.add_parser("whatsapp", help="search WhatsApp desktop messages by chat, dates and text")
+    sp.add_argument("--chat", help="a chat name, a phone number, or a full JID")
+    sp.add_argument("--all-matches", action="store_true",
+                    help="when --chat names several chats, search all of them (default: refuse)")
+    sp.add_argument("--since", help="YYYY-MM-DD"); sp.add_argument("--until", help="YYYY-MM-DD (inclusive)")
+    sp.add_argument("--text", help="words to find in the message body")
+    common(sp, many_db=True)
     sp = sub.add_parser("calendar", help="search events by dates, calendar and text")
     sp.add_argument("--since", help="YYYY-MM-DD"); sp.add_argument("--until", help="YYYY-MM-DD (inclusive)")
     sp.add_argument("--calendar", help="calendar name contains"); sp.add_argument("--text")
@@ -1654,6 +2011,9 @@ def check_filters(args) -> None:
     elif args.cmd == "messages":
         require_filter("messages", ("--person", args.person), ("--since", args.since), ("--until", args.until),
                        ("--text", args.text))
+    elif args.cmd == "whatsapp":
+        require_filter("whatsapp", ("--chat", args.chat), ("--since", args.since), ("--until", args.until),
+                       ("--text", args.text))
     elif args.cmd == "calendar":
         require_filter("calendar", ("--since", args.since), ("--until", args.until), ("--calendar", args.calendar),
                        ("--text", args.text))
@@ -1681,9 +2041,37 @@ def _glue_negative_near(argv: Sequence[str]) -> List[str]:
     return argv
 
 
+def require_store(paths: Sequence[str], table: str, label: str) -> None:
+    """The CLI's guard for contacts and reminders, where a store with no such
+    table is skipped as 'empty' (right for the default sources, one of which
+    is empty): at least one file given must really be that store, or it is a
+    store error (exit 1), never '(no matches)'."""
+    if not paths:
+        raise sqlite3.OperationalError("%s store not found" % label)
+    for path in paths:
+        con = open_ro(path)
+        try:
+            if table in _tables(con):
+                return
+        finally:
+            con.close()
+    raise sqlite3.OperationalError("%s is not a %s store (no %s table)" % (", ".join(paths), label, table))
+
+
+def _cap(app: str, rows: List[dict], limit: int):
+    """The CLI asks each search for one row more than --limit so it can tell
+    'exactly --limit' from 'cut at --limit'. Messages come back
+    oldest first (the newest N), so there the extra row is the first. The
+    same holds for whatsapp."""
+    if len(rows) <= limit:
+        return rows, False
+    return (rows[1:] if app in ("messages", "whatsapp") else rows[:limit]), True
+
+
 def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
     out = out or sys.stdout
     args = build_parser().parse_args(_glue_negative_near(sys.argv[1:] if argv is None else argv))
+    opened: List[str] = []  # every store file this search opens, so none can hide a pending WAL
     try:
         if args.cmd == "status":
             report = status()
@@ -1692,38 +2080,71 @@ def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
         if args.limit < 1:
             raise UsageError("--limit must be at least 1")
         check_filters(args)
+        want = args.limit + 1
         if args.cmd == "contacts":
-            rows = search_contacts(resolve_paths("contacts", args.db), args.name, args.phone, args.email, args.org, args.limit)
+            opened = resolve_paths("contacts", args.db)
+            require_store(opened, "ZABCDRECORD", "Contacts")
+            rows = search_contacts(opened, args.name, args.phone, args.email, args.org, want)
         elif args.cmd == "messages":
-            rows = search_messages(_one("messages", args.db), resolve_paths("contacts", args.contacts_db),
-                                   args.person, args.since, args.until, args.text, args.limit)
+            store = _one("messages", args.db)
+            contact_paths = resolve_paths("contacts", args.contacts_db)
+            if args.contacts_db:
+                require_store(contact_paths, "ZABCDRECORD", "Contacts")
+            opened = [store] + contact_paths
+            rows = search_messages(
+                store, contact_paths, args.person, args.since, args.until, args.text, want, args.all_matches,
+                on_resolved=lambda who: print("ccapple: --person %r resolved to: %s" % (args.person, ", ".join(who)), file=sys.stderr))
+        elif args.cmd == "whatsapp":
+            opened = resolve_paths("whatsapp", args.db)
+            require_store(opened, "ZWAMESSAGE", "WhatsApp")
+            rows = search_whatsapp(
+                opened, args.chat, args.since, args.until, args.text, want, args.all_matches,
+                on_resolved=lambda who: print("ccapple: --chat %r resolved to: %s" % (args.chat, ", ".join(who)), file=sys.stderr))
         elif args.cmd == "calendar":
-            rows = search_calendar(_one("calendar", args.db), args.since, args.until, args.calendar, args.text, args.limit)
+            opened = [_one("calendar", args.db)]
+            rows = search_calendar(opened[0], args.since, args.until, args.calendar, args.text, want)
         elif args.cmd == "notes":
             store = _one("notes", args.db)
+            opened = [store]
             rows = search_notes(store, args.title, args.text, args.folder, args.since, args.until,
-                                args.note_id, args.include_deleted, args.full, args.limit)
+                                args.note_id, args.include_deleted, args.full, want)
             if args.text and (n := locked_count(store)):
                 print("ccapple: %d locked note(s) cannot be searched and were skipped" % n, file=sys.stderr)
         elif args.cmd == "home":
-            store = _one("home", args.db)
-            rows = search_home(store, args.home_mode[0], args.home, args.room, args.text, args.limit)
-            if wal := pending_wal_bytes(store):
-                print("ccapple: %s has %d KB of uncommitted changes in its write-ahead log that this read-only open "
-                      "cannot see; a device or room changed in the last few days may be missing"
-                      % (os.path.basename(store), wal // 1024), file=sys.stderr)
+            opened = [_one("home", args.db)]
+            rows = search_home(opened[0], args.home_mode[0], args.home, args.room, args.text, want)
         elif args.cmd == "photos":
-            rows = search_photos(_one("photos", args.db), args.text, args.since, args.until, args.near,
-                                 args.album, args.uuid, args.include_deleted, args.limit)
+            store = _one("photos", args.db)
+            opened = [store] + ([os.path.join(os.path.dirname(os.path.abspath(store)), "search", "psi.sqlite")] if args.text else [])
+            rows = search_photos(store, args.text, args.since, args.until, args.near,
+                                 args.album, args.uuid, args.include_deleted, want)
         else:
-            rows = search_reminders(resolve_paths("reminders", args.db), args.list_name, args.text, args.open_only, args.limit)
+            opened = resolve_paths("reminders", args.db)
+            require_store(opened, "ZREMCDREMINDER", "Reminders")
+            rows = search_reminders(opened, args.list_name, args.text, args.open_only, want)
     except UsageError as exc:
         print("ccapple: %s" % exc, file=sys.stderr)
         return 2
-    except sqlite3.Error as exc:
+    except (sqlite3.Error, sqlite3.Warning) as exc:  # Warning is not an Error subclass: a crafted store can raise it
         print("ccapple: cannot read store: %s" % exc, file=sys.stderr)
         return 1
-    print(json.dumps(rows, indent=2, ensure_ascii=False) if args.json else render_text(args.cmd, rows), file=out)
+    rows, truncated = _cap(args.cmd, rows, args.limit)
+    wal = wal_pending_kb(opened)
+    for store, kb in wal.items():
+        print(wal_notice(store, kb), file=sys.stderr)
+    if truncated:
+        print("ccapple: showing %d result(s); more matched and were cut at --limit (raise --limit, or narrow the filter)"
+              % args.limit, file=sys.stderr)
+    payload = {"rows": rows, "truncated": truncated, "wal_pending_kb": wal}
+    if args.cmd == "whatsapp":
+        payload["newest_message"] = whatsapp_newest(opened)
+        for store, when in payload["newest_message"].items():
+            print("ccapple: the newest message in %s is %s; the desktop app syncs only while it runs, so a newer "
+                  "message may not be here" % (store, when or "unknown"), file=sys.stderr)
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False), file=out)
+    else:
+        print(render_text(args.cmd, rows), file=out)
     return 0
 
 

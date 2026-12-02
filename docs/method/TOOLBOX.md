@@ -59,7 +59,7 @@ how to install it when it is missing.
 | `nmap`, `openssl`, `sops`, `age`, `tcpdump`, `ike-scan` | network and security | `ike-scan`: per its repo's onramp | Homebrew (`tcpdump` and `openssl` ship with macOS) |
 | `tiki`, `cctranscript`, `ccrepo`, `ccmail`, `ccarchive`, `ccclose` | the estate's own tools | user bin | their repos' install steps (`instruments/` here) |
 | `cclive`, `ccopen` | live work on the machine; what a session is opening onto | user bin | `./instruments/install` |
-| `ccapple` | read-only search of the Apple apps' local stores | user bin | `./instruments/install` |
+| `ccapple` | read-only search of the Apple apps' local stores, and the WhatsApp desktop store | user bin | `./instruments/install` |
 | `ccfleet` | headless sessions across a fleet of repos, billed to each repo | user bin | `./instruments/install` |
 | `cclimitwatch` | wakes the sessions a usage limit stopped, once the budget is back; a foreground process started by hand | user bin | `./instruments/install` |
 | `ccstatusline` | status line that flags a session off the build model; needs `jq` | user bin | `./instruments/install` |

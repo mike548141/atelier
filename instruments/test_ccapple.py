@@ -176,6 +176,40 @@ def make_messages(path):
     ])
 
 
+WA_D1 = datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc)
+WA_KEY_SENTINEL = b"SENTINEL-MEDIA-KEY-DO-NOT-PRINT"
+
+
+def make_whatsapp(path):
+    """A synthetic WhatsApp ChatStorage: four chats (two one-to-one with similar names, a group,
+    a second Sam), group members, text, an attachment-only row and a system row, Apple-epoch
+    SECONDS. The media table holds a key blob that must never reach any output."""
+    sec = lambda dt: apple(dt)
+    build(path, [
+        "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
+        "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
+        "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
+        "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+        "CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMESSAGE INTEGER, ZMEDIAKEY BLOB, ZMETADATA BLOB)",
+        "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
+        "INSERT INTO ZWACHATSESSION VALUES (2,0,'Sam Sample','442079460202\x40s.whatsapp.net')",
+        "INSERT INTO ZWACHATSESSION VALUES (3,1,'Fixture Group','120363000000000001\x40g.us')",
+        "INSERT INTO ZWACHATSESSION VALUES (4,0,'Sam Sampler','442079460404\x40s.whatsapp.net')",
+        "INSERT INTO ZWAGROUPMEMBER VALUES (1,'Alex Example','Alex','442079460101\x40s.whatsapp.net')",
+        "INSERT INTO ZWAGROUPMEMBER VALUES (2,NULL,NULL,'442079460909\x40s.whatsapp.net')",
+        ("INSERT INTO ZWAMESSAGE VALUES (1,?,'meet at the museum at nine',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (2,?,'plain text reply',1,0,'',NULL,NULL,1,NULL)", (sec(WA_D1 + timedelta(minutes=5)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (3,?,'sms about the bike',0,0,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=1)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (4,?,'group chatter',0,0,'Stranger Pushname','120363000000000001\x40g.us',NULL,3,2)", (sec(WA_D1 + timedelta(days=1, minutes=1)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (5,?,'alex in the group',0,0,'','120363000000000001\x40g.us',NULL,3,1)", (sec(WA_D1 + timedelta(days=2)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (6,?,NULL,0,1,'','442079460202\x40s.whatsapp.net',1,2,NULL)", (sec(WA_D1 + timedelta(days=3)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (7,?,NULL,0,10,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=3, hours=1)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (8,?,'other sam text',0,0,'','442079460404\x40s.whatsapp.net',NULL,4,NULL)", (sec(WA_D1 + timedelta(days=4)),)),
+        ("INSERT INTO ZWAMESSAGE VALUES (9,?,'café Māori night',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1 + timedelta(days=5)),)),
+        ("INSERT INTO ZWAMEDIAITEM VALUES (1,6,?,?)", (WA_KEY_SENTINEL, WA_KEY_SENTINEL)),
+    ])
+
+
 def make_calendar(path):
     day = lambda y, m, d, h=0: apple(datetime(y, m, d, h, tzinfo=timezone.utc))
     build(path, [
@@ -1150,8 +1184,10 @@ class Status(TmpCase):
         ph = make_photos(self.dir)
         hm = self.path("core.sqlite")
         make_home(hm)
+        wa = self.path("ChatStorage.sqlite")
+        make_whatsapp(wa)
         report = cc.status({"contacts": [c], "messages": [m], "calendar": [cal], "reminders": [r], "notes": [n], "photos": [ph],
-                            "home": [hm]})
+                            "home": [hm], "whatsapp": [wa]})
         self.assertTrue(all(e["opens_read_only"] for e in report))
         counts = {e["app"]: e["counts"] for e in report}
         self.assertEqual(counts["contacts"], {"contacts": 3, "phone_numbers": 2, "emails": 2})
@@ -1199,7 +1235,7 @@ class Cli(TmpCase):
         self.assertIn("Alex Example", out)
         self.assertIn("[Mobile]", out)
         rc, out, _ = self.run_cli("contacts", "--db", p, "--name", "alex", "--json")
-        self.assertEqual(json.loads(out)[0]["name"], "Alex Example")
+        self.assertEqual(json.loads(out)["rows"][0]["name"], "Alex Example")
 
     def test_messages_cli_with_contacts_override(self):
         m, c = self.path("m"), self.path("c")
@@ -1220,7 +1256,7 @@ class Cli(TmpCase):
         self.assertIn("spare batteries", out)
         self.assertNotIn("NEEDLE-ONE", out)  # a snippet, not the note
         rc, out, _ = self.run_cli("notes", "--db", n, "--since", "2026-06-01", "--until", "2026-06-02", "--json")
-        rows = json.loads(out)
+        rows = json.loads(out)["rows"]
         self.assertEqual([r["title"] for r in rows], ["Locked thing", "Kōrero notes"])
         self.assertTrue(rows[0]["locked"])
         rc, out, _ = self.run_cli("notes", "--db", n, "--text", "batteries", "--full")
@@ -1282,7 +1318,7 @@ class Cli(TmpCase):
         rc, out, _ = self.run_cli("photos", "--db", db, "--uuid", PH_D4)
         self.assertIn("(no file on disk)", out)
         rc, out, _ = self.run_cli("photos", "--db", db, "--near", "-10.0,20.0,1", "--json")   # a leading minus must not be read as a flag
-        rows = json.loads(out)
+        rows = json.loads(out)["rows"]
         self.assertEqual([r["uuid"] for r in rows], [PH_A1])
         self.assertEqual(rows[0]["distance_km"], 0.0)
         rc, out, _ = self.run_cli("photos", "--db", db, "--text", "zzz")
@@ -1323,7 +1359,7 @@ class Cli(TmpCase):
         rc, out, _ = self.run_cli("home", "--db", db, "--accessories", "--home", "cabin")
         self.assertIn("InputSource x2", out)
         rc, out, _ = self.run_cli("home", "--db", db, "--accessories", "--text", "sensor", "--json")
-        rows = json.loads(out)
+        rows = json.loads(out)["rows"]
         self.assertEqual([r["name"] for r in rows], ["Bridged Sensor"])
         self.assertEqual(rows[0]["bridged_by"], "Hub Bridge")
         rc, out, _ = self.run_cli("home", "--db", db, "--rooms", "--room", "hall")
@@ -1339,7 +1375,7 @@ class Cli(TmpCase):
         rc, out, _ = self.run_cli("home", "--db", db, "--rooms", "--text", "zzz")
         self.assertEqual(out.strip(), "(no matches)")
         rc, out, _ = self.run_cli("home", "--db", db, "--scenes", "--limit", "1", "--json")
-        self.assertEqual(len(json.loads(out)), 1)
+        self.assertEqual(len(json.loads(out)["rows"]), 1)
 
     def test_home_cli_warns_about_an_unread_write_ahead_log(self):
         db = self.path("core.sqlite")
@@ -1402,7 +1438,7 @@ class AsAProcess(TmpCase):
     def test_status_with_no_stores_reports_each_missing_and_exits_1(self):
         rc, out, _ = self.run_script("status")
         self.assertEqual(rc, 1)
-        self.assertEqual(out.count("CANNOT OPEN (store not found)"), 7)
+        self.assertEqual(out.count("CANNOT OPEN (store not found)"), 8)
 
     def test_search_with_no_filter_exits_2_and_prints_nothing(self):
         db = self.path("Data-A.sqlite")
@@ -1423,6 +1459,7 @@ class AsAProcess(TmpCase):
             "notes": "--title, --text, --folder, --since, --until, --id",
             "photos": "--text, --since, --until, --near, --album, --uuid",
             "home": "exactly one of --homes, --rooms, --zones, --accessories, --scenes, --automations",
+            "whatsapp": "--chat, --since, --until, --text",
         }
         for cmd, flags in wanted.items():
             with self.subTest(cmd=cmd):
@@ -1451,7 +1488,7 @@ class HelpAndManual(unittest.TestCase):
     """REPO-STANDARD: `--help` is the digest, the man page the superset. Every
     flag any `--help` prints must appear in the page."""
 
-    SUBCOMMANDS = ("status", "contacts", "messages", "calendar", "reminders", "notes", "photos", "home")
+    SUBCOMMANDS = ("status", "contacts", "messages", "calendar", "reminders", "notes", "photos", "home", "whatsapp")
 
     def help_text(self, *argv):
         out = io.StringIO()
@@ -1482,6 +1519,618 @@ class HelpAndManual(unittest.TestCase):
             page = fh.read()
         for sub in self.SUBCOMMANDS:
             self.assertIn("\n.SS " + sub + "\n", page, sub)
+
+
+# ------------------------------------------------ the shed port: cold-pass code fixes ----
+# Each class below pins one code-class finding of a cold pass on the reader this
+# instrument was ported from (F1-F9, F17, F18). Fixtures are synthetic, like everything above.
+
+class _Cli(TmpCase):
+    """CLI harness for the findings below. HERMETIC: every default store glob is pointed at an
+    empty temp dir, so no test here can open a real Apple store by forgetting a --db."""
+
+    def setUp(self):
+        super().setUp()
+        saved = {k: list(v) for k, v in cc.DEFAULT_PATTERNS.items()}
+        self.addCleanup(lambda: cc.DEFAULT_PATTERNS.update(saved))
+        cc.DEFAULT_PATTERNS.update({k: [os.path.join(self.dir, "no-such-store-*")] for k in saved})
+
+    def run_cli(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rc = cc.main(list(argv), out=out)
+        return rc, out.getvalue(), err.getvalue()
+
+
+class WalIsSurfacedOnEveryStore(_Cli):
+    """F1 (MAJOR): only Home used to report the write-ahead log; the other six stores
+    silently hid the newest rows. A real WAL-mode probe plus one CLI check per subcommand."""
+
+    def test_real_wal_only_row_is_missing_and_the_cli_says_so(self):
+        src = self.path("src.db")
+        con = sqlite3.connect(src)
+        con.execute("PRAGMA journal_mode=WAL")
+        con.execute("PRAGMA wal_autocheckpoint=0")
+        con.executescript(
+            "CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT);"
+            "CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, display_name TEXT, chat_identifier TEXT);"
+            "CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);"
+            "CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER, message_date INTEGER);"
+            "CREATE TABLE message (ROWID INTEGER PRIMARY KEY, date INTEGER, text TEXT, attributedBody BLOB, "
+            "is_from_me INTEGER, handle_id INTEGER, service TEXT, cache_has_attachments INTEGER);"
+            "INSERT INTO message VALUES (1, 800000000000000000, 'checkpointed row', NULL, 0, NULL, 'iMessage', 0);")
+        con.commit()
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        con.execute("INSERT INTO message VALUES (2, 800000001000000000, 'wal only row', NULL, 0, NULL, 'iMessage', 0)")
+        con.commit()
+        db = self.path("chat.db")
+        for suffix in ("", "-wal"):  # copied while the writer is still open: the WAL holds row 2 alone
+            with open(src + suffix, "rb") as a, open(db + suffix, "wb") as b:
+                b.write(a.read())
+        con.close()
+        self.assertGreater(os.path.getsize(db + "-wal"), 0)
+        rc, out, err = self.run_cli("messages", "--db", db, "--since", "2000-01-01")
+        self.assertEqual(rc, 0)
+        self.assertIn("checkpointed row", out)
+        self.assertNotIn("wal only row", out)  # the blind spot is real...
+        self.assertIn("write-ahead log", err)  # ...and now it is not silent
+        self.assertIn(os.path.abspath(db), err)
+        rc, out, _ = self.run_cli("messages", "--db", db, "--since", "2000-01-01", "--json")
+        self.assertEqual(list(json.loads(out)["wal_pending_kb"]), [os.path.abspath(db)])
+
+    def stores(self):
+        c, m, cal, r, n, hm = (self.path(x) for x in ("c.abcddb", "chat.db", "Calendar.sqlitedb", "Data-A.sqlite", "NoteStore.sqlite", "core.sqlite"))
+        make_contacts(c); make_messages(m); make_calendar(cal); make_reminders(r); make_notes(n); make_home(hm)
+        ph = make_photos(self.dir)
+        return [
+            ("contacts", c, ["--name", "alex"]), ("messages", m, ["--since", "2000-01-01"]),
+            ("calendar", cal, ["--since", "2026-05-01", "--until", "2026-05-31"]), ("reminders", r, ["--open-only"]),
+            ("notes", n, ["--since", "2000-01-01"]), ("photos", ph, ["--since", "2000-01-01"]), ("home", hm, ["--homes"]),
+        ]
+
+    def test_every_subcommand_reports_a_pending_wal_in_stderr_and_json(self):
+        for app, db, flt in self.stores():
+            with self.subTest(app=app):
+                rc, out, err = self.run_cli(app, "--db", db, *flt)
+                self.assertEqual((rc, err), (0, ""), "no WAL, no notice")
+                self.assertEqual(json.loads(self.run_cli(app, "--db", db, *flt, "--json")[1])["wal_pending_kb"], {})
+                with open(db + "-wal", "wb") as fh:
+                    fh.write(b"x" * 2048)
+                rc, out, err = self.run_cli(app, "--db", db, *flt)
+                self.assertEqual(rc, 0)
+                self.assertIn("write-ahead log", err)
+                self.assertIn("2 KB", err)
+                self.assertNotIn("write-ahead", out)  # stdout stays clean
+                got = json.loads(self.run_cli(app, "--db", db, *flt, "--json")[1])
+                self.assertEqual(got["wal_pending_kb"], {os.path.abspath(db): 2})
+
+    def test_a_contacts_store_opened_for_messages_is_reported_too(self):
+        m, c = self.path("chat.db"), self.path("book.abcddb")
+        make_messages(m); make_contacts(c)
+        with open(c + "-wal", "wb") as fh:
+            fh.write(b"x" * 100)
+        rc, _, err = self.run_cli("messages", "--db", m, "--contacts-db", c, "--since", "2000-01-01")
+        self.assertIn("book.abcddb", err)
+        self.assertIn("1 KB", err)  # rounded up, never "0 KB"
+
+    def test_photos_text_search_also_reports_the_search_index_wal(self):
+        db = make_photos(self.dir)
+        with open(os.path.join(os.path.dirname(db), "search", "psi.sqlite-wal"), "wb") as fh:
+            fh.write(b"x" * 1024)
+        rc, _, err = self.run_cli("photos", "--db", db, "--text", "serial")
+        self.assertIn("psi.sqlite", err)
+
+    def test_status_carries_the_wal_size_per_store(self):
+        m = self.path("chat.db")
+        make_messages(m)
+        entry = [e for e in cc.status({"messages": [m]}) if e["app"] == "messages"][0]
+        self.assertEqual(entry["wal_pending_kb"], 0)
+        with open(m + "-wal", "wb") as fh:
+            fh.write(b"x" * 3000)
+        entry = [e for e in cc.status({"messages": [m]}) if e["app"] == "messages"][0]
+        self.assertEqual(entry["wal_pending_kb"], 3)
+        self.assertIn("write-ahead log: 3 KB", cc.render_status([entry]))
+
+
+class FilterOnRawText(TmpCase):
+    """F2: --text must see past the 400-character display clip."""
+
+    def test_calendar_and_reminders_find_a_needle_past_the_clip(self):
+        cal, r = self.path("cal"), self.path("r")
+        make_calendar(cal); make_reminders(r)
+        long_note = "x" * 450 + " needle451"
+        build(cal, [("INSERT INTO CalendarItem VALUES (10,'Long one',?,NULL,?,?,0,1,0,2)",
+                     (long_note, apple(datetime(2026, 5, 20, 1, tzinfo=timezone.utc)), apple(datetime(2026, 5, 20, 2, tzinfo=timezone.utc))))])
+        build(r, [("INSERT INTO ZREMCDREMINDER VALUES (20,'Long reminder',?,0,NULL,NULL,0,0,0,1,0)", (long_note,))])
+        got = cc.search_calendar(cal, since="2026-05-01", until="2026-05-31", text="needle451")
+        self.assertEqual([e["title"] for e in got], ["Long one"])
+        self.assertLessEqual(len(got[0]["notes"]), cc.TEXT_WIDTH)  # still clipped for display
+        self.assertNotIn("needle451", got[0]["notes"])
+        got = cc.search_reminders([r], text="needle451")
+        self.assertEqual([x["title"] for x in got], ["Long reminder"])
+        self.assertNotIn("_raw_notes", got[0])
+
+
+class AllDayEventsAreDates(TmpCase):
+    """F3: an all-day event sits at UTC midnight; --since/--until are local dates."""
+
+    def setUp(self):
+        super().setUp()
+        self._tz = os.environ.get("TZ")
+        self.addCleanup(self._restore_tz)
+        self.cal = self.path("cal")
+        make_calendar(self.cal)
+        day = lambda y, m, d: apple(datetime(y, m, d, tzinfo=timezone.utc))
+        build(self.cal, [
+            ("INSERT INTO CalendarItem VALUES (11,'One day exclusive end',NULL,NULL,?,?,1,1,0,2)", (day(2026, 11, 1), day(2026, 11, 2))),
+            ("INSERT INTO CalendarItem VALUES (12,'Three days exclusive end',NULL,NULL,?,?,1,1,0,2)", (day(2026, 11, 10), day(2026, 11, 13))),
+        ])
+
+    def _restore_tz(self):
+        if self._tz is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = self._tz
+        import time
+        time.tzset()
+
+    def titles(self, tz, since, until):
+        import time
+        os.environ["TZ"] = tz
+        time.tzset()
+        return sorted(e["title"] for e in cc.search_calendar(self.cal, since=since, until=until))
+
+    def test_east_of_utc_day_before_is_not_returned_for_the_next_local_day(self):
+        self.assertNotIn("One day exclusive end", self.titles("Pacific/Auckland", "2026-11-02", "2026-11-02"))
+        self.assertIn("One day exclusive end", self.titles("Pacific/Auckland", "2026-11-01", "2026-11-01"))
+        self.assertIn("Fixture day off", self.titles("Pacific/Auckland", "2026-05-12", "2026-05-12"))
+        self.assertNotIn("Fixture day off", self.titles("Pacific/Auckland", "2026-05-13", "2026-05-13"))
+        self.assertNotIn("Fixture day off", self.titles("Pacific/Auckland", "2026-05-11", "2026-05-11"))
+
+    def test_west_of_utc_the_same_dates_hold(self):
+        self.assertIn("One day exclusive end", self.titles("Pacific/Honolulu", "2026-11-01", "2026-11-01"))
+        self.assertNotIn("One day exclusive end", self.titles("Pacific/Honolulu", "2026-10-31", "2026-10-31"))
+        self.assertNotIn("One day exclusive end", self.titles("Pacific/Honolulu", "2026-11-02", "2026-11-02"))
+
+    def test_a_multi_day_event_spans_its_dates_and_shows_them(self):
+        for tz in ("Pacific/Auckland", "Pacific/Honolulu"):
+            self.assertIn("Three days exclusive end", self.titles(tz, "2026-11-12", "2026-11-12"))
+            self.assertNotIn("Three days exclusive end", self.titles(tz, "2026-11-13", "2026-11-13"))
+        got = [e for e in cc.search_calendar(self.cal, since="2026-11-10", until="2026-11-12") if e["all_day"]][0]
+        self.assertEqual((got["start"], got["end"]), ("2026-11-10", "2026-11-12"))
+
+    def test_timed_events_are_still_instants(self):
+        import time
+        os.environ["TZ"] = "Pacific/Auckland"
+        time.tzset()
+        got = cc.search_calendar(self.cal, since="2026-05-10", until="2026-05-10", text="review meeting")
+        self.assertEqual([e["title"] for e in got], ["Review meeting"])
+
+
+class TruncationIsMarked(_Cli):
+    """F5: a result cut at --limit says so in stderr and in JSON."""
+
+    def test_reminders_cut_and_exact(self):
+        r = self.path("r")
+        make_reminders(r)  # 2 open reminders
+        rc, out, err = self.run_cli("reminders", "--db", r, "--open-only", "--limit", "1", "--json")
+        got = json.loads(out)
+        self.assertTrue(got["truncated"])
+        self.assertEqual(len(got["rows"]), 1)
+        self.assertIn("cut at --limit", err)
+        rc, out, err = self.run_cli("reminders", "--db", r, "--open-only", "--limit", "2", "--json")
+        got = json.loads(out)
+        self.assertEqual((got["truncated"], len(got["rows"]), err), (False, 2, ""))
+
+    def test_messages_keep_the_newest_n_when_cut(self):
+        m = self.path("m")
+        make_messages(m)
+        want = cc.search_messages(m, (), since="2000-01-01", limit=2)
+        rc, out, err = self.run_cli("messages", "--db", m, "--since", "2000-01-01", "--limit", "2", "--json")
+        got = json.loads(out)
+        self.assertTrue(got["truncated"])
+        self.assertEqual([x["id"] for x in got["rows"]], [x["id"] for x in want])
+        self.assertIn("cut at --limit", err)
+
+    def test_text_output_cut_marker_and_calendar_order(self):
+        cal = self.path("cal")
+        make_calendar(cal)
+        rc, out, err = self.run_cli("calendar", "--db", cal, "--since", "2026-05-09", "--until", "2026-05-19", "--limit", "2")
+        self.assertIn("cut at --limit", err)
+        want = cc.search_calendar(cal, since="2026-05-09", until="2026-05-19", limit=2)
+        rc, out, _ = self.run_cli("calendar", "--db", cal, "--since", "2026-05-09", "--until", "2026-05-19", "--limit", "2", "--json")
+        self.assertEqual([e["id"] for e in json.loads(out)["rows"]], [e["id"] for e in want])
+
+    def test_every_other_search_marks_a_cut(self):
+        c, n, hm = self.path("c"), self.path("n"), self.path("core.sqlite")
+        make_contacts(c); make_notes(n); make_home(hm)
+        ph = make_photos(self.dir)
+        for app, db, flt in (("contacts", c, ["--name", "e"]), ("notes", n, ["--since", "2000-01-01"]),
+                             ("photos", ph, ["--since", "2000-01-01"]), ("home", hm, ["--accessories"])):
+            with self.subTest(app=app):
+                rc, out, err = self.run_cli(app, "--db", db, *flt, "--limit", "1", "--json")
+                got = json.loads(out)
+                self.assertEqual((rc, len(got["rows"]), got["truncated"]), (0, 1, True))
+                self.assertIn("cut at --limit", err)
+
+
+class CraftedStoreIsHandledNotCrashed(_Cli):
+    """F6: a join-table column name read from the store went back into SQL unquoted."""
+
+    def test_a_column_named_with_a_quote_and_a_second_statement_is_inert(self):
+        db = self.path("core.sqlite")
+        make_home(db)
+        con = sqlite3.connect(db)
+        con.execute('ALTER TABLE Z_11ZONES_ RENAME COLUMN Z_11ROOMS_ TO "Z_11ROOMS_""; SELECT 1 --"')
+        con.commit(); con.close()
+        rows = {r["name"]: r for r in cc.search_home(db, "zones")}
+        self.assertEqual(rows["Downstairs"]["rooms"], ["Hall", "Lounge"])  # quoted properly, it reads fine
+        rc, out, err = self.run_cli("home", "--db", db, "--zones")
+        self.assertEqual((rc, err), (0, ""))
+
+    def test_a_sqlite_warning_is_a_store_error_not_a_traceback(self):
+        from unittest import mock
+        db = self.path("cal")
+        make_calendar(db)
+        with mock.patch.object(cc, "search_calendar", side_effect=sqlite3.Warning("You can only execute one statement at a time.")):
+            rc, out, err = self.run_cli("calendar", "--db", db, "--text", "x")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("cannot read store", err)
+
+
+class NoteFoldIsBounded(unittest.TestCase):
+    """F7: the Python fold loop ran over up to 64 MiB. The cap is a few MiB now and each
+    distinct character is folded once."""
+
+    def test_cap_is_small(self):
+        self.assertLessEqual(cc.MAX_NOTE_BYTES, 8 * 1024 * 1024)
+
+    def test_each_distinct_character_is_folded_once(self):
+        calls = []
+        real = cc.fold
+        cc.fold = lambda t: (calls.append(t), real(t))[1]
+        try:
+            hit = cc._find_folded("abc ā " * 4000 + "NEEDLE", "needle")
+        finally:
+            cc.fold = real
+        self.assertEqual(hit, (len("abc ā " * 4000), len("abc ā " * 4000) + 6))
+        self.assertEqual(len(calls), len(set(calls)))  # never twice for one character...
+        self.assertLess(len(calls), 20)  # ...and never one call per character (24,006 of them)
+
+    def test_over_the_cap_is_refused_as_not_decoded(self):
+        blob = note_blob("y" * (cc.MAX_NOTE_BYTES + 10))
+        self.assertIsNone(cc.decode_note_body(blob))
+
+
+class WrongStoreIsAnErrorNotNoMatches(_Cli):
+    """F8: a --db that is not that store used to read as '(no matches)', exit 0."""
+
+    def test_contacts_and_reminders_pointed_at_the_wrong_store_exit_1(self):
+        c, r = self.path("c"), self.path("r")
+        make_contacts(c); make_reminders(r)
+        rc, out, err = self.run_cli("contacts", "--db", r, "--name", "alex")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("not a Contacts store", err)
+        rc, out, err = self.run_cli("reminders", "--db", c, "--text", "milk")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("not a Reminders store", err)
+        self.assertEqual(self.run_cli("contacts", "--db", c, "--name", "alex")[0], 0)  # the right store still works
+
+    def test_one_real_store_among_several_overrides_is_enough(self):
+        r, empty = self.path("r"), self.path("empty")
+        make_reminders(r); build(empty, ["CREATE TABLE other (x)"])
+        self.assertEqual(self.run_cli("reminders", "--db", empty, "--db", r, "--text", "milk")[0], 0)
+
+    def test_no_store_found_at_all_is_exit_1_not_silence(self):
+        saved = dict(cc.DEFAULT_PATTERNS)
+        cc.DEFAULT_PATTERNS.update({k: [os.path.join(self.dir, "none-*")] for k in saved})
+        try:
+            for app, flt in (("contacts", ["--name", "x"]), ("reminders", ["--text", "x"])):
+                rc, out, err = self.run_cli(app, *flt)
+                self.assertEqual((rc, out), (1, ""), app)
+                self.assertIn("not found", err)
+        finally:
+            cc.DEFAULT_PATTERNS.update(saved)
+
+    def test_messages_with_a_wrong_contacts_override_exit_1(self):
+        m, r = self.path("m"), self.path("r")
+        make_messages(m); make_reminders(r)
+        rc, _, err = self.run_cli("messages", "--db", m, "--contacts-db", r, "--since", "2000-01-01")
+        self.assertEqual(rc, 1)
+        self.assertIn("not a Contacts store", err)
+
+
+class SmallerSurfaceFindings(_Cli):
+    """F9 and F17."""
+
+    def test_homes_refuses_room_and_text_instead_of_ignoring_them(self):
+        db = self.path("core.sqlite")
+        make_home(db)
+        for flag in ("--room", "--text"):
+            rc, out, err = self.run_cli("home", "--db", db, "--homes", flag, "garage")
+            self.assertEqual((rc, out), (2, ""), flag)
+            self.assertIn("--homes takes only --home", err)
+        self.assertEqual(self.run_cli("home", "--db", db, "--homes", "--home", "cabin")[0], 0)
+
+    def test_reminder_rows_name_their_store_so_ids_cannot_collide(self):
+        a, b = self.path("Data-A.sqlite"), self.path("Data-B.sqlite")
+        make_reminders(a); make_reminders(b)
+        got = cc.search_reminders([a, b], text="dentist")
+        self.assertEqual(sorted((x["store"], x["id"]) for x in got), [("Data-A.sqlite", 2), ("Data-B.sqlite", 2)])
+
+    def test_the_docstring_carries_the_threat_list_and_the_honest_limit(self):
+        self.assertIn("THREATS", cc.__doc__)
+        self.assertIn("Full Disk", cc.__doc__)
+        flat = " ".join(cc.__doc__.split())
+        self.assertIn("a wide filter with a high --limit is a bulk read", flat)
+        self.assertNotIn("Whole-store extraction is not a feature", flat)
+        self.assertIn("THE WRITE-AHEAD LOG IS NEVER READ, AND THE TOOL SAYS SO ON EVERY STORE", flat)
+
+
+class DefaultContactsSources(unittest.TestCase):
+    """F9: the top-level address book (local 'On My Mac' cards) is a default source beside Sources/*/.
+    Reads the pattern list only; nothing on disk is touched."""
+
+    def test_top_level_address_book_is_a_default_contacts_source(self):
+        pats = cc.DEFAULT_PATTERNS["contacts"]
+        self.assertTrue(any(p.endswith("AddressBook/AddressBook-v22.abcddb") for p in pats))
+        self.assertTrue(any(p.endswith("AddressBook/Sources/*/AddressBook-v22.abcddb") for p in pats))
+
+
+class WidePersonNameIsRefused(_Cli):
+    """F18: --person sam used to union every matching contact's threads, silently."""
+
+    def setUp(self):
+        super().setUp()
+        self.db, self.book = self.path("chat.db"), self.path("book.abcddb")
+        make_messages(self.db)
+        make_contacts(self.book)
+        build(self.book, [
+            "INSERT INTO ZABCDRECORD VALUES (5,'Sam',NULL,'Other',NULL,NULL,NULL)",
+            "INSERT INTO ZABCDPHONENUMBER VALUES (3,5,'+44 20 7946 0303',NULL)",
+        ])
+
+    def test_two_contacts_are_refused_and_named(self):
+        with self.assertRaises(cc.UsageError) as cm:
+            cc.search_messages(self.db, [self.book], person="sam")
+        msg = str(cm.exception)
+        self.assertIn("Sam Other", msg)
+        self.assertIn("Sam Sample", msg)
+        self.assertIn("--all-matches", msg)
+
+    def test_all_matches_unions_and_reports_who(self):
+        seen = []
+        got = cc.search_messages(self.db, [self.book], person="sam", all_matches=True, on_resolved=seen.append)
+        self.assertEqual(seen, [["Sam Other", "Sam Sample"]])
+        self.assertTrue(got)
+
+    def test_one_match_is_fine_and_named(self):
+        seen = []
+        cc.search_messages(self.db, [self.book], person="alex", on_resolved=seen.append)
+        self.assertEqual(seen, [["Alex Example"]])
+
+    def test_the_same_person_in_two_sources_is_not_ambiguous(self):
+        twin = self.path("twin.abcddb")
+        make_contacts(twin)
+        names, keys = cc.resolve_person_detail("alex", [self.book, twin])
+        self.assertEqual(names, ["Alex Example"])
+        self.assertEqual(len(keys), 2)  # phone and email, once each
+
+    def test_cli_exits_2_with_the_names_and_all_matches_flag_proceeds(self):
+        rc, out, err = self.run_cli("messages", "--db", self.db, "--contacts-db", self.book, "--person", "sam")
+        self.assertEqual((rc, out), (2, ""))
+        self.assertIn("matches 2 contacts", err)
+        rc, out, err = self.run_cli("messages", "--db", self.db, "--contacts-db", self.book, "--person", "sam", "--all-matches")
+        self.assertEqual(rc, 0)
+        self.assertIn("resolved to: Sam Other, Sam Sample", err)
+        rc, out, err = self.run_cli("messages", "--db", self.db, "--contacts-db", self.book, "--person", "alex")
+        self.assertIn("resolved to: Alex Example", err)
+
+
+class WhatsApp(TmpCase):
+    def setUp(self):
+        super().setUp()
+        self.db = self.path("ChatStorage.sqlite")
+        make_whatsapp(self.db)
+
+    def search(self, **kw):
+        return cc.search_whatsapp([self.db], **kw)
+
+    def test_requires_a_filter(self):
+        with self.assertRaises(cc.UsageError):
+            self.search()
+
+    def test_chat_by_name_returns_that_thread_oldest_first(self):
+        got = self.search(chat="alex")
+        self.assertEqual([m["id"] for m in got], [1, 2, 9])
+        self.assertEqual(got[0]["text"], "meet at the museum at nine")
+        self.assertEqual((got[0]["from"], got[1]["from"]), ("Alex Example", "me"))
+        self.assertEqual(got[0]["chat"], "Alex Example")
+        self.assertFalse(got[0]["group"])
+
+    def test_chat_by_phone_in_another_format_and_by_full_jid(self):
+        self.assertEqual([m["id"] for m in self.search(chat="020 7946 0101")], [1, 2, 9])
+        self.assertEqual([m["id"] for m in self.search(chat="442079460404\x40s.whatsapp.net")], [8])
+
+    def test_a_group_names_each_sender_and_flags_the_chat(self):
+        got = self.search(chat="fixture group")
+        self.assertEqual([m["id"] for m in got], [4, 5])
+        self.assertEqual(got[0]["from"], "Stranger Pushname")  # no saved name: the sender's own push name
+        self.assertEqual(got[1]["from"], "Alex Example")
+        self.assertTrue(got[0]["group"])
+
+    def test_a_name_matching_several_chats_is_refused_unless_all_matches(self):
+        with self.assertRaises(cc.UsageError) as cm:
+            self.search(chat="sam")
+        self.assertIn("Sam Sample", str(cm.exception))
+        self.assertIn("Sam Sampler", str(cm.exception))
+        self.assertIn("--all-matches", str(cm.exception))
+        self.assertEqual([m["id"] for m in self.search(chat="sam", all_matches=True)], [3, 6, 7, 8])
+
+    def test_a_chat_named_exactly_wins_over_longer_names_containing_it(self):
+        self.assertEqual([m["id"] for m in self.search(chat="Sam Sample")], [3, 6, 7])  # not refused for "Sam Sampler"
+        self.assertEqual([m["id"] for m in self.search(chat="sam sampler")], [8])
+
+    def test_an_unknown_chat_is_usage_not_silence(self):
+        with self.assertRaises(cc.UsageError):
+            self.search(chat="nobody by that name")
+        with self.assertRaises(cc.UsageError):
+            self.search(chat="442079469999\x40s.whatsapp.net")
+
+    def test_dates_are_inclusive_of_the_until_day(self):
+        got = self.search(since="2026-03-02", until="2026-03-03")
+        self.assertEqual([m["id"] for m in got], [3, 4, 5])
+        self.assertEqual([m["id"] for m in self.search(chat="alex", until="2026-03-01")], [1, 2])
+
+    def test_text_is_case_and_accent_insensitive_across_chats(self):
+        self.assertEqual([m["id"] for m in self.search(text="CAFE maori")], [9])
+        self.assertEqual([m["id"] for m in self.search(chat="alex", text="museum")], [1])
+
+    def test_attachment_and_system_rows_have_no_text_and_are_marked(self):
+        got = {m["id"]: m for m in self.search(chat="sam sample")}
+        self.assertEqual((got[6]["text"], got[6]["attachments"]), (None, True))
+        self.assertEqual((got[7]["text"], got[7]["attachments"]), (None, False))
+        text = cc.render_text("whatsapp", [got[6], got[7]])
+        self.assertIn("[attachment]", text)
+        self.assertIn("[no text]", text)
+
+    def test_limit_keeps_the_newest_and_shows_them_oldest_first(self):
+        self.assertEqual([m["id"] for m in self.search(chat="alex", limit=2)], [2, 9])
+
+    def test_two_stores_merge_by_date_and_name_their_container(self):
+        biz = self.path("group.net.whatsapp.WhatsAppSMB.shared")
+        os.makedirs(biz)
+        other = os.path.join(biz, "ChatStorage.sqlite")
+        build(other, [
+            "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
+            "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
+            "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
+            "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+            "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
+            ("INSERT INTO ZWAMESSAGE VALUES (1,?,'business side note',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)",
+             (apple(WA_D1 + timedelta(days=2, hours=1)),)),
+        ])
+        got = cc.search_whatsapp([self.db, other], chat="alex")
+        self.assertEqual([m["text"] for m in got][-2:], ["business side note", "café Māori night"])
+        self.assertEqual(got[-2]["store"], "group.net.whatsapp.WhatsAppSMB.shared")
+        self.assertEqual(got[0]["store"], os.path.basename(self.dir))
+
+    def test_a_chat_missing_from_one_store_is_not_an_error_if_another_has_it(self):
+        empty = self.path("empty.sqlite")
+        build(empty, ["CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY)"])
+        self.assertEqual(len(cc.search_whatsapp([empty, self.db], chat="alex")), 3)
+
+    def test_the_search_writes_nothing(self):
+        before = read_bytes(self.db)
+        self.search(chat="alex")
+        cc.status({"whatsapp": [self.db]})
+        self.assertEqual(read_bytes(self.db), before)
+        self.assertFalse(os.path.exists(self.db + "-wal"))
+
+    def test_no_key_material_is_selected_and_none_reaches_any_output(self):
+        import inspect
+        code = inspect.getsource(cc.search_whatsapp)
+        self.assertNotIn("SELECT *", code)
+        self.assertNotIn("MEDIAKEY", code)
+        self.assertNotIn("METADATA", code)
+        self.assertNotIn("ZWAMEDIAITEM", code)  # the media table is never joined; only the message's own link column is read
+        blob = json.dumps(self.search(chat="sam sample")) + json.dumps(cc.status({"whatsapp": [self.db]}))
+        self.assertNotIn(WA_KEY_SENTINEL.decode(), blob)
+
+    def test_status_counts_newest_message_and_no_content(self):
+        entry = [e for e in cc.status({"whatsapp": [self.db]}) if e["app"] == "whatsapp"][0]
+        self.assertTrue(entry["opens_read_only"])
+        self.assertEqual(entry["counts"], {"messages": 9, "chats": 4, "group_chats": 1})
+        self.assertEqual(entry["newest_message"], cc.fmt_when(apple(WA_D1 + timedelta(days=5))))
+        blob = json.dumps(entry) + cc.render_status([entry])
+        for secret in ("museum", "Alex", "Example", "7946", "Māori", "Sam"):
+            self.assertNotIn(secret, blob)
+        self.assertIn("syncs only while it runs", cc.render_status([entry]))
+
+    def test_status_names_a_container_that_holds_no_store(self):
+        saved = {k: list(v) for k, v in cc.DEFAULT_PATTERNS.items()}
+        self.addCleanup(lambda: cc.DEFAULT_PATTERNS.update(saved))
+        personal = os.path.join(self.dir, "group.net.whatsapp.WhatsApp.shared")
+        business = os.path.join(self.dir, "group.net.whatsapp.WhatsAppSMB.shared")
+        os.makedirs(personal); os.makedirs(os.path.join(business, "Library"))
+        os.replace(self.db, os.path.join(personal, "ChatStorage.sqlite"))
+        cc.DEFAULT_PATTERNS["whatsapp"] = [os.path.join(personal, "ChatStorage.sqlite"),
+                                           os.path.join(business, "ChatStorage.sqlite")]
+        entry = [e for e in cc.status() if e["app"] == "whatsapp"][0]
+        self.assertTrue(entry["opens_read_only"])
+        self.assertEqual(entry["notes"], ["group.net.whatsapp.WhatsAppSMB.shared exists but holds no ChatStorage.sqlite"])
+        self.assertIn("note: group.net.whatsapp.WhatsAppSMB.shared exists", cc.render_status([entry]))
+
+    def test_a_missing_folder_is_not_reported_as_an_empty_container(self):
+        saved = {k: list(v) for k, v in cc.DEFAULT_PATTERNS.items()}
+        self.addCleanup(lambda: cc.DEFAULT_PATTERNS.update(saved))
+        cc.DEFAULT_PATTERNS["whatsapp"] = [os.path.join(self.dir, "nowhere", "ChatStorage.sqlite")]
+        entry = [e for e in cc.status() if e["app"] == "whatsapp"][0]
+        self.assertEqual((entry["opens_read_only"], entry["error"]), (False, "store not found"))
+        self.assertNotIn("notes", entry)
+
+
+class WhatsAppCli(_Cli):
+    def setUp(self):
+        super().setUp()
+        self.db = self.path("ChatStorage.sqlite")
+        make_whatsapp(self.db)
+
+    def test_no_filter_is_exit_2_naming_the_filter(self):
+        rc, out, err = self.run_cli("whatsapp")
+        self.assertEqual((rc, out), (2, ""))
+        self.assertIn("whatsapp needs at least one of --chat, --since, --until, --text", err)
+
+    def test_a_filter_with_no_store_is_exit_1_not_no_matches(self):
+        rc, out, err = self.run_cli("whatsapp", "--text", "x")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("WhatsApp store not found", err)
+
+    def test_a_store_that_is_not_whatsapp_is_exit_1(self):
+        other = self.path("chat.db")
+        make_messages(other)
+        rc, out, err = self.run_cli("whatsapp", "--db", other, "--text", "x")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("not a WhatsApp store", err)
+
+    def test_text_output_names_the_resolved_chat_and_the_newest_message(self):
+        rc, out, err = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--text", "museum")
+        self.assertEqual(rc, 0)
+        self.assertIn("meet at the museum at nine", out)
+        self.assertIn("--chat 'alex' resolved to: Alex Example", err)
+        self.assertIn("the newest message in %s is %s" % (os.path.abspath(self.db), cc.fmt_when(apple(WA_D1 + timedelta(days=5)))), err)
+        self.assertIn("syncs only while it runs", err)
+
+    def test_json_shape_matches_the_other_searches_plus_the_freshness(self):
+        rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--json")
+        got = json.loads(out)
+        self.assertEqual(sorted(got), ["newest_message", "rows", "truncated", "wal_pending_kb"])
+        self.assertEqual((len(got["rows"]), got["truncated"], got["wal_pending_kb"]), (3, False, {}))
+        self.assertEqual(list(got["newest_message"]), [os.path.abspath(self.db)])
+
+    def test_a_cut_at_limit_is_marked(self):
+        rc, out, err = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--limit", "2", "--json")
+        got = json.loads(out)
+        self.assertEqual((rc, got["truncated"], [r["id"] for r in got["rows"]]), (0, True, [2, 9]))
+        self.assertIn("cut at --limit", err)
+
+    def test_a_pending_wal_is_reported_in_stderr_and_json(self):
+        with open(self.db + "-wal", "wb") as fh:
+            fh.write(b"x" * 2048)
+        rc, out, err = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex")
+        self.assertIn("write-ahead log", err)
+        self.assertIn("2 KB", err)
+        self.assertNotIn("write-ahead", out)
+        got = json.loads(self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--json")[1])
+        self.assertEqual(got["wal_pending_kb"], {os.path.abspath(self.db): 2})
+
+    def test_an_ambiguous_chat_is_exit_2_until_all_matches(self):
+        rc, out, err = self.run_cli("whatsapp", "--db", self.db, "--chat", "sam")
+        self.assertEqual((rc, out), (2, ""))
+        self.assertIn("matches 2 WhatsApp chats", err)
+        rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "sam", "--all-matches")
+        self.assertEqual(rc, 0)
+        self.assertIn("other sam text", out)
 
 
 if __name__ == "__main__":
