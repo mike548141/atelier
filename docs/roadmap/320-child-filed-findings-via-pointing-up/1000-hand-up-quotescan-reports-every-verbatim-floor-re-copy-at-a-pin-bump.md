@@ -1,4 +1,4 @@
-- [~] **Hand-up: `quotescan` reports every child's word-for-word floor re-copy at a pin bump as a change to the always-confirm floor, and from 2027-05-31 that blocks every pin bump** Reported 2026-11-29 by a public child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: `quotescan` reports every child's word-for-word floor re-copy at a pin bump as a change to the always-confirm floor, and from 2027-05-31 that blocks every pin bump** Reported 2026-11-29 by a public child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a public child, under `PROPAGATION.md` § *Pointing up*.
       Options are offered and none is recommended. Considering and fixing it
@@ -55,6 +55,24 @@
       hit it (only one bump was observed), and whether `--selftest` covers a
       verbatim re-copy. Nothing beyond the one incident is evidenced.
 
-      🔒 CLAIMED 2026-12-05T14:41Z (claimed 2026-12-05-1441, wt:
-      atelier-qr-3649-quotescan) by queue run 3649656e: option (a), compare a
-      changed stamped copy with the canonical region at its own pin.
+      ✅ **Done 2026-12-05 by queue run 3649656e (Opus 5.5 worker and
+      orchestrator), option (a).** `tools/quotescan.py` no longer reports a
+      changed stamped floor copy in a `CLAUDE.md` when the copy is word for
+      word the floor at the pin its file names (`pins.check_copy` against
+      `pins.floor_region_at`, the comparison `pins.py --floor` makes), its
+      heading names that pin, the file stamps the floor once, and every
+      placeholder fill but the pin is unchanged. Anything that cannot be
+      shown reports as before. `PROPAGATION.md`'s own region is never
+      narrowed. The two "not checked" points: `--selftest` did not cover a
+      re-copy and now does; CI's atelier checkout is full-history, so the
+      pin comparison runs there too. Option (a) was the orchestrator's pick
+      among the three offered: (b) was a blanket pass on the whole commit,
+      and (c) left the block date to arrive unanswered. Cold pass: `160/2040`.
+      Commitment: whether a child's edit to its always-confirm floor copy
+      is flagged at the commit hook and in CI, and blocked from 2027-05-31.
+      Worst failure: a real unquoted edit to a child's floor passes as an
+      exact re-copy, through a gap in the copy comparison's normalisation
+      or a placeholder value that hides an edit.
+      Why the floor misses it: a wrong pass prints nothing, which reads as
+      success; the tests cover the edit shapes the author imagined; atelier's
+      own CI never runs it, since atelier's `CLAUDE.md` carries no stamp.
