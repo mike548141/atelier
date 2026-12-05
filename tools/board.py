@@ -71,7 +71,6 @@ done item there is history, so a `⏳` it carried from the old board is neither
 listed nor counted, and the section reads zero in every column. A
 section with nothing listed takes its table row alone, marked `✅`, and no
 heading below. Item files are untouched; a finished item is one click away.
-The grace for children that still hold the full form is the LEGACY block.
 
 The index opens with a GENERATED marker line. Scanners that lint *item* grammar
 (`pointerscan`) skip any file carrying it — the index's one-line renderings are
@@ -153,7 +152,6 @@ import re
 import subprocess
 import sys
 import unicodedata
-from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -855,7 +853,6 @@ def build_index(
     board: Path,
     source: str = WORKTREE,
     _read: tuple[bool, list[_Section]] | None = None,
-    full: bool = False,
 ) -> tuple[str, list[str]]:
     """(index text, problems). Deterministic: sorted dirs, sorted files.
 
@@ -866,9 +863,6 @@ def build_index(
     already paid for the read (`run_check`'s scope check) hand its result in
     rather than paying for a second `git ls-files`/`git show` pass per item —
     internal only, no test or caller outside this module should pass it.
-
-    `full` renders the PREVIOUS form, every item listed and no summary table,
-    for the grace in `run_check` alone (LEGACY, 010/210).
     """
     problems: list[str] = []
     parts: list[str] = [GENERATED_LINE, ""]
@@ -922,7 +916,7 @@ def build_index(
             # A done item in the archive section is history (010/280 item 4):
             # it is neither listed nor counted, whatever `⏳` it carries.
             history = sec_name == ARCHIVE_SECTION and state.marker == "[x]"
-            if not full and (history or not is_unfinished(state)):
+            if history or not is_unfinished(state):
                 continue
             entries.append(_state_entry(state, f"roadmap/{sec_name}/{fname}"))
             if history:
@@ -942,7 +936,7 @@ def build_index(
             cell = f"✅ {cell}"
         rows.append(f"| {cell} | " + " | ".join(map(str, counts)) + " |")
 
-        if not full and not entries:
+        if not entries:
             continue              # nothing owed: its table row is its one line
         body.append(f"## {title}")
         body.append("")
@@ -958,26 +952,25 @@ def build_index(
             body.extend(entries)
             body.append("")
 
-    if not full:
-        # Every line here is a table row (wrapscan exempts those) or kept
-        # inside 85 columns by hand, so the summary passes the prose gates in
-        # a repo with no ignore file, as the item lines do.
-        parts.append("## Summary")
-        parts.append("")
-        parts.append("Only unfinished items are listed below; a finished item "
-                     "stays in its own file.")
-        parts.append("A ✅ section has nothing owed and no list. 🎯 and ⏳ "
-                     "count items on the state")
-        parts.append("line, so they overlap Open and Claimed.")
-        parts.append("")
-        parts.append("| Section | " + " | ".join(
-            h for h, _ in SUMMARY_COLUMNS) + " |")
-        parts.append("| :-- | " + " | ".join(
-            "--:" for _ in SUMMARY_COLUMNS) + " |")
-        parts.extend(rows)
-        parts.append("| **All sections** | " + " | ".join(
-            map(str, totals)) + " |")
-        parts.append("")
+    # Every line here is a table row (wrapscan exempts those) or kept
+    # inside 85 columns by hand, so the summary passes the prose gates in
+    # a repo with no ignore file, as the item lines do.
+    parts.append("## Summary")
+    parts.append("")
+    parts.append("Only unfinished items are listed below; a finished item "
+                 "stays in its own file.")
+    parts.append("A ✅ section has nothing owed and no list. 🎯 and ⏳ "
+                 "count items on the state")
+    parts.append("line, so they overlap Open and Claimed.")
+    parts.append("")
+    parts.append("| Section | " + " | ".join(
+        h for h, _ in SUMMARY_COLUMNS) + " |")
+    parts.append("| :-- | " + " | ".join(
+        "--:" for _ in SUMMARY_COLUMNS) + " |")
+    parts.extend(rows)
+    parts.append("| **All sections** | " + " | ".join(
+        map(str, totals)) + " |")
+    parts.append("")
     parts.extend(body)
     text = "\n".join(parts).rstrip() + "\n"
     return text, problems
@@ -1003,51 +996,12 @@ def advisory_count_line(n: int) -> str:
     return f"  {ADVISORY_COUNT_PREFIX} {n} finding(s) — reported, not blocking."
 
 
-# --- LEGACY: the full-form grace (010/210) ---------------------------------
-# Children run this tool from atelier `main` against their own committed
-# index, so the day the summary + open-only form landed every child's index
-# read stale and its `board` check, which blocks, went red. The 010/170
-# precedent: for a stated span `--check` also accepts an index that matches
-# the PREVIOUS renderer (`build_index(full=True)`: every item listed, no
-# summary), says so with ⚠️ and the rebuild command, and passes. `--rebuild`
-# always writes the new form. The 14-day span is the worker's pick under the
-# orchestrator's brief ("about 14 days out"), not a ruling.
-#
-# REMOVAL LIST (board 010/250), all of it, after the date: this block
-# (`FULL_FORM_ACCEPTED_UNTIL`, `_today_utc`, `_full_form_accepted`), the
-# `today` parameter and the grace branch of `run_check`, the `full` parameter
-# of `build_index` and its two `not full` tests (the summary then always
-# renders and an `[x]` item is always skipped), the `date`/`datetime`/
-# `timezone` imports, `test_board.py`'s `FullFormGrace` class, and the
-# grace sentences in `tools/README.md` and `docs/roadmap/README.md`.
-FULL_FORM_ACCEPTED_UNTIL = date(2026, 12, 4)   # the first day it is refused
-
-
-def _today_utc() -> date:
-    return datetime.now(timezone.utc).date()
-
-
-def _full_form_accepted(have: str, board: Path, source: str,
-                        read: tuple[bool, list[_Section]] | None,
-                        today: date) -> bool:
-    """Is `have` the previous full form of this board, inside the grace?"""
-    if today >= FULL_FORM_ACCEPTED_UNTIL:
-        return False
-    old, _ = build_index(board, source=source, _read=read, full=True)
-    return have == old
-# --- end LEGACY -------------------------------------------------------------
-
-
-def run_check(root: Path, fix: bool, source: str = WORKTREE,
-              today: date | None = None) -> int:
+def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
     """`source=INDEX` is the hook's plane (`--staged` / `--from-index`): the
     scope check, the built `want`, and (when not fixing) the `have` it is
     compared against are ALL read from the git index rather than the disk —
     reading the index for one side and the disk for the other would just move
-    the plane confusion this item exists to close, not close it.
-
-    `today` is the clock the full-form grace reads (LEGACY, 010/210); a test
-    passes it, everyone else gets the UTC date."""
+    the plane confusion this item exists to close, not close it."""
     if source == INDEX and not _is_git_repo(root):
         print(f"✗ board: --staged/--from-index needs a git repository at "
               f"{root} — it reads the git index, which does not exist "
@@ -1106,15 +1060,6 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE,
         # hook-side symptom of.
         remedy += " --from-index"
     plane = "the staged " if source == INDEX else ""
-    if have != want and _full_form_accepted(
-            have, board, source, read, today or _today_utc()):
-        # LEGACY (010/210): the previous form, inside its grace.
-        print(f"⚠️  board: {INDEX_REL} is in the previous full form (every "
-              "item listed). It is accepted until "
-              f"{FULL_FORM_ACCEPTED_UNTIL.isoformat()} and stale from that "
-              f"day. Rebuild it now to the summary + open-only form: "
-              f"{remedy}   (then stage the index)")
-        return 1 if problems else 0
     if have != want:
         print(f"✗ board: {INDEX_REL} is stale against {plane}{BOARD_DIR}/ — "
               f"run: {remedy}   (then stage the index; "

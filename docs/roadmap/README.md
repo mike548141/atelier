@@ -29,8 +29,7 @@ they overlap the first two. Below it, each section that still owes work lists
 only its unfinished items: a marker other than `[x]`, or a `⏳` on the state
 line. A section with nothing owed keeps its table row, marked `✅`, and nothing
 else. A finished item stays in its own file, one click from its section's
-narrative. Until 2026-12-04 the `board` check also accepts an index in the
-previous form, every item listed, and says so; `--rebuild` writes the new one.
+narrative.
 
 Checkbox states — a **work-owed tri-state**, never a disposition (Mike's
 ruling, 2026-07-**23**; the 2026-07-22 date this legend carried until

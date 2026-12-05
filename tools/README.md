@@ -113,10 +113,7 @@ mechanism and its live residuals. The index opens with a summary table of
 sections (open, claimed, `🎯` and `⏳` counts) and lists only unfinished items
 beneath it; a section with nothing owed keeps its table row alone (`010/210`).
 It never writes `[x]`, so sizescan's cold-content gate cannot fire on a
-generated line. Until 2026-12-04 `--check` also accepts an index in the
-previous full form (every item listed, done ones as `✅`), prints ⚠️ with the
-date and the rebuild command, and passes; from that day the full form is stale
-like any other mismatch (`FULL_FORM_ACCEPTED_UNTIL`; removal is `010/250`).
+generated line.
 A repo with no `docs/roadmap/` directory (worktree plane) or none tracked in
 the index (staged plane) is out of scope and passes saying so.
 Every string the generator writes into the index has to be true in a repo that

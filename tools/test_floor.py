@@ -2351,9 +2351,6 @@ DATED_CONSTANTS_NOT_A_CHECK_STATE = {
     ("allowmarker", "MALFORMED_GRACE_UNTIL"):
         "a grace on what a malformed marker exempts, in a shared library; no "
         "check's state",
-    ("board", "FULL_FORM_ACCEPTED_UNTIL"):
-        "the board check accepts one older index form with a warning and "
-        "blocks on everything else",
     ("pins", "COPY_BLOCKS_FROM"):
         "pins is not a registry check",
     ("floor", "ADVISORY_BARRED_FROM"):

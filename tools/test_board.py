@@ -7,8 +7,7 @@ What carries the weight here, shaped by the defects the split exists to end:
     contract: any item edit must flip `check` red until `rebuild` runs.
   * `[x]` NEVER REACHES THE INDEX. `sizescan`'s cold-content gate fires on a
     `[x]` item on the hot path. The index lists only unfinished items (010/210),
-    and the previous full form, kept for a grace, rendered done items as ✅, so
-    a generated line can never trip a gate meant for hand-written content.
+    so a generated line can never trip a gate meant for hand-written content.
   * GRACEFUL OUT-OF-SCOPE IS NOT FAIL-OPEN. A repo with no `docs/roadmap/` is
     not using the split board; exiting 0 there is the scoped-scanner posture,
     and the test pins that it *says so* rather than passing silently.
@@ -73,16 +72,13 @@ class Index(unittest.TestCase):
         self.assertEqual(board.run_check(self.root, fix=False), 1)
 
     def test_done_is_not_listed_and_never_renders_bracket_x(self):
-        """010/210: a finished item leaves the index; the previous full form
-        (kept for the grace) rendered it ✅. Neither form writes `[x]`."""
+        """010/210: a finished item leaves the index, and `[x]` is never
+        written."""
         (self.sec / "20-done.md").write_text(
             "- [x] **Shipped** — landed and verified\n", encoding="utf-8")
         text = self.rebuild()
         self.assertNotIn("Shipped", text)
         self.assertNotIn("- [x]", text)
-        full, _ = board.build_index(self.root / board.BOARD_DIR, full=True)
-        self.assertIn("- ✅ [Shipped]", full)
-        self.assertNotIn("- [x]", full)
 
     def test_numbers_sort_as_numbers_not_text(self):
         """010/200: a `1000-` item sorted before `130-` as text. Items and
@@ -1324,86 +1320,6 @@ class SummaryAndOpenOnly(unittest.TestCase):
         self.assertTrue(targets)
         for t in targets:
             self.assertTrue((docs / t).is_file(), t)
-
-
-class FullFormGrace(unittest.TestCase):
-    """LEGACY (010/210, removed by 010/250). Children run this tool from
-    atelier `main` against their own committed index, which is in the full
-    form the day this lands. Until `FULL_FORM_ACCEPTED_UNTIL` the check
-    accepts it with a notice; from that day it is stale like any other."""
-
-    def setUp(self):
-        td = tempfile.TemporaryDirectory()
-        self.addCleanup(td.cleanup)
-        self.root = Path(td.name)
-        self.sec = make_board(self.root)
-        (self.sec / "20-done.md").write_text("- [x] **Shipped**\n",
-                                             encoding="utf-8")
-        full, _ = board.build_index(self.root / board.BOARD_DIR, full=True)
-        (self.root / board.INDEX_REL).write_text(full, encoding="utf-8")
-        self.before = board.FULL_FORM_ACCEPTED_UNTIL.fromordinal(
-            board.FULL_FORM_ACCEPTED_UNTIL.toordinal() - 1)
-
-    def check(self, today, source=board.WORKTREE) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            rc = board.run_check(self.root, fix=False, source=source,
-                                 today=today)
-        return rc, out.getvalue()
-
-    def test_the_full_form_passes_with_a_notice_inside_the_grace(self):
-        rc, out = self.check(self.before)
-        self.assertEqual(0, rc, out)
-        self.assertIn("⚠️", out)
-        self.assertIn(board.FULL_FORM_ACCEPTED_UNTIL.isoformat(), out)
-        self.assertIn("rebuild", out)
-
-    def test_the_full_form_is_stale_from_the_end_date(self):
-        rc, out = self.check(board.FULL_FORM_ACCEPTED_UNTIL)
-        self.assertEqual(1, rc, out)
-        self.assertIn("is stale", out)
-
-    def test_the_new_form_passes_without_a_notice(self):
-        board.run_check(self.root, fix=True)
-        rc, out = self.check(self.before)
-        self.assertEqual(0, rc, out)
-        self.assertNotIn("⚠️", out)
-
-    def test_a_stale_full_form_is_not_accepted(self):
-        """The grace accepts the full form of THIS board, not any old text."""
-        (self.sec / "30-new.md").write_text("- [ ] **New since**\n",
-                                            encoding="utf-8")
-        rc, out = self.check(self.before)
-        self.assertEqual(1, rc, out)
-
-    def test_rebuild_writes_the_new_form(self):
-        board.run_check(self.root, fix=True)
-        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
-        self.assertIn("## Summary", text)
-        self.assertNotIn("Shipped", text)
-
-    def test_the_grace_holds_on_the_staged_plane(self):
-        _git(self.root, "init", "-q")
-        _git(self.root, "add", "-A")
-        rc, out = self.check(self.before, source=board.INDEX)
-        self.assertEqual(0, rc, out)
-        self.assertIn("⚠️", out)
-        rc, out = self.check(board.FULL_FORM_ACCEPTED_UNTIL,
-                             source=board.INDEX)
-        self.assertEqual(1, rc, out)
-
-    def test_the_real_cli_says_so_and_passes(self):
-        """The floor runs the CLI, not `run_check`: the notice and exit 0
-        must reach a subprocess on today's clock while the grace runs."""
-        import datetime as _dt
-        if _dt.datetime.now(_dt.timezone.utc).date() >= \
-                board.FULL_FORM_ACCEPTED_UNTIL:
-            self.skipTest("the grace has ended; 010/250 removes this class")
-        r = subprocess.run([sys.executable, str(TOOLS_DIR / "board.py"),
-                            "--check", "--root", str(self.root)],
-                           capture_output=True, text=True)
-        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
-        self.assertIn("previous full form", r.stdout)
 
 
 if __name__ == "__main__":
