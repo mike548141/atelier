@@ -1120,16 +1120,8 @@ function checkPrs(repo, w, gh, branches) {
 // (RECORD.md § The session log; board 010/270, the principal's pick
 // 2026-11-20, "Retire SESSIONS.md"). A repo the health sweep has not reached
 // yet may still keep the retired one-file index, docs/SESSIONS.md or
-// SESSIONS.md. Until RETIRED_INDEX_ACCEPTED_UNTIL a commit to it still counts
-// the way it did; from that day only a session file does (board 010/290
-// removes the grace).
-const RETIRED_INDEX_ACCEPTED_UNTIL = '2026-12-04';   // the first day it is refused
-
-// Today in UTC, as YYYY-MM-DD. CCCLOSE_TODAY sets it, for the tests only.
-function todayUtc() {
-  const t = process.env.CCCLOSE_TODAY;
-  return /^\d{4}-\d{2}-\d{2}$/.test(t || '') ? t : new Date().toISOString().slice(0, 10);
-}
+// SESSIONS.md. A commit to it no longer counts: only a session file does (the
+// grace ended 2026-12-04; board 010/290).
 
 function sessionLog(repo) {
   const folder = ['docs/sessions', 'sessions'].find((rel) => isDir(path.join(repo.root, rel))) || null;
@@ -1149,18 +1141,13 @@ function checkSessionRecord(repo, w) {
   const paths = [s.folder, s.index].filter(Boolean);
   const dirty = lines(git(repo.root, ['status', '--porcelain', '--', ...paths]).out);
   const folder = s.folder || 'docs/sessions';
-  const grace = todayUtc() < RETIRED_INDEX_ACCEPTED_UNTIL;
   const note = s.index ? ` · ${s.index} is retired: atelier's tools/archivecut.py --cut retires it` : '';
   if (det.length) {
     if (dirty.length) return check('session-record', L, 'warn', `committed in the window, with ${dirty.length} further uncommitted change(s)${note}`, dirty);
     return check('session-record', L, 'pass', `${det.length} commit(s) to ${s.folder}/ in the window${note}`);
   }
   if (idx.length) {
-    if (!grace) {
-      return check('session-record', L, 'fail', `only the retired index ${s.index} was written; the session record is a file under ${folder}/ (the index was accepted until ${RETIRED_INDEX_ACCEPTED_UNTIL})`);
-    }
-    if (s.folder) return check('session-record', L, 'warn', `index line committed in the window, but no session file under ${s.folder}/${note}`);
-    return check('session-record', L, 'pass', `${idx.length} commit(s) to the retired index ${s.index} in the window, accepted until ${RETIRED_INDEX_ACCEPTED_UNTIL}${note}`);
+    return check('session-record', L, 'fail', `only the retired index ${s.index} was written; the session record is a file under ${folder}/`);
   }
   return check('session-record', L, 'fail', dirty.length
     ? `written but not committed (${dirty.length} uncommitted change(s) in ${paths.map((x) => x.endsWith('.md') ? x : `${x}/`).join(' + ')})`
@@ -1880,6 +1867,8 @@ function checkPin(repo, env = process.env, extraArgs = []) {
 const TERMINAL = new Set(['completed', 'killed', 'stopped', 'failed']);
 const ARGV_SHOWN = 3;
 const CMD_SHOWN = 70;
+// A shell, by its program name (a login shell shows a leading dash).
+const SHELL_NAME = /^(?:zsh|bash|sh|dash|ksh)$/;
 const MCP_CMD = /\bmcp\b|modelcontextprotocol|mcp-server|-mcp\b/i;
 // Etime has whole-second resolution; a start read from it can sit a few seconds
 // either side of the true one.
@@ -1952,10 +1941,19 @@ function liveProcesses(procs, sid, firstPrompt, now, env = process.env) {
   // under one shell, so the grep is a sibling, not launched work. Everything
   // under ccclose's parent shell is this one tool call; a `&` inside it is
   // still read by leg 3 from the transcript. Never when the parent is the
-  // harness itself, whose descendants are everything.
+  // harness itself, whose descendants are everything. Inside a subshell with
+  // a fallback, `( a && ccclose || b ) | grep`, the parent is the subshell and
+  // the grep is under the shell above it (210/800): walk up through shells to
+  // the outermost one below the harness, and take that as the tool call.
   const me = procs.table.get(process.pid);
   if (me && me.ppid > 1 && !harness.has(me.ppid)) {
-    const call = new Set([me.ppid]);
+    let top = me.ppid;
+    for (let up = procs.table.get(top); up; up = procs.table.get(top)) {
+      const parent = procs.table.get(up.ppid);
+      if (!parent || harness.has(parent.pid) || !SHELL_NAME.test(path.basename(argvWords(parent.rest)[0] || '').replace(/^-/, ''))) break;
+      top = parent.pid;
+    }
+    const call = new Set([top]);
     for (let grew = true; grew;) {
       grew = false;
       for (const p of procs.table.values()) if (!call.has(p.pid) && call.has(p.ppid)) { call.add(p.pid); grew = true; }
@@ -2208,7 +2206,7 @@ function noteLaunch(t, b, ms, cwd) {
     if (b.id) t.launchById.set(b.id, x);
   };
   const stop = (kind, ref) => {
-    const s = { kind, ref: ref || null, ts, ok: null };
+    const s = { kind, ref: ref || null, ts, seq, ok: null };
     t.stopOps.push(s);
     if (b.id) t.stopById.set(b.id, [...(t.stopById.get(b.id) || []), s]);
   };
@@ -2232,7 +2230,8 @@ function noteLaunch(t, b, ms, cwd) {
     return;
   }
   if (name === 'CronCreate') { add({ leg: 'harness', tool: name, command: `cron ${clip(input.cron || '', 30)}`, schedule: true }); return; }
-  if (name === 'ScheduleWakeup') { add({ leg: 'harness', tool: name, command: `wakeup in ${input.delaySeconds || '?'}s`, schedule: true }); return; }
+  if (name === 'ScheduleWakeup' && input.stop === true) { stop('wakeup', null); return; }   // 210/760: it cancels, it schedules nothing
+  if (name === 'ScheduleWakeup') { add({ leg: 'harness', tool: name, command: `wakeup in ${input.delaySeconds || '?'}s`, schedule: true, seq }); return; }
   if (name === 'Workflow' || name === 'Monitor') {
     add({ leg: 'harness', tool: name, command: `${name} ${clip(input.command || input.workflow || input.name || input.script || '', 50)}`.trim(), schedule: false });
     return;
@@ -2246,6 +2245,12 @@ function noteLaunchResult(t, id, b, o) {
   noteShellResult(t, id, b, o, seq);
   const e = t.launchById.get(id);
   if (!e) return;
+  // A wakeup call whose answer says it cancelled pending wakeups was a stop,
+  // whatever its input said (210/760): it ends the ones scheduled before it.
+  if (e.tool === 'ScheduleWakeup' && !b.is_error && /cancell?ed\s+\d+\s+pending\s+wakeup/i.test(resultText(b, o))) {
+    e.cancelsWakeups = true;
+    t.stopOps.push({ kind: 'wakeup', ref: null, ts: e.ts, seq: e.seq, ok: true });
+  }
   e.result = { isError: !!b.is_error, text: resultText(b, o).slice(0, 4000), tur: compactTur(o && o.toolUseResult), seq };
 }
 
@@ -2532,6 +2537,10 @@ function judgeLaunched(e, t, procs, now, handled) {
     }
     if (e.tool === 'ScheduleWakeup' && res && res.tur && Number.isFinite(res.tur.scheduledFor) && res.tur.scheduledFor < now) {
       return { state: 'ended', status: 'pass', why: 'the wakeup has fired' };
+    }
+    if (e.tool === 'ScheduleWakeup' && e.cancelsWakeups) return { state: 'stopped', status: 'pass', why: 'this call cancelled pending wakeups' };
+    if (e.tool === 'ScheduleWakeup' && stops.some((s) => s.kind === 'wakeup' && s.seq > e.seq)) {
+      return { state: 'stopped', status: 'pass', why: 'cancelled by a later ScheduleWakeup stop' };
     }
     return { state: 'scheduled', status: 'warn', why: 'a schedule still pending; closing cancels a session wakeup. Answer: left on purpose?' };
   }

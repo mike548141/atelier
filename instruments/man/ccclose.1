@@ -119,9 +119,8 @@ A repo that still keeps the retired one-file index,
 .I docs/SESSIONS.md
 or
 .IR SESSIONS.md ,
-is named, and until 2026-12-04 a commit to it still counts: alone it
-passes, and beside a folder with no session file it warns.
-From that day it fails.
+is named, but a commit to it no longer counts: only a session file does,
+so a window that wrote only the index fails.
 .TP
 .B Board index rebuilt
 A generated board is a
@@ -513,7 +512,13 @@ A
 run blocks: its end is not in the transcript.
 A schedule
 .RB ( CronCreate ", " ScheduleWakeup ", a RemoteTrigger create or update)"
-only warns, never blocks, until deleted (\fBCronDelete\fP) or fired:
+only warns, never blocks, until deleted (\fBCronDelete\fP), fired, or
+cancelled by a later
+.B ScheduleWakeup
+call with
+.B stop: true
+(or whose answer says it cancelled pending wakeups), which ends every wakeup
+scheduled before it:
 whether the principal asked for it is not in the transcript, so every
 schedule is a question for the session, \fIleft on purpose?\fP
 .RE
@@ -880,7 +885,8 @@ changed.
 The session log, one file per session.
 .TP
 .I docs/SESSIONS.md \fRor\fP SESSIONS.md
-The retired one-file session index, read only while a repo still keeps it.
+The retired one-file session index, read only to name it:
+a commit to it does not count.
 .TP
 .I docs/ROADMAP.md \fRor\fP ROADMAP.md
 The board index, with its

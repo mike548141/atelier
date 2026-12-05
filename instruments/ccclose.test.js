@@ -440,7 +440,7 @@ test('the session record is the folder: a session file passes, the retired index
   assert.match(j.by['session-record'].summary, /docs\/SESSIONS.md is retired/);
 });
 
-test('an index line alone counts until the grace date, and fails from it', () => {
+test('an index line alone no longer counts: it fails, with or without a session folder (010/290)', () => {
   const w = world();
   const root = repo(w);
   write(root, 'SESSIONS.md', '# Sessions\n');
@@ -448,13 +448,11 @@ test('an index line alone counts until the grace date, and fails from it', () =>
   fs.appendFileSync(path.join(root, 'SESSIONS.md'), '- today\n');
   commit(w, root, 'records: session close', NOW - 30 * MIN);
   transcript(w, 'sess-grace');
-  let j = json(w, root, ['--session', 'sess-grace'], { CCCLOSE_TODAY: '2026-12-03' });
-  assert.equal(j.by['session-record'].status, 'pass', j.by['session-record'].summary);
-  assert.match(j.by['session-record'].summary, /retired index SESSIONS.md .* accepted until 2026-12-04/);
-  j = json(w, root, ['--session', 'sess-grace'], { CCCLOSE_TODAY: '2026-12-04' });
+  let j = json(w, root, ['--session', 'sess-grace']);
   assert.equal(j.by['session-record'].status, 'fail', j.by['session-record'].summary);
   assert.match(j.by['session-record'].summary, /only the retired index SESSIONS.md was written/);
-  // Beside a folder, an index line with no session file warns while the grace holds.
+  assert.doesNotMatch(j.by['session-record'].summary, /accepted until/);
+  // Beside a folder, an index line with no session file fails too.
   const w2 = world();
   const root2 = repo(w2);
   write(root2, 'SESSIONS.md', '# Sessions\n');
@@ -463,9 +461,9 @@ test('an index line alone counts until the grace date, and fails from it', () =>
   fs.appendFileSync(path.join(root2, 'SESSIONS.md'), '- today\n');
   commit(w2, root2, 'records: session close', NOW - 30 * MIN);
   transcript(w2, 'sess-grace-2');
-  j = json(w2, root2, ['--session', 'sess-grace-2'], { CCCLOSE_TODAY: '2026-12-03' });
-  assert.equal(j.by['session-record'].status, 'warn', j.by['session-record'].summary);
-  assert.match(j.by['session-record'].summary, /no session file under sessions\//);
+  j = json(w2, root2, ['--session', 'sess-grace-2']);
+  assert.equal(j.by['session-record'].status, 'fail', j.by['session-record'].summary);
+  assert.match(j.by['session-record'].summary, /only the retired index SESSIONS.md was written; the session record is a file under sessions\//);
 });
 
 test('the session record is "written but not committed" when the log is only dirty', () => {
@@ -2469,6 +2467,42 @@ test('check 15 leg 1: the grep ccclose is piped into is its own command, not lau
   assert.ok(cc.checkLaunched(null, sid, { ok: true, table }, NOW).items.some((x) => /pid 8889/.test(x)));
 });
 
+test('check 15 leg 1: the grep after a subshell with a || fallback is its own command too (210/800)', () => {
+  const sid = 'sess-subshell';
+  // (command -v ccclose && ccclose || /p/ccclose) | grep x: ccclose's parent is the
+  // subshell (912); the grep is under the top shell (910), the subshell's sibling.
+  const table = new Map([
+    [900, { pid: 900, ppid: 1, ageSec: 7200, rest: `/usr/local/bin/claude ${carrying(sid)}` }],
+    [910, { pid: 910, ppid: 900, ageSec: 5, rest: `/bin/zsh -c (command -v ccclose && ccclose || /p/ccclose) 2>&1 | grep x ${carrying(sid)}` }],
+    [912, { pid: 912, ppid: 910, ageSec: 5, rest: `/bin/zsh -c (command -v ccclose && ccclose || /p/ccclose) 2>&1 | grep x ${carrying(sid)}` }],
+    [process.pid, { pid: process.pid, ppid: 912, ageSec: 4, rest: `node ccclose ${carrying(sid)}` }],
+    [7001, { pid: 7001, ppid: 910, ageSec: 1, rest: `ugrep -G --ignore-files x ${carrying(sid)}` }],
+    [8888, { pid: 8888, ppid: 1, ageSec: 600, rest: `python3 detached.py ${carrying(sid)}` }],
+  ]);
+  let live = cc.checkLaunched(null, sid, { ok: true, table }, NOW);
+  assert.equal(live.counts.processes, 1, 'the reader under the top shell is excluded; the detached run still blocks');
+  assert.match(live.items[0], /pid 8888/);
+  // A login-shell name and an intermediate bash layer are walked through as well.
+  table.set(910, { pid: 910, ppid: 900, ageSec: 5, rest: `-zsh ${carrying(sid)}` });
+  table.set(911, { pid: 911, ppid: 910, ageSec: 5, rest: `/bin/bash -c x ${carrying(sid)}` });
+  table.set(912, { pid: 912, ppid: 911, ageSec: 5, rest: `sh -c y ${carrying(sid)}` });
+  table.set(7001, { pid: 7001, ppid: 911, ageSec: 1, rest: `ugrep x ${carrying(sid)}` });
+  live = cc.checkLaunched(null, sid, { ok: true, table }, NOW);
+  assert.equal(live.counts.processes, 1);
+  // The walk stops at the harness: a non-shell parent above the subshell is not climbed past.
+  table.set(910, { pid: 910, ppid: 900, ageSec: 5, rest: `node wrapper.js ${carrying(sid)}` });
+  table.set(7001, { pid: 7001, ppid: 910, ageSec: 1, rest: `ugrep x ${carrying(sid)}` });
+  assert.ok(cc.checkLaunched(null, sid, { ok: true, table }, NOW).items.some((x) => /pid 7001/.test(x)), 'a reader above a non-shell is not this call');
+  // Straight from the harness through a subshell: the walk never takes the harness's other children.
+  const t2 = new Map([
+    [900, { pid: 900, ppid: 1, ageSec: 7200, rest: `/usr/local/bin/claude ${carrying(sid)}` }],
+    [912, { pid: 912, ppid: 900, ageSec: 5, rest: `/bin/zsh -c (ccclose || x) ${carrying(sid)}` }],
+    [process.pid, { pid: process.pid, ppid: 912, ageSec: 4, rest: `node ccclose ${carrying(sid)}` }],
+    [8889, { pid: 8889, ppid: 900, ageSec: 900, rest: `/bin/zsh -c sleep 900 ${carrying(sid)}` }],
+  ]);
+  assert.ok(cc.checkLaunched(null, sid, { ok: true, table: t2 }, NOW).items.some((x) => /pid 8889/.test(x)));
+});
+
 test('check 15 leg 1: an unreadable process table is unknown, never a pass', () => {
   const w = world();
   const root = repo(w);
@@ -2684,6 +2718,48 @@ test('check 15 leg 4: harness tools that start work elsewhere are listed; unfini
   assert.match(text, /⚠️ harness: .* cron \*\/5 \* \* \* \* — a schedule \(session-only: it ends with the session\)/);
   assert.match(text, /✅ harness: .* wakeup in 60s — the wakeup has fired/);
   assert.doesNotMatch(text, /RemoteTrigger get/);
+});
+
+// NOW is fixed at module load, so a wakeup due a few minutes on can read as fired by the time
+// a loaded run reaches this test (as in the leg 4 test above): the due times here are far out.
+test('check 15 leg 4: a later ScheduleWakeup stop, or a "cancelled N pending wakeup(s)" answer, ends the wakeups before it (210/760)', () => {
+  const w = world();
+  const root = repo(w);
+  transcript(w, 'sess-l8s', [
+    useOf('s1', 'ScheduleWakeup', { delaySeconds: 1800, reason: 'r', prompt: 'p' }), resultOf('s1', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+    useOf('s2', 'ScheduleWakeup', { delaySeconds: 3600, reason: 'r', prompt: 'p' }), resultOf('s2', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+    useOf('s3', 'ScheduleWakeup', { stop: true }), resultOf('s3', 'Loop stopped - cancelled 2 pending wakeup(s)', { stdout: '' }),
+    useOf('s4', 'ScheduleWakeup', { delaySeconds: 900, reason: 'again', prompt: 'p' }), resultOf('s4', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+  ]);
+  let j = json(w, root, ['--session', 'sess-l8s']);
+  assert.equal(lw(j).counts.scheduled, 1, 'only the wakeup scheduled after the stop is still pending');
+  assert.equal(lw(j).counts.ended, 2);
+  assert.equal(lw(j).counts.harness, 0);
+  const text = lw(j).items.join('\n');
+  assert.match(text, /✅ harness: .* wakeup in 1800s — cancelled by a later ScheduleWakeup stop/);
+  assert.match(text, /⚠️ harness: .* wakeup in 900s — a schedule still pending/);
+  assert.doesNotMatch(text, /wakeup in \?s/, 'the stop call is not listed as a schedule');
+  // Nothing after the stop: no schedule is left, so the close is not left at a warning.
+  transcript(w, 'sess-l8t', [
+    useOf('t1', 'ScheduleWakeup', { delaySeconds: 1800 }), resultOf('t1', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+    useOf('t2', 'ScheduleWakeup', { stop: true }), resultOf('t2', 'Loop stopped - cancelled 1 pending wakeup(s)', { stdout: '' }),
+  ]);
+  j = json(w, root, ['--session', 'sess-l8t']);
+  assert.equal(lw(j).counts.scheduled, 0);
+  assert.equal(lw(j).status, 'pass', lw(j).summary);
+  // The answer's words alone count, whatever the input carried; a stop that errored does not.
+  transcript(w, 'sess-l8u', [
+    useOf('u1', 'ScheduleWakeup', { delaySeconds: 1800 }), resultOf('u1', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+    useOf('u2', 'ScheduleWakeup', { delaySeconds: 60 }), resultOf('u2', 'Loop stopped - cancelled 1 pending wakeup(s)', { stdout: '' }),
+  ]);
+  j = json(w, root, ['--session', 'sess-l8u']);
+  assert.equal(lw(j).counts.scheduled, 0);
+  transcript(w, 'sess-l8v', [
+    useOf('v1', 'ScheduleWakeup', { delaySeconds: 1800 }), resultOf('v1', 'Next wakeup scheduled', { scheduledFor: NOW + 600 * MIN }),
+    useOf('v2', 'ScheduleWakeup', { stop: true }), resultOf('v2', 'tool failed', { stdout: '' }, true),
+  ]);
+  j = json(w, root, ['--session', 'sess-l8v']);
+  assert.equal(lw(j).counts.scheduled, 1, 'a stop that failed ends nothing');
 });
 
 test('check 15 leg 4: a Monitor past its time limit has ended; only schedules left: warn, exit 0', () => {

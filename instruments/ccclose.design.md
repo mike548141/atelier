@@ -144,7 +144,7 @@ and an absent input never crashes the run.
 | 2 | Branches put away | local branches, tip commit time | a non-default branch whose tip is inside the window still exists (merged-but-not-deleted counts: CONCURRENCY § *Every branch ends put away*) | not a git repo |
 | 3 | Commits pushed | commits in the window that no remote-tracking ref contains | any | no remote |
 | 4 | PRs merged | `gh pr list --state open` | an open PR created in the window, or headed by one of this session's branches | no GitHub remote |
-| 5 | Session record | commits in the window touching the session folder (`docs/sessions/`); the retired one-file index still counts until 2026-12-04 | no session file written in the window, or written but not committed | no session log in the repo |
+| 5 | Session record | commits in the window touching the session folder (`docs/sessions/`); a commit to the retired one-file index no longer counts (the grace ended 2026-12-04, `010/290`) | no session file written in the window, or written but not committed | no session log in the repo |
 | 6 | Board rebuilt | the board's own check (`board.py --check`) | the generated index is stale | no generated board |
 | 7 | No live claim | `[~]` lines in the board's item files | a `[~]` naming this session's id prefix, or dated inside the window | no board |
 | 8 | Floor at the pushed head | `gh run list --commit <full sha>` | a failed run, or a **cancelled** one (not a pass: RECORD § the floor at head) | nothing from the window reached the default branch; no workflows |
@@ -297,7 +297,11 @@ Four legs, each fail-closed:
    chain: its pid, its ancestors up the table, and its children (the `ps` that
    read the table), and the rest of its own command: everything under its
    parent shell, so the `grep` in `ccclose | grep` is not launched work
-   (`210/510`), unless that parent is the harness. A `&` inside the same
+   (`210/510`), unless that parent is the harness. In a subshell with a
+   fallback, `( a && ccclose || b ) | grep`, the parent is the subshell and the
+   `grep` sits under the shell above it, so the walk goes up through shells
+   (`zsh`, `bash`, `sh`; never the harness) to the outermost one below the
+   harness and takes everything under that (`210/800`). A `&` inside the same
    command is still read by leg 3. Each blocker prints its pid, its age and the first three
    words of its argv, the program as a basename and any `name=value` word as
    `name=…`. The argv is never printed whole: a command line can hold a secret.
@@ -444,7 +448,9 @@ Four legs, each fail-closed:
    not blocked, and *whether he asked for it is not in the transcript*, so
    ccclose cannot tell and treats every schedule as a question, "left on
    purpose?". A `CronDelete` of its id ends it; a wakeup whose `scheduledFor`
-   has passed has fired. Tools whose names say they start a session or agent
+   has passed has fired; a later `ScheduleWakeup` with `stop: true` (or whose
+   result says "cancelled N pending wakeup(s)") ends every wakeup scheduled
+   before it, never one scheduled after (`210/760`). Tools whose names say they start a session or agent
    (`mcp__…session…` or `…agent…` with start, spawn, launch, create, new or
    run in the name) are listed and block like a background command. A census
    of 600 recent transcripts found none by that name; the list is a net and is
@@ -498,7 +504,7 @@ each is found by looking:
 - the session log is the folder `docs/sessions/` or `sessions/`, one file
   per session (board `010/270` retired the one-file index on 2026-11-20; a
   repo that still keeps `docs/SESSIONS.md` or `SESSIONS.md` is named, and its
-  commits count until 2026-12-04);
+  commits no longer count: the grace ended 2026-12-04);
 - a *generated* board is a `ROADMAP.md` carrying board.py's generated banner
   beside a `roadmap/` item store; a hand-kept `ROADMAP.md` has claims but
   nothing to rebuild;
