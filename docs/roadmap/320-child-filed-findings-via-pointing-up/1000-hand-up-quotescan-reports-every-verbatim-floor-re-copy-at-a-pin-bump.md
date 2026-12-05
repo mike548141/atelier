@@ -1,4 +1,4 @@
-- [ ] **Hand-up: `quotescan` reports every child's word-for-word floor re-copy at a pin bump as a change to the always-confirm floor, and from 2027-05-31 that blocks every pin bump** Reported 2026-11-29 by a public child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] **Hand-up: `quotescan` reports every child's word-for-word floor re-copy at a pin bump as a change to the always-confirm floor, and from 2027-05-31 that blocks every pin bump** Reported 2026-11-29 by a public child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a public child, under `PROPAGATION.md` § *Pointing up*.
       Options are offered and none is recommended. Considering and fixing it
@@ -54,3 +54,7 @@
       marker or of pin bumps. **Not checked:** whether any other child has
       hit it (only one bump was observed), and whether `--selftest` covers a
       verbatim re-copy. Nothing beyond the one incident is evidenced.
+
+      🔒 CLAIMED 2026-12-05T14:41Z (claimed 2026-12-05-1441, wt:
+      atelier-qr-3649-quotescan) by queue run 3649656e: option (a), compare a
+      changed stamped copy with the canonical region at its own pin.

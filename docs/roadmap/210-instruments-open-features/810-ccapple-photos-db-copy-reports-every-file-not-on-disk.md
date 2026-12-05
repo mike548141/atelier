@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
+- [~] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
       every photo "not on disk"** `[S][tool]`. Found 2026-12-03 reading a day's
       photos; the principal asked for it to be filed (verbatim: *"yes but to be
       fair the full resolution photo probably is not on disk, only a low res
@@ -34,3 +34,7 @@
     reads that, for every store (Messages and Contacts have the same blind
     spot). The paths still resolve against the real library. Add a test: a
     copied database, live originals, rows read `on disk`.
+
+      🔒 CLAIMED 2026-12-05T14:41Z (claimed 2026-12-05-1441, wt:
+      atelier-qr-3649-ccapple) by queue run 3649656e: fixes (1) and (2), a
+      --library flag and the live-library default, with a test.
