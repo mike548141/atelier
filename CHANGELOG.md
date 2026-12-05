@@ -5,6 +5,10 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Removed (2026-12-05 — the board's full-form index grace, `010/250`)
+- **`tools/board.py`:** `--check` no longer accepts the previous full-form index (every item
+  listed); its grace ended 2026-12-04. No child held that form on 2026-12-05.
+
 ### Changed (2026-12-05 — `ccclose`: a wakeup stop, a subshell fallback, and the retired index, `210/760`, `210/800`, `010/290`)
 - **Check 15 leg 4:** a `ScheduleWakeup` call with `stop: true`, or one whose answer says it
   cancelled pending wakeups, ends every wakeup scheduled before it, so a stopped loop no longer
