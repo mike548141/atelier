@@ -8,7 +8,9 @@ three Sonnet 5.5, two Opus 5.5 (the two guard narrowings). No Fable model; no re
 ## What was done
 
 - **Landed hand-up PRs #151, #152, #153** as `320/1010`, `210/800`, `210/810`, read first
-  (class only, no private names), no number collisions; PRs closed.
+  (class only, no private names), no number collisions; PRs closed. At the close, a fourth,
+  **#154**, filed by a child during the run, landed the same way as `320/1020` (a public
+  child's invented fixtures count as personal data from 2027-03-08; options offered).
 - **`210/760`, `210/800` (`ccclose` check 15)** and **`010/290` part 1** (the retired-index
   grace) in one worker: a wakeup stop ends earlier wakeups; the walk sees through a subshell
   with a `||` fallback. `160/1980`, the open unbriefed pass on check 15, widened.
@@ -51,6 +53,7 @@ three Sonnet 5.5, two Opus 5.5 (the two guard narrowings). No Fable model; no re
 - Cold passes `160/2030`, `160/2040`, `160/2050`, and the widened `160/1980`, `160/2020`: the
   next drain.
 - `320/950`: (a) or (b), the principal's.
+- `320/1020`: the pdlistscan fixture class, four options, design atelier's; not started.
 - `010/290` part 2, once no child keeps the index; `210/810` fix (3).
 
 ## Stop
