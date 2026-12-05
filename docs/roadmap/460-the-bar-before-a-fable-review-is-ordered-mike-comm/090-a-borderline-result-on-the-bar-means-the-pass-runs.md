@@ -1,4 +1,4 @@
-- [ ] **A borderline result on the bar means the pass runs** `[S][doctrine]`. The
+- [~] **A borderline result on the bar means the pass runs** `[S][doctrine]`. The
       principal's typed words, 2026-11-30 ~10:20 NZDT (drain session 90038f6a, a
       private child's, during the weekly drain), told one brief of 36 checked against
       `REVIEW.md`'s bar before the drain was "borderline but leans fail", verbatim:
@@ -14,3 +14,7 @@
       building session's; where it goes beyond his words, put the reading to him.
       Doctrine, so its review folds into `160/1880` (the review bar's open pass).
       Filed as a hand-up from a private child's drain session.
+
+      🔒 CLAIMED 2026-12-05T14:00Z (claimed 2026-12-05-1400, wt:
+      atelier-qr-3649-doctrine) by queue run 3649656e: the REVIEW.md sentence
+      and its changelog line.
