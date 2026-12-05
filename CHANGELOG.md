@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-05 — `ccclose`: a wakeup stop, a subshell fallback, and the retired index, `210/760`, `210/800`, `010/290`)
+- **Check 15 leg 4:** a `ScheduleWakeup` call with `stop: true`, or one whose answer says it
+  cancelled pending wakeups, ends every wakeup scheduled before it, so a stopped loop no longer
+  leaves the close at ⚠️ (`210/760`).
+- **Check 15, the tool call's own processes:** run as `( a && ccclose || b ) | grep`, the
+  `grep` is no longer read as launched work: the walk goes up through shells to the outermost
+  one below the harness (`210/800`).
+- **Check 5:** the retired one-file session index's grace is removed. A window that wrote only
+  `docs/SESSIONS.md` fails, as it has since 2026-12-04 (`010/290` part 1).
+- **Adopter action.** None; a child that still keeps the index should run atelier's
+  `tools/archivecut.py --cut` to retire it.
+
 ### Changed (2026-12-05 — a borderline result on the review bar counts as owed, `460/090`)
 - **`REVIEW.md` § *Whether work earns a review at all*:** where the bar's answers cannot
   settle whether a pass is owed, it is owed: it runs, or the change joins the subject's open

@@ -1,4 +1,4 @@
-- [~] **Remove the retired-session-index grace once 2026-12-04 has passed.**
+- [ ] **Remove the retired-session-index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/270`, which retired the one-file session
       index: the session log is `docs/sessions/`, one file per session, and
       the folder is the index. Children run atelier's tools from `main`, and
@@ -25,6 +25,14 @@
       failing on the date is expected. Then remove (1), and (2) once the list
       is empty.
 
-      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt:
-      atelier-qr-3649-ccclose) by queue run 3649656e: part 1 only (the ccclose
-      grace); part 2 waits on the child list.
+      ✅ **Part 1 done 2026-12-05 by queue run 3649656e (Sonnet 5.5
+      worker):** the grace branch, `RETIRED_INDEX_ACCEPTED_UNTIL`,
+      `todayUtc` and `CCCLOSE_TODAY` are gone from `instruments/ccclose`,
+      with the man page and design-doc sentences; a window that wrote only
+      the retired index fails check 5, as it has since the date.
+      🚩 **The before-the-date list was never made.** Read on 2026-12-05,
+      after the date: 11 children still keep `docs/SESSIONS.md`, so a close
+      in any of them that writes only the index now fails check 5. The
+      list goes to the principal in this run's report (count only here).
+      **Still owed:** part 2, once no child keeps the index; the fleet sweep
+      that retires each one is what empties the list.

@@ -1,4 +1,4 @@
-- [~] 🔎 **Hand-up from a private child: `ccclose` still flags the `grep` its
+- [x] 🔎 **Hand-up from a private child: `ccclose` still flags the `grep` its
       output is piped into when it runs inside a subshell with a `||`
       fallback** `[S][tool]`. Found 2026-12-03 at a session close; the
       principal asked for it to be reported (verbatim: *"sounds like something
@@ -36,6 +36,13 @@
     to call it directly, never inside `( … || … )`. Add the subshell-with-
     fallback case to the check 15 tests beside the `210/510` piped case.
 
-      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt:
-      atelier-qr-3649-ccclose) by queue run 3649656e: the subshell-fallback
-      exclusion and its test.
+      ✅ **Done 2026-12-05 by queue run 3649656e (Sonnet 5.5 worker, Opus
+      5.5 orchestrator).** Check 15 now walks up from `ccclose`'s parent
+      through shells (`zsh`, `bash`, `sh`, `dash`, `ksh`, a login shell's
+      leading dash allowed) to the outermost one below the harness, stopping
+      at the harness or any program that is not a shell, and excludes
+      everything under it. Leg 3's reading of `&` launches is unchanged.
+      Tests beside the `210/510` piped case cover the subshell fallback, a
+      detached process that still blocks, the walk stopping at a non-shell
+      and at the harness. The help-text alternative was not needed. Its cold
+      pass widens `160/1980`.
