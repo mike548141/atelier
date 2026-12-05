@@ -629,7 +629,9 @@ class FloorCopyReport(unittest.TestCase):
         drift.copy = pins.COPY_DRIFT
         self.assertFalse(pins.copy_blocks(drift, day), "an archived copy cannot be re-copied either")
 
-    def test_the_archive_lookup_is_made_only_from_the_date_and_only_for_a_failing_child(self):
+    def test_the_archive_lookup_is_made_only_for_a_failing_child_before_and_after_the_date(self):
+        # Asked before the date too: a report-only "would fail" line for an
+        # archived repo sent sessions to inspect a repo that owed nothing.
         self._child("plain", self.v2, f"(pinned `atelier@{self.v2[:7]}`)\n")
         self._child("good", self.v2, stamped(filled(FLOOR_V2, self.v2)))
         asked = []
@@ -639,10 +641,31 @@ class FloorCopyReport(unittest.TestCase):
             return True
         with mock.patch.object(pins, "archived_on_github", side_effect=fake):
             self.assertEqual(self._run("--check", today=datetime.date(2026, 12, 8)), 0)
-            self.assertEqual(asked, [], "report-only: no call at all")
+            self.assertEqual(asked, ["plain"], "report-only: still asked, so the warning is right")
             self.assertEqual(self._run("--check", today=datetime.date(2026, 12, 9)), 0,
                              "the one child that would fail is archived, so exempt")
-            self.assertEqual(asked, ["plain"], "only the child that would fail is asked about")
+            self.assertEqual(asked, ["plain", "plain"], "only the child that would fail is asked about")
+
+    def test_an_archived_child_is_not_reported_as_work_before_the_date(self):
+        # A stale pin and an unstamped copy: the shape that read as "work due
+        # before the cut-off" for a repo nobody can change.
+        self._child("arch", self.v1, f"(pinned `atelier@{self.v1[:7]}`)\n")
+        out = self.tmp / "out.txt"
+        with mock.patch.object(pins, "_utc_today", return_value=datetime.date(2026, 12, 6)), \
+                mock.patch.object(pins, "archived_on_github", return_value=True), \
+                open(out, "w") as fh, mock.patch.object(sys, "stdout", fh):
+            code = pins.cmd_report(pins.build_parser().parse_args(
+                ["--atelier", str(self.atelier), "--root", str(self.parent), "--head", "--check"]))
+            pins.cmd_report(pins.build_parser().parse_args(
+                ["--atelier", str(self.atelier), "--root", str(self.parent), "--head", "--json"]))
+        text = out.read_text()
+        self.assertEqual(code, 0, "archived: no bump and no copy fix is owed")
+        self.assertIn("archived, exempt", text)
+        self.assertIn("nothing to bump", text)
+        self.assertNotIn("would fail from", text)
+        payload = json.loads(text[text.index("{"):])
+        self.assertEqual(payload["floor_copy"]["would_fail"], [])
+        self.assertEqual(payload["floor_copy"]["archived_exempt"], ["arch"])
 
     def test_archived_children_do_not_fail_the_copy_check_but_others_do(self):
         # Both children are current at v2, so only the copy state can fail them.
