@@ -43,11 +43,14 @@ single-agent, in worktree `fleet-briefs`. No Fable model; no review was run.
 - **Gap found, not atelier's to build:** the estate's queue configures no `queue.owed`, so
   `ccfleet plan` prints the owed, unbriefed list as null, and the plan's agent finds those
   rows by reading boards. Put to the principal.
-- **Put to the principal, not yet answered at the close:** whether to file the owed-listing gap
-  above on the private estate repo's board, so a work run there builds it. Asked twice in the
-  replies, then in the close walk-through. Recommended yes: it is the code half of
-  `/atelier:review plan`'s finder, the kind of gap `490` exists to close.
-- **Commits:** `713e4452`, `dc524144`, `14b3d720`; CI green at `14b3d720`. Board `210/820`
+- **Answered at the close, the principal's pick (verbatim): *"File it (Recommended)"*.** The
+  private estate repo's session had already built the owed reader that day; its three remaining
+  gaps went on that repo's board (wiring for the sweep config, rows sent back as not owed, and a
+  narrower definition than the plan's). Told that session.
+- **At the close, on the principal's words** (*"it should be a variable that we can change, not
+  hard coded"*): `sweep.md` step 5 now also names the live ceiling file `<kit_dir>/max`
+  (`0da09bf5`); the config's `max_concurrent` and `--max` were already the other two.
+- **Commits:** `713e4452`, `dc524144`, `14b3d720`, `0da09bf5`; CI green at `14b3d720`. Board `210/820`
   done; `210/830` and `490/010`–`040` filed; the cold pass is `160/2000`, widened, not a new
   pointer (one open pass per subject).
 - Not run against the estate in this session: the first real use is the principal's.
