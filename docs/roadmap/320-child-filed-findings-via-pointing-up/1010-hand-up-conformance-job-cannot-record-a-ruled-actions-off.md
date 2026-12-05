@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: the estate conformance job has no way to record a child whose Actions are off by the principal's ruling, so one ruled choice keeps the whole job red every day.** Reported 2026-11-30 by a private child's work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] 🔎 **Hand-up: the estate conformance job has no way to record a child whose Actions are off by the principal's ruling, so one ruled choice keeps the whole job red every day.** Reported 2026-11-30 by a private child's work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -29,3 +29,7 @@
 
       The per-repo detail (which children, which rulings) is held in the
       private estate root, not here.
+
+      🔒 CLAIMED 2026-12-05T14:58Z (claimed 2026-12-05-1458, wt:
+      atelier-qr-3649-floorfleet) by queue run 3649656e: a declared, dated
+      ruled-off state in floorfleet.
