@@ -20,3 +20,8 @@
       the finder ran, so an earlier module leaking state into this class
       is still possible; that run waits for a quiet machine. Claim
       released; still low priority, as filed.
+      📏 **The finder's own form, 2026-12-05:** the full CI discovery
+      (`python3 -m unittest discover -s instruments -p 'test_*.py'`) passed
+      twice that day, 419 and then 428 tests, at load up to about 50, in a
+      Claude Code session. So it has not reproduced in any form tried; it
+      stays open only until it recurs, when the traceback is the lead.
