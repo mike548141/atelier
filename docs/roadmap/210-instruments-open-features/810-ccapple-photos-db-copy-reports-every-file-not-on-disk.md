@@ -1,4 +1,4 @@
-- [~] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
+- [ ] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
       every photo "not on disk"** `[S][tool]`. Found 2026-12-03 reading a day's
       photos; the principal asked for it to be filed (verbatim: *"yes but to be
       fair the full resolution photo probably is not on disk, only a low res
@@ -35,6 +35,13 @@
     spot). The paths still resolve against the real library. Add a test: a
     copied database, live originals, rows read `on disk`.
 
-      🔒 CLAIMED 2026-12-05T14:41Z (claimed 2026-12-05-1441, wt:
-      atelier-qr-3649-ccapple) by queue run 3649656e: fixes (1) and (2), a
-      --library flag and the live-library default, with a test.
+      ✅ **Fixes (1) and (2) done 2026-12-05 by queue run 3649656e (Sonnet 5.5
+      worker, Opus 5.5 orchestrator):** `photos --library PATH`; a `--db`
+      outside a `.photoslibrary` now looks for files in the live library and
+      says so on stderr; a `--library` that is not a directory exits 1 like
+      a wrong `--db`. `status` takes the root through its Python API only
+      (it has no `--db` flag). The search index is still read beside `--db`,
+      so `--text` on a bare copy needs `search/psi.sqlite` copied too
+      (documented). Cold pass: widens `160/2020`.
+      **Still owed:** fix (3), the `--wal` copy-and-checkpoint mode for every
+      store, which removes the need for a hand-made copy.

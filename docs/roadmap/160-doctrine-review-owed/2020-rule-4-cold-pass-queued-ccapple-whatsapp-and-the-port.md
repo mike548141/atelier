@@ -52,3 +52,17 @@
       that change, and `160/2020` checks the fixes rather than re-deriving the faults. Every
       other finding here still waits on his ruling. Recorded by a session in a private child
       that put the question; it wrote none of the code.
+      **Widened 2026-12-05 by queue run 3649656e** (Opus 5.5 orchestrating a
+      Sonnet 5.5 worker, principal-opened; it neither briefs nor takes this),
+      one open pass per subject: `instruments/ccapple`,
+      `instruments/test_ccapple.py`, `instruments/man/ccapple.1` and
+      `CHANGELOG.md`, the commit that lands `210/810` fixes (1) and (2), on
+      `main`. Intent record:
+      [`../210-instruments-open-features/810-ccapple-photos-db-copy-reports-every-file-not-on-disk.md`](../210-instruments-open-features/810-ccapple-photos-db-copy-reports-every-file-not-on-disk.md).
+      Commitment: a session decides from "on disk" whether a photo's
+      full-resolution original exists, for the detail a photo read is for.
+      Worst failure: the library root is wrong, so a copy reads "on disk"
+      against files that are not that photo, or "not on disk" again.
+      Why the floor misses it: the tests use a synthetic library and a
+      patched live root, so they cannot show the real layout matches; the
+      default shows only on the copy route, as a stderr line easy to skim.
