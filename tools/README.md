@@ -2317,6 +2317,20 @@ a settings file git does not carry. It is an extension of this check, not a new
 scanner, because the evidence, the planes, the reader and the marker are this
 check's already.
 
+**A pin bump's re-copy is not a finding (board `320/1000`).** Every pin bump
+re-copies the floor word for word, so every bump printed the floor line: noise
+on the one change the house requires of every child. A changed stamped copy in
+a `CLAUDE.md` is now passed when it is the house's own text: word for word the
+floor at the pin its file names (the comparison `pins.py --floor` makes, through
+`pins`, in the atelier checkout `pins` resolves), its heading names that pin,
+and each placeholder the child fills, the pin aside, holds the value it held
+before. Anything else reports as before: an edit or an extra line inside the
+copy, a second floor stamp that differs, a changed visibility fact or atelier
+path, a skip marker, a stamp removed or broken, a pin the checkout does not hold
+or no checkout at all. `PROPAGATION.md`'s own region is never narrowed. It does
+not judge whether the pin itself should have moved: an older pin's floor, copied
+exactly, passes here, and `pins` reports that pin `behind`.
+
 ## `pdlistscan.py` — in a public repo, personal data stands only where the closed list names it (warning until 2027-03-08)
 
 Board `160/630`, the third slice of `320/810`. `tools/test_personal_data.py`

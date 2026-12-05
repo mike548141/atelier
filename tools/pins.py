@@ -242,18 +242,11 @@ def floor_region_at(atelier: Path, ref: str) -> list[str] | None:
 _MAX_VALUE_LINES = 8
 
 
-def fill_placeholders(canonical: list[str], child_lines: list[str]) -> list[str]:
-    """The canonical region with the child's own placeholder values put back.
-
-    Each canonical line that carries a placeholder becomes a pattern, and the
-    child's lines are scanned once, in order, for the first run of one to
-    `_MAX_VALUE_LINES` lines that fits it; what the placeholders matched there is
-    what the child filled in. The first value seen for a placeholder wins, and a
-    later line that disagrees then fails `stampscan`'s own comparison, which is
-    the only judge of a difference. A placeholder no child line fills (or that
-    the child left as the bare placeholder) is marked «… left unfilled» in the
-    reference, so the comparison reds on it and names the line. Nothing here
-    decides whether a copy is right."""
+def placeholder_values(canonical: list[str], child_lines: list[str]) -> dict[str, str]:
+    """What the child filled each placeholder with, by placeholder, read the way
+    `fill_placeholders` reads it (its docstring says how). A placeholder no child
+    line fills, or one left as the bare placeholder, is absent. `quotescan` reads
+    this too (`320/1000`), to tell a pin bump's re-copy from a changed fill."""
     values: dict[str, str] = {}
     child = [ln.rstrip() for ln in child_lines]
     at = 0
@@ -279,6 +272,27 @@ def fill_placeholders(canonical: list[str], child_lines: list[str]) -> list[str]
                     break
             if found:
                 break
+    return values
+
+
+def placeholders_in(canonical: list[str]) -> set[str]:
+    """The placeholders the canonical region carries."""
+    return {t for ln in canonical for t in _PLACEHOLDER_RX.findall(ln)}
+
+
+def fill_placeholders(canonical: list[str], child_lines: list[str]) -> list[str]:
+    """The canonical region with the child's own placeholder values put back.
+
+    Each canonical line that carries a placeholder becomes a pattern, and the
+    child's lines are scanned once, in order, for the first run of one to
+    `_MAX_VALUE_LINES` lines that fits it; what the placeholders matched there is
+    what the child filled in. The first value seen for a placeholder wins, and a
+    later line that disagrees then fails `stampscan`'s own comparison, which is
+    the only judge of a difference. A placeholder no child line fills (or that
+    the child left as the bare placeholder) is marked «… left unfilled» in the
+    reference, so the comparison reds on it and names the line. Nothing here
+    decides whether a copy is right."""
+    values = placeholder_values(canonical, child_lines)
     filled = [_PLACEHOLDER_RX.sub(
         lambda m: values.get(m.group(1), f"«{m.group(1)[1:-1]} left unfilled»"), ln)
         for ln in canonical]

@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-05 — `quotescan` passes a pin bump's verbatim floor re-copy, `320/1000`)
+- **`tools/quotescan.py`:** a changed stamped floor copy in a `CLAUDE.md` is no longer reported
+  when it is word for word the floor at the pin its file names (the comparison `pins.py --floor`
+  makes, reached through `pins`), its heading names that pin, and every placeholder fill but the
+  pin is unchanged. Every other change to the copy reports as before, and so does any copy the
+  comparison cannot judge (no pin, a pin the atelier checkout does not hold, no checkout). A
+  child's hand-up: every pin bump printed the advisory, and from 2027-05-31 the pattern would have
+  taught sessions to invent a quotation. `--selftest` now covers a verbatim re-copy.
+- **`tools/pins.py`:** `placeholder_values` and `placeholders_in`, factored out of
+  `fill_placeholders` for `quotescan`; `pins`' own behaviour is unchanged.
+- **Adopter action.** None. A child's next pin bump that re-copies the floor exactly prints no
+  `quotescan` line; one that edits the copy still does. The atelier checkout the hooks run from
+  must hold the new pin (it does after the drift check's fetch; in CI, atelier is checked out with
+  full history).
+
 ### Changed (2026-12-05 — `ccapple photos --db <copy>` finds the files again, `210/810`)
 - **`ccapple photos --library PATH`:** a copy of `Photos.sqlite` kept outside its `.photoslibrary`
   (the way to read rows still in the write-ahead log) used to take the copy's folder for the

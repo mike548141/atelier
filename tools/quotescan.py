@@ -36,6 +36,23 @@ marker, gets one 🟡 line per surface, on every plane, on every date:
   * the `permissions` key of a `.claude/settings*.json` at any depth, compared
     parsed; an edit to any other key is not a finding.
 
+THE PIN BUMP'S RE-COPY (board `320/1000`, a child's hand-up). Every pin bump
+re-copies the floor word for word, so every bump changed a stamped copy and
+printed the line above: noise on the one change the house requires, and the
+noise a real edit would hide behind. So a changed stamped copy in a `CLAUDE.md`
+is not a finding when it is the house's own text: the copy is word for word the
+floor at the pin its file names (the comparison `pins.py --floor` makes,
+`pins.check_copy` against `pins.floor_region_at`, in the atelier checkout
+`pins` resolves: the one this file lives in), the copy's heading names that
+pin, and each placeholder the child fills, the pin aside, holds the value it
+held before (a changed visibility fact or atelier path still reports). Anything
+that cannot be shown reports as before: no pin, a pin the checkout does not
+hold, no checkout, a stamp missing, broken or doubled, a copy that differs
+anywhere. The canonical region in `PROPAGATION.md` is never narrowed. What it
+does not judge: whether the child should have moved to that pin (an older pin
+with an older floor passes, exact at its pin); that is the pin's question, and
+`pins` reports a stale pin as `behind`.
+
 Why never blocking: the principal edits these files himself, and a commit that
 records his grant is the act the doctrine wants. A gate there would teach the
 marker, not the quote. Why here and not a sibling: the evidence (a quotation in
@@ -90,6 +107,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allowmarker  # noqa: E402
 import commitmsg  # noqa: E402
+import pins  # noqa: E402  — the floor at a copy's own pin, and the copy check (320/1000)
 import report  # noqa: E402
 import stampscan  # noqa: E402
 
@@ -187,16 +205,100 @@ def permissions_of(text: str | None):
     return doc.get("permissions") if isinstance(doc, dict) else (_UNPARSEABLE, text)
 
 
-def authority_in(paths: list[str], read) -> list[tuple[str, str]]:
-    """(path, surface) for each authority surface this change touches."""
+# 320/1000: the pin bump's re-copy. A floor reference is a callable from an
+# atelier commit to the canonical floor region there (None where it has none);
+# `_pinned_floor` builds the real one, the selftest and tests pass their own.
+
+
+def _atelier_checkout() -> Path:
+    """The atelier checkout `pins --floor` would read: the one this file lives
+    in, resolved to its main checkout. Tests patch this."""
+    return pins.resolve_atelier(None)
+
+
+def _pinned_floor():
+    """The real floor reference, through `pins`: the checkout is resolved on the
+    first call, and a pin it does not hold as a commit reads as None."""
+    cache: dict[str, list[str] | None] = {}
+    checkout: list[Path] = []
+
+    def at(ref: str) -> list[str] | None:
+        if not checkout:
+            checkout.append(_atelier_checkout())
+        if ref not in cache:
+            cache[ref] = (pins.floor_region_at(checkout[0], ref)
+                          if pins._known(checkout[0], ref) else None)
+        return cache[ref]
+    return at
+
+
+def _floor_stamps(path: str, text: str) -> list:
+    blocks, _malformed = stampscan.find_stamp_blocks(path, text)
+    return [b for b in blocks if (b.source, b.region) == (FLOOR_SOURCE, FLOOR_REGION)]
+
+
+def _pin_and_fills(path: str, text: str | None, floor_at):
+    """(pin, canonical, fills) for a CLAUDE.md that stamps the floor once, or
+    None when any part of that cannot be read."""
+    if text is None:
+        return None
+    m = pins.PIN_RE.search(text)
+    stamps = _floor_stamps(path, text)
+    if m is None or len(stamps) != 1:
+        return None
+    pin = m.group(1).lower()
+    canonical = floor_at(pin)
+    if canonical is None:
+        return None
+    return pin, canonical, pins.placeholder_values(canonical, stamps[0].payload)
+
+
+def exact_recopy(path: str, old_text: str | None, new_text: str | None, floor_at) -> bool:
+    """True only when a changed stamped floor copy is the house's own text: the
+    new copy is word for word the floor at the pin its file names (`pins
+    --floor`'s comparison, `pins.check_copy`), its heading names that same pin,
+    and every placeholder the child fills, the pin aside, holds the value it held
+    before. That is a pin bump's verbatim re-copy (`320/1000`). Anything that
+    cannot be shown, for any reason, is False, and the finding stands as before:
+    no pin, a pin the atelier checkout does not hold, no checkout, a file with
+    no stamp or more than one, a copy that differs, a changed fill."""
+    try:
+        new = _pin_and_fills(path, new_text, floor_at)
+        if new is None:
+            return False
+        pin, canonical, fills = new
+        state, _detail = pins.check_copy(path, new_text, canonical)
+        if state != pins.COPY_IDENTICAL or fills.get("<SHA>", "").lower() != pin:
+            return False
+        old = _pin_and_fills(path, old_text, floor_at)
+        if old is None:
+            return False
+        _old_pin, old_canonical, old_fills = old
+        shared = (pins.placeholders_in(canonical)
+                  & pins.placeholders_in(old_canonical)) - {"<SHA>"}
+        return all(old_fills.get(t) == fills.get(t) for t in shared)
+    except Exception:  # noqa: BLE001 - any failure is "not shown exact": the finding stands
+        return False
+
+
+def authority_in(paths: list[str], read, floor_at=None) -> list[tuple[str, str]]:
+    """(path, surface) for each authority surface this change touches. A stamped
+    floor copy that is a verbatim re-copy at its own pin (`exact_recopy`) is not
+    one; `floor_at` is the floor reference, the real one when None."""
     hits: list[tuple[str, str]] = []
     for p in sorted(paths):
         if p == AUTONOMY_PATH:
             hits.append((p, SURFACE_AUTONOMY))
         elif p == FLOOR_SOURCE or p.rsplit("/", 1)[-1] == FLOOR_COPY_NAME:
-            old, new = floor_parts(p, read(p, "old")), floor_parts(p, read(p, "new"))
-            if old != new:
-                hits.append((p, SURFACE_FLOOR))
+            old_text, new_text = read(p, "old"), read(p, "new")
+            if floor_parts(p, old_text) == floor_parts(p, new_text):
+                continue
+            if p != FLOOR_SOURCE:
+                if floor_at is None:
+                    floor_at = _pinned_floor()
+                if exact_recopy(p, old_text, new_text, floor_at):
+                    continue
+            hits.append((p, SURFACE_FLOOR))
         elif SETTINGS_RX.search(p):
             if permissions_of(read(p, "old")) != permissions_of(read(p, "new")):
                 hits.append((p, SURFACE_PERMISSIONS))
@@ -211,9 +313,10 @@ class Finding:
     surface: str = ""    # for AUTHORITY, which surface; "" for PROMPT
 
 
-def scan_message(message: str, paths: list[str], read=None) -> list[Finding]:
+def scan_message(message: str, paths: list[str], read=None, floor_at=None) -> list[Finding]:
     """Findings for one commit. `read` is needed for the floor and settings
-    surfaces; without one only the path-level surfaces are judged."""
+    surfaces; without one only the path-level surfaces are judged. `floor_at` is
+    the floor reference for a stamped copy (`authority_in`)."""
     if carries_quote(message) or allowmarker.present(ALLOW_RX, message):
         return []
     findings: list[Finding] = []
@@ -223,7 +326,7 @@ def scan_message(message: str, paths: list[str], read=None) -> list[Finding]:
     if read is None:
         read = lambda _p, _side: None  # noqa: E731 - nothing to compare
     findings += [Finding("this commit", [p], AUTHORITY, surface)
-                 for p, surface in authority_in(paths, read)]
+                 for p, surface in authority_in(paths, read, floor_at)]
     return findings
 
 
@@ -248,9 +351,10 @@ def _commit_reader(root: Path, sha: str):
 
 def scan_range(root: Path, spec: str) -> list[Finding]:
     findings: list[Finding] = []
+    floor_at = _pinned_floor()  # one checkout and one region per pin across the range
     for c in commitmsg.commits(root, spec):
         for f in scan_message(c.message, commitmsg.commit_files(root, c.sha),
-                              _commit_reader(root, c.sha)):
+                              _commit_reader(root, c.sha), floor_at):
             findings.append(Finding(c.sha[:12], f.paths, f.kind, f.surface))
     return findings
 
@@ -415,6 +519,32 @@ def _selftest() -> int:
               {(sp, "old"): '{"model": "a", "permissions": {}}',
                (sp, "new"): '{"model": "b", "permissions": {}}'})), [])
     check("a missing file has no surface", authority_in(["CLAUDE.md"], reader({})), [])
+
+    # 320/1000: a pin bump's verbatim re-copy is not a finding; anything else
+    # in the copy still is. The reference is a dict here, `pins` in a real run.
+    canon1 = ["## Doctrine (pinned `atelier@<SHA>`)", "- confirm first",
+              "- This repo: <visibility fact>."]
+    canon2 = canon1[:1] + ["- confirm first, always"] + canon1[2:]
+    refs = {"aaaaaaa": canon1, "bbbbbbb": canon2}
+
+    def copy(canon, sha, vis="private"):
+        body = "\n".join(canon).replace("<SHA>", sha).replace("<visibility fact>", vis)
+        return ("# child\n<!-- stamp:begin source=docs/method/PROPAGATION.md "
+                f"region=floor -->\n{body}\n<!-- stamp:end -->\n")
+
+    def bump(new, refs_=refs):
+        return scan_message("deps: bump the atelier pin\n", ["CLAUDE.md"], reader(
+            {("CLAUDE.md", "old"): copy(canon1, "aaaaaaa"), ("CLAUDE.md", "new"): new}),
+            refs_.get)
+
+    check("a verbatim re-copy at a pin bump", bump(copy(canon2, "bbbbbbb")), [])
+    check("a re-copy with an edit inside the copy",
+          len(bump(copy(canon2, "bbbbbbb").replace("always", "always, unless urgent"))), 1)
+    check("a re-copy with a changed fill",
+          len(bump(copy(canon2, "bbbbbbb", vis="public"))), 1)
+    check("a pin the checkout does not hold",
+          len(bump(copy(canon2, "ccccccc"))), 1)
+    check("no checkout at all", len(bump(copy(canon2, "bbbbbbb"), {})), 1)
     for f in fails:
         print(f"{NAME} selftest FAIL: {f}", file=sys.stderr)
     print(f"{NAME} selftest: {'FAILED' if fails else 'ok'} ({len(fails)} failure(s))")

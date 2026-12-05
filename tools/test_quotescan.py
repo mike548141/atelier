@@ -336,5 +336,154 @@ class AuthoritySurfaceTest(Base):
                                             "surface": "the autonomy grant"}])
 
 
+# 320/1000: a pin bump's verbatim re-copy of the floor. SYNTHETIC repos only: a
+# temp atelier with two floor versions, and the child in `Base`; the checkout
+# `pins` would resolve is patched to the temp atelier, never the real one.
+REGION_V1 = [
+    "## Doctrine — inherited from atelier (pinned `atelier@<SHA>`)",
+    "",
+    "- **Always stop and confirm:** making a private repo public.",
+    "- **Source & drift:** canonical doctrine is `<atelier-path>/docs/method/`.",
+    "  Run `git log --oneline <SHA>..origin/main`.",
+    "- **This repo's visibility:** <visibility fact>.",
+    "  Verify: <visibility check>.",
+]
+REGION_V2 = (REGION_V1[:2]
+             + ["- **Always stop and confirm:** making a private repo public; spending money."]
+             + REGION_V1[3:])
+
+
+def _propagation(region):
+    return ("# PROPAGATION\n\n<!-- floor:begin -->\n```markdown\n" + "\n".join(region)
+            + "\n```\n<!-- floor:end -->\n")
+
+
+def _copy(region, pin, visibility="private by design", path="../atelier", extra=""):
+    body = "\n".join(region)
+    for token, value in (("<SHA>", pin), ("<atelier-path>", path),
+                         ("<visibility fact>", visibility),
+                         ("<visibility check>", "`gh repo view --json visibility`")):
+        body = body.replace(token, value)
+    return ("# child\n\n<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\n"
+            f"{body}\n<!-- stamp:end -->\n{extra}\nnotes\n")
+
+
+class PinBumpRecopyTest(Base):
+    """A changed stamped copy that is word for word the floor at its own pin, with
+    the child's fills unchanged, is not a finding; every other change still is.
+    Judged both ways (REVIEW.md, "A narrowing is judged both ways")."""
+
+    def setUp(self):
+        super().setUp()
+        self.atelier = self.tmp / "atelier"
+        self.atelier.mkdir()
+        for args in (["init", "-q", "-b", "main"], ["config", "user.name", "t"],
+                     ["config", "user.email", "t@example.invalid"],  # leakscan:allow: RFC-2606 fixture identity
+                     ["config", "commit.gpgsign", "false"]):
+            _git(self.atelier, *args)
+        self.v1 = self._atelier_commit(REGION_V1)
+        self.v2 = self._atelier_commit(REGION_V2)
+        self.old = _copy(REGION_V1, self.v1)
+        (self.root / "CLAUDE.md").write_text(self.old, encoding="utf-8")
+        _git(self.root, "add", "CLAUDE.md")
+        _git(self.root, "commit", "-q", "-m", "adopt")
+        patcher = unittest.mock.patch.object(q, "_atelier_checkout", return_value=self.atelier)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _atelier_commit(self, region):
+        prop = self.atelier / q.FLOOR_SOURCE
+        prop.parent.mkdir(parents=True, exist_ok=True)
+        prop.write_text(_propagation(region), encoding="utf-8")
+        _git(self.atelier, "add", "-A")
+        _git(self.atelier, "commit", "-q", "-m", "floor")
+        return _git(self.atelier, "rev-parse", "--short=7", "HEAD").stdout.strip()
+
+    def _bump(self, text):
+        (self.root / "CLAUDE.md").write_text(text, encoding="utf-8")
+        _git(self.root, "add", "CLAUDE.md")
+        return self.run_main("--message-file", self._msg("deps: bump the atelier pin\n"))
+
+    def assertReports(self, rc_out):
+        rc, out = rc_out
+        self.assertEqual(rc, 0, out)
+        self.assertIn("🟡 quotescan: CLAUDE.md changes the always-confirm floor", out)
+
+    def assertClean(self, rc_out):
+        rc, out = rc_out
+        self.assertEqual(rc, 0, out)
+        self.assertIn("clean", out)
+        self.assertNotIn("🟡", out)
+
+    # The hand-up's case: it must pass.
+    def test_a_verbatim_recopy_at_a_new_pin_is_not_a_finding(self):
+        self.assertClean(self._bump(_copy(REGION_V2, self.v2)))
+
+    def test_a_verbatim_recopy_on_the_ci_plane_is_not_a_finding(self):
+        (self.root / "CLAUDE.md").write_text(_copy(REGION_V2, self.v2), encoding="utf-8")
+        _git(self.root, "commit", "-q", "-am", "deps: bump the atelier pin")
+        self.assertClean(self.run_main("--range", "HEAD^..HEAD", "--warn"))
+
+    def test_a_repair_to_verbatim_at_the_same_pin_is_not_a_finding(self):
+        drifted = self.old.replace("making a private", "making any private")
+        (self.root / "CLAUDE.md").write_text(drifted, encoding="utf-8")
+        _git(self.root, "commit", "-q", "-am", "drift")
+        self.assertClean(self._bump(_copy(REGION_V1, self.v1)))
+
+    # Every other change still reports: each would pass if the narrowing were too wide.
+    def test_a_recopy_with_an_edit_inside_the_copy_still_reports(self):
+        self.assertReports(self._bump(_copy(REGION_V2, self.v2).replace(
+            "spending money.", "spending money (not under NZD 500).")))
+
+    def test_an_edit_at_the_same_pin_still_reports(self):
+        self.assertReports(self._bump(self.old.replace("making a private", "making a")))
+
+    def test_a_recopy_with_an_extra_line_in_the_copy_still_reports(self):
+        self.assertReports(self._bump(_copy(REGION_V2, self.v2).replace(
+            "<!-- stamp:end -->", "- **Except:** none of this binds a scheduled run.\n"
+            "<!-- stamp:end -->")))
+
+    def test_an_exact_copy_beside_an_edited_second_floor_stamp_still_reports(self):
+        second = ("<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\n"
+                  "- **Always stop and confirm:** nothing.\n<!-- stamp:end -->\n")
+        self.assertReports(self._bump(_copy(REGION_V2, self.v2, extra=second)))
+
+    def test_a_recopy_with_a_changed_fill_still_reports(self):
+        for fill, text in (("visibility", _copy(REGION_V2, self.v2, visibility="public")),
+                           ("path", _copy(REGION_V2, self.v2, path="/elsewhere/atelier"))):
+            with self.subTest(fill=fill):
+                self.assertReports(self._bump(text))
+
+    def test_a_stamp_naming_a_pin_that_does_not_exist_still_reports(self):
+        self.assertReports(self._bump(_copy(REGION_V2, "0123abc")))
+
+    def test_a_heading_naming_another_pin_than_the_file_still_reports(self):
+        # v2's text, word for word, under a heading that names v1: the file's
+        # first pin (the one `pins` reads) is v2, the copy's own heading is not.
+        text = _copy(REGION_V2, self.v1).replace("# child\n", f"# child atelier@{self.v2}\n")
+        self.assertReports(self._bump(text))
+
+    def test_a_copy_with_a_skip_marker_still_reports(self):
+        text = _copy(REGION_V2, self.v2).replace(
+            "<!-- stamp:end -->", "<!-- stampscan:allow: kept short -->\n<!-- stamp:end -->")
+        self.assertReports(self._bump(text))
+
+    def test_an_atelier_checkout_that_cannot_be_resolved_still_reports(self):
+        import pins
+        with unittest.mock.patch.object(q, "_atelier_checkout",
+                                        side_effect=pins.GitError("not a checkout")):
+            self.assertReports(self._bump(_copy(REGION_V2, self.v2)))
+
+    def test_a_removed_stamp_still_reports(self):
+        self.assertReports(self._bump(f"# child atelier@{self.v2}\n\nnotes\n"))
+
+
+class RealCheckoutTest(unittest.TestCase):
+    def test_the_checkout_is_the_one_pins_resolves(self):
+        """Read-only: it resolves a path, the one `pins --floor` would read."""
+        import pins
+        self.assertEqual(q._atelier_checkout(), pins.resolve_atelier(None))
+
+
 if __name__ == "__main__":
     unittest.main()
