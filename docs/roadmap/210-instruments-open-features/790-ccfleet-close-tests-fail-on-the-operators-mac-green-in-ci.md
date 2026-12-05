@@ -1,4 +1,4 @@
-- [~] 🔎 **Eight `ccfleet close` tests fail on the operator's Mac and pass in CI** `[S][tool]`.
+- [ ] 🔎 **Eight `ccfleet close` tests fail on the operator's Mac and pass in CI** `[S][tool]`.
       Found 2026-12-02 by session 8cb0e068 while running `instruments/` before landing `210/780`.
       All eight are `test_ccfleet.FleetClose` (`test_no_failure_exits_0`, `test_json_output`,
       `test_the_table_the_exit_code_and_the_repos_with_no_record` and five more). Each reports
@@ -12,5 +12,11 @@
       nothing on this machine that CI does not. Its `[x]` neighbour `210/740` built `ccfleet
       close`; the pass over it is `160/2000`.
 
-      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt: none) by queue
-      run 3649656e: diagnosis by the orchestrator.
+      📏 **Not reproduced, 2026-12-05 (queue run 3649656e):** on `main` at
+      `ff4278bd`, `FleetClose` passed 13 of 13 under `/usr/bin/python3`
+      (3.9) and under 3.14, and the whole `test_ccfleet` module passed 185
+      of 185, all inside a Claude Code session with its usual environment
+      (`CCFLEET_CONFIG` set). Not tried: the full `instruments/` discovery
+      the finder ran, so an earlier module leaking state into this class
+      is still possible; that run waits for a quiet machine. Claim
+      released; still low priority, as filed.
