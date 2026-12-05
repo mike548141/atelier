@@ -742,6 +742,17 @@ of its own or orders a pass of its own for the new change.
 the answers; the item records his words as its grounds. A session may offer him
 a pass the test does not owe, and says so when it does.
 
+**A borderline result counts as owed.** Where the answers cannot settle it,
+the pass is owed: it runs, or the change joins the subject's open pass. That
+covers a third answer that may or may not hold, and a narrowing whose ways of
+being wrong the session cannot call loud or silent. Only a clear fail, a third
+answer that names what catches the failure, is recorded as `review: not
+warranted` or sent back as not owed. The principal's words, 2026-11-30, of a
+brief checked against this bar as "borderline but leans fail": *"if its
+borderline between it meets the bar to need a review or not, then run the
+review"*. Grounding: that check, left to itself, leaned towards not owed
+(`460/090`).
+
 Grounding: `460/010` step 1 (2026-11-25) sorted the 42 passes then queued in
 atelier's `160` section against the text as it stood. 35 met it, three of them
 only because a correction counted as "doctrine text"; 4 failed it; for 3 the

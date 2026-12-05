@@ -1,4 +1,4 @@
-- [~] **A borderline result on the bar means the pass runs** `[S][doctrine]`. The
+- [x] **A borderline result on the bar means the pass runs** `[S][doctrine]`. The
       principal's typed words, 2026-11-30 ~10:20 NZDT (drain session 90038f6a, a
       private child's, during the weekly drain), told one brief of 36 checked against
       `REVIEW.md`'s bar before the drain was "borderline but leans fail", verbatim:
@@ -15,6 +15,18 @@
       Doctrine, so its review folds into `160/1880` (the review bar's open pass).
       Filed as a hand-up from a private child's drain session.
 
-      🔒 CLAIMED 2026-12-05T14:00Z (claimed 2026-12-05-1400, wt:
-      atelier-qr-3649-doctrine) by queue run 3649656e: the REVIEW.md sentence
-      and its changelog line.
+      ✅ **Done 2026-12-05 by queue run 3649656e (Opus 5.5, inline).**
+      `REVIEW.md` § *Whether work earns a review at all* now says a
+      borderline result counts as owed, after *The principal's order
+      outranks the test*, with his words quoted. The paragraph adds one
+      reading beyond them, named for the pass: a borderline change may join
+      the subject's open pass instead of running its own, which is the
+      house's existing one-pass-per-subject rule. `160/1880` is briefed, so
+      the review opens its own pointer, `160/2030`.
+      Commitment: a rule a session follows when it decides whether a Fable
+      pass is owed.
+      Worst failure: it reads wider than meant, so any doubt makes a pass
+      owed and the never list stops deciding, spending review budget on
+      work the bar was written to keep out.
+      Why the floor misses it: doctrine text; no test reads what a rule
+      means, and the failure shows only as more passes queued over weeks.

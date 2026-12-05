@@ -5,6 +5,12 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-05 — a borderline result on the review bar counts as owed, `460/090`)
+- **`REVIEW.md` § *Whether work earns a review at all*:** where the bar's answers cannot
+  settle whether a pass is owed, it is owed: it runs, or the change joins the subject's open
+  pass. Only a clear fail is recorded as `review: not warranted`. The principal's words of
+  2026-11-30 are quoted. Its cold pass is `160/2030`, beside the briefed `160/1880`.
+
 ### Added (2026-12-02 — `ccapple whatsapp`, and `ccapple` brought level with the reader it was ported from, `210/780`)
 - **`ccapple whatsapp`**: a read-only search of the WhatsApp desktop app's messages, in the style
   of `messages`. Chat first (`--chat` by name, phone number or full JID; a name matching several
