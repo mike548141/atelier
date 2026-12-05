@@ -1,4 +1,4 @@
-- [ ] **Remove the full-form index grace once 2026-12-04 has passed.**
+- [~] **Remove the full-form index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/210`, which changed the generated index to a
       summary table and the unfinished items only. Children run `board.py`
       from atelier `main` against their own committed index, so `--check`
@@ -20,3 +20,7 @@
          parameter of `build_index` and its two branches, the date imports,
          `test_board.py`'s `FullFormGrace` class, and the grace sentences in
          `tools/README.md` and `docs/roadmap/README.md`.
+
+      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt:
+      atelier-qr-3649-board) by queue run 3649656e: the child survey and the
+      grace removal.

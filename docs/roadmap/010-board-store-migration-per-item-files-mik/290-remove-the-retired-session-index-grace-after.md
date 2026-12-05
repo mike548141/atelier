@@ -1,4 +1,4 @@
-- [ ] **Remove the retired-session-index grace once 2026-12-04 has passed.**
+- [~] **Remove the retired-session-index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/270`, which retired the one-file session
       index: the session log is `docs/sessions/`, one file per session, and
       the folder is the index. Children run atelier's tools from `main`, and
@@ -24,3 +24,7 @@
       goes to the principal before the cut-off, so a child whose closes start
       failing on the date is expected. Then remove (1), and (2) once the list
       is empty.
+
+      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt:
+      atelier-qr-3649-ccclose) by queue run 3649656e: part 1 only (the ccclose
+      grace); part 2 waits on the child list.

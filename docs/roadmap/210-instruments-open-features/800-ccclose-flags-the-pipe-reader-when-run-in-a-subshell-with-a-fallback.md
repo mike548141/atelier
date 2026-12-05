@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up from a private child: `ccclose` still flags the `grep` its
+- [~] 🔎 **Hand-up from a private child: `ccclose` still flags the `grep` its
       output is piped into when it runs inside a subshell with a `||`
       fallback** `[S][tool]`. Found 2026-12-03 at a session close; the
       principal asked for it to be reported (verbatim: *"sounds like something
@@ -35,3 +35,7 @@
     `&` launches in the same command; or say in `--help` and `man ccclose`
     to call it directly, never inside `( … || … )`. Add the subshell-with-
     fallback case to the check 15 tests beside the `210/510` piped case.
+
+      🔒 CLAIMED 2026-12-05T13:56Z (claimed 2026-12-05-1356, wt:
+      atelier-qr-3649-ccclose) by queue run 3649656e: the subshell-fallback
+      exclusion and its test.
