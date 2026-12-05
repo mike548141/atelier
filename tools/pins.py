@@ -92,8 +92,12 @@ markers are broken, so the stamp is not there to read). One dated constant, as
 leakscan's `TYPE_LEVEL_UNTIL`: no flag, env var or config key moves it.
 **An archived repo is exempt.** A repo archived on GitHub can no longer be
 changed, so it can neither be stamped nor re-pinned. The tool asks GitHub, with
-`gh`, and only after the date and only for a child that would otherwise fail
-(so a clean fleet makes no call, and a test never does). When it cannot
+`gh`, only for a child whose copy would otherwise fail (so a clean fleet makes no
+call, and a test never does), and asks before the date as well as after it: a
+report-only warning that an archived repo "would fail" sent sessions to look at
+a repo that needs nothing, so the exemption shows from the first warning. An
+archived child is marked on its pin line too and left out of the not-current
+count and the exit code: it cannot be bumped either. When it cannot
 establish the answer (no `gh`, no GitHub remote, no network) the child is NOT
 exempt: a lookup that failed reads as "not archived", never as an exemption, and
 the line says the archive state was not established. Two states are still only
@@ -372,11 +376,10 @@ def archived_on_github(child_dir: Path) -> bool | None:
 
 
 def resolve_archive_state(infos: list["ChildPin"], today: datetime.date | None = None) -> None:
-    """Ask GitHub about each child that would otherwise fail, from the cut-off
-    on, and record the answer on the child. Nothing is asked before the date or
-    of a child that passes."""
-    if not copy_blocking(today):
-        return
+    """Ask GitHub about each child whose copy would fail, and record the answer
+    on the child. Asked before the cut-off too, so the report-only warning names
+    the exemption instead of a fix nobody can make; nothing is asked of a child
+    that passes. `today` is kept for callers; the answer does not depend on it."""
     for i in infos:
         if copy_would_block(i) and i.archived is None:
             i.archived = archived_on_github(Path(i.path))
@@ -746,7 +749,8 @@ def cmd_report(args) -> int:
                 # Every child in a state that fails from the date, unless
                 # archived. Always present, so a consumer's keys do not vary.
                 "blocking_states": list(COPY_BLOCKING_STATES),
-                "would_fail": [i.name for i in infos if copy_would_block(i)],
+                "would_fail": [i.name for i in infos
+                               if copy_would_block(i) and i.archived is not True],
                 "failing": [i.name for i in blocked],
                 "archived_exempt": [i.name for i in infos
                                     if copy_would_block(i) and i.archived is True],
@@ -763,7 +767,8 @@ def cmd_report(args) -> int:
         # Nothing discovered is not "all clean" — say so, and treat as actionable
         # under --check (a fleet view that finds no fleet is usually a wrong root).
         return 1 if args.check else 0
-    not_current = any(i.status in ACTIONABLE for i in infos) or bool(blocked)
+    not_current = any(i.status in ACTIONABLE and i.archived is not True
+                      for i in infos) or bool(blocked)
     if args.check:
         return 1 if not_current else 0
     return 1 if not_current else 0
@@ -889,18 +894,21 @@ def render_copy(infos: list[ChildPin], today: datetime.date | None = None) -> li
     lines.append("  A repo archived on GitHub is exempt: it can no longer be changed.")
     width = max(len(i.name) for i in infos)
     for i in infos:
-        mark = _COPY_MARK.get(i.copy, " ")
+        # An archived child owes nothing, so it does not carry the failing mark.
+        mark = ("–" if copy_would_block(i) and i.archived is True
+                else _COPY_MARK.get(i.copy, " "))
         moved = ("  floor moved since the pin" if i.floor_moved else "")
         exempt = ("  archived, exempt" if copy_would_block(i) and i.archived is True else "")
         lines.append(f"   {mark} {i.name:<{width}}  {i.copy:<12}{moved}{exempt}")
         if i.copy_detail and (i.copy in COPY_BLOCKING_STATES
                               or i.copy in (COPY_SKIPPED, COPY_UNCHECKED)):
             lines.append(f"       {i.copy_detail[:240]}")
-        if blocking and copy_would_block(i) and i.archived is None and i.archive_checked:
+        if copy_would_block(i) and i.archived is None and i.archive_checked:
             lines.append("       archive state not established (no GitHub remote, gh or "
                          "network), so this repo is not exempt")
-    differ = [i for i in infos if i.copy == COPY_DRIFT]
-    other = [i for i in infos if i.copy in COPY_BLOCKING_STATES and i.copy != COPY_DRIFT]
+    differ = [i for i in infos if i.copy == COPY_DRIFT and i.archived is not True]
+    other = [i for i in infos if i.copy in COPY_BLOCKING_STATES and i.copy != COPY_DRIFT
+             and i.archived is not True]
     exempt_n = [i for i in infos if copy_would_block(i) and i.archived is True]
     not_compared = [i for i in infos if i.copy in (COPY_SKIPPED, COPY_UNCHECKED)]
     lines.append(f"  {len(differ)} of {len(infos)} copies differ"
@@ -910,10 +918,11 @@ def render_copy(infos: list[ChildPin], today: datetime.date | None = None) -> li
         lines.append(
             f"  {len(other)} more cannot be compared because they are unstamped, "
             "malformed or pin a commit with no floor text"
-            + (f" — {'failing now' if blocking else 'they would fail from ' + when}"
-               " unless archived") + ".")
+            + (f" — {'failing now' if blocking else 'they would fail from ' + when}")
+            + ".")
     if exempt_n:
-        lines.append(f"  {len(exempt_n)} exempt as archived.")
+        lines.append(f"  {len(exempt_n)} exempt as archived on GitHub, so no work is owed: "
+                     f"{', '.join(i.name for i in exempt_n)}.")
     if not_compared:
         lines.append(f"  {len(not_compared)} not compared (a skip marker, or CLAUDE.md "
                      "unreadable), which never fail.")
@@ -942,11 +951,14 @@ def render(infos: list[ChildPin], atelier: Path, head: str, want_log: bool,
         pin = i.pin[:7] if i.pin else "—"
         detail = _detail(i)
         tail = f"  {detail}" if detail else ""
+        if i.archived is True and i.status in ACTIONABLE:
+            tail += "  (archived on GitHub: nothing to bump)"
         lines.append(f" {mark} {i.name:<{width}}  {i.status:<8} {pin}{tail}")
         if want_log and i.log:
             for entry in i.log:
                 lines.append(f"       {entry}")
-    stale = [i for i in infos if i.status in ACTIONABLE]
+    stale = [i for i in infos if i.status in ACTIONABLE and i.archived is not True]
+    archived_stale = [i for i in infos if i.status in ACTIONABLE and i.archived is True]
     if stale:
         lines.append("")
         lines.append(f"  {len(stale)} of {len(infos)} not current — a pin bump is a "
@@ -954,7 +966,10 @@ def render(infos: list[ChildPin], atelier: Path, head: str, want_log: bool,
         lines.append("  In the stale child, run its CLAUDE.md drift check, then bump the pin.")
     else:
         lines.append("")
-        lines.append(f"  all {len(infos)} children current ✓")
+        lines.append(f"  all {len(infos) - len(archived_stale)} children current ✓")
+    if archived_stale:
+        lines.append(f"  {len(archived_stale)} archived on GitHub, not counted: "
+                     f"{', '.join(i.name for i in archived_stale)} (read-only, so no bump is owed).")
     lines.extend(render_copy(infos, today))
     return "\n".join(lines)
 
