@@ -19,9 +19,11 @@
       `210/740` and fix the same-second worktree collision). **Widened
       2026-12-05** (session bb956ba7, one open pass per subject):
       `skills/fleet/briefs.md` (new, `/atelier:fleet briefs`), the bar skip
-      (d) and the owed sentence in `skills/fleet/brief-prompt.md`, step 6a and
+      (d) and the owed sentence in `skills/fleet/brief-prompt.md`, step 6a,
+      step 5's concurrency (no `--max`; the config's `max_concurrent`) and
       the limits line in `skills/fleet/sweep.md`, and the router, manifests,
-      `README.md` and test lines that list it (intent record
+      `README.md` and test lines that list it, and the **sent back** rows
+      added to `skills/review/plan.md` steps 1 and 5 (intent record
       [`../210-instruments-open-features/820-a-fleet-command-that-writes-only-the-owed-briefs.md`](../210-instruments-open-features/820-a-fleet-command-that-writes-only-the-owed-briefs.md)).
       Extra question for the pass: can a writer's skip (d) send back a review
       that is owed, and would anything but the principal's reading of the

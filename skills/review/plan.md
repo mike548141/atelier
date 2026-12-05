@@ -68,7 +68,10 @@ commit, no seal. A plan is never a seal.
    deserves a review do not make one owed: those are **review candidates**,
    which go to the principal as a list (step 5), never into a brief. An owed
    review with no brief goes on the unbriefed list (step 5), never into the
-   ranking. Where the adopter's `queue.owed` finds the owed reviews, it applies
+   ranking. A row whose item carries a `Not owed, for the principal` line he
+   has not ruled on (a brief-writer or a bar check sent it back as a clear
+   fail of REVIEW.md's bar) is **sent back**: listed in step 5, never briefed
+   or ranked, until he rules. Where the adopter's `queue.owed` finds the owed reviews, it applies
    this definition; a difference between the two is a defect to report, and
    this file governs until it is fixed.
 2. **Rank the briefed ones by judgement.** The principal's direction first
@@ -116,7 +119,10 @@ commit, no seal. A plan is never a seal.
    when it lapses, and what would not fit. Then the **owed, not yet briefed**
    list: what each guards and why it is owed. Then the **review candidates**
    from step 1: what each is, why it might deserve a review, and that it waits
-   on the principal's word before anyone briefs it (or "none").
+   on the principal's word before anyone briefs it (or "none"). Then the
+   **sent back** rows from step 1: what each guards, the bar answer that
+   failed, and that he rules whether it runs, joins another pass, or closes
+   (or "none").
 
 What the principal changes in the plan (a reorder, a hold, a forced route) is
 his words for the next run. `review run` quotes them into its seal; the run

@@ -21,8 +21,26 @@ single-agent, in worktree `fleet-briefs`. No Fable model; no review was run.
 - **Cold pass:** joins the open, unbriefed `160/2000` on `skills/fleet/` (widened), one open
   pass per subject. Runs in the next drain.
 
+- **Second commit, on the principal's question whether the finders share one code path:**
+  the sent-back rule moved from `briefs.md` into `/atelier:review plan` step 1, the one
+  finder, so `fleet plan`, `fleet briefs`, `fleet sweep` and `review brief` all read it there.
+  The code half of that finder, the estate queue's owed listing, is not built (see below).
+
+- **Board section `490` filed on the principal's words** (one module per need, code never
+  repeated): `010` census, `020` one session-launch module (his example), `030` one
+  transcript reader (eight instruments read transcripts on their own today), `040` the rule
+  and a check that keeps it true. Nothing built yet.
+
+- **On a request relayed from a private repo's session for the principal** (his words there:
+  *"Can we have "/atelier:fleet sweep" do one job or repo at a time to manage workload on
+  the computer?"*): `sweep.md` step 5 dropped its hard-coded `--max 5`, so the adopter's
+  `max_concurrent` governs; a test pins it.
+
 ## Decisions and caveats
 
 - The name `briefs`, plural, keeps it apart from `/atelier:review brief` (one subject).
 - A typed command is the go-ahead; reached on a casual phrase, it asks once before starting.
+- **Gap found, not atelier's to build:** the estate's queue configures no `queue.owed`, so
+  `ccfleet plan` prints the owed, unbriefed list as null, and the plan's agent finds those
+  rows by reading boards. Put to the principal.
 - Not run against the estate in this session: the first real use is the principal's.

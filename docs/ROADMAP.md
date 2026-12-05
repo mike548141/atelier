@@ -63,8 +63,9 @@ line, so they overlap Open and Claimed.
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
+| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 295 | 2 | 115 | 37 |
+| **All sections** | 299 | 2 | 115 | 37 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -529,3 +530,12 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md)*
 
 - [ ] 🎯 [A stranger's Claude Code session, given only the repo URL, installs…](roadmap/480-adoption-from-the-url-alone-mike-commissioned/010-a-stranger-s-session-installs-atelier-from-the-url.md)
+
+## One module per need: code is never repeated (Mike commissioned, 2026-12-05)
+
+*[Narrative](roadmap/490-one-module-per-need-mike-commissioned/README.md)*
+
+- [ ] 🔎 [Census: every need that more than one atelier tool, instrument, hook…](roadmap/490-one-module-per-need-mike-commissioned/010-census-of-repeated-needs-across-atelier.md)
+- [ ] [💡 One module starts a Claude session in another repo, so the usage…](roadmap/490-one-module-per-need-mike-commissioned/020-one-module-starts-a-claude-session-in-another-repo.md)
+- [ ] [💡 One module reads session transcripts; the eight instruments that read…](roadmap/490-one-module-per-need-mike-commissioned/030-one-module-reads-session-transcripts.md)
+- [ ] [💡 A rule and a check, so one module per need stays true after this…](roadmap/490-one-module-per-need-mike-commissioned/040-a-check-that-keeps-one-module-per-need.md)

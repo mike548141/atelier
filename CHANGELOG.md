@@ -15,6 +15,10 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   after reading the subject, is sent back with a `🎯 Not owed, for the principal` line,
   never for a pass the principal ordered; a borderline one is briefed. Its definition of
   *owed* now includes the review pointer, as the plan's does.
+- **A sweep's concurrency is the adopter's:** `sweep.md` step 5 no longer passes `--max 5`,
+  which overrode the config's `max_concurrent`; set it to 1 to run one job at a time.
+- **Rows sent back as not owed live in the one finder:** `/atelier:review plan` step 1 lists
+  them as *sent back*, never briefed or ranked, for every caller.
 
 ### Added (2026-12-05 — a child's CI off by the principal's ruling reads as ruled off, not red, `320/1010`)
 - **`floorfleet` reads a `ci-off` declaration** from a child's `.atelier-floor.json`: `why`

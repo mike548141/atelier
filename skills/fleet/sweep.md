@@ -119,8 +119,12 @@ words the one question to put first (board `210/750`).
    worker prompt's bump does not apply); a one-off task in a repo uses
    [`task-prompt.md`](task-prompt.md) with `TASK=@file:<path>`. The variables
    each prompt needs are in § *The variables the prompts need*.
-5. **Run**: `ccfleet --by <session-id> drive <jobs> --max 5` with
-   `run_in_background`. The gate holds each start until load, free memory and
+5. **Run**: `ccfleet --by <session-id> drive <jobs>` with
+   `run_in_background`. How many jobs run at once is the config's
+   `max_concurrent`, the adopter's own ceiling (1 runs one job at a time,
+   the gentlest on the machine; wall time grows with every step down); pass
+   no `--max`, which would override it, unless the principal names a figure
+   for this run. The gate holds each start until load, free memory and
    free disk have headroom, with a stagger between starts. `touch
    <kit_dir>/stop` ends launching. **One driver per `kit_dir`**: a second
    `drive` or `drain` on the same `kit_dir` is refused while one runs; give a

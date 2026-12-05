@@ -34,9 +34,8 @@ action narrows the run to that repo.
    as a list in step 6, and nobody briefs one before his word. Two rows on
    one subject get one brief (REVIEW.md § *Whether work earns a review at
    all*, *One open pass per subject*). A row this session built stays on the
-   list, unbriefed, and the report says so. So does a row whose item
-   carries a `Not owed, for the principal` line he has not ruled on
-   (§ *The bar is the writer's to apply*): it is not briefed again.
+   list, unbriefed, and the report says so. The plan's **sent back** rows
+   are not on the worklist either: they wait on the principal.
 2. **Show the worklist before any writer starts**, as a table in the reply:
    repo, what each review guards, why it is owed (the pointer, the item's
    words or the principal's), and the count of writers. Where the principal
@@ -79,5 +78,5 @@ failure or a change on the never-a-pass-of-its-own list, is sent back: the
 writer writes no brief, adds a `🎯 Not owed, for the principal` line under
 the item's pointer with its grounds (the form the 2026-11-30 bar check
 used), and reports it. A row sent back keeps its pointer until the principal
-rules, so the next plan still finds it owed; step 1 leaves it off the
-worklist while that line waits on him, and the report lists it again.
+rules; `/atelier:review plan` lists it as **sent back**, not owed, while
+that line waits on him, so no later run briefs it again.

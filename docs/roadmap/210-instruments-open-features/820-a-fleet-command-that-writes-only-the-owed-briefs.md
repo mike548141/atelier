@@ -26,5 +26,10 @@
       Why the floor misses it: the tests pin the wording only; a wrong send-back
       reads as a clean `SKIPPED (d)` and is caught only if the principal reads the
       report's not-owed list closely.
+      **Folded into the one finder, same day:** the first build kept the rule that
+      a sent-back row is not briefed again in `briefs.md` alone, a second copy of
+      finder logic that `/atelier:fleet plan` and `/atelier:review plan` did not
+      share. It now lives in `/atelier:review plan` step 1 (rows **sent back**,
+      shown in step 5), and every caller takes it from there.
       Cold pass: joins the open, unbriefed `160/2000` on `skills/fleet/` (one open
       pass per subject), whose delta now names these paths.

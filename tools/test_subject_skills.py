@@ -367,10 +367,15 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         self.assertIn("--serial-per-repo", flat)
         sweep = self.flat("skills/fleet/sweep.md")
         self.assertIn("run the steps of `/atelier:fleet briefs`", sweep)
+        # The adopter's max_concurrent governs a sweep; no figure is hard-coded.
+        self.assertNotIn("drive <jobs> --max", sweep)
+        self.assertIn("`max_concurrent`, the adopter's own ceiling", sweep)
         prompt = self.flat("skills/fleet/brief-prompt.md")
         self.assertIn("(d) the work clearly fails the bar", prompt)
         self.assertIn("never for a pass the principal ordered", prompt)
         self.assertIn("A borderline result is owed: write the brief.", prompt)
+        plan = self.flat("skills/review/plan.md")
+        self.assertIn("is **sent back**: listed in step 5, never briefed or ranked", plan)
         self.assertIn("SKIPPED (<a|b|c|d>:", prompt)
 
     def test_review_run_plans_every_run(self):
