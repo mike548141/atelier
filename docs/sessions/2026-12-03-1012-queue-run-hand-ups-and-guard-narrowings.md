@@ -18,7 +18,7 @@ three Sonnet 5.5, two Opus 5.5 (the two guard narrowings). No Fable model; no re
   first, read-only: none held the full form. `review: not warranted` (dead code on its date,
   loud failure).
 - **`460/090`** (inline): a borderline result on the review bar counts as owed, in `REVIEW.md`
-  with the principal's words. Its pass is `160/2030`, beside the briefed `160/1880`.
+  with the principal's words; the one added reading he kept at the close. Its pass is `160/2030`, beside the briefed `160/1880`.
 - **`210/810`** fixes (1) and (2): `ccapple photos --library`, and a copy outside a library
   looks in the live one, said on stderr. Fix (3), a `--wal` mode, stays owed. `160/2020`
   widened.
@@ -52,7 +52,10 @@ three Sonnet 5.5, two Opus 5.5 (the two guard narrowings). No Fable model; no re
 
 - Cold passes `160/2030`, `160/2040`, `160/2050`, and the widened `160/1980`, `160/2020`: the
   next drain.
-- `320/950`: (a) or (b), the principal's.
+- `320/950`: the principal answered at the close that the leak guard's design needs looking at
+  (his words are on the item): audit the counted lines in context, a context-aware guard
+  that knows which repos are public, and whether atelier's records may name a private
+  child. Not started.
 - `320/1020`: the pdlistscan fixture class, four options, design atelier's; not started.
 - `010/290` part 2, once no child keeps the index; `210/810` fix (3).
 

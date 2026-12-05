@@ -24,3 +24,26 @@
       allowance per repo or (b). (b) reads only the item text a filing adds,
       so it carries none of that cost. Which to build is the term list
       owner's call, so it goes to the principal at the run's end.
+      🔁 **The principal's answer, 2026-12-05 (queue run 3649656e, decision
+      device), his words, verbatim:** *"So we have a leakscanner thats
+      supposed to stop this and its hasnt because we have 1150 polluted
+      lines? And your recommendation is weaken the leakscanner further? I
+      think we need to have a look at the design here because what we have
+      is clearly not working. Also public repo's can be named as they are
+      public. Also I worry about where we have generic names that are a
+      commonly used word like shed as you cant simply do a word search, you
+      need to read the context the word is used in"*.
+      **So the owed work is now a design review, not a pick of (a) or (b):**
+      1. Audit the ~1,150 lines: the count was a raw whole-word match, so it
+         mixes real leaks of a private repo's identity with ordinary words
+         that happen to spell a repo name, and names of repos that are
+         public (which may be named). Split them, by reading each in
+         context.
+      2. Design a guard that judges a repo name by its context, not by a
+         word list, and that knows which repos are public.
+      3. Answer the question the counts raise about the doctrine itself:
+         where atelier's own records name a private child (its grounding,
+         its records), is that allowed, and if so, by what rule.
+      (b) was offered as an addition to `namescan`, not a change to
+      `leakscan`; that is recorded here because the ask read it as a
+      weakening.

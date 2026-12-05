@@ -30,3 +30,8 @@
       work the bar was written to keep out.
       Why the floor misses it: doctrine text; no test reads what a rule
       means, and the failure shows only as more passes queued over weeks.
+      ✅ **The added reading put to the principal, 2026-12-05 (decision
+      device), his pick:** *"Keep it (Recommended)"* (option text: *"It
+      matches the existing one-review-per-subject rule, so a borderline
+      change doesn't open a second Fable review on the same thing."*). An
+      answer, not a ruling in his words.
