@@ -355,6 +355,24 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         sweep = self.flat("skills/fleet/sweep.md")
         self.assertIn("Before step 5 starts any session, `/atelier:fleet plan` shows", sweep)
 
+    def test_fleet_briefs_writes_briefs_only_and_the_writer_applies_the_bar(self):
+        """210/820: the principal's briefs-only fleet command. It is the one
+        home of fleet briefing (the sweep runs its steps), starts no review,
+        and its writers send back only a clear fail of REVIEW.md's bar."""
+        flat = self.flat("skills/fleet/briefs.md")
+        self.assertIn("It starts no review, no review-tier model and no cold pass", flat)
+        self.assertIn("the one finder", flat)
+        self.assertIn("A borderline row is briefed.", flat)
+        self.assertIn("A pass the principal ordered is briefed whatever the answers.", flat)
+        self.assertIn("--serial-per-repo", flat)
+        sweep = self.flat("skills/fleet/sweep.md")
+        self.assertIn("run the steps of `/atelier:fleet briefs`", sweep)
+        prompt = self.flat("skills/fleet/brief-prompt.md")
+        self.assertIn("(d) the work clearly fails the bar", prompt)
+        self.assertIn("never for a pass the principal ordered", prompt)
+        self.assertIn("A borderline result is owed: write the brief.", prompt)
+        self.assertIn("SKIPPED (<a|b|c|d>:", prompt)
+
     def test_review_run_plans_every_run(self):
         flat = self.flat("skills/review/run.md")
         self.assertIn("Every run, before any pass starts, run `/atelier:review plan`", flat)

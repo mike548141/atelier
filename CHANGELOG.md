@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-05 — `/atelier:fleet briefs`, the briefs-only fleet command, `210/820`)
+- **`/atelier:fleet briefs`** writes every owed review brief across the child repos, and
+  only those that meet REVIEW.md's bar, so the next review drain finds its work ready. It
+  takes `/atelier:review plan`'s owed, not yet briefed list, shows it, drives one headless
+  Opus brief-writer per brief (one per repo at a time), verifies each at the pushed head,
+  and re-plans. It starts no review. `/atelier:fleet sweep` step 6a now runs its steps.
+- **The brief-writer applies the bar** (`brief-prompt.md` skip (d)): a clear fail, judged
+  after reading the subject, is sent back with a `🎯 Not owed, for the principal` line,
+  never for a pass the principal ordered; a borderline one is briefed. Its definition of
+  *owed* now includes the review pointer, as the plan's does.
+
 ### Added (2026-12-05 — a child's CI off by the principal's ruling reads as ruled off, not red, `320/1010`)
 - **`floorfleet` reads a `ci-off` declaration** from a child's `.atelier-floor.json`: `why`
   (quoting or citing the ruling), `ruled` (its date), `review-by` and `covers` (the

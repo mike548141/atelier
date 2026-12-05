@@ -16,7 +16,16 @@
       `instruments/ccfleet` (`close` and `stamp_dir`), `instruments/man/ccfleet.1`,
       `instruments/test_ccfleet.py` (`FleetClose`) and the sentence added to
       `skills/review/run.md` § *Close* step 6 (the commits that close
-      `210/740` and fix the same-second worktree collision).
+      `210/740` and fix the same-second worktree collision). **Widened
+      2026-12-05** (session bb956ba7, one open pass per subject):
+      `skills/fleet/briefs.md` (new, `/atelier:fleet briefs`), the bar skip
+      (d) and the owed sentence in `skills/fleet/brief-prompt.md`, step 6a and
+      the limits line in `skills/fleet/sweep.md`, and the router, manifests,
+      `README.md` and test lines that list it (intent record
+      [`../210-instruments-open-features/820-a-fleet-command-that-writes-only-the-owed-briefs.md`](../210-instruments-open-features/820-a-fleet-command-that-writes-only-the-owed-briefs.md)).
+      Extra question for the pass: can a writer's skip (d) send back a review
+      that is owed, and would anything but the principal's reading of the
+      report catch it.
       *Intent record:*
       [`../210-instruments-open-features/750-a-fleet-sweep-is-sized-and-paced-before-it-launches.md`](../210-instruments-open-features/750-a-fleet-sweep-is-sized-and-paced-before-it-launches.md).
       *The bar, answered.* What rests on it: the principal's approval of a

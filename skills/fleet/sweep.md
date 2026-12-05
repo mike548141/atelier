@@ -144,13 +144,13 @@ words the one question to put first (board `210/750`).
    worktree is named on its job's `KEPT` line in `logs/run-<label>.out`). Verify every claim that matters: `pins.py`
    for the fleet, `gh run list` at each pushed head. A worker's "green" is not
    evidence; CI is.
-   - **6a. Briefs owed** (item 4): run `/atelier:review plan` and take its
-     *owed, not yet briefed* list as the worklist; one headless Opus
-     brief-writer per brief ([`brief-prompt.md`](brief-prompt.md)), one writer
-     at a time per repo (`drive --serial-per-repo`). Put the plan's
-     definition of *owed* in every writer's prompt. The writer saves the brief's held-back sibling
-     straight to `HELD_DIR`, never in the tree (`/atelier:review run`,
-     § *Briefs are never left owed*). Never brief work this session built.
+   - **6a. Briefs owed** (item 4): run the steps of `/atelier:fleet briefs`
+     ([`briefs.md`](briefs.md)), the one home of fleet briefing: the plan's
+     *owed, not yet briefed* list as the worklist, one headless Opus
+     brief-writer per brief ([`brief-prompt.md`](brief-prompt.md)), one
+     writer at a time per repo, the review bar applied by each writer, held
+     siblings straight to `HELD_DIR`. Its typed-command go-ahead is the
+     sweep's, given before step 5. Never brief work this session built.
    - **6b. Asks de-duplicated** (item 5), in three phases and a check. Per
      repo, a cheap headless session extracts every open item waiting on the
      principal to `<scratch>/<repo>/asks.tsv` (id, kind, 12-word gist, date,
@@ -220,7 +220,7 @@ names any first, and this list says which to set.
 - `claude -p` needs stdin from `/dev/null`; ccfleet always does it.
 - Three prompts work in the atelier checkout, outside the worker's own
   worktree: `adopt-prompt.md` reads the `repo create` action there and runs
-  its tools, `brief-prompt.md` reads the `review brief` action, and
+  its tools, `brief-prompt.md` reads the `review brief` action and REVIEW.md's bar, and
   `worker-prompt.md` runs its git, `archivecut.py` and `pins.py`. Those
   texts are long and move with the doctrine, so they are read where they
   live, not copied into the prompts. The config is the whole grant
