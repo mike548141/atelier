@@ -1712,5 +1712,268 @@ class DeclarationLineTest(unittest.TestCase):
         self.assertRegex(board, r"declarations: \d+ checks, \d+ meet all five")
 
 
+class RuledOffTest(unittest.TestCase):
+    """320/1010: a child whose CI is off by the principal's ruling declares it
+    in `.atelier-floor.json` (`ci-off`), and the board shows it as its own
+    non-red state with both dates.
+
+    A narrowing of what the job reports red, so judged both ways. The failure
+    that matters is the accident that reads non-red: no declaration, a bad
+    one, an expired one, or a declaration stretched over a run that ran and
+    failed. Each of those must stay exactly as red as before this existed. The
+    other direction, a valid declaration reading non-red, is the point of the
+    item. Synthetic fixtures only: no repo, ruling or date here is real."""
+
+    TODAY = "2026-03-01"
+    DECL = {"why": "Actions off on the principal's ruling of 2026-01-15",
+            "ruled": "2026-01-15", "review-by": "2026-06-30",
+            "covers": ["actions-off", "no-runs"]}
+    COVER_ALL = {**DECL, "covers": list(floorfleet.CI_OFF_COVERABLE)}
+
+    def setUp(self):
+        patcher = mock.patch.object(floorfleet, "_today",
+                                    return_value=self.TODAY)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _judge(self, raw):
+        return floorfleet._ci_off(raw, self.TODAY)
+
+    def _row(self, raw, run="actions-off", state="wired", **kw):
+        st, det, ruled, rb, cov = self._judge(raw)
+        return floorfleet.ChildFloor(
+            "kid", "/k", state, "d", run=run, run_detail="detail",
+            ci_off=st, ci_off_detail=det, ci_off_ruled=ruled,
+            ci_off_review_by=rb, ci_off_covers=cov, **kw)
+
+    # -- the parser ---------------------------------------------------------
+
+    def test_a_complete_declaration_is_ruled_off_with_both_dates(self):
+        self.assertEqual(
+            self._judge(self.DECL),
+            ("ruled-off", self.DECL["why"], "2026-01-15", "2026-06-30",
+             ["actions-off", "no-runs"]))
+
+    def test_no_declaration_is_nothing(self):
+        self.assertEqual(self._judge(None)[0], "")
+
+    def test_every_malformed_shape_is_invalid(self):
+        cases = {
+            "not an object": ["actions-off"],
+            "unknown key": {**self.DECL, "reviewby": "2026-06-30"},
+            "no why": {k: v for k, v in self.DECL.items() if k != "why"},
+            "blank why": {**self.DECL, "why": "   "},
+            "no ruled": {k: v for k, v in self.DECL.items() if k != "ruled"},
+            "impossible ruled": {**self.DECL, "ruled": "2026-02-30"},
+            "free-text ruled": {**self.DECL, "ruled": "last week"},
+            "no review-by": {k: v for k, v in self.DECL.items()
+                             if k != "review-by"},
+            "bad review-by": {**self.DECL, "review-by": "2026-6-30"},
+            "ruled in the future": {**self.DECL, "ruled": "2026-03-02"},
+            "review before ruling": {**self.DECL, "review-by": "2026-01-14"},
+            "no covers": {k: v for k, v in self.DECL.items()
+                          if k != "covers"},
+            "empty covers": {**self.DECL, "covers": []},
+            "covers as a string": {**self.DECL, "covers": "actions-off"},
+        }
+        for label, raw in cases.items():
+            with self.subTest(label):
+                self.assertEqual(self._judge(raw)[0], "invalid")
+                self.assertEqual(self._judge(raw)[4], [])
+
+    def test_only_the_not_running_states_can_be_named(self):
+        for state in ("failing", "behind", "no-result", "running", "unknown",
+                      "vendored", "passing"):
+            with self.subTest(state):
+                st, detail, *_ = self._judge(
+                    {**self.DECL, "covers": ["actions-off", state]})
+                self.assertEqual(st, "invalid")
+                self.assertIn(state, detail)
+
+    def test_a_passed_review_date_is_expired(self):
+        self.assertEqual(
+            self._judge({**self.DECL, "review-by": "2026-02-28"})[0],
+            "expired")
+        # The review date itself is still in date, as for `disabled`.
+        self.assertEqual(
+            self._judge({**self.DECL, "review-by": self.TODAY})[0],
+            "ruled-off")
+
+    # -- the verdict, the accidental direction ------------------------------
+
+    def test_an_undeclared_off_stays_red(self):
+        for run in floorfleet.CI_OFF_COVERABLE:
+            with self.subTest(run):
+                row = self._row(None, run=run)
+                self.assertFalse(row.ruled_off)
+                self.assertFalse(row.holds(True))
+        self.assertFalse(self._row(None, state="absent", run="").holds(False))
+
+    def test_an_invalid_or_expired_declaration_stays_red(self):
+        for raw in ({**self.DECL, "why": ""},
+                    {**self.DECL, "review-by": "2026-02-01"}):
+            with self.subTest(raw=raw):
+                self.assertFalse(self._row(raw).holds(True))
+
+    def test_a_declaration_never_covers_a_run_that_ran(self):
+        for run in ("failing", "behind", "no-result", "running", "unknown"):
+            with self.subTest(run):
+                row = self._row(self.COVER_ALL, run=run)
+                self.assertFalse(row.ruled_off)
+                self.assertFalse(row.holds(True))
+
+    def test_a_state_the_declaration_does_not_name_stays_red(self):
+        row = self._row({**self.DECL, "covers": ["actions-off"]},
+                        run="no-runs")
+        self.assertFalse(row.holds(True))
+
+    def test_a_vendored_copy_is_never_covered(self):
+        row = self._row(self.COVER_ALL, state="vendored", run="")
+        self.assertFalse(row.holds(False))
+
+    def test_an_absent_floor_needs_both_its_states_named(self):
+        only_run = {**self.DECL, "covers": ["unregistered"]}
+        self.assertFalse(
+            self._row(only_run, state="absent", run="unregistered").holds(True))
+        both = {**self.DECL, "covers": ["absent", "unregistered"]}
+        self.assertTrue(
+            self._row(both, state="absent", run="unregistered").holds(True))
+        # Without --status only the conformance state is read.
+        self.assertTrue(self._row(both, state="absent", run="").holds(False))
+
+    def test_the_parent_is_never_ruled_off(self):
+        row = self._row(self.COVER_ALL, is_parent=True)
+        self.assertFalse(row.holds(True))
+
+    def test_nothing_to_cover_is_not_ruled_off(self):
+        self.assertFalse(self._row(self.DECL, run="passing").ruled_off)
+
+    # -- the verdict, the ruled direction -----------------------------------
+
+    def test_a_valid_declaration_holds_but_is_never_green(self):
+        for run in ("actions-off", "no-runs"):
+            with self.subTest(run):
+                row = self._row(self.DECL, run=run)
+                self.assertTrue(row.ruled_off)
+                self.assertTrue(row.holds(True))
+                self.assertFalse(row.green)
+
+    # -- the board ----------------------------------------------------------
+
+    def _board(self, *rows):
+        return floorfleet.render(list(rows), remote=True, status=True)
+
+    def test_a_ruled_off_row_shows_its_own_state_and_both_dates(self):
+        out = self._board(self._row(self.DECL))
+        self.assertIn("⏸️ run:ruled-off", out)
+        self.assertIn("(actions-off)", out)
+        self.assertIn("ruled 2026-01-15, review by 2026-06-30", out)
+        self.assertIn("RULED OFF", out)
+        self.assertNotIn("✅ run:", out)
+        self.assertNotIn("NOT PROVEN GREEN", out)
+
+    def test_an_expired_declaration_says_so_and_how_long(self):
+        out = self._board(self._row({**self.DECL, "review-by": "2026-02-27"}))
+        self.assertIn("🔴 ci-off EXPIRED 2026-02-27 (2 days over)", out)
+        self.assertIn("🛑 run:actions-off", out)
+        self.assertIn("NOT PROVEN GREEN", out)
+
+    def test_an_invalid_declaration_says_why(self):
+        out = self._board(self._row({**self.DECL, "ruled": "soon"}))
+        self.assertIn("🔴 ci-off declaration INVALID", out)
+        self.assertIn("`ruled`", out)
+        self.assertIn("🛑 run:actions-off", out)
+
+    def test_a_failing_run_under_a_declaration_is_named_red(self):
+        out = self._board(self._row(self.COVER_ALL, run="failing"))
+        self.assertIn("🛑 run:failing", out)
+        self.assertIn("not failing", out)
+        self.assertIn("NOT PROVEN GREEN", out)
+
+    def test_an_unwired_ruled_child_is_named_not_counted_bad(self):
+        both = {**self.DECL, "covers": ["absent", "unregistered"]}
+        out = self._board(self._row(both, state="absent", run="unregistered"))
+        self.assertNotIn("NOT running atelier's floor", out)
+        self.assertIn("0 of 1 children call atelier's floor", out)
+        self.assertIn("1 repo(s) RULED OFF", out)
+        self.assertIn("kid: absent, unregistered — ruled 2026-01-15", out)
+
+    def test_a_hostile_why_is_neutralised_on_the_way_in(self):
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / floorfleet.CONFIG_PATH).write_text(json.dumps(
+                {"ci-off": {**self.DECL, "why": "off\x1b[2Jby ruling"}}))
+            info = floorfleet._read_declarations(
+                Path(td), floorfleet._read_local, "wired", "d")
+        self.assertNotIn("\x1b", info.ci_off_detail)
+        self.assertEqual(info.ci_off, "ruled-off")
+
+    # -- end to end: the file, the plane, the exit code ---------------------
+
+    def _main(self, config, child_run, floor_yml=True, status=True):
+        """`main --child <tmp> --remote --check [--status]`, every GitHub read
+        stubbed: the child's files come through `_read_remote`, the plane
+        `--from-github` uses, and its run state is `child_run`."""
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "child"
+            repo.mkdir()
+            files = {}
+            if floor_yml:
+                files[floorfleet.FLOOR_PATH] = THIN_CALLER
+            if config is not None:
+                files[floorfleet.CONFIG_PATH] = json.dumps(config)
+
+            def run(child, workflow):
+                if Path(child) == repo:
+                    return (child_run, "detail", "repo-switch")
+                return ("passing", "green", "repo-switch")
+
+            argv = ["--child", str(repo), "--remote", "--check", "--json",
+                    "--atelier", str(TOOLS_DIR.parent)]
+            if status:
+                argv.append("--status")
+            out = io.StringIO()
+            with mock.patch.object(floorfleet, "_read_remote",
+                                   side_effect=lambda c, rel: files.get(rel)), \
+                 mock.patch.object(floorfleet, "read_run", side_effect=run), \
+                 mock.patch.object(floorfleet, "read_boundary",
+                                   return_value=("green", "ok")), \
+                 contextlib.redirect_stdout(out):
+                code = floorfleet.main(argv)
+        rows = json.loads(out.getvalue())["children"]
+        return code, next(r for r in rows if not r["is_parent"])
+
+    def test_check_passes_on_a_valid_declaration(self):
+        code, row = self._main({"ci-off": self.DECL}, "no-runs")
+        self.assertEqual(code, 0)
+        self.assertTrue(row["ruled_off"])
+        self.assertEqual(row["ci_off_ruled"], "2026-01-15")
+
+    def test_check_reds_without_a_declaration(self):
+        code, row = self._main({}, "actions-off")
+        self.assertEqual(code, 1)
+        self.assertFalse(row["ruled_off"])
+
+    def test_check_reds_on_an_expired_declaration(self):
+        code, row = self._main(
+            {"ci-off": {**self.DECL, "review-by": "2026-02-01"}}, "no-runs")
+        self.assertEqual(code, 1)
+        self.assertEqual(row["ci_off"], "expired")
+
+    def test_check_reds_on_a_failing_run_whatever_is_declared(self):
+        code, _ = self._main({"ci-off": self.COVER_ALL}, "failing")
+        self.assertEqual(code, 1)
+
+    def test_a_child_with_no_workflow_is_read_and_can_be_ruled(self):
+        both = {**self.DECL, "covers": ["absent", "unregistered"]}
+        code, row = self._main({"ci-off": both}, "unregistered",
+                               floor_yml=False)
+        self.assertEqual((code, row["state"]), (0, "absent"))
+        code, _ = self._main({"ci-off": both}, "unregistered",
+                             floor_yml=False, status=False)
+        self.assertEqual(code, 0)
+        code, _ = self._main(None, "unregistered", floor_yml=False)
+        self.assertEqual(code, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

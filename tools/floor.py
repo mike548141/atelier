@@ -179,6 +179,17 @@ read is reported as not compared, never as agreement.
 nobody can see. **A guard that is off and known is a decision; a guard that is
 off and unseen is the failure this file exists to end.**
 
+One key here is the board's alone (320/1010). `ci-off` records that a repo's
+CI is off by the principal's ruling, with the ruling's date, a review date and
+the not-running states it covers:
+
+  "ci-off": {"why": "<quote or cite the ruling>", "ruled": "YYYY-MM-DD",
+             "review-by": "YYYY-MM-DD", "covers": ["actions-off", "no-runs"]}
+
+This file changes nothing on it, since no check runs differently; `floorfleet.py`
+reads it and shows the repo as `ruled-off` rather than red until the review
+date. Its RULED OFF section is the manual.
+
 Two more keys change how much a check COVERS without removing it — `scope`
 (where it looks) and `flags` (how it runs). Neither is an opt-out, so neither
 has the two states above; but on a check that may never be softened, both state

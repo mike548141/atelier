@@ -5,6 +5,26 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-05 — a child's CI off by the principal's ruling reads as ruled off, not red, `320/1010`)
+- **`floorfleet` reads a `ci-off` declaration** from a child's `.atelier-floor.json`: `why`
+  (quoting or citing the ruling), `ruled` (its date), `review-by` and `covers` (the
+  not-running states it covers: `absent`, `actions-off`, `no-runs`, `unregistered`). A valid,
+  in-date one shows the row as `⏸️ ruled-off` with both dates, lists it under *RULED OFF*, and
+  `--check` (with or without `--status`) does not red on it; `--json` carries `ruled_off` and
+  the `ci_off_*` fields. Before this, one ruled Actions-off child kept the scheduled job red
+  every day, which hid any real red behind it.
+- **Fail closed.** No declaration, a malformed one, a ruling dated in the future, or a passed
+  `review-by` leaves the row exactly as red as before, with a 🔴 line saying which. A state
+  `covers` does not name stays red, `failing`, `behind`, `no-result`, `running`, `unknown` and
+  `vendored` can never be covered, and the parent cannot rule itself off. `floor.py` ignores the
+  key. Documented in `floorfleet.py` (RULED OFF), `tools/README.md`, the CONTRIBUTING template
+  and `GUARDS.md`'s table of lowerings.
+- **Adopter action.** A child whose CI is off by the principal's ruling adds
+  `"ci-off": {"why": ..., "ruled": "YYYY-MM-DD", "review-by": "YYYY-MM-DD", "covers": [...]}`
+  to its `.atelier-floor.json`, naming every not-running state its row reads (with the default
+  token, a repo-level Actions switch reads as `no-runs`; a repo with no workflow reads `absent`
+  and `unregistered`). Nothing changes for a child that declares nothing.
+
 ### Changed (2026-12-05 — `quotescan` passes a pin bump's verbatim floor re-copy, `320/1000`)
 - **`tools/quotescan.py`:** a changed stamped floor copy in a `CLAUDE.md` is no longer reported
   when it is word for word the floor at the pin its file names (the comparison `pins.py --floor`

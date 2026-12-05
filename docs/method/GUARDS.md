@@ -545,6 +545,7 @@ a feeling:
 |---|---|---|---|
 | floor `advisory` (a check reports, does not block) | required (`why`) | required (`review-by`), goes red when it passes | yes: dated, and red when expired |
 | floor `disabled` (a check is off) | required | `review-by`, optional for now: missing or passed warns, never blocks (320/800); the bare string still parses | yes: dated, 🟡 when undated, 🔴 when passed |
+| floor `ci-off` (a repo's CI is off by the principal's ruling, so the fleet job does not red on it) | required (`why`, citing the ruling, and its `ruled` date) | required (`review-by`), red again when it passes | yes: ⏸️ `ruled-off` with both dates, 🔴 when expired or malformed (`320/1010`) |
 | floor `scope` / `flags` (a check looks at less, or is tuned) | required (`why`) | none: ruled a permanent fact about the repo (2026-07-28) | not as a lowering |
 | line marker, ignore-file glob (acceptance) | required | none, by design | counted in the scan's suppressed line |
 

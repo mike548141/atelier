@@ -99,6 +99,20 @@ checks and blocks the same commit. It cannot take a shared check's name, and a
 declared check whose script is missing blocks rather than passing quietly. If
 other repos would want the rule, it belongs upstream in atelier instead.
 
+If this repo's CI is off **by the principal's ruling** (Actions switched off,
+or no workflow on purpose), record that in the same file, or the estate's
+conformance job reds on this repo every day:
+
+```json
+"ci-off": {"why": "<quote or cite the ruling>", "ruled": "YYYY-MM-DD",
+           "review-by": "YYYY-MM-DD", "covers": ["actions-off", "no-runs"]}
+```
+
+`covers` names only the states where CI is not running (`absent`,
+`actions-off`, `no-runs`, `unregistered`). The fleet board shows the repo as
+ruled off with both dates, and red again once `review-by` passes. It never
+covers a run that failed.
+
 ## What makes a good change
 
 - **Stay in scope.** <!-- the non-goals -->

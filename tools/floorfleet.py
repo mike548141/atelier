@@ -58,6 +58,33 @@ RUN STATES (--status only — the compliance question, not the conformance one)
   no-result     cancelled or skipped — not a failure, and not proof of a pass
   unknown       could not read (no remote, no Actions permission, gh failure)
 
+RULED OFF — a child whose CI is off by the principal's ruling (320/1010)
+  `absent`, `actions-off`, `no-runs` and `unregistered` are red by design: each
+  means CI is not running the floor, which is right to red for an accident. For
+  a repo that is off BY RULING it left the scheduled job red every day, so a
+  real red elsewhere was invisible behind it. A child now says so in its own
+  `.atelier-floor.json`, read through the same plane as the rest of its row
+  (on `--from-github`, the contents API; no workflow is needed to read it):
+
+    "ci-off": {"why": "<quote or cite the principal's ruling>",
+               "ruled": "YYYY-MM-DD", "review-by": "YYYY-MM-DD",
+               "covers": ["actions-off", "no-runs"]}
+
+  ruled-off  ⏸️  a valid, in-date declaration covers every red on the row: the
+             board shows the ruling's date and the review date, and `--check`
+             does not red on it. Never ✅: the floor is still not running.
+  It fails closed. No declaration, a malformed one (an unknown key, no `why`,
+  a `ruled` or `review-by` that is not a real date, a ruling dated in the
+  future, a review date before the ruling, an empty `covers`), or one whose
+  `review-by` has passed (🔴, with how long) leaves the row exactly as red as
+  it was. `covers` takes only the four not-running states above, and a state
+  the row reads that `covers` does not name stays red. `failing`, `behind`,
+  `no-result`, `running`, `unknown` and `vendored` can never be covered: the
+  first four mean CI ran, `unknown` is a read this tool could not make, and
+  `vendored` is a stale copy that does run. Without the Administration
+  permission a repo-level switch reads as `no-runs`, so a ruling that turned
+  Actions off names both. The parent can never be ruled off its own board.
+
 PARENT BOUNDARY — atelier's OWN main-branch protection, not a child's (AP1,
 ADR 0008's 2026-08-23 amendment; board item 115/180). Read whenever a plane
 already talks to GitHub (--remote, --status, or --from-github); a bare local
@@ -93,7 +120,9 @@ Exit codes (fail-safe — an estate we could not verify is never reported green)
 
   With `--status`, exit 1 also covers any repo whose floor is not `passing`.
   Only `passing` is green: `unknown` is a red, because the whole posture of this
-  tool is that an unproven floor is never reported as a proven one.
+  tool is that an unproven floor is never reported as a proven one. The one
+  non-red that is not green is `ruled-off` (RULED OFF above): a valid, in-date
+  `ci-off` declaration covering every red the row reads, on either question.
 
 WHAT THIS CANNOT SEE — read before trusting a clean board
 ----------------------------------------------------------
@@ -338,6 +367,16 @@ class ChildFloor:
     # `advisory`, only what is declared appears: a repo with no dates has an
     # empty map and an unchanged board. Warn-only: no exit status reads it.
     deferments: dict[str, dict] = field(default_factory=dict)
+    # 320/1010: the `ci-off` declaration as `_ci_off` judged it. `ci_off` is
+    # "" (none declared), "ruled-off" (valid and in date), "expired" or
+    # "invalid"; only "ruled-off" can excuse a red, and only the states named
+    # in `ci_off_covers`. `ci_off_detail` is the `why` for the first two and
+    # the reason for the last two.
+    ci_off: str = ""
+    ci_off_detail: str = ""
+    ci_off_ruled: str = ""
+    ci_off_review_by: str = ""
+    ci_off_covers: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -363,6 +402,32 @@ class ChildFloor:
         if not self.ok:
             return False
         return self.run in ("", "passing")
+
+    @property
+    def red_states(self) -> list[str]:
+        """The states this row reads red on: its conformance state when it is
+        not wired, and its run when `--status` read one that is not passing."""
+        out = [] if self.ok else [self.state]
+        if self.run not in ("", "passing"):
+            out.append(self.run)
+        return out
+
+    @property
+    def ruled_off(self) -> bool:
+        """Is every red on this row covered by a valid, in-date `ci-off`
+        declaration (320/1010)? Fail closed: False with no declaration, an
+        expired or invalid one, a red the declaration does not name, nothing
+        red to cover, or on the parent row. It never makes a row green; it is
+        the one non-red that is not green, and `holds` is where it counts."""
+        if self.is_parent or self.ci_off != "ruled-off":
+            return False
+        red = self.red_states
+        return bool(red) and all(s in self.ci_off_covers for s in red)
+
+    def holds(self, status: bool) -> bool:
+        """Does this row pass `--check`? Green (or, without `--status`, wired),
+        or ruled off. The one place the exemption reaches the exit code."""
+        return (self.green if status else self.ok) or self.ruled_off
 
 
 # 020/380 — extending 020/370's ruling to the fleet tools. floorfleet never
@@ -946,6 +1011,78 @@ def _disabled(raw: object) -> tuple[dict[str, str], dict[str, str]]:
     return why, dates
 
 
+# 320/1010: the key, its fields, and the only states it may cover — the four
+# that mean CI is not running the floor. Everything else a row can read red on
+# is either a run that happened (failing, behind, no-result, running), a read
+# this tool could not make (unknown), or a copy that runs stale (vendored).
+CI_OFF_KEY = "ci-off"
+CI_OFF_FIELDS = ("why", "ruled", "review-by", "covers")
+CI_OFF_COVERABLE = ("absent", "actions-off", "no-runs", "unregistered")
+
+
+def _real_date(value: object) -> str | None:
+    """`value` if it is a real YYYY-MM-DD date, else None."""
+    if not isinstance(value, str) or not floor.ISO_DATE_RE.match(value):
+        return None
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return None
+    return value
+
+
+def _ci_off(raw: object, today: str) -> tuple[str, str, str, str, list[str]]:
+    """Judge a `ci-off` declaration: (state, detail, ruled, review-by, covers).
+
+    Strict where the rest of this file's readers are tolerant, and for the
+    opposite reason: those only REPORT what a config says, while this one can
+    take a row out of the red. So anything short of a complete, dated, in-date
+    declaration naming only not-running states is `invalid` or `expired`, and
+    neither excuses anything (`ChildFloor.ruled_off`). `raw is None` is no
+    declaration at all and changes nothing."""
+    if raw is None:
+        return ("", "", "", "", [])
+
+    def bad(reason: str) -> tuple[str, str, str, str, list[str]]:
+        return ("invalid", reason, "", "", [])
+
+    if not isinstance(raw, dict):
+        return bad("must be an object with " + ", ".join(
+            f"`{k}`" for k in CI_OFF_FIELDS))
+    unknown = sorted(str(k) for k in raw if k not in CI_OFF_FIELDS)
+    if unknown:
+        return bad(f"unknown key(s) {', '.join(unknown)} (allowed: "
+                   f"{', '.join(CI_OFF_FIELDS)})")
+    why = raw.get("why")
+    if not isinstance(why, str) or not why.strip():
+        return bad("no `why` — quote or cite the principal's ruling")
+    ruled = _real_date(raw.get("ruled"))
+    if ruled is None:
+        return bad("`ruled` must be the ruling's date as YYYY-MM-DD, got "
+                   f"{raw.get('ruled')!r}")
+    review_by = _real_date(raw.get("review-by"))
+    if review_by is None:
+        return bad("`review-by` must be a real YYYY-MM-DD date, got "
+                   f"{raw.get('review-by')!r}")
+    if ruled > today:
+        return bad(f"`ruled` {ruled} is after today ({today})")
+    if review_by < ruled:
+        return bad(f"`review-by` {review_by} is before `ruled` {ruled}")
+    covers = raw.get("covers")
+    if (not isinstance(covers, list) or not covers
+            or not all(isinstance(c, str) for c in covers)):
+        return bad("`covers` must be a non-empty list of states, from "
+                   + ", ".join(CI_OFF_COVERABLE))
+    outside = [c for c in covers if c not in CI_OFF_COVERABLE]
+    if outside:
+        return bad(f"`covers` names {', '.join(outside)}, which no declaration "
+                   "can cover (only " + ", ".join(CI_OFF_COVERABLE)
+                   + ": the states where CI is not running)")
+    covers = sorted(set(covers), key=CI_OFF_COVERABLE.index)
+    state = "expired" if review_by < today else "ruled-off"
+    return (state, why.strip(), ruled, review_by, covers)
+
+
 def _advisory_kinds(raw: object) -> dict[str, str]:
     """name -> kind for each advisory that declares a valid one. Read as the
     config SAYS it, like `_advisories`: a value that is not one of floor.py's
@@ -1044,6 +1181,7 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
     scope: dict[str, list[str]] = {}
     flags: dict[str, list[str]] = {}
     docs = ""
+    ci_off: tuple[str, str, str, str, list[str]] = ("", "", "", "", [])
     raw = read(repo, CONFIG_PATH)
     if raw:
         try:
@@ -1076,6 +1214,9 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
             raw_docs = cfg.get("docs")
             docs = str(raw_docs) if isinstance(raw_docs, str) else ""
             disabled, disabled_review_by = _disabled(cfg.get("disabled", {}) or {})
+            # 320/1010. Read here, from the file every plane already fetches,
+            # so a child with no workflow at all can still be read.
+            ci_off = _ci_off(cfg.get(CI_OFF_KEY), _today())
             loc = cfg.get("local", {}) or {}
             if isinstance(loc, dict):
                 # Report what the declaration SAYS, not what floor.py would make
@@ -1094,7 +1235,10 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
                       advisory=advisory, advisory_kind=advisory_kind,
                       disabled=disabled,
                       disabled_review_by=disabled_review_by, local=local,
-                      scope=scope, flags=flags, docs=docs)
+                      scope=scope, flags=flags, docs=docs,
+                      ci_off=ci_off[0], ci_off_detail=ci_off[1],
+                      ci_off_ruled=ci_off[2], ci_off_review_by=ci_off[3],
+                      ci_off_covers=ci_off[4])
 
 
 def read_run(child: Path, workflow: str) -> tuple[str, str, str]:
@@ -1364,6 +1508,44 @@ RUN_ICON = {"passing": "✅", "failing": "🛑", "actions-off": "🛑",
 # the two must stay visually distinct — `main()`'s exit code still treats
 # unknown as a failure under --check, same as everywhere else in this tool.
 BOUNDARY_ICON = {"green": "✅", "red": "🛑", "unknown": "⚠️"}
+# 320/1010: a row a valid `ci-off` declaration covers. Not ✅ — the floor is
+# still not running — and not 🛑, because the principal ruled it so.
+RULED_OFF_ICON = "⏸️"
+
+
+def _ci_off_line(i: ChildFloor, today: str) -> str:
+    """The board line for a row's `ci-off` declaration (320/1010), or "" when
+    it declares none. Says, every time, whether the declaration is covering
+    anything, so a declaration that has stopped counting is never quiet."""
+    if not i.ci_off:
+        return ""
+    dates = f"ruled {i.ci_off_ruled}, review by {i.ci_off_review_by}"
+    if i.is_parent:
+        return ("🔴 ci-off on the parent is ignored — the repo that ships the "
+                "floor is never ruled off its own board")
+    if i.ci_off == "invalid":
+        return (f"🔴 ci-off declaration INVALID — {i.ci_off_detail}; it "
+                "covers nothing, so this row reads as it would without one")
+    if i.ci_off == "expired":
+        return (f"🔴 ci-off EXPIRED {i.ci_off_review_by} "
+                f"({_days_over(i.ci_off_review_by, today)}) — the ruling of "
+                f"{i.ci_off_ruled} is due for review; red again until it is "
+                f"re-ruled — {i.ci_off_detail}")
+    covers = ", ".join(i.ci_off_covers)
+    uncovered = [s for s in i.red_states if s not in i.ci_off_covers]
+    if uncovered:
+        why = ("a declaration covers only " + ", ".join(CI_OFF_COVERABLE)
+               if any(s not in CI_OFF_COVERABLE for s in uncovered) else
+               "add it to `covers` only if the ruling says so")
+        return (f"🔴 ci-off ({dates}) covers {covers}, not "
+                f"{', '.join(uncovered)} — {why}")
+    if i.ruled_off:
+        return (f"{RULED_OFF_ICON} ci-off: RULED OFF ({dates}), covers "
+                f"{covers} — {i.ci_off_detail}")
+    if i.run == "passing":
+        return (f"🟡 ci-off declared ({dates}) but the floor ran and passed — "
+                "nothing is off; remove the declaration")
+    return f"{RULED_OFF_ICON} ci-off declared ({dates}), covers {covers}"
 
 
 def render(infos: list[ChildFloor], remote: bool, status: bool = False,
@@ -1380,15 +1562,23 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
     for i in sorted(infos, key=lambda x: (not x.is_parent,
                                           x.green if status else x.ok,
                                           x.name.lower())):
-        lines.append(f"  {ICON.get(i.state, '?')} {i.name:<{width}}  "
+        icon = (RULED_OFF_ICON if not i.ok and i.ruled_off
+                else ICON.get(i.state, '?'))
+        lines.append(f"  {icon} {i.name:<{width}}  "
                      f"{i.state:<9} {SHIM_ICON.get(i.shim, '?')} shim:{i.shim:<8} "
                      f"{HOOK_ICON.get(i.hook, '?')} hook:{i.hook:<9} "
                      f"{i.detail}")
         if status:
             # Its own line, not another column: the run detail is a sentence
             # (which commit, which conclusion) and the row is already at width.
-            lines.append(f"      {RUN_ICON.get(i.run, '?')} run:{i.run:<12} "
-                         f"{i.run_detail}")
+            if i.ruled_off and i.run in i.ci_off_covers:
+                # The raw state stays on the line in brackets: the board says
+                # what GitHub reports and why it is not red, never one alone.
+                lines.append(f"      {RULED_OFF_ICON} run:{'ruled-off':<12} "
+                             f"({i.run}) {i.run_detail}")
+            else:
+                lines.append(f"      {RUN_ICON.get(i.run, '?')} "
+                             f"run:{i.run:<12} {i.run_detail}")
         # The parent's own branch-boundary check (115/180, AP1) — never set
         # for a child, and blank ("") whenever no plane this run asked for
         # reads GitHub. Its own line for the same reason `run:` is: the
@@ -1403,6 +1593,9 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         # (ruled 2026-07-28). An unmigrated bare-list declaration is 🟡: it
         # cannot state a reason at all, which is the thing being fixed.
         today = _today()
+        ci_off_line = _ci_off_line(i, today)
+        if ci_off_line:
+            lines.append(f"      {ci_off_line}")
         for name, (why, review_by) in sorted(i.advisory.items()):
             if not review_by:
                 lines.append(
@@ -1483,7 +1676,10 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
             lines.append(f"      📁 records tree is {i.docs}, not "
                          f"{DEFAULT_DOCS} — every docs-scoped check follows it")
 
-    bad = [i for i in infos if not i.ok]
+    bad = [i for i in infos if not i.ok and not i.ruled_off]
+    # 320/1010: not wired, by the principal's dated ruling. Kept out of `bad`
+    # so they do not red the summary, and named below so they are not hidden.
+    ruled_unwired = [i for i in infos if not i.ok and i.ruled_off]
     lines.append("")
     if bad:
         lines.append(f"  {len(bad)} of {len(infos)} repo(s) are NOT running "
@@ -1501,6 +1697,11 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
                          "it ships, so its own")
             lines.append("  workflow needs `python3 tools/floor.py --plane ci "
                          "--root .`")
+    elif ruled_unwired:
+        kids = sum(1 for i in infos if not i.is_parent)
+        lines.append(f"  {kids - len(ruled_unwired)} of {kids} children call "
+                     f"atelier's floor ✓  (and the parent runs it); "
+                     f"{len(ruled_unwired)} ruled off, listed below")
     else:
         kids = sum(1 for i in infos if not i.is_parent)
         lines.append(f"  all {kids} children call atelier's floor ✓  "
@@ -1517,13 +1718,18 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         # built to be read first misdescribed exactly the worst rows; those rows
         # are named in the conformance block above, which is where they belong.
         wired = [i for i in infos if i.ok]
-        unproven = [i for i in wired if i.run != "passing"]
+        unproven = [i for i in wired if i.run != "passing" and not i.ruled_off]
+        ruled_runs = [i for i in wired if i.run != "passing" and i.ruled_off]
         lines.append("")
         if unproven:
             lines.append(f"  {len(unproven)} of {len(wired)} WIRED repo(s) are "
                          "NOT PROVEN GREEN:")
             for i in unproven:
                 lines.append(f"    - {i.name}: {i.run} — {i.run_detail}")
+        elif ruled_runs:
+            lines.append(f"  {len(wired) - len(ruled_runs)} of {len(wired)} "
+                         "wired floor(s) are GREEN on their default branches ✓; "
+                         f"{len(ruled_runs)} ruled off, listed below")
         elif wired:
             lines.append(f"  all {len(wired)} wired floor(s) are GREEN on their "
                          "default branches ✓")
@@ -1532,6 +1738,20 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
             lines.append(f"  ({len(bad)} repo(s) are not wired at all — no floor "
                          "to prove either way; listed above.)")
 
+    # 320/1010: every row a ruling takes out of the red, in one place, with
+    # both dates. Non-red is not the same as fine, so they are never folded
+    # into a ✓ line without being named.
+    ruled = [i for i in infos if i.ruled_off]
+    if ruled:
+        lines.append("")
+        lines.append(f"  {RULED_OFF_ICON}  {len(ruled)} repo(s) RULED OFF — CI "
+                     "is not running, by the principal's dated ruling; not red")
+        lines.append("     until the review date, then red again:")
+        for i in ruled:
+            lines.append(f"    - {i.name}: {', '.join(i.red_states)} — ruled "
+                         f"{i.ci_off_ruled}, review by {i.ci_off_review_by}")
+
+    if status:
         # The honesty line. Without it, "no repo has Actions disabled" reads as
         # a checked fact when it may be an unasked question.
         inferred = [i.name for i in infos if i.run_authority == "inferred"]
@@ -1774,6 +1994,30 @@ def _selftest() -> int:
           str(ChildFloor(name="child", path="/c", state="wired", detail="",
                          boundary="red", boundary_detail="x").ok), "True")
 
+    # A ruled CI-off (320/1010), both ways: a valid, in-date declaration holds
+    # a not-running row; nothing else does, and nothing makes a failing run
+    # hold.
+    decl = {"why": "ruled off", "ruled": "2026-01-01",
+            "review-by": "2026-06-01", "covers": ["actions-off"]}
+
+    def ruled_row(raw, run="actions-off", today="2026-03-01"):
+        st, det, r, rb, cov = _ci_off(raw, today)
+        return ChildFloor(name="x", path="/x", state="wired", detail="",
+                          run=run, ci_off=st, ci_off_detail=det,
+                          ci_off_ruled=r, ci_off_review_by=rb,
+                          ci_off_covers=cov)
+
+    check("ci-off holds", str(ruled_row(decl).holds(True)), "True")
+    check("ci-off is never green", str(ruled_row(decl).green), "False")
+    check("no ci-off stays red", str(ruled_row(None).holds(True)), "False")
+    check("expired ci-off is red",
+          str(ruled_row(decl, today="2026-06-02").holds(True)), "False")
+    check("ci-off never covers failing",
+          str(ruled_row({**decl, "covers": ["actions-off"]},
+                        run="failing").holds(True)), "False")
+    check("ci-off cannot name failing",
+          _ci_off({**decl, "covers": ["failing"]}, "2026-03-01")[0], "invalid")
+
     for f in fails:
         print(f"floorfleet selftest FAIL: {f}", file=sys.stderr)
     print(f"floorfleet selftest: {'FAILED' if fails else 'ok'} "
@@ -1804,7 +2048,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "passing, not just wired (needs gh Actions read)")
     p.add_argument("--check", action="store_true",
                    help="exit 1 if any child is not running the floor "
-                        "(with --status, also if any floor is not green)")
+                        "(with --status, also if any floor is not green); a "
+                        "row a valid, in-date `ci-off` declaration covers "
+                        "is not red")
     p.add_argument("--json", action="store_true", help="machine-readable")
     p.add_argument("--selftest", action="store_true")
     return p
@@ -1943,7 +2189,11 @@ def main(argv: list[str] | None = None) -> int:
                           # Machine-local, not per-child — see terms_state().
                           "terms": {"present": terms_present,
                                     "detail": terms_detail},
-                          "children": [asdict(i) for i in infos]}, indent=2))
+                          # `ruled_off` is computed, so asdict cannot see it;
+                          # carried per row so a consumer reads the same
+                          # verdict the exit code does (320/1010).
+                          "children": [{**asdict(i), "ruled_off": i.ruled_off}
+                                       for i in infos]}, indent=2))
     else:
         print(render(infos, args.remote, args.status, discovery))
         if outsiders:
@@ -1964,10 +2214,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     # --status widens what `--check` demands, and says so in its help. Without
     # it the exit code answers conformance alone, exactly as before; nothing
-    # that relied on the old meaning changes behaviour.
-    failed = (not i.green for i in infos) if args.status \
-        else (not i.ok for i in infos)
-    if any(failed):
+    # that relied on the old meaning changes behaviour. `holds` adds the one
+    # non-red that is not green: a row a valid, in-date `ci-off` declaration
+    # covers (320/1010). With no declaration anywhere it is `green`/`ok`.
+    if any(not i.holds(args.status) for i in infos):
         return 1
     # The boundary check's own contribution (115/180, AP1) — kept OUT of
     # `ok`/`green` deliberately (see ChildFloor.boundary), so it is folded in

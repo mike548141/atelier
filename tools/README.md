@@ -2888,6 +2888,45 @@ complete. Each module's docstring is its full manual.
   running atelier's floor. It enumerates conformance rather than assuming it
   (ADR 0008; `docs/method/PROPAGATION.md`).
 
+### `ci-off` — a child whose CI is off by ruling (`320/1010`)
+
+`floorfleet --status --check` reds a repo whose CI is not running the floor
+(`absent`, `actions-off`, `no-runs`, `unregistered`), which is right for an
+accident. For a repo that is off by the principal's ruling, the scheduled job
+stayed red every day and hid every other red behind it. The child now records
+the ruling in its own `.atelier-floor.json`:
+
+```json
+{
+  "ci-off": {
+    "why": "Actions off on the principal's ruling of YYYY-MM-DD: \"<his words>\"",
+    "ruled": "YYYY-MM-DD",
+    "review-by": "YYYY-MM-DD",
+    "covers": ["actions-off", "no-runs"]
+  }
+}
+```
+
+- **All four keys are required, and no others are allowed.** `why` quotes or
+  cites the ruling. `ruled` is the ruling's date and may not be in the future;
+  `review-by` is a real date on or after it.
+- **`covers` names states, and only the not-running ones**: `absent`,
+  `actions-off`, `no-runs`, `unregistered`. Name every state the repo reads: a
+  repo with no workflow at all reads `absent` and `unregistered`, and without
+  the Administration permission a repo-level Actions switch reads as `no-runs`.
+- **On the board** the row reads `⏸️ run:ruled-off (actions-off)` with both
+  dates and is listed under *RULED OFF*; `--check` does not red on it and
+  `--json` carries `ruled_off: true` and the `ci_off_*` fields. It is never ✅.
+- **It fails closed.** No declaration, a malformed one, or a passed
+  `review-by` (🔴, with the days over) leaves the row exactly as red as it was.
+  A state the row reads that `covers` does not name stays red, and `failing`,
+  `behind`, `no-result`, `running`, `unknown` and `vendored` can never be
+  covered. The parent cannot rule itself off its own board.
+- **How it is read.** From the same file and the same plane as the rest of the
+  row, so under `--from-github` it comes through the contents API and needs no
+  workflow. `floor.py` ignores the key: no check runs differently. Tests:
+  `tools/test_floorfleet.py` `RuledOffTest`.
+
 ## `flipcheck.py` — a read-only report of the pre-flip platform settings (`260/130`)
 
 `python3 tools/flipcheck.py <owner/name> [<owner/name> ...] [--json]` reads, per
