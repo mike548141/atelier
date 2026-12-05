@@ -35,6 +35,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import struct
 import subprocess
@@ -44,6 +45,7 @@ import unittest
 import uuid
 import zlib
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "ccapple")
@@ -2131,6 +2133,103 @@ class WhatsAppCli(_Cli):
         rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "sam", "--all-matches")
         self.assertEqual(rc, 0)
         self.assertIn("other sam text", out)
+
+
+# ------------------------------------------- 210/810: a Photos.sqlite copy outside its library ----
+
+class PhotosCopyOutsideItsLibrary(_Cli):
+    """The way round the unread -wal is to copy Photos.sqlite and read the copy with
+    --db. The copy has no originals/ beside it, so the files must be looked for in
+    the real library: --library names it, and with none given the live one is used
+    and the tool says so. Every library here is synthetic; the live one is patched
+    to a temp dir, so no test can reach a real Photos library."""
+
+    def setUp(self):
+        super().setUp()
+        self.db = make_photos(self.dir)
+        self.lib = os.path.dirname(os.path.dirname(self.db))
+        copy_dir = self.path("copies")
+        os.makedirs(copy_dir)
+        self.copy = os.path.join(copy_dir, "Photos.sqlite")
+        shutil.copy(self.db, self.copy)
+
+    def live(self, where):
+        patcher = mock.patch.object(cc, "DEFAULT_PHOTOS_LIBRARY", where)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def on_disk(self, out):
+        return "original: on disk" in out
+
+    def test_the_defect_a_copy_alone_reads_not_on_disk_in_its_own_folder(self):
+        self.assertFalse(cc.search_photos(self.copy, uuid=PH_A1)[0]["original_on_disk"])  # library derived from the copy
+
+    def test_library_flag_puts_the_root_back(self):
+        rc, out, err = self.run_cli("photos", "--db", self.copy, "--uuid", PH_A1, "--library", self.lib)
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.on_disk(out), out)
+        self.assertIn(os.path.join(self.lib, "originals", "A", PH_A1 + ".heic"), out)
+        self.assertEqual(err, "")  # an explicit library needs no note
+        rows = json.loads(self.run_cli("photos", "--db", self.copy, "--since", "2026-03-10", "--until", "2026-03-11",
+                                       "--library", self.lib, "--json")[1])["rows"]
+        by = {r["uuid"]: r for r in rows}
+        self.assertTrue(by[PH_A1]["original_on_disk"])
+        self.assertEqual(by[PH_B2]["viewable_kind"], "derivative")  # the derivative fallback reads the same root
+
+    def test_without_library_a_copy_defaults_to_the_live_library_and_says_so(self):
+        self.live(self.lib)
+        rc, out, err = self.run_cli("photos", "--db", self.copy, "--uuid", PH_A1)
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.on_disk(out), out)
+        self.assertIn("is not inside a .photoslibrary", err)
+        self.assertIn(self.copy, err)
+        self.assertIn(self.lib, err)
+        self.assertIn("--library", err)
+
+    def test_the_default_is_said_even_when_the_live_library_is_not_there(self):
+        gone = self.path("no-live.photoslibrary")
+        self.live(gone)
+        rc, out, err = self.run_cli("photos", "--db", self.copy, "--uuid", PH_A1)
+        self.assertEqual(rc, 0)  # not an error: the files just are not found
+        self.assertFalse(self.on_disk(out))
+        self.assertIn("which is not there", err)
+
+    def test_a_db_inside_a_photoslibrary_gets_no_note_and_keeps_its_own_root(self):
+        self.live(self.path("elsewhere.photoslibrary"))
+        rc, out, err = self.run_cli("photos", "--db", self.db, "--uuid", PH_A1)
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.on_disk(out))
+        self.assertNotIn("not inside a .photoslibrary", err)
+
+    def test_library_beats_the_derived_root_even_for_a_db_inside_a_library(self):
+        other = self.path("Other.photoslibrary")
+        os.makedirs(other)
+        rc, out, _ = self.run_cli("photos", "--db", self.db, "--uuid", PH_A1, "--library", other)
+        self.assertEqual(rc, 0)
+        self.assertFalse(self.on_disk(out))  # the named root wins
+
+    def test_a_library_that_is_not_a_directory_is_a_store_error_like_a_wrong_db(self):
+        for bad in (self.path("nope.photoslibrary"), self.copy):  # missing; a file
+            rc, out, err = self.run_cli("photos", "--db", self.copy, "--uuid", PH_A1, "--library", bad)
+            self.assertEqual((rc, out), (1, ""), bad)
+            self.assertIn("cannot read store", err)
+            self.assertIn("--library", err)
+
+    def test_status_count_follows_the_library_given(self):
+        def originals(**kw):
+            report = cc.status({"photos": [self.copy]}, **kw)
+            return [x for x in report if x["app"] == "photos"][0]["counts"]["originals_on_disk"]
+        self.assertEqual(originals(), 0)  # the copy's own folder holds no originals
+        self.assertEqual(originals(photos_library_root=self.lib), 1)
+        self.assertEqual(cc.photos_extra_counts(self.copy, self.lib)["originals_on_disk"], 1)
+        self.assertEqual(cc.photos_extra_counts(self.db)["originals_on_disk"], 1)  # unchanged when in place
+
+    def test_help_and_usage_name_the_flag(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            cc.build_parser().parse_args(["photos", "--help"])
+        self.assertIn("--library", out.getvalue())
+        self.assertIn("--library", cc.__doc__)
 
 
 if __name__ == "__main__":

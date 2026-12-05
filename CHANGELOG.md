@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-05 — `ccapple photos --db <copy>` finds the files again, `210/810`)
+- **`ccapple photos --library PATH`:** a copy of `Photos.sqlite` kept outside its `.photoslibrary`
+  (the way to read rows still in the write-ahead log) used to take the copy's folder for the
+  library, so every original read `not on disk`. `--library` names the `.photoslibrary` that holds
+  the files. Without it, a `--db` not inside a `.photoslibrary` reads the live library and says so
+  on stderr; a `--db` inside one is unchanged. A `--library` that is not a directory exits 1 as a
+  wrong `--db` does. `status`'s originals count takes the same root through `status()`. The search
+  index is still read beside `--db`. The copy-and-checkpoint mode that would make the copy for
+  you is not built; it stays open on the item.
+
 ### Removed (2026-12-05 — the board's full-form index grace, `010/250`)
 - **`tools/board.py`:** `--check` no longer accepts the previous full-form index (every item
   listed); its grace ended 2026-12-04. No child held that form on 2026-12-05.

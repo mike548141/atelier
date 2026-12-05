@@ -84,6 +84,8 @@ ccapple \- read\-only search of the Apple apps' local stores on a Mac
 .RI [ \-\-uuid
 .IR uuid ]
 .RI [ \-\-include\-deleted ]
+.RI [ \-\-library
+.IR path ]
 .br
 .B ccapple home
 .RB ( \-\-homes " | " \-\-rooms " | " \-\-zones " | " \-\-accessories " | " \-\-scenes " | " \-\-automations )
@@ -370,6 +372,25 @@ storage
 most are only in iCloud) and gives the best viewable file: the original if
 present,
 otherwise the largest cached image derivative, otherwise none.
+.PP
+The files are looked for in the
+.I .photoslibrary
+two levels above the
+.I Photos.sqlite
+read.
+A copy of
+.I Photos.sqlite
+kept outside any
+.I .photoslibrary
+(the way to read the rows still in the write\-ahead log: copy the store with its
+\-wal and \-shm, checkpoint the copy, and pass it with
+.BR \-\-db )
+has no files beside it, so the tool looks in the live library, says so on
+standard error, and the results read correctly when the originals are there.
+.B \-\-library
+names a different library.
+The search index is still read beside
+.BR \-\-db .
 .SS home
 Reads the Apple Home layout: one of
 .BR \-\-homes ,
@@ -423,6 +444,17 @@ it is the
 inside the
 .I .photoslibrary
 package; the search index and image files are found beside it.
+.TP
+.B \-\-library \fIpath\fR
+(photos) The
+.I .photoslibrary
+that holds the original and derivative files, for a
+.B \-\-db
+copy kept outside it. It must be a directory, or the search exits 1 as a
+wrong
+.B \-\-db
+does. Without it a copy outside a library reads the live library, and the
+tool says so on standard error.
 .TP
 .B \-\-contacts\-db \fIpath\fR
 (messages) Contacts store to resolve names against. Repeatable.

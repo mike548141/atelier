@@ -66,13 +66,15 @@ Usage:
   ccapple notes     [--title T] [--text T] [--folder F] [--since D] [--until D] [--id N]
                     [--include-deleted] [--full]
   ccapple photos    [--text T] [--since D] [--until D] [--near LAT,LON[,KM]] [--album A]
-                    [--uuid U] [--include-deleted]
+                    [--uuid U] [--include-deleted] [--library PATH]
   ccapple home      (--homes | --rooms | --zones | --accessories | --scenes | --automations)
                     [--home H] [--room R] [--text T]
   ccapple whatsapp  [--chat NAME|NUMBER|JID [--all-matches]] [--since D] [--until D] [--text T]
   common: --limit N (default 20)  --json  --db PATH (override the store; repeatable
   for contacts, reminders and whatsapp; for photos it is Photos.sqlite inside the
-  .photoslibrary) messages also takes --contacts-db PATH.
+  .photoslibrary; a copy kept elsewhere finds its files in the live library, said on
+  stderr, unless --library PATH names the .photoslibrary) messages also takes
+  --contacts-db PATH.
   Dates are YYYY-MM-DD (or YYYYMMDD) in local time; --until is inclusive of that day.
   --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB}}
   for every search (status prints a list of per-store dicts).
@@ -168,6 +170,14 @@ guess -- every decoder below returns None or raises rather than invent a value)
              are opened with open_ro() and NOTHING is copied (Photos.sqlite can
              be gigabytes); the Photos app, PhotoKit and osascript are never
              involved.
+             A COPY OF Photos.sqlite (the way round the unread -wal: the caller
+             copies it with its -wal/-shm and checkpoints the copy, then
+             passes --db <copy>) has no originals/ beside it. The files are
+             looked for in the .photoslibrary two levels above --db; where
+             that is not a .photoslibrary, in the live library, with a stderr
+             line saying so; --library PATH names the right one (and must be
+             a directory, or the search exits 1 like a wrong --db). The search
+             index is still read beside --db.
              SEARCH INDEX (psi.sqlite). `groups` holds one row per searchable
              string: `category` says what kind (1203 = text Photos recognised
              inside the image, one word per row; 1202 = captions/descriptions
@@ -341,6 +351,7 @@ from typing import Dict, List, Optional, Sequence
 from urllib.parse import quote
 
 HOME = os.path.expanduser("~")
+DEFAULT_PHOTOS_LIBRARY = os.path.join(HOME, "Pictures/Photos Library.photoslibrary")  # the live one
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 DEFAULT_LIMIT = 20
 TEXT_WIDTH = 400  # plain-text output truncates a body to this many characters
@@ -352,7 +363,7 @@ DEFAULT_PATTERNS = {
     "calendar": [os.path.join(HOME, "Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb")],
     "reminders": [os.path.join(HOME, "Library/Group Containers/group.com.apple.reminders/Container_v1/Stores/Data-*.sqlite")],
     "notes": [os.path.join(HOME, "Library/Group Containers/group.com.apple.notes/NoteStore.sqlite")],
-    "photos": [os.path.join(HOME, "Pictures/Photos Library.photoslibrary/database/Photos.sqlite")],
+    "photos": [os.path.join(DEFAULT_PHOTOS_LIBRARY, "database/Photos.sqlite")],
     "home": [os.path.join(HOME, "Library/HomeKit/core.sqlite")],
     # the personal app's store; the business app (WhatsAppSMB) keeps its own beside it, when it has one
     "whatsapp": [os.path.join(HOME, "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"),
@@ -1499,10 +1510,33 @@ def search_photos(path, text=None, since=None, until=None, near=None, album=None
         con.close()
 
 
-def photos_extra_counts(path) -> Dict[str, Optional[int]]:
+def photos_library(path, library=None):
+    """(library root, note) for a Photos.sqlite at `path`. The root is where the
+    originals and derivatives are looked for. An explicit `library` must be a
+    directory (or it is a store error, as a wrong --db is). Without one, the root
+    is two levels above `path` when that is a .photoslibrary package; a copy of
+    Photos.sqlite kept anywhere else has no files beside it, so the root defaults
+    to the live library and `note` says so (None when nothing needs saying)."""
+    if library:
+        library = os.path.abspath(os.path.expanduser(library))
+        if not os.path.isdir(library):
+            raise sqlite3.OperationalError("--library %s is not a directory" % library)
+        return library, None
+    root = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+    if root.lower().endswith(".photoslibrary"):
+        return root, None
+    live = DEFAULT_PHOTOS_LIBRARY
+    return live, ("%s is not inside a .photoslibrary, so the original and derivative files are looked for in the "
+                  "live library %s%s (name another with --library PATH)"
+                  % (path, live, "" if os.path.isdir(live) else ", which is not there"))
+
+
+def photos_extra_counts(path, library=None) -> Dict[str, Optional[int]]:
     """Counts that need the filesystem or the second database: originals present
-    on disk, and assets in the search index. Numbers only."""
-    library = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+    on disk, and assets in the search index. Numbers only. `library` as in
+    search_photos(); None finds it from `path` (no default to the live library
+    here: that is the CLI's call, photos_library())."""
+    library = library or os.path.dirname(os.path.dirname(os.path.abspath(path)))
     out: Dict[str, Optional[int]] = {"originals_on_disk": None, "indexed_assets": None}
     try:
         con = open_ro(path)
@@ -1775,8 +1809,10 @@ STATUS_COUNTS: Dict[str, Dict[str, str]] = {
 }
 
 
-def status(overrides: Optional[Dict[str, Sequence[str]]] = None) -> List[dict]:
-    """Per store: path, whether it opens read-only, row counts. No content."""
+def status(overrides: Optional[Dict[str, Sequence[str]]] = None, photos_library_root=None) -> List[dict]:
+    """Per store: path, whether it opens read-only, row counts. No content.
+    `photos_library_root` is where the Photos originals are counted when the
+    Photos.sqlite given is a copy kept outside its .photoslibrary."""
     overrides = overrides or {}
     report: List[dict] = []
     for app in ("contacts", "messages", "calendar", "reminders", "notes", "photos", "home", "whatsapp"):
@@ -1799,7 +1835,7 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None) -> List[dict]:
                     entry["opens_read_only"] = True
                     entry["counts"] = {k: _count(con, q) for k, q in STATUS_COUNTS[app].items()}
                     if app == "photos":
-                        entry["counts"].update(photos_extra_counts(path))
+                        entry["counts"].update(photos_extra_counts(path, photos_library_root))
                     if app == "whatsapp":
                         entry["newest_message"] = whatsapp_newest([path])[os.path.abspath(path)]
                 finally:
@@ -1986,6 +2022,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--album", help="album name contains")
     sp.add_argument("--uuid", help="an asset UUID from an earlier search")
     sp.add_argument("--include-deleted", action="store_true", help="also match Recently Deleted")
+    sp.add_argument("--library", metavar="PATH",
+                    help="the .photoslibrary holding the files, when --db is a copy kept outside it "
+                         "(default: the live library, said on stderr)")
     common(sp)
     sp = sub.add_parser("home", help="read the Apple Home layout: homes, rooms, zones, accessories, scenes, automations (no control)")
     for m in HOME_MODES:
@@ -2115,9 +2154,12 @@ def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
             rows = search_home(opened[0], args.home_mode[0], args.home, args.room, args.text, want)
         elif args.cmd == "photos":
             store = _one("photos", args.db)
+            library, library_note = photos_library(store, args.library)
+            if library_note:
+                print("ccapple: %s" % library_note, file=sys.stderr)
             opened = [store] + ([os.path.join(os.path.dirname(os.path.abspath(store)), "search", "psi.sqlite")] if args.text else [])
             rows = search_photos(store, args.text, args.since, args.until, args.near,
-                                 args.album, args.uuid, args.include_deleted, want)
+                                 args.album, args.uuid, args.include_deleted, want, library=library)
         else:
             opened = resolve_paths("reminders", args.db)
             require_store(opened, "ZREMCDREMINDER", "Reminders")
