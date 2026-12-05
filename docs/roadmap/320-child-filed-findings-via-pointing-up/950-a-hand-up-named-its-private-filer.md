@@ -14,3 +14,13 @@
       for the estate's private repo names, read from the estate's own list. (a) is the
       smaller change; whether the term list is the right home is the owner's of that
       list. Class only here, by rule 2.
+      📏 **Measured 2026-12-05 by queue run 3649656e, to size option (a):**
+      atelier's own tracked tree already names private children, whole-word,
+      on about 1,150 lines in roughly 450 file hits, most of them one name
+      used throughout the doctrine's grounding (over 600 lines) and the
+      estate root's name (about 200). So adding every private repo name to
+      the term list would red the whole tree, and in every child that cites
+      a sibling, not just the next hand-up; it would need either a scoped
+      allowance per repo or (b). (b) reads only the item text a filing adds,
+      so it carries none of that cost. Which to build is the term list
+      owner's call, so it goes to the principal at the run's end.
