@@ -43,4 +43,11 @@ single-agent, in worktree `fleet-briefs`. No Fable model; no review was run.
 - **Gap found, not atelier's to build:** the estate's queue configures no `queue.owed`, so
   `ccfleet plan` prints the owed, unbriefed list as null, and the plan's agent finds those
   rows by reading boards. Put to the principal.
+- **Put to the principal, not yet answered at the close:** whether to file the owed-listing gap
+  above on the private estate repo's board, so a work run there builds it. Asked twice in the
+  replies, then in the close walk-through. Recommended yes: it is the code half of
+  `/atelier:review plan`'s finder, the kind of gap `490` exists to close.
+- **Commits:** `713e4452`, `dc524144`, `14b3d720`; CI green at `14b3d720`. Board `210/820`
+  done; `210/830` and `490/010`–`040` filed; the cold pass is `160/2000`, widened, not a new
+  pointer (one open pass per subject).
 - Not run against the estate in this session: the first real use is the principal's.
