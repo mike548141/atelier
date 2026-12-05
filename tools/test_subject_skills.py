@@ -370,6 +370,7 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         # The adopter's max_concurrent governs a sweep; no figure is hard-coded.
         self.assertNotIn("drive <jobs> --max", sweep)
         self.assertIn("`max_concurrent`, the adopter's own ceiling", sweep)
+        self.assertIn("the ceiling is live in `<kit_dir>/max`", sweep)
         prompt = self.flat("skills/fleet/brief-prompt.md")
         self.assertIn("(d) the work clearly fails the bar", prompt)
         self.assertIn("never for a pass the principal ordered", prompt)

@@ -124,7 +124,9 @@ words the one question to put first (board `210/750`).
    `max_concurrent`, the adopter's own ceiling (1 runs one job at a time,
    the gentlest on the machine; wall time grows with every step down); pass
    no `--max`, which would override it, unless the principal names a figure
-   for this run. The gate holds each start until load, free memory and
+   for this run. While the drive runs, the ceiling is live in
+   `<kit_dir>/max`: change the number there to speed up or slow down a run
+   without stopping it. The gate holds each start until load, free memory and
    free disk have headroom, with a stagger between starts. `touch
    <kit_dir>/stop` ends launching. **One driver per `kit_dir`**: a second
    `drive` or `drain` on the same `kit_dir` is refused while one runs; give a
