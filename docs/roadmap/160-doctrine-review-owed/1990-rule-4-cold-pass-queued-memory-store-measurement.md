@@ -31,3 +31,13 @@
       *Evidence location:* the per-memory tables and scripts are outside the
       repo, in the principal's working folder, so this pass needs the laptop
       (it cannot run on a sandboxed lane).
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0221-memory-store-measurement-cold.md`](../../reviews/2026-12-06-0221-memory-store-measurement-cold.md),
+      pinned at `423a82fc`, finding prefix `MS`, one brief over the record
+      (`f480ddd7`) and its evidence outside the repo. Its held-back sibling
+      (6 questions, 7 facts) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `1c3fed28` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `5ceec9c9`); neither wrote any part of the subject, and both are
+      barred from running the pass. No pass run: queued, waiting on the
+      principal's approval of the review tier.
