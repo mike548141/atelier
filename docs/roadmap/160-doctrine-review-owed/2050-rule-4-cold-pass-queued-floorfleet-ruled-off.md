@@ -26,3 +26,15 @@
       *Test evidence at authoring:* `test_floorfleet` 158 (25 new, both
       directions), `test_floor` 294, `test_allowmarker` 98, `test_report`
       112, `test_templates` 58, selftest.
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0424-floorfleet-ci-off-ruled-off-cold.md`](../../reviews/2026-12-06-0424-floorfleet-ci-off-ruled-off-cold.md),
+      covering `7e7b2ef6` (the `ci-off` reader, the row's `ruled_off` and
+      `holds`, the board and `--json` output, its tests and the docs,
+      template and `GUARDS.md` row) read against the row model and planes
+      it extends, finding prefix `CO`. Its held-back sibling (5 questions,
+      7 facts, 8 observations) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `18565124` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `5ceec9c9`); neither wrote any part of the subject, and both are
+      barred from running the pass. No pass run: queued, waiting on the
+      principal's approval of the review tier.
