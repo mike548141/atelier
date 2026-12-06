@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""ccci -- wait for the CI runs at a commit, and say plainly how they ended.
+
+A session that pushes needs to know what CI made of the push. Hand-rolled, that
+wait has failed in three ways: `gh run list --commit` matches only a FULL
+40-character SHA, so a short one returns `[]` (read as "not started yet") and
+the loop polls to its own timeout; `timeout` does not exist on macOS; and an
+empty list reads the same as a blind query. `ccci wait` is the one wait that
+cannot do any of them. It resolves the revision to the full SHA itself, polls
+`gh run list` until every run at that commit has completed, ends on its own
+clock (no `timeout` command), and tells "no CI run exists for that commit"
+apart from "still running".
+
+Exit status: 0 every run passed (success, skipped or neutral); 1 a run failed,
+was cancelled or timed out (a cancelled run is not a pass); 2 no run appeared
+within --grace; 3 usage, git or gh error; 124 --timeout passed with runs still
+going. `man ccci` for the rest.
+
+Standard-library Python 3.9+. Needs `git` and an authenticated `gh`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+PROG = "ccci"
+EXIT_PASS, EXIT_FAIL, EXIT_NO_RUN, EXIT_ERROR, EXIT_TIMEOUT = 0, 1, 2, 3, 124
+
+DEFAULT_TIMEOUT = 900
+DEFAULT_GRACE = 90
+DEFAULT_INTERVAL = 15
+SETTLE_S = 5            # gap before the confirming poll that must agree with the first
+CALL_TIMEOUT_S = 60     # one git or gh call never hangs the wait past this
+MAX_GH_FAILS = 3        # consecutive gh failures tolerated before giving up
+RUN_LIMIT = "100"
+
+# Conclusions that count as a pass. Anything else once completed fails, and so
+# does a completed run with no conclusion: an unknown state is not a pass.
+PASS = frozenset(("success", "skipped", "neutral"))
+FIELDS = "databaseId,name,status,conclusion,workflowName,url"
+FULL_SHA = re.compile(r"^[0-9a-f]{40}([0-9a-f]{24})?$")
+
+
+class CiError(Exception):
+    """A git or gh problem: exit 3, with a message that says which."""
+
+
+# --------------------------------------------------------------------------- calls
+
+def gh_command() -> str:
+    """The `gh` to run. $CCCI_GH names a stand-in (the tests' seam)."""
+    return os.environ.get("CCCI_GH") or "gh"
+
+
+def run(argv: list[str], cwd: str | None, what: str) -> str:
+    if cwd and not os.path.isdir(cwd):
+        raise CiError("%s: %s is not a directory" % (what, cwd))
+    try:
+        p = subprocess.run(argv, cwd=cwd, capture_output=True, text=True,
+                           timeout=CALL_TIMEOUT_S)
+    except FileNotFoundError:
+        raise CiError("%s: %r is not installed or not on PATH" % (what, argv[0]))
+    except subprocess.TimeoutExpired:
+        raise CiError("%s: no answer within %ds" % (what, CALL_TIMEOUT_S))
+    except OSError as e:
+        raise CiError("%s: %s" % (what, e))
+    if p.returncode != 0:
+        msg = (p.stderr or p.stdout).strip().splitlines()
+        raise CiError("%s failed (exit %d): %s" % (what, p.returncode,
+                                                   msg[-1] if msg else "no output"))
+    return p.stdout
+
+
+def resolve_sha(rev: str, directory: str | None) -> str:
+    """The full SHA for REV. A full SHA passes through; anything else goes to git."""
+    rev = rev.strip()
+    if FULL_SHA.match(rev.lower()):
+        return rev.lower()
+    argv = ["git", "rev-parse", "--verify", "--quiet", rev + "^{commit}"]
+    sha = run(argv, directory, "git rev-parse %s" % rev).strip()
+    if not FULL_SHA.match(sha):
+        raise CiError("git rev-parse %s gave %r, not a full SHA" % (rev, sha))
+    return sha
+
+
+def make_fetch(sha: str, repo: str | None, directory: str | None):
+    """A function returning the runs at `sha`, as `gh run list` reports them."""
+    argv = [gh_command(), "run", "list", "--commit", sha, "--limit", RUN_LIMIT,
+            "--json", FIELDS]
+    if repo:
+        argv[1:1] = ["-R", repo]
+
+    def fetch() -> list:
+        out = run(argv, directory, "gh run list")
+        try:
+            runs = json.loads(out)
+        except ValueError:
+            raise CiError("gh run list printed something that is not JSON")
+        if not isinstance(runs, list):
+            raise CiError("gh run list printed JSON that is not a list")
+        return [r for r in runs if isinstance(r, dict)]
+
+    return fetch
+
+
+# --------------------------------------------------------------------------- reading runs
+
+def latest_per_workflow(runs: list) -> list:
+    """One run per workflow, the newest: a re-run supersedes the run it redid.
+
+    The same rule `ccclose` applies at the pushed head.
+    """
+    best: dict = {}
+    for r in runs:
+        key = r.get("workflowName") or r.get("name") or ""
+        if key not in best or (r.get("databaseId") or 0) > (best[key].get("databaseId") or 0):
+            best[key] = r
+    return sorted(best.values(), key=lambda r: (r.get("workflowName") or "", r.get("databaseId") or 0))
+
+
+def state(r: dict) -> str:
+    """`completed` runs read as their conclusion; others as their status."""
+    if r.get("status") == "completed":
+        return r.get("conclusion") or "no-conclusion"
+    return r.get("status") or "unknown"
+
+
+def is_done(r: dict) -> bool:
+    return r.get("status") == "completed"
+
+
+def is_pass(r: dict) -> bool:
+    return is_done(r) and r.get("conclusion") in PASS
+
+
+def line(r: dict) -> str:
+    return "%-28s %-12s %s" % ((r.get("workflowName") or r.get("name") or "?")[:28],
+                                state(r), r.get("url") or "")
+
+
+def ids(runs: list) -> tuple:
+    return tuple(sorted(r.get("databaseId") or 0 for r in runs))
+
+
+# --------------------------------------------------------------------------- the wait
+
+def wait(sha: str, fetch, timeout: float, grace: float, interval: float,
+         clock=time.monotonic, sleep=time.sleep, say=None, settle: float = SETTLE_S) -> dict:
+    """Poll until every run at `sha` has completed. Returns the result dict.
+
+    `fetch`, `clock` and `sleep` are injectable. `say` gets a progress line
+    whenever what is pending changes. The result carries `code` (the exit
+    status), `verdict` (one plain sentence) and `runs` (as last read).
+    """
+    say = say or (lambda m: None)
+    settle = min(settle, interval)
+    start = clock()
+    fails = 0
+    seen = False            # a run has appeared at this SHA
+    prev_done = None        # the set of run ids all completed at the last poll
+    last_note = None
+    runs: list = []
+
+    def result(code: int, verdict: str) -> dict:
+        return {"sha": sha, "code": code, "verdict": verdict, "runs": runs,
+                "elapsed": round(clock() - start, 1)}
+
+    while True:
+        try:
+            raw = fetch()
+            fails = 0
+        except CiError as e:
+            fails += 1
+            if fails >= MAX_GH_FAILS:
+                return result(EXIT_ERROR, "%s (%d tries in a row)" % (e, fails))
+            say("gh did not answer (%s); trying again" % e)
+            raw = None
+
+        elapsed = clock() - start
+        if raw is not None:
+            runs = latest_per_workflow(raw)
+            seen = seen or bool(runs)
+            if runs and all(is_done(r) for r in runs):
+                # A second workflow can appear a moment after the first: only a
+                # confirming poll that sees the same runs ends the wait.
+                if prev_done == ids(runs):
+                    return finish(runs, result)
+                prev_done = ids(runs)
+                sleep(min(settle, max(0.0, timeout - elapsed)))
+                if clock() - start >= timeout:
+                    return timed_out(runs, result, sha)
+                continue
+            prev_done = None
+            if runs:
+                pending = [r for r in runs if not is_done(r)]
+                note = "%d of %d run(s) still going: %s" % (
+                    len(pending), len(runs),
+                    ", ".join(r.get("workflowName") or r.get("name") or "?" for r in pending))
+                if note != last_note:
+                    say(note)
+                    last_note = note
+            elif elapsed >= grace and not seen:
+                return result(EXIT_NO_RUN, "no CI run exists for %s (none appeared in %ds; "
+                              "a repo with no workflow for this event, or Actions off, "
+                              "looks like this)" % (sha, int(grace)))
+        if elapsed >= timeout:
+            return timed_out(runs, result, sha)
+        sleep(max(0.0, min(interval, timeout - elapsed)))
+
+
+def finish(runs: list, result) -> dict:
+    bad = [r for r in runs if not is_pass(r)]
+    if not bad:
+        return result(EXIT_PASS, "%d run(s), all passed" % len(runs))
+    names = ", ".join("%s (%s)" % (r.get("workflowName") or r.get("name") or "?", state(r))
+                      for r in bad)
+    return result(EXIT_FAIL, "not green: %s" % names)
+
+
+def timed_out(runs: list, result, sha: str) -> dict:
+    if not runs:
+        return result(EXIT_TIMEOUT, "timed out before any run appeared for %s" % sha)
+    going = [r.get("workflowName") or r.get("name") or "?" for r in runs if not is_done(r)]
+    failed = [r.get("workflowName") or r.get("name") or "?" for r in runs
+              if is_done(r) and not is_pass(r)]
+    msg = "timed out with run(s) still going: %s" % (", ".join(going) or "none (waiting to confirm)")
+    if failed:
+        msg += "; already not green: %s" % ", ".join(failed)
+    return result(EXIT_TIMEOUT, msg)
+
+
+# --------------------------------------------------------------------------- command line
+
+class Parser(argparse.ArgumentParser):
+    """argparse exits 2 on a usage error; here 2 means "no run exists", so exit 3."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        sys.stderr.write("%s: error: %s\n" % (PROG, message))
+        raise SystemExit(EXIT_ERROR)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = Parser(prog=PROG, description="Wait for the CI runs at a commit. man ccci for more.",
+               epilog="exit: 0 all runs passed; 1 a run failed or was cancelled; 2 no run "
+                      "exists for the commit; 3 usage, git or gh error; 124 --timeout "
+                      "passed with runs going.")
+    sub = p.add_subparsers(dest="cmd", metavar="wait")
+    w = sub.add_parser("wait", help="wait for every run at REV to complete",
+                       description="Wait for every CI run at REV (default HEAD) to complete.")
+    w.add_argument("rev", nargs="?", default="HEAD", metavar="REV",
+                   help="a commit, any form git knows (default HEAD); resolved to the full SHA")
+    w.add_argument("-R", "--repo", metavar="OWNER/REPO",
+                   help="the GitHub repo (default: the one gh resolves from the working repo)")
+    w.add_argument("-C", "--dir", metavar="DIR",
+                   help="run in this repo instead of the current directory")
+    w.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, metavar="SECONDS",
+                   help="give up after this long (default %d); exit 124" % DEFAULT_TIMEOUT)
+    w.add_argument("--grace", type=float, default=DEFAULT_GRACE, metavar="SECONDS",
+                   help="how long a run may take to appear (default %d); then exit 2" % DEFAULT_GRACE)
+    w.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, metavar="SECONDS",
+                   help="seconds between polls (default %d)" % DEFAULT_INTERVAL)
+    w.add_argument("--json", action="store_true", help="print one JSON object, not text")
+    return p
+
+
+def cmd_wait(args, out=None, err=None) -> int:
+    out = out or sys.stdout
+    err = err or sys.stderr
+    if min(args.timeout, args.grace, args.interval) < 0 or args.interval == 0:
+        print("%s: --timeout, --grace and --interval must be positive" % PROG, file=err)
+        return EXIT_ERROR
+    try:
+        sha = resolve_sha(args.rev, args.dir)
+        fetch = make_fetch(sha, args.repo, args.dir)
+        res = wait(sha, fetch, args.timeout, args.grace, args.interval,
+                   say=lambda m: print("ccci: " + m, file=err, flush=True))
+    except CiError as e:
+        print("%s: %s" % (PROG, e), file=err)
+        return EXIT_ERROR
+    if res["code"] == EXIT_ERROR:
+        print("%s: %s" % (PROG, res["verdict"]), file=err)
+        return EXIT_ERROR
+    if args.json:
+        slim = [{k: r.get(k) for k in ("databaseId", "workflowName", "name", "status",
+                                       "conclusion", "url")} for r in res["runs"]]
+        print(json.dumps({"sha": sha, "exit": res["code"], "verdict": res["verdict"],
+                          "elapsed": res["elapsed"], "runs": slim}, indent=1), file=out)
+    else:
+        print("commit %s" % sha, file=out)
+        for r in res["runs"]:
+            print(line(r), file=out)
+        print("%s: %s" % ("PASS" if res["code"] == EXIT_PASS else
+                          "NO RUN" if res["code"] == EXIT_NO_RUN else
+                          "TIMED OUT" if res["code"] == EXIT_TIMEOUT else "FAIL",
+                          res["verdict"]), file=out)
+    return res["code"]
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    if not argv:
+        parser.print_help()
+        return EXIT_ERROR       # a bare call is a usage miss, never a pass
+    args = parser.parse_args(argv)
+    if args.cmd != "wait":
+        parser.print_help()
+        return EXIT_ERROR
+    return cmd_wait(args)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

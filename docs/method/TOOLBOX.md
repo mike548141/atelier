@@ -61,6 +61,7 @@ how to install it when it is missing.
 | `cclive`, `ccopen` | live work on the machine; what a session is opening onto | user bin | `./instruments/install` |
 | `ccapple` | read-only search of the Apple apps' local stores, and the WhatsApp desktop store | user bin | `./instruments/install` |
 | `ccfleet` | headless sessions across a fleet of repos, billed to each repo | user bin | `./instruments/install` |
+| `ccci` | waits for the CI runs at a commit and says how they ended (`ccci wait`; the one CI wait, so no session hand-rolls it) | user bin | `./instruments/install` |
 | `cclimitwatch` | wakes the sessions a usage limit stopped, once the budget is back; a foreground process started by hand | user bin | `./instruments/install` |
 | `ccstatusline` | status line that flags a session off the build model; needs `jq` | user bin | `./instruments/install` |
 | `ccpdf` (installs as `pdftoppm`) | PDF page renderer on macOS's PDFKit, for the file reader | user bin | `instruments/ccpdf/setup`; needs `swiftc` (Xcode command-line tools) at build time |
@@ -69,7 +70,8 @@ how to install it when it is missing.
 
 **Known quirks, generic to macOS rather than to any one machine:**
 - macOS `openssl` is LibreSSL.
-- macOS ships no `timeout`. Use `gtimeout` from coreutils.
+- macOS ships no `timeout`. Use `gtimeout` from coreutils, or let the tool
+  bound itself: to wait for CI, run `ccci wait`, which keeps its own clock.
 - A Playwright install's browser cache can run ahead of the library.
 - A tool installed into a venv shells out to *itself* by name. The Azure
   CLI's extension installer does, and fails when the venv's `bin` is not on

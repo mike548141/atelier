@@ -217,7 +217,11 @@ stopped instead of re-deriving it:
       clean can still red the floor once pushed. An all-clear that closes with a
       push therefore carries the *pushed* floor run's result, or names it as
       pending ("green locally, floor run pending"); "all green" asserted before
-      the head run reports is a claim past its evidence. (Grounded 2026-07-23: a
+      the head run reports is a claim past its evidence. `ccci wait` reads that
+      run: it resolves the full SHA (a short one lists nothing), ends on its own
+      clock, and exits 0 only when every run at the commit passed (1 a run
+      failed or was cancelled, 2 no run exists, 124 still going at its
+      timeout). Never hand-roll the wait. (Grounded 2026-07-23: a
       00:47 close pushed a 🎯-closed item and left the floor red — reviewscan
       since 00:06 plus its own un-harvested `[x]` — and the next session
       inherited the debt to restore green, `165c40f`.)
