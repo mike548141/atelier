@@ -1,4 +1,4 @@
-- [~] **Remove the retired-session-index grace once 2026-12-04 has passed.**
+- [x] **Remove the retired-session-index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/270`, which retired the one-file session
       index: the session log is `docs/sessions/`, one file per session, and
       the folder is the index. Children run atelier's tools from `main`, and
@@ -41,3 +41,14 @@
       `docs/SESSIONS.md` or `SESSIONS-ARCHIVE.md` except one archived repo
       that is never pushed to again. Re-claimed the same hour on the principal's word
       to finish work already started.
+
+      ✅ **Part 2 done 2026-12-06 (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating Sonnet 5.5 workers, principal-opened by `/atelier:work run`):** `docs/SESSIONS.md` is out of
+      `tools/pathscan.py` `RECORDS_GLOBS`, `tools/coldsweep.py` `BARRED` and
+      `tools/sizescan.py` `HOT_PATH_FILES`, with tests pinning that it is no
+      longer special; `docs/sessions/` stays a record and stays barred;
+      `archivecut` still cuts a late adopter's index. Full suite green.
+      review: not warranted — its worst failure (a child still keeping the
+      index loses the bar) needs a child that keeps one, and none does: the
+      condition was measured on every adopting child's remote, and a late
+      adopter's index is cut by `skills/fleet/adopt-prompt.md` step 3 before
+      it takes part in anything.

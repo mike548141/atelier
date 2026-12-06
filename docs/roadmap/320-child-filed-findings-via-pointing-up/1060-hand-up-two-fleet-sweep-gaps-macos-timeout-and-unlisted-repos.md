@@ -1,4 +1,4 @@
-- [~] **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       Two findings from one sweep run (about 45 headless sessions). Both were
@@ -36,3 +36,9 @@
       **Not fixed in passing:** reported first. The child added the missing
       repo to its own config and swept it, and it handed its sessions no
       `timeout` advice of its own.
+
+      ✅ **Finding 1 done 2026-12-06 (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating Sonnet 5.5 workers, principal-opened by `/atelier:work run`), with `320/1030`:** every fleet
+      prompt's CI step now names `ccci wait`, which keeps its own clock, and
+      says never to use `timeout`; `TOOLBOX.md`'s macOS note points at it.
+      **Still owed:** finding 2 (list a repo the sweep config leaves out).
+      Claim released.

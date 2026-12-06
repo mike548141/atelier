@@ -33,3 +33,12 @@
       outer 10 plus `close`'s own `nice -n 5`) on this machine. So a test
       run from an already-niced process (a niced session or runner) fails,
       and a plain one passes. Not fixed here: the fix is the item's.
+
+      📏 **A lead, 2026-12-06 (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating Sonnet 5.5 workers, principal-opened by `/atelier:work run`):** a worker's `test_ccfleet` run
+      started detached (`nohup sh -c "nice python3 -m unittest …" &`)
+      failed the same eight `FleetClose` tests with the stub `ccclose`
+      crashing; the same tests passed in the foreground and when the
+      harness backgrounded the run. So the trigger looks like how the run
+      is detached (stdin, terminal or environment), not the machine. Not
+      diagnosed further.
+

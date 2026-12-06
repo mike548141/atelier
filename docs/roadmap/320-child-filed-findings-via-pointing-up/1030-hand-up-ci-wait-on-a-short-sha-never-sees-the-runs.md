@@ -1,4 +1,4 @@
-- [~] 🔥 **Hand-up: `gh run list -c` given a short SHA returns no runs, so a session waiting for CI "at the pushed head" polls an empty list until its own timeout, long after CI has finished.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] 🔥 **Hand-up: `gh run list -c` given a short SHA returns no runs, so a session waiting for CI "at the pushed head" polls an empty list until its own timeout, long after CI has finished.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       🔥 **The principal asked for it to be fixed as soon as possible**, his
@@ -63,3 +63,21 @@
       **Not fixed in passing:** reported first, under the child's rule that a
       defect is reported before it is worked around. The sweep that found it
       carries on as written.
+
+      ✅ **Done 2026-12-06 (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating Sonnet 5.5 workers, principal-opened by `/atelier:work run`):** `instruments/ccci` (`ccci wait`) is the
+      one CI wait: it widens the revision to the full SHA, keeps its own
+      clock (no `timeout`), and exits 0 every run passed, 1 one failed or was
+      cancelled, 2 no run exists for the commit, 124 still going at its
+      timeout. `skills/fleet/` `brief-prompt.md`, `worker-prompt.md`,
+      `adopt-prompt.md`, `task-prompt.md`, `briefs.md` and `sweep.md`,
+      `RECORD.md`, `TOOLBOX.md` and the dispatch brief name it. Tests:
+      `instruments/test_ccci.py` 42; full suite green at the landing.
+      Commitment: every fleet session's CI verdict.
+     
+ 
+      Worst failure: a false exit 0, CI read green when it is not; it waits
+      for two matching polls, but a workflow that appears only after the
+      first two polls could still be missed.
+      Why the floor misses it: the tests answer from a stub `gh` and a fake clock, and a
+      wrong green looks right until a missed red surfaces later.
+      review: queued, `160/2060`.

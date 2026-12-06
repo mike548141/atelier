@@ -14,7 +14,7 @@ line, so they overlap Open and Claimed.
 
 | Section | Open | Claimed | 🎯 Waiting | ⏳ Review |
 | :-- | --: | --: | --: | --: |
-| [Board store migration — per-item files (Mike ruled 2026-08-15)](roadmap/010-board-store-migration-per-item-files-mik/README.md) | 4 | 1 | 1 | 0 |
+| [Board store migration — per-item files (Mike ruled 2026-08-15)](roadmap/010-board-store-migration-per-item-files-mik/README.md) | 4 | 0 | 1 | 0 |
 | [Policy-as-code programme — five tracks (Mike approved 2026-07-27)](roadmap/020-policy-as-code-programme-five-tracks-mik/README.md) | 16 | 0 | 1 | 0 |
 | [Enforcement propagation — the estate rollout (ADR 0008, 2026-07-25)](roadmap/030-enforcement-propagation-the-estate-rollo/README.md) | 9 | 0 | 0 | 0 |
 | ✅ [Principal-set dates: mandate vs default (Mike, 2026-08-09)](roadmap/040-principal-set-dates-mandate-vs-default-m/README.md) | 0 | 0 | 0 | 0 |
@@ -30,12 +30,12 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 140 | 0 | 81 | 36 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 141 | 0 | 81 | 37 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 3 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 2 | 0 | 0 | 0 |
-| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 18 | 2 | 5 | 0 |
+| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 18 | 0 | 5 | 0 |
 | [Observability of the collaboration itself (2026-07-30)](roadmap/220-observability-of-the-collaboration-itsel/README.md) | 4 | 0 | 0 | 0 |
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 2 | 0 | 1 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 2 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 5 | 0 | 2 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 33 | 3 | 9 | 1 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 34 | 0 | 9 | 1 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 0 | 1 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 300 | 6 | 116 | 37 |
+| **All sections** | 302 | 0 | 116 | 38 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -75,7 +75,6 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [A child has used &#91;~&#93; for partially delivered where the house means…](roadmap/010-board-store-migration-per-item-files-mik/100-ros-carries-38-items-using-a-different-tilde.md)
 - [ ] 🔎 [A claim on a long-titled item fails the wrapscan floor — on the…](roadmap/010-board-store-migration-per-item-files-mik/130-a-claim-fragment-on-a-long-title-fails-wrapscan.md)
 - [ ] 🔎 [archivecut in the field: five rough edges from its first fleet run.](roadmap/010-board-store-migration-per-item-files-mik/280-archivecut-in-the-field-five-rough-edges.md)
-- [~] [Remove the retired-session-index grace once 2026-12-04 has passed.](roadmap/010-board-store-migration-per-item-files-mik/290-remove-the-retired-session-index-grace-after.md)
 
 ## Policy-as-code programme — five tracks (Mike approved 2026-07-27)
 
@@ -319,6 +318,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: a borderline result on the review bar counts…](roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md)
 - [ ] ⏳ [Rule-4 cold pass queued: quotescan passes a floor copy that is exact…](roadmap/160-doctrine-review-owed/2040-rule-4-cold-pass-queued-quotescan-pin-exact-recopy.md)
 - [ ] ⏳ [Rule-4 cold pass queued: a declared, dated ci-off lets the…](roadmap/160-doctrine-review-owed/2050-rule-4-cold-pass-queued-floorfleet-ruled-off.md)
+- [ ] ⏳ [Rule-4 cold pass queued: the fleet tooling of queue run 862b74c2:…](roadmap/160-doctrine-review-owed/2060-rule-4-cold-pass-queued-fleet-tooling-ccci-pins-ccfleet.md)
 
 ## build/ layer — open strands
 
@@ -360,11 +360,9 @@ line, so they overlap Open and Claimed.
 - [ ] [A commit gate refuses a review claimed by the session that authored,…](roadmap/210-instruments-open-features/530-a-commit-gate-refuses-a-review-claim-by-its-author.md)
 - [ ] [🔧 ccfleet loads a file a private repo's instructions name mid-sentence…](roadmap/210-instruments-open-features/660-ccfleet-loads-a-mid-sentence-import-in-a-private-repo.md)
 - [ ] [🔧 Make a watcher, run outside every Claude session, that finds the…](roadmap/210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md)
-- [~] 🔎 [Five review-drain tooling gaps, found running two drains at once](roadmap/210-instruments-open-features/730-five-review-drain-tooling-gaps-from-a-two-drain-run.md)
 - [ ] 🔎 [ccrepo's Actual column does not show real spend](roadmap/210-instruments-open-features/770-ccrepo-actual-column-is-not-real-spend.md)
 - [ ] 🔎 [Eight ccfleet close tests fail on the operator's Mac and pass in CI](roadmap/210-instruments-open-features/790-ccfleet-close-tests-fail-on-the-operators-mac-green-in-ci.md)
 - [ ] 🔎 [Hand-up from a private child: ccapple photos --db <copy> reports…](roadmap/210-instruments-open-features/810-ccapple-photos-db-copy-reports-every-file-not-on-disk.md)
-- [~] 🔎 [A standing sweep config cannot hold its budget reset: reset_utc takes…](roadmap/210-instruments-open-features/830-a-standing-sweep-config-cannot-set-its-reset.md)
 
 ## Observability of the collaboration itself (2026-07-30)
 
@@ -473,9 +471,7 @@ line, so they overlap Open and Claimed.
 - [ ] [Hand-up: ccfleet's two big runs, the review drain and the fleet…](roadmap/320-child-filed-findings-via-pointing-up/980-hand-up-ccfleet-needs-one-load-heat-and-pace-governor.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [Hand-up: pdlistscan exempts atelier's own invented test fixtures but…](roadmap/320-child-filed-findings-via-pointing-up/1020-hand-up-pdlistscan-counts-a-childs-invented-fixtures.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [~] 🔥 [Hand-up: gh run list -c given a short SHA returns no runs, so a…](roadmap/320-child-filed-findings-via-pointing-up/1030-hand-up-ci-wait-on-a-short-sha-never-sees-the-runs.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [~] [Hand-up: pins.py reads each child's pin from its local checkout, so…](roadmap/320-child-filed-findings-via-pointing-up/1050-hand-up-pins-reads-a-childs-pin-from-its-local-checkout.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [~] [Hand-up: two gaps one fleet sweep hit: headless sessions keep…](roadmap/320-child-filed-findings-via-pointing-up/1060-hand-up-two-fleet-sweep-gaps-macos-timeout-and-unlisted-repos.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] [Hand-up: two gaps one fleet sweep hit: headless sessions keep…](roadmap/320-child-filed-findings-via-pointing-up/1060-hand-up-two-fleet-sweep-gaps-macos-timeout-and-unlisted-repos.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯⏳ [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
 ## 🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23

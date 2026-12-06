@@ -1,4 +1,4 @@
-- [~] 🔎 **Five review-drain tooling gaps, found running two drains at once**
+- [x] 🔎 **Five review-drain tooling gaps, found running two drains at once**
       `[M][tool]`. A hand-up from a private child, found 2026-11-30 during a weekly
       review drain in which one session started brief-writers and a second drain session
       ran the briefs they wrote. Each gap is described by its class. Evidence is from the
@@ -41,3 +41,20 @@
       ccfleet's END lines count as proof. Cold pass queued at `160/1980`.
       **Still owed:** gaps 1 and 4 (the queue's starter field and one seal
       per drain).
+
+      ✅ **Gaps 1 and 4 done on atelier's side 2026-12-06 (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating Sonnet 5.5 workers, principal-opened by `/atelier:work run`):** the
+      queue contract (`man ccfleet` *The seal*, `skills/review/run.md`) now
+      says a brief carries `Started by: <session id>` (written by
+      `skills/fleet/brief-prompt.md`) and `next`/`take` refuse it to its
+      writer and its starter; and a seal is held per drain, keyed by
+      `--by`, never replaced by a second drain's, `unseal` ending only the
+      caller's, with `ranked` and `unseal` naming every other open sealer
+      (`ccfleet` logs that line). The reference queue keeps both, with
+      tests. **An adopter's own queue owes the same contract**; the
+      changelog's adopter line says so. Nothing else owed here.
+      Commitment: the gate that stops a drain running briefs its own
+      writers landed, and two drains' gates.
+      Worst failure: a refusal that never fires, which looks like one never
+      needed.
+      Why the floor misses it: the tests drive only the reference queue.
+      review: queued, `160/2060`.
