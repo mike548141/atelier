@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 2 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 5 | 0 | 2 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 35 | 0 | 8 | 0 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 36 | 0 | 9 | 1 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 0 | 1 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 304 | 2 | 115 | 36 |
+| **All sections** | 305 | 2 | 116 | 37 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -477,6 +477,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🔥 [Hand-up: gh run list -c given a short SHA returns no runs, so a…](roadmap/320-child-filed-findings-via-pointing-up/1030-hand-up-ci-wait-on-a-short-sha-never-sees-the-runs.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [Hand-up: the dispatch brief's long-check line does not stop a worker…](roadmap/320-child-filed-findings-via-pointing-up/1040-hand-up-workers-still-end-their-turn-waiting-for-a-notice.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: pins.py reads each child's pin from its local checkout, so…](roadmap/320-child-filed-findings-via-pointing-up/1050-hand-up-pins-reads-a-childs-pin-from-its-local-checkout.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] 🎯⏳ [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
 ## 🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23
 
