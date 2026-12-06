@@ -1,4 +1,4 @@
-- [~] **Remove the retired-session-index grace once 2026-12-04 has passed.**
+- [ ] **Remove the retired-session-index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/270`, which retired the one-file session
       index: the session log is `docs/sessions/`, one file per session, and
       the folder is the index. Children run atelier's tools from `main`, and
@@ -36,3 +36,8 @@
       list goes to the principal in this run's report (count only here).
       **Still owed:** part 2, once no child keeps the index; the fleet sweep
       that retires each one is what empties the list.
+      📏 **Part 2 is unblocked, measured 2026-12-06 (queue run 862b74c2):**
+      every adopting child's remote default branch was read; none keeps
+      `docs/SESSIONS.md` or `SESSIONS-ARCHIVE.md` except one archived repo
+      that is never pushed to again. Claimed and released the same hour,
+      unbuilt: outside that run's brief.
