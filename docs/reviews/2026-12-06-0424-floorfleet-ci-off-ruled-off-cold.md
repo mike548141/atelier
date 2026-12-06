@@ -144,8 +144,8 @@ declarations (each child adds its own, in its own session).
    `2026-1-1`, a datetime string, `ruled` equal to the run date and one day after under UTC
    versus the machine's local date, `review-by` equal to the run date), duplicate or mixed-case
    `covers` entries, a row whose conformance state is not wired for a reason other than the
-   four, a row red on both conformance and run, a `pinned` or `vendored` row, the parent row with a valid declaration.
-   Then the too-tight direction: a genuinely ruled-off child with no workflow (`absent` with
+   four, a row red on both conformance and run, a `pinned` or `vendored` row, the parent row
+   with a valid declaration. Then the too-tight direction: a genuinely ruled-off child with no workflow (`absent` with
    `unregistered`), and one with Actions switched off read with and without the Administration
    permission, and confirm each holds with the `covers` the docs tell it to write. Check the
    board text, the *RULED OFF* section, the summary lines and `--json` agree with the exit code
