@@ -66,3 +66,13 @@
       Why the floor misses it: the tests use a synthetic library and a
       patched live root, so they cannot show the real layout matches; the
       default shows only on the copy route, as a stderr line easy to skim.
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0332-ccapple-whatsapp-and-port-cold.md`](../../reviews/2026-12-06-0332-ccapple-whatsapp-and-port-cold.md),
+      covering both landing commits (`1595f531`, `75d7bfc2`) and checking
+      `AX5`, `AX6`/`CA1` and `AX7` against the port. Its held-back sibling
+      (7 questions, 10 facts, 4 measured facts, 9 observations) is held
+      user-local, outside the repo, every worktree and every scratchpad.
+      Written by headless brief-writer `1c299a20` (Opus 5.5), started by a
+      fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
+      of the subject, and both are barred from running the pass. No pass
+      run: queued, waiting on the principal's approval of the review tier.
