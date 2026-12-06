@@ -143,7 +143,10 @@ words the one question to put first (board `210/750`).
    reads a folder with no results and so runs every job in the file. A job cut off (a nonzero exit, an error, no RESULT line,
    a time limit, a clean word that left unlanded work) keeps its worktree
    and its work, and runs again. The drive stops starting jobs at the
-   config's `reset_utc`, as a drain does. A re-run after UTC midnight of a drive begun the day
+   config's `reset_utc`, as a drain does. A standing config sets it as
+   `"weekly:<Day> HH:MM"` (UTC, as `"weekly:Sun 23:00"`) and `ccfleet` works out
+   the next reset at each load, so it needs no weekly edit; a fixed
+   `"YYYY-MM-DDTHH:MM"` stops every sweep after its date. A re-run after UTC midnight of a drive begun the day
    before passes `--day <that day>`, or every job runs again. A job whose
    worktree holds uncommitted work is never force-removed: the re-run or the
    principal's list takes it.

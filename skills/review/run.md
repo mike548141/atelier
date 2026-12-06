@@ -89,9 +89,15 @@ makes `ranked`, `next` and `take` refuse until this run's ranking is sealed,
 so a pass started by hand (`ccfleet pass`) meets the same gate as a drain.
 That is the queue's contract, stated in `man ccfleet` (*The seal*), and
 `instruments/fixtures/review_queue_reference.py` is a reference queue that
-keeps it, which the tests drive. Whether a session that wrote briefs may then
-drain them is left to the adopter's queue and to that session's own account
-(`PROVENANCE`).
+keeps it, which the tests drive. A brief records who wrote it and who started
+its writer (`Started by: <session id>`, from `skills/fleet/brief-prompt.md`),
+and the queue's `next` and `take` refuse it to either, so a drain session never
+runs briefs its own writers landed. Beyond that, whether a session that wrote
+briefs may drain them rests on that session's own account (`PROVENANCE`).
+**The seal is held per drain**, keyed by the `--by` it passes: a second
+drain's seal never replaces the first's, and `unseal` ends only the caller's,
+so two drains at once each keep their gate. The queue's `ranked` and `unseal`
+name every other sealer still open, and the drain's log carries `unseal`'s line.
 `ranked` reports a seal and never makes one, and changes nothing. ccfleet
 calls it only on a real drain whose reset has not come; a `--dry-run`
 rehearsal never calls it, and prints `ccfleet plan`'s reading instead.
@@ -346,6 +352,9 @@ brief, which may sit outside the worktree. This file does not restate it.
 
 1. A session record in each repo touched; public repos stay public-safe.
 2. The estate root's session record names every pass, session id and commit.
+   Read the drain log's `queue.unseal called` line: it names any other drain's
+   seal still open (or run the queue's `ranked`). Where one is, say so in the
+   report; that drain's own close ends it, not yours.
 3. Remove the drain's one-off entries from the config (`vars.HOLDS`, extras,
    and `FINISH_WORDS` if it was kept there).
 4. `<kit_dir>/review-logs/` (its `withdrawn/` folder aside) holds only the

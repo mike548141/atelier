@@ -632,6 +632,17 @@ class EndToEnd(unittest.TestCase):
         self.cli("drain")
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "kit", "launched-reset-2099-01-05T2300.txt")))
 
+    def test_launched_list_is_keyed_by_the_resolved_weekly_reset(self):
+        """210/830: a standing weekly reset keys the list by the reset it
+        resolved to, never by the raw text."""
+        self.cfg["reset_utc"] = "weekly:Sun 23:00"
+        self.write_cfg()
+        wr(os.path.join(self.tmp, "queue.txt"), "alpha 010 docs/brief.md\n")
+        self.cli("drain")
+        names = [f for f in os.listdir(os.path.join(self.tmp, "kit")) if f.startswith("launched-")]
+        want = f"launched-reset-{cf.resolve_reset('weekly:Sun 23:00'):%Y-%m-%dT%H%M}.txt"
+        self.assertEqual(names, [want], names)
+
     def test_ended_hook_release_on_and_stop_on(self):
         q = self.cfg["queue"]
         q["take"] = [self.queue, "take", "{REPO}:{ITEM}", "{WT}", "{LOG}"]
@@ -2062,6 +2073,109 @@ class Config(unittest.TestCase):
                               f"{rel}: {name} is not in {self.ACTION_FILE[subject]}'s variables table")
 
 
+class WeeklyReset(unittest.TestCase):
+    """210/830: a standing config holds the weekly reset as "weekly:Sun 23:00"
+    and ccfleet works out the next one at load, in one function."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ccfleet-weekly-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.tmp])
+        self.env_patch = mock.patch.dict(os.environ)
+        self.env_patch.start()
+        self.addCleanup(self.env_patch.stop)
+        os.environ.pop(cf.RESET_PIN_VAR, None)
+
+    def utc(self, text):
+        return cf.parse_reset(text)
+
+    def load(self, spec, now):
+        good = {"kit_dir": self.tmp, "repos_root": self.tmp, "worktrees_root": self.tmp,
+                "default_model": "m", "reset_utc": spec}
+        path = os.path.join(self.tmp, "cfg.json")
+        wr(path, json.dumps(good))
+        with mock.patch.object(cf, "now_utc", return_value=self.utc(now)):
+            return cf.load_config(path)
+
+    # 2026-12-06 is a Sunday.
+    def test_the_next_reset_across_the_boundary(self):
+        for now, want in (("2026-12-06T22:59", "2026-12-06T23:00"),   # a minute before
+                          ("2026-12-06T23:00", "2026-12-13T23:00"),   # at it: the new budget
+                          ("2026-12-06T23:01", "2026-12-13T23:00"),   # just after
+                          ("2026-12-07T10:00", "2026-12-13T23:00"),   # Monday, the week wraps
+                          ("2026-12-13T22:59", "2026-12-13T23:00"),
+                          ("2026-12-12T23:30", "2026-12-13T23:00")):  # Saturday
+            self.assertEqual(self.load("weekly:Sun 23:00", now)["reset_utc"], want, now)
+
+    def test_a_reset_that_wraps_a_month_and_a_year(self):
+        self.assertEqual(self.load("weekly:Wed 00:00", "2026-12-30T00:00")["reset_utc"], "2027-01-06T00:00")
+        self.assertEqual(self.load("weekly:mon 07:30", "2026-12-31T12:00")["reset_utc"], "2027-01-04T07:30")
+
+    def test_a_standing_config_stops_each_weeks_sweep_without_an_edit(self):
+        """One config text, loaded in three different weeks: each load stops
+        at its own week's reset, and starts again after it."""
+        loads = [self.load("weekly:Sun 23:00", now) for now in
+                 ("2026-12-02T09:00", "2026-12-09T09:00", "2026-12-16T09:00")]
+        self.assertEqual([c["reset_utc"] for c in loads],
+                         ["2026-12-06T23:00", "2026-12-13T23:00", "2026-12-20T23:00"])
+        for cfg, before, after in zip(loads, ("2026-12-06T22:59", "2026-12-13T22:59", "2026-12-20T22:59"),
+                                      ("2026-12-06T23:00", "2026-12-13T23:00", "2026-12-20T23:00")):
+            self.assertFalse(cf.reset_reached(cfg, self.utc(before)))
+            self.assertTrue(cf.reset_reached(cfg, self.utc(after)))
+        # A run begun after the first week's reset is not stopped by it.
+        self.assertFalse(cf.reset_reached(loads[1], self.utc("2026-12-07T09:00")))
+
+    def test_the_fixed_form_still_works_and_keeps_no_spec(self):
+        cfg = self.load("2099-01-05T23:00", "2026-12-06T00:00")
+        self.assertEqual(cfg["reset_utc"], "2099-01-05T23:00")
+        self.assertNotIn("reset_spec", cfg)
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_spec"], "weekly:Sun 23:00")
+
+    def test_a_bad_form_is_refused_at_load_with_the_forms_named(self):
+        for bad in ("weekly:Sunday 23:00", "weekly:Sun 24:00", "weekly:Sun 23:60", "weekly:Sun", "weekly:23:00",
+                    "Sun 23:00", "weekly:Sun 23:00 NZST", "monthly:Sun 23:00", 5):
+            with self.assertRaises(cf.Refusal, msg=repr(bad)) as e:
+                self.load(bad, "2026-12-06T00:00")
+            self.assertEqual(e.exception.code, cf.EXIT_USAGE)
+            self.assertIn("weekly:Sun 23:00", str(e.exception))
+
+    def test_a_driver_pins_its_reset_for_a_child_that_loads_after_it(self):
+        """A pass the driver started at 22:59:59 loads its config at 23:00:01:
+        it keeps the driver's reset (and so refuses), not next week's."""
+        cfg = self.load("weekly:Sun 23:00", "2026-12-06T22:59")
+        seen = {}
+        with mock.patch.object(cf.subprocess, "Popen") as popen:
+            popen.return_value.pid = 1
+            cf.spawn(cfg, ["x"], os.path.join(self.tmp, "out"), "l")
+            seen = popen.call_args.kwargs["env"]
+        self.assertEqual(seen[cf.RESET_PIN_VAR], "2026-12-06T23:00")
+        os.environ[cf.RESET_PIN_VAR] = seen[cf.RESET_PIN_VAR]
+        child = self.load("weekly:Sun 23:00", "2026-12-06T23:00")
+        self.assertEqual(child["reset_utc"], "2026-12-06T23:00")
+        self.assertTrue(cf.reset_reached(child, self.utc("2026-12-06T23:00")))
+
+    def test_a_pin_the_spec_does_not_name_is_ignored(self):
+        os.environ[cf.RESET_PIN_VAR] = "2026-12-08T10:00"   # a Tuesday: not this spec's reset
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_utc"], "2026-12-06T23:00")
+        os.environ[cf.RESET_PIN_VAR] = "garbage"
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_utc"], "2026-12-06T23:00")
+
+    def test_a_fixed_reset_ignores_the_pin(self):
+        os.environ[cf.RESET_PIN_VAR] = "2026-12-06T23:00"
+        self.assertEqual(self.load("2099-01-05T23:00", "2026-12-06T00:00")["reset_utc"], "2099-01-05T23:00")
+
+    def test_check_prints_the_resolved_reset(self):
+        path = os.path.join(self.tmp, "cfg.json")
+        wr(path, json.dumps({"kit_dir": self.tmp, "repos_root": self.tmp, "worktrees_root": self.tmp,
+                             "default_model": "m", "reset_utc": "weekly:Sun 23:00"}))
+        r = subprocess.run([sys.executable, TOOL, "--config", path, "check"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, env={**os.environ, "CLAUDE_CONFIG_DIR": self.tmp})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('"reset_spec": "weekly:Sun 23:00"', r.stdout)
+        got = re.search(r'"reset_utc": "([^"]+)"', r.stdout).group(1)
+        self.assertEqual(cf.parse_reset(got).weekday(), 6)
+        self.assertGreater(cf.parse_reset(got), cf.now_utc())
+
+
 class HelpAndManual(unittest.TestCase):
     """The two-register convention: --help is a digest that points at the man
     page, and the page covers every flag --help prints."""
@@ -2128,7 +2242,7 @@ class RKGrant(unittest.TestCase):
                  "fits": ["local"], "briefed_by": "writer-1"},
                 {"repo": "beta", "item": "020", "brief": "docs/brief.md", "title": "Check the beta path",
                  "fits": ["local"], "briefed_by": "writer-1"}],
-            "owed": [], "claims": {}, "done": [], "seal": None}))
+            "owed": [], "claims": {}, "done": [], "seals": {}}))
         self.env["REVIEW_QUEUE_STATE"] = self.state
 
     def ref(self, *args, env=None):
@@ -2160,7 +2274,7 @@ class RKGrant(unittest.TestCase):
         r = subprocess.run([sys.executable, TOOL, "--config", self.cfgpath, "--by", "other-run",
                             "pass", "beta", "020", "docs/brief.md"], capture_output=True, text=True, env=self.env)
         self.assertEqual(r.returncode, cf.EXIT_CLAIM, r.stdout + r.stderr)
-        self.assertIn("run orch-1's, not other-run's", r.stdout)
+        self.assertIn("no ranking is sealed for other-run (open seals: orch-1)", r.stdout)
         self.assertEqual(self.calls(), [])
         r = self.cli("drain", "--max", "2")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -2199,6 +2313,95 @@ class RKGrant(unittest.TestCase):
         self.ref_queue(routes={"batch": {"open": True, "lapses_utc": None},
                                "local": {"open": True, "lapses_utc": "2099-02-01T00:00"}})
         self.assertIn("lapse time is unknown", self.seal(self.GOOD).stderr)
+
+    # ----- 210/730 gap 4: one seal per drain, not one per reset -----
+
+    def test_a_seal_is_held_per_drain_and_unseal_ends_only_its_own(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        self.assertEqual(sorted(json.loads(rd(self.state))["seals"]), ["orch-1", "orch-2"],
+                         "a second drain's seal does not replace the first's")
+        r = self.ref("ranked", "--by", "orch-1")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-2"))
+        r = self.ref("ranked", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-1"))
+        # A third run with no seal is named the open ones, and still refused.
+        r = self.ref("ranked", "--by", "orch-3")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("(open seals: orch-1, orch-2)", r.stderr)
+        # The first drain closes: it is told the second is still open, and the
+        # second's gate stays shut for the first's passes only.
+        r = self.ref("unseal", "--by", "orch-1")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-2"))
+        self.assertEqual(self.ref("ranked", "--by", "orch-1").returncode, 3)
+        r = self.ref("ranked", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
+        # The last to close is told nothing is left; an unseal with nothing to
+        # end is no error.
+        r = self.ref("unseal", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
+        self.assertEqual(self.ref("unseal", "--by", "orch-2").returncode, 0)
+        self.assertEqual(json.loads(rd(self.state))["seals"], {})
+
+    def test_a_run_resealing_replaces_only_its_own_and_a_lapsed_seal_is_not_open(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        before = json.loads(rd(self.state))["seals"]["orch-2"]
+        self.assertEqual(self.seal(self.GOOD[:1] + [self.GOOD[1]], by="orch-1").returncode, 0)
+        self.assertEqual(json.loads(rd(self.state))["seals"]["orch-2"], before)
+        late = {"REVIEW_QUEUE_NOW": "2099-03-01T00:00"}
+        r = self.ref("unseal", "--by", "orch-1", env=late)
+        self.assertEqual(r.stdout.strip(), "", "orch-2's seal lapsed with the budget: not open")
+
+    def test_a_drains_log_names_the_other_seals_still_open(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        r = self.cli("drain", "--max", "2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(json.loads(rd(self.state))["seals"]), ["orch-2"], "only the drain's own ended")
+        self.assertIn("queue.unseal called: other seals still open: orch-2",
+                      rd(os.path.join(self.tmp, "kit", "driver.log")))
+
+    # ----- 210/730 gap 1: a brief's starter may not run it either -----
+
+    def test_a_brief_is_refused_to_the_session_that_started_its_writer(self):
+        reviews = [{"repo": "alpha", "item": "010", "brief": "docs/brief.md", "title": "t", "fits": ["local"],
+                    "briefed_by": "writer-1", "started_by": "orch-1"},
+                   {"repo": "beta", "item": "020", "brief": "docs/brief.md", "title": "t", "fits": ["local"],
+                    "briefed_by": "writer-1"}]
+        # Sealing: the starter may not seal a queue holding a brief its writer wrote.
+        self.ref_queue(reviews=reviews)
+        r = self.seal(self.GOOD, by="orch-1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("started the session that did", r.stderr)
+        # Another drain's run seals, and is offered it: it started no writer.
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        skip = os.path.join(self.tmp, "skip.txt")
+        wr(skip, "")
+        r = self.ref("next", "--skip-file", skip, "--by", "orch-2")
+        self.assertEqual(r.stdout.split("\t")[:2], ["alpha", "010"], "a session that started no writer")
+        # The starter's own run: a brief whose writer it started lands after
+        # it sealed; its `next`, `take` and `pass` refuse it and keep the rest.
+        self.ref_queue(reviews=[reviews[1], {**reviews[0], "started_by": None}])
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        state = json.loads(rd(self.state))
+        state["reviews"][1]["started_by"] = "orch-1"
+        wr(self.state, json.dumps(state))
+        r = self.ref("next", "--skip-file", skip, "--by", "orch-1")
+        self.assertEqual(r.stdout.split("\t")[:2], ["beta", "020"], "the starter is not offered alpha:010")
+        r = self.ref("take", "alpha:010", "--by", "orch-1", "--brief", "docs/brief.md")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("a writer it started", r.stderr)
+        self.assertEqual(self.ref("take", "beta:020", "--by", "orch-1", "--brief", "docs/brief.md").returncode, 0)
+        ev = json.loads(self.ref("evidence").stdout)
+        self.assertEqual([e["started_by"] for e in ev], ["orch-1"], "evidence passes started_by through")
+
+    def test_the_brief_writer_prompt_records_who_started_it(self):
+        prompt = rd(os.path.join(HERE, "..", "skills", "fleet", "brief-prompt.md"))
+        self.assertIn("`Started by: {BY}`", prompt)
 
     def test_pk3_next_offers_only_the_local_route_and_the_stated_spill(self):
         """PK3: a review sealed to another route is not the local route's to
@@ -2616,7 +2819,7 @@ class Wave2(unittest.TestCase):
         self.assertEqual(self.seal(self.GOOD).returncode, 0)
         r = self.cli("drain", "--max", "2")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIsNone(json.loads(rd(self.state))["seal"], "the drain's end ended its seal")
+        self.assertEqual(json.loads(rd(self.state))["seals"], {}, "the drain's end ended its seal")
         self.assertIn("no ranking is sealed", self.ref("ranked", "--by", "orch-1").stderr)
         page = " ".join(rd(os.path.join(HERE, "man", "ccfleet.1")).replace("\\-", "-").split())
         self.assertIn("The seal does not gate", page)
@@ -2940,7 +3143,7 @@ class DPFixes(unittest.TestCase):
         r = self.cli("drain", "--max", "1", "--dry-run")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("DRY rehearsed launch", r.stdout)
-        self.assertIsNotNone(json.loads(rd(self.state))["seal"])
+        self.assertIn("orch-1", json.loads(rd(self.state))["seals"])
 
     def test_dp17_a_sigterm_to_the_driver_still_ends_its_seal(self):
         self.ref_queue()
@@ -2955,7 +3158,7 @@ class DPFixes(unittest.TestCase):
         p.terminate()
         self.assertEqual(p.wait(timeout=60), 128 + signal.SIGTERM)
         self.assertIn("DRAIN EXIT: signal 15", rd(out))
-        self.assertIsNone(json.loads(rd(self.state))["seal"], "the driver's end ended its seal")
+        self.assertEqual(json.loads(rd(self.state))["seals"], {}, "the driver's end ended its seal")
         logs = os.path.join(self.tmp, "kit", "logs")
         self.wait_for(lambda: any("END " in rd(os.path.join(logs, n)) for n in os.listdir(logs)
                                   if n.startswith("pass-")), "the detached pass's end")

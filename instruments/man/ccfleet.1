@@ -1288,8 +1288,27 @@ A running driver re-reads it from
 .TP
 .B reset_utc
 .B YYYY\-MM\-DDTHH:MM
-in UTC.
+in UTC, or the standing form
+.BR weekly:Sun\ 23:00 :
+.B weekly:
+then a weekday
+.RB ( Mon
+to
+.BR Sun ,
+any case) and a UTC time.
 No new session starts at or after it; this is a budget's reset time.
+The weekly form is the first such moment after the config is loaded, worked
+out once there by the one function every command uses, so a standing config
+holds each week's reset with no edit: a sweep begun after one week's reset
+stops at the next.
+A run loaded at the reset itself starts the new budget; a driver loaded
+before it stops at it, and the children it starts keep its reset
+.RB ( CCFLEET_RESET_AT ),
+so a pass started a moment before the reset never reads the week after.
+Anything else is refused at load with exit 64.
+.B check
+prints the resolved time, and the form the config holds as
+.BR reset_spec .
 A
 .B resume
 and a fold
@@ -1505,6 +1524,10 @@ it lapses, and a drain restarted under the same
 runs on that earlier ranking, so restart under a new
 .BR \-\-by ,
 or call the queue's own unseal first.
+It ends only the caller's seal, never another drain's, and what it prints
+is written to the driver's log: a queue prints there each other sealer
+still open (see
+.BR "The seal" ).
 A failure is logged and changes nothing else.
 .TP
 .B evidence
@@ -1639,6 +1662,33 @@ The reference queue also refuses
 used when none is given) as a sealing id, so two sessions that pass no id
 never share a seal.
 .IP \(bu 2
+A seal is held per drain, keyed by the
+.B {BY}
+it passes, never one per reset.
+A second drain's seal does not replace the first's; the first still gates
+its own passes.
+.B unseal
+ends only its caller's, so a drain ending never opens another's gate.
+.B ranked
+and
+.B unseal
+print one line naming every other sealer still open
+.RB ( "other seals still open: ID, ID" ),
+and a drain's log carries
+.BR unseal 's,
+so whichever drain ends last can tell, without a hand check, that it is last.
+.IP \(bu 2
+A brief records who wrote it and who started its writer: a line
+.B "Started by: <session id>"
+beside the sessions it bars.
+The queue's
+.B next
+and
+.B take
+refuse a brief to a session that is the writer or the writer's starter
+so a drain session never runs a brief its own writers landed; the
+reference queue also refuses to seal one.
+.IP \(bu 2
 The seal does not gate every launch: only those that call the queue, a
 drain's passes and
 .BR "ccfleet pass" .
@@ -1652,8 +1702,8 @@ and a
 .B resume
 calls none before it starts.
 .PP
-Whether a session that wrote a brief may then drain it is left to the
-adopter's queue, which may refuse to seal it, and otherwise rests on the
+Whether a session that wrote a brief, or started its writer, may then drain
+it is the adopter's queue's to refuse, as above, and otherwise rests on the
 session's own account (the pass prompt's
 .BR PROVENANCE ).
 .PP
@@ -1943,7 +1993,8 @@ while the driver lives) and the driver's log, in UTC.
 .I <kit_dir>/launched\-reset\-<reset>.txt
 What a drain has started for the budget ending at
 .B reset_utc
-(written without its colon), so a drain that crosses midnight keeps one list.
+(the resolved time of a weekly form, written without its colon),
+so a drain that crosses midnight keeps one list.
 With no
 .BR reset_utc ,
 .I launched\-<date>.txt
