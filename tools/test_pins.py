@@ -238,6 +238,212 @@ class PublishedMainlineReference(unittest.TestCase):
         self.assertIn("origin", proc.stderr)
 
 
+class ChildPinAtItsPublishedMainline(unittest.TestCase):
+    """`320/1050` — a sweep's workers bump a child's pin from a worktree and push,
+    so the child's own checkout keeps the old pin until someone pulls it, and
+    `pins` reported gaps the fleet had already closed. `--child-ref remote` reads
+    the pin at the child's published mainline. Real git throughout: a bare remote,
+    a publisher clone and the child's own clone, no network."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="pins-childref-"))
+        self.parent = self.tmp / "estate"
+        self.parent.mkdir()
+        self.atelier = self.parent / "atelier"
+        self.atelier.mkdir()
+        git(["init", "-q", "-b", "main"], self.atelier)
+        self._ident(self.atelier)
+        self.shas = []
+        for name in ("one", "two", "three"):
+            self._commit(self.atelier, name, name)
+            self.shas.append(sha(self.atelier))
+        self.c1, self.c2, self.c3 = self.shas
+        self.head = self.c3
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _ident(self, repo):
+        git(["config", "user.email", "t@example.com"], repo)  # leakscan:allow: fictional test fixture
+        git(["config", "user.name", "Test"], repo)
+
+    def _commit(self, repo, name, text):
+        (repo / name).write_text(text + "\n")
+        git(["add", "--", name], repo)
+        git(["commit", "-qm", name], repo)
+
+    def _publish_pin(self, pub, pin):
+        (pub / "CLAUDE.md").write_text(f"# child\n(pinned `atelier@{pin[:7]}`)\n")
+        git(["add", "--", "CLAUDE.md"], pub)
+        git(["commit", "-qm", "pin"], pub)
+        git(["push", "-q", "origin", pub_branch(pub)], pub)
+
+    def _child(self, name="kid", pin=None, branch="main"):
+        """A child cloned from a bare remote, local pin and published pin both
+        `pin` (the publisher's own clone is `self.pub`)."""
+        origin = self.tmp / f"{name}-origin.git"
+        git(["init", "-q", "--bare", "-b", branch, str(origin)], self.tmp)
+        self.pub = self.tmp / f"{name}-pub"
+        git(["clone", "-q", str(origin), str(self.pub)], self.tmp)
+        self._ident(self.pub)
+        git(["checkout", "-q", "-B", branch], self.pub)
+        self._publish_pin(self.pub, pin or self.c1)
+        child = self.parent / name
+        git(["clone", "-q", str(origin), str(child)], self.tmp)
+        self._ident(child)
+        self.origin = origin
+        return child
+
+    def _no_origin_head(self, child):
+        """A child with no `origin/HEAD`, and a fetch that does not re-create it
+        (newer git does by default, `remote.origin.followRemoteHEAD`)."""
+        git(["config", "remote.origin.followRemoteHEAD", "never"], child)
+        git(["remote", "set-head", "origin", "-d"], child)
+
+    def _eval(self, child, mode):
+        return pins.evaluate(self.atelier, self.head, child, want_log=False,
+                             child_ref=mode)
+
+    def test_remote_ahead_of_local_is_read_at_the_remote_and_the_tree_left_alone(self):
+        child = self._child(pin=self.c1)
+        self._publish_pin(self.pub, self.c3)       # the sweep's worker pushed
+        before = (sha(child), (child / "CLAUDE.md").read_text())
+        local = self._eval(child, "local")
+        self.assertEqual((local.status, local.pin_source), (pins.STATUS_BEHIND, "local"))
+        self.assertEqual(local.behind, 2)
+        # the last-fetched ref is as old as the checkout: no network in this mode
+        self.assertEqual((local.remote_state, local.pin_differs), ("as-fetched", False))
+        remote = self._eval(child, "remote")
+        self.assertEqual((remote.status, remote.behind), (pins.STATUS_CURRENT, 0))
+        self.assertEqual(remote.pin_source, "remote")
+        self.assertEqual(remote.pin, self.c3[:7])
+        self.assertEqual((remote.local_pin, remote.remote_pin),
+                         (self.c1[:7], self.c3[:7]))
+        self.assertEqual((remote.remote_ref, remote.remote_state, remote.pin_differs),
+                         ("origin/main", "read", True))
+        # a fetch moved the remote-tracking ref and nothing else: no pull
+        self.assertEqual((sha(child), (child / "CLAUDE.md").read_text()), before)
+        # and now the default mode sees the difference, as last fetched
+        again = self._eval(child, "local")
+        self.assertEqual((again.status, again.pin_differs), (pins.STATUS_BEHIND, True))
+
+    def test_equal_pins_are_not_marked_in_either_mode(self):
+        child = self._child(pin=self.c3)
+        for mode in ("local", "remote"):
+            info = self._eval(child, mode)
+            self.assertEqual(info.status, pins.STATUS_CURRENT, mode)
+            self.assertIs(info.pin_differs, False, mode)
+            text = pins.render([info], self.atelier, self.head, False, child_ref=mode)
+            self.assertNotIn("local checkout pin", text, mode)
+
+    def test_a_failed_fetch_is_its_own_state_never_the_local_value(self):
+        child = self._child(pin=self.c1)
+        self._publish_pin(self.pub, self.c3)
+        shutil.move(str(self.origin), str(self.origin) + ".gone")
+        info = self._eval(child, "remote")
+        self.assertEqual(info.status, pins.STATUS_REMOTE_UNREAD)
+        self.assertEqual(info.remote_state, "fetch-failed")
+        self.assertIsNone(info.pin)                  # not the local c1
+        self.assertEqual(info.local_pin, self.c1[:7])  # still reported, as local
+        self.assertIn(pins.STATUS_REMOTE_UNREAD, pins.ACTIONABLE)
+        text = pins.render([info], self.atelier, self.head, False, child_ref="remote")
+        self.assertIn("remote-unread", text)
+        self.assertIn("not read", text)
+        # the default mode needs no network and still answers
+        self.assertEqual(self._eval(child, "local").status, pins.STATUS_BEHIND)
+
+    def test_no_origin_head_falls_back_to_origin_main(self):
+        child = self._child(pin=self.c1)
+        self._publish_pin(self.pub, self.c3)
+        self._no_origin_head(child)
+        self.assertEqual(pins.child_default_ref(child), "origin/main")
+        info = self._eval(child, "remote")
+        self.assertEqual((info.remote_ref, info.remote_state), ("origin/main", "read"))
+        self.assertEqual(info.pin, self.c3[:7])
+
+    def test_no_origin_head_and_no_origin_main_is_no_answer_not_a_guess(self):
+        child = self._child(name="odd", pin=self.c1, branch="trunk")
+        self._publish_pin(self.pub, self.c3)
+        # origin/HEAD names the default branch when it is there
+        info = self._eval(child, "remote")
+        self.assertEqual((info.remote_ref, info.pin), ("origin/trunk", self.c3[:7]))
+        self._no_origin_head(child)
+        info = self._eval(child, "remote")
+        self.assertEqual((info.status, info.remote_state),
+                         (pins.STATUS_REMOTE_UNREAD, "no-ref"))
+        self.assertIsNone(info.pin)
+        self.assertIn("default branch is not known", info.remote_detail)
+
+    def test_a_published_mainline_with_no_claude_md_is_no_pin_not_the_local_pin(self):
+        child = self._child(pin=self.c1)
+        git(["rm", "-q", "CLAUDE.md"], self.pub)
+        git(["commit", "-qm", "drop"], self.pub)
+        git(["push", "-q", "origin", "main"], self.pub)
+        info = self._eval(child, "remote")
+        self.assertEqual((info.status, info.remote_state), (pins.STATUS_NO_PIN, "read"))
+        self.assertIsNone(info.pin)
+        self.assertIn("no CLAUDE.md at origin/main", info.remote_detail)
+
+    def test_the_floor_copy_is_read_from_the_same_text_as_the_pin(self):
+        child = self._child(pin=self.c1)
+        self._publish_pin(self.pub, self.c3)
+        info = self._eval(child, "remote")
+        # no floor region exists in these throwaway atelier commits: the point is
+        # that the copy was judged at the c3 pin, not the c1 the tree still holds
+        self.assertEqual(info.copy, pins.COPY_NO_REFERENCE)
+        self.assertIn(self.c3[:7], info.copy_detail)
+
+    def _cli(self, child, *extra):
+        return subprocess.run(
+            [sys.executable, str(TOOLS_DIR / "pins.py"), "--atelier", str(self.atelier),
+             "--child", str(child), "--head", *extra],
+            capture_output=True, text=True)
+
+    def test_cli_json_carries_both_readings_and_the_mode(self):
+        child = self._child(pin=self.c1)
+        self._publish_pin(self.pub, self.c3)
+        proc = self._cli(child, "--child-ref", "remote", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["child_ref"], "remote")
+        self.assertEqual(out["pin_differs"], ["kid"])
+        row = out["children"][0]
+        self.assertEqual((row["pin_source"], row["local_pin"], row["remote_pin"],
+                          row["pin_differs"]),
+                         ("remote", self.c1[:7], self.c3[:7], True))
+        plain = self._cli(child, "--child-ref", "remote")
+        self.assertIn("published mainline, after a fetch", plain.stdout)
+        self.assertIn("local checkout pins", plain.stdout)
+
+    def test_cli_default_is_local_and_says_so(self):
+        child = self._child(pin=self.c3)
+        proc = self._cli(child, "--json")
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["child_ref"], "local")
+        self.assertEqual(out["children"][0]["pin_source"], "local")
+        self.assertIn("working tree", self._cli(child).stdout)
+
+    def test_cli_unread_remote_exits_2_with_the_report_printed(self):
+        child = self._child(pin=self.c1)
+        shutil.move(str(self.origin), str(self.origin) + ".gone")
+        proc = self._cli(child, "--child-ref", "remote", "--check")
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertIn("remote-unread", proc.stdout)
+        self.assertEqual(json.loads(self._cli(
+            child, "--child-ref", "remote", "--json").stdout)["remote_unread"], ["kid"])
+
+    def test_floor_mode_refuses_the_remote_reading(self):
+        child = self._child(pin=self.c1)
+        proc = self._cli(child, "--floor", "--child-ref", "remote")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("offline", proc.stderr)
+
+
+def pub_branch(repo):
+    return subprocess.run(["git", "-C", str(repo), "branch", "--show-current"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
 class WorktreeResolution(unittest.TestCase):
     """PU-5: `pins` run from a worktree resolved `resolve_atelier()` to the
     WORKTREE (a worktree is a real, distinct `--show-toplevel`), so `discover()`

@@ -22,6 +22,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** Re-run `./instruments/install` so `ccci` is on `PATH`; a fleet session that
   cannot find it says so in its result rather than polling by hand. A child that copied the fleet
   prompts' `gh run list -c <sha>` line into its own prompts should swap it for `ccci wait`.
+### Added (2026-12-06 — `pins.py --child-ref remote`: a child's pin at its published mainline, `320/1050`)
+- **`pins.py --child-ref remote`** reads each child's pin where the fleet is, not in its
+  working tree. Per child it runs `git fetch --quiet origin` (remote-tracking refs only:
+  never a pull, never the child's branch or tree), takes the default branch from
+  `origin/HEAD` (else `origin/main`) and reads `CLAUDE.md` there with `git show`; the
+  floor-copy comparison reads the same text. A sweep's workers push from worktrees, so a
+  child's own checkout kept the old pin until pulled, and mid-sweep the default reading
+  showed 15 of 23 children 943 behind where their published pin was 3 to 7 behind.
+- **A reading that failed is its own state:** `remote-unread` (fetch failed, timed out
+  after 120s, or no default branch known) carries no pin, never the local value, and the
+  run exits 2. `--floor` refuses the flag (it is offline).
+- **Both readings are always shown.** `--json` carries `local_pin`, `remote_pin`,
+  `remote_ref`, `remote_state`, `pin_differs` and `pin_source` per child, and `child_ref`,
+  `pin_differs`, `remote_unread` at the top; the table marks a child whose two readings
+  differ. The default stays the working tree (offline, no fetch), where the published
+  reading is the last-fetched ref.
+- **The fleet skills name it:** `sweep.md` steps 1 and 6, `plan.md`'s pin gap and its
+  read-only note, `pins.md`, `tools/README.md`.
 
 ### Added (2026-12-05 — `/atelier:fleet briefs`, the briefs-only fleet command, `210/820`)
 - **`/atelier:fleet briefs`** writes every owed review brief across the child repos, and

@@ -26,6 +26,16 @@ so the SHAs compare against real history). Pass `$ARGUMENTS` through:
   drift:
   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/pins.py" [--atelier <live-atelier>]`
 - **`--head`** — offline: measure against the checkout's local HEAD instead.
+- **`--child-ref remote`** — read each child's pin at the child's own published
+  mainline, not its working tree: per child, `git fetch --quiet origin` (remote
+  refs only: no pull, no change to the child's branch or tree), the default branch
+  from `origin/HEAD` (else `origin/main`), `CLAUDE.md` read there. Use it during
+  or after a sweep, whose workers push from worktrees and leave the child's own
+  checkout on its old pin; the default (the working tree, offline) then reports
+  gaps already closed. A child whose remote cannot be read is `remote-unread`,
+  never the local value, and the run exits 2. Either way a child whose local pin
+  differs from the published one is marked (`pin_differs` in `--json`); do not
+  pull a checkout to make it agree.
 - **`--child <repo>`** — report only that child (repeatable; bypasses discovery).
 - **`--log`** — also print the commits each stale child would need to inspect.
 - **`--check`** — exit 1 if any child is stale (for CI / hooks).

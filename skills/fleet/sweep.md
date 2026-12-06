@@ -77,8 +77,10 @@ Before step 5 starts any session, `/atelier:fleet plan` shows what the sweep
 would start in each repo and its estimated share of the weekly budget, and
 words the one question to put first (board `210/750`).
 
-1. **Survey** (inline, cheap): `cclive`; `tools/pins.py --atelier <atelier>`
-   (pin and floor copy per child); `tools/floorfleet.py`; per repo
+1. **Survey** (inline, cheap): `cclive`; `tools/pins.py --atelier <atelier>
+   --child-ref remote` (pin and floor copy per child, each read at the child's
+   own published mainline, not its working tree, which a worker's push from a
+   worktree leaves behind; a child marked `remote-unread` has no answer); `tools/floorfleet.py`; per repo
    `gh run list -L 3`; per repo, whether the hook plane carries
    `.githooks/commit-msg` (a repo without it skips commit-message checks
    silently; the fix is a copy of `tools/commit-msg.sample`); and the form of
@@ -147,8 +149,10 @@ words the one question to put first (board `210/750`).
    principal's list takes it.
 6. **Read results** (`<kit_dir>/results/<day>/*.md`, the drive's one day
    folder, each under 40 lines; read those, not the JSON logs; a kept
-   worktree is named on its job's `KEPT` line in `logs/run-<label>.out`). Verify every claim that matters: `pins.py`
-   for the fleet, `ccci wait` at each pushed head (or `gh run list --commit <full sha>`). A worker's "green" is not
+   worktree is named on its job's `KEPT` line in `logs/run-<label>.out`). Verify every claim that matters: `pins.py
+   --child-ref remote` for the fleet (a child's checkout is not pulled to make
+   it agree: it may hold another session's work), `ccci wait` at each pushed
+   head (or `gh run list --commit <full sha>`). A worker's "green" is not
    evidence; CI is.
    - **6a. Briefs owed** (item 4): run the steps of `/atelier:fleet briefs`
      ([`briefs.md`](briefs.md)), the one home of fleet briefing: the plan's
