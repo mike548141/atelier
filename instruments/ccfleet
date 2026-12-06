@@ -210,7 +210,9 @@ and ended every prompt value and {ITEM} {BRIEF} {SESSION} {RESULT} {LOG}.
            then plans and seals afresh): on its own, on a ^C, or on a SIGTERM
            or SIGHUP. A SIGKILL skips it; the seal then holds until it lapses,
            and a restart under the same --by runs on that earlier ranking. A
-           failure is logged, never fatal.
+           failure is logged, never fatal. It ends only {BY}'s seal, never
+           another drain's, and what it prints is logged: a queue prints the
+           other sealers still open there (one seal per drain, below).
   stop_on  RESULT words that stop the drain (default BUDGET EXHAUSTED).
 
 THE SEAL. ccfleet never makes or checks a seal; it calls ranked once and
@@ -232,7 +234,16 @@ that lapses before the local one (that budget keeps its reviews) and never one
 the seal marks not spillable; a review briefed after the seal runs last
 (skills/review/run.md, the route rule). A seal lasts one run and no longer than the first
 lapse among the budgets it routes to; where queue.unseal is set, the drain
-calls it as it ends, which is how a queue sees the run's end. The seal gates
+calls it as it ends, which is how a queue sees the run's end. A seal is held
+per drain, keyed by the {BY} it passes, not one per reset: a second drain's
+seal never replaces the first's, and unseal ends only its own caller's. Two
+drains at once thus each keep their gate, and neither's end opens the other's.
+So that whichever ends last can tell, `ranked` and `unseal` print a line
+naming every other sealer still open ("other seals still open: ID, ID"; the
+drain log carries unseal's). A brief records who wrote it and who started its
+writer ("Started by: <session id>" on its own line); the queue's next and take
+refuse a brief to a session that is either, as the first drain's runner once
+took a brief its own brief-writers had written. The seal gates
 only the launches that call the queue: a drain's passes and `ccfleet pass`.
 It does not gate `run --prompt` with the pass prompt and --set values (no
 queue command; a fold calls only release), nor `resume`, which calls no
@@ -2787,7 +2798,8 @@ def drain(cfg, common, max_n, dry):
         if not dry and (cfg.get("queue") or {}).get("unseal"):
             # The run's end, where the queue can see it (PK10).
             r = queue_call(cfg, "unseal", {"BY": common_by(common)})
-            say(cfg, "queue.unseal called" if not r.returncode else
+            say(cfg, f"queue.unseal called{(': ' + r.stdout.strip()[:300]) if r.stdout.strip() else ''}"
+                if not r.returncode else
                 f"queue.unseal failed rc={r.returncode}: {(r.stderr or r.stdout).strip()[:300]}")
     why = stop or "queue empty"
     tail = f"; hung, not waited for: {', '.join(hung)}" if hung else ""

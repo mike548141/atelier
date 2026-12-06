@@ -1524,6 +1524,10 @@ it lapses, and a drain restarted under the same
 runs on that earlier ranking, so restart under a new
 .BR \-\-by ,
 or call the queue's own unseal first.
+It ends only the caller's seal, never another drain's, and what it prints
+is written to the driver's log: a queue prints there each other sealer
+still open (see
+.BR "The seal" ).
 A failure is logged and changes nothing else.
 .TP
 .B evidence
@@ -1658,6 +1662,33 @@ The reference queue also refuses
 used when none is given) as a sealing id, so two sessions that pass no id
 never share a seal.
 .IP \(bu 2
+A seal is held per drain, keyed by the
+.B {BY}
+it passes, never one per reset.
+A second drain's seal does not replace the first's; the first still gates
+its own passes.
+.B unseal
+ends only its caller's, so a drain ending never opens another's gate.
+.B ranked
+and
+.B unseal
+print one line naming every other sealer still open
+.RB ( "other seals still open: ID, ID" ),
+and a drain's log carries
+.BR unseal 's,
+so whichever drain ends last can tell, without a hand check, that it is last.
+.IP \(bu 2
+A brief records who wrote it and who started its writer: a line
+.B "Started by: <session id>"
+beside the sessions it bars.
+The queue's
+.B next
+and
+.B take
+refuse a brief to a session that is the writer or the writer's starter
+so a drain session never runs a brief its own writers landed; the
+reference queue also refuses to seal one.
+.IP \(bu 2
 The seal does not gate every launch: only those that call the queue, a
 drain's passes and
 .BR "ccfleet pass" .
@@ -1671,8 +1702,8 @@ and a
 .B resume
 calls none before it starts.
 .PP
-Whether a session that wrote a brief may then drain it is left to the
-adopter's queue, which may refuse to seal it, and otherwise rests on the
+Whether a session that wrote a brief, or started its writer, may then drain
+it is the adopter's queue's to refuse, as above, and otherwise rests on the
 session's own account (the pass prompt's
 .BR PROVENANCE ).
 .PP

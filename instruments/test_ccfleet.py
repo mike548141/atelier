@@ -2242,7 +2242,7 @@ class RKGrant(unittest.TestCase):
                  "fits": ["local"], "briefed_by": "writer-1"},
                 {"repo": "beta", "item": "020", "brief": "docs/brief.md", "title": "Check the beta path",
                  "fits": ["local"], "briefed_by": "writer-1"}],
-            "owed": [], "claims": {}, "done": [], "seal": None}))
+            "owed": [], "claims": {}, "done": [], "seals": {}}))
         self.env["REVIEW_QUEUE_STATE"] = self.state
 
     def ref(self, *args, env=None):
@@ -2274,7 +2274,7 @@ class RKGrant(unittest.TestCase):
         r = subprocess.run([sys.executable, TOOL, "--config", self.cfgpath, "--by", "other-run",
                             "pass", "beta", "020", "docs/brief.md"], capture_output=True, text=True, env=self.env)
         self.assertEqual(r.returncode, cf.EXIT_CLAIM, r.stdout + r.stderr)
-        self.assertIn("run orch-1's, not other-run's", r.stdout)
+        self.assertIn("no ranking is sealed for other-run (open seals: orch-1)", r.stdout)
         self.assertEqual(self.calls(), [])
         r = self.cli("drain", "--max", "2")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -2313,6 +2313,95 @@ class RKGrant(unittest.TestCase):
         self.ref_queue(routes={"batch": {"open": True, "lapses_utc": None},
                                "local": {"open": True, "lapses_utc": "2099-02-01T00:00"}})
         self.assertIn("lapse time is unknown", self.seal(self.GOOD).stderr)
+
+    # ----- 210/730 gap 4: one seal per drain, not one per reset -----
+
+    def test_a_seal_is_held_per_drain_and_unseal_ends_only_its_own(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        self.assertEqual(sorted(json.loads(rd(self.state))["seals"]), ["orch-1", "orch-2"],
+                         "a second drain's seal does not replace the first's")
+        r = self.ref("ranked", "--by", "orch-1")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-2"))
+        r = self.ref("ranked", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-1"))
+        # A third run with no seal is named the open ones, and still refused.
+        r = self.ref("ranked", "--by", "orch-3")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("(open seals: orch-1, orch-2)", r.stderr)
+        # The first drain closes: it is told the second is still open, and the
+        # second's gate stays shut for the first's passes only.
+        r = self.ref("unseal", "--by", "orch-1")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "other seals still open: orch-2"))
+        self.assertEqual(self.ref("ranked", "--by", "orch-1").returncode, 3)
+        r = self.ref("ranked", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
+        # The last to close is told nothing is left; an unseal with nothing to
+        # end is no error.
+        r = self.ref("unseal", "--by", "orch-2")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
+        self.assertEqual(self.ref("unseal", "--by", "orch-2").returncode, 0)
+        self.assertEqual(json.loads(rd(self.state))["seals"], {})
+
+    def test_a_run_resealing_replaces_only_its_own_and_a_lapsed_seal_is_not_open(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        before = json.loads(rd(self.state))["seals"]["orch-2"]
+        self.assertEqual(self.seal(self.GOOD[:1] + [self.GOOD[1]], by="orch-1").returncode, 0)
+        self.assertEqual(json.loads(rd(self.state))["seals"]["orch-2"], before)
+        late = {"REVIEW_QUEUE_NOW": "2099-03-01T00:00"}
+        r = self.ref("unseal", "--by", "orch-1", env=late)
+        self.assertEqual(r.stdout.strip(), "", "orch-2's seal lapsed with the budget: not open")
+
+    def test_a_drains_log_names_the_other_seals_still_open(self):
+        self.ref_queue()
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        r = self.cli("drain", "--max", "2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(json.loads(rd(self.state))["seals"]), ["orch-2"], "only the drain's own ended")
+        self.assertIn("queue.unseal called: other seals still open: orch-2",
+                      rd(os.path.join(self.tmp, "kit", "driver.log")))
+
+    # ----- 210/730 gap 1: a brief's starter may not run it either -----
+
+    def test_a_brief_is_refused_to_the_session_that_started_its_writer(self):
+        reviews = [{"repo": "alpha", "item": "010", "brief": "docs/brief.md", "title": "t", "fits": ["local"],
+                    "briefed_by": "writer-1", "started_by": "orch-1"},
+                   {"repo": "beta", "item": "020", "brief": "docs/brief.md", "title": "t", "fits": ["local"],
+                    "briefed_by": "writer-1"}]
+        # Sealing: the starter may not seal a queue holding a brief its writer wrote.
+        self.ref_queue(reviews=reviews)
+        r = self.seal(self.GOOD, by="orch-1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("started the session that did", r.stderr)
+        # Another drain's run seals, and is offered it: it started no writer.
+        self.assertEqual(self.seal(self.GOOD, by="orch-2").returncode, 0)
+        skip = os.path.join(self.tmp, "skip.txt")
+        wr(skip, "")
+        r = self.ref("next", "--skip-file", skip, "--by", "orch-2")
+        self.assertEqual(r.stdout.split("\t")[:2], ["alpha", "010"], "a session that started no writer")
+        # The starter's own run: a brief whose writer it started lands after
+        # it sealed; its `next`, `take` and `pass` refuse it and keep the rest.
+        self.ref_queue(reviews=[reviews[1], {**reviews[0], "started_by": None}])
+        self.assertEqual(self.seal(self.GOOD, by="orch-1").returncode, 0)
+        state = json.loads(rd(self.state))
+        state["reviews"][1]["started_by"] = "orch-1"
+        wr(self.state, json.dumps(state))
+        r = self.ref("next", "--skip-file", skip, "--by", "orch-1")
+        self.assertEqual(r.stdout.split("\t")[:2], ["beta", "020"], "the starter is not offered alpha:010")
+        r = self.ref("take", "alpha:010", "--by", "orch-1", "--brief", "docs/brief.md")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("a writer it started", r.stderr)
+        self.assertEqual(self.ref("take", "beta:020", "--by", "orch-1", "--brief", "docs/brief.md").returncode, 0)
+        ev = json.loads(self.ref("evidence").stdout)
+        self.assertEqual([e["started_by"] for e in ev], ["orch-1"], "evidence passes started_by through")
+
+    def test_the_brief_writer_prompt_records_who_started_it(self):
+        prompt = rd(os.path.join(HERE, "..", "skills", "fleet", "brief-prompt.md"))
+        self.assertIn("`Started by: {BY}`", prompt)
 
     def test_pk3_next_offers_only_the_local_route_and_the_stated_spill(self):
         """PK3: a review sealed to another route is not the local route's to
@@ -2730,7 +2819,7 @@ class Wave2(unittest.TestCase):
         self.assertEqual(self.seal(self.GOOD).returncode, 0)
         r = self.cli("drain", "--max", "2")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIsNone(json.loads(rd(self.state))["seal"], "the drain's end ended its seal")
+        self.assertEqual(json.loads(rd(self.state))["seals"], {}, "the drain's end ended its seal")
         self.assertIn("no ranking is sealed", self.ref("ranked", "--by", "orch-1").stderr)
         page = " ".join(rd(os.path.join(HERE, "man", "ccfleet.1")).replace("\\-", "-").split())
         self.assertIn("The seal does not gate", page)
@@ -3054,7 +3143,7 @@ class DPFixes(unittest.TestCase):
         r = self.cli("drain", "--max", "1", "--dry-run")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("DRY rehearsed launch", r.stdout)
-        self.assertIsNotNone(json.loads(rd(self.state))["seal"])
+        self.assertIn("orch-1", json.loads(rd(self.state))["seals"])
 
     def test_dp17_a_sigterm_to_the_driver_still_ends_its_seal(self):
         self.ref_queue()
@@ -3069,7 +3158,7 @@ class DPFixes(unittest.TestCase):
         p.terminate()
         self.assertEqual(p.wait(timeout=60), 128 + signal.SIGTERM)
         self.assertIn("DRAIN EXIT: signal 15", rd(out))
-        self.assertIsNone(json.loads(rd(self.state))["seal"], "the driver's end ended its seal")
+        self.assertEqual(json.loads(rd(self.state))["seals"], {}, "the driver's end ended its seal")
         logs = os.path.join(self.tmp, "kit", "logs")
         self.wait_for(lambda: any("END " in rd(os.path.join(logs, n)) for n in os.listdir(logs)
                                   if n.startswith("pass-")), "the detached pass's end")

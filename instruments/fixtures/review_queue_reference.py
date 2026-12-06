@@ -16,6 +16,12 @@ sessions that pass no id never share one. ccfleet never calls `seal`; the `/atel
 does, with the ranking its plan made. `unseal` ends the run's seal: ccfleet's
 drain calls it as it ends, where the config sets queue.unseal.
 
+One seal per run, never one per reset: two drains at once each hold their own
+seal, keyed by their --by, and a second drain's `seal` never replaces the
+first's. `unseal` ends only its own caller's. `ranked` and `unseal` name every
+other sealer still open (a line "other seals still open: ID, ID"), so a drain
+that ends last, or a close, sees who else has not closed.
+
 `next` offers only what the sealed ranking routes to the route it is asked
 for (--route, default local: every pass ccfleet launches is a local session),
 in rank order, then the stated spill (skills/review/run.md, the route rule):
@@ -25,16 +31,18 @@ never one the seal marks not spillable (`"spillable": false` in its ranking
 entry). Where either lapse time is unknown, nothing spills. A review briefed
 after the seal runs last, on the local route only. On every route, a review
 is offered only where its `fits` lists that route, and never to the run that
-wrote its brief (`briefed_by` is the asking --by).
+wrote its brief (`briefed_by` is the asking --by) or started the session that
+wrote it (`started_by`, the brief's "Started by: <session id>" line).
 
 State is one JSON file, named by $REVIEW_QUEUE_STATE:
   routes   {name: {"open": bool, "lapses_utc": "YYYY-MM-DDTHH:MM" or null}}
   reviews  [{repo, item, brief, title, fits (route names, cheapest first),
-             briefed_by (the session id that wrote the brief)}]
+             briefed_by (the session id that wrote the brief),
+             started_by (the session id that started that writer; optional)}]
   owed     [{repo, item, title, why}]   owed reviews with no brief yet
   claims   {"repo:item": {by, brief, ...}}   done  ["repo:item", ...]
   ended    {"repo:item": {what `update` recorded}}
-  seal     null, or what `seal` wrote
+  seals    {by: what `seal` wrote}, one per run still sealed
 $REVIEW_QUEUE_NOW (YYYY-MM-DDTHH:MM, UTC) stands in for the clock.
 
 Commands, the shape ccfleet.example.json calls:
@@ -86,16 +94,45 @@ def refuse(msg, code=1):
     sys.exit(code)
 
 
+def lapsed(s):
+    return bool(s.get("expires")) and now() >= dt.datetime.strptime(s["expires"], "%Y-%m-%dT%H:%M")
+
+
+def seals(state):
+    """The seals held, one per run, keyed by its --by. A state written before
+    seals were one per run holds a single "seal": it is read as its run's."""
+    held = state.setdefault("seals", {})
+    old = state.pop("seal", None)
+    if old:
+        held.setdefault(old["by"], old)
+    return held
+
+
+def open_others(state, by):
+    """Every run other than `by` whose seal is still open (not lapsed)."""
+    return sorted(b for b, s in seals(state).items() if b != by and not lapsed(s))
+
+
+def others_line(state, by):
+    others = open_others(state, by)
+    return f"other seals still open: {', '.join(others)}" if others else ""
+
+
 def sealed_for(state, by):
     """Why `by` holds no seal now, or "" when it does."""
-    s = state.get("seal")
+    s = seals(state).get(by)
     if not s:
-        return "no ranking is sealed"
-    if s["by"] != by:
-        return f"the sealed ranking is run {s['by']}'s, not {by}'s"
-    if s.get("expires") and now() >= dt.datetime.strptime(s["expires"], "%Y-%m-%dT%H:%M"):
+        others = open_others(state, by)
+        return f"no ranking is sealed for {by}" + (f" (open seals: {', '.join(others)})" if others else "")
+    if lapsed(s):
         return f"the seal lapsed at {s['expires']}"
     return ""
+
+
+def barred(review, by):
+    """Whether `by` may not run this brief: it wrote the brief, or started the
+    session that wrote it (the brief's "Started by" line)."""
+    return by in (review.get("briefed_by"), review.get("started_by"))
 
 
 def ready(state):
@@ -126,10 +163,11 @@ def seal(state, by, ranking, words):
             refuse(f"{k} does not fit route {e['route']}")
         if fits and e["route"] != fits[0] and not str(e.get("why_not_cheaper") or "").strip():
             refuse(f"{k} is on {e['route']}, later than {fits[0]}, without saying why")
-        if r.get("briefed_by") == by:
-            refuse(f"{k}: this session ({by}) wrote its brief, so it may not run it")
+        if barred(r, by):
+            refuse(f"{k}: this session ({by}) wrote its brief or started the session that did, "
+                   f"so it may not run it")
     lapses = [lapse(routes[e["route"]]) for e in ranking if lapse(routes.get(e["route"]))]
-    state["seal"] = {"by": by, "words": words, "at": now().strftime("%Y-%m-%dT%H:%M"),
+    seals(state)[by] = {"by": by, "words": words, "at": now().strftime("%Y-%m-%dT%H:%M"),
                      "order": [[e["repo"], e["item"], e["route"]] for e in ranking],
                      "keep": [[e["repo"], e["item"]] for e in ranking if e.get("spillable") is False],
                      "expires": min(lapses).strftime("%Y-%m-%dT%H:%M") if lapses else None}
@@ -153,17 +191,19 @@ def offered(state, by, route):
     never from a budget that lapses first, never one sealed as not
     spillable), then a review briefed after the seal, on the local route
     only. Each must fit the route (`fits`), and none was briefed by `by`,
-    the run asking: a session may not drain a brief it wrote (DP8)."""
+    the run asking: a session may not drain a brief it wrote, nor one whose
+    writer it started (DP8, 210/730)."""
     rows = {(r["repo"], r["item"]): r for r in ready(state)}
     routes = state.get("routes", {})
-    keep = {tuple(k) for k in state["seal"].get("keep", [])}
-    sealed = [((repo, item), r) for repo, item, r in state["seal"]["order"]]
+    mine = seals(state)[by]
+    keep = {tuple(k) for k in mine.get("keep", [])}
+    sealed = [((repo, item), r) for repo, item, r in mine["order"]]
     order = [k for k, r in sealed if r == route]
     order += [k for k, r in sealed if r != route and k not in keep and may_spill(routes, route, r)]
     if route == "local":
         order += [k for k in rows if k not in {k for k, _ in sealed}]
     return [k for k in order
-            if k in rows and route in fits(rows[k]) and rows[k].get("briefed_by") != by]
+            if k in rows and route in fits(rows[k]) and not barred(rows[k], by)]
 
 
 def next_pick(state, by, skip_file, route="local"):
@@ -212,7 +252,8 @@ def main(argv=None):
         with open(path, encoding="utf-8") as f:
             state = json.load(f)
         if a.cmd == "evidence":
-            print(json.dumps([{k: r.get(k) for k in ("repo", "item", "brief", "title", "fits", "briefed_by")}
+            print(json.dumps([{k: r.get(k) for k in ("repo", "item", "brief", "title", "fits", "briefed_by",
+                                                         "started_by")}
                               for r in ready(state)]))
             return 0
         if a.cmd == "owed":
@@ -224,12 +265,15 @@ def main(argv=None):
             with open(a.ranking, encoding="utf-8") as f:
                 seal(state, a.by, json.load(f), a.words)
         elif a.cmd == "unseal":
-            if (state.get("seal") or {}).get("by") == a.by:
-                state["seal"] = None
+            seals(state).pop(a.by, None)  # its own only: others' seals stay open
+            if others_line(state, a.by):
+                print(others_line(state, a.by))
         elif a.cmd == "ranked":
             why = sealed_for(state, a.by)
             if why:
                 refuse(why, NOT_SEALED)
+            if others_line(state, a.by):
+                print(others_line(state, a.by))
             return 0
         elif a.cmd == "next":
             next_pick(state, a.by, a.skip_file, a.route)
@@ -251,7 +295,7 @@ def main(argv=None):
                 if not any(key(*o) == k for o in offered(state, a.by, a.route)):
                     refuse(f"{k} is not route {a.route}'s to run now: sealed to another route that keeps it, "
                            f"briefed after the seal for another route, not fitting {a.route}, or briefed "
-                           f"by this session ({a.by})")
+                           f"by this session ({a.by}) or by a writer it started")
                 claims[k] = {"by": a.by, "brief": a.brief, **sets(a.sets)}
             elif a.cmd == "update":
                 # ccfleet's `ended` runs after a release too: what it records

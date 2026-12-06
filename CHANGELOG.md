@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-06 — the queue contract: a brief's starter, and one seal per drain, `210/730` gaps 1 and 4)
+- **A brief records who started its writer.** `skills/fleet/brief-prompt.md` step 3 has the
+  brief-writer put `Started by: <session id>` on a line of its own, beside the sessions it
+  bars. The contract (`man ccfleet`, *The seal*; `skills/review/run.md`) now says a queue's
+  `next` and `take` refuse a brief to the writer **and** to the session that started the
+  writer, so a drain session never runs briefs its own writers landed (a drain's runner once
+  took one). The reference queue (`instruments/fixtures/review_queue_reference.py`) reads a
+  `started_by` field, refuses it in `next`, `take` and `seal`, and passes it through `evidence`.
+- **One seal per drain, not one per reset.** The reference queue holds `seals`, keyed by
+  the drain's `--by`: a second drain's `seal` no longer replaces the first's, `unseal` ends
+  only its caller's, and `ranked` and `unseal` print `other seals still open: ID, ID`. A
+  drain's log now carries `unseal`'s line, so whichever drain closes last can tell. The
+  review run skill's close reads it. An adopter's own queue owes the same to keep the
+  contract.
+
 ### Added (2026-12-06 — a standing `ccfleet` config holds the weekly reset, `210/830`)
 - **`reset_utc` takes `"weekly:Sun 23:00"`** (a weekday and a UTC time) as well as the fixed
   `"YYYY-MM-DDTHH:MM"`. `ccfleet` works out the next such moment when it loads the config,
