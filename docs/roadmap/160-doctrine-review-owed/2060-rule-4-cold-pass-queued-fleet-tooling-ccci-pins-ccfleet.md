@@ -5,8 +5,9 @@
       The authoring session (queue run 862b74c2, `atelier-7d`, Opus 5.5 orchestrating
       Sonnet 5.5 workers, principal-opened by `/atelier:work run`) queues this and
       neither briefs nor takes it. Owed reviews run in the next drain.
-      `160/1520`, which shares `dispatch-brief.md`, is briefed (2026-11-29) and
-      pinned, so it is not widened.
+      `160/1520` (sharing `dispatch-brief.md`), `160/1620` and `160/1640`
+      (sharing `tools/pins.py`) are briefed (2026-11-29) and pinned, so none
+      is widened.
       *Tier:* Fable, the principal-named review tier, checked at selection.
       *Pass type:* code and contract cold pass, per `method/REVIEW.md` rule 4.
       *Delta, scoped to paths:* `instruments/ccci`, `instruments/test_ccci.py`,
