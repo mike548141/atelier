@@ -145,13 +145,14 @@ declarations (each child adds its own, in its own session).
    versus the machine's local date, `review-by` equal to the run date), duplicate or mixed-case
    `covers` entries, a row whose conformance state is not wired for a reason other than the
    four, a row red on both conformance and run, a `pinned` or `vendored` row, the parent row
-   with a valid declaration. Then the too-tight direction: a genuinely ruled-off child with no workflow (`absent` with
-   `unregistered`), and one with Actions switched off read with and without the Administration
-   permission, and confirm each holds with the `covers` the docs tell it to write. Check the
-   board text, the *RULED OFF* section, the summary lines and `--json` agree with the exit code
-   in every case, and that a declaration which has stopped counting is never quiet. Check the
-   tests red on each way the lowering can be wrong (`REVIEW.md` § *A narrowing is judged both
-   ways*), including with the narrowing undone elsewhere while its form stays.
+   with a valid declaration. Then the too-tight direction: a genuinely ruled-off child with no
+   workflow (`absent` with `unregistered`), and one with Actions switched off read with and
+   without the Administration permission, and confirm each holds with the `covers` the docs tell
+   it to write. Check the board text, the *RULED OFF* section, the summary lines and `--json`
+   agree with the exit code in every case, and that a declaration which has stopped counting is
+   never quiet. Check the tests red on each way the lowering can be wrong (`REVIEW.md` § *A
+   narrowing is judged both ways*), including with the narrowing undone elsewhere while its form
+   stays.
 3. **Completeness / harvest.** Every plane that reads `.atelier-floor.json` (local working tree,
    `--remote`, `--from-github`): which revision of the file each one reads, and whether a
    declaration can count on a plane where it is not on the child's default branch. Every text
