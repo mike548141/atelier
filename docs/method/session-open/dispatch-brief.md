@@ -18,10 +18,13 @@ carries bounds only, never a relaxation of standing doctrine.
   throughout; never edit the shared primary checkout.
 - Scratch: <absolute scratch directory, unique to this worker>. Every
   temporary file goes there and nowhere else.
-- A check that may run past the shell tool's foreground cap: redirect its
-  output to a file in your scratch directory and append an exit-code line
-  (exit=<code>). If the command is moved to the background, poll that file
-  yourself; the completion notice will not reach you.
+- A long check: redirect its output to a file in your scratch directory
+  and append an exit-code line (exit=<code>), then poll that file yourself
+  in a bounded loop. This holds whether the shell moves the command to the
+  background or you start it there: the completion notice goes to the
+  orchestrator, never to you. Start any agent you need in the foreground,
+  for the same reason. Never end your turn while a command or agent you
+  started is still running: the end of your turn is your report.
 - Waits must be able to end. Never poll with `pgrep -f` on a pattern your
   own loop contains (bracket one character, `[m]ake`, or wait on the PID);
   never wait for a line the watched command does not itself print; give
@@ -52,7 +55,7 @@ carries bounds only, never a relaxation of standing doctrine.
 | --- | --- |
 | Worktree, its name, absolute paths | § *The substrate*; § *Orchestrated queue runs*: worktree names carry the session's short id (`180/160`); absolute on the cwd hazard, in the scratch rule |
 | Scratch directory | § *Orchestrated queue runs*: the worktree is the isolation, the scratch space is not |
-| Long-check poll | § *Orchestrated queue runs*: a long check is the worker's to poll (`320/680`) |
+| Long-check poll, never end the turn waiting | § *Orchestrated queue runs*: a long check is the worker's to poll (`320/680`, `320/1040`) |
 | Waits that can end | § *Orchestrated queue runs*: a wait the worker writes must be able to end (`210/690`) |
 | Explicit staging, pathspec commit | § *The trigger*: the index is a shared surface too (`320/350`); § *Claiming work*: one worktree per worker, or forbid `git add -A` |
 | No push or merge | § *Orchestrated queue runs*: what a worker inherits is bounded (QR3) |

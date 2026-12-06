@@ -1,4 +1,4 @@
-- [~] 🔎 **Hand-up: the dispatch brief's long-check line does not stop a worker ending its turn to wait for a completion notice that only the orchestrator receives; 4 of 8 workers in one run did so with the line in their prompt, and 1 more in an earlier run.** Reported 2026-12-05 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] 🔎 **Hand-up: the dispatch brief's long-check line does not stop a worker ending its turn to wait for a completion notice that only the orchestrator receives; 4 of 8 workers in one run did so with the line in their prompt, and 1 more in an earlier run.** Reported 2026-12-05 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       A finding with measured instances; the remedy is the house's to choose.
@@ -44,3 +44,16 @@
       **Not claimed:** that the harness will never route a background
       notice to a subagent in a later version; or why some workers polled
       correctly from the start and others did not.
+
+      ✅ **Done 2026-12-06 (queue run 862b74c2, inline, Opus):** the
+      dispatch brief's long-check line now covers work the worker sends to
+      the background by choice, agents included: poll your own output file
+      in a bounded loop, start any agent in the foreground, and never end
+      the turn while a command or agent you started is still running,
+      because the end of the turn is the report
+      (`docs/method/session-open/dispatch-brief.md`). `CONCURRENCY.md`
+      § *Orchestrated queue runs* grounds it beside `320/680`, with this
+      item's measurement and its one-lane caveat. Not claimed: that the
+      wording stops every stall; the next runs' transcripts are the test.
+      review: not warranted — its worst failure is the stall it targets,
+      which an orchestrator sees in normal use as a worker gone quiet.

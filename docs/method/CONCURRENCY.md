@@ -1102,6 +1102,19 @@ the check's own, which is the act's own effect (§ Integration hygiene).
 minutes against a 600 s cap, and two of five workers briefed to run it in the
 foreground stopped "waiting for the gate" until told to read their own output.
 The cap's figure is the tool's in that session, not a constant.)
+**The same holds for work the worker sends to the background itself.** A
+command it starts in the background, and an agent it starts that way, report
+to the orchestrating session too, so a worker that ends its turn "waiting
+for the notice" has stopped, and nothing wakes it. The worker's turn ending
+is its report, so it never ends while a command or agent it started is still
+running: it polls its own output file, and runs any agent it needs in the
+foreground. (2026-12-05, `320/1040`: in a child's run, four of eight
+workers whose prompts carried the moved-command line started a long check,
+a render or a reader agent in the background by choice, then ended their
+turn to wait; each resumed only when the orchestrator told it to poll. The
+line covered a command the shell moves, not one the worker chose to move.
+One prompt that also said never to end the turn waiting went to a lane
+that did not stall: one lane, not evidence that the wording works.)
 
 **A wait the worker writes must be able to end.** A worker that polls writes a
 loop of its own, and a loop that cannot end keeps running after the worker has
