@@ -1,4 +1,4 @@
-- [ ] **Remove the retired-session-index grace once 2026-12-04 has passed.**
+- [~] **Remove the retired-session-index grace once 2026-12-04 has passed.**
       Filed 2026-11-20 with `010/270`, which retired the one-file session
       index: the session log is `docs/sessions/`, one file per session, and
       the folder is the index. Children run atelier's tools from `main`, and
