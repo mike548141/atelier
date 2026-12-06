@@ -62,3 +62,13 @@
       this tool call's (a terminal's login shell, a harness that is not
       recognised); does "cancelled N pending wakeup(s)" match a result it
       should not.
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0150-drain-gate-result-keys-close-proofs-cold.md`](../../reviews/2026-12-06-0150-drain-gate-result-keys-close-proofs-cold.md),
+      pinned at `b5455480`, finding prefix `DG`, one brief over the original
+      delta and the widening (six commits). Its held-back sibling (9
+      questions, 5 facts) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `31cb3a2d` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `5ceec9c9`); neither wrote any part of the delta, and both are barred
+      from running the pass. No pass run: queued, waiting on the
+      principal's approval of the review tier.
