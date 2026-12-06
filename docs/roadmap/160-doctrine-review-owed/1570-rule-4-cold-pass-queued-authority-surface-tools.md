@@ -1,18 +1,11 @@
-- [~] ⏳ **Rule-4 cold pass queued: tools around the authority surface —
+- [ ] ⏳ **Rule-4 cold pass queued: tools around the authority surface —
       `flipcheck`, a read-only report of the pre-flip platform settings with a
       pointer to it from `AUTONOMY.md`'s gate (`260/130`), and `quotescan`'s
       warn-only line when a commit edits the agent's grant (`115/110`).** The authoring
       session (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC,
       which dispatched the worker that wrote it) queues this and does not take
       it.
-      🔒 CLAIMED 2026-11-29T22:02Z by headless orchestrator session 6d544e07 (Opus 5.5, a rule-4 off-tier
-      orchestrator: it holds the context partition, forms no finding and writes no
-      severity), started by drain session 90038f6a under the principal's weekly drain order of
-      2026-11-30 NZDT: approved by the principal for this drain (the words are in the drain's
-      private record). That order is the approval of Fable this item waits for. Reviewer: a
-      fresh Fable session, tier checked at selection; not started or instructed by any barred
-      session (78ca9153 and everything it started or instructed; 8a554ca5 and its workers).
-      Sibling held out of the tree, user-local, until act 1 is committed.
+      Claim of 2026-11-29T22:02Z released 2026-12-06 by drain session c0427b32: that pass's reviewer did start-up only and its log was withdrawn (the drain's private record); owed again.
       *Tier:* Fable, the principal-named review tier, checked at selection; the
       pass waits for his explicit permission for Fable work.
       *Pass type:* cold pass per `method/REVIEW.md` rule 4: `AUTONOMY.md` is
