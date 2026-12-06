@@ -29,6 +29,10 @@ carries bounds only, never a relaxation of standing doctrine.
   own loop contains (bracket one character, `[m]ake`, or wait on the PID);
   never wait for a line the watched command does not itself print; give
   every wait a timeout. Leave no background process running when you finish.
+- To wait for CI at a commit, run `ccci wait` from the repo: it widens the
+  SHA, keeps its own clock and says when no run exists. Never hand-roll it
+  with `gh run list -c <short sha>` (it lists nothing) or `timeout` (macOS
+  has none).
 - Stage explicit paths only, never `git add -A`, and commit by pathspec
   (`git commit -- <paths>`).
 - Run only the test modules for what you changed, under `nice`, one after another.
@@ -57,6 +61,7 @@ carries bounds only, never a relaxation of standing doctrine.
 | Scratch directory | § *Orchestrated queue runs*: the worktree is the isolation, the scratch space is not |
 | Long-check poll, never end the turn waiting | § *Orchestrated queue runs*: a long check is the worker's to poll (`320/680`, `320/1040`) |
 | Waits that can end | § *Orchestrated queue runs*: a wait the worker writes must be able to end (`210/690`) |
+| CI wait by `ccci wait` | `RECORD.md` § the floor at head; the one CI wait (`320/1030`) |
 | Explicit staging, pathspec commit | § *The trigger*: the index is a shared surface too (`320/350`); § *Claiming work*: one worktree per worker, or forbid `git add -A` |
 | No push or merge | § *Orchestrated queue runs*: what a worker inherits is bounded (QR3) |
 | Test-run bound | § *Orchestrated queue runs*: a worker's test runs are bounded too, and the full suite is the orchestrator's (`180/200`); a brief-writing worker's re-run lines (`320/910`) |
