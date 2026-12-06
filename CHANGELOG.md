@@ -5,6 +5,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-06 — `ccci wait`, the one CI wait, and the fleet prompts name it, `320/1030`, `320/1060`)
+- **`instruments/ccci`**: `ccci wait [-R owner/repo] [-C dir] [REV]` waits for every CI run at a
+  commit. It resolves `REV` (default `HEAD`) to the **full** SHA itself, because `gh run list
+  --commit` matches only a full one: a short SHA returns `[]`, which every hand-rolled wait read as
+  "not started", so a fleet brief-writer polled its whole timeout (about 8 minutes of a sweep slot)
+  after CI had finished. It polls until each run has completed, prints a line per run and a verdict,
+  and keeps its own clock, so it needs no `timeout` (macOS has none; six sweep sessions hit exit 127).
+  Exit 0 every run passed (success, skipped, neutral); 1 a run failed or was cancelled (a cancelled
+  run is not a pass); 2 no run appeared within `--grace` (said plainly: "no CI run exists for <full
+  sha>"); 3 usage, git or gh error; 124 `--timeout` passed with runs still going. Plain Python 3.9+,
+  standard library only, tested offline with a stub `gh` (`$CCCI_GH`). `man ccci`.
+- **The house names it.** `skills/fleet/` `brief-prompt.md`, `worker-prompt.md`, `adopt-prompt.md`,
+  `task-prompt.md`, `briefs.md` and `sweep.md` tell a session to run `ccci wait` instead of
+  `gh run list -c <sha>`; `RECORD.md` § the floor at head and `TOOLBOX.md` say the same.
+- **Adopter action.** Re-run `./instruments/install` so `ccci` is on `PATH`; a fleet session that
+  cannot find it says so in its result rather than polling by hand. A child that copied the fleet
+  prompts' `gh run list -c <sha>` line into its own prompts should swap it for `ccci wait`.
+
 ### Added (2026-12-05 — `/atelier:fleet briefs`, the briefs-only fleet command, `210/820`)
 - **`/atelier:fleet briefs`** writes every owed review brief across the child repos, and
   only those that meet REVIEW.md's bar, so the next review drain finds its work ready. It

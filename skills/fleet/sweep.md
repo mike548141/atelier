@@ -148,7 +148,7 @@ words the one question to put first (board `210/750`).
 6. **Read results** (`<kit_dir>/results/<day>/*.md`, the drive's one day
    folder, each under 40 lines; read those, not the JSON logs; a kept
    worktree is named on its job's `KEPT` line in `logs/run-<label>.out`). Verify every claim that matters: `pins.py`
-   for the fleet, `gh run list` at each pushed head. A worker's "green" is not
+   for the fleet, `ccci wait` at each pushed head (or `gh run list --commit <full sha>`). A worker's "green" is not
    evidence; CI is.
    - **6a. Briefs owed** (item 4): run the steps of `/atelier:fleet briefs`
      ([`briefs.md`](briefs.md)), the one home of fleet briefing: the plan's

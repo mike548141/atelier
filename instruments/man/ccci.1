@@ -1,0 +1,182 @@
+.TH CCCI 1 "2026-12-06" "atelier instruments" "User Commands"
+.SH NAME
+ccci \- wait for the CI runs at a commit and say how they ended
+.SH SYNOPSIS
+.B ccci wait
+.RB [ \-R
+.IR owner/repo ]
+.RB [ \-C
+.IR dir ]
+.RI [ REV ]
+.br
+.RB [ \-\-timeout
+.IR seconds ]
+.RB [ \-\-grace
+.IR seconds ]
+.RB [ \-\-interval
+.IR seconds ]
+.RB [ \-\-json ]
+.br
+.B ccci
+.BR \-h " | " \-\-help
+.SH DESCRIPTION
+After a push, a session has to know what CI made of it.
+.B ccci wait
+is the one way to ask, so that no session writes its own polling loop.
+.PP
+It resolves
+.I REV
+(default
+.BR HEAD )
+to the full 40-character SHA itself, asks
+.B gh run list \-\-commit
+for the runs at that commit, and polls until every one has completed.
+It prints one line per run, with its state and its URL, then a verdict.
+The exit status carries the verdict.
+.PP
+Three mistakes are why it exists, and it cannot make any of them.
+.IP 1. 4
+.B gh run list \-\-commit
+matches only a full SHA.
+A short one is not an error: it returns an empty list, which reads as
+"not started yet", and a wait built on it polls until its own timeout.
+.B ccci
+always passes the full SHA.
+.IP 2. 4
+An empty list is ambiguous: CI may not have started, or none will run.
+.B ccci
+gives a run
+.B \-\-grace
+seconds to appear, then says plainly
+"no CI run exists for <full sha>" and exits 2, which is not a pass and not
+a wait still going.
+.IP 3. 4
+macOS has no
+.BR timeout (1).
+.B ccci
+keeps its own clock and never runs that command, so every wait ends.
+.SS What counts
+A run passes when it completed with the conclusion
+.BR success ,
+.B skipped
+or
+.BR neutral .
+Any other conclusion fails the wait, and so does a completed run with no
+conclusion.
+A
+.B cancelled
+run is not a pass: it says nothing about the code, so re-run it on the same
+commit.
+.PP
+Only the newest run of each workflow is read, as
+.BR ccclose (1)
+reads it, so a re-run replaces the run it redid.
+.PP
+Runs can appear a moment apart, a second workflow after the first.
+When every run is complete,
+.B ccci
+polls once more a few seconds later, and ends only if that poll sees the same
+runs.
+.SH OPTIONS
+.TP
+.I REV
+The commit, in any form git knows.
+Default
+.BR HEAD .
+A full 40-character SHA is used as given, so a commit not yet fetched locally
+can still be waited for.
+.TP
+.BR \-R ", " \-\-repo " " \fIowner/repo\fR
+The GitHub repository.
+By default
+.B gh
+works it out from the repository it runs in, so give this only to override
+that.
+.TP
+.BR \-C ", " \-\-dir " " \fIdir\fR
+Run in this repository, as
+.BR git (1)
+does, instead of the current directory.
+.TP
+.BI \-\-timeout " seconds"
+Stop after this long overall, with runs still going.
+Default 900.
+.TP
+.BI \-\-grace " seconds"
+How long a run may take to appear before the answer is "no run exists".
+Default 90.
+It no longer applies once a run has been seen.
+.TP
+.BI \-\-interval " seconds"
+The gap between polls.
+Default 15.
+.TP
+.B \-\-json
+Print one JSON object (the commit, exit status, verdict, elapsed seconds and
+the runs) instead of text.
+Progress lines still go to standard error.
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit 0.
+A bare
+.B ccci
+prints the same usage and exits 3, so it is never mistaken for a pass.
+.SH EXIT STATUS
+.TP
+.B 0
+Every run at the commit completed and passed.
+.TP
+.B 1
+At least one run failed, was cancelled, timed out, or ended in a state that is
+not a pass.
+.TP
+.B 2
+No run appeared for the commit within
+.BR \-\-grace .
+CI may be off, or no workflow runs for this commit.
+.TP
+.B 3
+A usage, git or gh error: a bad option, a revision git cannot resolve, a
+missing or unauthenticated
+.BR gh ,
+or
+.B gh
+failing three times in a row.
+A single failed call is retried.
+.TP
+.B 124
+.B \-\-timeout
+passed with runs still going.
+The output names which, and any run already not green.
+.SH ENVIRONMENT
+.TP
+.B CCCI_GH
+The command to run in place of
+.BR gh .
+The tests use it to answer from canned replies.
+.SH EXAMPLES
+Wait for the commit just pushed, and stop the work if it is red:
+.PP
+.RS
+.EX
+ccci wait || echo "CI said no (exit $?)"
+.EE
+.RE
+.PP
+A commit that is not HEAD, in another checkout, with a shorter wait:
+.PP
+.RS
+.EX
+ccci wait \-C ~/worktrees/demo \-\-timeout 300 origin/main
+.EE
+.RE
+.SH NOTES
+Run it in the foreground with a command timeout longer than
+.BR \-\-timeout ,
+so the tool's own clock, not the harness, ends the wait.
+.PP
+It reads CI only.
+It does not re-run, cancel or fix anything.
+.SH SEE ALSO
+.BR ccclose (1),
+.BR gh\-run\-list (1)

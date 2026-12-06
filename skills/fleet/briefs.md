@@ -53,10 +53,11 @@ action narrows the run to that repo.
    after UTC midnight behave as in `sweep.md` step 5.
 5. **Verify each result**, never on the writer's word: the brief at the
    pushed head (`git show origin/<branch>:<path>`), its held sibling in
-   `HELD_DIR`, the item pointing at it, and CI green at that head (`gh run
-   list -R <repo> -c <sha>`). Then run `/atelier:review plan` again: each
-   written brief now sits in the briefed queue, and the owed, not yet
-   briefed list holds only the rows reported in step 6.
+   `HELD_DIR`, the item pointing at it, and CI green at that head
+   (`ccci wait -C <repo checkout> origin/<branch>`: exit 0 is green; 1, 2
+   and 124 are not). Then run `/atelier:review plan` again: each written
+   brief now sits in the briefed queue, and the owed, not yet briefed list
+   holds only the rows reported in step 6.
 6. **Report**, outcome first: how many briefs are ready for the next drain,
    then a table per repo (written, sent back, skipped, blocked, each with
    its path or reason). Under its own heading, every row a writer sent back

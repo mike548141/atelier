@@ -269,8 +269,9 @@ applied to repo docs: a claim no stronger than its evidence — see
   carry is the options list, so that duplication is where drift lives: keep
   prose detail in **one** place (the page), and where the repo has tests, pin
   the superset relation mechanically — assert every flag `--help` prints
-  appears in the page (seven of atelier's ten paged instruments do: `ccapple`,
-  `ccarchive`, `ccclose`, `ccfleet`, `cclimitwatch`, `ccrepo`, `cctranscript`).
+  appears in the page (eight of atelier's eleven paged instruments do: `ccapple`,
+  `ccarchive`, `ccci`, `ccclose`, `ccfleet`, `cclimitwatch`, `ccrepo`,
+  `cctranscript`).
   Ship pages as roff
   under a `man/` dir and have the installer publish them to
   `~/.local/share/man/man1` — auto-found on macOS/BSD `man` and man-db Linux,
