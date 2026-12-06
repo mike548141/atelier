@@ -27,3 +27,14 @@
       `test_allowmarker` 98, `test_report` 112, `test_templates` 58,
       `test_floor` 294, both selftests; the worker mutation-tested each
       guard (forcing the narrowing on reds 14, off reds 3).
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0404-quotescan-pin-exact-recopy-cold.md`](../../reviews/2026-12-06-0404-quotescan-pin-exact-recopy-cold.md),
+      covering `9e5d513f` (the narrowing, its tests, the `pins` factoring
+      and the docs) read against the `pins` and `stampscan` functions it
+      relies on, finding prefix `QR`. Its held-back sibling (4 questions,
+      6 facts, 6 observations) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `cb2fea4d` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `5ceec9c9`); neither wrote any part of the subject, and both are
+      barred from running the pass. No pass run: queued, waiting on the
+      principal's approval of the review tier.
