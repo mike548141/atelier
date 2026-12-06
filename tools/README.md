@@ -1394,8 +1394,7 @@ Scope, in two deliberate directions:
 
 - **Cold content is looked for in `ROADMAP.md` only**, wherever it lives. The
   other current-truth names (`ARCHITECTURE.md`, the root `README.md` and
-  `CLAUDE.md`, and a retired `SESSIONS.md` a repo not yet swept still keeps)
-  are no longer measured for anything; their first
+  `CLAUDE.md`) are no longer measured for anything; their first
   15 lines are still read, so that a hatch left in them is named as inert (below)
   rather than silently accepted. A nested `tools/README.md` is a reference index
   and is not read.
@@ -1978,8 +1977,7 @@ Registry-promoted 2026-08-05 (PS5): it runs warn-only on every child's hook
 and CI through the floor — the `--warn` sits in the registry template as one
 visible argument, because dropping it *is* the estate-wide flip to blocking
 and must never happen as a side effect. **Records are excluded by default**
-(FR2, ruled 2026-08-23): `docs/reviews`, `docs/sessions` (and a retired
-`docs/SESSIONS.md` a repo not yet swept still keeps),
+(FR2, ruled 2026-08-23): `docs/reviews`, `docs/sessions`,
 `docs/ROADMAP-DONE.md` (or the archive section it is cut into,
 `docs/roadmap/990-done-before-the-split`), `CHANGELOG.md` and **every closed
 board item** (`docs/roadmap/<section>/<item>.md` whose state line is `- [x]`,

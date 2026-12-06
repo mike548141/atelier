@@ -1460,9 +1460,9 @@ def load_declared_roots(root: Path) -> list[str]:
 # The board's pre-split archive section (`010/220`) holds the same frozen text
 # `ROADMAP-DONE.md` did, cut into item files by `tools/archivecut.py`. The
 # one-file session index was retired into `docs/sessions/` on 2026-11-20
-# (`010/270`); its name stays here while a repo not yet swept keeps one, and
-# `010/290` removes it once none does.
-RECORDS_GLOBS = ["docs/SESSIONS.md", "docs/sessions", "docs/ROADMAP-DONE.md",
+# (`010/270`); its name left this list on 2026-12-06 (`010/290`), once no repo
+# that runs these tools kept one.
+RECORDS_GLOBS = ["docs/sessions", "docs/ROADMAP-DONE.md",
                  "docs/roadmap/990-done-before-the-split",
                  "docs/reviews", "docs/method/census", "CHANGELOG.md"]
 
@@ -1616,7 +1616,6 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--include-records", action="store_true",
                     help="also scan the records (docs/reviews, docs/sessions, "
-                         "a retired docs/SESSIONS.md a repo still keeps, "
                          "docs/ROADMAP-DONE.md or its "
                          "archive section docs/roadmap/990-done-before-the-"
                          "split, CHANGELOG.md, and any closed `[x]` board item "

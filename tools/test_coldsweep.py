@@ -33,8 +33,18 @@ class TestPathBarring(unittest.TestCase):
 
     def test_barred_file_matches_itself(self):
         self.assertEqual(
-            coldsweep.is_barred(Path("docs/SESSIONS.md"), coldsweep.BARRED),
-            "docs/SESSIONS.md")
+            coldsweep.is_barred(Path("docs/ROADMAP-DONE.md"), coldsweep.BARRED),
+            "docs/ROADMAP-DONE.md")
+
+    def test_the_retired_session_index_is_no_longer_barred(self):
+        # 010/290: no repo that runs these tools keeps a one-file session
+        # index, so the name left BARRED. The session log is the folder
+        # `docs/sessions`, which stays barred.
+        self.assertNotIn("docs/SESSIONS.md", coldsweep.BARRED)
+        self.assertIsNone(
+            coldsweep.is_barred(Path("docs/SESSIONS.md"), coldsweep.BARRED))
+        self.assertIsNotNone(
+            coldsweep.is_barred(Path("docs/sessions/x.md"), coldsweep.BARRED))
 
     def test_sibling_directory_is_not_barred(self):
         # `docs/sessions-archive/` shares a text prefix with `docs/sessions`.
@@ -45,8 +55,8 @@ class TestPathBarring(unittest.TestCase):
 
     def test_sibling_file_is_not_barred(self):
         self.assertIsNone(
-            coldsweep.is_barred(Path("docs/SESSIONS.md.bak"),
-                                ("docs/SESSIONS.md",)))
+            coldsweep.is_barred(Path("docs/ROADMAP-DONE.md.bak"),
+                                ("docs/ROADMAP-DONE.md",)))
 
     def test_nested_file_under_barred_dir_is_barred(self):
         self.assertIsNotNone(
@@ -71,7 +81,6 @@ class TestSweep(unittest.TestCase):
         (self.tmp / "docs" / "sessions").mkdir(parents=True)
         (self.tmp / "docs" / "reviews").mkdir(parents=True)
         (self.tmp / "docs" / "method").mkdir(parents=True)
-        (self.tmp / "docs" / "SESSIONS.md").write_text("author account NEEDLE\n")
         (self.tmp / "docs" / "ROADMAP-DONE.md").write_text("harvest NEEDLE\n")
         (self.tmp / "docs" / "sessions" / "r.md").write_text("record NEEDLE\n")
         (self.tmp / "docs" / "reviews" / "v.md").write_text("verdict NEEDLE\n")
@@ -84,12 +93,12 @@ class TestSweep(unittest.TestCase):
         kept, skipped = coldsweep.walk(self.tmp, coldsweep.BARRED)
         hits = coldsweep.search(self.tmp, "NEEDLE", kept, False)
         self.assertEqual([str(r) for r, _, _ in hits], ["docs/method/D.md"])
-        self.assertEqual(len(skipped), 4)
+        self.assertEqual(len(skipped), 3)
 
     def test_include_barred_reaches_everything(self):
         kept, _ = coldsweep.walk(self.tmp, ())
         hits = coldsweep.search(self.tmp, "NEEDLE", kept, False)
-        self.assertEqual(len(hits), 5)
+        self.assertEqual(len(hits), 4)
 
     def test_also_exclude_bars_an_extra_path(self):
         barred = coldsweep.BARRED + ("docs/method",)
@@ -155,13 +164,13 @@ class CommitFixture(unittest.TestCase):
         (self.tmp / "docs").mkdir()
         (self.tmp / "src").mkdir()
         (self.tmp / "src" / "a.py").write_text("print('one')\n")
-        (self.tmp / "docs" / "SESSIONS.md").write_text("log\n")
-        self.git("add", "src/a.py", "docs/SESSIONS.md")
+        (self.tmp / "docs" / "ROADMAP-DONE.md").write_text("log\n")
+        self.git("add", "src/a.py", "docs/ROADMAP-DONE.md")
         self.root_sha = self.commit("root: first commit", self.BODY + "-root")
         (self.tmp / "src" / "a.py").write_text("print('two')\n")
         (self.tmp / "src" / "b.py").write_text("print('bee')\n")
-        (self.tmp / "docs" / "SESSIONS.md").write_text("log\nSESSIONTEXT\n")
-        self.git("add", "src/a.py", "src/b.py", "docs/SESSIONS.md")
+        (self.tmp / "docs" / "ROADMAP-DONE.md").write_text("log\nHARVESTTEXT\n")
+        self.git("add", "src/a.py", "src/b.py", "docs/ROADMAP-DONE.md")
         self.sha = self.commit("area: change things", self.BODY)
 
     def tearDown(self):
@@ -201,13 +210,13 @@ class TestCommitView(CommitFixture):
 
     def test_barred_paths_are_left_out_and_named(self):
         _, out, _ = self.run_cmd("--commit", self.sha)
-        self.assertNotIn("SESSIONTEXT", out)
+        self.assertNotIn("HARVESTTEXT", out)
         self.assertIn("1 file(s) left out as rule-2 barred", out)
-        self.assertIn("docs/SESSIONS.md", out.splitlines()[-1])
+        self.assertIn("docs/ROADMAP-DONE.md", out.splitlines()[-1])
 
     def test_include_barred_restores_them_with_a_banner(self):
         _, out, _ = self.run_cmd("--commit", self.sha, "--include-barred")
-        self.assertIn("+SESSIONTEXT", out)
+        self.assertIn("+HARVESTTEXT", out)
         self.assertIn("--include-barred", out)
 
     def test_also_exclude_applies_to_the_diff(self):
@@ -243,10 +252,10 @@ class TestCommitView(CommitFixture):
 
     def test_a_barred_path_named_with_path_is_not_a_way_in(self):
         code, out, err = self.run_cmd("--commit", self.sha, "--path",
-                                      "docs/SESSIONS.md")
+                                      "docs/ROADMAP-DONE.md")
         self.assertEqual(code, 1)
-        self.assertNotIn("SESSIONTEXT", out)
-        self.assertIn("--path docs/SESSIONS.md matched no changed file", err)
+        self.assertNotIn("HARVESTTEXT", out)
+        self.assertIn("--path docs/ROADMAP-DONE.md matched no changed file", err)
 
     def test_root_commit_diffs_against_the_empty_tree(self):
         code, out, err = self.run_cmd("--commit", self.root_sha)
@@ -427,14 +436,14 @@ class TestCommitViewGuards(CommitFixture):
         # Called from below the top (main refuses that now, but the guard is
         # kept for any caller): `top` is what stops the exclusion being
         # measured from the subdirectory and barring nothing.
-        self.assertIn(":(top,exclude)docs/SESSIONS.md",
+        self.assertIn(":(top,exclude)docs/ROADMAP-DONE.md",
                       coldsweep._pathspec([], coldsweep.BARRED))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             code = coldsweep.show_commit(self.tmp / "src", self.sha, [],
                                          coldsweep.BARRED)
         self.assertEqual(code, 0)
-        self.assertNotIn("SESSIONTEXT", buf.getvalue())
+        self.assertNotIn("HARVESTTEXT", buf.getvalue())
 
     def test_an_external_diff_driver_is_never_run(self):
         marker = self.tmp / "ext-ran"
