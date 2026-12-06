@@ -31,3 +31,12 @@
       *Test evidence at authoring:* `instruments/test_cclimitwatch.py` (37),
       `test_allowmarker`, `test_report`, `test_templates`, `test_floor`,
       `test_indexscan`, indexscan and linkscan, all clean.
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0314-cclimitwatch-cold.md`](../../reviews/2026-12-06-0314-cclimitwatch-cold.md),
+      covering the one landing commit (`8a8b8082`). Its held-back sibling
+      (5 questions, 6 facts, 1 measured fact, 5 observations) is held
+      user-local, outside the repo, every worktree and every scratchpad.
+      Written by headless brief-writer `e542d24d` (Opus 5.5), started by a
+      fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
+      of the subject, and both are barred from running the pass. No pass
+      run: queued, waiting on the principal's approval of the review tier.
