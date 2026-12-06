@@ -7,7 +7,8 @@ the last one stopped), the README, the architecture note. That only stays cheap
 if those files stay honest. RECORD.md already prescribes the fix — a **current-truth /
 history split**: `ROADMAP.md` holds what's open and completed detail moves to
 the board's store; the session log is one file per session in `docs/sessions/`
-(its one-file index, `SESSIONS.md`, was retired 2026-11-20, `010/270`); specs
+(its one-file index was retired 2026-11-20, `010/270`, and is no longer named
+here, `010/290`); specs
 live in a grepped-on-demand `SPECS.md`. The split
 works — but nothing *triggered* it. The discipline decayed silently: a roadmap
 grew past three thousand lines, each finished item accreting a running log of how
@@ -53,7 +54,7 @@ review under the stub-honestly rule (`00-APEX.md`), never a measured floor.
 **There is no size check at all** (Mike's ruling of 2026-10-05, and his answer
 of 2026-10-16 to a session's question).
 sizescan once also reported a hot file's length against a class reference point
-(`ROADMAP.md` ~300 lines, `SESSIONS.md` ~250, and so on) as an advisory that
+(`ROADMAP.md` ~300 lines, the old session index ~250, and so on) as an advisory that
 never failed a build, with a `sizescan:budget=N` marker to override the number.
 Mike's ruling: "I specifically do not want artibuary limits like a fixed kb or
 line count as limits because that is contrary to the purpose". Asked what the
@@ -67,7 +68,7 @@ Scope — two directions, by design:
 
   * Cold content is looked for in **`ROADMAP.md`** only, wherever it lives (root
     or `docs/`): the one file whose convention is a checkbox worklog. The other
-    current-truth names (`SESSIONS.md`, `ARCHITECTURE.md`, and the root `README.md`
+    current-truth names (`ARCHITECTURE.md`, and the root `README.md`
     and `CLAUDE.md`) are no longer measured for anything. Their first 15 lines are
     still read, for one reason only: so a hatch left in them is named as inert
     (below), never silently accepted.
@@ -287,11 +288,11 @@ MARKER_SCAN_LINES = 15
 # in their header — a `sizescan:allow` or `sizescan:budget` from when length was
 # reported — or a `.sizescanignore` glob matching them is named as inert rather
 # than silently accepted (115/270 c). There is no number attached to any of them.
-# `SESSIONS.md` is the one-file session index retired 2026-11-20 (`010/270`);
-# it stays named while a repo the health sweep has not reached keeps one, and
-# `010/290` removes it once none does.
-HOT_PATH_FILES = frozenset({"ROADMAP.md", "SESSIONS.md", "README.md",
-                            "ARCHITECTURE.md", "CLAUDE.md"})
+# The one-file session index (`SESSIONS.md`) was retired 2026-11-20 (`010/270`)
+# and left this set on 2026-12-06 (`010/290`), once no repo that runs these
+# tools kept one: a stray one is an ordinary file now.
+HOT_PATH_FILES = frozenset({"ROADMAP.md", "README.md", "ARCHITECTURE.md",
+                            "CLAUDE.md"})
 
 # Files whose convention is a **checkbox worklog**, where a completed item
 # (`- [x]`) is relocatable cold content by the file's own doctrine (the
@@ -363,7 +364,7 @@ def is_archive_path(basename: str, rel: str) -> bool:
 # front door and the session onramp. A nested `tools/README.md` or
 # `docs/decisions/README.md` is a reference index, read on demand, and reading
 # it would dilute the signal. The other names are singular by convention (one
-# ROADMAP, one SESSIONS index per repo) so they're read wherever they live —
+# ROADMAP and one ARCHITECTURE per repo) so they're read wherever they live —
 # root or `docs/`.
 ROOT_ONLY = {"README.md", "CLAUDE.md"}
 
@@ -1305,7 +1306,8 @@ def _selftest() -> int:
     (docs / "SPECS.md").write_text(big)                          # on-demand → ignore
     (tmp / "CHANGELOG.md").write_text(big)                       # append-only → ignore
     (tmp / "PRINCIPLES.md").write_text(big)                      # reference doc → ignore
-    (docs / "sessions" / "SESSIONS.md").write_text(big)          # inside a store → ignore
+    (docs / "sessions" / "2026-12-06-0100-a.md").write_text(big)  # inside a store → ignore
+    (docs / "SESSIONS.md").write_text(cold)                      # retired index: not hot → ignore
     (tmp / "README.md").write_text(big)                          # long root README → silent
     (tmp / "tools").mkdir()
     (tmp / "tools" / "README.md").write_text(big)                # nested README → ignore
@@ -1375,10 +1377,10 @@ def _selftest() -> int:
 
     # An inert hatch where there is no cold content is named, never silently
     # accepted, and changes no exit code (115/270 c): a stale allow and budget
-    # marker on a session index, and a glob over a clean roadmap.
+    # marker on a non-roadmap hot file, and a glob over a clean roadmap.
     ih = tmp / "inert"
     (ih / "docs").mkdir(parents=True)
-    (ih / "docs" / "SESSIONS.md").write_text(
+    (ih / "docs" / "ARCHITECTURE.md").write_text(
         f"<!-- {ALLOW_MARKER}: long index -->\n<!-- sizescan:budget=400 -->\n"
         + big)
     (ih / "docs" / "ROADMAP.md").write_text("- [ ] open\n")
@@ -1387,9 +1389,9 @@ def _selftest() -> int:
     ic: dict[str, int] = {}
     if scan_paths([ih], ih, ic, named) != [] or sorted(
             (x.path.replace("\\", "/"), x.hatch) for x in named) != [
-            ("docs/ROADMAP.md", ".sizescanignore glob"),
-            ("docs/SESSIONS.md", f"{ALLOW_MARKER} header (unscoped)"),
-            ("docs/SESSIONS.md", "sizescan:budget header")] or (
+            ("docs/ARCHITECTURE.md", f"{ALLOW_MARKER} header (unscoped)"),
+            ("docs/ARCHITECTURE.md", "sizescan:budget header"),
+            ("docs/ROADMAP.md", ".sizescanignore glob")] or (
             ic["inert_hatches"] != 3):
         print(f"FAIL: inert hatches not named: {named} {ic}")
         ok = False

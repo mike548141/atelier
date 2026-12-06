@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-06 — the retired session index leaves three scanners' lists, `010/290` part 2)
+- **`pathscan`, `coldsweep` and `sizescan` stop naming the one-file session index.**
+  `docs/SESSIONS.md` is gone from `pathscan`'s `RECORDS_GLOBS` and `coldsweep`'s `BARRED`,
+  and `SESSIONS.md` from `sizescan`'s `HOT_PATH_FILES`. The condition was measured on
+  2026-12-06: no repo that still runs atelier's tools keeps the index. A stray one is an
+  ordinary file now: `pathscan` scans it, `coldsweep` searches it, `sizescan` neither
+  counts its `[x]` items nor names a hatch in its header. The session log stays barred and
+  a record as the folder `docs/sessions`; `tools/archivecut.py` is unchanged and still
+  finds and cuts an index in a repo that adopts late.
+- **Adopter action.** None for a repo without the index. A repo that still keeps one
+  should run `tools/archivecut.py --cut --root .`: until it does, a cold reviewer's
+  default sweep there is no longer barred from the index.
+
 ### Added (2026-12-05 — `/atelier:fleet briefs`, the briefs-only fleet command, `210/820`)
 - **`/atelier:fleet briefs`** writes every owed review brief across the child repos, and
   only those that meet REVIEW.md's bar, so the next review drain finds its work ready. It

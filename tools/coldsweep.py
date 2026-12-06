@@ -106,10 +106,9 @@ from pathlib import Path
 # prevent. Kept as a tuple of path STRINGS and split into parts at use, never
 # matched as text against a search result.
 BARRED = (
-    # The one-file session index, retired 2026-11-20 (`010/270`): the folder
-    # below is the session log now. Still barred while a repo the health sweep
-    # has not reached keeps one; `010/290` removes it once none does.
-    "docs/SESSIONS.md",
+    # The session log is the folder below. The one-file index it replaced
+    # (retired 2026-11-20, `010/270`) left this list on 2026-12-06 (`010/290`),
+    # once no repo that runs these tools kept one.
     "docs/sessions",
     "docs/ROADMAP-DONE.md",
     # The same frozen account, cut into item files (`010/220`).
@@ -501,7 +500,6 @@ def selftest() -> int:
         (tmp / "docs" / "sessions").mkdir(parents=True)
         (tmp / "docs" / "reviews").mkdir(parents=True)
         (tmp / "docs" / "method").mkdir(parents=True)
-        (tmp / "docs" / "SESSIONS.md").write_text("the author's account TOKEN\n")
         (tmp / "docs" / "ROADMAP-DONE.md").write_text("harvested TOKEN\n")
         (tmp / "docs" / "sessions" / "rec.md").write_text("session record TOKEN\n")
         (tmp / "docs" / "reviews" / "prior.md").write_text("prior verdict TOKEN\n")
@@ -522,16 +520,19 @@ def selftest() -> int:
               is_barred(Path("docs/sessions-notes/x.md"), ("docs/sessions",))
               is None)
         check("a file whose name starts with a barred name is not barred",
-              is_barred(Path("docs/SESSIONS.md.bak"), ("docs/SESSIONS.md",))
+              is_barred(Path("docs/ROADMAP-DONE.md.bak"), ("docs/ROADMAP-DONE.md",))
               is None)
         check("the barred file itself is barred",
-              is_barred(Path("docs/SESSIONS.md"), BARRED) == "docs/SESSIONS.md")
+              is_barred(Path("docs/ROADMAP-DONE.md"), BARRED)
+              == "docs/ROADMAP-DONE.md")
+        check("the retired one-file session index is no longer barred",
+              is_barred(Path("docs/SESSIONS.md"), BARRED) is None)
 
         _, skipped = walk(tmp, BARRED)
-        check("all four barred surfaces are covered", len(skipped) == 4)
+        check("all three barred surfaces are covered", len(skipped) == 3)
 
         check("--include-barred reaches them",
-              len(search(tmp, "TOKEN", walk(tmp, ())[0], False)) == 5)
+              len(search(tmp, "TOKEN", walk(tmp, ())[0], False)) == 4)
 
         check("--also-exclude bars an extra path",
               is_barred(Path("docs/method/DOC.md"), BARRED + ("docs/method",))

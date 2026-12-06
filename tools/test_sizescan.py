@@ -97,9 +97,9 @@ class ColdItemCount(unittest.TestCase):
             sizescan.cold_item_count("checkbox states: [x] done, in a sentence\n", "ROADMAP.md"), 0)
 
     def test_only_checkbox_worklog_files_count(self):
-        # a [x] in a README or session index is prose, not a harvestable work item
+        # a [x] in a README or architecture note is prose, not a harvestable work item
         self.assertEqual(sizescan.cold_item_count("- [x] done\n", "README.md"), 0)
-        self.assertEqual(sizescan.cold_item_count("- [x] done\n", "SESSIONS.md"), 0)
+        self.assertEqual(sizescan.cold_item_count("- [x] done\n", "ARCHITECTURE.md"), 0)
 
 
 class _TreeTest(unittest.TestCase):
@@ -143,10 +143,23 @@ class Selection(_TreeTest):
         self.assertEqual(self.flagged(), [])
 
     def test_every_current_truth_file_is_silent_at_any_length(self):
-        for rel in ("docs/ROADMAP.md", "docs/SESSIONS.md", "README.md",
+        for rel in ("docs/ROADMAP.md", "README.md",
                     "ARCHITECTURE.md", "CLAUDE.md"):
             self.write(rel, LONG)
         self.assertEqual(self.flagged(), [])
+
+    def test_the_retired_session_index_is_not_a_hot_file(self):
+        # 010/290: no repo keeps a one-file session index, so the name left
+        # HOT_PATH_FILES. A stray one is an ordinary file: its [x] items are
+        # not counted and a hatch in its header is not named as inert.
+        self.assertNotIn("SESSIONS.md", sizescan.HOT_PATH_FILES)
+        self.write_text("docs/SESSIONS.md",
+                        f"<!-- {sizescan.ALLOW_MARKER}: x -->\n- [x] done\n")
+        counts, inert = {}, []
+        found = sizescan.scan_paths([self.tmp], self.tmp, counts, inert)
+        self.assertEqual(found, [])
+        self.assertEqual(inert, [])
+        self.assertEqual(counts["inert_hatches"], 0)
 
     def test_small_file_with_cold_content_flags_and_gates(self):
         # size is irrelevant — a done item on the hot path is what matters
@@ -357,7 +370,7 @@ class InertHatches(_TreeTest):
         return code, buf.getvalue()
 
     def test_a_stale_allow_marker_on_a_non_roadmap_hot_file_is_named(self):
-        for rel in ("docs/SESSIONS.md", "ARCHITECTURE.md", "README.md", "CLAUDE.md"):
+        for rel in ("docs/ARCHITECTURE.md", "ARCHITECTURE.md", "README.md", "CLAUDE.md"):
             self.write_text(rel, f"<!-- {sizescan.ALLOW_MARKER}: long -->\n" + "x\n" * 40)
         found, counts, inert = self.scan()
         self.assertEqual(found, [])
@@ -367,9 +380,9 @@ class InertHatches(_TreeTest):
         self.assertEqual(counts["files_allowed"], 0)    # suppresses nothing
 
     def test_a_stale_budget_marker_is_named(self):
-        self.write_text("docs/SESSIONS.md", "<!-- sizescan:budget: 900 -->\n")
+        self.write_text("docs/ARCHITECTURE.md", "<!-- sizescan:budget: 900 -->\n")
         self.assertEqual(self.scan()[2],
-                         [("docs/SESSIONS.md", "sizescan:budget header")])
+                         [("docs/ARCHITECTURE.md", "sizescan:budget header")])
 
     def test_a_clean_roadmap_with_a_stale_allow_is_clean_but_names_it(self):
         self.write_text("docs/ROADMAP.md",
@@ -413,7 +426,7 @@ class InertHatches(_TreeTest):
                 self.assertEqual(counts["files_allowed"], 0)
 
     def test_inert_hatches_never_change_an_exit_code(self):
-        self.write_text("docs/SESSIONS.md",
+        self.write_text("docs/ARCHITECTURE.md",
                         f"<!-- {sizescan.ALLOW_MARKER}: x -->\n<!-- sizescan:budget=9 -->\n")
         self.write_text("docs/ROADMAP.md", _cold(2, 0))
         (self.tmp / ".sizescanignore").write_text("# fixture\ndocs/ROADMAP.md\n")
@@ -689,12 +702,12 @@ class ExitContract(_TreeTest):
 
     def test_gate_is_cold_content_not_a_static_file_set(self):
         # Pin the doctrine: gating is driven by relocatable cold content, so a
-        # long all-current ROADMAP/SESSIONS does not gate, but any file's [x]
+        # long all-current ROADMAP does not gate, but any file's [x]
         # items would. There is no static GATED set to drift.
         self.assertFalse(hasattr(sizescan, "GATED"))
-        self.write_text("docs/SESSIONS.md", "x\n" * LONG)
+        self.write_text("docs/ARCHITECTURE.md", "x\n" * LONG)
         code, _ = self._run("--check")
-        self.assertEqual(code, 0)          # a big index (no [x]) is not reported
+        self.assertEqual(code, 0)          # a big note (no [x]) is not reported
 
     def test_json_output(self):
         self.write_text("docs/ROADMAP.md", _cold(1, 1))
