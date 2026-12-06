@@ -47,3 +47,16 @@
       *Test evidence at authoring:* `tools/test_subject_skills.py`,
       `tools/test_templates.py`, the atelier-menu, allowmarker, report and
       floor tests, and blockscan, all clean.
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0239-fleet-plan-briefs-and-ccfleet-close-cold.md`](../../reviews/2026-12-06-0239-fleet-plan-briefs-and-ccfleet-close-cold.md),
+      pinned at `92375bd9`, finding prefix `FP`, one brief over the six
+      commits (`9ee56e02`, `4c087911`, `76edb601`, `713e4452`, `dc524144`
+      and the follow-on `0da09bf5`, added by the brief-writer as part of
+      step 5's concurrency text). Its held-back sibling (5 questions, 5
+      facts, 3 observations) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `7f73ffe4` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `5ceec9c9`), itself run from `brief-prompt.md`, part of the subject;
+      neither wrote any part of the subject, and both are barred from
+      running the pass. No pass run: queued, waiting on the principal's
+      approval of the review tier.

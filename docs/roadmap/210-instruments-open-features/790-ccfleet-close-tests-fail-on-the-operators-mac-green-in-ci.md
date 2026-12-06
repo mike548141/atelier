@@ -25,3 +25,11 @@
       twice that day, 419 and then 428 tests, at load up to about 50, in a
       Claude Code session. So it has not reproduced in any form tried; it
       stays open only until it recurs, when the traceback is the lead.
+      📏 **Reproduced with a lead, 2026-12-06 (fleet brief-writer
+      `7f73ffe4`, at `92375bd9`):** `FleetClose` passed 13 of 13 run
+      plainly and failed 8 of 13 run under `nice -n 10`, each with the
+      filed symptom. The stand-in `ccclose` calls `os.nice(0)`, and a probe
+      showed that call raising `PermissionError` in a process niced 15 (the
+      outer 10 plus `close`'s own `nice -n 5`) on this machine. So a test
+      run from an already-niced process (a niced session or runner) fails,
+      and a plain one passes. Not fixed here: the fix is the item's.
