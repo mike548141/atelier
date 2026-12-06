@@ -65,6 +65,7 @@ to fit a budget.
 ## The acceptance test
 
 The principal's words that bear on this pass, as the intent records give them (verbatim where
+quoted):
 
 - On the review drain's close (`210/740`): he asked whether the transcripts themselves had been
   checked, rather than the drain relying on exit codes or vanished processes. That is the intent
