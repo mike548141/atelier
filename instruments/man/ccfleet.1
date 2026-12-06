@@ -1288,8 +1288,27 @@ A running driver re-reads it from
 .TP
 .B reset_utc
 .B YYYY\-MM\-DDTHH:MM
-in UTC.
+in UTC, or the standing form
+.BR weekly:Sun\ 23:00 :
+.B weekly:
+then a weekday
+.RB ( Mon
+to
+.BR Sun ,
+any case) and a UTC time.
 No new session starts at or after it; this is a budget's reset time.
+The weekly form is the first such moment after the config is loaded, worked
+out once there by the one function every command uses, so a standing config
+holds each week's reset with no edit: a sweep begun after one week's reset
+stops at the next.
+A run loaded at the reset itself starts the new budget; a driver loaded
+before it stops at it, and the children it starts keep its reset
+.RB ( CCFLEET_RESET_AT ),
+so a pass started a moment before the reset never reads the week after.
+Anything else is refused at load with exit 64.
+.B check
+prints the resolved time, and the form the config holds as
+.BR reset_spec .
 A
 .B resume
 and a fold
@@ -1943,7 +1962,8 @@ while the driver lives) and the driver's log, in UTC.
 .I <kit_dir>/launched\-reset\-<reset>.txt
 What a drain has started for the budget ending at
 .B reset_utc
-(written without its colon), so a drain that crosses midnight keeps one list.
+(the resolved time of a weekly form, written without its colon),
+so a drain that crosses midnight keeps one list.
 With no
 .BR reset_utc ,
 .I launched\-<date>.txt

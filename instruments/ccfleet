@@ -162,7 +162,10 @@ CONFIG is JSON (see instruments/ccfleet.example.json, every value fictional):
   nice            default 5;  max_concurrent  default 4;  stagger_seconds  default 90;  poll_seconds 30
   gate            {max_load (default 2 x cores), min_mem_pct 25, min_disk_gb 20}
                   (a running driver re-reads it from <kit_dir>/gate each loop)
-  reset_utc       "YYYY-MM-DDTHH:MM": no new start at or after it (a budget reset);
+  reset_utc       "YYYY-MM-DDTHH:MM", or the standing "weekly:Sun 23:00" (a weekday,
+                  Mon..Sun, and a UTC time): no new start at or after it (a budget
+                  reset). The weekly form is the next such moment after the config
+                  is loaded, so a standing config needs no edit each week;
                   a resume, and a fold of a pass that started (its result file
                   or a drain's START line for <repo>-<item>), still run
   private_names   names a public repo's prompt must never contain
@@ -485,11 +488,15 @@ def load_config(path):
     if not isinstance(dh, list) or not all(isinstance(x, str) and x for x in dh):
         raise Refusal(EXIT_USAGE, f"config {path}: drop_hooks must be a list of non-empty texts")
     if cfg.get("reset_utc"):
+        spec = cfg["reset_utc"]
         try:
-            parse_reset(cfg["reset_utc"])
+            cfg["reset_utc"] = resolve_reset_text(spec, pin=os.environ.get(RESET_PIN_VAR))
         except (TypeError, ValueError):
-            raise Refusal(EXIT_USAGE, f"config {path}: reset_utc must be YYYY-MM-DDTHH:MM in UTC, "
-                                      f"not {cfg['reset_utc']!r}")
+            raise Refusal(EXIT_USAGE, f"config {path}: reset_utc must be YYYY-MM-DDTHH:MM in UTC, or "
+                                      f"weekly:Ddd HH:MM (a weekday and a UTC time, as weekly:Sun 23:00), "
+                                      f"not {spec!r}")
+        if cfg["reset_utc"] != spec:
+            cfg["reset_spec"] = spec  # the standing form the config holds
     gate = cfg.setdefault("gate", {})
     for k, v in default_gate().items():
         gate.setdefault(k, v)
@@ -522,8 +529,53 @@ def stop_on(cfg):
     return list((cfg.get("queue") or {}).get("stop_on", STOP_ON))
 
 
+RESET_PIN_VAR = "CCFLEET_RESET_AT"
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")  # datetime.weekday() order
+WEEKLY_RESET = re.compile(r"^weekly:\s*(mon|tue|wed|thu|fri|sat|sun)\s+([01]\d|2[0-3]):([0-5]\d)$", re.I)
+
+
 def parse_reset(r):
     return dt.datetime.strptime(r, "%Y-%m-%dT%H:%M").replace(tzinfo=dt.timezone.utc)
+
+
+def weekly_reset(spec):
+    """(weekday, hour, minute) of a standing reset such as "weekly:Sun 23:00"
+    (UTC), or None when spec is not that form."""
+    m = WEEKLY_RESET.match(spec) if isinstance(spec, str) else None
+    return (WEEKDAYS.index(m.group(1).lower()), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def resolve_reset(spec, at=None):
+    """The one place a reset_utc becomes a moment, for every caller (drive,
+    drain, pass, check, the launched list's key). A fixed "YYYY-MM-DDTHH:MM"
+    is that moment. A standing "weekly:Sun 23:00" is the first such moment
+    strictly after `at` (default now): a config used after one week's reset
+    holds the next, with no edit. A run that loads at the reset itself starts
+    the new budget; a driver that loaded before it stops at it. Raises
+    ValueError or TypeError for anything else."""
+    w = weekly_reset(spec)
+    if w is None:
+        return parse_reset(spec)
+    at = at or now_utc()
+    day = (at + dt.timedelta(days=(w[0] - at.weekday()) % 7)).replace(hour=w[1], minute=w[2],
+                                                                    second=0, microsecond=0)
+    return day if day > at else day + dt.timedelta(days=7)
+
+
+def resolve_reset_text(spec, at=None, pin=None):
+    """resolve_reset as "YYYY-MM-DDTHH:MM". `pin` is the resolved reset a
+    driver handed its child (CCFLEET_RESET_AT): the child keeps the driver's
+    reset when it is one the spec names, so a pass started a moment before a
+    reset never reads the week after it. Any other pin is ignored."""
+    w = weekly_reset(spec)
+    if w is not None and pin:
+        try:
+            p = parse_reset(pin)
+            if (p.weekday(), p.hour, p.minute) == w:
+                return pin
+        except ValueError:
+            pass
+    return f"{resolve_reset(spec, at):%Y-%m-%dT%H:%M}"
 
 
 def reset_reached(cfg, at=None):
@@ -2151,6 +2203,8 @@ def spawn(cfg, argv, out_path, label, env=None):
     driver's terminal closing (a hangup goes to the terminal's session only).
     It is noted in <kit_dir>/children.tsv, so a later driver counts it while
     it runs even if this driver has died."""
+    if cfg.get("reset_spec"):
+        env = {**(os.environ if env is None else env), RESET_PIN_VAR: cfg["reset_utc"]}
     with open(out_path, "w") as out:
         p = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                              start_new_session=True, env=env)
@@ -2476,7 +2530,7 @@ def launched_path(cfg, dry=False):
     rehearsal never makes the real drain read a full queue as empty."""
     if dry:
         return os.path.join(cfg["kit_dir"], "launched-dry.txt")
-    r = cfg.get("reset_utc")
+    r = cfg.get("reset_utc")  # resolved at load: a weekly form is already its next reset
     tag = f"reset-{safe(r.replace(':', ''))}" if r else f"{now_utc():%Y-%m-%d}"
     return os.path.join(cfg["kit_dir"], f"launched-{tag}.txt")
 

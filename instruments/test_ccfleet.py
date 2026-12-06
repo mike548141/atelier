@@ -632,6 +632,17 @@ class EndToEnd(unittest.TestCase):
         self.cli("drain")
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "kit", "launched-reset-2099-01-05T2300.txt")))
 
+    def test_launched_list_is_keyed_by_the_resolved_weekly_reset(self):
+        """210/830: a standing weekly reset keys the list by the reset it
+        resolved to, never by the raw text."""
+        self.cfg["reset_utc"] = "weekly:Sun 23:00"
+        self.write_cfg()
+        wr(os.path.join(self.tmp, "queue.txt"), "alpha 010 docs/brief.md\n")
+        self.cli("drain")
+        names = [f for f in os.listdir(os.path.join(self.tmp, "kit")) if f.startswith("launched-")]
+        want = f"launched-reset-{cf.resolve_reset('weekly:Sun 23:00'):%Y-%m-%dT%H%M}.txt"
+        self.assertEqual(names, [want], names)
+
     def test_ended_hook_release_on_and_stop_on(self):
         q = self.cfg["queue"]
         q["take"] = [self.queue, "take", "{REPO}:{ITEM}", "{WT}", "{LOG}"]
@@ -2060,6 +2071,109 @@ class Config(unittest.TestCase):
             for name in sorted(per_call | (names - cf.ALWAYS_FILLED - by_command)):
                 self.assertIn(f"`{name}`", skill,
                               f"{rel}: {name} is not in {self.ACTION_FILE[subject]}'s variables table")
+
+
+class WeeklyReset(unittest.TestCase):
+    """210/830: a standing config holds the weekly reset as "weekly:Sun 23:00"
+    and ccfleet works out the next one at load, in one function."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ccfleet-weekly-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.tmp])
+        self.env_patch = mock.patch.dict(os.environ)
+        self.env_patch.start()
+        self.addCleanup(self.env_patch.stop)
+        os.environ.pop(cf.RESET_PIN_VAR, None)
+
+    def utc(self, text):
+        return cf.parse_reset(text)
+
+    def load(self, spec, now):
+        good = {"kit_dir": self.tmp, "repos_root": self.tmp, "worktrees_root": self.tmp,
+                "default_model": "m", "reset_utc": spec}
+        path = os.path.join(self.tmp, "cfg.json")
+        wr(path, json.dumps(good))
+        with mock.patch.object(cf, "now_utc", return_value=self.utc(now)):
+            return cf.load_config(path)
+
+    # 2026-12-06 is a Sunday.
+    def test_the_next_reset_across_the_boundary(self):
+        for now, want in (("2026-12-06T22:59", "2026-12-06T23:00"),   # a minute before
+                          ("2026-12-06T23:00", "2026-12-13T23:00"),   # at it: the new budget
+                          ("2026-12-06T23:01", "2026-12-13T23:00"),   # just after
+                          ("2026-12-07T10:00", "2026-12-13T23:00"),   # Monday, the week wraps
+                          ("2026-12-13T22:59", "2026-12-13T23:00"),
+                          ("2026-12-12T23:30", "2026-12-13T23:00")):  # Saturday
+            self.assertEqual(self.load("weekly:Sun 23:00", now)["reset_utc"], want, now)
+
+    def test_a_reset_that_wraps_a_month_and_a_year(self):
+        self.assertEqual(self.load("weekly:Wed 00:00", "2026-12-30T00:00")["reset_utc"], "2027-01-06T00:00")
+        self.assertEqual(self.load("weekly:mon 07:30", "2026-12-31T12:00")["reset_utc"], "2027-01-04T07:30")
+
+    def test_a_standing_config_stops_each_weeks_sweep_without_an_edit(self):
+        """One config text, loaded in three different weeks: each load stops
+        at its own week's reset, and starts again after it."""
+        loads = [self.load("weekly:Sun 23:00", now) for now in
+                 ("2026-12-02T09:00", "2026-12-09T09:00", "2026-12-16T09:00")]
+        self.assertEqual([c["reset_utc"] for c in loads],
+                         ["2026-12-06T23:00", "2026-12-13T23:00", "2026-12-20T23:00"])
+        for cfg, before, after in zip(loads, ("2026-12-06T22:59", "2026-12-13T22:59", "2026-12-20T22:59"),
+                                      ("2026-12-06T23:00", "2026-12-13T23:00", "2026-12-20T23:00")):
+            self.assertFalse(cf.reset_reached(cfg, self.utc(before)))
+            self.assertTrue(cf.reset_reached(cfg, self.utc(after)))
+        # A run begun after the first week's reset is not stopped by it.
+        self.assertFalse(cf.reset_reached(loads[1], self.utc("2026-12-07T09:00")))
+
+    def test_the_fixed_form_still_works_and_keeps_no_spec(self):
+        cfg = self.load("2099-01-05T23:00", "2026-12-06T00:00")
+        self.assertEqual(cfg["reset_utc"], "2099-01-05T23:00")
+        self.assertNotIn("reset_spec", cfg)
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_spec"], "weekly:Sun 23:00")
+
+    def test_a_bad_form_is_refused_at_load_with_the_forms_named(self):
+        for bad in ("weekly:Sunday 23:00", "weekly:Sun 24:00", "weekly:Sun 23:60", "weekly:Sun", "weekly:23:00",
+                    "Sun 23:00", "weekly:Sun 23:00 NZST", "monthly:Sun 23:00", 5):
+            with self.assertRaises(cf.Refusal, msg=repr(bad)) as e:
+                self.load(bad, "2026-12-06T00:00")
+            self.assertEqual(e.exception.code, cf.EXIT_USAGE)
+            self.assertIn("weekly:Sun 23:00", str(e.exception))
+
+    def test_a_driver_pins_its_reset_for_a_child_that_loads_after_it(self):
+        """A pass the driver started at 22:59:59 loads its config at 23:00:01:
+        it keeps the driver's reset (and so refuses), not next week's."""
+        cfg = self.load("weekly:Sun 23:00", "2026-12-06T22:59")
+        seen = {}
+        with mock.patch.object(cf.subprocess, "Popen") as popen:
+            popen.return_value.pid = 1
+            cf.spawn(cfg, ["x"], os.path.join(self.tmp, "out"), "l")
+            seen = popen.call_args.kwargs["env"]
+        self.assertEqual(seen[cf.RESET_PIN_VAR], "2026-12-06T23:00")
+        os.environ[cf.RESET_PIN_VAR] = seen[cf.RESET_PIN_VAR]
+        child = self.load("weekly:Sun 23:00", "2026-12-06T23:00")
+        self.assertEqual(child["reset_utc"], "2026-12-06T23:00")
+        self.assertTrue(cf.reset_reached(child, self.utc("2026-12-06T23:00")))
+
+    def test_a_pin_the_spec_does_not_name_is_ignored(self):
+        os.environ[cf.RESET_PIN_VAR] = "2026-12-08T10:00"   # a Tuesday: not this spec's reset
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_utc"], "2026-12-06T23:00")
+        os.environ[cf.RESET_PIN_VAR] = "garbage"
+        self.assertEqual(self.load("weekly:Sun 23:00", "2026-12-06T00:00")["reset_utc"], "2026-12-06T23:00")
+
+    def test_a_fixed_reset_ignores_the_pin(self):
+        os.environ[cf.RESET_PIN_VAR] = "2026-12-06T23:00"
+        self.assertEqual(self.load("2099-01-05T23:00", "2026-12-06T00:00")["reset_utc"], "2099-01-05T23:00")
+
+    def test_check_prints_the_resolved_reset(self):
+        path = os.path.join(self.tmp, "cfg.json")
+        wr(path, json.dumps({"kit_dir": self.tmp, "repos_root": self.tmp, "worktrees_root": self.tmp,
+                             "default_model": "m", "reset_utc": "weekly:Sun 23:00"}))
+        r = subprocess.run([sys.executable, TOOL, "--config", path, "check"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, env={**os.environ, "CLAUDE_CONFIG_DIR": self.tmp})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('"reset_spec": "weekly:Sun 23:00"', r.stdout)
+        got = re.search(r'"reset_utc": "([^"]+)"', r.stdout).group(1)
+        self.assertEqual(cf.parse_reset(got).weekday(), 6)
+        self.assertGreater(cf.parse_reset(got), cf.now_utc())
 
 
 class HelpAndManual(unittest.TestCase):

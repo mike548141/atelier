@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-06 — a standing `ccfleet` config holds the weekly reset, `210/830`)
+- **`reset_utc` takes `"weekly:Sun 23:00"`** (a weekday and a UTC time) as well as the fixed
+  `"YYYY-MM-DDTHH:MM"`. `ccfleet` works out the next such moment when it loads the config,
+  in one function every command shares (`resolve_reset`), so a standing sweep config stops
+  at each week's reset with no edit; before, an adopter had to leave it unset (a sweep ran
+  past the reset) or set a date (every later sweep started nothing). A bad form is refused
+  at load, naming both forms. The launched list is keyed by the resolved reset, and a
+  driver hands its children its own reset (`CCFLEET_RESET_AT`) so a pass started a moment
+  before the reset cannot read the week after it. The example config, `man ccfleet` and
+  `sweep.md` step 5 say so.
+
 ### Added (2026-12-05 — `/atelier:fleet briefs`, the briefs-only fleet command, `210/820`)
 - **`/atelier:fleet briefs`** writes every owed review brief across the child repos, and
   only those that meet REVIEW.md's bar, so the next review drain finds its work ready. It
