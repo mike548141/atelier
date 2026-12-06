@@ -51,6 +51,9 @@ run: once, after all four workers.
   485, node, man pages at style level, `floor --plane ci`, `blockscan`. One
   cold pass queued for the next drain: `160/2060`, the fleet tooling (one
   pointer, since the three share files; three briefed siblings named).
+- **A third hand-up, PR #161** (`320/1080`: Mode 2's un-claim leaves the
+  board's claim line), arrived mid-run and was landed at the close, as the
+  brief asked for every report.
 - **`210/790`** gained a lead from a worker: the `FleetClose` failures follow
   a `nohup`-detached run and not the machine.
 
