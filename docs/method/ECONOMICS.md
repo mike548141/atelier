@@ -332,9 +332,9 @@ claims as much as to doctrine.
 That trial has paid out for two classes. **The mid tier — Sonnet, as this
 estate currently fills it — is the standing executor for well-floored builds of
 *known* patterns and for prescriptively-reviewed fixes** (four recorded runs,
-nine dispatched items, one failure: `ROADMAP-DONE.md` § *Third-seat executor
-trial*, runs of 2026-07-23). The discriminator is **floor density, not nominal
-class**: a
+nine dispatched items, one failure: [*Third-seat executor
+trial*][third-seat-trial] in the board's archive section, runs of
+2026-07-23). The discriminator is **floor density, not nominal class**: a
 silent-failure-class scanner change cleared on the mid tier because 41 tests
 plus a review naming exactly what to change floored it, while the one item that
 failed was a *novel* mechanism whose floor was necessarily thin — fixtures
@@ -342,6 +342,8 @@ cannot cover a failure mode nobody has met yet — so its defect reached head an
 took an orchestrator correction. This therefore does **not** generalise to any
 first-of-kind build: a fresh build of a known pattern is in class, a novel
 mechanism keeps capable-tier verify-at-merge earning its keep.
+
+[third-seat-trial]: ../roadmap/990-done-before-the-split/README.md#third-seat-executor-trial--runs-14-promotion-landed-done-2026-08-03
 
 ## Triggering reviews — inline or batched
 
