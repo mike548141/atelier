@@ -1,4 +1,4 @@
-- [ ] **A commit gate refuses a ⏳ review claimed by the session that
+- [ ] **A commit gate refuses a `⏳` review claimed by the session that
       authored, started or instructed the work.** From the principal's
       2026-11-22 ask, quoted on `210/520`, to move what can run as code out of
       the session-open prompt. The prompt's guard rail "Take a ⏳ review only
