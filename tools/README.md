@@ -1146,6 +1146,25 @@ observability into a fleet view and nothing more.
 | `diverged` | neither is an ancestor — pin on a different history | ✗ |
 | `unknown` | atelier has no such object — bad/rewritten pin, or unfetched | ? |
 | `no-pin` | `CLAUDE.md` exists but names no atelier pin | · |
+| `remote-unread` | `--child-ref remote` only: the child's published mainline could not be read (fetch failed, or no default branch known); no pin is reported, and the run exits 2 | ⊘ |
+
+**Where a child's pin is read** (`320/1050`). By default from the child's working
+tree: offline and fast. A sweep's workers bump the pin from a worktree and push, so
+the child's own checkout keeps its old pin until someone pulls it, and mid-sweep
+the tree reports gaps the fleet has closed (one measured run read 15 of 23 children
+943 behind where their published `CLAUDE.md` was 3 to 7 behind). `--child-ref
+remote` runs `git fetch --quiet origin` in each child (remote-tracking refs only:
+never a pull, nothing in the child's branch or working tree, which may hold another
+session's work), takes the default branch from `origin/HEAD` (else `origin/main`),
+and reads `CLAUDE.md` there with `git show`; the floor-copy comparison reads the
+same text. The fetch has a 120-second limit and never prompts. Both modes carry
+both readings in `--json` (`local_pin`, `remote_pin`, `remote_ref`,
+`remote_state`, `pin_differs`, and `child_ref` at the top) and mark a child whose
+two differ in the table; in the default mode the published reading is the last
+fetched ref, so it can itself be stale. A sweep (`skills/fleet/sweep.md` steps 1
+and 6) and the plan (`skills/fleet/plan.md`) read with `--child-ref remote`. The
+child's remote is assumed to be named `origin`, as atelier's is, and `--floor`
+(offline) refuses the flag.
 
 ### Usage
 
@@ -1154,6 +1173,7 @@ python3 tools/pins.py                    # discover children under atelier's par
 python3 tools/pins.py --log              # also print the commits each stale child would inspect
 python3 tools/pins.py --child ../ros     # report only named repo(s) (repeatable; skips discovery)
 python3 tools/pins.py --root ~/code      # search a different root (repeatable)
+python3 tools/pins.py --child-ref remote # read each child's pin at its published mainline (fetches each child's remote), not its working tree
 python3 tools/pins.py --json             # machine-readable, for a dashboard / CI gate
 python3 tools/pins.py --check            # exit 1 if any child is not current, or from 2026-12-09 its floor copy fails (CI/hooks)
 python3 tools/pins.py --floor --child . # a child's own floor-copy verdict, offline: 0 verbatim, 1 differs, 2 no answer

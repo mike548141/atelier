@@ -31,9 +31,10 @@ sweep.
 
 Read-only from start to finish: no session started, no job file written, no
 claim, no worktree, no commit, no question put. The one change it makes is
-`pins.py`'s fetch of the atelier checkout, which moves remote-tracking refs
-only; say so in the opening line (`--head` skips it, and then the gap is as of
-the last fetch).
+`pins.py`'s fetch of the atelier checkout and, with `--child-ref remote`, of each
+child's own remote, which move remote-tracking refs only (never a child's branch
+or working tree); say so in the opening line (`--head` skips the atelier fetch,
+and then the gap is as of the last fetch).
 
 1. **The scope, as the sweep reads it.** The repos the ccfleet config lists
    (`$CCFLEET_CONFIG`), less the ones `sweep.md` step 1 exempts (archived, a
@@ -45,10 +46,16 @@ the last fetch).
    arguments, which a model composes.
 2. **The pin gap and the floor**, from `pins.md`'s source and no other:
    `python3 "${CLAUDE_PLUGIN_ROOT}/tools/pins.py" --atelier <live atelier>
-   --json`, one `--child` per repo in scope. Per child it gives `status`,
+   --child-ref remote --json`, one `--child` per repo in scope: the pin is read
+   at each child's published mainline, because a sweep's workers push from
+   worktrees and a child's own checkout keeps the old pin until pulled, so a
+   plan read from the disk prices work already done. Per child it gives `status`,
    `behind` (commits behind atelier's origin/main), `floor_moved` (whether the
    floor text changed in that gap) and `copy` (whether the floor copy is
-   identical). A repo with no pin is one the sweep would adopt.
+   identical), and `pin_differs` where the checkout's pin is not the published
+   one. A child whose status is `remote-unread` has no known gap (its fetch
+   failed or its default branch is unknown): show it as unknown, never as the
+   local pin. A repo with no pin is one the sweep would adopt.
 3. **The rest of the survey the job list depends on**, read-only, from
    `sweep.md` step 1: CI at each repo's head (`gh run list -L 3`), whether a
    digest exists for origin/main's short SHA (the config's `DIGEST`), and the

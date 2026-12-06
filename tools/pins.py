@@ -20,6 +20,11 @@ claims to be.
                        + report against the published mainline (origin/main)
   pins --head          offline: measure against the local checkout's HEAD instead
   pins --child <path>  report only the named child repo(s)
+  pins --child-ref remote
+                       read each child's pin at the child's own published
+                       mainline (fetch the child's remote, then `git show` its
+                       CLAUDE.md at the default branch), not from its working
+                       tree: what a sweep uses (`320/1050`, see below)
   pins --json          machine-readable (for a dashboard or a CI gate)
   pins --check         exit 1 if any child is not current (for CI/hooks); from
                        2026-12-09 also if a child's floor copy differs, is
@@ -59,6 +64,26 @@ Exit codes (fail-safe — anything but "everything current" is non-zero):
   2  environment error (not run against an atelier repo, the reference
      unreadable, the fetch failed, a named --child is missing) — we could not truthfully compute the fleet, so
      we do not report a green fleet we did not verify.
+
+WHERE A CHILD'S PIN IS READ (`320/1050`). By default, from the child's working
+tree: offline, fast, and the child's own view of itself. A sweep's workers bump
+the pin in a worktree and push from there, so the main checkout keeps its old pin
+until someone pulls it, and mid-sweep the tree reports gaps the fleet has already
+closed (15 of 23 children read 943 behind where their published `CLAUDE.md` was 3
+to 7 behind). `--child-ref remote` reads the pin where the fleet is: per child,
+`git fetch --quiet origin` (remote-tracking refs only: never a pull, never the
+child's branch or tree, which may hold another session's work), the default branch
+from `refs/remotes/origin/HEAD` (else `origin/main`), and `CLAUDE.md` there by
+`git show`. In that mode the floor-copy comparison reads the same text. A child
+whose remote cannot be read is `remote-unread`, its own state, never the local
+value standing in for it: the fetch failed (offline, no remote, a timeout), or no
+default branch is known; the run then exits 2, a result it could not compute. Both
+modes report the other reading: the output carries `local_pin`, `remote_pin`,
+`remote_ref`, `remote_state` and `pin_differs` for every child, and marks a child
+whose two readings differ, so a reader never takes one for the other. In the
+default mode the remote reading is the last fetched ref, as it stands, with no
+network (`remote_state` `as-fetched`): it can itself be stale, which is why a
+sweep asks for `remote`.
 
 THE FLOOR-COPY REPORT (`160/340`; Mike, 2026-11-09: "The approve the report
 only option for 1 month and then we move to blocking per option 2"). Every child
@@ -131,6 +156,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -173,10 +199,32 @@ STATUS_AHEAD = "ahead"
 STATUS_DIVERGED = "diverged"
 STATUS_UNKNOWN = "unknown"
 STATUS_NO_PIN = "no-pin"
+# `--child-ref remote` only: the child's published mainline could not be read, so
+# its pin is not known at all (the local value is never put in its place).
+STATUS_REMOTE_UNREAD = "remote-unread"
 
 # Every status except "current" is actionable (someone should look). Kept as a
 # set so --check and the exit code agree on one definition of "not clean".
-ACTIONABLE = {STATUS_BEHIND, STATUS_AHEAD, STATUS_DIVERGED, STATUS_UNKNOWN, STATUS_NO_PIN}
+ACTIONABLE = {STATUS_BEHIND, STATUS_AHEAD, STATUS_DIVERGED, STATUS_UNKNOWN, STATUS_NO_PIN,
+              STATUS_REMOTE_UNREAD}
+
+# `320/1050`: where each child's pin is read.
+CHILD_REF_LOCAL = "local"
+CHILD_REF_REMOTE = "remote"
+# The child's remote is assumed to be named `origin`, as atelier's is.
+CHILD_REMOTE = "origin"
+# A fetch that hangs (a credential prompt, a dead network) is a failed fetch.
+CHILD_FETCH_TIMEOUT = 120
+
+# What reading a child's remote ended as (`ChildPin.remote_state`).
+REMOTE_READ = "read"                  # fetched, then read at the default branch
+REMOTE_AS_FETCHED = "as-fetched"      # default mode: the last-fetched ref, no network
+REMOTE_NOT_READ = "not-read"          # default mode: no remote-tracking ref to read
+REMOTE_FETCH_FAILED = "fetch-failed"
+REMOTE_NO_REF = "no-ref"              # no origin/HEAD and no origin/main
+REMOTE_UNREADABLE = "unreadable"      # the file at the ref could not be read or is over the cap
+# The states under which `--child-ref remote` has no pin to report at all.
+REMOTE_NO_ANSWER = (REMOTE_FETCH_FAILED, REMOTE_NO_REF, REMOTE_UNREADABLE)
 
 
 # --- the floor-copy report ---------------------------------------------------
@@ -446,6 +494,110 @@ def read_pin(claude_md: Path) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def pin_in(text: str | None) -> str | None:
+    """The first `atelier@<sha>` in CLAUDE.md text, lower-cased, or None."""
+    m = PIN_RE.search(text) if text is not None else None
+    return m.group(1).lower() if m else None
+
+
+@dataclass
+class RemoteRead:
+    """One reading of a child's CLAUDE.md at its own published mainline."""
+    state: str                 # one of the REMOTE_* values
+    ref: str | None = None     # e.g. `origin/main`
+    text: str | None = None    # CLAUDE.md there; None if absent or unreadable
+    detail: str = ""
+
+
+def fetch_child(child: Path) -> tuple[bool, str]:
+    """`git fetch --quiet origin` in the child. It moves remote-tracking refs and
+    nothing else: never a pull, never the child's branch or working tree, since
+    the checkout may hold other sessions' work. Never prompts, never hangs past
+    `CHILD_FETCH_TIMEOUT`, and runs no gc or maintenance in the child."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        proc = subprocess.run(
+            ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false",
+             "-C", str(child), "fetch", "--quiet", CHILD_REMOTE],
+            capture_output=True, text=True, env=env, timeout=CHILD_FETCH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return False, f"timed out after {CHILD_FETCH_TIMEOUT}s"
+    except OSError as e:
+        return False, str(e)
+    if proc.returncode != 0:
+        return False, (proc.stderr.strip() or proc.stdout.strip() or "no output")[:240]
+    return True, ""
+
+
+def child_default_ref(child: Path) -> str | None:
+    """The child's published default branch as a remote-tracking ref: what
+    `refs/remotes/origin/HEAD` names, else `origin/main`; None when neither
+    resolves to a commit."""
+    candidates = []
+    sym = git(["-C", str(child), "symbolic-ref", "--short",
+               f"refs/remotes/{CHILD_REMOTE}/HEAD"], check=False)
+    if sym.returncode == 0 and sym.stdout.strip():
+        candidates.append(sym.stdout.strip())
+    candidates.append(f"{CHILD_REMOTE}/main")
+    for ref in candidates:
+        ok = git(["-C", str(child), "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"],
+                 check=False)
+        if ok.returncode == 0 and ok.stdout.strip():
+            return ref
+    return None
+
+
+def read_child_at_ref(child: Path, ref: str) -> RemoteRead:
+    """CLAUDE.md at `ref` in the child by `git show`, under the same size cap as a
+    working-tree read. A ref with no CLAUDE.md is a read with `text` None."""
+    spec = f"{ref}:CLAUDE.md"
+    size = git(["-C", str(child), "cat-file", "-s", spec], check=False)
+    if size.returncode != 0 or not size.stdout.strip().isdigit():
+        return RemoteRead(REMOTE_READ, ref, None, f"no CLAUDE.md at {ref}")
+    if int(size.stdout.strip()) > MAX_CLAUDE_MD_BYTES:
+        print(f"pins: warning — {child.name}'s CLAUDE.md at {ref} is over the "
+              f"{MAX_CLAUDE_MD_BYTES}-byte cap; not read for a pin (020/380)",
+              file=sys.stderr)
+        return RemoteRead(REMOTE_UNREADABLE, ref, None,
+                          f"CLAUDE.md at {ref} is over the size cap")
+    proc = subprocess.run(["git", "-C", str(child), "show", spec], capture_output=True)
+    if proc.returncode != 0:
+        return RemoteRead(REMOTE_UNREADABLE, ref, None,
+                          f"git show {spec} failed: {proc.stderr.decode(errors='replace').strip()[:200]}")
+    return RemoteRead(REMOTE_READ, ref, proc.stdout.decode("utf-8", errors="replace"), "")
+
+
+def read_child_remote(child: Path, fetch: bool) -> RemoteRead:
+    """The child's CLAUDE.md at its published mainline. With `fetch`, the remote
+    is fetched first and a failed fetch is `fetch-failed`, never a read of the
+    stale ref that was already there. Without it (the default mode), the
+    last-fetched ref is read as it stands and a child with none is `not-read`."""
+    if fetch:
+        ok, why = fetch_child(child)
+        if not ok:
+            return RemoteRead(REMOTE_FETCH_FAILED, None, None,
+                              f"git fetch {CHILD_REMOTE} failed: {why}")
+    ref = child_default_ref(child)
+    if ref is None:
+        if not fetch:
+            return RemoteRead(REMOTE_NOT_READ)
+        return RemoteRead(REMOTE_NO_REF, None, None,
+                          f"no {CHILD_REMOTE}/HEAD and no {CHILD_REMOTE}/main in the child, "
+                          "so its default branch is not known")
+    got = read_child_at_ref(child, ref)
+    if not fetch and got.state == REMOTE_READ:
+        got.state = REMOTE_AS_FETCHED
+    return got
+
+
+def pins_differ(a: str | None, b: str | None) -> bool | None:
+    """Do two pins name different commits? Abbreviations compare by prefix.
+    None when either is unknown."""
+    if a is None or b is None:
+        return None
+    return not (a.startswith(b) or b.startswith(a))
+
+
 def classify(pin_known: bool, pin_is_head: bool,
              pin_ancestor_of_head: bool, head_ancestor_of_pin: bool) -> str:
     """Pure status decision — no git, so it is unit-testable offline and the
@@ -484,6 +636,19 @@ class ChildPin:
     # `COPY_BLOCKS_FROM`, and only of a child that would otherwise fail.
     archived: bool | None = None
     archive_checked: bool = False
+    # `320/1050`: which reading `pin` is, and the other one. `pin_source` is
+    # `local` (the working tree) or `remote` (the published mainline); both
+    # readings are always carried so a reader never takes one for the other.
+    # `remote_state` is one of the REMOTE_* values, `remote_ref` the ref read
+    # (`origin/main`), `pin_differs` whether the two pins name different commits
+    # (None when either is unknown).
+    pin_source: str = CHILD_REF_LOCAL
+    local_pin: str | None = None
+    remote_pin: str | None = None
+    remote_ref: str | None = None
+    remote_state: str = REMOTE_NOT_READ
+    remote_detail: str = ""
+    pin_differs: bool | None = None
 
 
 def _is_ancestor(repo: Path, a: str, b: str) -> bool:
@@ -504,7 +669,7 @@ def _known(repo: Path, sha: str) -> bool:
                check=False).returncode == 0
 
 
-def _copy_report(atelier: Path, head: str, pin: str, claude: Path, info: ChildPin,
+def _copy_report(atelier: Path, head: str, pin: str, text: str | None, info: ChildPin,
                  cache: dict) -> None:
     """Fill `info.copy*` and `info.floor_moved` for a child whose pin is a commit
     in `atelier`. `cache` holds one floor region per commit across children."""
@@ -523,7 +688,6 @@ def _copy_report(atelier: Path, head: str, pin: str, claude: Path, info: ChildPi
         info.copy_detail = (f"no floor region in {stampscan.FLOOR_SOURCE} at the pin "
                             f"{pin[:7]}, so there is no text to compare the copy with")
         return
-    text = read_claude_text(claude)
     if text is None:
         info.copy = COPY_UNCHECKED
         info.copy_detail = "CLAUDE.md could not be read"
@@ -532,10 +696,31 @@ def _copy_report(atelier: Path, head: str, pin: str, claude: Path, info: ChildPi
 
 
 def evaluate(atelier: Path, head: str, child_dir: Path, want_log: bool,
-             copy_cache: dict | None = None) -> ChildPin:
+             copy_cache: dict | None = None, child_ref: str = CHILD_REF_LOCAL) -> ChildPin:
+    """One child against `head`. `child_ref` says where its pin is read: the
+    working tree (`local`, the default) or its published mainline after a fetch
+    (`remote`, `320/1050`). Either way the other reading is recorded beside it."""
     claude = child_dir / "CLAUDE.md"
-    pin = read_pin(claude) if claude.is_file() else None
-    info = ChildPin(child_dir.name, str(child_dir), pin, STATUS_NO_PIN, 0, 0, [])
+    local_text = read_claude_text(claude) if claude.is_file() else None
+    local_pin = pin_in(local_text)
+    remote = read_child_remote(child_dir, fetch=(child_ref == CHILD_REF_REMOTE))
+    remote_pin = pin_in(remote.text)
+    info = ChildPin(child_dir.name, str(child_dir), local_pin, STATUS_NO_PIN, 0, 0, [],
+                    pin_source=child_ref, local_pin=local_pin, remote_pin=remote_pin,
+                    remote_ref=remote.ref, remote_state=remote.state,
+                    remote_detail=remote.detail,
+                    pin_differs=pins_differ(local_pin, remote_pin))
+    text = local_text
+    pin = local_pin
+    if child_ref == CHILD_REF_REMOTE:
+        if remote.state in REMOTE_NO_ANSWER:
+            # Not the local value: it is the very thing this mode exists to not trust.
+            info.pin = None
+            info.status = STATUS_REMOTE_UNREAD
+            info.copy_detail = remote.detail
+            return info
+        text, pin = remote.text, remote_pin
+        info.pin = pin
     if pin is None:
         return info
 
@@ -544,7 +729,7 @@ def evaluate(atelier: Path, head: str, child_dir: Path, want_log: bool,
         info.copy = COPY_NO_REFERENCE
         info.copy_detail = f"the pin {pin[:7]} is not a commit in this atelier checkout"
         return info
-    _copy_report(atelier, head, pin, claude, info, {} if copy_cache is None else copy_cache)
+    _copy_report(atelier, head, pin, text, info, {} if copy_cache is None else copy_cache)
 
     pin_is_head = _is_ancestor(atelier, head, pin) and _is_ancestor(atelier, pin, head)
     pin_anc = _is_ancestor(atelier, pin, head)
@@ -730,8 +915,9 @@ def cmd_report(args) -> int:
             else [estate.parent(atelier)]
         children = discover(roots, atelier)
 
+    child_ref = getattr(args, "child_ref", CHILD_REF_LOCAL)
     cache: dict = {}
-    infos = [evaluate(atelier, head, c, args.log, cache) for c in
+    infos = [evaluate(atelier, head, c, args.log, cache, child_ref) for c in
              sorted(children, key=lambda p: p.name.lower())]
     today = _utc_today()
     resolve_archive_state(infos, today)
@@ -742,6 +928,10 @@ def cmd_report(args) -> int:
             "atelier": str(atelier),
             "ref": ref_label,
             "head": head,
+            "child_ref": child_ref,
+            "pin_differs": [i.name for i in infos if i.pin_differs],
+            "remote_unread": [i.name for i in infos
+                              if i.status == STATUS_REMOTE_UNREAD],
             "floor_copy": {
                 "blocks_from": COPY_BLOCKS_FROM.isoformat(),
                 "blocking": copy_blocking(today),
@@ -761,7 +951,7 @@ def cmd_report(args) -> int:
             out["searched"] = [str(r) for r in roots]
         print(json.dumps(out, indent=2))
     else:
-        print(render(infos, atelier, head, args.log, roots, ref_label, today))
+        print(render(infos, atelier, head, args.log, roots, ref_label, today, child_ref))
 
     if not infos:
         # Nothing discovered is not "all clean" — say so, and treat as actionable
@@ -769,6 +959,11 @@ def cmd_report(args) -> int:
         return 1 if args.check else 0
     not_current = any(i.status in ACTIONABLE and i.archived is not True
                       for i in infos) or bool(blocked)
+    if any(i.status == STATUS_REMOTE_UNREAD for i in infos):
+        # A pin that could not be read is no answer, and a stale pin elsewhere
+        # must not turn it into one (the fetch of atelier's own mainline fails
+        # the same way): exit 2, with the whole report already printed.
+        return 2
     if args.check:
         return 1 if not_current else 0
     return 1 if not_current else 0
@@ -862,10 +1057,13 @@ _MARK = {
     STATUS_DIVERGED: "✗",
     STATUS_UNKNOWN: "?",
     STATUS_NO_PIN: "·",
+    STATUS_REMOTE_UNREAD: "⊘",
 }
 
 
 def _detail(i: ChildPin) -> str:
+    if i.status == STATUS_REMOTE_UNREAD:
+        return f"published pin not read — {i.remote_detail[:160]}"
     if i.status == STATUS_BEHIND:
         return f"{i.behind} behind"
     if i.status == STATUS_AHEAD:
@@ -929,10 +1127,28 @@ def render_copy(infos: list[ChildPin], today: datetime.date | None = None) -> li
     return lines
 
 
+def _pin_note(i: ChildPin) -> str:
+    """The other reading of a child's pin, when it differs (`320/1050`)."""
+    if not i.pin_differs:
+        return ""
+    local, remote = (i.local_pin or "")[:7], (i.remote_pin or "")[:7]
+    if i.pin_source == CHILD_REF_REMOTE:
+        return (f"  [pin read at {i.remote_ref}; the local checkout pins {local} "
+                "and is not pulled]")
+    return (f"  [local checkout pin; {i.remote_ref} pins {remote}, as last "
+            "fetched: re-read with --child-ref remote]")
+
+
 def render(infos: list[ChildPin], atelier: Path, head: str, want_log: bool,
           roots: list[Path] | None = None, ref: str = "HEAD",
-          today: datetime.date | None = None) -> str:
+          today: datetime.date | None = None,
+          child_ref: str = CHILD_REF_LOCAL) -> str:
     lines = [f"atelier fleet pins  ({ref} {head[:7]}  {atelier})"]
+    lines.append("  child pins read from: "
+                 + ("each child's published mainline, after a fetch of its remote"
+                    if child_ref == CHILD_REF_REMOTE else
+                    "each child's working tree (--child-ref remote reads the "
+                    "published mainline)"))
     if roots is not None:
         # Named explicitly, always — not just when the count looks wrong. PU-5
         # was a small, plausible-looking count from the wrong place; the fix is
@@ -953,10 +1169,12 @@ def render(infos: list[ChildPin], atelier: Path, head: str, want_log: bool,
         tail = f"  {detail}" if detail else ""
         if i.archived is True and i.status in ACTIONABLE:
             tail += "  (archived on GitHub: nothing to bump)"
+        tail += _pin_note(i)
         lines.append(f" {mark} {i.name:<{width}}  {i.status:<8} {pin}{tail}")
         if want_log and i.log:
             for entry in i.log:
                 lines.append(f"       {entry}")
+    differ_pins = [i for i in infos if i.pin_differs]
     stale = [i for i in infos if i.status in ACTIONABLE and i.archived is not True]
     archived_stale = [i for i in infos if i.status in ACTIONABLE and i.archived is True]
     if stale:
@@ -967,6 +1185,14 @@ def render(infos: list[ChildPin], atelier: Path, head: str, want_log: bool,
     else:
         lines.append("")
         lines.append(f"  all {len(infos) - len(archived_stale)} children current ✓")
+    unread = [i for i in infos if i.status == STATUS_REMOTE_UNREAD]
+    if unread:
+        lines.append(f"  {len(unread)} child(ren) whose published pin could not be read "
+                     f"(no answer, not current): {', '.join(i.name for i in unread)}.")
+    if differ_pins:
+        lines.append(f"  {len(differ_pins)} child(ren) whose local checkout pin differs from "
+                     f"the published one: {', '.join(i.name for i in differ_pins)}. "
+                     "Do not pull a checkout to close the gap; it may hold other work.")
     if archived_stale:
         lines.append(f"  {len(archived_stale)} archived on GitHub, not counted: "
                      f"{', '.join(i.name for i in archived_stale)} (read-only, so no bump is owed).")
@@ -989,6 +1215,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--head", action="store_true",
                     help="measure against the local checkout's HEAD, offline, "
                          "instead of fetching and using origin/main")
+    ap.add_argument("--child-ref", choices=(CHILD_REF_LOCAL, CHILD_REF_REMOTE),
+                    default=CHILD_REF_LOCAL,
+                    help="where each child's pin is read: its working tree (local, "
+                         "the default, offline) or its published mainline after "
+                         "`git fetch origin` in the child (remote, what a sweep uses; "
+                         "moves remote-tracking refs only, never the child's branch or tree)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--check", action="store_true",
                     help="exit 1 if any child is not current (for CI/hooks)")
@@ -1007,6 +1239,10 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "selftest", False):
         return _selftest()
     if getattr(args, "floor", False):
+        if getattr(args, "child_ref", CHILD_REF_LOCAL) != CHILD_REF_LOCAL:
+            print("pins: --floor is offline and reads each child's own file; "
+                  "--child-ref remote does not apply to it", file=sys.stderr)
+            return 2
         return cmd_floor(args)
     return args.func(args)
 
