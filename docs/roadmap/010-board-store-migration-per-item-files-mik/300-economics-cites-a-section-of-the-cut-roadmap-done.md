@@ -1,4 +1,4 @@
-- [ ] 🔎 **`docs/method/ECONOMICS.md` cites `ROADMAP-DONE.md` § *Third-seat executor trial* as its evidence, a file `010/220` cut into the store.** Found 2026-12-06 by a fleet health sweep's worker in atelier, which reports it and does not patch it (atelier's own rule: a defect quietly patched leaves no trace). <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] 🔎 **`docs/method/ECONOMICS.md` cites `ROADMAP-DONE.md` § *Third-seat executor trial* as its evidence, a file `010/220` cut into the store.** Found 2026-12-06 by a fleet health sweep's worker in atelier, which reports it and does not patch it (atelier's own rule: a defect quietly patched leaves no trace). <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       **Where.** `docs/method/ECONOMICS.md` line 335, in the paragraph that
       makes the mid tier the standing executor: *"four recorded runs, nine

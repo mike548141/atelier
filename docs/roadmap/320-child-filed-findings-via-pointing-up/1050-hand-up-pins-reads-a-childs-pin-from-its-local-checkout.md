@@ -1,4 +1,4 @@
-- [ ] **Hand-up: `pins.py` reads each child's pin from its local checkout, so after a fleet sweep's workers push from their own worktrees it reports gaps that are already closed.** Reported 2026-12-06 by a private child's `/atelier:fleet plan` run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] **Hand-up: `pins.py` reads each child's pin from its local checkout, so after a fleet sweep's workers push from their own worktrees it reports gaps that are already closed.** Reported 2026-12-06 by a private child's `/atelier:fleet plan` run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       One finding, measured; no wrong action taken on it yet.

@@ -1,4 +1,4 @@
-- [ ] 🔥 **Hand-up: `gh run list -c` given a short SHA returns no runs, so a session waiting for CI "at the pushed head" polls an empty list until its own timeout, long after CI has finished.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] 🔥 **Hand-up: `gh run list -c` given a short SHA returns no runs, so a session waiting for CI "at the pushed head" polls an empty list until its own timeout, long after CI has finished.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       🔥 **The principal asked for it to be fixed as soon as possible**, his

@@ -1,4 +1,4 @@
-- [ ] **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       Two findings from one sweep run (about 45 headless sessions). Both were

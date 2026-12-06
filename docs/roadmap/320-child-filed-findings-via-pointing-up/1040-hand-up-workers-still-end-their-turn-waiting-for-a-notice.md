@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: the dispatch brief's long-check line does not stop a worker ending its turn to wait for a completion notice that only the orchestrator receives; 4 of 8 workers in one run did so with the line in their prompt, and 1 more in an earlier run.** Reported 2026-12-05 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] 🔎 **Hand-up: the dispatch brief's long-check line does not stop a worker ending its turn to wait for a completion notice that only the orchestrator receives; 4 of 8 workers in one run did so with the line in their prompt, and 1 more in an earlier run.** Reported 2026-12-05 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       A finding with measured instances; the remedy is the house's to choose.

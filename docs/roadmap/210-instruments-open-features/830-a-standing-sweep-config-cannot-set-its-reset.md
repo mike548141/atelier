@@ -1,4 +1,4 @@
-- [ ] 🔎 **A standing sweep config cannot hold its budget reset: `reset_utc`
+- [~] 🔎 **A standing sweep config cannot hold its budget reset: `reset_utc`
       takes one fixed time** `[S][tool]`. Relayed 2026-12-05 by a private repo's
       session working for the principal, found while setting a sweep to run one
       job at a time. Filed 2026-12-05 by session bb956ba7.

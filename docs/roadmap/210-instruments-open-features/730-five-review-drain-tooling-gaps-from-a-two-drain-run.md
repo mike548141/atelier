@@ -1,4 +1,4 @@
-- [ ] 🔎 **Five review-drain tooling gaps, found running two drains at once**
+- [~] 🔎 **Five review-drain tooling gaps, found running two drains at once**
       `[M][tool]`. A hand-up from a private child, found 2026-11-30 during a weekly
       review drain in which one session started brief-writers and a second drain session
       ran the briefs they wrote. Each gap is described by its class. Evidence is from the
