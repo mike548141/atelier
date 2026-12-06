@@ -21,3 +21,14 @@
       and the both-ways test stop deciding anything; does the paragraph keep
       to the principal's words, or reach past them (the "or joins the
       subject's open pass" clause is the house's existing rule, not his).
+      **Brief written 2026-12-06 UTC:**
+      [`../../reviews/2026-12-06-0349-borderline-bar-result-owed-cold.md`](../../reviews/2026-12-06-0349-borderline-bar-result-owed-cold.md),
+      covering `7f144324` (the paragraph and its changelog entry) read
+      against the whole section and every text that restates the bar,
+      finding prefix `BO`. Its held-back sibling (2 questions, 7 facts, 3
+      measured facts, 6 observations) is held user-local, outside the
+      repo, every worktree and every scratchpad. Written by headless
+      brief-writer `8d34a400` (Opus 5.5), started by a fleet health sweep
+      (orchestrator `5ceec9c9`); neither wrote any part of the subject,
+      and both are barred from running the pass. No pass run: queued,
+      waiting on the principal's approval of the review tier.
