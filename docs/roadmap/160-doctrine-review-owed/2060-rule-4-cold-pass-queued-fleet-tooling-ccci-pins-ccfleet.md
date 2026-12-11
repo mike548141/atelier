@@ -28,3 +28,15 @@
       [`../320-child-filed-findings-via-pointing-up/1050-hand-up-pins-reads-a-childs-pin-from-its-local-checkout.md`](../320-child-filed-findings-via-pointing-up/1050-hand-up-pins-reads-a-childs-pin-from-its-local-checkout.md),
       [`../210-instruments-open-features/830-a-standing-sweep-config-cannot-set-its-reset.md`](../210-instruments-open-features/830-a-standing-sweep-config-cannot-set-its-reset.md),
       [`../210-instruments-open-features/730-five-review-drain-tooling-gaps-from-a-two-drain-run.md`](../210-instruments-open-features/730-five-review-drain-tooling-gaps-from-a-two-drain-run.md).
+      **Brief written 2026-12-11 UTC:**
+      [`../../reviews/2026-12-11-0725-fleet-tooling-ccci-pins-ccfleet-cold.md`](../../reviews/2026-12-11-0725-fleet-tooling-ccci-pins-ccfleet-cold.md),
+      covering the path-scoped range `1ff86b89..a38f8656` (`ccci`, `pins.py
+      --child-ref remote`, `ccfleet`'s weekly reset, the queue contract and
+      the texts that route sessions to them; `788885fc`'s hunks excluded),
+      finding prefix `FT`. Its held-back sibling (4 sets of the author's
+      account, 9 observations) is held user-local, outside the repo, every
+      worktree and every scratchpad. Written by headless brief-writer
+      `75a6882a` (Opus 5.5), started by a fleet health sweep (orchestrator
+      `e2724741`); neither wrote any part of the subject, and both are
+      barred from running the pass. No pass run: queued, waiting on the
+      principal's approval of the review tier.
