@@ -6,6 +6,7 @@ and drive evaluate()/discover() end-to-end, so the ancestry maths is proven
 against real git — including the ahead/diverged/unknown cases the live two-child
 fleet can't exhibit."""
 
+import datetime
 import json
 import os
 import re
@@ -14,12 +15,31 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import pins
 import memprobe
 
 TOOLS_DIR = Path(__file__).resolve().parent
+
+# The pin-freshness tests below build throwaway ateliers with no floor region,
+# so every child's floor copy reads `no-reference` or `unstamped`. From
+# `COPY_BLOCKS_FROM` (2026-12-09) those states fail the report, which turned
+# these tests red on the date alone. The copy has its own tests
+# (`FloorCopyReport`); these pin the clock before the gate, as that class's
+# `_run` does, so they test the pin and keep passing whatever the date.
+BEFORE_COPY_GATE = datetime.date(2026, 11, 9)
+
+
+def pins_cli(*args):
+    """Run pins.py as a real subprocess with its clock pinned before the
+    floor-copy gate (a subprocess cannot see a `mock.patch`)."""
+    boot = ("import sys, datetime; sys.path.insert(0, sys.argv.pop(1)); import pins; "
+            f"pins._utc_today = lambda: datetime.date{BEFORE_COPY_GATE.timetuple()[:3]}; "
+            "sys.exit(pins.main(sys.argv[1:]))")
+    return subprocess.run([sys.executable, "-c", boot, str(TOOLS_DIR), *map(str, args)],
+                          capture_output=True, text=True)
 
 
 def git(args, cwd):
@@ -154,11 +174,12 @@ class RealRepos(unittest.TestCase):
         # real atelier this script lives in, which doesn't know these SHAs).
         base = ["--atelier", str(self.atelier), "--root", str(self.parent), "--head"]
         self._child("ros", self.head)
-        args = pins.build_parser().parse_args(base)
-        self.assertEqual(pins.cmd_report(args), 0)  # only child is current
-        self._child("faves", self.c1)
-        args = pins.build_parser().parse_args(base + ["--check"])
-        self.assertEqual(pins.cmd_report(args), 1)  # now one is behind
+        with mock.patch.object(pins, "_utc_today", return_value=BEFORE_COPY_GATE):
+            args = pins.build_parser().parse_args(base)
+            self.assertEqual(pins.cmd_report(args), 0)  # only child is current
+            self._child("faves", self.c1)
+            args = pins.build_parser().parse_args(base + ["--check"])
+            self.assertEqual(pins.cmd_report(args), 1)  # now one is behind
 
 
 class PublishedMainlineReference(unittest.TestCase):
@@ -201,10 +222,7 @@ class PublishedMainlineReference(unittest.TestCase):
              "commit", "-qm", name], repo)
 
     def _run(self, *extra):
-        return subprocess.run(
-            [sys.executable, str(TOOLS_DIR / "pins.py"), "--atelier", str(self.atelier),
-             "--root", str(self.parent), "--json", *extra],
-            capture_output=True, text=True)
+        return pins_cli("--atelier", self.atelier, "--root", self.parent, "--json", *extra)
 
     def test_default_fetches_and_measures_against_origin_main(self):
         # A stale local HEAD would call the child (pinned at the true tip)
@@ -394,10 +412,7 @@ class ChildPinAtItsPublishedMainline(unittest.TestCase):
         self.assertIn(self.c3[:7], info.copy_detail)
 
     def _cli(self, child, *extra):
-        return subprocess.run(
-            [sys.executable, str(TOOLS_DIR / "pins.py"), "--atelier", str(self.atelier),
-             "--child", str(child), "--head", *extra],
-            capture_output=True, text=True)
+        return pins_cli("--atelier", self.atelier, "--child", child, "--head", *extra)
 
     def test_cli_json_carries_both_readings_and_the_mode(self):
         child = self._child(pin=self.c1)
