@@ -1,4 +1,4 @@
-- [x] ⏳ **Rule-4 cold pass queued: `ccfleet`, the `fleet-sweep` and
+- [x] **Rule-4 cold pass queued: `ccfleet`, the `fleet-sweep` and
       `review-drain` skills, and `modelguard` (`210/440`).** A first-of-kind
       instrument that starts headless sessions with a permission mode
       across every repo, two skills that reach every plugin user, and a

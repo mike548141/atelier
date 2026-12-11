@@ -1,4 +1,4 @@
-- [x] ⏳ **Rule-4 cold pass queued: `ccfleet` launches with the config as
+- [x] **Rule-4 cold pass queued: `ccfleet` launches with the config as
       the whole grant, and reads a clean end that leaves unlanded work as
       UNLANDED (`210/560`).** The change narrows what an unattended session
       may do and decides when a claim is released, both silent-failure
