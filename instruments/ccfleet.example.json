@@ -18,6 +18,8 @@
   "gate": {"max_load": 24, "min_mem_pct": 25, "min_disk_gb": 20},
   "_reset_utc": "No new start at or after it. \"weekly:Sun 23:00\" (weekday, UTC time) is a standing weekly reset ccfleet resolves to the next one each time it loads the config; a drain's generated config may use a fixed \"YYYY-MM-DDTHH:MM\".",
   "reset_utc": "weekly:Sun 23:00",
+  "_limits": "Drain only. Standing spend limits (weekly, weekly_to, usd) may go here, but a run's own belong on its command (--limit weekly=20%, --limit usd=50). pass_weekly is what one pass moves your weekly meter by, in points: measure it, err high. pass_usd defaults to your dearest completed pass.",
+  "limits": {"pass_weekly": 1.5},
   "private_names": ["example-private-root", "example-client"],
   "_instructions_guard": "refuse (the default): a public or unknown-visibility repo's launch is refused when the user-level CLAUDE.md every session gets names a private name; warn: append it anyway, with a line per name.",
   "instructions_guard": "refuse",

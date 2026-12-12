@@ -38,6 +38,19 @@ FAKE_CLAUDE = textwrap.dedent("""\
     #!@PY@
     import datetime, json, os, subprocess, sys, time
     stdin = sys.stdin.read()
+    # /usage, which the CLI answers itself: FAKE_METER names a file holding the
+    # weekly percentage (any other text is printed as it stands), and each
+    # FAKE_METER_STEP pass that has run moves it.
+    if "/usage" in sys.argv:
+        text = open(os.environ["FAKE_METER"]).read().strip() if os.environ.get("FAKE_METER") else "no meter"
+        if text.isdigit():
+            ran = os.environ["FAKE_CLAUDE_LOG"]
+            n = len(open(ran).readlines()) if os.path.exists(ran) else 0
+            text = str(int(text) + n * int(os.environ.get("FAKE_METER_STEP", "0")))
+            text = ("You are currently using your subscription\\n\\nCurrent week (all models): " + text +
+                    "% used · resets Dec 14 at 12pm\\nCurrent week (Fable): 3% used · resets Dec 14 at 12pm")
+        print(json.dumps({"result": text, "total_cost_usd": 0}))
+        sys.exit(0)
     rec = {"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": stdin, "posix_sid": os.getsid(0),
            "ceiling": os.environ.get("CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"),
            "extra": os.environ.get("FAKE_EXTRA_ENV")}
@@ -77,6 +90,8 @@ FAKE_CLAUDE = textwrap.dedent("""\
     out = {"session_id": sid, "result": report}
     if os.environ.get("FAKE_MODELS"):
         out["modelUsage"] = {m: {"costUSD": 0.01} for m in os.environ["FAKE_MODELS"].split(",")}
+    if os.environ.get("FAKE_COST"):
+        out["total_cost_usd"] = float(os.environ["FAKE_COST"])
     if os.environ.get("FAKE_IS_ERROR"):
         out.update(is_error=True, subtype="error_during_execution")
     print(json.dumps(out))
@@ -2174,6 +2189,216 @@ class WeeklyReset(unittest.TestCase):
         got = re.search(r'"reset_utc": "([^"]+)"', r.stdout).group(1)
         self.assertEqual(cf.parse_reset(got).weekday(), 6)
         self.assertGreater(cf.parse_reset(got), cf.now_utc())
+
+
+class SpendLimits(EndToEnd):
+    """A drain held to a share of the weekly budget, a meter reading or a sum
+    of dollars, whichever way it is told to meet it."""
+
+    # The inherited end-to-end tests run once, in EndToEnd.
+    for _n in [n for n in dir(EndToEnd) if n.startswith("test_")]:
+        locals()[_n] = None
+    del _n
+
+    def setUp(self):
+        super().setUp()
+        self.kit = os.path.join(self.tmp, "kit")
+        self.cfg["max_concurrent"] = 1
+        self.cfg["queue"]["unseal"] = [self.queue, "unseal", "{BY}"]
+        self.write_cfg()
+        wr(os.path.join(self.tmp, "queue.txt"),
+           "".join(f"{r} 010/{n} docs/brief.md\n" for n in range(5) for r in ("alpha", "beta")))
+        self.meter = os.path.join(self.tmp, "meter")
+        wr(self.meter, "34")
+        self.env.update(FAKE_METER=self.meter, FAKE_METER_STEP="2", FAKE_COST="10")
+
+    def limits(self, running=0, meter=34, fresh=False, launched=None, **limits):
+        """A Limits on a faked meter (a number, or a list read in turn)."""
+        cfg = {"kit_dir": self.kit, "limits": cf.check_limits(limits), "claude_bin": self.claude}
+        readings = list(meter) if isinstance(meter, list) else None
+
+        def read(_cfg):
+            v = (readings.pop(0) if len(readings) > 1 else readings[0]) if readings else meter
+            return ({"all models": v}, "") if v is not None else (None, "gone")
+        patch = mock.patch.object(cf, "read_meter", read)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return cf.Limits(cfg, launched or os.path.join(self.kit, "launched-x.txt"), fresh)
+
+    def session(self, name, cost, ended=True, at="20990101T000000"):
+        os.makedirs(os.path.join(self.kit, "logs"), exist_ok=True)
+        path = os.path.join(self.kit, "logs", f"{name}-{at}.json")
+        wr(path, json.dumps({"total_cost_usd": cost}) if cost is not None else "")
+        if ended:
+            wr(path + ".end", "END")
+
+    # ----- through the command line -----
+
+    def test_within_a_weekly_share_starts_only_what_fits(self):
+        r = self.cli("drain", "--limit", "weekly=5%", "--at-limit", "finish")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.calls()), 3, "2% a pass: 0, 2 and 4 are under 5, 6 is not")
+        self.assertIn("DRAIN EXIT: limit: 6% of the weekly budget used", r.stdout)
+        self.assertIn("LIMITS AT THE END: 6% of the weekly budget used since the count began, limit 5% (OVER)", r.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.kit, "limits")))
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "unseal.log")), "the run's end ends its seal")
+
+    def test_within_never_passes_the_limit(self):
+        self.cfg["limits"] = {"pass_weekly": 2}
+        self.write_cfg()
+        r = self.cli("drain", "--limit", "weekly=5%")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.calls()), 2, "at 4% a third pass of 2% would end at 6%")
+        self.assertIn("LIMITS AT THE END: 4% of the weekly budget used since the count began, limit 5%\n", r.stdout)
+
+    def test_a_meter_ceiling_counts_from_zero_not_from_the_start(self):
+        r = self.cli("drain", "--limit", "weekly-to=36%", "--at-limit", "finish")
+        self.assertEqual(len(self.calls()), 1, r.stdout)
+        wr(self.meter, "50")
+        r = self.cli("drain", "--limit", "weekly-to=36%", "--at-limit", "finish")
+        self.assertEqual(r.returncode, cf.EXIT_LIMIT, "no room for any pass")
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_a_dollar_limit_reads_no_meter_and_sums_the_sessions(self):
+        self.env["FAKE_METER"] = ""
+        self.cfg["limits"] = {"pass_usd": 12}
+        self.write_cfg()
+        r = self.cli("drain", "--limit", "usd=$35")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.calls()), 3, "10, 20, 30; a fourth at up to 12 could pass 35")
+        self.assertIn("US$30.00 spent since the count began, limit US$35.00", r.stdout)
+        self.assertIn("notional where a subscription pays", r.stdout)
+
+    def test_a_restarted_drain_counts_on_and_a_fresh_one_does_not(self):
+        self.cfg["reset_utc"] = "2999-01-01T00:00"  # one launched list, whatever the day
+        self.write_cfg()
+        args = ("drain", "--limit", "weekly=3%", "--at-limit", "finish")
+        self.assertEqual(self.cli(*args).returncode, 0)
+        self.assertEqual(len(self.calls()), 2)
+        r = self.cli(*args)
+        self.assertEqual(r.returncode, cf.EXIT_LIMIT, "the share is spent: a restart takes no second one")
+        self.assertIn("counting on from", r.stdout)
+        self.assertEqual(len(self.calls()), 2)
+        self.assertEqual(self.cli(*args, "--limit-fresh").returncode, 0)
+        self.assertEqual(len(self.calls()), 4)
+
+    def test_a_limit_that_cannot_be_kept_starts_nothing(self):
+        wr(self.meter, "You are using an API key")
+        r = self.cli("drain", "--limit", "weekly=5%", "--at-limit", "finish")
+        self.assertEqual(r.returncode, cf.EXIT_SETUP)
+        self.assertIn("shows no weekly budget", r.stderr)
+        wr(self.meter, "34")
+        r = self.cli("drain", "--limit", "weekly=5%")
+        self.assertEqual(r.returncode, cf.EXIT_USAGE)
+        self.assertIn("limits.pass_weekly", r.stderr)
+        for bad in ("weekly", "weekly=lots", "weekly=0", "weekly=120%", "pass_usd=3", "usd=nan", "usd=-1", "usd=5%"):
+            r = self.cli("drain", "--limit", bad)
+            self.assertEqual(r.returncode, cf.EXIT_USAGE, bad)
+        self.cfg["limits"] = {"wekly": 20}
+        self.write_cfg()
+        self.assertEqual(self.cli("drain").returncode, cf.EXIT_USAGE)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "unseal.log")),
+                         "refused before it began: the seal stands for the corrected command")
+
+    def test_a_drain_with_no_limit_never_reads_the_meter(self):
+        self.env["FAKE_METER"] = "/nonexistent"
+        r = self.cli("drain")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.calls()), 10)
+        self.assertNotIn("LIMITS", r.stdout)
+
+    def test_a_dry_drain_names_the_limits_and_counts_nothing(self):
+        r = self.cli("drain", "--limit", "weekly=5%", "--dry-run")
+        self.assertIn('DRY limits: {"weekly": 5.0}', r.stdout)
+        self.assertEqual([f for f in os.listdir(self.kit) if "limits" in f], [])
+
+    def test_the_meter_command(self):
+        r = self.cli("meter")
+        self.assertEqual((r.returncode, r.stdout), (0, "week (all models): 34% used\nweek (Fable): 3% used\n"))
+        wr(self.meter, "Please log in")
+        self.assertEqual(self.cli("meter").returncode, cf.EXIT_SETUP)
+
+    # ----- the decision itself -----
+
+    def test_what_runs_is_held_at_a_whole_pass(self):
+        lim = self.limits(weekly=20, pass_weekly=4, meter=[34, 44])
+        self.assertEqual(lim.verdict(1)[0], "go", "10 used, 4 running, 4 new: 18")
+        self.assertEqual(lim.verdict(2)[0], "hold", "22: wait for one to end")
+        wr(lim.path, json.dumps({"weekly": 20, "at_limit": "finish"}))
+        self.assertEqual(lim.verdict(2)[0], "go", "finish starts until the limit itself")
+
+    def test_the_live_file_is_the_whole_set_and_a_bad_one_changes_nothing(self):
+        lim = self.limits(meter=90)
+        self.assertEqual(lim.verdict(3), ("go", ""), "no limit set")
+        wr(lim.path, json.dumps({"weekly_to": 85, "at_limit": "finish"}))
+        self.assertEqual(lim.verdict(3)[0], "stop")
+        for bad in ("{", "[]", '{"weekly_to": "all"}', '{"weekly_to": true}', '{"weekly_too": 99}', '{"weekly": 50}'):
+            wr(lim.path, bad)
+            self.assertEqual(lim.verdict(3)[0], "stop", bad)
+        os.remove(lim.path)
+        self.assertEqual(lim.verdict(3)[0], "stop", "a missing file keeps the last good set")
+        wr(lim.path, "{}")
+        self.assertEqual(lim.verdict(3)[0], "go")
+
+    def test_a_limit_set_mid_run_counts_from_then(self):
+        lim = self.limits()
+        lim.state["since"] = "20200101T000000"
+        self.session("before", 400, at="20210101T000000")
+        wr(lim.path, json.dumps({"usd": 50, "pass_usd": 15}))
+        self.assertEqual(lim.verdict(0)[0], "go", "what was spent before the limit is not counted")
+        self.assertTrue(os.path.exists(lim.state_path), "kept for a restart")
+
+    def test_an_unreadable_meter_holds_then_ends_the_drain(self):
+        lim = self.limits(weekly=20, at_limit="finish", meter=[34, None])
+        words = []
+        for _ in range(cf.METER_TRIES):
+            lim.read_at = None
+            words.append(lim.verdict(1)[0])
+        self.assertEqual(words, ["hold"] * (cf.METER_TRIES - 1) + ["stop"])
+
+    def test_a_meter_that_fell_is_a_new_week(self):
+        lim = self.limits(weekly=20, at_limit="finish", meter=[90, 1])
+        word, why = lim.verdict(1)
+        self.assertEqual(word, "stop")
+        self.assertIn("a new week", why)
+
+    def test_the_meter_is_read_again_only_when_something_changed_or_it_is_old(self):
+        lim = self.limits(weekly=20, at_limit="finish", meter=[34, 35, 40, 60])
+        self.assertEqual(lim.verdict(0, 0)[0], "go")
+        self.assertEqual(lim.meter, 35)
+        lim.verdict(0, 0)
+        self.assertEqual(lim.meter, 35, "nothing changed")
+        lim.verdict(0, 1)
+        self.assertEqual(lim.meter, 40, "a pass came and went: as many run as before, and it spent")
+        lim.read_at -= cf.METER_EVERY
+        self.assertEqual(lim.verdict(0, 1)[0], "stop")
+
+    def test_a_session_that_never_said_its_cost_is_counted_at_a_pass(self):
+        lim = self.limits(usd=50, pass_usd=15)
+        self.session("old", 400, at="20200101T000000")
+        self.session("a", 10)
+        self.session("cut", None)
+        self.session("launcher-died", None, ended=False)
+        self.session("running", None, ended=False)
+        (row,) = lim.counts(1)
+        self.assertEqual(row, ("usd", 40, 50, 15, 15))
+        self.assertEqual(lim.verdict(0)[0], "stop")
+        lim.now = {"usd": 50, "at_limit": "finish"}
+        wr(lim.path, json.dumps(lim.now))
+        word, why = lim.verdict(1)
+        self.assertEqual(word, "stop", "unknown spend is never read as room")
+        self.assertIn("without its cost", why)
+
+    def test_a_count_that_cannot_be_read_is_not_a_fresh_one(self):
+        launched = os.path.join(self.kit, "launched-y.txt")
+        for bad in ("{", "{}", "[]", '{"since": "yesterday"}'):
+            wr(launched + ".limits.json", bad)
+            with self.assertRaises(cf.Refusal) as e:
+                self.limits(weekly=20, at_limit="finish", launched=launched)
+            self.assertEqual(e.exception.code, cf.EXIT_SETUP)
+        self.limits(weekly=20, at_limit="finish", launched=launched, fresh=True)
+        self.assertEqual(json.loads(rd(launched + ".limits.json"))["weekly_from"], 34)
 
 
 class HelpAndManual(unittest.TestCase):

@@ -79,6 +79,9 @@ THE LESSONS IT CARRIES (each one paid for in a real run):
     and the log records the change. A file that cannot be read, or holds a
     key or value that is not a gate number, is refused whole: the last good
     gate stays and the log says so, so a typo never loosens it or ends the run.
+  * A drain can be held to a spend limit as well as a reset: a share of the
+    weekly budget, a reading of the weekly meter, or dollars (SPEND LIMITS,
+    below). It stops starts only; a pass that started is always let finish.
   * A pass's result file is <kit_dir>/results/<date>/<repo>-<item>.md, its
     second line recording the brief. A later pass of the same item on another
     brief moves the earlier file to <repo>-<item>~<brief>.md first, so each
@@ -126,7 +129,8 @@ Usage:
   ccfleet run REPO --prompt FILE [--label L] [--model M] [--set K=V ...] [--keep]
                                       [--in WT [--item ITEM]] [--dry-run]
   ccfleet drive JOBS [--max N] [--serial-per-repo] [--day YYYY-MM-DD] [--dry-run]
-  ccfleet drain [--max N] [--dry-run]
+  ccfleet meter                       print the weekly budget used (the CLI's /usage; costs nothing)
+  ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--limit-fresh] [--dry-run]
   ccfleet plan [--json] [--fetch]               read the queue and the cost history; starts nothing
   ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
                                       run ccclose on each session the logs name; starts nothing
@@ -168,6 +172,8 @@ CONFIG is JSON (see instruments/ccfleet.example.json, every value fictional):
                   is loaded, so a standing config needs no edit each week;
                   a resume, and a fold of a pass that started (its result file
                   or a drain's START line for <repo>-<item>), still run
+  limits          drain only: {weekly, weekly_to, usd, at_limit, pass_weekly, pass_usd}
+                  (SPEND LIMITS, below); --limit and --at-limit set them for one run
   private_names   names a public repo's prompt must never contain
   instructions_guard  "refuse" (default) or "warn": a public or unknown repo's launch
                   when the user-level CLAUDE.md it appends names a private name
@@ -180,6 +186,29 @@ CONFIG is JSON (see instruments/ccfleet.example.json, every value fictional):
                   and release_on / stop_on lists of RESULT words (see below)
   pass_prompt     drain only: the per-pass orchestrator prompt template
   pass_model      drain only: the orchestrator's model (the reviewer's tier is the prompt's business)
+
+SPEND LIMITS (drain). Every one set must have room before a pass starts:
+  weekly=20%      points of the weekly budget used since the count began. The
+                  meter is the whole account's, so other sessions' use counts
+                  too, and the drain may stop having spent less than this itself.
+  weekly-to=85%   never start past this reading of the weekly meter (keeps the
+                  rest back for other work).
+  usd=50          what the sessions logged in this kit_dir since the count began
+                  cost (total_cost_usd, the list price: real money where an API
+                  key or credit pays, notional on a subscription).
+  --at-limit within (the default) starts a pass only if what is spent, a whole
+  pass for each one running, and the new one fit inside the limit; it tapers
+  and ends under. finish starts passes until the limit is reached, then
+  finishes what runs, so it can end over. within needs to know what a pass
+  costs: limits.pass_weekly (points of the meter, yours to measure) and
+  limits.pass_usd (default: the dearest completed pass in this kit's history).
+  The meter is read from `claude -p /usage`, which calls no model. It shows
+  whole percent, so a weekly limit is good to about a point. Unreadable, it
+  never reads as room: a drain does not begin, and one under way holds, then
+  ends. The count is kept beside the launched list, one per budget week: a
+  restarted drain counts on, and --limit-fresh starts a new count for a new
+  grant. <kit_dir>/limits holds the set while the driver runs; edit it to
+  change them ({} lifts them). A fold or a resume is not held by a limit.
 
 THE QUEUE INTERFACE (drain). The review queue itself is the adopter's own tool;
 ccfleet only calls it. Each entry is an argv list, its placeholders filled
@@ -339,7 +368,8 @@ session holds it, another resume of that session runs, or the session to
 resume, or one recorded in the worktree to launch into, still runs) or a
 release refused
 (pass, resume, run --item) · 3 reset reached · 4 queue empty (a drain that
-started nothing) · 5 refused by the private-name guard or an unfilled
+started nothing) · 6 a spend limit left room for no pass (a drain that started
+nothing) · 5 refused by the private-name guard or an unfilled
 placeholder (check: a template has one) · 64 usage (incl. an unreadable or
 malformed config, a repeated jobs label, --set with no '=', a repo given as a
 path, a fold whose template is pass_prompt). See `man ccfleet`, THREATS, for
@@ -366,7 +396,7 @@ import sys
 import time
 import uuid
 
-EXIT_SETUP, EXIT_CLAIM, EXIT_RESET, EXIT_EMPTY, EXIT_GUARD, EXIT_USAGE = 1, 2, 3, 4, 5, 64
+EXIT_SETUP, EXIT_CLAIM, EXIT_RESET, EXIT_EMPTY, EXIT_GUARD, EXIT_LIMIT, EXIT_USAGE = 1, 2, 3, 4, 5, 6, 64
 PLACEHOLDER = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")
 # A RESULT line: one that BEGINS with RESULT: (a mention inside a NOTES line is
 # not one, RK3). Markdown bold or backticks around the word are tolerated, and
@@ -511,6 +541,10 @@ def load_config(path):
     gate = cfg.setdefault("gate", {})
     for k, v in default_gate().items():
         gate.setdefault(k, v)
+    try:
+        cfg["limits"] = check_limits(cfg.get("limits") or {})
+    except ValueError as e:
+        raise Refusal(EXIT_USAGE, f"config {path}: limits: {e}")
     cfg.setdefault("private_names", [])
     if cfg.setdefault("instructions_guard", "refuse") not in INSTRUCTIONS_GUARD:
         raise Refusal(EXIT_USAGE, f"config {path}: instructions_guard must be one of "
@@ -2379,6 +2413,312 @@ class Pacing:
                 pass
 
 
+# ---------- spend limits ----------
+
+# What a drain may be held to, beside the reset: `weekly`, points of the weekly
+# meter spent since the drain began; `weekly_to`, a reading of that meter it
+# never starts a pass past; `usd`, dollars its sessions cost since it began.
+LIMIT_KINDS = ("weekly", "weekly_to", "usd")
+# What one pass is taken to cost under each kind, so a pass is started only
+# where it fits. No default for the meter: what a pass moves it by depends on
+# the plan, so the operator measures it.
+LIMIT_PASS = {"weekly": "pass_weekly", "weekly_to": "pass_weekly", "usd": "pass_usd"}
+AT_LIMIT = ("within", "finish")
+METER_RX = re.compile(r"^Current week \((.+?)\):\s*(\d{1,3})% used", re.M)
+METER_ALL = "all models"
+METER_EVERY = 300    # seconds a meter reading stands while nothing starts or ends
+METER_RETRY = 60     # seconds before an unreadable meter is tried again
+METER_TRIES = 5      # unreadable readings in a row that end the drain
+METER_TIMEOUT = 120
+
+
+def check_limits(d):
+    """A limits object with every value checked, or ValueError. Used for the
+    config, --limit and the live file, so all three mean one thing."""
+    if not isinstance(d, dict):
+        raise ValueError("must be a JSON object")
+    odd = sorted(set(d) - set(LIMIT_KINDS) - set(LIMIT_PASS.values()) - {"at_limit"})
+    if odd:
+        raise ValueError(f"unknown key {', '.join(odd)}")
+    for k, v in d.items():
+        if k == "at_limit":
+            if v not in AT_LIMIT:
+                raise ValueError(f"at_limit must be one of {', '.join(AT_LIMIT)}, not {v!r}")
+        elif number(v) is None or not 0 < v < float("inf"):
+            raise ValueError(f"{k} must be a number above 0, not {v!r}")
+        elif k.startswith("weekly") and v > 100:
+            raise ValueError(f"{k} is a percentage of the weekly budget, 100 at most, not {v!r}")
+    return dict(d)
+
+
+def parse_limit(text):
+    """("weekly", 20.0) from --limit weekly=20%, weekly-to=85% or usd=50."""
+    k, eq, v = text.partition("=")
+    k, v = k.strip().replace("-", "_"), v.strip()
+    v = v[1:] if k == "usd" and v.startswith("$") else v[:-1] if k != "usd" and v.endswith("%") else v
+    try:
+        if k not in LIMIT_KINDS or not eq:
+            raise ValueError
+        return k, check_limits({k: float(v)})[k]
+    except ValueError:
+        raise Refusal(EXIT_USAGE, f"--limit takes weekly=20%, weekly-to=85% or usd=50, not {text!r}")
+
+
+def read_meter(cfg):
+    """({"all models": 34, ...}, "") from the CLI's own /usage, or (None, why).
+    /usage is answered by the CLI itself: no model is called and it costs
+    nothing. It is run as the sessions are (their binary and environment), so
+    it reads the account they spend. Its text is the CLI's and may change: one
+    with no weekly line is unreadable, never read as zero."""
+    argv = [cfg["claude_bin"], "-p", "/usage", "--model", "haiku", "--output-format", "json",
+            "--no-session-persistence", "--setting-sources", SETTING_SOURCES, "--strict-mcp-config"]
+    try:
+        r = subprocess.run(argv, cwd=cfg["kit_dir"], env=session_env(cfg), stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, timeout=METER_TIMEOUT)
+        j = json.loads(r.stdout[r.stdout.index("{"):])
+    except subprocess.TimeoutExpired:
+        return None, f"claude /usage gave no answer in {METER_TIMEOUT} s"
+    except OSError as e:
+        return None, f"cannot run claude /usage ({e.strerror or e})"
+    except ValueError:
+        return None, f"claude /usage printed no JSON (rc={r.returncode}): {(r.stderr or r.stdout).strip()[:200]}"
+    text = j.get("result") if isinstance(j, dict) else None
+    found = {m.group(1): int(m.group(2)) for m in METER_RX.finditer(text)} if isinstance(text, str) else {}
+    if METER_ALL not in found:
+        return None, f"claude /usage shows no weekly budget: {str(text).strip()[:200]!r}"
+    return found, ""
+
+
+def spent_usd(cfg, since):
+    """(dollars, ended, unended): what the sessions whose logs this kit_dir
+    holds from `since` (a log name's stamp) cost, every command's sessions
+    included; how many ended without saying; how many have no end yet."""
+    usd, ended, unended = 0.0, 0, 0
+    for path in glob.glob(os.path.join(glob.escape(cfg["kit_dir"]), "logs", "*.json")):
+        m = LOG_STAMP_RX.search(path)
+        if not m or "T".join(m.groups()) < since:
+            continue
+        cost = number((read_log_json(path) or {}).get("total_cost_usd"))
+        if cost is not None:
+            usd += cost
+        elif os.path.exists(path + ".end"):
+            ended += 1
+        else:
+            unended += 1
+    return usd, ended, unended
+
+
+class Limits:
+    """The spend limits a drain is held to, asked before every start.
+
+    Two ways to meet one (at_limit). `within`: a pass starts only when what is
+    spent, plus one pass's cost for each still running and for the new one,
+    stays inside the limit, so the drain tapers and ends under it. `finish`:
+    passes start until the limit is reached, then what runs is finished, past
+    the limit if need be. Neither stops a session: a started review is always
+    let finish.
+
+    Where counting began is kept beside the launched list, one per budget
+    week, so a drain restarted after a crash goes on counting and never takes
+    the whole allowance twice. `fresh` (--limit-fresh) starts a new count, for
+    a new grant in the same week.
+
+    <kit_dir>/limits holds the limits as JSON while the driver runs, re-read
+    before each start as `max` and `gate` are: the whole set, so {} lifts
+    them. A file that cannot be read, or would not pass as config, is refused
+    and the last good set stays."""
+
+    def __init__(self, cfg, launched, fresh=False):
+        self.cfg, self.now = cfg, dict(cfg.get("limits") or {})
+        self.path = os.path.join(cfg["kit_dir"], "limits")
+        self.state_path = launched + ".limits.json"
+        self.meter, self.why, self.read_at, self.fails, self.seen = None, "", None, 0, None
+        self.said_bad, self.state = None, {}
+        if not fresh:
+            try:
+                with open(self.state_path, encoding="utf-8") as f:
+                    self.state = json.load(f)
+                if not isinstance(self.state, dict) or not re.fullmatch(r"\d{8}T\d{6}", self.state["since"]):
+                    raise ValueError("not a count")
+            except FileNotFoundError:
+                self.state = {}
+            except (OSError, ValueError, KeyError) as e:
+                # An unreadable count is not a fresh one: that would hand the
+                # drain the whole allowance again.
+                raise Refusal(EXIT_SETUP, f"{self.state_path}: cannot read where this week's limit began "
+                                          f"counting ({e}); --limit-fresh starts a new count")
+        self.resumed = bool(self.state)
+        self.state.setdefault("since", f"{now_utc():%Y%m%dT%H%M%S}")
+        self.pass_usd = None
+        self.check_passes(self.now)
+        if self.on():
+            self.refresh()
+            if self.needs_meter() and self.meter is None:
+                raise Refusal(EXIT_SETUP, f"the weekly meter cannot be read, so no weekly limit can be kept: "
+                                          f"{self.why}")
+            self.save()
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write(json.dumps(self.now, sort_keys=True) + "\n")
+
+    def on(self):
+        return any(k in self.now for k in LIMIT_KINDS)
+
+    def needs_meter(self):
+        return "weekly" in self.now or "weekly_to" in self.now
+
+    def save(self):
+        tmp = self.state_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(json.dumps(self.state, sort_keys=True) + "\n")
+        os.replace(tmp, self.state_path)
+
+    def one_pass(self, kind, limits=None):
+        """What one pass is taken to cost under `kind`, or None. Dollars have a
+        measured answer: the dearest completed pass in this kit's history."""
+        given = (self.now if limits is None else limits).get(LIMIT_PASS[kind])
+        if given is None and kind == "usd":
+            if self.pass_usd is None:
+                cost = pass_history(self.cfg).get("cost_usd")
+                self.pass_usd = cost["max"] if isinstance(cost, dict) else 0
+            given = self.pass_usd or None
+        return given
+
+    def check_passes(self, limits):
+        if limits.get("at_limit", "within") != "within":
+            return
+        for k in LIMIT_KINDS:
+            if k in limits and self.one_pass(k, limits) is None:
+                raise Refusal(EXIT_USAGE, f"a {k.replace('_', '-')} limit kept within needs limits."
+                                          f"{LIMIT_PASS[k]} (what one pass costs"
+                                          f"{', and no past pass here was measured' if k == 'usd' else ''}), "
+                                          f"or --at-limit finish")
+
+    def reload(self):
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                text = f.read().strip()
+            new = check_limits(json.loads(text))
+            if new == self.now:
+                return
+            self.check_passes(new)
+        except (OSError, ValueError, Refusal) as e:
+            if self.said_bad != str(e):
+                say(self.cfg, f"limits file {self.path} refused ({e}); keeping {self.now}")
+                self.said_bad = str(e)
+            return
+        self.said_bad = None
+        say(self.cfg, f"limits {self.now} -> {new} (from {self.path})")
+        began = not self.on()
+        self.now, self.read_at = new, None
+        if began and self.on() and not self.resumed and "weekly_from" not in self.state:
+            self.state["since"] = f"{now_utc():%Y%m%dT%H%M%S}"  # a limit set mid-run counts from then
+            self.save()
+
+    def refresh(self, changed=None):
+        """Read the meter when the last reading is old, or a pass started or
+        ended since it (`changed`: passes running, passes started so far; the
+        count running alone looks the same before and after one that came and
+        went). The first reading is where a weekly limit counts from."""
+        if not self.needs_meter():
+            return
+        t = time.time()
+        if self.read_at is not None:
+            age = t - self.read_at
+            if age < (METER_RETRY if self.fails else METER_EVERY) and (self.fails or changed == self.seen):
+                return
+        self.read_at, self.seen = t, changed
+        found, self.why = read_meter(self.cfg)
+        self.meter = found[METER_ALL] if found else None
+        if self.meter is None:
+            self.fails += 1
+            say(self.cfg, f"weekly meter unreadable ({self.fails} of {METER_TRIES}): {self.why}")
+            return
+        self.fails = 0
+        if self.meter < self.state.get("peak", 0):
+            return  # a new week: verdict says so, and the old peak must stand for it
+        if self.state.get("peak") != self.meter or "weekly_from" not in self.state:
+            self.state.setdefault("weekly_from", self.meter)
+            self.state["peak"] = self.meter
+            self.save()
+
+    def counts(self, running):
+        """[(kind, used, limit, cost still out, one pass)], the last two in the
+        kind's own unit: what runs has not shown its cost yet, so each running
+        pass is held at a whole one. Under `usd` a session that ended without
+        saying its cost is spent, at one pass."""
+        rows = []
+        for k in LIMIT_KINDS:
+            if k not in self.now:
+                continue
+            one = self.one_pass(k)
+            if k == "usd":
+                used, ended, unended = spent_usd(self.cfg, self.state["since"])
+                lost = ended + max(0, unended - running)
+                used = None if lost and one is None else used + lost * (one or 0)
+            else:
+                used = self.meter if k == "weekly_to" else self.meter - self.state["weekly_from"]
+            rows.append((k, used, self.now[k], running * (one or 0), one))
+        return rows
+
+    def verdict(self, running, started=0):
+        """("go" | "hold" | "stop", why) for one more pass with `running` out
+        and `started` begun so far.
+        Anything that cannot be measured never reads as room."""
+        self.reload()
+        if not self.on():
+            return "go", ""
+        self.refresh((running, started))
+        if self.needs_meter():
+            if self.meter is None:
+                return ("stop" if self.fails >= METER_TRIES else "hold"), "weekly meter unreadable"
+            if self.meter < self.state["peak"]:
+                return "stop", f"the weekly meter fell from {self.state['peak']}% to {self.meter}%: a new week"
+        hold = ""
+        for k, used, limit, out, one in self.counts(running):
+            if used is None:
+                return "stop", "a session ended without its cost, and no limits.pass_usd says what to count"
+            if used >= limit:
+                return "stop", self.line(k, used, limit)
+            if self.now.get("at_limit", "within") == "within" and used + out + one > limit:
+                why = f"{self.line(k, used, limit)}, and a pass may take {self.amount(k, one)}"
+                if not running:
+                    return "stop", why
+                hold = hold or f"{why} with {running} running"
+        return ("hold", hold) if hold else ("go", "")
+
+    @staticmethod
+    def amount(kind, v):
+        return f"US${v:.2f}" if kind == "usd" else f"{v:g}%"
+
+    def line(self, kind, used, limit):
+        what = {"weekly": "of the weekly budget used since the count began",
+                "weekly_to": "on the weekly meter", "usd": "spent since the count began"}[kind]
+        return (f"{'unknown' if used is None else self.amount(kind, used)} {what}, "
+                f"limit {self.amount(kind, limit)}")
+
+    def status(self, running):
+        if not self.on():
+            return "none"
+        if self.needs_meter() and self.meter is None:
+            return f"weekly meter unreadable: {self.why}"
+        return "; ".join(self.line(k, used, limit) + (" (OVER)" if used is not None and used > limit else "")
+                         for k, used, limit, _, _ in self.counts(running))
+
+    def opening(self):
+        since = self.state["since"]
+        return (f"limits: {self.status(0)}; at the limit: {self.now.get('at_limit', 'within')}; "
+                f"{'counting on from' if self.resumed else 'counting from'} {since}Z"
+                + ("" if not self.resumed else " (an earlier drain's count this week; --limit-fresh starts a new one)")
+                + ("; dollars are the CLI's list price, notional where a subscription pays"
+                   if "usd" in self.now else ""))
+
+    def close(self):
+        try:
+            os.remove(self.path)
+        except OSError:
+            pass
+
+
 def result_head(path):
     """The RESULT word on a result file's first line, or "" (none, unreadable)."""
     try:
@@ -2583,11 +2923,12 @@ def queue_broke(r, rehearsed=0):
     return r.returncode != QUEUE_NOT_SEALED_RC or rehearsed > 0
 
 
-def drain(cfg, common, max_n, dry):
+def drain(cfg, common, max_n, dry, limit_fresh=False):
     """Keep up to max_n review passes running from the adopter's queue until it is
-    empty, the reset arrives, the stop file appears, or the budget runs out.
-    Returns the exit code: 3 when the reset had come before any pass started
-    (queue.ranked is then not called); 1 when the queue is not ranked, its
+    empty, the reset arrives, a spend limit leaves no room (Limits), the stop
+    file appears, or the budget runs out. Returns the exit code: 3 when the
+    reset had come before any pass started (queue.ranked is then not called);
+    6 when a limit left room for none; 1 when the queue is not ranked, its
     `next` failed, or every pick ended before its session started; 4 when the
     queue was empty before any pass started; else 0."""
     if not cfg.get("queue") or not all(k in cfg["queue"] for k in ("next", "ranked", "take", "release")):
@@ -2619,6 +2960,7 @@ def drain(cfg, common, max_n, dry):
             print(line)
         say(cfg, "dry drain: queue.ranked not called")
         print("DRY queue.ranked not called")
+        print(f"DRY limits: {json.dumps(cfg.get('limits') or {}, sort_keys=True)} (not applied to a rehearsal)")
     else:
         r = queue_call(cfg, "ranked", {"BY": common_by(common)})
         if r.returncode:
@@ -2627,8 +2969,14 @@ def drain(cfg, common, max_n, dry):
             print((r.stderr or r.stdout).strip())
             print("DRAIN EXIT: not ranked")
             return EXIT_SETUP
+    # A limit that cannot be kept is refused here, before any start. The seal
+    # stands, so the corrected command runs on the same ranking.
+    limits = None if dry else Limits(cfg, launched, limit_fresh)
     pace, watch = Pacing(cfg, max_n), Watch(cfg)
     say(cfg, f"drain up: max {max_n}, gate {cfg['gate']} (live: {pace.gate_path}), launched list {launched}")
+    if limits and limits.on():
+        say(cfg, limits.opening())
+        print(limits.opening(), flush=True)
 
     def on_signal(signum, _frame):
         say(cfg, f"drain stopped by signal {signum}; passes running are left to run")
@@ -2723,7 +3071,14 @@ def drain(cfg, common, max_n, dry):
             ceiling = pace.max()
             if len(running) + watch.held() < ceiling:
                 reading = read_headroom(cfg)
-                if gate_ok(pace.gate(), reading) or dry:
+                go, held_by = gate_ok(pace.gate(), reading) or dry, describe(reading)
+                if go and limits:
+                    word, held_by = limits.verdict(len(running) + watch.held(), spawned)
+                    if word == "stop":
+                        stop = stop or f"limit: {held_by}"
+                        continue
+                    go = word == "go"
+                if go:
                     offer_from = launched
                     if refused:
                         with open(launched, encoding="utf-8") as f:
@@ -2782,13 +3137,21 @@ def drain(cfg, common, max_n, dry):
                         time.sleep(cfg["stagger_seconds"])
                     continue
                 if time.time() - last_hold > 600:
-                    say(cfg, f"holding starts: {describe(reading)}")
+                    say(cfg, f"holding starts: {held_by}")
                     last_hold = time.time()
             time.sleep(0.2 if dry else cfg["poll_seconds"])
+        if limits and limits.on():
+            # What the run came to, over or under, once everything it started has ended.
+            limits.read_at = None
+            limits.refresh()
+            say(cfg, f"limits at the end: {limits.status(0)}")
+            print(f"LIMITS AT THE END: {limits.status(0)}", flush=True)
     finally:
         for sig, h in before.items():
             signal.signal(sig, signal.SIG_DFL if h is None else h)
         pace.close()
+        if limits:
+            limits.close()
         watch.close()
         for path in ([launched] if dry else []) + [skip_path]:
             try:
@@ -2815,6 +3178,8 @@ def drain(cfg, common, max_n, dry):
         return EXIT_EMPTY
     if started == 0 and why == "reset":
         return EXIT_RESET
+    if started == 0 and why.startswith("limit: "):
+        return EXIT_LIMIT
     return 0
 
 
@@ -3731,7 +4096,8 @@ def main(argv=None):
                "start real sessions; --dry-run prints the launch instead; `plan` and `close` only read. One driver (drive or\n"
                "drain) per kit_dir; a jobs file's labels must not repeat.\n"
                "Exit: 0 ran, 1 setup failed (or not ranked), 2 claim or release refused,\n"
-               "3 reset reached, 4 queue empty, 5 private name or unfilled placeholder, 64 usage.\n"
+               "3 reset reached, 4 queue empty, 5 private name or unfilled placeholder, 6 no room\n"
+               "under a spend limit, 64 usage.\n"
                "`close`: 0 no session failed its close, 1 one did, 64 usage or no ccclose.\n"
                "Needs Python 3.8+ (tested on 3.9, 3.14), git, nice, ps; memory_pressure on macOS.\n"
                "Full manual: man ccfleet")
@@ -3745,6 +4111,7 @@ def main(argv=None):
                    help="also check this template's placeholders (repeatable)")
     p.add_argument("--set", action="append", default=[], metavar="K=V", help="a value a job will supply")
     sub.add_parser("gate", help="print the headroom reading; exit 0 if a start may go now")
+    sub.add_parser("meter", help="print the weekly budget used, from the CLI's /usage; costs nothing")
     p = sub.add_parser("run", help="one headless session for REPO in a fresh worktree")
     p.add_argument("repo"); p.add_argument("--prompt", required=True, metavar="FILE", help="prompt template")
     p.add_argument("--label", help="names the worktree, log and result file")
@@ -3762,6 +4129,14 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="print the launches, start nothing")
     p = sub.add_parser("drain", help="keep review passes running from the config's queue")
     p.add_argument("--max", type=int, help="most passes at once (else config max_concurrent)")
+    p.add_argument("--limit", action="append", default=[], metavar="KIND=N",
+                   help="spend no more than this: weekly=20%% (of the weekly budget, from now), weekly-to=85%% "
+                        "(never past this meter reading) or usd=50 (repeatable; the first one met holds)")
+    p.add_argument("--at-limit", choices=AT_LIMIT,
+                   help="within: start a pass only if it fits (default); finish: start until the limit, "
+                        "then finish what runs")
+    p.add_argument("--limit-fresh", action="store_true",
+                   help="count from now, for a new grant this week (else a restarted drain counts on)")
     p.add_argument("--dry-run", action="store_true", help="print the launches, start nothing")
     p = sub.add_parser("plan", help="read the review queue and the cost history; start nothing")
     p.add_argument("--json", action="store_true", help="print JSON for an agent, not a table")
@@ -3826,9 +4201,16 @@ def main(argv=None):
             with DriverLock(cfg["kit_dir"]):
                 drive(cfg, jobs, common, max_n, a.serial_per_repo, a.dry_run, a.day)
             return 0
+        if a.cmd == "meter":
+            found, why = read_meter(cfg)
+            print("\n".join(f"week ({k}): {v}% used" for k, v in found.items()) if found else f"unreadable: {why}")
+            return 0 if found else EXIT_SETUP
         if a.cmd == "drain":
+            cfg["limits"].update(parse_limit(t) for t in a.limit)
+            if a.at_limit:
+                cfg["limits"]["at_limit"] = a.at_limit
             with DriverLock(cfg["kit_dir"]):
-                return drain(cfg, common, max_n, a.dry_run)
+                return drain(cfg, common, max_n, a.dry_run, a.limit_fresh)
         if a.cmd == "plan":
             data = plan_reading(cfg, fetch=a.fetch)
             print(json.dumps(data, indent=2, ensure_ascii=False) if a.json else "\n".join(plan_text(data)))

@@ -116,7 +116,10 @@ commit, no seal. A plan is never a seal.
 
    "The review" is plain words: what it checks and what it guards, never a
    bare item id. Then, per budget: the total routed to it, what it has left,
-   when it lapses, and what would not fit. Then the **owed, not yet briefed**
+   when it lapses, and what would not fit. `ccfleet meter` prints the weekly
+   budget used. Where his words for the next run name an amount to spend (a
+   share of the weekly budget, or dollars), that amount is what is left: show
+   where the line falls in the ranking. Then the **owed, not yet briefed**
    list: what each guards and why it is owed. Then the **review candidates**
    from step 1: what each is, why it might deserve a review, and that it waits
    on the principal's word before anyone briefs it (or "none"). Then the

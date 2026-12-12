@@ -1,4 +1,4 @@
-.TH CCFLEET 1 "2026-11-25" "atelier instruments" "User Commands"
+.TH CCFLEET 1 "2026-12-12" "atelier instruments" "User Commands"
 .SH NAME
 ccfleet \- run headless Claude Code sessions across a fleet of repos, each
 billed to its own repo
@@ -17,6 +17,10 @@ billed to its own repo
 .B ccfleet
 .RI [ common ]
 .B gate
+.br
+.B ccfleet
+.RI [ common ]
+.B meter
 .br
 .B ccfleet
 .RI [ common ]
@@ -52,6 +56,11 @@ billed to its own repo
 .B drain
 .RB [ \-\-max
 .IR n ]
+.RB [ \-\-limit
+.IR kind=n ]...
+.RB [ \-\-at\-limit
+.BR within | finish ]
+.RB [ \-\-limit\-fresh ]
 .RB [ \-\-dry\-run ]
 .br
 .B ccfleet
@@ -349,6 +358,75 @@ One that cannot be read, is not a JSON object, or holds anything else is
 refused whole: the last good gate stays in force and the log says so, so a
 typo never loosens the gate and never ends the driver.
 The file is removed when the driver ends.
+.SS Spend limits
+A drain can be held to what it spends, as well as to the reset.
+Each limit set must have room before a pass starts.
+.TP
+.B weekly
+Points of the weekly budget used since the count began.
+The meter is the whole account's, so other sessions' use counts too, and the
+drain may stop having spent less than its share itself.
+.TP
+.B weekly_to
+A reading of the weekly meter no pass starts past, which keeps the rest of
+the week's budget back for other work.
+.TP
+.B usd
+What the sessions logged in this
+.B kit_dir
+since the count began cost, by the CLI's
+.BR total_cost_usd .
+That is the list price: real money where an API key or credit pays, notional
+where a subscription does.
+.PP
+No limit stops a session: a pass that started is always let finish.
+.B at_limit
+says how a limit is met.
+.B within
+(the default) starts a pass only when what is spent, one whole pass for each
+still running, and the new one fit inside the limit, so the drain tapers and
+ends under it.
+.B finish
+starts passes until the limit is reached and then finishes what runs, so it
+can end over.
+.PP
+.B within
+needs to know what a pass costs.
+.B pass_weekly
+is points of the weekly meter: there is no default, since it depends on the
+plan, and a weekly limit kept within is refused without it.
+.B pass_usd
+defaults to the dearest completed pass in this kit's history.
+A session that ended without saying its cost is counted at one
+.BR pass_usd .
+.PP
+The meter is read by running
+.BR "claude \-p /usage" ,
+which the CLI answers itself.
+It shows whole percent, so a weekly limit is good to about a point.
+It is read again after each start or end, and at least every five minutes
+while the drain waits for room.
+An unreadable meter never reads as room: a drain does not begin, and one
+under way holds its starts, then ends after five failed readings in a row.
+A meter that falls is a new week, and ends the drain.
+.PP
+Where the count began is kept beside the launched list, so one per budget
+week.
+A drain restarted after a crash counts on, and never takes its share twice.
+.B \-\-limit\-fresh
+starts a new count, for a new grant in the same week.
+The drain prints the limits as it opens, and what they came to, marked
+.B OVER
+where they were passed, once its last pass has ended.
+.PP
+A running drain re-reads
+.I <kit_dir>/limits
+before each start: the whole set as JSON, so
+.B {}
+lifts them.
+A file that cannot be read, or would be refused as config, changes nothing
+and is logged.
+A fold, a resume and a pass run by hand are not held by a limit.
 .SH COMMANDS
 .TP
 .B check
@@ -463,6 +541,13 @@ Print one headroom reading and whether a start may go now:
 .B hold
 (exit 1).
 .TP
+.B meter
+Print the weekly budget used, as the CLI's own
+.B /usage
+gives it, one line per meter.
+No model is called and it costs nothing.
+Exits 1 when no weekly figure can be read.
+.TP
 .BI run " repo"
 Run one session for
 .IR repo .
@@ -571,7 +656,9 @@ does; jobs already running finish.
 .TP
 .B drain
 Keep review passes running from the adopter's own queue until the queue is
-empty, the budget's reset arrives, the stop file appears, a pass ends with a
+empty, the budget's reset arrives, a spend limit leaves no room (see
+.BR "Spend limits" ),
+the stop file appears, a pass ends with a
 .B RESULT
 in
 .BR queue.stop_on ,
@@ -603,7 +690,8 @@ line while its session still runs (the launcher was killed) is logged as
 such, not as cut off; see
 .BR pass .
 A drain that started nothing exits 4 when the queue was empty, 3 when the
-reset had come, and 1 when every pick ended before its session started.
+reset had come, 6 when a spend limit left room for no pass, and 1 when every
+pick ended before its session started.
 One whose queue
 .B next
 failed exits 1, whatever it started.
@@ -1084,6 +1172,28 @@ with exit 64.
 Default: the config's
 .BR max_concurrent .
 .TP
+.BI \-\-limit " kind=n"
+Of
+.BR drain :
+.BR weekly=20% ,
+.B weekly\-to=85%
+or
+.BR usd=50 ;
+repeatable, and each replaces the config's limit of that kind.
+See
+.BR "Spend limits" .
+.TP
+.BR "\-\-at\-limit within" | finish
+Of
+.BR drain :
+start a pass only if it fits (the default), or start until the limit and
+finish what runs.
+.TP
+.B \-\-limit\-fresh
+Of
+.BR drain :
+count from now, not from where an earlier drain this week began.
+.TP
 .B \-\-serial\-per\-repo
 Of
 .BR drive :
@@ -1285,6 +1395,20 @@ and
 defaults are twice the core count, 25 and 20.
 A running driver re-reads it from
 .IR <kit_dir>/gate .
+.TP
+.B limits
+Of
+.BR drain :
+.BR weekly ,
+.BR weekly_to ,
+.BR usd ,
+.BR at_limit ,
+.B pass_weekly
+and
+.BR pass_usd ;
+see
+.BR "Spend limits" .
+None by default.
 .TP
 .B reset_utc
 .B YYYY\-MM\-DDTHH:MM
@@ -1944,6 +2068,12 @@ release), kept for their resume.
 Logs an earlier pass left behind, moved here, dated, when a new pass of the
 item takes its claim (and where the review run skill moves a withdrawn
 pass's log by hand).
+.TP
+.I <kit_dir>/limits
+The spend limits in force while a drain runs.
+.TP
+.I <kit_dir>/launched\-*.txt.limits.json
+Where this budget week's count began: the time, and the weekly meter then.
 .TP
 .I <kit_dir>/children.tsv
 The children a driver started, so a later driver counts those still running

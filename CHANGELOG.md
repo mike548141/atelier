@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-12 — a review drain can be held to a spend limit, `210/840`)
+- **`ccfleet drain --limit`**: `weekly=20%` (of the weekly budget, from now), `weekly-to=85%`
+  (never past that meter reading) or `usd=50` (what its sessions cost at list price). `--at-limit
+  within`, the default, starts a pass only if it fits; `finish` starts until the limit and then
+  finishes what runs. Neither stops a running pass. A restarted drain counts on from its first
+  start that budget week, and `--limit-fresh` starts a new count. `<kit_dir>/limits` changes them
+  mid-run. New exit code 6: a limit left room for no pass.
+- **`ccfleet meter`** prints the weekly budget used, from `claude -p /usage`, which calls no model.
+- **`/atelier:review run` and `plan`** map the principal's words to the flags and show where the
+  amount falls in the ranking.
+- **Adopter action.** To keep a weekly limit `within`, set `limits.pass_weekly` in your ccfleet
+  config: the points one review pass moves your weekly meter by, measured, erring high. Without it
+  such a limit is refused; `--at-limit finish` needs nothing.
 ### Added (2026-12-06 — `ccci wait`, the one CI wait, and the fleet prompts name it, `320/1030`, `320/1060`)
 - **`instruments/ccci`**: `ccci wait [-R owner/repo] [-C dir] [REV]` waits for every CI run at a
   commit. It resolves `REV` (default `HEAD`) to the **full** SHA itself, because `gh run list

@@ -43,3 +43,9 @@
       ceiling by hand. Since then `ccfleet`'s gate is re-read each loop
       (`210/730` gap 3), so a governor can now steer it live; the governor
       itself is still owed here, for `sweep` as well as `review run`.
+
+      **Part of (c) built, 2026-12-12 (`210/840`):** a drain can be held to a spend
+      limit (a share of the weekly budget, a meter reading, or dollars), and
+      `ccfleet` now reads the weekly meter itself (`ccfleet meter`). Still owed here:
+      the load and heat governor, the taper to a target time, and the same for
+      `sweep`.

@@ -162,16 +162,18 @@ brief a pass whose subject this session built.
    until it is. ccfleet keeps one launched list per budget (keyed by
    `reset_utc`), and ignores a stop file older than the driver, saying so in
    its log.
+   **Where his words name an amount to spend, hold the drain to it**, not
+   only to the reset (§ *A limit on the spend*).
 2. **Tell the live sessions once** (`ListAgents`, then `SendMessage`): quote
    the approval, and ask each to claim a pass through the queue before running
    it. No other instruction; never ask a session to wait for this one.
-3. **Run**: `ccfleet --by <session-id> drain --max N` with
-   `run_in_background`. Each pass gets a worktree whose basename is its repo,
+3. **Run**: `ccfleet --by <session-id> drain --max N` (with `--limit` where
+   step 1 set one) with `run_in_background`. Each pass gets a worktree whose basename is its repo,
    the queue claim, and a headless orchestrator that spawns the one reviewer
    as its subagent (so both bill the repo), holds the context partition, and
    folds and lands the result. The driver starts one pass per stagger only
    while load, memory and disk have headroom, and stops on: the queue empty,
-   the reset, the stop file, a pass reporting `BUDGET EXHAUSTED`, or three
+   the reset, a spend limit, the stop file, a pass reporting `BUDGET EXHAUSTED`, or three
    unclean ends in a row (which is how a spent weekly limit looks from
    outside). The ceiling is live: to pace the drain against the budget, edit
    the number in `<kit_dir>/max` rather than stopping it.
@@ -205,6 +207,41 @@ brief a pass whose subject this session built.
    says: mark it off-tier, do not trust its verdict, and put it to the
    principal. Another model beside the review tier's (the orchestrator's own,
    say) is not a fault.
+
+### A limit on the spend
+
+A drain has two kinds of target. A **schedule** uses a budget up before it
+lapses: pace it by the ceiling, as step 3 says. A **limit** spends no more
+than an amount, whenever that is reached, and ccfleet keeps it. (The
+principal, 2026-12-12, verbatim: *"Say I tell you I want to use up to 20% of
+the weekly budget but no more, or up to 20% and then finish the work in flight
+but dont start anymore. Its no longer about meeting a schedule"* · *"Similar
+to that would be a dollary limit of API credits to use instead of a % of
+weekly budget"*.)
+
+| His words | The flags |
+|---|---|
+| "up to 20% of the weekly budget, no more" | `--limit weekly=20%` |
+| "up to 20%, then finish what's in flight" | `--limit weekly=20% --at-limit finish` |
+| "leave me 15% of the week" | `--limit weekly-to=85%` |
+| "up to $50" | `--limit usd=50` |
+
+- **Neither form stops a running review.** "No more" is kept by not starting a
+  pass that might not fit, so it usually ends a little under. It is not a
+  guarantee: a pass that costs more than the estimate can end over, and the
+  drain's last line says `OVER`. Report that line as it stands.
+- **The weekly meter is the whole account's.** Other sessions' use counts
+  against the limit, so on a busy day the drain stops early. Say so in the
+  report, with the dollars its own passes cost.
+- **A dollar limit counts the sessions ccfleet starts**, at list price. That is
+  his money only where an API key or credit pays for them. An adopter's
+  separate API-credit route keeps its own cap: set that cap from his words, and
+  never report a `usd` limit on a subscription as credit spent.
+- **A restart counts on.** Give `--limit-fresh` only for a new grant in his
+  words, never to get a stopped drain going again.
+- **He changes it mid-drain:** edit `<kit_dir>/limits`, as with `max`, and
+  record his words first.
+- A limit does not replace the approval, the seal or the reset: all still hold.
 
 ### Lessons paid for
 
@@ -387,4 +424,5 @@ brief, which may sit outside the worktree. This file does not restate it.
    session failed). The manual form above is the fallback.
 7. Report per repo, outcome first: the verdicts; the principal's rulings owed,
    MAJORs first; what is left ready; when the budget ran out, or that it
-   did not, said plainly.
+   did not, said plainly; and under a spend limit, the drain's `LIMITS AT THE
+   END` line.
