@@ -252,6 +252,17 @@ governing who may spawn it:
    checked at selection, alongside the criterion: cold review passes run on
    the tier the principal names — currently Fable** (the principal's ruling,
    2026-08-04; the bar survives model generations without a doctrine edit).
+   **Within that tier, the newest model there is**, on every route a review runs
+   by: the principal's ruling, 2026-12-12, in his words: *"This is a ruling for
+   all repos"* · *"Always use the latest version of fable (or better eg when
+   Mythos or 7 become available) for all reviews, local, batch, and API unless I
+   specify otherwise"*. So no tool, config or prompt carries a default that names
+   a review-model version: it resolves the newest at run time, or it takes the
+   exact id for each run and refuses without one. The verdict's provenance names
+   the exact id that ran. Grounding: one route's runner held a pinned version as
+   its default after local reviews had moved to the next, and nothing warned.
+   Whether a pass needs the principal's approval is a separate setting, and this
+   grants none.
    A session that cannot honour the bar **stops** — it neither takes the
    item on a lower tier nor proceeds hoping the pass will be accepted;
    tier is set by the work's risk, never by what is available
