@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up: `secretguard.py` lets a secret file be printed when its path is held in a shell variable, and the common loop form is one of the misses.** Reported 2026-12-12 by a private child <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] **Hand-up: `secretguard.py` lets a secret file be printed when its path is held in a shell variable, and the common loop form is one of the misses.** Reported 2026-12-12 by a private child <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
