@@ -42,4 +42,13 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md`](../../reviews/2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
-        - ⏳ **Held: re-brief first.** Mike ruled 2026-11-30 (see `160/1910`) that `160/1910`'s delta (`210/690`: `ccclose` counts a subagent's background shells) joins this pass. Before it runs, a fresh brief-writer that wrote none of either widens this brief's delta and questions to cover `160/1910`'s paths and commits; its Status says HELD until then. The held deferred sibling (`~/.claude/fable-held/atelier--2026-11-29-1951-…deferred.md`) is re-written with it.
+        - ✅ **Widened 2026-12-12 to cover `160/1910`; no longer held.** 💬 His pick of 2026-11-30, quoted on
+          `160/1910`, sent that delta (`210/690`: `ccclose` counts a subagent's background shells; a
+          worker's wait must be able to end) to this pass. Headless brief-writer af8ed913 (Opus 5.5),
+          started by a fleet health sweep (orchestrator 6346300e), neither of which wrote any of either
+          delta, widened the brief in place: re-pinned at `4c49e912`, added `1de3ef1f` and the wait
+          rules, re-ran its re-run lines, and re-wrote the held sibling (36 questions, 13 facts,
+          user-local, outside the repo). No later commit on these paths joins the pass; the brief's
+          table names the pass that owns each. Briefed and not yet run: waiting on the principal's
+          approval of the review tier. Barred from running it, beyond the brief's own list:
+          af8ed913, 6346300e, and a2097e54 with its worker.
