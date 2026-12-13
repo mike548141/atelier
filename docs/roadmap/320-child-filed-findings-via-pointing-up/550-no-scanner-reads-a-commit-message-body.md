@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1406, wt: atelier-qr-7191-body) 🔎 **Hand-up: no floor scanner reads a commit message, so a term that is
+- [x] 🔎 **Hand-up: no floor scanner reads a commit message, so a term that is
       caught in files lands unflagged in a message body** `[M][tools]` — filed
       2026-10-11 from a private child repo via `PROPAGATION.md` § *Pointing
       up*. Class only: no repo, term, person or hash appears below. Checked
@@ -64,3 +64,15 @@
         behind it. `namescan` covers titles and branch names on that plane
         (`160/360` NP2); bodies are read only by the sweep above. Pull-request
         titles and bodies are not read by anything yet.
+  - [x] ✅ **Part (b) BUILT 2026-12-13 (queue run 7191800f, Opus 5.5), reporting
+        only.** `namescan`, already on the commit-message plane in a repo that
+        declares itself public, now reads the body as well as the title, through
+        `leakscan`'s rules and `secretscan`'s, less the authorship trailers. A hit
+        is named by its line and never printed, and it never blocks: the
+        principal's order was for titles and branches, so a blocking body check
+        would be a new call. Measured over atelier's 3,427 messages: 8 carry a
+        hit, none a leak, 2.3 seconds for all of them. Not covered, and said in the
+        tool: a private repo (part (a) sizes it before a flip), and pull-request
+        titles and bodies.
+        review: not warranted (it only adds a printed line; nothing it misses was
+        read before).
