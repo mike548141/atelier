@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: no floor scanner reads a commit message, so a term that is
+- [~] (claimed 2026-12-13-1406, wt: atelier-qr-7191-body) 🔎 **Hand-up: no floor scanner reads a commit message, so a term that is
       caught in files lands unflagged in a message body** `[M][tools]` — filed
       2026-10-11 from a private child repo via `PROPAGATION.md` § *Pointing
       up*. Class only: no repo, term, person or hash appears below. Checked
