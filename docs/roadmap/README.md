@@ -25,9 +25,10 @@ has inherited the costume, not the doctrine.
 2026-11-20, "Summary + open only"). It opens with a summary table, one row per
 section, counting open `[ ]`, claimed `[~]`, `🎯` (waiting on the principal)
 and `⏳` (review queued) items; `🎯` and `⏳` are read off the state line, so
-they overlap the first two. Below it, each section that still owes work lists
-only its unfinished items: a marker other than `[x]`, or a `⏳` on the state
-line. A section with nothing owed keeps its table row, marked `✅`, and nothing
+they overlap the first two. A glyph counts only in the state position, before
+the title's first word (after any claim), never in title prose or a code span.
+Below it, each section that still owes work lists only its unfinished items: a
+marker other than `[x]`, or a `⏳` on the state line. A section with nothing owed keeps its table row, marked `✅`, and nothing
 else. A finished item stays in its own file, one click from its section's
 narrative.
 
@@ -69,9 +70,10 @@ lifecycle*, step 4). A further pass the cycle earns is queued as its own `⏳`
 item, in the commit that lands the application (rule 4's landing = queuing),
 never by re-queuing the landed item: one state line cannot say both. Eye-flags
 are never state — the marker alone is — so an `[x]` line still carrying 🎯
-reads as done. `pointerscan` warns on both miscounts (a `⏳` item recording its
-own pass as RAN, and a `[ ]` item whose title queues a review with no `⏳`), and
-the index lifts no glyph from a code span.
+reads as done. `pointerscan` warns on three miscounts (a `⏳` item recording its
+own pass as RAN, a `[ ]` item whose title queues a review with no `⏳`, and a
+`[x]` item still wearing `⏳`, which the index keeps counting until it comes
+off), and the index lifts no glyph from a code span or title prose.
 **The pointer is refs only** — name the delta and the intent record, no
 evaluative account; the account lives in the session record, so a taker meets
 the work cold (REVIEW.md rule 4's ceiling, stated here at the point of use).

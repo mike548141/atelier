@@ -2346,6 +2346,9 @@ class ThirdRenderStateTest(unittest.TestCase):
 DATED_CONSTANTS_NOT_A_CHECK_STATE = {
     ("blockscan", "SUBSECTION_WARN_UNTIL"):
         "one finding class only, and blockscan is not a registry check",
+    ("board", "BOARD_GLYPH_WARN_UNTIL"):
+        "one finding class only (an index stale solely under the older glyph "
+        "reading, 130/040); the board check blocks every other staleness today",
     ("leakscan", "TYPE_LEVEL_UNTIL"):
         "past; its warning path is removed and the refusal names the date",
     ("allowmarker", "MALFORMED_GRACE_UNTIL"):

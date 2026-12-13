@@ -469,6 +469,66 @@ class QueueStateTest(unittest.TestCase):
         self.assertEqual(dets("- [ ] **Build the widget.** Then test it.\n"), [])
 
 
+class StateGlyphTest(unittest.TestCase):
+    """130/040: one reading of what a state line is, shared with `board.py`.
+    A glyph counts in the STATE position only: the marker, or the run of
+    flags between the checkbox (and any claim) and the title's first word."""
+
+    DONE = f"- [x] {Q} **Verdict landed, glyph left on.** Delta: y.\n"
+
+    def test_a_done_item_still_wearing_the_glyph_is_flagged(self):
+        self.assertEqual(dets(self.DONE), ["state"])
+        self.assertIn("take the glyph off the state line",
+                      " ".join(reasons(self.DONE, "state")))
+
+    def test_an_open_item_with_a_landed_verdict_is_still_flagged(self):
+        text = (f"- [ ] {Q} **Rule-4 cold pass queued: x.** Delta: y.\n"
+                "      - [ ] **The pass RAN 2026-09-26; the cycle CLOSES.**\n")
+        self.assertEqual(dets(text), ["state"])
+        self.assertIn("verdict has landed", " ".join(reasons(text, "state")))
+
+    def test_a_claimed_item_with_the_glyph_after_the_claim_is_queued(self):
+        text = (f"- [~] (claimed 2026-12-13-1000, wt: w) {Q} **Rule-4 cold "
+                "pass queued: x.** Delta: y.\n")
+        self.assertTrue(pointerscan.queued_state("[~]", text[6:]))
+        self.assertEqual(dets(text), [])
+
+    def test_a_claimed_done_item_is_read_the_same_way(self):
+        text = f"- [x] (claimed 2026-12-13-1000, wt: w) {Q} **Done.**\n"
+        self.assertEqual(dets(text), ["state"])
+
+    def test_a_glyph_in_title_prose_is_not_state(self):
+        text = (f"- [x] 🎯 **Hand-up: queued passes carry 🎯, not {Q}, on "
+                "their state line.** A finding.\n")
+        self.assertEqual(dets(text), [])
+        self.assertFalse(pointerscan.queued_state("[x]", text[6:]))
+
+    def test_a_glyph_in_a_code_span_is_not_state(self):
+        text = f"- [x] 🔎 **About the `{Q}` glyph.** A mention.\n"
+        self.assertEqual(dets(text), [])
+        text = f"- [x] `{Q}` **Done.** A code span before the title.\n"
+        self.assertEqual(dets(text), [])
+
+    def test_a_bold_opener_before_the_glyph_is_still_state(self):
+        text = f"- [x] **{Q} Done and flagged.** Detail.\n"
+        self.assertEqual(dets(text), ["state"])
+
+    def test_the_archive_section_is_exempt(self):
+        path = f"docs/roadmap/{pointerscan.ARCHIVE_SECTION}/0010-old.md"
+        found = pointerscan.scan_text(self.DONE, path)
+        self.assertEqual(found, [])
+        elsewhere = pointerscan.scan_text(self.DONE, "docs/roadmap/10-a/10-b.md")
+        self.assertEqual([f.detector for f in elsewhere], ["state"])
+
+    def test_state_flags_is_the_one_reading(self):
+        flags = pointerscan.state_flags
+        self.assertEqual(flags("[ ]", "🎯 **Title** 🔥"), "🎯")
+        self.assertEqual(flags("[ ]", "🔎 🎯→✅ **T**"), "🔎🎯→✅")
+        self.assertEqual(flags(Q, "🎯 **T**"), Q + "🎯")
+        self.assertEqual(flags("[ ]", "Plain words 🎯"), "")
+        self.assertEqual(flags("[ ]", "**Title (🎯 Mike)**"), "")
+
+
 class ParseTest(unittest.TestCase):
     def test_fenced_examples_are_not_work_items(self):
         text = f"```\n- {Q} **Review queued.** Is this right?\n```\n"

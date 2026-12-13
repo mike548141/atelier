@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-glyph) 🔎 **`board.py` counts `[x] ⏳` as a queued review, but `pointerscan`'s
+- [x] 🔎 **`board.py` counts `[x] ⏳` as a queued review, but `pointerscan`'s
       state check skips every `[x]` item, so a verdict that flips the marker
       and leaves the glyph is miscounted and never flagged (found 2026-12-11).**
       This class recurred after the `130/020` fix. Found by a fleet health sweep
@@ -24,3 +24,24 @@
         Either `pointerscan` reads `[x] ⏳` as queued and fires `landed`, or
         `board.py` stops counting it. Then decide whether a glyph in title prose
         should count. A test should cover each shape.
+      - ✅ **Done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+        orchestrating):** one reading, `pointerscan.state_flags`, now serves
+        both tools. A glyph counts only in the state position: the marker, or the
+        run of flags between the checkbox (and any claim) and the title's first
+        word; a glyph in title prose or a code span does not. `[x]` carrying the
+        queued glyph is reported by a new `state` finding
+        (`done_queued_findings`, advisory like the rest, the archive section
+        exempt through one shared `ARCHIVE_SECTION`), and `board.py` still
+        counts it as queued. Measured on this board before the change: three
+        open items and three archived done items would change; the index's
+        `🎯` total goes 125 to 124 and `⏳` 28 to 26. The two `⏳` drops are the
+        two hand-ups whose titles say the word; the `🎯` drop is one item whose
+        title says "(🎯 Mike)" after its decision was answered.
+        A dated grace covers children floating at floor@main: until
+        2027-01-31 (UTC, `BOARD_GLYPH_WARN_UNTIL`) a `board.py --check` index that
+        is stale only under the new reading passes with one advisory line, on
+        both planes, and blocks from that date; the old reading is one parameter
+        and is deleted with the date.
+      `review: not warranted`: a miscount shows in the index and the worst case,
+      a real marker read as prose, was surveyed across 26 boards and found in
+      none.

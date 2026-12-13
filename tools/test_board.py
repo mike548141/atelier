@@ -16,6 +16,7 @@ Zero third-party deps, same as the rest of the suite.
 """
 
 import contextlib
+import datetime
 import io
 import shutil
 import subprocess
@@ -929,6 +930,101 @@ LONG_PATH = ("roadmap/320-child-filed-findings-via-pointing-up/"
              "730-an-item-whose-slug-runs-on-and-on-for-a-long-while-yes.md")
 
 
+class GlyphGrace(unittest.TestCase):
+    """130/040: an index built under the older glyph reading passes with an
+    advisory until `BOARD_GLYPH_WARN_UNTIL`, on both planes, and blocks from
+    that date. Any other staleness blocks throughout."""
+
+    BEFORE = board.BOARD_GLYPH_WARN_UNTIL - datetime.timedelta(days=1)
+    FROM = board.BOARD_GLYPH_WARN_UNTIL
+
+    def setUp(self):
+        if shutil.which("git") is None:
+            self.skipTest("git not on PATH")
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.sec = make_board(self.root)
+        (self.sec / "20-prose.md").write_text(
+            "- [ ] **Hand-up: items carry 🎯, not ⏳ here** — prose\n",
+            encoding="utf-8")
+        _git(self.root, "init", "-q")
+        _git(self.root, "config", "user.email",
+             "test@example.invalid")  # leakscan:allow: RFC 2606 reserved domain, throwaway git identity
+        _git(self.root, "config", "user.name", "test")
+        _git(self.root, "config", "commit.gpgsign", "false")
+        self.index = self.root / board.INDEX_REL
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _legacy(self, stage):
+        text = board._legacy_want(self.root / board.BOARD_DIR, board.WORKTREE,
+                                  board._worktree_sections(
+                                      self.root / board.BOARD_DIR))
+        self.index.write_text(text, encoding="utf-8")
+        if stage:
+            _git(self.root, "add", "-A")
+        return text
+
+    def _check(self, source, today):
+        out = io.StringIO()
+        with mock.patch.object(board, "_utc_today", lambda: today), \
+                contextlib.redirect_stdout(out):
+            rc = board.run_check(self.root, fix=False, source=source)
+        return rc, out.getvalue()
+
+    def test_the_two_readings_really_differ_here(self):
+        legacy = self._legacy(False)
+        board.run_check(self.root, fix=True)
+        self.assertNotEqual(legacy, self.index.read_text(encoding="utf-8"))
+
+    def test_worktree_plane_passes_with_advisory_before_the_date(self):
+        self._legacy(False)
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertIn("older glyph reading", out)
+        self.assertIn(self.FROM.isoformat(), out)
+        self.assertNotIn("✗", out)
+
+    def test_worktree_plane_blocks_from_the_date(self):
+        self._legacy(False)
+        rc, out = self._check(board.WORKTREE, self.FROM)
+        self.assertEqual(rc, 1)
+        self.assertIn("is stale", out)
+
+    def test_staged_plane_passes_with_advisory_before_the_date(self):
+        self._legacy(True)
+        rc, out = self._check(board.INDEX, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertIn("older glyph reading", out)
+        self.assertIn("--from-index", out)
+
+    def test_staged_plane_blocks_from_the_date(self):
+        self._legacy(True)
+        rc, _ = self._check(board.INDEX, self.FROM)
+        self.assertEqual(rc, 1)
+
+    def test_a_genuinely_stale_index_still_blocks_before_the_date(self):
+        self._legacy(False)
+        (self.sec / "30-new.md").write_text("- [ ] **A new item**\n",
+                                            encoding="utf-8")
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 1)
+        self.assertNotIn("older glyph reading", out)
+        self._legacy(True)
+        (self.sec / "40-newer.md").write_text("- [ ] **Another**\n",
+                                              encoding="utf-8")
+        _git(self.root, "add", "-A")
+        rc, _ = self._check(board.INDEX, self.BEFORE)
+        self.assertEqual(rc, 1)
+
+    def test_a_current_index_is_silent_of_the_advisory(self):
+        board.run_check(self.root, fix=True)
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertNotIn("older glyph reading", out)
+
+
 class ClaimedLineFitsWrapscan(unittest.TestCase):
     """320/730 (and 750) — a claimed item's index line must pass `wrapscan`,
     which reads a line over 85 columns as prose unless its overflow is one
@@ -1258,6 +1354,40 @@ class SummaryAndOpenOnly(unittest.TestCase):
         text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
         self.assertIn("- ✅ ⏳ [Verdict landed", text)
         self.assertEqual("3", _summary_row(text, "Track A")[3])
+
+    def test_a_glyph_in_title_prose_is_not_a_state_glyph(self):
+        """130/040: only a glyph in the state position counts. A hand-up that
+        says "carry 🎯, not ⏳" in its bold title is neither queued nor, for
+        the second glyph, flagged; its leading 🎯 still counts."""
+        (self.sec / "80-prose.md").write_text(
+            "- [ ] 🎯 **Hand-up: items carry 🎯, not ⏳, on the state line**\n",
+            encoding="utf-8")
+        (self.sec / "81-prose-only.md").write_text(
+            "- [ ] **Hand-up: ⏳ is used for a wait (🎯 Mike)** — prose\n",
+            encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        # +1 open each; 🎯 +1 (the leading one); ⏳ +0 for both
+        self.assertEqual(["5", "1", "2", "2"],
+                         _summary_row(text, "Track A — live exposure"))
+        self.assertIn("- [ ] 🎯 [Hand-up: items carry", text)
+        self.assertIn("- [ ] [Hand-up: is used", text)  # no flag lifted
+
+    def test_a_glyph_after_a_claim_fragment_still_counts(self):
+        (self.sec / "80-claimed.md").write_text(
+            "- [~] (claimed 2026-12-13-1000, wt: w) ⏳ **Pass running**\n",
+            encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        self.assertEqual(["3", "2", "1", "3"],
+                         _summary_row(text, "Track A — live exposure"))
+
+    def test_a_bold_opener_before_the_glyph_still_counts(self):
+        (self.sec / "80-bold.md").write_text(
+            "- [ ] **⏳ Pass queued** — detail\n", encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        self.assertEqual("3", _summary_row(text, "Track A — live exposure")[3])
 
     def _archive_section(self, marker_line: str) -> Path:
         arc = self.root / board.BOARD_DIR / board.ARCHIVE_SECTION
