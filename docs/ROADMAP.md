@@ -35,7 +35,7 @@ line, so they overlap Open and Claimed.
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 3 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 2 | 0 | 0 | 0 |
-| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 18 | 0 | 5 | 0 |
+| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 18 | 0 | 4 | 0 |
 | [Observability of the collaboration itself (2026-07-30)](roadmap/220-observability-of-the-collaboration-itsel/README.md) | 4 | 0 | 0 | 0 |
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 2 | 0 | 1 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 2 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 5 | 0 | 2 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 41 | 3 | 9 | 2 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 41 | 3 | 9 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 0 | 1 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 310 | 5 | 125 | 28 |
+| **All sections** | 310 | 5 | 124 | 26 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -351,7 +351,7 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/210-instruments-open-features/README.md)*
 
-- [ ] 🎯 [ccarchive: encryption at rest — BUILD not started; one decision open…](roadmap/210-instruments-open-features/020-ccarchive-encryption-at-rest-build-not-started.md)
+- [ ] [ccarchive: encryption at rest — BUILD not started; one decision open…](roadmap/210-instruments-open-features/020-ccarchive-encryption-at-rest-build-not-started.md)
 - [ ] 🎯 [The one decision, and it gates the build: where does the crypto come…](roadmap/210-instruments-open-features/030-the-one-decision-and-it-gates-the-build-where.md)
 - [ ] 🤔 [Per-transcript topic capture — idea to consider (Mike, 2026-08-02; no…](roadmap/210-instruments-open-features/040-per-transcript-topic-capture-idea-to-consider.md)
 - [ ] [Context as a share of the window](roadmap/210-instruments-open-features/060-context-as-a-share-of-the-window.md)
@@ -478,12 +478,12 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [Hand-up: pdlistscan exempts atelier's own invented test fixtures but…](roadmap/320-child-filed-findings-via-pointing-up/1020-hand-up-pdlistscan-counts-a-childs-invented-fixtures.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: two gaps one fleet sweep hit: headless sessions keep…](roadmap/320-child-filed-findings-via-pointing-up/1060-hand-up-two-fleet-sweep-gaps-macos-timeout-and-unlisted-repos.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] 🎯⏳ [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] 🎯 [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: run.md Mode 2's "un-claim" releases the queue claim but says…](roadmap/320-child-filed-findings-via-pointing-up/1080-hand-up-mode-2-un-claim-leaves-the-board-claim-line.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: a fleet-sweep worker told to stop at a gate refusal reworded…](roadmap/320-child-filed-findings-via-pointing-up/1090-hand-up-a-sweep-worker-reworded-past-a-publication-gate.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: the fleet worker and adopt prompts verify with pins.py…](roadmap/320-child-filed-findings-via-pointing-up/1100-hand-up-sweep-briefs-name-a-child-pins-cannot-find.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-gitenv) [Hand-up: in a commit hook…](roadmap/320-child-filed-findings-via-pointing-up/1110-hand-up-git-dir-leaks-into-atelier-calls-from-a-worktree-hook.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] ⏳ [Hand-up: is used for a review waiting to run, a watch, and a plain…](roadmap/320-child-filed-findings-via-pointing-up/1120-hand-up-the-review-wait-mark-also-means-watch-and-wait.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] [Hand-up: is used for a review waiting to run, a watch, and a plain…](roadmap/320-child-filed-findings-via-pointing-up/1120-hand-up-the-review-wait-mark-also-means-watch-and-wait.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: secretguard.py lets a secret file be printed when its path…](roadmap/320-child-filed-findings-via-pointing-up/1130-hand-up-the-secret-hook-misses-a-path-held-in-a-variable.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up, the principal's words: a review that finds major issues has…](roadmap/320-child-filed-findings-via-pointing-up/1140-hand-up-fail-reads-as-a-broken-review.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up, commissioned by the principal: every long-running session…](roadmap/320-child-filed-findings-via-pointing-up/1150-hand-up-an-hourly-status-update-in-every-long-run.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->

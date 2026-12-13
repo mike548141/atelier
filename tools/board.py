@@ -62,8 +62,9 @@ nothing owed. So it now opens with a SUMMARY TABLE, one row per section with
 its counts of open `[ ]`, claimed `[~]`, waiting-on-the-principal (`🎯` on the
 state line) and review-queued (`⏳` on the state line) items, then lists ONLY
 the unfinished items under each section that has any. "Unfinished" is a
-marker that is not `[x]`, or a `⏳` anywhere on the state line: the review
-queue is the count of `⏳` state lines (`roadmap/README.md`), so a `[x]` line
+marker that is not `[x]`, or a `⏳` in the state position of the state line
+(`pointerscan.state_flags`: before the title's first word, never in title
+prose): the review queue is the count of `⏳` state lines (`roadmap/README.md`), so a `[x]` line
 still carrying `⏳` stays listed and counted rather than vanishing from the
 count, and pointerscan's miscount warning still has something to point at. The
 one exception is the archive section (`ARCHIVE_SECTION`, 010/280 item 4): a
@@ -166,6 +167,7 @@ from typing import Callable, NamedTuple
 # one (BS1, 010/020's fund: "the same way harvestscan closed HV4").
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harvestscan  # noqa: E402
+import pointerscan  # noqa: E402  (the one reading of a state line's glyphs, 130/040)
 import report  # noqa: E402
 
 WORKTREE = harvestscan.WORKTREE
@@ -176,8 +178,9 @@ INDEX_REL = "docs/ROADMAP.md"
 
 # The section `archivecut` cuts a pre-split board archive into (010/280 item 4).
 # Its `[x]` items are history: they stay out of every summary count, even one
-# that still carries a `⏳` the old board wrote. `archivecut` reads this name.
-ARCHIVE_SECTION = "990-done-before-the-split"
+# that still carries a `⏳` the old board wrote. `archivecut` reads this name;
+# `pointerscan` owns the string so it exempts the same section.
+ARCHIVE_SECTION = pointerscan.ARCHIVE_SECTION
 
 # The marker is matched as a PREFIX. This tool only WRITES it (and reads it
 # off a tool's source in `_is_this_tool`, current spelling only); the legacy
@@ -506,7 +509,7 @@ def index_line(marker: str, rest: str, rel_link: str,
     if head is None:
         head = rest
     glyph = {"[ ]": "- [ ]", "[~]": "- [~]", "[x]": "- ✅", "⏳": "- ⏳"}[marker]
-    bare = CODE_SPAN_RE.sub(" ", head)
+    bare = pointerscan.state_flags(marker, head)
     flags = "".join(f for f in FLAGS if f in bare and f != marker)
     title = index_title(rest if "**" in head else rest.replace("**", ""))
     lead = _leading_glyph(head, "✅" if marker == "[x]" else "")
@@ -610,10 +613,11 @@ def _state_entry(state: ItemState, rel_link: str) -> str:
 
 
 def _head_flags(state: ItemState) -> str:
-    """The flags on the state line, read as `index_line` reads them: the first
-    physical line only, with code spans blanked (a backticked glyph is a
-    mention, 130/020)."""
-    return CODE_SPAN_RE.sub(" ", state.head)
+    """The flags standing in the state line's STATE position, read as the index
+    reads them: `pointerscan.state_flags` over the first physical line, the one
+    reading both tools share (130/040). A glyph in title prose or a code span is
+    a mention, not a flag (130/020)."""
+    return pointerscan.state_flags(state.marker, state.head)
 
 
 def is_unfinished(state: ItemState) -> bool:
@@ -628,7 +632,7 @@ SUMMARY_COLUMNS: tuple[tuple[str, Callable[[ItemState], bool]], ...] = (
     ("Open", lambda s: s.marker == "[ ]"),
     ("Claimed", lambda s: s.marker == "[~]"),
     ("🎯 Waiting", lambda s: "🎯" in _head_flags(s)),
-    ("⏳ Review", lambda s: s.marker == "⏳" or "⏳" in _head_flags(s)),
+    ("⏳ Review", lambda s: "⏳" in _head_flags(s)),
 )
 
 

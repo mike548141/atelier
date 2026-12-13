@@ -24,3 +24,16 @@
         Either `pointerscan` reads `[x] ⏳` as queued and fires `landed`, or
         `board.py` stops counting it. Then decide whether a glyph in title prose
         should count. A test should cover each shape.
+      - ✅ **Done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+        orchestrating):** one reading, `pointerscan.state_flags`, now serves
+        both tools. A glyph counts only in the state position: the marker, or the
+        run of flags between the checkbox (and any claim) and the title's first
+        word; a glyph in title prose or a code span does not. `[x]` carrying the
+        queued glyph is reported by a new `state` finding
+        (`done_queued_findings`, advisory like the rest, the archive section
+        exempt through one shared `ARCHIVE_SECTION`), and `board.py` still
+        counts it as queued. Measured on this board before the change: three
+        open items and three archived done items would change; the index's
+        `🎯` total goes 125 to 124 and `⏳` 28 to 26. The two `⏳` drops are the
+        two hand-ups whose titles say the word; the `🎯` drop is one item whose
+        title says "(🎯 Mike)" after its decision was answered.

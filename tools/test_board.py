@@ -1259,6 +1259,40 @@ class SummaryAndOpenOnly(unittest.TestCase):
         self.assertIn("- ✅ ⏳ [Verdict landed", text)
         self.assertEqual("3", _summary_row(text, "Track A")[3])
 
+    def test_a_glyph_in_title_prose_is_not_a_state_glyph(self):
+        """130/040: only a glyph in the state position counts. A hand-up that
+        says "carry 🎯, not ⏳" in its bold title is neither queued nor, for
+        the second glyph, flagged; its leading 🎯 still counts."""
+        (self.sec / "80-prose.md").write_text(
+            "- [ ] 🎯 **Hand-up: items carry 🎯, not ⏳, on the state line**\n",
+            encoding="utf-8")
+        (self.sec / "81-prose-only.md").write_text(
+            "- [ ] **Hand-up: ⏳ is used for a wait (🎯 Mike)** — prose\n",
+            encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        # +1 open each; 🎯 +1 (the leading one); ⏳ +0 for both
+        self.assertEqual(["5", "1", "2", "2"],
+                         _summary_row(text, "Track A — live exposure"))
+        self.assertIn("- [ ] 🎯 [Hand-up: items carry", text)
+        self.assertIn("- [ ] [Hand-up: is used", text)  # no flag lifted
+
+    def test_a_glyph_after_a_claim_fragment_still_counts(self):
+        (self.sec / "80-claimed.md").write_text(
+            "- [~] (claimed 2026-12-13-1000, wt: w) ⏳ **Pass running**\n",
+            encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        self.assertEqual(["3", "2", "1", "3"],
+                         _summary_row(text, "Track A — live exposure"))
+
+    def test_a_bold_opener_before_the_glyph_still_counts(self):
+        (self.sec / "80-bold.md").write_text(
+            "- [ ] **⏳ Pass queued** — detail\n", encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        text = (self.root / board.INDEX_REL).read_text(encoding="utf-8")
+        self.assertEqual("3", _summary_row(text, "Track A — live exposure")[3])
+
     def _archive_section(self, marker_line: str) -> Path:
         arc = self.root / board.BOARD_DIR / board.ARCHIVE_SECTION
         arc.mkdir()

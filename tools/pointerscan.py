@@ -271,6 +271,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import unicodedata
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
@@ -490,6 +491,56 @@ def state_prefix(body: str) -> str:
     return head[:_LEAD_CAP]
 
 
+# The board's archive section: a done item there is history, so a queued glyph
+# the old board wrote on it is neither counted (`board.py`) nor reported here.
+# Held here, the lowest module both tools import, so there is one copy.
+ARCHIVE_SECTION = "990-done-before-the-split"
+
+# A claim fragment, which may sit before the flags on a state line.
+_CLAIM_FRAG = re.compile(r"\(claimed [^)]*\)")
+
+
+def state_flags(marker: str, rest: str) -> str:
+    """The eye-flag glyphs standing in an item's STATE position: the marker
+    itself when it is the queued glyph, then the run of symbols and spaces
+    between the checkbox (and any `(claimed …)` fragment) and the first word
+    of the title. One `**` opener before the first symbol is allowed. This is
+    the only place the board's two tools read a state glyph (130/040).
+
+    A glyph in title prose is not state ("carry 🎯, not ⏳" in a bold title),
+    and neither is one in a code span: those are masked first, so the run
+    stops at them. `rest` is what follows the marker: `board.py` passes the
+    first physical line, this tool the item's joined body; only the leading
+    run is read, so the two agree."""
+    text = _CODE.sub(lambda m: "x" * len(m.group(0)), rest)
+    out = [marker] if marker == QUEUED else []
+    i, n = 0, len(text)
+    bold = flagged = False
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+            continue
+        m = _CLAIM_FRAG.match(text, i)
+        if m:
+            i = m.end()
+            continue
+        if text.startswith("**", i) and not bold and not flagged:
+            bold = True
+            i += 2
+            continue
+        # A symbol or joiner (an emoji, an arrow, a variation selector), never
+        # a letter, digit or punctuation: the first word ends the run.
+        if ord(c) > 127 and not c.isalnum() and (
+                unicodedata.category(c)[0] in "SCM"):
+            out.append(c)
+            flagged = True
+            i += 1
+            continue
+        break
+    return "".join(out)
+
+
 def is_pointer(marker: str, body: str) -> bool:
     """Is this item a queued-review POINTER? The scope decision, single-sourced.
 
@@ -675,11 +726,12 @@ def cycle_findings(body: str) -> list[str]:
 
 def queued_state(marker: str, body: str) -> bool:
     """Does the item's STATE say a review is queued? The glyph as the marker,
-    or in the state prefix after a claim stamp (a taken pass still running).
-    A glyph inside a code span is a mention, not a state."""
-    if QUEUED in marker:
-        return True
-    return marker.strip() != "[x]" and QUEUED in state_prefix(strip_code(body))
+    or in the state position after a claim stamp (a taken pass still running),
+    read by `state_flags`, the one reading `board.py` counts by. A glyph in
+    title prose or a code span is a mention, not a state. A `[x]` item that
+    still wears the glyph is queued by this reading: it is reported by
+    `done_queued_findings`."""
+    return QUEUED in state_flags(marker, body)
 
 
 def landed_findings(marker: str, body: str) -> list[str]:
@@ -703,6 +755,24 @@ def landed_findings(marker: str, body: str) -> list[str]:
             "queued — the verdict has landed, so the glyph comes off: `[ ]` "
             "with what is owed named (🎯 when it is the principal's ruling), "
             "or `[x]` when nothing is"]
+
+
+def done_queued_findings(marker: str, body: str, path: str = "") -> list[str]:
+    """A DONE item still wearing the queued glyph (130/040).
+
+    The legend says the commit that lands a verdict takes the glyph off, and
+    `[x]` means nothing is owed, so `[x]` with the glyph in state position is
+    an error, never a third state. `board.py` keeps counting it as queued
+    (a visible miscount beats a silent drop); this is the half that says so.
+    `landed_findings` cannot see it: a done item is not a pointer. The archive
+    section is history and exempt, as `board.py` exempts it."""
+    if marker.strip().lower() != "[x]" or not queued_state(marker, body):
+        return []
+    if ARCHIVE_SECTION in re.split(r"[\\/]", path):
+        return []
+    return ["a done item still carries the queued glyph in its state line — "
+            "the verdict has landed, so take the glyph off the state line "
+            "(`board.py` still counts it as a queued review until you do)"]
 
 
 def unmarked_findings(marker: str, body: str) -> list[str]:
@@ -783,6 +853,10 @@ def _item_findings(item: "Item", path: str,
     # construction (no glyph, and a title is not an emphasis-run CLAIM),
     # so it is read before the scope test rather than after it.
     for reason in unmarked:
+        out.append(Finding(path, item.line, "state", reason, excerpt))
+    # A done item still wearing the glyph is no pointer (`is_pointer` clears
+    # every `[x]`), so it is read here, before the scope test.
+    for reason in done_queued_findings(item.marker, item.body, path):
         out.append(Finding(path, item.line, "state", reason, excerpt))
     if not is_pointer(item.marker, item.body):
         return out
