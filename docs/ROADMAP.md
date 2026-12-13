@@ -63,9 +63,9 @@ line, so they overlap Open and Claimed.
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
-| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 3 | 0 | 0 | 0 |
+| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 2 | 1 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 298 | 2 | 126 | 30 |
+| **All sections** | 297 | 3 | 126 | 30 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -535,4 +535,4 @@ line, so they overlap Open and Claimed.
 
 - [ ] [💡 One module starts a Claude session in another repo, so the usage…](roadmap/490-one-module-per-need-mike-commissioned/020-one-module-starts-a-claude-session-in-another-repo.md)
 - [ ] [💡 One module reads session transcripts; the eight instruments that read…](roadmap/490-one-module-per-need-mike-commissioned/030-one-module-reads-session-transcripts.md)
-- [ ] [💡 A rule and a check, so one module per need stays true after this…](roadmap/490-one-module-per-need-mike-commissioned/040-a-check-that-keeps-one-module-per-need.md)
+- [~] (claimed 2026-12-13-1403, wt: atelier-qr-7191-onemod) [💡 A rule and a check, so…](roadmap/490-one-module-per-need-mike-commissioned/040-a-check-that-keeps-one-module-per-need.md)

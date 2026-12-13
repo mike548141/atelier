@@ -1,4 +1,4 @@
-- [ ] 💡 **A rule and a check, so one module per need stays true after this
+- [~] (claimed 2026-12-13-1403, wt: atelier-qr-7191-onemod) 💡 **A rule and a check, so one module per need stays true after this
       section closes** `[S][build]`. Mike's word "sustainable" (README).
       Filed 2026-12-05 by session bb956ba7.
 
