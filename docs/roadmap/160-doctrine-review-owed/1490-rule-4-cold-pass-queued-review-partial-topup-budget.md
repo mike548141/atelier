@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: three `REVIEW.md` paragraphs — a verdict
+- [ ] 🎯 **Rule-4 cold pass queued: three `REVIEW.md` paragraphs — a verdict
       accepted in part, a top-up of a degraded pass, and budget decides how
       many reviews run, never how (`160/190`, `320/760`, `430/010` slice 1) —
       and the pointer to `EVIDENCE.md` §19 (`320/570`).** The authoring
@@ -47,7 +47,28 @@
       0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5), which wrote no brief and no delta. Reviewer:
       one Fable subagent, the newest version (exact model id in the verdict, as it reports it).
       Held sibling: already outside the tree, as the brief says; released after act 1 is committed.
-      - [~] **Review:** brief [`2026-11-29-1937-review-partial-topup-budget-cold.md`](../../reviews/2026-11-29-1937-review-partial-topup-budget-cold.md) — BRIEF ONLY, not yet run.
-        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
-        2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1630`
-        scope (commit `2f3aed4b`) as well; the *Approval* above binds it unchanged.
+      - [x] **Review:** brief [`2026-11-29-1937-review-partial-topup-budget-cold.md`](../../reviews/2026-11-29-1937-review-partial-topup-budget-cold.md) — PASS RAN.
+        Folded 2026-12-13T03:01Z. Fable reviewer (`claude-fable-5-2`, as it reports), orchestrated by
+        headless session 2d02e212, started by drain session 0c4e71bc; act 1 committed before the
+        sibling opened. Lane: API credit on the laptop; the reviewer judged laptop parity met.
+      🎯 **Owed: the principal's rulings on `PT1`–`PT16`** (rule 3: self-authored doctrine, so
+      every finding is his; nothing applied). **Verdict: PASS-WITH-FINDINGS, 0 MAJOR, 8 MODERATE,
+      6 minor, 2 notes.** No MAJOR stands. The MODERATEs, as the reviewer put them: `PT15`
+      (issue, formed at reconcile; the reviewer's first ask) the top-up paragraph says "the repo's
+      reading, not yet a ruling", but his 2026-10-28 words on top-ups are already in this repo
+      (a one-off; his default a full laptop re-run) and the paragraph quotes none of them; `PT3`
+      (issue) the degraded-pass heading says a pass "is topped up" while `/atelier:review run`
+      says a full local re-run put to him; `PT7` (issue) the micro list claims to add no
+      requirement but its why-it-earns line rests on the skill alone, and most briefs since
+      2026-11-20 do not carry it; `PT9` (issue) the shared-reviewer example keys on a motive no
+      record shows, this pass is itself a same-subject join (his 2026-11-27 pick), and the skill's
+      "not an option to offer" goes beyond its parent; is his 2026-10-04 refusal of a shared
+      reviewer meant to cover same-subject joins?; `PT1` the deferred half of a part-accepted
+      record gets a `⏳` pointer the drain would run, where it owes him a ruling; `PT2` accepted
+      in part is a decision-record state written only in `REVIEW.md`; `PT4` the top-up must read
+      the earlier verdict first where an order of work would keep rule 2; `PT8` as the measure of
+      a downgrade the whole-process list misses depth, the close and two later rules. The minors
+      and notes (`PT5`, `PT6`, `PT10`–`PT14`, `PT16`) are wording and information, in the
+      verdict's follow-up checklist. Routing: bring them to him as one grouped ask, `PT15` and
+      `PT3` together first; fixes, once ruled, go to a build session that is not an author
+      (78ca9153, 08cd3b95); the issues (`PT3`, `PT7`, `PT9`, `PT15`) are fixed before next use.

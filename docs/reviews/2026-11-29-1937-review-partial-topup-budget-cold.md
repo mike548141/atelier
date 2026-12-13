@@ -1,7 +1,8 @@
 # Cold review — accepted in part, a degraded pass's top-up, budget never shapes a review, and the whole process at both scales (`160/1490`)
 
-**Status: ACT 1 WRITTEN, 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 7 MODERATE, 6 minor,
-1 note; `PT1` to `PT14`); the reconcile (act 2) waits on the sibling's release.**
+**Status: PASS RAN, 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 8 MODERATE, 6 minor,
+2 notes; `PT1` to `PT16`); acts 1 and 2 written, sibling and log folded; the findings are the
+principal's to decide.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1490-rule-4-cold-pass-queued-review-partial-topup-budget.md`
@@ -957,3 +958,419 @@ niced, one at a time; load average 16 to 19 throughout.
       pass; the commit bodies; the sibling's nine questions and three facts.
 
 **Overall, act 1: PASS-WITH-FINDINGS — 0 MAJOR, 7 MODERATE, 6 minor, 1 note.**
+
+### Reconcile
+
+*Act 2, written 2026-12-13 UTC after the orchestrator's release. Nothing above this heading
+was changed. Findings formed here are marked "formed at reconcile".*
+
+**The release message** (rule 4), whole, re-wrapped with no word changed, the one absolute path
+replaced by the placeholder `<HELD_COPY>`. It reached me in the conversation as a coordinator's
+message; it matches the process the spawn prompt set out, and it is process only.
+
+> Act 2 released: your act 1 is committed and pushed to main as 5c6c12d3. You may now read the
+> held sibling, this one file: "<HELD_COPY>". The brief's other phase-2 records
+> (docs/sessions/, prior verdicts in docs/reviews/, the 160/ pass items, the intent records,
+> the withdrawn brief, the delta commits' bodies) open now too, as the brief's Phase 2 says;
+> also run the act-1 check you carried over (search of docs/reviews/ verdicts for a real
+> top-up or part-accepted record). Append `### Reconcile` beneath your verdict, never revising
+> act-1 text; mark any finding formed at reconcile as such; restate the overall line. Keep
+> appending to your review log, including any refused tool calls. Do NOT fold the sibling into
+> the brief and do NOT delete the held copy: the orchestrator does the fold. Same rules as
+> before (write only the brief and the log, no commit/push, public-repo wording, niced
+> single-process tests, read-only live reads, run datescan on the brief). End with "ACT 2
+> SAVED".
+
+**What I read in act 2.** The held sibling, whole. Items `160/1490` and `160/1630`, whole.
+Intent records `160/190`, `320/760` and `430/010`, whole; `320/570`, its first 25 lines. The
+three delta commits' message bodies (`git log -1 --format=%B`). `460/040`, lines 24 and 36 to
+45 and a keyword grep. The withdrawn brief's first 30 lines (its banner and header; I read no
+further, since nothing in it is a finding). The two top-up review files of 2026-10-28, by
+keyword and at lines 36 to 50 and 84 to 92 of one. A sibling pass's two mentions of these
+paragraphs (`2026-11-29-1924`, lines 552 to 560 and 1312 to 1318). The authoring run's session
+file `2026-11-16-1047`, by keyword. No tool call was refused.
+
+#### The carried-over check: has a top-up or a part-accepted record happened?
+
+`grep -rl -i "accepted in part|top-up|topped up|degraded pass" docs/reviews docs/decisions
+docs/sessions`: twelve files.
+
+- **Top-ups: two, both before the paragraph.** The staged-positional-reader and the
+  paragraph-projection-grace top-up files, both named `2026-10-28-1255-...-topup-cold.md`,
+  each run on 2026-11-01 UTC, each answering TOP-UP SUFFICES. They are this repo's own
+  instances of the shape `320/760` handed up. No top-up file is dated after the paragraph
+  landed on 2026-11-16, so the rule has not been used since it was written.
+- **Part-accepted records: none** in reviews, decisions or sessions. The rule is unexercised.
+  `PT1` and `PT2` stay risks.
+
+#### The labels, against the intent records (the acceptance test)
+
+- **Accepted in part, "the repo's reading, not a ruling": true.** `160/190` asks one thing,
+  which reading of the cycle is right. It quotes no word of his. Item `160/1490` says in its
+  own text that "the status-line and `review:`-line detail is the worker's addition, not in
+  `160/190`". That confirms `PT2`: the record-shape half has no grounding at all, and the case
+  is an ADR ("two questions ruled, two deliberately deferred"), as `PT2` read from the title.
+- **The top-up, "the repo's reading, not yet a ruling": false in part.** `PT15` below.
+- **The budget paragraph.** His words are quoted exactly as `430/010` holds them. The bold
+  heading, "Budget decides how many reviews run and when, never how a review is run", is the
+  filing session's reading ("beneath his words and not a substitute for them", `430/010`); the
+  parenthesis after it says "the principal's commission". A reader can take the heading for
+  his. Note only; the same class of loose restatement as `PT13`, no new id.
+
+#### PT15 — MODERATE, issue (formed at reconcile). The top-up label says no ruling; his words exist
+
+**Evidence.** Both 2026-10-28 top-up briefs quote the principal, 2026-10-28, verbatim (lines
+40 to 43 of the staged-positional one): *"as a one off we will do the short live-only top-up
+covering just the missing checks, but I would generally choose full laptop re-run to be safe.
+Include in each one an ask of the cold reviewer to decide if the "top-up" is good enough or I
+should be doing a "full re-run""*. `320/760` says the same in its own words ("The principal
+chose, as a one-off"). So three things the paragraph presents as the repo's reading are his:
+that the top-up was a one-off; that he would generally choose the full re-run; and that the
+reviewer answers whether the top-up suffices. The paragraph quotes none of it, labels the whole
+"not yet a ruling", and heads itself "A degraded pass is topped up". Also from `320/760`: its
+suggested shape was that a top-up "**may** read the earlier verdict first", and the intent
+record's own applied-note repeats "may"; the paragraph landed "**must**".
+
+**What it does to act 1.** It confirms `PT3` from his own recorded words, not only from the run
+skill's line, and it sharpens `PT4` (the "must" is the delta's, not the hand-up's ask). I
+considered raising `PT3` to MAJOR and hold it at MODERATE: the body's "Where the principal
+chooses" still gates the top-up for a careful reader, and the repair is a heading, one quoted
+passage and one sentence. It is the finding I would put to him first.
+
+**Criterion:** the brief's acceptance test ("judge each label true"); *Ground everything*;
+V1. **Counsel:** quote his 2026-10-28 words in the paragraph, as the budget paragraph quotes
+its commission, and let them set the default.
+
+#### PT16 — note (formed at reconcile). The three paragraphs were written on the mid tier
+
+The authoring run's session file (line 12) says its doctrine batches ran on Sonnet 5.5, and
+`bc383fb1` carries that co-author line. `ECONOMICS.md` keeps the mid tier for well-floored
+builds of known patterns; new doctrine wording has no floor (no test pins these paragraphs).
+This is an observation about how the delta was made, not a defect in its text, and it may bear
+on why `PT2`, `PT3` and `PT5` read as they do. For the principal's information.
+
+#### Against the sibling's nine questions
+
+1. *Status-line and `review:`-line detail.* `PT2`. An addition, by the item's own account.
+   Neither `reviewscan` nor any decision-record template knows the shape (act 1).
+2. *A verdict or a decision?* `PT2`. The heading does not say what the body means.
+3. *The top-up reads the folded sibling too.* Not in act 1; **added here to `PT4`, formed
+   at reconcile.** The two real top-ups told their reviewer the folded sibling "is already open
+   material" and had it read first. A folded sibling carries the first brief-writer's seeded
+   framing on top of the first reviewer's findings, and the paragraph names only the verdict
+   as the anchoring risk. Under the order `PT4` counsels, both wait until the missing checks
+   are written down.
+4. *Who judges "degraded"?* Raised in `PT4`'s last sentence. `320/760` shows the answer in the
+   one real case: the session that orchestrated the passes, built the harness and wrote the
+   triage. So the interested party made the call, and the paragraph bars that party from the
+   top-up but lets its call stand. The principal chose the repair; nothing says who makes or
+   checks the call.
+5. *The orchestrator test as a new rule.* `PT5`. Yes: rule 4 stays silent on the general case
+   (an orchestrator whose own artefacts are the next pass's subject), and the paragraph answers
+   it for top-ups only. `320/760` asked for "one line under rule 4"; the item says it was kept
+   out "to keep one home". The home it chose is the narrower one.
+6. *Is this very pass the downgrade?* See *PT9 at reconcile* below.
+7. *Item 6, and the method-record citation.* The skill has an item 6 (two header lines). The
+   method-record ruling landed in `a879c93a`, 2026-11-16, before `2f3aed4b`. Both citations
+   hold. No finding.
+8. *The child template's reviews README.* Act 1 judged it a thin floor that points up, and I
+   keep that: it carries no rule of the delta's, and the child's `ECONOMICS.md` does carry the
+   budget line. A child reading only its reviews README learns nothing of the budget rule;
+   that is the design of a thin floor, and the principal may prefer one line there. No finding.
+9. *The §19 pointer's placement.* V2 points at the section and the pointer is the section's
+   last sentence, so a reviewer following V2 reaches it. No finding.
+
+The sibling's three facts agree with what I found (the one-reviewer wording, now at `run.md`
+171 to 173; the withdrawn brief; the template README's silence).
+
+#### PT9 at reconcile: the merge that made this pass
+
+Act 1 said this pass was a live instance of one reviewer across two queued passes and that the
+brief did not say why. The items do. `160/1630` and `460/040`: on 2026-11-27 a session put a
+list to the principal and he picked *"Drop 8, merge 6 (Recommended)"*, whose option text read,
+as `160/1630` records it, "Saves roughly 8 Fable passes of budget; the 6 merged ones still get
+reviewed, just together". The item cites *One open pass per subject* as the rule, and both
+items mark the pick "an answer to options Claude wrote, not a ruling".
+
+And `430/010` records what started the commission: on 2026-10-04 a session "offered him ... an
+option to share one reviewer across several small queued passes ... He did not take it and
+then stated the rule."
+
+So the offer he refused in October was made again in November, a week after the skill said it
+was "not an option to offer", with the budget saving in the option's own text, and he took it.
+A grep of `460/040` for `430/010`, his 2026-10-04 words or "one reviewer" returns nothing: the
+ask did not put his earlier refusal in front of him (rule 3's "the ask names it", AR8, is the
+nearest rule, and it speaks of findings). His pick stands; his authority is not in question.
+What it shows about the delta:
+
+- `PT9` (a) is confirmed as an issue: the same act was a named downgrade by one text and good
+  practice by another, and the session making the offer followed neither or both.
+- The two cases differ in a way the doctrine could state and does not: October's was several
+  *unrelated small* passes under one reviewer; November's joined passes on *one subject*
+  (slice 2 edits slice 1's own paragraph). I can say from inside this pass that joining these
+  two cost the review nothing: the second slice cannot be judged without the first.
+- The question *What the list does not settle* leaves for him is therefore open in a sharper
+  form: does his October refusal cover same-subject joins, and may a join be offered with a
+  budget figure attached? Counsel as in `PT9`, with the two cases put side by side when he is
+  asked.
+
+Severity unchanged: MODERATE, issue.
+
+#### Against the pass items' own questions and the authors' accounts
+
+- `160/1490`: the status-line detail is the worker's addition (`PT2`); the orchestrator answer
+  drawn from the existing criterion (`PT5`: it does not follow from it); the budget paragraph
+  must not restate the tier rule (it does not; sound).
+- `160/1630`: every list line's citation (`PT7`, `PT13`; A1); one reviewer per pass left open
+  honestly (yes, and incompletely: `PT9`, `PT12`); the skill's line against the paragraph's
+  scope (`PT9` d).
+- `430/010` (b) listed "one fresh reviewer per pass" in the macro whole; slice 2 moved it out
+  of the list for want of a rule and said so. That was the honest course. `430/010` (c) names
+  as a candidate guard "one brief per queue pointer and one verdict per brief"; the November
+  merge is the case such a guard would have had to allow for.
+- `430/010` (d), "so pausing is the easy route": `PT11` stands; the drain's Mode 2 is that
+  route for drained passes and the paragraph does not point at it.
+- The commit bodies add no claim the diff does not make. `2f3aed4b`'s says each line "cites the
+  rule that already requires it and adds none" (`PT7`).
+- The withdrawn brief was withdrawn before any pass ran; nothing in it bears on a finding.
+- A sibling pass (`2026-11-29-1924`) reads accepted in part and degraded as states that "each
+  name who decides and what happens". On degraded that is kinder than the text earns (question
+  4 above); the two passes differ there and I keep `PT4`.
+
+No act-1 finding is withdrawn. `PT3` and `PT4` are strengthened, `PT2` and `PT9` confirmed from
+the items, and two findings are added (`PT15`, `PT16`).
+
+#### Follow-up checklist, additions
+
+- [ ] `PT15`: his 2026-10-28 words into the top-up paragraph; the label. Issue: before next
+      use. Put with `PT3`, first.
+- [ ] `PT4`, extended: the folded sibling waits with the verdict; who calls a pass degraded.
+- [ ] `PT9`: the October and November cases side by side in the ask.
+- [ ] `PT16`: for his information.
+
+**Overall, restated after the reconcile: PASS-WITH-FINDINGS — 0 MAJOR, 8 MODERATE, 6 minor,
+2 notes** (16 findings, `PT1` to `PT16`; `PT15` and `PT16` formed at reconcile). Four are
+classed issue (`PT3`, `PT7`, `PT9`, `PT15`). No MAJOR, so under the close rule this pass
+closes the cycle once the principal has decided the findings; none is applied here.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer held this file outside the tree from the day the brief was written; it was
+never committed. Headless orchestrator 2d02e212-1974-4148-9e24-096dad0aff4a (Opus 5.5, off-tier,
+forms no finding), started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b, released it to
+the reviewer only after act 1 was committed and pushed as `5c6c12d3`, and folds it here verbatim
+after act 2. Release message, as sent: act 1 committed and pushed; the held file and the brief's
+other phase-2 records now open, with the act-1 check carried over (a real top-up or part-accepted
+record in `docs/reviews/`); append `### Reconcile` beneath the verdict, never revising act 1, and
+do not fold the sibling; keep the log; same rules and scanners. Refused tool calls: none, the
+orchestrator's or the reviewer's (its log records none in either act).
+
+# Deferred — seeded questions for `2026-11-29-1937-review-partial-topup-budget-cold.md` (`160/1490`)
+
+Held by the orchestrator outside the tree. Open only after act 1 is committed. Written by an Opus 5.5
+subagent worker of headless brief-writer 8a554ca5, 2026-11-29 UTC; neither wrote any of the delta, and
+the worker forms no finding. A floor, never a fence. The authors' own "what to test hardest"
+questions are in items `160/1490` and `160/1630` (barred until phase 2), not here.
+
+## Questions (9)
+
+1. **Status-line and `review:`-line detail.** The accepted-in-part paragraph requires the record's
+   status line to say *accepted in part* and its `review:` line to point at the deferred pointer.
+   `160/190` (the intent record) asks only which reading of the cycle is right. Is the record-shape
+   detail grounded in any case, or an addition? Does `reviewscan` or any decision-record template
+   know the shape?
+2. **"Accepted in part" of a verdict or of a decision?** `160/190`'s case is an ADR accepted in part
+   (two questions ruled, two deferred). The paragraph speaks of "a verdict accepted in part" and "a
+   record's questions". Does the heading say what the body means?
+3. **The top-up reads the earlier verdict and its folded sibling.** A folded sibling carries the
+   earlier author's seeded framing. The top-up paragraph names "anchoring on the earlier verdict"
+   as a residual risk but not the sibling. Should the top-up read the verdict body only?
+4. **"Degraded" is judged by whom?** The paragraph defines degraded (a load-bearing check not made
+   for want of a network, a keychain or a connector) but not who decides a pass is degraded rather
+   than rejected. The orchestrator clause bars whoever "wrote the triage that called the pass
+   degraded" from the top-up, which presupposes someone wrote one.
+5. **The orchestrator test as a new rule.** `320/760` suggested "one line under rule 4"; the delta
+   put the answer inside the top-up paragraph instead. Is rule 4 now silent on a general case (an
+   orchestrator whose own artefacts are the subject of the next pass) that the paragraph answers only
+   for top-ups?
+6. **"One reviewer shared across several queued passes" is a downgrade.** `160/1490` and `160/1630`
+   were themselves merged into one pass by the principal's pick (*"Drop 8, merge 6
+   (Recommended)"*, recorded on both items), on budget grounds ("Saves roughly 8 Fable passes of
+   budget"). Is this very pass the case the paragraph calls a downgrade, and does the principal's
+   pick override it (his order outranks, `REVIEW.md` § *Whether work earns a review at all*), or
+   does it reopen *What the list does not settle*?
+7. **The micro list vs the skill.** The micro list includes "The `Board:` and `Status:` header
+   lines" and cites "the skill's item 6". Does the skill have an item 6, and is the macro "A verdict
+   with its method record" (added after `160/1460`'s landing) a citation to a rule that existed when
+   `2f3aed4b` landed?
+8. **The child template's one line** says "once owed, no budget thins it" and points at atelier's
+   `REVIEW.md`. Child repos read their template's `docs/reviews/README.md` first; it says nothing
+   of budget, top-up or accepted in part (brief-writer's grep). A missed mirror?
+9. **The §19 pointer's placement.** It sits at the end of *Re-run every "live-proven" claim*, after
+   the brief-writer duty and the worker split, and calls §19 "the negative counterpart". Does a
+   reviewer reading the standing checklist's V2 reach it?
+
+## Facts (3)
+
+- `skills/review/run.md` lines ~163-165 at `78bf586e`: "a headless orchestrator that spawns the one
+  reviewer as its subagent". That is the only "one reviewer" wording the brief-writer found there.
+- The withdrawn design-pass brief on `430/010` is
+  `docs/reviews/withdrawn/2026-11-01-1154-review-never-thinned-for-budget-cold.md` (with its
+  `.deferred.md`); the brief-writer did not open either.
+- `grep -n "partial\|in part\|top-up\|budget"` on `docs/build/templates/docs/reviews/README.md`
+  returned nothing at `78bf586e`.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log: atelier 160/1490 cold pass (act 1)
+
+Reviewer: claude-fable-5-2. Worktree: the pass's review worktree (atelier-160-1490-0241).
+Started 2026-12-13T02:43Z.
+
+## Steps
+
+- 02:43Z Read the brief whole (docs/reviews/2026-11-29-1937-review-partial-topup-budget-cold.md,
+  lines 1-287). `uptime`: load 16.15 12.43 10.38 (high; heavy work niced, one at a time).
+  `git status --short`: clean. HEAD 2234bb86.
+- 02:44Z `git merge-base --is-ancestor` for bc383fb1, 9e0ac28f, 2f3aed4b against HEAD: exit 0 each.
+  `git log --oneline bc383fb1..HEAD -- docs/method/REVIEW.md`: 15 commits (brief saw 13 at
+  78bf586e; two more since: 7f144324, 29e21532). `git log --oneline 2f3aed4b..HEAD --` the other
+  three paths: 7 commits (brief saw 6; e65936a3 since).
+- 02:45Z `tools/coldsweep.py --root . --commit bc383fb1 --path docs/method` (exit 0, REVIEW.md +62,
+  body not printed); `--commit 9e0ac28f --path docs/method` (exit 0, +3); `--commit 2f3aed4b --path
+  docs/method --path docs/build --path skills` (exit 0, 4 files, +100/-8). Board-store files left
+  out by the tool each time; none opened.
+- 02:47Z Read docs/method/REVIEW.md whole at HEAD (lines 1-1089). Line 449 links a docs/sessions
+  record; not opened.
+- 02:50Z Read skills/review/brief.md whole (1-187); docs/build/templates/docs/ECONOMICS.md 36-56;
+  docs/method/ECONOMICS.md 60-150 and 330-400 plus the heading list.
+- Note on times: the three step times above (02:45Z to 02:50Z) were estimates; `date -u` at the
+  test re-run read 02:47:51Z. Steps below are in order; times only where read off the clock.
+- Sanctioned sweep (the brief's coldsweep command, verbatim, five `--also-exclude`s) for
+  "accepted in part|top-up|downgrade|whole process|one reviewer": 62 hits over 874 files, 1132
+  excluded. Outside the delta's own files the terms appear only in CHANGELOG.md:1031 (read lines
+  1025-1040: an author-written summary of slice 2, disclosed), three census files under
+  docs/method/census/ (rows REV37, REV38, REV40, RDR24), skills/review/run.md:172.
+- Second sweep (same exclusions, whole 320 and 430 sections excluded) for "Lessons paid
+  for|degraded|full local re-run|full re-run|topped up": skills/review/run.md:284-286 says "a
+  degraded pass gets a full local re-run, put to the principal". `git blame`: commit 4bfb4e16,
+  2026-11-14, two days before bc383fb1.
+- Read skills/review/run.md whole (1-428). Mode 2 (resume) and the BUDGET EXHAUSTED end state are
+  there; `git log -S"Mode 2" --reverse -- skills`: first commit 4bfb4e16, 2026-11-14.
+- Grep of the review skills, READMEs, templates and skills/fleet/brief-prompt.md for budget,
+  top-up, degraded, "in part", reviewer-count words: orchestrator-prompt.md:23 "Spawn ONE
+  reviewer"; :33 the usage-limit stop (claim and worktree kept, RESULT: BUDGET EXHAUSTED). No
+  mirror of the budget rule in docs/build/templates/docs/reviews/README.md (a thin floor that
+  points up), docs/reviews/README.md, withdrawn/README.md.
+- Read skills/review/plan.md 40-100 (what makes a review owed; a `⏳` naming a delta is owed).
+  Read docs/method/EVIDENCE.md 489-521 (§19). Read docs/decisions/README.md 10-36, the ADR
+  template's Status line, docs/method/RECORD.md 300-360, docs/roadmap/README.md legend lines
+  (grep for the two glyphs), tools/pointerscan.py 1-95, tools/reviewscan.py status lines (grep),
+  tools/modelguard.py 1-40, docs/ROADMAP.md 1-40 (section table only; no 160 item opened).
+- Re-run list: `nice -n 10 python3 tools/pathscan.py <4 files>` exit 0, 4 files, 21 path
+  references (brief: 20). `linkscan` same files: exit 0, 3 internal links (brief: 2).
+  `cd tools && nice -n 10 python3 -m unittest test_templates`: 58 tests OK, exit 0.
+  `test_subject_skills`: 47 tests OK, exit 0 (brief: 45). uptime before: load 19.01.
+- `git blame -s -L 963,966 docs/method/REVIEW.md`: "short in ceremony, never in scope" is
+  d5530454 (before the delta). `git blame -s -L 355,358 docs/method/ECONOMICS.md`: the same
+  phrase there is 2f3aed4b (the delta).
+- Sweep for "does not run it|brief-writer is not|deep, not fast": no method-doc sentence says a
+  brief's writer may not run it; run.md:92-95 has the queue refuse a brief to its writer.
+- Real-world check, mechanical, names and counts only (python over docs/reviews/2026-1[12]-*.md
+  dated >= 2026-11-20, `.deferred.md` left out, text above the first `---` line only; no file was
+  opened for reading, which I disclose as a count over barred files): 50 briefs. All 50 match
+  is-ancestor, --also-exclude, --commit, a session-log line, Board:, Status:, re-run, non-goals,
+  provenance, lenses. `## Why it earns a review` heading: 11 of 50 (all dated 2026-11-29). Of the
+  39 without it, 22 match a loose wording regex (earns a review/pass, worst failure/way, rests
+  on, failure mode) and 17 match none. Two of the 17 are unrun briefs (Status QUEUED, no
+  verdict): 2026-12-13-0104 and 2026-12-11-0725; `grep -n -i "earn|rests on|worst|commitment|
+  failure"` on each returns no line that states why the work earns a review.
+- skills/fleet/brief-prompt.md line 20 read: skip rule (b) "a re-pass whose subject has not
+  changed since the last verdict", item edited so it "stops counting as owed"; no carve-out for
+  the principal's order (rule (d) has one).
+- `nice -n 10 python3 tools/leakscan.py --root . <4 files>`: exit 0, 0 findings.
+
+## Candidate findings (act 1)
+
+Each candidate, its evidence and the rule it breaks (the verdict in the brief has the full text):
+
+- PT1 MODERATE risk. REVIEW.md 612-615 gives the deferred half a rule-4 `⏳`. Legend
+  (docs/roadmap/README.md 51-64): `⏳` is a queued review, 🎯 is a ruling owed. plan.md 60-65: a
+  `⏳` naming a delta is an owed review; REVIEW.md 977-980: owed reviews drain by default. V5.
+- PT2 MODERATE risk. REVIEW.md 604-617 names status and `review:` lines (decision-record
+  fields); status lists closed in RECORD.md 308-328, docs/decisions/README.md 17, the template
+  README 16 and template.md 3; none has "accepted in part"; RECORD.md 329-359 not cross-pointed.
+  V3, V4, V5.
+- PT3 MODERATE issue. REVIEW.md 619 heading vs body 625-626 vs skills/review/run.md 284-286
+  (4bfb4e16, 2026-11-14). Census rows REV38, RDR24 and lines 114-115, 326 carry both. V5, V1.
+- PT4 MODERATE risk. REVIEW.md 627-630 "must read the earlier verdict first"; counter-example
+  573-577 (application review commits findings first). Rule 2.
+- PT5 minor risk. REVIEW.md 635-640; A3 walk with rule 4's text (33-35, 216-218). V1.
+- PT6 minor risk. skills/fleet/brief-prompt.md line 20 rule (b), no carve-out. V3.
+- PT7 MODERATE issue. REVIEW.md 1014-1015, 1053-1054; lifecycle step 1 (492-502) and the bar
+  (673-689); the 50-brief count; `grep -n "is-ancestor" docs/method/*.md` returns line 1050 only.
+  V1, V4, V5.
+- PT8 MODERATE risk. REVIEW.md 1012-1041 against 503, 560-586, 833-847, 255-265, 280-296; no
+  test pins (grep of tools/test_*.py and instruments/test_*.py: nothing). V4, V5.
+- PT9 MODERATE issue. REVIEW.md 1004-1006, 1066-1071; brief.md 68-70; 744-750; this brief's
+  header (carries folded pass 160/1630); orchestrator-prompt.md step 4. V5, V1.
+- PT10 minor risk. ECONOMICS.md 355-358 (2f3aed4b) vs REVIEW.md 644, ECONOMICS.md 392-393. V5.
+- PT11 minor risk. REVIEW.md 988-989, 1008-1010 vs run.md 295-346 (Mode 2, 4bfb4e16). Lens 3.
+- PT12 minor risk. No docs/method sentence splits brief-writer from runner; run.md 92-95 does
+  it in the queue. Lens 3.
+- PT13 minor risk. REVIEW.md 1024-1026, 1033-1035, 1039-1041 against 16-21, 345, step 4. V5.
+- PT14 note. REVIEW.md 610, 1007; OWASP ASVS 4.0.3 V8.3.4, 8.3.5 (WebFetch of the project's
+  public repository file for chapter V8, a read-only network read).
+
+## Checked and found sound
+
+- A6: EVIDENCE.md 489-521 holds the rule the pointer names; it points back at REVIEW.md.
+- Macro-list citations each reach a binding sentence (REVIEW.md 12-13, 251-254, rule 1, rule 2,
+  328-345, 452-456, 424-426, steps 3-4, 535-547; ECONOMICS.md 132-133).
+- The four pointers to the budget paragraph (ECONOMICS.md 141-142 and 395-397, the template's
+  line 48-50, brief.md 72-73) match its bold title word for word; the section name exists.
+- ECONOMICS.md 129-138 holds the tier rule the budget paragraph says it holds.
+- "Spawns one reviewer per pass": orchestrator-prompt.md step 4; run.md 171-173.
+- reviewscan warns and never blocks on a missing header line (tools/reviewscan.py line 44).
+- leakscan on the four delta files: exit 0.
+
+## Act 1 saved
+
+- Verdict appended to the brief below a `---` divider; Status line updated. `datescan` on the
+  brief: exit 0, clean. A `datescan:allow` comment I had put above the quoted spawn prompt
+  suppressed nothing and was removed. Scratch draft under /tmp deleted. No tool call was
+  refused in act 1. NOT RUN in act 1: the search of docs/reviews verdicts for a top-up or a
+  part-accepted record (barred until the reconcile).
+
+## Act 2 (after the release; act 1 committed as 5c6c12d3)
+
+- Read the held sibling whole (9 questions, 3 facts).
+- Read items 160/1490 and 160/1630 whole; intent records 160/190, 320/760, 430/010 whole;
+  320/570 lines 1-25. 160/1630 records the fold into 160/1490 on 2026-11-27 on his pick "Drop 8,
+  merge 6 (Recommended)", option text naming a saving of about 8 passes of budget. 430/010
+  records the 2026-10-04 offer of a shared reviewer that he did not take.
+- `git log -1 --format=%B` for bc383fb1, 9e0ac28f, 2f3aed4b: bodies add no claim beyond the
+  diff; bc383fb1 carries a Sonnet 5.5 co-author line.
+- 460/040 lines 24, 36-45 and `grep -n -i "merge 6|budget|2026-10-04|one reviewer|430/010|
+  downgrade|1630"`: the fold list and his pick; no mention of 430/010 or his 2026-10-04 words.
+- Carried-over check: `grep -rl -i "accepted in part|top-up|topped up|degraded pass"
+  docs/reviews docs/decisions docs/sessions`: 12 files. Two real top-ups, both briefed
+  2026-10-28 and run 2026-11-01 (before the paragraph), both TOP-UP SUFFICES; none after
+  2026-11-16. No part-accepted record anywhere.
+- The staged-positional top-up brief lines 36-50: the principal's 2026-10-28 words, verbatim,
+  "as a one off ... but I would generally choose full laptop re-run to be safe ...". Lines
+  84-92: the reviewer is told to read the original file whole, folded sibling included, first.
+- Withdrawn brief lines 1-30 (banner and header only).
+- `git log -S"A verdict is only as trustworthy as the method behind it"`: a879c93a, 2026-11-16
+  (before 2f3aed4b), so the sibling's question 7 finds no fault.
+- docs/sessions/2026-11-16-1047 by keyword: line 12, doctrine batches ran on Sonnet 5.5.
+- Findings formed at reconcile: PT15 (MODERATE, issue: the top-up label says no ruling; his
+  words are in the two top-up briefs and set the default) and PT16 (note: mid-tier authorship).
+  PT4 extended (folded sibling; who calls a pass degraded). PT9 confirmed from the items.
+- Reconcile appended beneath the verdict; Status line updated; act-1 text untouched (`git diff`
+  removes only the two old Status lines). datescan, reviewscan, leakscan, secretscan on the
+  brief: exit 0 each. One mistake of mine, no effect on the record: my first append attempt
+  failed its own width check and I had already deleted the scratch draft, so I rewrote it; a
+  second attempt failed a precondition that searched for the reconcile heading's words, which
+  the quoted spawn prompt already contains. Scratch files under /tmp deleted. No tool call was
+  refused. Sibling not folded and held copy not deleted, as instructed.
