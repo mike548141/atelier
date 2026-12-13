@@ -19,6 +19,13 @@ started. `cclive` showed no other session live.
   the amount falls in the ranking.
 - **`320/980`** notes which part of its governor this builds and what is still owed.
 
+- **Hand-ups landed, late:** PRs #162 (`320/1090` to `320/1120`) and #163 (`320/1130`) were
+  open when this session started, and `CLAUDE.md` makes landing one the first act. This
+  session saw them and did not; it landed both at its close, as filed, with only the
+  generated index rebuilt. None of the five is fixed.
+- **Interrupted:** power and internet went down overnight after the push (`88e8b129`).
+  Nothing was lost; CI was confirmed green on the 13th (UTC).
+
 ## Checked
 
 - Against the real meter with an empty queue and nothing to start: a 20% limit opened at
