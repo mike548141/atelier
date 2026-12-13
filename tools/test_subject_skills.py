@@ -408,16 +408,20 @@ class TheActionsTextsAndManifests(unittest.TestCase):
     def test_the_never_list_is_one_text_in_every_fleet_prompt(self):
         """115/540 item 5: the worker's and task's list was the full one; the
         adopt prompt dropped the record-store examples and the brief prompt
-        dropped five clauses. The stricter list is the one text, in all four."""
+        dropped five clauses. The stricter list is the one text, in the rules
+        file all four are given (490/100), and no prompt holds another."""
         tail = ("write to any live system; touch secrets or credential values "
                 "(never print a file's secret contents; read masked); rewrite git "
                 "history; delete or bulk-remove anything from a record store "
                 "(board, session logs, ADRs, reviews); change repo visibility, "
                 "Actions enablement, branch protection, deploy keys, webhooks or "
                 "app grants; spend money; install tools.")
+        rules = (SKILLS / "fleet" / "ground-rules.md").read_text(encoding="utf-8")
+        self.assertIn(tail, rules)
         for name in ("worker", "adopt", "task", "brief"):
             text = (SKILLS / "fleet" / f"{name}-prompt.md").read_text(encoding="utf-8")
-            self.assertIn(tail, re.sub(r"[ \t]*\n[ \t]*", " ", text), name)
+            self.assertIn("\n{GROUND_RULES}\n", text, name)
+            self.assertNotIn("🛑 Never", text, name)
 
     def test_manifests_list_every_action_and_count_them(self):
         actual = {(d.name, a) for d in subjects() for a in action_files(d)}
@@ -441,7 +445,28 @@ class TheFleetPromptsStopAtAContentRefusal(unittest.TestCase):
     COMMITTING = ("worker-prompt", "adopt-prompt", "task-prompt", "brief-prompt")
 
     def flat(self, name):
-        return re.sub(r"\s+", " ", (SKILLS / "fleet" / f"{name}.md").read_text(encoding="utf-8"))
+        """The prompt as a session gets it: ccfleet puts the shared rules in
+        where {GROUND_RULES} stands (490/100)."""
+        text = (SKILLS / "fleet" / f"{name}.md").read_text(encoding="utf-8")
+        if name.endswith("-prompt"):
+            self.assertEqual(text.count("\n{GROUND_RULES}\n"), 1, name)
+            text = text.replace("{GROUND_RULES}", (SKILLS / "fleet" / "ground-rules.md").read_text(encoding="utf-8"))
+        return re.sub(r"\s+", " ", text)
+
+    def test_every_prompt_carries_the_whole_shared_list_and_no_copy_of_it(self):
+        """The brief-writer's own copy had lost two of these (490/100)."""
+        for name in self.COMMITTING:
+            flat = self.flat(name)
+            for phrase in ("then `git status` BEFORE any pull", "{LANDING}", "Never `--no-verify`.",
+                           "{SCRATCH}", "naming the refused path", "start review-tier work",
+                           "If any of those is the fix, stop at the report and describe it.",
+                           "never a ruling", "Never name or point at a private repo",
+                           "Run test suites niced (`nice -n 10`) and single-process",
+                           "spawn no subagents unless a read would flood your context"):
+                self.assertEqual(flat.count(phrase), 1, f"{name}: {phrase}")
+        for name in ("worker-prompt", "adopt-prompt", "task-prompt"):
+            self.assertIn("approved for this run: {REVIEW_APPROVAL}.", self.flat(name), name)
+        self.assertIn("No review-tier work is approved for this run", self.flat("brief-prompt"))
 
     def test_every_committing_prompt_ends_the_job_on_a_content_refusal(self):
         for name in self.COMMITTING:

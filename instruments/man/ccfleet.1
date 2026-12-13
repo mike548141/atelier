@@ -1464,6 +1464,14 @@ on the mainline.
 Failing both, it is the word
 .B UNRESOLVED
 and the command prints why, so a prompt never carries an empty pin.
+.TP
+.B {GROUND_RULES}
+The text of
+.I ground\-rules.md
+in the template's own folder, so several prompts share one set of rules.
+It goes in first, and its own placeholders are filled and checked with the
+template's.
+With no such file it counts as unfilled.
 .PP
 Then come the config's
 .B vars

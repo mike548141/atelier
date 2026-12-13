@@ -2095,6 +2095,24 @@ class Config(unittest.TestCase):
     # fills them, not in the router.
     ACTION_FILE = {"review": "run.md", "fleet": "sweep.md"}
 
+    def test_ground_rules_go_in_before_the_blanks_are_read(self):
+        """490/100: the fleet prompts share one rules file. The blanks inside it
+        are the prompt's own, and without the file the launch is refused."""
+        tmp = tempfile.mkdtemp(prefix="ccfleet-rules-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", tmp])
+        prompt = os.path.join(tmp, "x-prompt.md")
+        wr(prompt, "Do it.\n{GROUND_RULES}\nEnd {REPO}.\n")
+        cfg = {"vars": {}, "private_names": []}
+        with self.assertRaises(cf.Refusal) as e:
+            cf.build_prompt(cfg, prompt, {"REPO": "r", "VIS": "PRIVATE"})
+        self.assertIn("{GROUND_RULES}", str(e.exception))
+        wr(os.path.join(tmp, "ground-rules.md"), "- Work in {WT}.\n- {GROUND_RULES} is not read twice.\n".replace("{GROUND_RULES}", "This"))
+        self.assertEqual(set(cf.PLACEHOLDER.findall(cf.read_template(prompt))), {"WT", "REPO"})
+        text, left = cf.render(cf.read_template(prompt), {"REPO": "r"})
+        self.assertEqual(left, ["WT"])
+        text, left = cf.render(cf.read_template(prompt), {"REPO": "r", "WT": "/w"})
+        self.assertEqual((text, left), ("Do it.\n- Work in /w.\n- This is not read twice.\nEnd r.\n", []))
+
     def test_the_example_vars_fill_every_shipped_prompt(self):
         """FL12: an adopter who copies the example config, and sets what each
         skill names per job or per call, leaves no placeholder of any shipped
@@ -2105,7 +2123,7 @@ class Config(unittest.TestCase):
                    for f in os.listdir(os.path.join(skills, d)) if f.endswith("-prompt.md")}
         self.assertEqual(shipped, set(self.SHIPPED), "a prompt was added or removed: list it here")
         for rel, (by_command, per_call) in sorted(self.SHIPPED.items()):
-            names = set(cf.PLACEHOLDER.findall(rd(os.path.join(skills, rel))))
+            names = set(cf.PLACEHOLDER.findall(cf.read_template(os.path.join(skills, rel))))
             unset = names - cf.ALWAYS_FILLED - by_command - per_call - set(cfg["vars"])
             self.assertEqual(sorted(unset), [], rel)
             subject = rel.split("/")[0]
