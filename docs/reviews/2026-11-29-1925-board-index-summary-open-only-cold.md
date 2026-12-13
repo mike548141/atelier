@@ -1,9 +1,9 @@
 # Cold review — the board index becomes a summary table and the unfinished items only (`160/1670`)
 
-**Status: ACT 1 WRITTEN 2026-12-13 — PASS-WITH-FINDINGS (0 MAJOR, 2 MINOR, 5 NOTE), by a
-Fable reviewer (`claude-fable-5-2`); act 2 (the reconcile) not yet written.**
+**Status: REVIEWED 2026-12-13 — PASS-WITH-FINDINGS (0 MAJOR, 2 MINOR, 6 NOTE), by a Fable
+reviewer (`claude-fable-5-2`); acts 1 and 2 written; the findings await the principal.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
-drain. Fable-gated: it waits for the principal's own drain.
+drain. Fable-gated: it ran in the principal's drain of 2026-12-13.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1670-rule-4-cold-pass-queued-index-summary-and-open-only.md`
 
 **Pass type:** code and doctrine cold pass, per `docs/method/REVIEW.md` rule 4. `tools/board.py`
@@ -588,3 +588,370 @@ judged here. The whole-repo test suite: the delta is covered by `test_board`, an
 was under load (load average 34 at the first run). `/security-review`, discharged above. How
 GitHub renders the scratch titles was reasoned from the GFM specification, not rendered live.
 Scratch files were deleted when I finished.
+
+---
+
+# Verdict, act 2 — the reconcile (written 2026-12-13T05:58Z)
+
+**Final: PASS-WITH-FINDINGS: 0 MAJOR, 2 MINOR, 6 NOTE.** The reconcile changed no severity.
+It added one NOTE (BI8), amended BI6 and added one reader to BI1's fix.
+
+**Release message**, from orchestrator `fde4bcf3-5a57-43ab-86c5-a13350bca848`, verbatim with
+the held file's path replaced by `<HELD_COPY>`:
+
+<!-- reviewscan:allow:deferral: the block below quotes the orchestrator's release message, which names the deferred sibling and carries none of it -->
+
+```text
+Act 2 released: your act 1 is committed and pushed (1aa9fc74 on origin/main). You may now read the intent records the brief names and this one held file, and nothing else barred: <HELD_COPY>
+Do act 2 as the brief's Process step 3 says: reconcile each seeded question against your findings, add any finding formed at reconcile (marked as such), update verdict/tally if changed, write it into the brief below act 1, append to your review log. Do not fold the sibling's text in yourself; the orchestrator folds it verbatim. Same rules as before: write only the brief and your log, no commit, run the prose gates on the brief. End with final verdict, tally, path, and "ACT 2 SAVED".
+```
+
+**Read at reconcile, in this order:** `git log` to confirm `1aa9fc74` holds act 1; the intent
+records `010/210` and `010/250` whole; then the held sibling, that one file. Nothing else
+barred was opened.
+
+## The intent records against act 1
+
+- `010/210` records the same pick and the same owed list the brief gives. Its account of the
+  child probe ("all twenty … pass on both planes under the grace, and the five largest fail
+  on the end date") is what my re-run reproduced, 20 of 20.
+- It says the filing-day measurement was 814 lines and the build-day one 816 to 470. So the
+  docstring's "814" is the filing figure, not a second claim about the build. **BI6 is
+  amended:** the two homes record two different days; what stands is that the build-day
+  figure is two lines out at its own commit (818 to 472).
+- `010/250` says the removal ran on 2026-12-05 and that the child survey ran after the date,
+  not before it as the item asked. No child was caught, and my live count agrees (24 of 24).
+  That is `010/250`'s work, outside this delta; I note it and judge nothing.
+
+## The seeded questions
+
+1. **Glyph read position; a marker that is the glyph.** Answered in act 1. A glyph-marker
+   item is always listed (its marker is not `[x]`), is counted under Review, and lands in
+   neither Open nor Claimed (scratch item `030`; BI4). The columns and the listing rule share
+   `_head_flags`, so they agree with each other; what they disagree with is `pointerscan`
+   (BI1).
+2. **A marker outside the tri-state.** Answered in act 1, and the question's premise does not
+   hold: `[-]` and `[X]` do not match `STATE_RE`, so the item has no state line, the check
+   reports it and exits 1 (scratch board `p2`). It is not listed uncounted. There is no check
+   that a row sums to what is listed (BI4).
+3. **The decision mark on a done item.** Answered in act 1: 92 such items outside the archive,
+   none listed or counted, and the legend says such a line "reads as done". It is the
+   opposite choice from the review glyph, which the delta keeps; BI2 is where that asymmetry
+   is put to the principal.
+4. **Second physical line.** Counted, in act 1 and again now. On this board no item carries
+   either glyph in the state position (before the title) beyond line one: 0 for the review
+   glyph, 0 for the decision mark. The glyphs I found on later lines are all prose mentions
+   after the title. The shape is possible (scratch items `100` and `110`) and is the risk
+   side of BI1.
+5. **Table-cell escaping.** Answered by BI5: the title reaches the cell escaped, and inside a
+   code span the character reference shows literally. Rendering was reasoned from the GFM
+   specification, not rendered live.
+6. **Grace equality on a moved board.** Answered in act 1 for the cases I drove (stale,
+   extended and hand-cut full forms are refused). A child whose index came from an older
+   renderer was already stale before the delta, because the check has always compared against
+   the current renderer; the delta did not cause that red. On the 20 child trees of
+   2026-11-20 none was in that state.
+7. **Clock planes.** Half answered in act 1: one UTC function serves both planes. The other
+   half, two versions of the tool, I had not written down. See BI8, formed at reconcile.
+8. **The grace's exit code.** Answered from the delta as read in act 1: the grace branch and
+   the "current" branch both return `1 if problems else 0`, and the stale branch returns 1.
+   The same.
+9. **Archive interplay.** A non-goal here (`160/1680`). What bears on this delta: the
+   difference between the table's 30 and `pointerscan`'s 28 is not the archive (the archive
+   item is not counted at HEAD); it is the two titles in BI1. The legend at HEAD does not
+   state the archive exception; that is for `160/1680`'s pass.
+10. **Readers of the index.** Answered in act 1 by sweep. One addition at reconcile:
+    `instruments/ccclose.design.md` line 888 says `ccclose` credits a review glyph "following
+    board.py's grammar: the file's first line … outside backtick code spans". It reads item
+    files, not the index, so the delta does not break it; but it shares the line-one reading,
+    so **BI1's fix should sweep `ccclose` as well**.
+11. **Preamble against changelog.** Answered in act 1 (claim 10): the preamble prints the bare
+    word `rebuild` and the changelog says `--rebuild`; both run and do the same thing. Not
+    literally the same string; no finding.
+12. **The removal list.** At the delta's commit the list was complete. `010/250` records one
+    more removal, an entry in `tools/test_floor.py`'s dated-constant list; `git log -S` shows
+    that entry was added by a later commit (`6ff96d9f`, 2026-11-29), so the delta could not
+    have listed it, and the removal took it out. No finding.
+13. **Readers who now see less.** Answered in act 1: a second `coldsweep` found no doctrine
+    step or prompt that searches the index for finished work.
+
+**The sibling's re-run results.** It saw 113 tests at its HEAD; I saw 106 at mine, the
+difference being the grace tests removed since. Its 818 and 472 match mine (BI6).
+
+## Finding formed at reconcile
+
+### BI8 — NOTE, risk (formed at reconcile, not probed): the two planes can run two tools
+
+A child's hook runs the tool from a local checkout (the preamble's command resolves
+`ATELIER_TOOLS` or `git config hooks.atelierTools`); its CI runs the tool from the published
+mainline. One UTC clock does not help if the two tools differ. With a local checkout older
+than the delta, the hook writes and demands the full form; inside the grace CI accepted
+that, and from the end date CI refused what the hook required until the checkout was
+updated. I did not reproduce this, and the grace is gone, so nothing is owed on this delta.
+It is the general shape for the next generator change with a dated grace. Counsel: the
+warning a grace prints could name the tool's own commit, or the removal item's survey could
+check each child's local tool version as well as its index.
+
+## Final tally
+
+| Finding | Severity | Class | Changed at reconcile |
+|:--|:--|:--|:--|
+| BI1 | MINOR | issue, live | fix also sweeps `ccclose` |
+| BI2 | MINOR | risk | no |
+| BI3 | NOTE | outside the delta | no |
+| BI4 | NOTE | issue, scratch only | no |
+| BI5 | NOTE | security hygiene, low | no |
+| BI6 | NOTE | record | amended: "814" is the filing-day figure |
+| BI7 | NOTE | wording | no |
+| BI8 | NOTE | risk, formed at reconcile | new |
+
+**PASS-WITH-FINDINGS.** No MAJOR, so by the close rule this pass does not call for another.
+The findings are the principal's to decide (rule 3); nothing was applied.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer's held sibling, `atelier--2026-11-29-1925-board-index-summary-open-only-cold.deferred.md`,
+follows verbatim. It was kept outside the tree and never committed; the orchestrator (headless
+session fde4bcf3-5a57-43ab-86c5-a13350bca848, Opus 5.5, off-tier, forming no finding) released it
+to the reviewer only after act 1 was committed as `1aa9fc74`, and the reviewer's reconcile against
+it is act 2 above. The orchestrator did not read it before the release and edited none of it. No
+tool call was refused to the orchestrator or, per its log, to the reviewer, in this pass.
+
+# Held sibling — `2026-11-29-1925-board-index-summary-open-only-cold` (`160/1670`)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5.
+Open only after your phase-1
+findings are committed. These are the brief-writer's own attack angles and observations; they are
+a floor, never a fence, and carry no severity.
+
+## Re-run results observed at `78bf586e` (2026-11-29 ~19:23 UTC, load ~10.7 on the machine)
+
+- `cd tools && nice -n 10 python3 -m unittest test_board` — Ran 113 tests, OK.
+- `python3 tools/board.py --selftest` — "selftest OK — board", exit 0.
+- `python3 tools/board.py --check` — "board index current", advisory 0, exit 0.
+- `python3 tools/board.py --check --staged` — "board index current … the staged docs/roadmap/", exit 0.
+- `git merge-base --is-ancestor ddc868ff HEAD` — exit 0.
+- `git show ddc868ff^:docs/ROADMAP.md | wc -l` printed 818 and `git show ddc868ff:docs/ROADMAP.md | wc -l`
+  printed 472, against the claimed "816 lines to 470". Two lines each way: is it a counting
+  convention, or did the claim come from a different tree than the commit?
+- At HEAD the index is 505 lines.
+
+## Seeded questions
+
+1. **Glyph read position.** `⏳ Review` counts `s.marker == "⏳" or "⏳" in head flags`, but
+   `is_unfinished` only checks head flags and `marker != "[x]"`. Can the marker ever be `⏳` (a
+   legacy pointer form, `- ⏳ [`)? If so, is such an item always unfinished, and does it land in
+   Open or Claimed? Does every column's test agree with the predicate that decides listing?
+2. **A marker outside the tri-state** (`[-]`, `[?]`, a typo): is it listed (it is "not `[x]`")
+   but counted in no column, so the table's totals understate the listed items without a word?
+   Is there any check that the rows sum to what is listed?
+3. **`🎯` on a done item.** An `[x]` item whose state line still says `🎯` is not listed and not
+   counted. Is that right against "waiting on him", or is it the same class as the `⏳` case the
+   delta chose to keep?
+4. **Second physical line.** The glyphs are read from "the first physical line only". A wrapped
+   state line that puts `⏳` or `🎯` on its second line: invisible to the count and, for `[x]`,
+   to the listing. How often does the board wrap the state line before its glyph? Count it.
+5. **Table-cell escaping.** `_table_cell` flattens links and replaces `|` with `&#124;`. A title
+   with a code span containing `|` — GFM splits the cell even inside backticks, and `&#124;`
+   inside a code span renders literally. Does the title reach the cell raw or escaped, and how
+   does GitHub render it?
+6. **Grace equality on a moved board.** The grace accepts `have == build_index(full=True)` of the
+   board as it stands now. A child that last rebuilt in full form and then edited one item without
+   rebuilding: stale either way, refused — good. But what of a child whose full form differs only
+   by a renderer change between its last rebuild and `ddc868ff` (an earlier generator version)? It
+   is refused as stale; is that the intended day-one red the rollout was meant to prevent?
+7. **Clock planes.** `_today_utc()` is UTC. A child's pre-commit hook in NZ local time on
+   2026-12-04 morning (still 2026-12-03 UTC) passes; its CI an hour later may also pass; at
+   2026-12-04 00:00 UTC both refuse. Is there any path (CI cache, a pinned atelier checkout) where
+   the two planes read different `board.py` versions and so different end dates?
+8. **The grace's exit code.** `return 1 if problems else 0` in the grace branch: does a grace pass
+   with advisory problems return 1 where the non-grace current path would return 0 (or the reverse)?
+   Compare with the normal "current" branch's exit logic.
+9. **Archive interplay (later commit `1448f835`).** At HEAD, done items in section 990 are neither
+   listed nor counted "whatever `⏳` they carry", which narrows claim 1 for one section. Is that
+   stated in the legend and RECORD.md, or does the legend's "a `[x]` line still carrying `⏳` stays
+   listed" now overclaim? Does the review-queue count (`⏳ Review` total) now differ from
+   pointerscan's count of `⏳` state lines?
+10. **Readers of the index.** The intent record lists `cclive`, `ccclose`, a review-queue reader,
+    `pointerscan`, `sizescan`, `harvestscan`. Which other tools, skills or prompts grep
+    `docs/ROADMAP.md` for `- ⏳` or `- ✅` lines (the old legend said "the index's `- ⏳` lines")?
+    Grep `skills/`, `instruments/` and `tools/` for `ROADMAP.md` and for `- ⏳`. A reader that
+    counted `- ✅` lines for done work now reads zero.
+11. **Preamble vs changelog.** The changelog says "Run `board.py --rebuild` (the command your index's
+    preamble names)"; the preamble at HEAD names `python3 tools/board.py rebuild` (bare word,
+    accepted by argparse per its description). Minor, but is the claim literally true?
+12. **The `LEGACY` removal list.** Does it name every grace-only line? For instance `Callable` is
+    imported for `SUMMARY_COLUMNS`, not the grace, so it stays; is anything grace-only left off
+    (the selftest, the CLI test `test_the_real_cli_says_so_and_passes`, the changelog's child
+    instruction)?
+13. **Readers who now see less.** RECORD.md § *The roadmap* now says the read at open "is then
+    what is owed". A session hunting a finished item's decision now has to open folders; is any
+    doctrine step (e.g. "check whether it was already done") written assuming the index lists done
+    items?
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log: atelier 160/1670 cold pass (reviewer, claude-fable-5-2)
+
+Started 2026-12-13T05:28Z. Worktree: `<review-worktree>` (HEAD `3ae243f0`). Act 1.
+
+## Steps
+
+- `uptime`: load 18.8 / 16.3 / 15.0 at start; all runs under `nice -n 10`, one at a time.
+- Read the brief whole (265 lines). Read `docs/method/REVIEW.md` lines 25-140 (rules 1-2),
+  326-640 (lenses, re-run, V1-V7, lifecycle).
+- `git merge-base --is-ancestor ddc868ff HEAD` -> exit 0. HEAD pinned `3ae243f0`.
+- Delta read body-free: `python3 tools/coldsweep.py --root . --commit ddc868ff --path
+  tools/board.py --path tools/README.md --path docs/roadmap/README.md --path
+  docs/method/RECORD.md --path CHANGELOG.md` (test file read separately). Disclosed:
+  `docs/roadmap/README.md` is a board-store file shown because `--path` named it.
+- `git log --format='%h %ad %s' ddc868ff..HEAD -- tools/board.py tools/test_board.py` ->
+  `1448f835`, `1c74f0d4` (2026-11-24), `149966bd` (2026-12-06, removes the grace, `010/250`).
+  The brief (written at `78bf586e`) says the removal was not yet built; at my HEAD it is.
+- Read `tools/board.py` at HEAD lines 171-650 and 852-1076.
+- Re-run lines, `/usr/bin/python3` 3.9.6, under `nice -n 10`, load 34 at the time:
+  `unittest test_board` exit 0; `board.py --selftest` exit 0 ("selftest OK"); `--check`
+  exit 0; `--check --staged` exit 0. Tree clean after.
+- Own count script (scratch `count.py`, own regex, not the generator) over 947 item files in
+  51 sections vs the table in `docs/ROADMAP.md` at HEAD: 0 row mismatches, 0 tick mismatches;
+  total row `309 | 1 | 123 | 30` equals my sums. 310 item lines, 16 tick rows, 36 `##` body
+  headings (35 sections + Summary), 553 lines. SOUND: the table agrees with the generator's
+  own predicate. Exposure disclosed: the script parsed the first paragraph of every item
+  file, barred sections included, and printed file names and counts only.
+- Same script: 92 `[x]` items outside the archive carry a target glyph on the state line (23
+  more in the archive); none is listed or counted. Legend (`docs/roadmap/README.md` line
+  ~68): an `[x]` line still carrying the target glyph "reads as done". SOUND against the
+  legend.
+- Scratch `where.py`: board's Review predicate vs `pointerscan.queued_state` on every item:
+  board 30, pointerscan 28. Differ on `320/1070` and `320/1120` (`[ ]`, glyph inside the bold
+  title on line 1, not in a code span) and on one archive `[x]` item (not counted at HEAD).
+  Index lines 480 and 485 show a hoisted hourglass flag for those two. CANDIDATE BI1.
+- `git show 3ae243f0 -- docs/ROADMAP.md` (generated index only; item hunk cut to 60 columns):
+  the claim of this pass's own pointer changed its state line from `[ ] hourglass` to `[~]`
+  with no hourglass and no `(claimed ...)` fragment; table went 310/0/123/31 to 309/1/123/30.
+  Legend: "a pass running under a claim keeps it". Outside the delta; NOTE candidate.
+- `pointerscan.queued_state` (lines 676-682) returns False for any `[x]` item, and
+  `landed_findings` returns [] unless queued_state: so no pointerscan warning ever fires on a
+  `[x]` line carrying the hourglass. The delta's docstring says such an item stays listed so
+  "pointerscan's miscount warning still has something to point at". CANDIDATE BI2.
+- Scratch board `p1` (5 sections, 16 items; every marker, glyph in code span, glyph on line
+  two, glyph in the bold title, empty head, wrapped claim, odd backtick, README-less section,
+  section titles with pipe, link, comment, trailing backslash, backticked pipe and brackets),
+  rebuilt with HEAD `tools/board.py --rebuild --root <scratch>`. Results:
+  - `[x]` + hourglass before the title: listed as a tick line with the flag, counted in
+    Review only (claim 1 holds).
+  - `[x]` with the hourglass in a code span, on physical line two, or after an odd backtick:
+    not listed, not counted (as designed; pointerscan also reads `[x]` as not queued).
+  - `[x]` whose bold TITLE mentions the hourglass unbackticked: LISTED and COUNTED in Review,
+    flag hoisted, glyph dropped from the title text. (BI1.)
+  - `[ ]` with an empty head and the hourglass opening line two, and `[~]` with a long claim
+    on line one and the hourglass on line two: listed, NOT counted in Review; both read as
+    queued by `pointerscan.queued_state`. (BI1, the under-count side.)
+  - A marker-hourglass item and the `[x]` + hourglass item count in neither Open nor Claimed:
+    9 listed, Open 4 + Claimed 2. The index sentence says the two glyph columns "overlap
+    Open and Claimed". (BI4 candidate, NOTE.)
+  - README-less section: plain directory name, no link (claim 3 holds). Section with nothing
+    listed: tick row, no heading (claim 3 holds).
+  - Section title "a|b" and "[x]" inside backticks: the cell shows the character references
+    inside the code span, which GitHub renders literally. Trailing backslash in a title
+    escapes the closing bracket of the row's link. HTML comment in a title passes through.
+    (BI5 candidate, NOTE.)
+  - `wrapscan`, `linkscan`, `pathscan`, `sizescan`, `datescan`, `spellscan` over the scratch
+    index, no ignore file: all exit 0 (claims 5 and 6 hold on this board; the three summary
+    prose lines are 78, 77 and 39 columns).
+- Grace, at the delta commit: `git archive ddc868ff tools` and `ddc868ff^ tools` into scratch;
+  `ddc868ff^` board store and index into scratch `brd`. Scratch `grace.py`/`grace2.py`:
+  - parent `build_index()` == delta `build_index(full=True)` byte for byte on this board
+    (818 lines); the committed parent index equals it.
+  - `run_check(today=...)`: 2026-11-20 and 2026-12-03 -> rc 0 with the warning, both planes;
+    2026-12-04 and 2026-12-05 -> rc 1 stale, both planes.
+  - full form one item stale (an open item flipped, not rebuilt): rc 1 on both planes inside
+    the grace. A new done item not in the index: rc 1. A full form with one done line
+    removed by hand: rc 1. So only this board's own exact previous rendering is accepted.
+  - `--rebuild` inside the grace writes the summary form (471 lines); it then checks clean
+    on either side of the date. SOUND: claim 7 holds as written.
+- Measurements: `git show ddc868ff^:docs/ROADMAP.md | wc -l` = 818; `git show
+  ddc868ff:docs/ROADMAP.md | wc -l` = 472; 17 tick rows of 46 at the commit. Changelog says
+  "816 lines to 470", docstring said "814 lines". At HEAD: 553 lines, 16 tick rows of 51.
+  (BI6 candidate, NOTE: figures two lines off at their own commit, and two homes disagree.)
+- Child probe, read-only (scratch `children.py`; child trees read with `git archive` into
+  scratch and deleted; counts only). 24 checkouts beside this repo hold a split board today.
+  - Historical, each child's tree as of 2026-11-20T10:18Z with the delta's tool and a `today`
+    override: 20 had a split board then (3 had none yet, 1 had no commit yet). 20 of 20 pass
+    under the grace on both planes on 2026-11-20 and 2026-12-03; 20 of 20 are refused on both
+    planes on 2026-12-04, the five largest among them. The recorded claim REPRODUCES.
+  - Live, HEAD tool `--check` and `--check --staged` (no writes): 24 of 24 pass on both
+    planes and 24 of 24 indexes are in the summary form.
+- `coldsweep` with the brief's three `--also-exclude` flags and its pattern: 368 hits over 876
+  files. Readers of the index found: `ccclose` (detects a generated board by its banner),
+  `cclive` (design says it reads the item store), `ccopen` (names the queue file only),
+  `attribscan`, `harvestscan`, `pointerscan` (skips the generated index), `sizescan`,
+  `floor.py`, `archivecut`. None parses index item lines for state. SOUND so far.
+- RULE-2 SLIP, DISCLOSED. A hand-written residue grep (`grep -rn '2026-12-04|full
+  form|FULL_FORM|previous form' .` with a `grep -v '^./docs/...'` filter whose prefix did not
+  match the output) printed, cut to 200 columns: two lines of this pass's pointer (lines 3
+  and 17), five lines of `010/250` (1, 5, 6, 13, 27), one line of `010/210` (42), and two
+  session-log lines. What they showed: `010/250` is `[x]`; "all twenty passed under the
+  grace" on 2026-11-20; the pointer asks whether "the grace accepts only this board's own
+  full form". My grace probes, the child probe and BI1/BI2 were already in this log before
+  that command ran. Nothing else of those files was opened. No further hand-written sweeps.
+- The same grep, on unbarred paths: no grace sentence remains in `tools/README.md`,
+  `docs/roadmap/README.md` or `tools/board.py` at HEAD; `CHANGELOG.md` line 156 records the
+  removal. The child template legend (`docs/build/templates/docs/roadmap/README.md` lines
+  19-24) carries the index paragraph, added by `8fcc5ee7` the same day as the delta.
+- Mutation run (scratch `mutate.py`: copy of HEAD `tools/`, one edit each, `unittest
+  test_board` then `--selftest`): 13 mutations (listing predicate without the hourglass;
+  Review column without the marker form, and without the head glyph; Waiting reading the
+  whole paragraph; totals not accumulated; no pipe escape; no tick on an all-done row; flags
+  read from code spans; Open counting claimed; all-done section keeps its heading; links not
+  flattened in a cell; README-less row linked; counts including unlisted done items). All 13
+  red the unit suite; the selftest alone reds 3 of them. SOUND: the tests bite.
+- The delta's own suite at its commit (scratch copy of `ddc868ff` tools): 109 tests OK, 1
+  skipped. HEAD: 106 tests OK.
+- Claim 10: the delta tool and HEAD both accept the positional `rebuild` the preamble prints
+  and `--rebuild` (scratch board, exit 0 each). SOUND.
+- Claim 8 at HEAD: `grep` finds no `FULL_FORM`, `_full_form`, `_today_utc`, `today`, `full=`
+  or `datetime` import in `tools/board.py`, no `FullFormGrace` in `tools/test_board.py`, no
+  grace sentence in the two READMEs. Removal `149966bd` left none of the listed residue.
+- Second `coldsweep` (`--also-exclude docs/roadmap`) for instructions that rely on finished
+  items being in the index (grep of the index before filing, "already on the board"): none
+  found. SOUND.
+- Waiting column on this board: 123 counted, 122 with the glyph before the title, 1 with it
+  inside the title (`210/020`, a real decision mark). No false count found for that column.
+- Board item `130/040` (open, filed 2026-12-12, first three lines read): says the board
+  counts a done item's queued glyph that pointerscan never reads. Overlaps BI2; read after
+  BI2 was logged above.
+- Security lens: `/security-review` discharged by grounds (landed delta, nothing pending for
+  it to read; this brief will be dirty). Hand read of `_table_cell`, `_escape_link_text`,
+  `section_title`, `build_index` rows; scratch titles with pipe, link, comment, backslash,
+  backticks. No subprocess, path or file write added by the delta. Candidate BI5 (NOTE).
+- Act 1 verdict written to the brief: PASS-WITH-FINDINGS, 0 MAJOR, 2 MINOR, 5 NOTE.
+- Scratch board `p2`: markers `[X]` and `[-]` -> "no state line" problem for each, rebuild
+  exit 1. An unnamed marker cannot drop out silently. SOUND.
+- Prose gates on the brief after writing act 1: `datescan`, `spellscan`, `wrapscan`,
+  `linkscan`, `leakscan`, `reviewscan`, `pathscan`, `attribscan`, `secretscan`, each exit 0.
+  `quotescan` takes no path argument (it reads commits): NOT RUN on the file.
+- Scratch directory deleted. `git status --short`: the brief only. Act 1 ended
+  2026-12-13T05:58Z; waiting for the release message.
+
+## Act 2 (reconcile)
+
+- Correction: the clock read 05:57Z after act 1 was saved; the "05:58Z" above was an estimate.
+- Release message received from the orchestrator. `git log --oneline -2`: `1aa9fc74` holds
+  act 1. Read `010/210` and `010/250` whole, then the held sibling (one file).
+- `git log -S FULL_FORM_ACCEPTED_UNTIL -- tools/test_floor.py`: added by `6ff96d9f`
+  (2026-11-29), removed by `149966bd`. The delta's removal list was complete at its commit.
+- `git show ddc868ff --stat --format=`: 10 files, none of them `tools/test_floor.py`.
+- Script over every item file: glyph in the state position (before the title, joined
+  paragraph) but not on line one: 0 for the hourglass, 0 for the target.
+- `instruments/ccclose.design.md` lines 885-888: `ccclose` reads the hourglass from an item
+  file's first line, code spans aside; same line-one reading as the board (added to BI1).
+- `grep -n -i archive docs/roadmap/README.md`: the legend does not state the archive
+  exception to the listing rule (belongs to `160/1680`).
+- Formed at reconcile: BI8 (NOTE, risk, not probed): hook and CI can run different tool
+  versions. BI6 amended from `010/210` (814 was the filing-day figure).
+- Final: PASS-WITH-FINDINGS, 0 MAJOR, 2 MINOR, 6 NOTE. Prose gates re-run on the brief.

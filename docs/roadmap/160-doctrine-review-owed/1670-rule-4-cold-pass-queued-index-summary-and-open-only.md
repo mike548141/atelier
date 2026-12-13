@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: the generated board index becomes a
+- [ ] 🎯 **Rule-4 cold pass queued: the generated board index becomes a
       summary table and the unfinished items only, with a dated grace for
       the previous form (`010/210`).** A generator change that every child
       runs from `main`, behind a check that blocks. Built by a worker of an
@@ -35,6 +35,26 @@
       is on the brief's barred list. Reviewer: one Fable subagent, the newest version (exact model
       id in the verdict, as it reports it). Held sibling: already outside the tree, never
       committed; released after act 1 is committed.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1925-board-index-summary-open-only-cold.md`](../../reviews/2026-11-29-1925-board-index-summary-open-only-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1925-board-index-summary-open-only-cold.md`](../../reviews/2026-11-29-1925-board-index-summary-open-only-cold.md) — PASS RAN 2026-12-13, folded.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      🎯 **PASS RAN 2026-12-13 (Fable reviewer, `claude-fable-5-2`; headless orchestrator
+      fde4bcf3-5a57-43ab-86c5-a13350bca848, Opus 5.5, off-tier, formed no finding):
+      PASS-WITH-FINDINGS, 8 findings: 0 MAJOR, 2 MINOR, 6 NOTE (`BI1`–`BI8`).** Act 1
+      `1aa9fc74`; sibling and the reviewer's log folded into the verdict.
+      *Standing MAJOR:* none.
+      *Mike's to rule (rule 3; all 8, nothing applied):* MINOR `BI1` (the review count and the
+      listing rule read the queued glyph anywhere on line one, so two items whose titles mention
+      it are counted: 30 against 28 by `pointerscan`'s state rule; the fix also sweeps
+      `ccclose`), `BI2` (a `[x]` line with the glyph is "unfinished" to the board and "done" to
+      the guard; overlaps open item `130/040`); NOTE `BI3` (the claim step for a pass drops the
+      glyph, so the count falls while a pass runs, against the legend), `BI4` ("they overlap Open
+      and Claimed" is not true of every listed item), `BI5` (the table-cell encoder covers three
+      characters; hygiene, no trust boundary crossed), `BI6` (the changelog's line counts are two
+      out at their own commit), `BI7` ("one click from its section's narrative" is loose), `BI8`
+      (hook and CI planes can run two tool versions during a dated grace; for the next generator
+      change, formed at reconcile).
+      *Routing:* no MAJOR, so no re-check is owed. Fixes, if he rules them, go to a build session
+      that wrote none of this pass; `BI3` is the drain's claim step, not the generator. The
+      principal's ask is owed: one plain briefing over the 8, MINOR first, with the verdict's
+      counsel as the recommendation; the pass does not wait on it.
