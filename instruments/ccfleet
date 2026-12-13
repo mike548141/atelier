@@ -130,6 +130,9 @@ Usage:
                                       [--in WT [--item ITEM]] [--dry-run]
   ccfleet drive JOBS [--max N] [--serial-per-repo] [--day YYYY-MM-DD] [--dry-run]
   ccfleet meter                       print the weekly budget used (the CLI's /usage; costs nothing)
+  ccfleet status [--json] [--fresh] [--since UTC] [--jobs FILE] [--run-file FILE]
+                                      one reading of a long run, its budgets, the computer and
+                                      the processes; works with no config; starts nothing
   ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--limit-fresh] [--dry-run]
   ccfleet plan [--json] [--fetch]               read the queue and the cost history; starts nothing
   ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
@@ -298,6 +301,31 @@ checked (no id, no repo) is a warning. READ-ONLY: it claims, starts, stops and
 writes nothing. Exit 0 when no session failed, 1 when one did, 64 for usage or
 no ccclose.
 
+THE STATUS (`ccfleet status`). One short reading any long session can print for
+its principal, with a config or without. Four sections: RUN (finished, running,
+left, next, and any run that ended with no result), BUDGETS (the weekly meter
+and what this run's sessions cost), COMPUTER (the CPU speed limit first: it
+drops for heat or power while the system's own "no thermal warning" line still
+reads clear) and PROCESSES (the driver, and any run whose process is alive
+while nothing it writes has changed for 30 minutes). A value that cannot be
+read says unknown, and one the machine does not give says not reported.
+  It answers in seconds because slow things are read from a cache and shown
+with their age: the meter is read again once its reading is 30 minutes old,
+for at most 10 seconds; the queue (queue.evidence, which may take a minute) is
+read only with --fresh, and what has been launched since is taken off it.
+--fresh reads both again and waits up to 2 minutes. It never fetches a repo,
+calls a model, or writes anything under kit_dir. Its own files, the meter, the
+queue reading and a day of computer readings, are in <Claude config dir>/ccfleet/.
+Each call keeps one computer reading, so the last-hour line is only as full as
+the calls made in it.
+  --run-file FILE is the caller's own run, for a session ccfleet did not
+start: {"title", "started" (UTC), "done": [], "running": [], "queued": [],
+"blocked": []}. An entry is a text, or {"label", "note", "pid", "log"}; a
+running entry's pid and log are checked as a ccfleet run's are. With it,
+$CCFLEET_CONFIG is not read; give --config to print both.
+  Exit 0 when the reading was printed, 1 when a file the caller named (the run
+file, the jobs file) could not be read, 64 for usage.
+
   evidence plan only (and a dry drain): prints a JSON array, one object per
            briefed, unrun review, each with at least repo, item, brief, title;
            every other field (say briefed, his_words, dates_ahead, signals,
@@ -381,6 +409,7 @@ state it).
 """
 import argparse
 import atexit
+import concurrent.futures
 import datetime as dt
 import fcntl
 import glob
@@ -475,6 +504,10 @@ class Refusal(Exception):
 
 def now_utc():
     return dt.datetime.now(dt.timezone.utc)
+
+
+def utc_text(at):
+    return f"{at:%Y-%m-%dT%H:%M:%SZ}"
 
 
 def expand(p):
@@ -1122,33 +1155,39 @@ def repo_grants(wt):
 
 # ---------- headroom gate ----------
 
-def read_mem_pct():
+def meminfo():
+    """/proc/meminfo as {name: kB} (Linux). Raises OSError or ValueError."""
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            info[k] = int(v.split()[0])
+    return info
+
+
+def read_mem_pct(timeout=20):
     """Free memory as a percentage, or None when it cannot be read."""
     if sys.platform == "darwin":
         try:
-            out = subprocess.run(["memory_pressure", "-Q"], capture_output=True, text=True, timeout=20).stdout
+            out = subprocess.run(["memory_pressure", "-Q"], capture_output=True, text=True, timeout=timeout).stdout
             m = re.search(r"free percentage:\s*(\d+)", out)
             return int(m.group(1)) if m else None
         except (OSError, subprocess.SubprocessError):
             return None
     try:
-        info = {}
-        with open("/proc/meminfo") as f:
-            for line in f:
-                k, v = line.split(":", 1)
-                info[k] = int(v.split()[0])
+        info = meminfo()
         return int(100 * info["MemAvailable"] / info["MemTotal"])
     except (OSError, KeyError, ValueError):
         return None
 
 
-def read_headroom(cfg):
+def read_headroom(cfg, timeout=20):
     l1, l5, l15 = os.getloadavg()
     probe = cfg["worktrees_root"]
     while not os.path.exists(probe):
         probe = os.path.dirname(probe)
     disk_gb = shutil.disk_usage(probe).free // 2**30
-    return {"load": (l1, l5, l15), "mem_pct": read_mem_pct(), "disk_gb": disk_gb}
+    return {"load": (l1, l5, l15), "mem_pct": read_mem_pct(timeout), "disk_gb": disk_gb}
 
 
 GATE_KEYS = ("max_load", "min_mem_pct", "min_disk_gb")
@@ -1173,6 +1212,144 @@ def describe(reading):
     l = reading["load"]
     mem = "?" if reading["mem_pct"] is None else reading["mem_pct"]
     return f"load {l[0]:.1f}/{l[1]:.1f}/{l[2]:.1f} mem {mem}% disk {reading['disk_gb']}G"
+
+
+# ---------- the machine ----------
+
+MACHINE_TIMEOUT = 4  # seconds any one command of a machine reading is given
+NOT_REPORTED = "not reported"  # the machine answered, and does not give this value
+MACHINE_KEYS = ("cpu_speed_pct", "cpu_use_pct", "load", "mem_pct", "swap_used_gb", "swap_total_gb", "disk_gb",
+                "power", "battery_pct")
+UNIT_GB = {"K": 2**-20, "M": 2**-10, "G": 1, "T": 2**10}
+
+
+def quick(argv, timeout=MACHINE_TIMEOUT):
+    """(stdout, "") of one short read-only command, or (None, why)."""
+    try:
+        r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, f"{argv[0]} gave no answer in {timeout} s"
+    except OSError as e:
+        return None, f"cannot run {argv[0]} ({e.strerror or e})"
+    return (r.stdout, "") if r.returncode == 0 else (None, f"{argv[0]} exited {r.returncode}")
+
+
+def machine_speed():
+    """The CPU speed limit in force, as a percentage of full speed: below 100
+    the system is holding the CPU back, for heat or power. Only the number
+    counts. The same command's "No thermal warning level has been recorded"
+    has stood beside a limit of 53, so that line is never read; a machine that
+    prints no limit (Apple silicon may not) is "not reported", never fine."""
+    if sys.platform != "darwin":
+        return {}, {"cpu_speed_pct": NOT_REPORTED}
+    out, why = quick(["pmset", "-g", "therm"])
+    m = re.search(r"CPU_Speed_Limit\s*=\s*(\d+)", out or "")
+    return ({"cpu_speed_pct": int(m.group(1))}, {}) if m else ({}, {"cpu_speed_pct": why or NOT_REPORTED})
+
+
+def cpu_ticks():
+    """(busy, total) CPU time since boot from /proc/stat (Linux)."""
+    with open("/proc/stat") as f:
+        t = [int(x) for x in f.readline().split()[1:9]]
+    return sum(t) - t[3] - t[4], sum(t)  # idle and iowait are not use
+
+
+def machine_use():
+    """The share of all CPUs in use, over about one second. (top gives the
+    same figure at three times the wait and a real cost in CPU.)"""
+    if sys.platform == "darwin":
+        out, why = quick(["iostat", "-n", "0", "-c", "2", "-w", "1"])
+        # The first row is the average since boot; the last is the second just gone.
+        m = re.match(r"\s*(\d+)\s+(\d+)\s+(\d+)\s", (out or "").rstrip().rpartition("\n")[2])
+        if m and 98 <= sum(int(x) for x in m.groups()) <= 102:
+            return {"cpu_use_pct": 100 - int(m.group(3))}, {}
+        return {}, {"cpu_use_pct": why or "iostat printed no CPU row"}
+    try:
+        b0, t0 = cpu_ticks()
+        time.sleep(0.5)
+        b1, t1 = cpu_ticks()
+        return {"cpu_use_pct": round(100 * (b1 - b0) / (t1 - t0))}, {}
+    except (OSError, ValueError, IndexError, ZeroDivisionError) as e:
+        return {}, {"cpu_use_pct": f"cannot read /proc/stat ({e})"}
+
+
+def machine_swap():
+    """Swap used and its size, in GB."""
+    if sys.platform == "darwin":
+        out, why = quick(["sysctl", "-n", "vm.swapusage"])
+        got = {k: float(n) * UNIT_GB[u] for k, n, u in re.findall(r"(total|used) = ([\d.]+)([KMGT])", out or "")}
+        why = why or "sysctl printed no swap figures"
+    else:
+        try:
+            info = meminfo()
+            got, why = {"total": info["SwapTotal"] / 2**20, "used": (info["SwapTotal"] - info["SwapFree"]) / 2**20}, ""
+        except (OSError, KeyError, ValueError) as e:
+            got, why = {}, f"cannot read /proc/meminfo ({e})"
+    if len(got) < 2:
+        return {}, {"swap_used_gb": why, "swap_total_gb": why}
+    return {"swap_used_gb": round(got["used"], 1), "swap_total_gb": round(got["total"], 1)}, {}
+
+
+def machine_power(sysfs="/sys/class/power_supply"):
+    """"mains" or "battery", and the battery's charge."""
+    got, why = {}, NOT_REPORTED
+    if sys.platform == "darwin":
+        out, failed = quick(["pmset", "-g", "batt"])
+        m, b = re.search(r"drawing from '(AC|Battery|UPS)", out or ""), re.search(r"\t(\d+)%;", out or "")
+        if m:
+            got["power"] = "mains" if m.group(1) == "AC" else "battery"
+        if b:
+            got["battery_pct"] = int(b.group(1))
+        why = failed or why
+    else:
+        for d in sorted(glob.glob(os.path.join(sysfs, "*"))):
+            try:
+                with open(os.path.join(d, "type")) as f:
+                    battery = f.read().strip() == "Battery"
+                with open(os.path.join(d, "capacity" if battery else "online")) as f:
+                    v = int(f.read())
+            except (OSError, ValueError):
+                continue
+            if battery:
+                got["battery_pct"] = v
+            elif v:
+                got["power"] = "mains"
+        if "battery_pct" in got:
+            got.setdefault("power", "battery")
+    return got, {k: why for k in ("power", "battery_pct") if k not in got}
+
+
+def machine_headroom(cfg):
+    """The gate's own reading (read_headroom), so the two never disagree."""
+    try:
+        got = read_headroom(cfg, MACHINE_TIMEOUT)
+    except OSError as e:
+        return {}, {k: f"cannot be read ({e.strerror or e})" for k in ("load", "mem_pct", "disk_gb")}
+    got["load"] = [round(x, 2) for x in got["load"]]
+    return got, {} if got["mem_pct"] is not None else {"mem_pct": "cannot be read"}
+
+
+def read_machine(cfg=None):
+    """One reading of this computer, for a person (`status`) or a governor.
+
+    A dict: "at" (UTC), "cpus" (hardware threads, what load is read against),
+    every one of MACHINE_KEYS, and "why". A value that could not be read is
+    None and "why" says the reason under its key (NOT_REPORTED when the
+    machine answered and does not give it): never a zero, never a pass. "load"
+    (1, 5 and 15 minutes), "mem_pct" and "disk_gb" (free, under the config's
+    worktrees_root, else the home folder) are read_headroom's, so
+    gate_ok(gate, reading) takes this dict once load and disk are known. The
+    parts are read side by side and each command has MACHINE_TIMEOUT seconds."""
+    cfg = cfg or {"worktrees_root": os.path.expanduser("~")}
+    out = {"at": utc_text(now_utc()), "cpus": os.cpu_count(), **{k: None for k in MACHINE_KEYS}, "why": {}}
+    with concurrent.futures.ThreadPoolExecutor(5) as pool:
+        for part in [pool.submit(machine_headroom, cfg),
+                     *(pool.submit(f) for f in (machine_speed, machine_use, machine_swap, machine_power))]:
+            got, why = part.result()
+            out.update(got)
+            out["why"].update(why)
+    return out
 
 
 # ---------- git facts ----------
@@ -1417,6 +1594,11 @@ def result_line(text, known=(), stops=()):
     return "in-shape" if result_word(text, known, stops) else "out-of-shape"
 
 
+def transcript_paths(sid):
+    """The transcript files a session id has (<config dir>/projects/*/<sid>.jsonl)."""
+    return glob.glob(os.path.join(glob.escape(config_dir()), "projects", "*", glob.escape(sid) + ".jsonl"))
+
+
 def transcript_result(sid, since=None):
     """The newest assistant text in the session's own transcript
     (<config dir>/projects/*/<sid>.jsonl) that carries a RESULT: line AND an
@@ -1427,7 +1609,7 @@ def transcript_result(sid, since=None):
     if not sid or not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
         return ""
     best = ("", -1, "")
-    for path in glob.glob(os.path.join(glob.escape(config_dir()), "projects", "*", sid + ".jsonl")):
+    for path in transcript_paths(sid):
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
@@ -1746,6 +1928,14 @@ def read_at_file(v):
         with open(expand(v[6:]), encoding="utf-8") as f:
             return f.read().rstrip("\n")
     return v
+
+
+def save_json(path, data):
+    """Write a JSON file whole or not at all: a reader never sees half of one."""
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, sort_keys=True) + "\n")
+    os.replace(tmp, path)
 
 
 def safe(s):
@@ -2268,14 +2458,12 @@ def alive(pid):
         return True
 
 
-def earlier_children(cfg):
-    """{pid: (label, started)} of children an earlier driver of this kit_dir
-    started that still run (a ccfleet process by that pid): they hold slots.
-    The file is rewritten with only these."""
-    path = os.path.join(cfg["kit_dir"], "children.tsv")
+def live_children(cfg, timeout=None):
+    """{pid: (label, started)} of the children a driver of this kit_dir
+    started that still run (a ccfleet process by that pid). Writes nothing."""
     keep = {}
     try:
-        with open(path) as f:
+        with open(os.path.join(cfg["kit_dir"], "children.tsv")) as f:
             rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
     except OSError:
         rows = []
@@ -2286,9 +2474,21 @@ def earlier_children(cfg):
             continue
         if pid == os.getpid() or not alive(pid):
             continue
-        r = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True)
+        try:
+            r = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True,
+                               timeout=timeout)
+        except subprocess.TimeoutExpired:
+            continue
         if "ccfleet" in r.stdout:
             keep[pid] = (label, t0)
+    return keep
+
+
+def earlier_children(cfg):
+    """live_children, for a driver: what an earlier driver started that still
+    runs holds slots. The file is rewritten with only these."""
+    path = os.path.join(cfg["kit_dir"], "children.tsv")
+    keep = live_children(cfg)
     try:
         with open(path, "w") as f:
             f.writelines(f"{pid}\t{t0}\t{label}\n" for pid, (label, t0) in keep.items())
@@ -2424,7 +2624,7 @@ LIMIT_KINDS = ("weekly", "weekly_to", "usd")
 # the plan, so the operator measures it.
 LIMIT_PASS = {"weekly": "pass_weekly", "weekly_to": "pass_weekly", "usd": "pass_usd"}
 AT_LIMIT = ("within", "finish")
-METER_RX = re.compile(r"^Current week \((.+?)\):\s*(\d{1,3})% used", re.M)
+METER_RX = re.compile(r"^Current week \((.+?)\):\s*(\d{1,3})% used(?:[^\n]*?\bresets ([^\n]+))?", re.M)
 METER_ALL = "all models"
 METER_EVERY = 300    # seconds a meter reading stands while nothing starts or ends
 METER_RETRY = 60     # seconds before an unreadable meter is tried again
@@ -2465,25 +2665,35 @@ def parse_limit(text):
 
 
 def read_meter(cfg):
-    """({"all models": 34, ...}, "") from the CLI's own /usage, or (None, why).
+    """({"all models": 34, ...}, "") from the CLI's own /usage, or (None, why)."""
+    found, why = read_usage(cfg)
+    return (found and {k: v["used_pct"] for k, v in found.items()}), why
+
+
+def read_usage(cfg, timeout=None):
+    """({"all models": {"used_pct": 34, "resets": "Dec 14 at 12pm"}, ...}, "")
+    from the CLI's own /usage ("resets" is its own words, None when it gives
+    none), or (None, why).
     /usage is answered by the CLI itself: no model is called and it costs
     nothing. It is run as the sessions are (their binary and environment), so
     it reads the account they spend. Its text is the CLI's and may change: one
     with no weekly line is unreadable, never read as zero."""
     argv = [cfg["claude_bin"], "-p", "/usage", "--model", "haiku", "--output-format", "json",
             "--no-session-persistence", "--setting-sources", SETTING_SOURCES, "--strict-mcp-config"]
+    timeout = timeout or METER_TIMEOUT
     try:
         r = subprocess.run(argv, cwd=cfg["kit_dir"], env=session_env(cfg), stdin=subprocess.DEVNULL,
-                           capture_output=True, text=True, timeout=METER_TIMEOUT)
+                           capture_output=True, text=True, timeout=timeout)
         j = json.loads(r.stdout[r.stdout.index("{"):])
     except subprocess.TimeoutExpired:
-        return None, f"claude /usage gave no answer in {METER_TIMEOUT} s"
+        return None, f"claude /usage gave no answer in {timeout} s"
     except OSError as e:
         return None, f"cannot run claude /usage ({e.strerror or e})"
     except ValueError:
         return None, f"claude /usage printed no JSON (rc={r.returncode}): {(r.stderr or r.stdout).strip()[:200]}"
     text = j.get("result") if isinstance(j, dict) else None
-    found = {m.group(1): int(m.group(2)) for m in METER_RX.finditer(text)} if isinstance(text, str) else {}
+    found = {m.group(1): {"used_pct": int(m.group(2)), "resets": (m.group(3) or "").strip() or None}
+             for m in METER_RX.finditer(text)} if isinstance(text, str) else {}
     if METER_ALL not in found:
         return None, f"claude /usage shows no weekly budget: {str(text).strip()[:200]!r}"
     return found, ""
@@ -2567,10 +2777,7 @@ class Limits:
         return "weekly" in self.now or "weekly_to" in self.now
 
     def save(self):
-        tmp = self.state_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(json.dumps(self.state, sort_keys=True) + "\n")
-        os.replace(tmp, self.state_path)
+        save_json(self.state_path, self.state)
 
     def one_pass(self, kind, limits=None):
         """What one pass is taken to cost under `kind`, or None. Dollars have a
@@ -2847,17 +3054,19 @@ def drive(cfg, jobs, common, max_n, serial_per_repo, dry, day=None):
     say(cfg, "drive down" + (f"; hung, not waited for: {', '.join(hung)}" if hung else ""))
 
 
-def queue_call(cfg, name, values):
+def queue_call(cfg, name, values, timeout=None):
     """Run one queue command. A command that cannot start or runs past
-    QUEUE_TIMEOUT seconds returns a failed result, never a traceback or a hang."""
+    `timeout` (QUEUE_TIMEOUT) seconds returns a failed result, never a
+    traceback or a hang."""
+    timeout = timeout or QUEUE_TIMEOUT
     argv = [os.path.expanduser(PLACEHOLDER.sub(lambda m: str(values.get(m.group(1), m.group(0))), a))
             for a in cfg["queue"][name]
             # an argument that is only {FETCH} is dropped when the value is empty
             if not (a == "{FETCH}" and not values.get("FETCH"))]
     try:
-        return subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=QUEUE_TIMEOUT)
+        return subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(argv, TIMEOUT_RC, "", f"queue.{name} timed out after {QUEUE_TIMEOUT} s")
+        return subprocess.CompletedProcess(argv, TIMEOUT_RC, "", f"queue.{name} timed out after {timeout} s")
     except OSError as e:
         return subprocess.CompletedProcess(argv, 127, "", f"queue.{name} could not start: {e.strerror or e}")
 
@@ -3191,12 +3400,12 @@ EVIDENCE_KEYS = ("repo", "item", "brief", "title")
 OWED_KEYS = ("repo", "item", "title")
 
 
-def queue_rows(cfg, name, keys, values=None):
+def queue_rows(cfg, name, keys, values=None, timeout=None):
     """Run a read-only queue command that prints a JSON array of objects and
     return the rows. A command that fails, prints something that is not a JSON
     array of objects, or leaves out a required key is a setup failure (exit 1),
     said plainly, never a traceback and never read as an empty queue."""
-    r = queue_call(cfg, name, values or {})
+    r = queue_call(cfg, name, values or {}, timeout)
     if r.returncode:
         raise Refusal(EXIT_SETUP, f"queue.{name} failed (rc={r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
     try:
@@ -3731,7 +3940,7 @@ def close_start_lines(logs):
             if m:
                 found[os.path.basename(m.group(4))] = {"label": "resume " + (m.group(2) or m.group(3)),
                                                        "sid": None, "repo": m.group(1), "folder": None,
-                                                       "kind": "resume"}
+                                                       "kind": "resume", "of": m.group(3)}
                 continue
             lg, wt = re.search(r" log=(.*)$", line), re.search(r" wt=(.*?) log=", line)
             sid, parts = re.search(r" session=(\S+)", line), line.split()
@@ -3743,16 +3952,21 @@ def close_start_lines(logs):
     return found
 
 
-def session_running(cfg, sid):
+def session_running(cfg, sid, timeout=None):
     """Whether a launcher recorded session `sid` and it still runs. Unlike
-    live_session it removes nothing: close writes nothing."""
+    live_session it removes nothing: close and status write nothing there. A
+    ps that overruns `timeout` leaves the process id's word."""
     try:
         pid = read_session_record(session_pid_path(cfg, sid))["pid"]
     except (OSError, ValueError, IndexError):
         return False
     if not alive(pid):
         return False
-    r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True)
+    try:
+        r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True,
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return True
     return sid in r.stdout
 
 
@@ -3796,7 +4010,7 @@ def close_log_records(cfg, since=None, until=None):
         if sid in (None, "", "-"):
             sid = (read_log_json(path) or {}).get("session_id") or st.get("sid")
         records.append({"log": path, "name": name, "kind": kind, "label": st.get("label") or base,
-                        "repo": repo, "session": sid, "end": end, "at": at,
+                        "repo": repo, "session": sid, "end": end, "at": at, "of": st.get("of"),
                         "dry": bool(end and end["session"] == "-" and end["result"] == "DRY")})
     return sorted((r for r in records if not r["dry"]), key=lambda r: (r["at"], r["name"]))
 
@@ -3911,6 +4125,515 @@ def close(cfg, since, day, as_json):
     print(json.dumps(data, indent=2, ensure_ascii=False, default=str) if as_json
           else "\n".join(close_text(data)))
     return 1 if data["summary"]["fail"] else 0
+
+
+# ---------- status: one reading of a long run ----------
+
+METER_MAX_AGE = 30 * 60      # seconds a cached meter reading stands before status reads it again
+STATUS_METER_TIMEOUT = 10    # seconds that reading may take
+STATUS_FRESH_TIMEOUT = 120   # seconds --fresh gives the meter, and the queue
+QUIET_AFTER = 30 * 60        # seconds with nothing written that make a live process "quiet"
+STATUS_WINDOW = 24 * 3600    # what counts as this run when no driver is alive and no --since is given
+TREND_WINDOW = 3600
+HISTORY_MAX = 288            # computer readings kept: a day of one every five minutes
+NO_RESULT = {"": "cut off: no END line", "UNKNOWN": "no verdict in its output", "ERROR": "ended on an error",
+             "TIMEOUT": "ended at its time limit"}
+RUN_LISTS = ("done", "running", "queued", "blocked")
+DRIVER_UP_RX = re.compile(r"^\S+ (drive|drain) up: (?:(\d+) jobs, )?(?:.*results day (\d{4}-\d{2}-\d{2}))?")
+
+
+def status_dir():
+    """Where status keeps its own files: the kit_dir is the run's, and a
+    session with no config has none. The computer's history is one per user."""
+    d = os.path.join(config_dir(), "ccfleet")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    return d
+
+
+def cache_path(kind, *key):
+    """<status dir>/<kind>.json, or a name of its own for each `key`."""
+    tag = "-" + hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()[:12] if any(key) else ""
+    return os.path.join(status_dir(), f"{kind}{tag}.json")
+
+
+def read_cache(path):
+    """A cached JSON value, or None (missing, unreadable, not JSON)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def parse_utc(text):
+    """A UTC time in any form --since takes, or None."""
+    try:
+        return parse_close_since(text, None)[0] if isinstance(text, str) else None
+    except Refusal:
+        return None
+
+
+def seconds_since(at):
+    """Whole seconds since a UTC text or a datetime, or None when it is no
+    time, or one to come (a clock set back)."""
+    at = at if isinstance(at, dt.datetime) else parse_utc(at)
+    age = (now_utc() - at).total_seconds() if at else None
+    return None if age is None or age < -60 else max(0, int(age))
+
+
+def machine_trend(reading):
+    """Keep this reading and say what the last hour's readings were. Counts
+    only readings that were taken: a gap is a smaller total, never a pass. A
+    history that cannot be read is started afresh, and said."""
+    path, note = os.path.join(config_dir(), "ccfleet", "machine-history.json"), ""
+    try:
+        path = cache_path("machine-history")
+        old = read_cache(path)
+        if os.path.exists(path) and not isinstance(old, list):
+            note = "the earlier readings could not be read; started afresh"
+        rows = [r for r in (old if isinstance(old, list) else [])
+                if isinstance(r, dict) and seconds_since(r.get("at")) is not None]
+    except OSError as e:
+        rows, note = [], f"readings are not being kept ({e.strerror or e})"
+    rows = (rows + [{k: v for k, v in reading.items() if k != "why"}])[-HISTORY_MAX:]
+    if not note.startswith("readings are not"):
+        try:
+            save_json(path, rows)
+        except OSError as e:
+            note = f"readings are not being kept ({e.strerror or e})"
+    hour = [r for r in rows if seconds_since(r["at"]) <= TREND_WINDOW]
+    speeds = [v for v in (number(r.get("cpu_speed_pct")) for r in hour) if v is not None]
+    return {"readings": len(hour), "with_speed": len(speeds), "below_full_speed": sum(v < 100 for v in speeds),
+            "lowest_speed_pct": min(speeds) if speeds else None, "note": note}
+
+
+def meter_reading(cfg, fresh=False):
+    """The weekly meter from the cache, read again when that is too old or
+    `fresh` asks. A reading that fails leaves the old one standing with its
+    age and the reason; with none to stand on the meter is unknown."""
+    account = {"claude_bin": (cfg or {}).get("claude_bin", "claude"), "env": (cfg or {}).get("env", {})}
+    path, why = None, ""
+    try:
+        plain = account == {"claude_bin": "claude", "env": {}}
+        path = cache_path("meter", *([] if plain else [account]))
+    except OSError as e:
+        why = f"no cache ({e.strerror or e})"
+    got = read_cache(path) if path else None
+    meters = got.get("meters") if isinstance(got, dict) else None
+    ok = isinstance(meters, dict) and all(isinstance(v, dict) and number(v.get("used_pct")) is not None
+                                          and isinstance(v.get("resets"), (str, type(None))) for v in meters.values())
+    age = seconds_since(got.get("at")) if meters and ok else None
+    if fresh or age is None or age > METER_MAX_AGE:
+        found, why = read_usage({**account, "kit_dir": os.path.dirname(path) if path else os.path.expanduser("~")},
+                                STATUS_FRESH_TIMEOUT if fresh else STATUS_METER_TIMEOUT)
+        if found:
+            got, age = {"at": utc_text(now_utc()), "meters": found}, 0
+            try:
+                if path:
+                    save_json(path, got)
+            except OSError as e:
+                why = f"not kept ({e.strerror or e})"
+    known = age is not None
+    return {"meters": got["meters"] if known else None, "read_at": got["at"] if known else None, "age_s": age,
+            "why": why}
+
+
+def queue_reading(cfg, fresh=False):
+    """What the review queue last said is briefed and unrun, from the cache;
+    `fresh` runs queue.evidence (read-only by contract, {FETCH} never filled)
+    and keeps it. None when the config has no queue.evidence."""
+    if "evidence" not in (cfg.get("queue") or {}):
+        return None
+    why, path = "not read yet (--fresh reads it)", None
+    try:
+        path = cache_path("queue", cfg["kit_dir"])
+    except OSError:
+        pass
+    got = read_cache(path) if path else None
+    ok = isinstance(got, dict) and isinstance(got.get("rows"), list) and seconds_since(got.get("at")) is not None
+    if fresh:
+        try:
+            rows = queue_rows(cfg, "evidence", EVIDENCE_KEYS, {"FETCH": ""}, STATUS_FRESH_TIMEOUT)
+            got, ok = {"at": utc_text(now_utc()), "rows": [{k: r.get(k) for k in ("repo", "item", "lane", "rank")}
+                                                          for r in rows]}, True
+            if path:
+                save_json(path, got)
+        except (Refusal, OSError) as e:
+            why = str(e)
+    return {"rows": got["rows"], "age_s": seconds_since(got["at"]), "why": why if fresh and got is None else ""} \
+        if ok else {"rows": None, "age_s": None, "why": why}
+
+
+def newest_write(*paths):
+    """The latest modified time among the files that exist, or None."""
+    times = []
+    for p in paths:
+        try:
+            times.append(os.path.getmtime(p))
+        except OSError:
+            pass
+    return dt.datetime.fromtimestamp(max(times), dt.timezone.utc) if times else None
+
+
+def session_last_write(log, sid):
+    """When a session last wrote anything. Its JSON log is empty until it ends,
+    so what moves while it works is its transcript and its subagents'."""
+    files = [log, log + ".err"]
+    for t in transcript_paths(sid) if sid else []:
+        files += [t, *glob.glob(os.path.join(glob.escape(t[:-len(".jsonl")]), "subagents", "**", "*.jsonl"),
+                                recursive=True)]
+    return newest_write(*files)
+
+
+def run_name(rec):
+    """The name a run and whatever finished it share (<label>, so
+    <repo>-<item> for a pass, its resume and its fold), from the log's name."""
+    name = LOG_STAMP_RX.sub("", rec["name"])
+    name = name[:-len(".json")] if name.endswith(".json") else name
+    if name.startswith("resume-"):
+        return name[len("resume-"):]
+    if name.endswith("-in"):
+        name = name[:-3]
+    return re.sub(r"-(?:\d{4}|\d{6}(?:-\d{1,2})?)$", "", name)
+
+
+def driver_reading(cfg):
+    """Whether this kit_dir's driver is alive, since when, and its log's age
+    and last line. Reads the lock file's process id and never takes the lock."""
+    kit = cfg["kit_dir"]
+    lock, log = os.path.join(kit, "driver.pid"), os.path.join(kit, "driver.log")
+    state, pid, lines = "not running", None, []
+    try:
+        with open(lock) as f:
+            pid = int(f.read().strip() or 0) or None
+    except (OSError, ValueError):
+        pass
+    if pid:
+        out = quick(["ps", "-ww", "-o", "command=", "-p", str(pid)])[0] if alive(pid) else ""
+        # A driver empties the file as it ends: an id left behind is one that was killed.
+        state = "running" if out is None and alive(pid) or "ccfleet" in (out or "") else "died"
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        pass
+    changed = newest_write(log)
+    up = max((n for n, l in enumerate(lines) if DRIVER_UP_RX.match(l)), default=None)
+    return {"state": state, "pid": pid, "started": newest_write(lock) if state == "running" else None,
+            "log_changed": changed, "quiet_s": seconds_since(changed), "last_line": lines[-1][:200] if lines else None,
+            "lines": lines[up:] if up is not None else []}
+
+
+def drive_left(driver, window):
+    """How many jobs the last drive has not begun, from its log: its count less
+    each start and skip. None when the last driver was no drive, or is old."""
+    m = DRIVER_UP_RX.match(driver["lines"][0]) if driver["lines"] else None
+    if not m or m.group(1) != "drive" or not driver["log_changed"] or driver["log_changed"] < window:
+        return None
+    return max(0, int(m.group(2)) - sum(1 for l in driver["lines"] if re.match(r"\S+ (start|skip) ", l)))
+
+
+def run_reading(cfg, since=None, jobs_file=None, queue=None):
+    """The run this kit_dir holds, from its own logs: what ended since the
+    window opened, what runs, what is left. Each run is counted once, as the
+    last session that worked on it left it (a resume or a fold replaces the
+    pass it finished). Writes nothing."""
+    driver, kit, problem = driver_reading(cfg), cfg["kit_dir"], None
+    window = since or driver["started"] or now_utc() - dt.timedelta(seconds=STATUS_WINDOW)
+    try:
+        records = close_log_records(cfg)
+    except Refusal:
+        records = []  # a kit_dir nothing has run in yet
+    newest = {}
+    for rec in records:
+        name, sid = run_name(rec), rec["session"] or rec["of"]
+        for old in [n for n, r in newest.items() if n == name or (sid and (r["session"] or r["of"]) == sid)]:
+            del newest[old]
+        newest[name] = rec
+    children = {safe(label): t0 for label, t0 in live_children(cfg, MACHINE_TIMEOUT).values()}
+    running, results, no_result, not_clean, ended = [], {}, [], [], set()
+    for name, rec in newest.items():
+        sid, word = rec["session"] or rec["of"], rec["end"] and rec["end"]["result"]
+        if word is None and (name in children or (sid and session_running(cfg, sid, MACHINE_TIMEOUT))):
+            wrote = session_last_write(rec["log"], sid)
+            running.append({"label": name, "started": utc_text(rec["at"]), "for_s": seconds_since(rec["at"]),
+                            "quiet_s": seconds_since(wrote)})
+            children.pop(name, None)
+            continue
+        last = newest_write(rec["log"] + ".end") or session_last_write(rec["log"], sid)
+        if last is None or last < window:
+            continue
+        if word is None:  # no END line: the log may still hold a verdict (its launcher was stopped)
+            word = session_reading(rec["log"], cfg)["word"] if read_log_json(rec["log"]) else ""
+        ended.add(name)
+        if word in NO_RESULT:
+            no_result.append({"label": name, "why": NO_RESULT[word]})
+        else:
+            results[word] = results.get(word, 0) + 1
+            if word not in release_on(cfg) and word not in SETTLED_ON:
+                not_clean.append({"label": name, "result": word})
+    for name, t0 in children.items():  # a child that has no session log yet
+        at = dt.datetime.fromtimestamp(t0, dt.timezone.utc)
+        running.append({"label": name, "started": utc_text(at), "for_s": seconds_since(at), "quiet_s": None})
+    left, lanes, nxt, source, age = None, None, None, None, None
+    busy = {r["label"] for r in running}
+    if jobs_file:
+        try:
+            m = DRIVER_UP_RX.match(driver["lines"][0]) if driver["lines"] else None
+            day = m and m.group(3) or now_utc().strftime("%Y-%m-%d")
+            todo = [j["label"] for j in read_jobs(jobs_file) if j["label"] not in busy | ended
+                    and not finished_result(cfg, os.path.join(kit, "results", day, j["label"] + ".md"))]
+            left, nxt, source = len(todo), todo[:3], "jobs file"
+        except Refusal as e:
+            problem = str(e)
+    elif drive_left(driver, window) is not None:
+        left, source = drive_left(driver, window), "driver log"
+    elif queue and queue["rows"] is not None:
+        gone = {p[:2] for p in read_launched(launched_path(cfg))}
+        rows = [r for r in queue["rows"] if isinstance(r, dict) and (r.get("repo"), r.get("item")) not in gone
+                and safe(f"{r.get('repo')}-{r.get('item')}") not in busy]
+        left, source, age = len(rows), "queue", queue["age_s"]
+        if any(r.get("lane") for r in rows):
+            lanes = {}
+            for r in rows:
+                lanes[str(r.get("lane") or "no lane")] = lanes.get(str(r.get("lane") or "no lane"), 0) + 1
+        if rows and all(number(r.get("rank")) is not None for r in rows):
+            nxt = [f"{r['repo']} {r['item']}" for r in sorted(rows, key=lambda r: r["rank"])[:3]]
+    try:
+        with open(os.path.join(kit, "max")) as f:
+            ceiling = int(f.read())
+    except (OSError, ValueError):
+        ceiling = None
+    usd, _, _ = spent_usd(cfg, f"{window:%Y%m%dT%H%M%S}")
+    return {"title": os.path.basename(kit), "since": utc_text(window), "finished": sum(results.values()),
+            "results": results, "running": running, "most_at_once": ceiling, "left": left, "left_by_lane": lanes,
+            "left_from": source, "left_age_s": age, "left_why": (queue or {}).get("why") or None, "next": nxt,
+            "no_result": no_result, "not_clean": not_clean, "problem": problem, "spent_usd": round(usd, 2),
+            "driver": {"state": driver["state"], "pid": driver["pid"], "quiet_s": driver["quiet_s"],
+                       "last_line": driver["last_line"]}}
+
+
+def read_run_file(path):
+    """The caller's own run, checked and with each running entry's process and
+    log looked at. Raises ValueError or OSError with what is wrong."""
+    with open(expand(path), encoding="utf-8") as f:
+        j = json.load(f)
+    if not isinstance(j, dict):
+        raise ValueError("must be a JSON object")
+    out = {"title": str(j.get("title") or "this run"), "started": j.get("started")}
+    for k in RUN_LISTS:
+        rows = j.get(k, [])
+        if not isinstance(rows, list):
+            raise ValueError(f"{k} must be a list")
+        out[k] = []
+        for row in rows:
+            row = {"label": row} if isinstance(row, str) else row
+            if not isinstance(row, dict) or not isinstance(row.get("label"), str) or not row["label"].strip():
+                raise ValueError(f"each entry of {k} must be a text, or an object with a label")
+            out[k].append({"label": row["label"], "note": str(row.get("note") or ""),
+                           "pid": row.get("pid"), "log": row.get("log")})
+    for row in out["running"]:
+        pid = row["pid"]
+        if pid is not None and (not isinstance(pid, int) or isinstance(pid, bool) or pid < 1):
+            raise ValueError(f"pid of {row['label']} must be a process id")
+        row["alive"] = None if pid is None else alive(pid)
+        wrote = newest_write(expand(str(row["log"]))) if row["log"] else None
+        row["quiet_s"], row["log_missing"] = seconds_since(wrote), bool(row["log"]) and wrote is None
+    return out
+
+
+def status_reading(cfg, fresh=False, since=None, jobs_file=None, run_file=None):
+    """Everything `ccfleet status` prints, as one dict (its --json). The slow
+    parts are read side by side."""
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        machine, meter = pool.submit(read_machine, cfg), pool.submit(meter_reading, cfg, fresh)
+        queue = pool.submit(queue_reading, cfg, fresh) if cfg else None
+        own = None
+        if run_file:
+            try:
+                own = read_run_file(run_file)
+            except (OSError, ValueError) as e:
+                own = {"problem": f"run file {run_file}: cannot be read ({getattr(e, 'strerror', None) or e})"}
+        run = run_reading(cfg, since, jobs_file, queue.result()) if cfg else None
+        data = {"at": utc_text(now_utc()), "run": run, "own_run": own, "meter": meter.result(),
+                "starts_stop_at": cfg.get("reset_utc") if cfg else None, "machine": machine.result()}
+    data["trend"] = machine_trend(data["machine"])
+    return data
+
+
+def local_time(at):
+    """A UTC text as this computer's own clock reads it."""
+    at = parse_utc(at)
+    return f"{at.astimezone():%a %d %b %H:%M %Z}" if at else "unknown"
+
+
+def for_time(s):
+    """A count of seconds in words."""
+    if s is None:
+        return "unknown time"
+    m = int(s // 60)
+    if m < 1:
+        return "under a minute"
+    return f"{m} min" if m < 90 else f"{m // 60} h {m % 60} min" if m < 48 * 60 else f"{m // 1440} days"
+
+
+def cut(names, most=6):
+    return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
+def run_lines(r):
+    """The RUN section for a ccfleet run."""
+    words = ", ".join(f"{n} {w}" for w, n in sorted(r["results"].items()))
+    top = [f"{r['finished']} finished" + (f" ({words})" if words else ""),
+           f"{len(r['running'])} running" + (f" (most at once: {r['most_at_once']})" if r["most_at_once"] is not None
+                                             else "")]
+    if r["left"] is None:
+        top.append("left: unknown")
+    else:
+        lanes = r["left_by_lane"] and ", ".join(f"{n} {lane}" for lane, n in sorted(r["left_by_lane"].items()))
+        top.append(f"{r['left']} " + ("review(s) left in the queue" if r["left_from"] == "queue" else "left") + (f" ({lanes})" if lanes else ""))
+    out = [f"RUN: {r['title']}, since {local_time(r['since'])}", "  " + " · ".join(top)]
+    if r["left"] is None and r["left_why"]:
+        out.append(f"  The review queue: {r['left_why']}")
+    if r["left_from"] == "queue":
+        out.append(f"  The queue was read {for_time(r['left_age_s'])} ago; what has started since is taken off")
+    if r["running"]:
+        out.append("  Now: " + cut([f"{x['label']} ({for_time(x['for_s'])})" for x in r["running"]]))
+    if r["next"]:
+        out.append("  Next: " + cut(r["next"]))
+    elif r["left"]:
+        out.append("  Next: not known from here")
+    if r["no_result"]:
+        out.append(f"  ⚠️ {len(r['no_result'])} ended with no result: "
+                   + cut([f"{x['label']} ({x['why']})" for x in r["no_result"]]))
+    if r["not_clean"]:
+        out.append(f"  ⚠️ {len(r['not_clean'])} to look at: "
+                   + cut([f"{x['label']} ({x['result']})" for x in r["not_clean"]]))
+    return out + ([f"  ⚠️ {r['problem']}"] if r["problem"] else [])
+
+
+def own_run_lines(r):
+    """The RUN section for the caller's own run file."""
+    if "problem" in r:
+        return ["RUN: unknown", f"  ⚠️ {r['problem']}"]
+    say_one = lambda x: x["label"] + (f" ({x['note']})" if x["note"] else "")
+    began = r["started"] and (local_time(r["started"]) if isinstance(r["started"], str) else "unknown")
+    if began == "unknown":
+        began = f"{r['started']}"
+    out = [f"RUN: {r['title']}" + (f", since {began}" if began else ""),
+           "  " + " · ".join([f"{len(r['done'])} finished", f"{len(r['running'])} running",
+                              f"{len(r['queued'])} left", f"{len(r['blocked'])} blocked"])]
+    if r["running"]:
+        out.append("  Now: " + cut([say_one(x) for x in r["running"]]))
+    if r["queued"]:
+        out.append("  Next: " + cut([say_one(x) for x in r["queued"]], 3))
+    if r["blocked"]:
+        out.append("  ⚠️ Blocked: " + cut([say_one(x) for x in r["blocked"]]))
+    return out
+
+
+def budget_lines(data):
+    m, r, out = data["meter"], data["run"], ["BUDGETS"]
+    if m["meters"]:
+        resets = {v.get("resets") for v in m["meters"].values()}
+        one = resets.pop() if len(resets) == 1 else None
+        out.append("  Week used: " + " · ".join(
+            f"{v['used_pct']}% {k}" + (f" (resets {v['resets']})" if not one and v.get("resets") else "")
+            for k, v in sorted(m["meters"].items(), key=lambda kv: (kv[0] != METER_ALL, kv[0]))))
+        out.append("  " + (f"Resets {one}; read" if one else "Read") + f" {for_time(m['age_s'])} ago")
+        if m["why"]:
+            out.append(f"  ⚠️ That could not be read again: {m['why']}")
+    else:
+        out.append(f"  ⚠️ Week used: unknown ({m['why']})")
+    if data["starts_stop_at"]:
+        out.append(f"  New starts stop at {local_time(data['starts_stop_at'])}")
+    if r:
+        out.append(f"  This run's ended sessions: US${r['spent_usd']:.2f} at list price (real money only where an "
+                   f"API key or credit pays)")
+    return out
+
+
+def machine_lines(m, t):
+    """The COMPUTER section. An unread value is said as unread, in its place."""
+    def val(key, fmt):
+        why = m["why"].get(key, "cannot be read")
+        return fmt(m[key]) if m[key] is not None else why if why == NOT_REPORTED else f"unknown ({why})"
+
+    speed = m["cpu_speed_pct"]
+    slow = speed is not None and speed < 100
+    load = val("load", lambda v: "/".join(f"{x:.1f}" for x in v) + f" on {m['cpus'] or 'an unknown number of'} threads")
+    out = ["COMPUTER",
+           ("  ⚠️ " if slow else "  ") + "CPU speed limit: " + val("cpu_speed_pct", lambda v: f"{v}%")
+           + (" (held back for heat or power)" if slow else " (full speed)" if speed is not None else "")
+           + " · CPU in use: " + val("cpu_use_pct", lambda v: f"{v}%") + f" · load {load}"]
+    if t["with_speed"]:
+        out.append(f"  Last hour: below full speed in {t['below_full_speed']} of {t['with_speed']} reading(s)"
+                   + (f", lowest {t['lowest_speed_pct']}%" if t["below_full_speed"] else ""))
+    else:
+        out.append(f"  Last hour: {t['readings']} reading(s), none with a speed limit")
+    if t["note"]:
+        out.append(f"  ⚠️ {t['note']}")
+    out.append("  Memory free: " + val("mem_pct", lambda v: f"{v}%") + " · swap used: "
+               + val("swap_used_gb", lambda v: f"{v:g} of {m['swap_total_gb']:g} GB")
+               + " · disk free: " + val("disk_gb", lambda v: f"{v} GB"))
+    out.append("  Power: " + val("power", str) + " · battery: " + val("battery_pct", lambda v: f"{v}%"))
+    return out
+
+
+def process_lines(data):
+    r, own, out = data["run"], data["own_run"] or {}, ["PROCESSES"]
+    quiet = lambda s: s is not None and s >= QUIET_AFTER
+    if r:
+        d = r["driver"]
+        if d["state"] == "running":
+            # A driver with every slot in use has nothing to log until one ends.
+            full = r["most_at_once"] is not None and len(r["running"]) >= r["most_at_once"]
+            odd = quiet(d["quiet_s"]) and not full
+            out.append(("  ⚠️ " if odd else "  ") + f"Driver: running (pid {d['pid']}), its log last written "
+                       + f"{for_time(d['quiet_s'])} ago" + (f" with a slot free: {d['last_line']}" if odd else
+                                                            ", every slot in use" if full else ""))
+        else:
+            out.append((f"  ⚠️ Driver: died (pid {d['pid']} is gone and it never signed off)" if d["state"] == "died"
+                        else "  Driver: not running")
+                       + (f"; its log ends {for_time(d['quiet_s'])} ago: {d['last_line']}" if d["last_line"] else ""))
+    rows = [(x["label"], True, x["quiet_s"], False) for x in (r or {}).get("running", [])] + \
+           [(x["label"], x["alive"], x["quiet_s"], x["log_missing"]) for x in own.get("running", [])
+            if x["pid"] is not None or x["log"]]
+    fine = 0
+    for label, up, s, missing in rows:
+        if up is False:
+            out.append(f"  ⚠️ {label}: listed as running, but its process is gone")
+        elif missing:
+            out.append(f"  ⚠️ {label}: its log cannot be read")
+        elif quiet(s):
+            out.append(f"  ⚠️ {label}: " + ("alive, but " if up else "") + f"quiet {for_time(s)}")
+        else:
+            fine += 1
+    if fine:
+        out.append(f"  {fine} run(s) alive and writing in the last {QUIET_AFTER // 60} min" if fine == len(rows)
+                   else f"  {fine} other run(s) writing in the last {QUIET_AFTER // 60} min")
+    return out if len(out) > 1 else ["PROCESSES: none to check (no config, and no run file naming any)"]
+
+
+def status_text(data):
+    """The short reading for a person, as lines."""
+    out = [f"STATUS {local_time(data['at'])}"]
+    out += run_lines(data["run"]) if data["run"] else []
+    out += own_run_lines(data["own_run"]) if data["own_run"] else []
+    if not data["run"] and not data["own_run"]:
+        out.append("RUN: not given (no config and no run file)")
+    return out + budget_lines(data) + machine_lines(data["machine"], data["trend"]) + process_lines(data)
+
+
+def status(config, fresh, since, jobs_file, run_file, as_json):
+    # A session with its own run file is not the run $CCFLEET_CONFIG names.
+    cfg = load_config(config) if config or (os.environ.get("CCFLEET_CONFIG") and not run_file) else None
+    if cfg is None and (since or jobs_file):
+        raise Refusal(EXIT_USAGE, "--since and --jobs read a ccfleet run: give --config")
+    start, _ = parse_close_since(since, None)
+    data = status_reading(cfg, fresh, start, jobs_file, run_file)
+    print(json.dumps(data, indent=2, ensure_ascii=False) if as_json else "\n".join(status_text(data)))
+    return EXIT_SETUP if (data["own_run"] or {}).get("problem") or (data["run"] or {}).get("problem") else 0
 
 
 # ---------- CLI ----------
@@ -4093,8 +4816,9 @@ def main(argv=None):
                     "while the machine has headroom.",
         epilog="Every estate value (repos, tiers, queue, reset time) comes from a JSON config:\n"
                "--config PATH or $CCFLEET_CONFIG. `run`, `drive`, `drain`, `pass` and `resume`\n"
-               "start real sessions; --dry-run prints the launch instead; `plan` and `close` only read. One driver (drive or\n"
-               "drain) per kit_dir; a jobs file's labels must not repeat.\n"
+               "start real sessions; --dry-run prints the launch instead; `plan`, `close` and\n"
+               "`status` only read. One driver (drive or drain) per kit_dir; a jobs file's labels\n"
+               "must not repeat. `status` needs no config.\n"
                "Exit: 0 ran, 1 setup failed (or not ranked), 2 claim or release refused,\n"
                "3 reset reached, 4 queue empty, 5 private name or unfilled placeholder, 6 no room\n"
                "under a spend limit, 64 usage.\n"
@@ -4112,6 +4836,17 @@ def main(argv=None):
     p.add_argument("--set", action="append", default=[], metavar="K=V", help="a value a job will supply")
     sub.add_parser("gate", help="print the headroom reading; exit 0 if a start may go now")
     sub.add_parser("meter", help="print the weekly budget used, from the CLI's /usage; costs nothing")
+    p = sub.add_parser("status", help="one reading of a long run, its budgets and the computer; starts nothing")
+    p.add_argument("--json", action="store_true", help="print JSON for a tool, not the short text")
+    p.add_argument("--fresh", action="store_true",
+                   help="read the weekly meter and the review queue again now (up to 2 minutes), not their caches")
+    p.add_argument("--since", metavar="UTC",
+                   help="count runs that ended since YYYY-MM-DDTHH:MM[:SS] UTC (default: the live driver's start, "
+                        "else 24 hours)")
+    p.add_argument("--jobs", metavar="FILE", help="the jobs file of this drive: names what is left and next")
+    p.add_argument("--run-file", metavar="FILE",
+                   help="the caller's own run as JSON, for a session ccfleet did not start ($CCFLEET_CONFIG is "
+                        "then not read)")
     p = sub.add_parser("run", help="one headless session for REPO in a fresh worktree")
     p.add_argument("repo"); p.add_argument("--prompt", required=True, metavar="FILE", help="prompt template")
     p.add_argument("--label", help="names the worktree, log and result file")
@@ -4161,6 +4896,8 @@ def main(argv=None):
         ap.print_help()
         return EXIT_USAGE
     try:
+        if a.cmd == "status":
+            return status(a.config, a.fresh, a.since, a.jobs, a.run_file, a.json)
         cfg = load_config(a.config)
         common = (["--config", a.config] if a.config else []) + ["--by", a.by]
         sets = parse_sets(getattr(a, "set", []) or [])

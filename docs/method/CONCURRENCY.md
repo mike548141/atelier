@@ -1356,6 +1356,8 @@ line is its session id, so another session or `cctranscript` can find it
 (Mike, 2026-10-18, `180/070`; the date and time are no longer asked for, since
 the harness now stamps each turn). A progress update is a checklist of the
 concrete work items, one line each, tagged done, in flight, blocked or queued.
+A run longer than an hour gives one every hour, with the budgets and the
+computer's state (`COMMUNICATION.md` § *A long run reports every hour*).
 An answer to "what's left on the board" is a bullet list, ranked when the ask
 is a ranking. A claim the run could check is checked, and an assumption it
 chose not to check is named as one (`EVIDENCE.md`). The all-clear also

@@ -463,3 +463,29 @@ on a question is unverified, and is worth one artefact check before anything
 relies on it (the item holds it for later). Whether the away declaration should
 persist as a standing switch across sessions, so he need not re-send it, is a
 matter for his person-level instructions and is left to him.
+
+## A long run reports every hour
+
+A session that runs for more than an hour gives the principal a status update
+every hour, whatever it is running: reviews, briefs, a work run, a sweep. (The
+principal, 2026-12-13, verbatim: *"these hourly updates should be standard in
+any long running session incl reviews, briefs, work runs etc"*.) It is a few
+lines he can take in at a glance, in this order:
+
+- **The run:** finished, running and left; what is next; anything that ended
+  without a result.
+- **The budgets:** the weekly and review-tier share used, and any credit spent.
+- **The computer:** its speed limit, load and memory, and whether it has been
+  held back for heat in the last hour.
+
+`ccfleet status` reads all three in a couple of seconds, calls no model and
+works in any session, so the session turns its output into those lines and
+gathers nothing by hand. A run `ccfleet` did not start passes its own list of
+work with `--run-file` (`man ccfleet`). The update is an account, never an ask:
+it stops nothing, and a question still goes the way the sections above say.
+
+The session sets the hour on whatever clock its harness gives it: a command
+in the background that ends on the hour, or an in-session schedule. Such a
+clock is loose and dies with the session, so a missed hour is given at the
+next turn and nothing is made up for it. An update that has nothing new says so
+in one line. (Filed as `320/1150`.)

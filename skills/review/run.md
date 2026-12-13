@@ -177,6 +177,8 @@ brief a pass whose subject this session built.
    unclean ends in a row (which is how a spent weekly limit looks from
    outside). The ceiling is live: to pace the drain against the budget, edit
    the number in `<kit_dir>/max` rather than stopping it.
+   While it runs, give the principal a status update every hour from
+   `ccfleet status` (`COMMUNICATION.md` § *A long run reports every hour*).
    The launched list holds passes that *started*: a pass that ends before its
    session starts (a failed fetch, a brief not on the mainline, a guard
    refusal) comes back off it and counts toward the unclean stop. A refused
