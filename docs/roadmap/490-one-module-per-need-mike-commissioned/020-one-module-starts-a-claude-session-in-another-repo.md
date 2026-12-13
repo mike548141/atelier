@@ -17,3 +17,10 @@
       **Done means:** no `claude -p` call or Agent SDK launch outside the
       module, held by `040`'s check, and each caller's tests still green.
       Waits on `010`'s choice of where shared code lives.
+
+      **2026-12-13, from the census (`010`):** `tools/modelguard.py` launches
+      nothing (it is a hook that reads commands), so it is not a caller.
+      `ccfleet`'s usage reading is a second launch and belongs in the module.
+      Split it: the small half (build, run, stop, read) is all `cclimitwatch`
+      needs; worktrees and guards stay with `ccfleet`. One private child still
+      runs its own launch lane.

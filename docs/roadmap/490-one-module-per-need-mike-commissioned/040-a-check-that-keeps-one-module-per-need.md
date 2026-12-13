@@ -14,3 +14,8 @@
       census.
       **Done means:** the rule is in the standard with Mike's words, and the
       check reds on a planted copy in a test.
+
+      **2026-12-13, from the census (`010`):** the check needs a named list of
+      allowed copies, each with its reason: the hooks stay free of shared
+      imports, and `030` keeps one Python reader. Match a launch, not the words
+      `claude -p`, or the guards that read commands go red.

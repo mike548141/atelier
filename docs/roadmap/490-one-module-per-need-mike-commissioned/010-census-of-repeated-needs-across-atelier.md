@@ -23,3 +23,17 @@
       **Language:** the instruments are Python and Node. The census says, per
       need, whether one module serves both (one language, the other calling
       it as a command) or the callers move to one language.
+
+      **2026-12-13, census written:**
+      `docs/method/census/2026-12-13-1155-repeated-code.md` (queue run
+      7191800f, an Opus 5.5 worker, Opus 5.5 orchestrating). Eleven needs
+      ranked, eleven smaller ones judged, no code changed. In nine, a lagging
+      copy gives a wrong or short answer today. The top five of the plan:
+      1. Board claims and flags: `ccclose` passes a session whose claim stamp
+         wrapped to a second line; extend `tools/board.py`.
+      2. Worktrees: `worktree.py` cuts a branch name at its last slash, and so
+         cleared an unmerged worktree; fix there, then share the reading.
+      3. Transcripts: a Node module carved from `cctranscript` (`030`).
+      4. Starting a session: a Python module carved from `ccfleet` (`020`).
+      5. Live sessions: read Claude Code's registry first; `cclive` left out
+         three of the seven running.
