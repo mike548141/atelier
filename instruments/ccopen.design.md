@@ -3,7 +3,7 @@
 Status: **built 2026-11-22** (board `210/520`; design committed first).
 It is the twin of `ccclose` (`ccclose.design.md`, which it follows in shape:
 home, four states, read-only, stable fields, one verdict line) and scales that
-design down: nine reads instead of sixteen checks, and no transcript to
+design down: ten reads instead of sixteen checks, and no transcript to
 attribute work from, because a session that has only just opened has done
 nothing yet.
 
@@ -123,16 +123,46 @@ with the cut counted, and known zeros are printed.
    unknown; no GitHub remote is ➖. The count of other open PRs is printed, and
    `--json` carries them as `data.other`, beside `data.list` (the hand-ups, each
    with the place it was read by); both are present, empty when none.
-6. **Pin currency** (*If a peer or parent repo has moved on*). `ccclose`'s
+6. **Published CI** (board `320/520`: nothing else at open reads the repo's
+   published CI conclusion, and a gate red for weeks went unseen while local
+   suites and the floor hook read green). Answers: *was the default branch's
+   last finished CI green?* One call, `gh run list --branch <default> --event
+   push --limit 100 --json databaseId,workflowName,event,headBranch,headSha,
+   createdAt,status,conclusion,url`, under `ccclose`'s `gh` timeout. Push only:
+   a merged pull request reaches the branch as a push, and a scheduled, manual
+   or pull-request run is not the gate a commit passes. The limit is `ccci`'s:
+   at one to three workflows it reaches back past thirty commits, enough to
+   date a red and to look past cancelled runs, in one call. Each workflow is
+   judged alone, on the newest commit with a **finished, non-cancelled** run:
+   a cancelled run is no pass and no red (a repo that cancels superseded runs
+   leaves many), so it is looked past, and the line says how many commits back
+   the judged run is. A run still going at the head is named, not waited for.
+   The run conclusions are `ccclose`'s own (`runState`, the sets `checkFloor`
+   uses), required, not copied. ✅ every workflow's last finished run is green.
+   ❌ any is red: the line names the workflow, the commit, the run URL and the
+   date of the first red run after the last green in the list, *at least* that
+   date when the list ends before a green. ⚠️ unknown when `gh` is missing,
+   unauthenticated or fails (its own error text is printed), when no push run is
+   listed, or when a workflow has only cancelled or unfinished runs; never ✅ on
+   an unreadable answer. ➖ with no GitHub remote or no workflows under
+   `.github/workflows`. A red makes the verdict say *CI red since <date>: fix
+   it, or say who holds it, before calling anything verified*, after the
+   hand-up PRs. Limits: a workflow deleted or renamed keeps its last run in the
+   list, so a red from it reads until it falls out of the last 100 runs; and a
+   workflow that runs only on some paths is judged at the commit it last ran.
+   `--json` carries `data.workflows` (per workflow: `state`, `sha`, `url`,
+   `commitsBack`, `pending`, `cancelledNewer`, `redSince`, `redRuns`,
+   `atLeast`), `data.red`, `data.limit`, `data.listed` and `data.commits`.
+7. **Pin currency** (*If a peer or parent repo has moved on*). `ccclose`'s
    check 14, unchanged: `tools/pins.py --json --child <repo>`. A pin behind with
    the floor unchanged is ⚠️ (read the delta, then decide); a floor that moved,
    a floor copy that differs, or a pin ahead, diverged or unknown is ❌. ➖ for
    atelier itself and for a repo with no pin.
-7. **Newest session files** (`CLAUDE.md` step 4). The newest three names in the
+8. **Newest session files** (`CLAUDE.md` step 4). The newest three names in the
    session folder at the integration ref, so the session reads them. ➖ with no
    session folder; a repo that only keeps the retired one-file index says so.
 
-8. **Machine load** (board `180/220`: a run waits for a quiet machine). The
+9. **Machine load** (board `180/220`: a run waits for a quiet machine). The
    1-, 5- and 15-minute load averages against the core count
    (`os.loadavg()`, `os.cpus().length`). Quiet only when **both** the 5- and
    the 15-minute averages are under the threshold, so a momentary dip (the
@@ -149,7 +179,7 @@ with the cut counted, and known zeros are printed.
    `threshold_source`, `busy`, `recheck_min` and `recheck_source`. Test seams
    `$CCOPEN_LOADAVG` (`a,b,c`) and
    `$CCOPEN_CORES` make it deterministic.
-9. **Waiting on the principal** (board `180/220`: skip what waits on him). On a
+10. **Waiting on the principal** (board `180/220`: skip what waits on him). On a
    per-item board, read at the integration ref: the open items with 🎯 on the
    state line, how many are parked, and which parks changed. A parked item is
    an open item with a line beginning `💤 PARKED YYYY-MM-DD` (the newest line
