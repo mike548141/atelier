@@ -44,6 +44,8 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   heredoc (`320/1130`, `320/1180`). Its cold pass is queued (`160/2090`).
 - **`namescan`** (`320/550`) also reads the commit message's body, for private names and for
   credentials, in a repo that declares itself public. It reports and never blocks.
+- **`datescan`** (`320/270`) lists, and never blocks, an added line dated with your machine's day
+  while UTC is on another day. Name the zone on the line if the local day is meant.
 - **`pdlistscan`** (`320/1020`): in a test or fixture file, a marker whose reason begins with the word
   `invented` is counted and printed, not a finding. A public child needs this before 2027-03-08.
 - **`pins.py`** reads a child's mainline whatever it is called, and a sweep's prompts stop at a content

@@ -1,10 +1,14 @@
 """Stdlib-only tests for datescan (no pytest needed): `python3 -m unittest`."""
 
+import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 import memprobe
 
@@ -834,6 +838,50 @@ class StagedPlane(StagedPlaneBase):
         rc, out = self._run("docs")
         self.assertEqual(1, rc, out)
         self.assertIn("docs/e.md:3", out)
+
+    def _local(self, day, *lines):
+        self._write("docs/r.md", "Old 2026-09-09.\n")
+        self._commit("docs/r.md")
+        self._write("docs/r.md", "Old 2026-09-09.\n" + "\n".join(lines) + "\n")
+        self._add("docs/r.md")
+        with mock.patch.object(ds, "local_day_off_utc", return_value=day):
+            return self._run("docs")
+
+    def test_the_machines_date_on_an_added_line_reports_and_never_blocks(self):
+        """320/270: the local day, written while UTC was still on the day before."""
+        rc, out = self._local("2026-09-09", "Filed 2026-09-09 and due 2026-09-10.", "Filed 2026-09-08.")
+        self.assertEqual(0, rc, out)
+        self.assertIn("docs/r.md:2  [advisory/staged] [local-date]", out)
+        self.assertIn("datescan advisory: 1 finding(s)", out)  # not line 1: already there
+
+    def test_a_line_that_names_its_frame_is_not_listed(self):
+        rc, out = self._local("2026-09-09", "Due 2026-09-09 local time.", "At 2026-09-09T08:00+12:00.",
+                              "See `2026-09-09-0100-note.md`.",
+                              "Kept 2026-09-09 <!-- datescan:allow:local-date: a deadline -->")
+        self.assertIn("datescan advisory: 0 finding(s)", out)
+
+    def test_words_that_merely_look_like_a_zone_do_not_hide_the_date(self):
+        out = self._local("2026-09-09", "The local test MUST LAST: 2026-09-09, 11:30 UTC.")[1]
+        self.assertIn("datescan advisory: 1 finding(s)", out)
+
+    def test_while_the_days_agree_nothing_is_listed(self):
+        self.assertIn("datescan advisory: 0 finding(s)", self._local("", "Filed 2026-09-09.")[1])
+
+    def test_the_local_day_is_named_only_while_it_differs_from_utc(self):
+        before = os.environ.get("TZ")
+
+        def restore():
+            os.environ.pop("TZ", None) if before is None else os.environ.update(TZ=before)
+            time.tzset()
+        self.addCleanup(restore)
+        os.environ["TZ"] = "Pacific/Auckland"
+        time.tzset()
+        at = lambda h: datetime(2026, 9, 8, h, 58, tzinfo=timezone.utc)
+        self.assertEqual("2026-09-09", ds.local_day_off_utc(at(12)))
+        self.assertEqual("", ds.local_day_off_utc(at(11)))
+        os.environ["TZ"] = "UTC"
+        time.tzset()
+        self.assertEqual("", ds.local_day_off_utc(at(12)))
 
     def test_fence_context_comes_from_the_whole_staged_file(self):
         # The added line sits inside a fence opened by an UNCHANGED line above

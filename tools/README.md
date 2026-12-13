@@ -1690,6 +1690,15 @@ and `findings` for blocking findings and adds `blocked`, `counts` and
 `advisory`. Built on Mike's answer of 2026-11-03 ("Carry on to datescan").
 Design and residuals: `datescan.off-rules.design.md`.
 
+### The local date reports while UTC is on another day (320/270)
+
+Records date in UTC, and a local date in ISO form looks the same. So on the
+`--staged` plane, while this machine's calendar day is not UTC's, an added line
+that carries the machine's date is listed as `local-date`, report-only. It is
+right for a deadline or a day named in local time, and a line that names its zone
+(`NZDT`, `+13:00`, "local time") is not listed. It is wrong for the day a record
+was written: use `date -u`. CI never lists one.
+
 ## `wrapscan.py` — line-wrap / column hygiene (enforced; shipped first-of-kind)
 
 Seam S1 (2026-07-22 invariant-candidates review): Markdown prose under

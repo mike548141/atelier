@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1452, wt: atelier-qr-7191-int) **REPORT — `datescan` enforces the SHAPE of a date and cannot enforce its
+- [x] **REPORT — `datescan` enforces the SHAPE of a date and cannot enforce its
       FRAME, so the UTC-at-rest rule is the one rule nothing checks** `[S][tools]`
       — filed from a private child, 2026-09-08, via § *Pointing up*. Evidence
       available.
@@ -102,3 +102,17 @@
       not worked around the rule and is filing its own non-compliance as a
       separate item on its own board; this report is about the mechanism, not
       about that repo's tidying.
+
+      **Option 1 built 2026-12-13 (queue run 7191800f), report-only.** On the hook's
+      `--staged` plane, while the machine's calendar day is not UTC's, `datescan` lists
+      each added line that carries the machine's date, unless the line names its zone.
+      It never blocks, because a deadline or a day named in local time reads the same.
+      **Measured** on atelier's 30 days to 2026-12-13: 59 of the 532 commits made while
+      the two days differed would have listed one (85 lines). In a sample of 25, 3 were
+      a record's own date a day ahead; most of the rest named a drain by its local day
+      with no zone. A child gets it when the atelier checkout its hook runs is updated.
+      Option 2 is not taken, for the cost the report gives. **Option 3** (precision as
+      a declared shape) is a separate idea and nobody has asked for it since; it stays
+      here as text, not as owed work.
+      review: not warranted (report-only, on one plane, and a wrong listing is read
+      and ignored by the session that wrote the line)

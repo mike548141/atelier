@@ -112,6 +112,15 @@ printed on every run (zero included, the floor board reads it), and never
 moves the exit code. A finding's `response` defaults to block, so a finding
 built without saying fails safe into the gate. An allow-marker or a
 `.datescanignore` glob exempts a report-only hit exactly as a blocking one.
+A LOCAL DATE reports too, on the `--staged` plane only (320/270). While this
+machine's calendar day is not UTC's, a line the commit ADDS that carries the
+machine's date is listed as `local-date`: `2026-09-09` is well-formed whether it
+is the right day or a day ahead, so shape alone never saw it. It never blocks,
+because a deadline or a day somebody named in local time reads the same; a line
+that names its zone or says "local time" is not listed. Measured over atelier's 30 days
+to 2026-12-13: 59 of the 532 commits made while the two days differed would have
+listed one, some a record's own date a day ahead and most a local day named with
+no zone. CI cannot ask (its clock is UTC, and a committed line's moment is gone).
 The bare "today" below is NOT reported: measured across the estate it is
 ~2,650 hits, overwhelmingly the "currently" sense, a flood rather than a
 reading. `test_datescan.BlockingSetPinned` pins what blocks. Design and
@@ -174,8 +183,9 @@ import fnmatch
 import json
 import re
 import sys
+import time
 from dataclasses import dataclass, field, asdict
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -269,7 +279,7 @@ class Tally:
 
 
 # What a marker's scope may name (160/480 AM10): the finding kinds below.
-FINDING_KINDS = frozenset({"relative-time-word", "non-iso-date", "invalid-iso-date"})
+FINDING_KINDS = frozenset({"relative-time-word", "non-iso-date", "invalid-iso-date", "local-date"})
 
 # Only these extensions are scanned — dated records are Markdown prose, not
 # code or config. Matches linkscan's MARKDOWN_SUFFIXES.
@@ -424,6 +434,14 @@ RESPONSE_ADVISORY = "advisory"
 # `Finding.where` for a hit on a blockquoted (`>`) line: the one surface this
 # scanner exempts from blocking that is ALSO the house's own callout style.
 WHERE_BLOCKQUOTE = "blockquote"
+# `Finding.where` for the local calendar date on a line the commit adds, while
+# UTC is on another day (320/270). Only the staged plane can ask it.
+WHERE_STAGED = "staged"
+# A line that says which frame it is in has declared it: this machine's own
+# zone names (NZST, NZDT), a UTC offset, or the words "local time", "day" or "date".
+_ZONE_NAMED_RX = re.compile("|".join(
+    [r"[+-]\d{2}:\d{2}\b", r"\b[Ll]ocal (?:time|date|day)\b"]
+    + [rf"\b{re.escape(z)}\b" for z in time.tzname if z not in ("UTC", "GMT")]))
 # The line `render_human` prints on EVERY run, zero included, so a reader and
 # `tools/floor.py`'s board read the count off one run (the advisory-count
 # contract, `floor.advisory_count_rx`).
@@ -434,13 +452,13 @@ ADVISORY_COUNT_PREFIX = "datescan advisory:"
 class Finding:
     path: str          # the flagged Markdown file (repo-relative)
     line: int
-    kind: str          # "relative-time-word" | "non-iso-date" | "invalid-iso-date"
+    kind: str          # one of FINDING_KINDS
     match: str          # the matched text, as written
     detail: str        # human hint at the fix
     # 115/090: "block" | "advisory". Defaulted to block (fails safe).
     response: str = RESPONSE_BLOCK
     # "" for a prose line; WHERE_BLOCKQUOTE for a hit on a `>` line, which
-    # reports and never blocks.
+    # reports and never blocks; WHERE_STAGED for a local-date hit, likewise.
     where: str = ""
 
     @property
@@ -688,6 +706,10 @@ _RELATIVE_DETAIL = ("relative to the reader's 'now', not an absolute date — "
                     "replace with an ISO-8601 date stamped from `date -u`")
 
 
+_LOCAL_DETAIL = ("this machine's date, and UTC is on another day now: a record "
+                 "dates from `date -u`")
+
+
 def _line_hits(line: str):
     """Yield `(kind, match, detail)` for every check's hit on one content
     line (inline code already blanked). The checks are the same on every
@@ -721,7 +743,17 @@ def _line_hits(line: str):
                    "ISO-8601-shaped but not a real calendar date")
 
 
-def _scan_numbered_lines(path: str, numbered_lines, tally: "Tally | None" = None) -> list[Finding]:
+def local_day_off_utc(now: datetime | None = None) -> str:
+    """The machine's calendar date when it differs from UTC's right now, else
+    "": the one date a session working from the wall clock would write in
+    place of the UTC one (320/270)."""
+    now = now or datetime.now(timezone.utc)
+    here = now.astimezone().date().isoformat()
+    return here if here != now.astimezone(timezone.utc).date().isoformat() else ""
+
+
+def _scan_numbered_lines(path: str, numbered_lines, tally: "Tally | None" = None,
+                         local_day: str = "") -> list[Finding]:
     findings: list[Finding] = []
     # Line -> allowance scope. Recorded, not acted on: the finding forms first
     # so the exemption can be counted (rule b, find first and subtract second).
@@ -751,6 +783,11 @@ def _scan_numbered_lines(path: str, numbered_lines, tally: "Tally | None" = None
         for kind, match, detail in _line_hits(line):
             findings.append(Finding(path, lineno, kind, match, detail,
                                     response=response, where=where))
+        if local_day and not _ZONE_NAMED_RX.search(line):
+            findings.extend(
+                Finding(path, lineno, "local-date", local_day, _LOCAL_DETAIL,
+                        response=RESPONSE_ADVISORY, where=WHERE_STAGED)
+                for m in ISO_DATE_RX.finditer(line) if m.group(0) == local_day)
     # SUBTRACT SECOND, scoped by finding kind so a marker written for a
     # relative-time word does not also exempt a non-ISO date on the line.
     kept: list[Finding] = []
@@ -830,6 +867,7 @@ def scan_staged(added: dict[str, set[int]], root: Path,
     line are kept: a defect already in the file is the whole-tree plane's
     (CI's), and an unstaged edit on disk is nobody's business here."""
     globs = load_ignore_globs(root)
+    local_day = local_day_off_utc()
     findings: list[Finding] = []
     for rel in sorted(added):
         if Path(rel).suffix.lower() not in MARKDOWN_SUFFIXES:
@@ -843,7 +881,7 @@ def scan_staged(added: dict[str, set[int]], root: Path,
         with report.staged_blob(rel) as fh:
             numbered = _content_lines_from_physical(
                 _iter_physical_lines_fh(fh), tally)
-            found = _scan_numbered_lines(rel, numbered, tally)
+            found = _scan_numbered_lines(rel, numbered, tally, local_day)
         findings.extend(f for f in found if f.line in added[rel])
     return findings
 
@@ -869,6 +907,11 @@ def render_advisory(advisory: list[Finding]) -> list[str]:
              "source's own words.",
              "   It is also the house's callout style, so its dates are "
              "still read and shown here."]
+    if any(f.kind == "local-date" for f in advisory):
+        lines.append("   [local-date]: right for a deadline, or a day named in "
+                     "local time (say so on")
+        lines.append("   the line, e.g. NZDT); wrong for the day a record was "
+                     "written.")
     for f in sorted(advisory, key=lambda x: (x.path, x.line)):
         lines.append(report.with_id(
             f"     {f.path}:{f.line}  [advisory/{f.where}] [{f.kind}] "
