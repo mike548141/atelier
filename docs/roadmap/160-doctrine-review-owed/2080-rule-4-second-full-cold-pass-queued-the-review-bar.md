@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
+- [~] **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
       and the brief-writer's re-run lines (the delta of `160/1880`).** The principal ordered it
       2026-12-13, verbatim: *"do this, I dont like anything that hurts the integrity and trust in
       the review work"*. That is also his approval of the review tier for this one pass; it
@@ -32,5 +32,14 @@
       `818aadf7`, the first pass's orchestrator. Drain session `0c4e71bc` started that
       orchestrator and writes the opening prompt of the fresh session the principal opens to carry
       the drain on; disclosed in the brief: it wrote no delta and no brief and forms no finding.
+      *Claimed 2026-12-13T09:25Z* for the cold pass, in the principal's drain of 2026-12-13 (his words,
+      verbatim in part: *"Nothing new starts at or after the 12pm Monday reset; a review already
+      running may finish."*), which is the approval this pass runs under. Orchestrator: headless
+      session 4bca2ae0-2d75-4849-baea-d5bdd0c08bbe (Opus 5.5, a rule-4 off-tier orchestrator; it
+      holds the context partition, forms no finding and writes no severity), started by drain
+      session 88e24f68-e97d-4145-82fa-e8ed10d5d730 (Opus 5.5), which wrote no brief, no delta and
+      no finding. Neither is on the brief's barred list. Reviewer: one Fable subagent, the newest
+      version (exact model id in the verdict, as it reports it). Held sibling: already outside the
+      tree, never committed; released after act 1 is committed.
       *After it:* the principal rules once, from this pass's merged list, not from `160/1880`'s
       twenty findings on their own.
