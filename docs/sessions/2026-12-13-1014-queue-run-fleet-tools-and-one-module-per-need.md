@@ -2,8 +2,10 @@
 
 **Session:** `7191800f` (messaging name `atelier-19`), Claude Opus 5.5, opened by the
 principal with `/atelier:work run` and no extra brief. Sonnet 5.5 workers built most of it,
-in their own worktrees; this session read, tested and merged each. No review-tier model ran
-and no review was started. A review drain ran beside it all night in another session.
+in their own worktrees; this session read, tested and merged each. The session opened on
+Fable 5.2 and its first eight replies, two minutes of opening checks, ran there until the
+principal switched it to Opus. No review was started. A review drain ran beside it all night
+in another session.
 
 ## What was done
 
