@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1403, wt: atelier-qr-7191-onemod) 💡 **A rule and a check, so one module per need stays true after this
+- [x] **A rule and a check, so one module per need stays true after this
       section closes** `[S][build]`. Mike's word "sustainable" (README).
       Filed 2026-12-05 by session bb956ba7.
 
@@ -19,3 +19,15 @@
       allowed copies, each with its reason: the hooks stay free of shared
       imports, and `030` keeps one Python reader. Match a launch, not the words
       `claude -p`, or the guards that read commands go red.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, Opus 5.5).** The rule is in
+      `docs/build/REPO-STANDARD.md` § *Repo-craft conventions*, with his words.
+      The check is `tools/test_one_module.py`, run by CI with the other tests:
+      five needs (starting a Claude session, the log folder, the session
+      registry, the iCloud test, code fences), each with its home and the copies
+      allowed, with the reason for each. It fails on a copy planted in a test, and
+      on an allowed copy that has gone, so the list stays true. `020` and `030`
+      take their own entries out as they land. It cannot see a copy written in
+      another shape; the census is the wider look.
+      review: not warranted (the rule is his, quoted; the check reds a build and
+      stops nothing else).
