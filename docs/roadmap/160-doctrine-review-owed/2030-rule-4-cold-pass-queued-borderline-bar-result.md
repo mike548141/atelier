@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: a borderline result on the review bar
+- [ ] 🎯 **Rule-4 cold pass queued: a borderline result on the review bar
       counts as owed (`460/090`).** One paragraph added to `REVIEW.md` §
       *Whether work earns a review at all*, after *The principal's order
       outranks the test*. The authoring session (3649656e, `atelier-8f`,
@@ -30,8 +30,8 @@
       repo, every worktree and every scratchpad. Written by headless
       brief-writer `8d34a400` (Opus 5.5), started by a fleet health sweep
       (orchestrator `5ceec9c9`); neither wrote any part of the subject,
-      and both are barred from running the pass. No pass run: queued,
-      waiting on the principal's approval of the review tier.
+      and both are barred from running the pass. Queued, then run in the
+      principal's drain of 2026-12-13 (below).
       *Claimed 2026-12-13T03:38Z* for the cold pass, in the principal's drain of 2026-12-13 (his words,
       verbatim: *"If we have a working and safe path to use API and/or batch API, there are any
       reviews that are suitable without reducing the integrity or quality of reviews. You can do
@@ -43,3 +43,25 @@
       is on the brief's barred list. Reviewer: one Fable subagent, the newest version (exact model
       id in the verdict, as it reports it). Held sibling: already outside the tree, as the brief
       says; released after act 1 is committed.
+      **PASS RAN.** Folded 2026-12-13T03:50Z. Fable reviewer (`claude-fable-5-2`, as it reports), orchestrated
+      by headless session 01cdca7e, started by drain session 0c4e71bc; act 1 committed
+      (`0de09327`) before the sibling opened. Lane: API credit; the pass used in-repo reads and
+      offline tests and scanners only. No tool call refused.
+      🎯 **Owed: the principal's rulings on `BO1`–`BO9`** (rule 3: self-authored doctrine, so every
+      finding is his; nothing applied). **Verdict: PASS-WITH-FINDINGS, 0 MAJOR, 4 MODERATE,
+      4 minor, 1 note.** No MAJOR stands: the paragraph does make a borderline check run the pass,
+      as he said. The findings, as the reviewer put them: `BO1` (MODERATE) the one allowed "no",
+      a third answer naming what catches the failure, contradicts "No answer to the third, no
+      pass" in the same section; `BO2` (MODERATE) "Only a clear fail" leaves out the never list,
+      a narrowing loud both ways and a re-check not owed, and two fleet skill files define a
+      clear fail more widely than the source; `BO3` (MODERATE, risk) "cannot settle" has no test,
+      no required record line and an open scope, so a borderline call costs nothing; `BO4`
+      (MODERATE) `skills/review/brief.md`, `CONCURRENCY.md` and `ECONOMICS.md` restate the bar
+      without the rule; `BO5` nothing notices the paragraph being reverted; `BO6` the date of his
+      words is his local date, unlabelled (2026-11-29 UTC); `BO7` his words and the session's
+      readings are not separated, and his 2026-12-05 answer on the join is unrecorded; `BO8`
+      "sent back as not owed" is defined only in skills; `BO9` (note, inherited from `160/1880`'s
+      text) "the subject's open pass" carries two meanings. Routing: one grouped ask to him,
+      `BO1` first (it decides which way the bar leans), then `BO2`/`BO3`; fixes, once ruled, go to
+      a build session that is not an author (3649656e and what it started); `BO9` rides with
+      `160/1880`.

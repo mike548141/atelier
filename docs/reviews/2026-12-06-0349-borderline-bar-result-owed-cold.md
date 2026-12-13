@@ -1,8 +1,9 @@
 # Cold review — a borderline result on the review bar counts as owed (`160/2030`)
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md`
-**Status:** ACT 1 WRITTEN, 2026-12-13 — PASS-WITH-FINDINGS, 0 MAJOR, 4 MODERATE, 4 minor, 1 note
-(`BO1`–`BO9`), below the divider. Act 2 (the reconcile against the held sibling) has not run.
+**Status:** VERDICT WRITTEN AND FOLDED, 2026-12-13 — PASS-WITH-FINDINGS, 0 MAJOR, 4 MODERATE,
+4 minor, 1 note (`BO1`–`BO9`); act 1, the reconcile, the folded sibling and the review log are
+below the divider. Nine findings wait on the principal's rulings (rule 3); nothing is applied.
 
 Briefed 2026-12-06 UTC by a headless Opus 5.5 brief-writer (transcript `8d34a400`), started by a
 fleet health sweep (orchestrator session `5ceec9c9`), writing this brief only. Fable-gated: it
@@ -587,3 +588,368 @@ paragraph's "it runs, or … joins" offers the join without the condition.
 - [ ] `BO7`: mark the readings as readings and record his answer on the join.
 - [ ] `BO8`, `BO9`: define "sent back" where it is used; settle "open pass" (with `160/1880`).
 - [ ] Act 2: the pointer naming `160/1880`; the quoted phrase "borderline but leans fail".
+
+### Reconcile
+
+Act 2, written 2026-12-13T03:48Z, after act 1 was committed (`0de09327`) and the orchestrator
+released the held sibling by message. Act-1 text above is unrevised. Opened in this act, and not
+before: the held sibling; the body of `7f144324`; the queue pointer `160/2030` and the intent
+record `460/090`, whole; the bodies of `2333dd9a`, `0f5ca4d2` and `5f7692a7`; and a grep of
+the `160/1690` item for one word (no hit). The release message carried the sibling's path, the
+act-1 commit and the house rules again, and no view on any finding.
+
+**Overall, restated: PASS-WITH-FINDINGS — 0 MAJOR, 4 MODERATE, 4 minor, 1 note.** No finding
+was formed at reconcile; none is withdrawn; two are strengthened (`BO2`, `BO7`).
+
+**Screen of `7f144324`'s body.** It names no person, repo, host or estate fact. It repeats the
+local date (`BO6`) and the unqualified "only a clear fail is 'not warranted'" (`BO2`), and says
+the new pointer names `160/1880`.
+
+**The two checks act 1 left for this act.**
+
+- *Does the pointer name the open pass?* Yes. `160/2030` has a paragraph headed "Names the open
+  pass on the same subject", giving `160/1880` and the reason (briefed, delta pinned). The
+  landing kept § *One open pass per subject*. Sound.
+- *The quoted phrase "borderline but leans fail".* `460/090` carries it as the checker's own
+  description, of one brief in 36 checked before a drain. The paragraph quotes it as the record
+  does. Its first source is a session in another repo, which cannot be read from here; the
+  claim is no stronger than the record. Sound, to that limit.
+
+**Against the author's two questions.**
+
+1. *Is "a third answer that may or may not hold" wide enough to make every pass owed, so the
+   never list and the both-ways test stop deciding?* Not every pass, but on the paragraph's
+   letter the never list does stop deciding: `BO2` shows "Only a clear fail, a third answer
+   that names…" leaves the never list no way to record `not warranted`, and `BO3` shows the
+   doubtful state has no test and no cost. The both-ways test still decides (act 1, "checked
+   and found sound": the clause adds only the cannot-call state). The author's own
+   worst-failure answer in `460/090` names this exact outcome, "any doubt makes a pass owed and
+   the never list stops deciding"; act 1 reached it independently, and `BO1` adds a case the
+   question did not ask about (no answer at all).
+2. *Does it keep to his words or reach past them?* It reaches past them in more places than
+   the one the author named. The join was put to him and kept (his answer of 2026-12-05,
+   confirmed in `460/090` and in `5f7692a7`). Not put to him: the definition of a clear fail
+   (`BO1`, `BO2`), the application to a narrowing, and the carry from a written brief in a
+   drain to an author's check at landing (`BO7`).
+
+**Per finding, against the account and the brief-writer's observations.**
+
+- **`BO1`**: nothing in the sibling or the records anticipates it. It stands as written. The
+  filing in `460/090` asked only that "only a clear fail" be declined and left the wording to
+  the building session; the positive definition ("names what catches the failure") is that
+  session's, and it is the part that collides with "No answer to the third, no pass".
+- **`BO2`**: matches the brief-writer's observation 1. **Strengthened:** the word "only" came
+  from the filing itself, so the source's gap is not a slip of drafting alone; the two skill
+  files, written later by other work, added the never list that the filing and the source lack.
+- **`BO3`**: matches the author's worst-failure answer and question 1. Still a risk: neither
+  record shows an instance. The author's floor-miss answer says how one would show: "more
+  passes queued over weeks".
+- **`BO4`**: observation 2 named `skills/review/brief.md` only and left open whether its
+  silence is a compression. Act 1 found it says "no answer to the last, no pass is owed … say
+  so and stop", which a session would act on, and found the same in `CONCURRENCY.md` and
+  `ECONOMICS.md`. Measured fact 2 (no mention in `skills/review/plan.md`) was true of the word
+  "borderline" when briefed; at this HEAD the plan carries the sent-back half, as lens 3 says.
+- **`BO5`**: matches observation 5 and the author's floor-miss answer, now with a probe behind
+  it.
+- **`BO6`**: matches observation 4. `460/090` gives the time as about 10:20 in his local zone,
+  labelled, which is about 21:20 UTC on 2026-11-29 and agrees with the commit times act 1 used.
+  The intent record labels the zone; the method file, the changelog, one skill file and the
+  commit body do not. `2333dd9a`'s own author time is in his local zone too.
+- **`BO7`**: **strengthened.** `460/090` instructed: "where it goes beyond his words, put the
+  reading to him". One reading was put. Observation 3 names a second, the narrowing clause;
+  act 1 named two more. Also: `2333dd9a`'s body says the principal "ruled" that a borderline
+  brief is run; `460/090` rightly calls his sentence typed words and his later pick an answer.
+  The paragraph itself does not call either a ruling, so this adds no finding.
+- **`BO8`, `BO9`**: neither the sibling nor the records touch them. They stand.
+
+**The account's other facts.** Fact 3 (the filing expected the review to fold into `160/1880`;
+the author opened a pointer because that pass was briefed) agrees with the pointer and with
+lens 3. Facts 4 and 7 agree with the delta and the brief. Measured fact 1 held when briefed; one
+commit has touched `REVIEW.md` since (`29e21532`), leaving the paragraph unchanged. Measured
+fact 3 was reproduced. Observation 6 (the brief was written under the rule, not decided by it)
+I weigh as the brief asks: the bar is clearly met for this pass on its three answers, so the
+borderline rule decided nothing here.
+
+**Privacy at reconcile.** The sibling says nothing in it is private; on reading it I agree: it
+names no person, repo, host or home path, and may be folded in whole. The records opened in
+this act describe the other repo by class only.
+
+**For the principal, unchanged from act 1:** the paragraph makes a borderline check run the
+pass, as he said; taken at its word it also makes owed some work the bar was written to keep
+out, because of how narrowly it defines a "no" (`BO1`, `BO2`) and because a borderline call
+needs no reason (`BO3`); and other texts that state the bar now disagree with it or omit it
+(`BO1`, `BO2`, `BO4`).
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer's held-back sibling (2 questions, 7 facts of the author's account, 3 measured
+facts, 6 observations), folded here verbatim by headless orchestrator session
+01cdca7e-667f-49ab-892a-780e62909790 (Opus 5.5, off-tier; it forms no finding and writes no
+severity), started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b. The sibling was never
+committed to the tree: it was held outside the repo and every worktree from its writing until
+the release, and released to the reviewer by message only after act 1 was committed
+(`0de09327`); the reconcile above answers it. The orchestrator's spawn prompt and release
+message follow the sibling, verbatim, for V7. Refused tool calls: none, the orchestrator's or
+the reviewer's (the reviewer's log below records none in either act).
+
+# Held sibling — `2026-12-06-0349-borderline-bar-result-owed-cold.md` (`160/2030`)
+
+Held back from the reviewer until act 1 is committed (`REVIEW.md` rule 1). Written 2026-12-06
+UTC by headless brief-writer `8d34a400` (Opus 5.5), started by a fleet health sweep (orchestrator
+`5ceec9c9`). Off-tier: none of this is a finding or a severity; it is material for act 2.
+
+**Private, never folded in:** nothing below names a person, a private repo, a host or a home
+path. Fold all of it in as it stands.
+
+## Deferred — the author's questions for the pass (2)
+
+From the queue pointer `160/2030`:
+
+1. Does "a third answer that may or may not hold" read as wide enough to make every pass owed,
+   so the never list and the both-ways test stop deciding anything?
+2. Does the paragraph keep to the principal's words, or reach past them (the "or joins the
+   subject's open pass" clause is the house's existing rule, not his)?
+
+## Deferred — the author's account (7 facts)
+
+From the intent record `460/090` and the queue pointer:
+
+1. The item was filed as a hand-up from another repo's drain session (2026-11-30 ~10:20 NZDT),
+   where one brief of 36 checked against the bar before the drain was judged "borderline but
+   leans fail"; the gap named: the section said nothing about a check that cannot decide, and a
+   checker left to itself leaned towards not owed.
+2. The filing asked that the section say a borderline result counts as owed (the pass runs, or
+   joins the subject's open pass), and that only a clear fail is recorded as `review: not
+   warranted` or sent back; the exact wording was left to the building session, with any
+   reading beyond his words to be put to him.
+3. The filing said the review would fold into `160/1880`; because `160/1880` is briefed (its
+   delta pinned), the author opened its own pointer, `160/2030`, under § *One open pass per
+   subject*.
+4. Written inline by queue run `3649656e` (Opus 5.5) on 2026-12-05, placed after *The
+   principal's order outranks the test*, with his words quoted.
+5. The author names one reading beyond his words: a borderline change may join the subject's
+   open pass instead of running its own. It was put to him by a decision device on 2026-12-05;
+   his pick, *"Keep it (Recommended)"*, is recorded as an answer, not a ruling.
+6. The author's bar answers: **Commitment:** a rule a session follows when it decides whether a
+   Fable pass is owed. **Worst failure:** it reads wider than meant, so any doubt makes a pass
+   owed and the never list stops deciding, spending review budget on work the bar was written
+   to keep out. **Why the floor misses it:** doctrine text; no test reads what a rule means, and
+   the failure shows only as more passes queued over weeks.
+7. Tier named Fable; pass type doctrine, rule 4; delta scoped to `REVIEW.md` and `CHANGELOG.md`,
+   the commit that closes `460/090`; a drain may run it with `160/1880`.
+
+## Deferred — measured facts (3)
+
+Read off the machine by the brief-writer, 2026-12-06 03:45–03:50 UTC at `d6548244`:
+
+1. `git log 7f144324..HEAD -- docs/method/REVIEW.md` is empty: the section is as the commit left
+   it.
+2. `grep -rn -i borderline` over the tree outside the board, sessions and reviews finds the rule
+   restated in `skills/fleet/briefs.md` (§ *The bar is the writer's to apply*: "A borderline
+   row is briefed."), `skills/fleet/brief-prompt.md` step 2 ("A borderline result is owed:
+   write the brief."), `tools/test_subject_skills.py` (two assertions pinning those two
+   sentences) and the `CHANGELOG.md` entry for `/atelier:fleet briefs`; all landed after
+   `7f144324` by other work. It finds no mention in `skills/review/brief.md` or
+   `skills/review/plan.md`.
+3. The floor at `d6548244` (`floor.py --plane ci`) exited 0; `test_pointerscan` and
+   `test_subject_skills` ran 178 tests, OK.
+
+## Deferred — the brief-writer's observations (6)
+
+Not findings; places the brief-writer's own reading snagged, for the reviewer to weigh against
+its act-1 results.
+
+1. **The clear fail is defined two ways.** `REVIEW.md` says "Only a clear fail, a third answer
+   that names what catches the failure"; `skills/fleet/briefs.md` and `brief-prompt.md` say a
+   clear fail is that "or a change on the never-a-pass-of-its-own list". Whether the never list
+   is a clear-fail route under `REVIEW.md`'s own words, or only by implication from the section
+   above, is left for the pass (V3, V5).
+2. **The stamped copy is silent.** `skills/review/brief.md` § *First* compresses the bar and
+   says nothing about a borderline result; its header says it may compress and never
+   contradict. Whether that silence is a compression or a narrowing a session would act on is
+   for the pass (V3).
+3. **The narrowing clause is an application, not a quotation.** "A narrowing whose ways of being
+   wrong the session cannot call loud or silent" applies his words to the both-ways test; the
+   author named only the joins-the-open-pass clause as beyond his words.
+4. **The date of his words.** The intent record gives his local time (2026-11-30 ~10:20 NZDT),
+   which is 2026-11-29 ~21:20 UTC; `REVIEW.md` and the changelog say 2026-11-30.
+   `CONVENTIONS.md` puts timestamps at rest in UTC; whether a bare date of a quotation follows
+   that is for the pass (V1).
+5. **Nothing reads the paragraph.** No test or gate would red if it were reverted or
+   contradicted; `pointerscan` checks that the three answers exist, not which way a doubt falls.
+   The author's floor-miss answer says the same.
+6. **This brief was written under the rule, not decided by it.** The brief-writer found the
+   bar clearly met (doctrine text that changes when a pass is owed, all three answers given),
+   so the borderline rule did not decide this one; the sweep's method that briefed it carries
+   the rule, which is why the brief discloses that it is not neutral ground.
+
+## The orchestrator's spawn prompt and release message (verbatim, for V7)
+
+Copied verbatim from the orchestrator's own calls, with three machine-local paths replaced by
+placeholders (`<worktree>`, the pass's worktree; `<review-log>`, the reviewer's log file;
+`<held-copy>`, the held sibling's copy outside the repo), because this repo is public. The
+barred set given to the reviewer is the brief's own list, unchanged.
+
+Spawn prompt (Agent tool, model `fable`, foreground):
+
+```text
+You are the cold reviewer for one review pass. Read this whole prompt, then the brief in full, and follow the brief.
+
+WHO YOU ARE
+- Item: atelier:160/2030 (cold pass: "a borderline result on the review bar counts as owed").
+- Worktree (absolute; use `git -C "<path>"`, never `cd`; double-quote every path in every shell command, since paths may contain spaces): "<worktree>"
+- Brief: "<worktree>/docs/reviews/2026-12-06-0349-borderline-bar-result-owed-cold.md"
+- Read the brief in full first and follow it, plus `docs/method/REVIEW.md` for the verdict shape. The brief's barred-reading list and start-up rules bind you (skip the session-log step of the repo read order; do not run `ccopen`).
+
+PROVENANCE (state it in your verdict)
+- You run on the Fable review tier, checked at selection. State the exact model id you find yourself running as.
+- You were spawned by headless orchestrator session 01cdca7e-667f-49ab-892a-780e62909790 (Opus 5.5), itself started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5). Both are rule-4 off-tier orchestrators: they hold the context partition, form no finding and write no severity. Drain session 0c4e71bc wrote no brief and no delta and started no brief-writer.
+- You were not started or instructed by any session the brief bars: 3649656e (the author) or anything it started; 90038f6a or whatever filed its hand-up; 8d34a400 (the brief-writer); 5ceec9c9 or any brief-writer it started.
+- You run under the principal's drain order of 2026-12-13, verbatim: "If we have a working and safe path to use API and/or batch API, there are any reviews that are suitable without reducing the integrity or quality of reviews. You can do those reviews using Batch and API from now for at least 100 dollars of API credit". This pass runs on the API-credit lane.
+- The orchestrator's claim commit is 8c68e24d on main; your HEAD will include it. Pin your HEAD in the verdict.
+
+THE PARTITION
+- The brief's held `.deferred.md` sibling is held outside the repo on purpose. Do not look for it in git history, other checkouts, scratchpads, tmp or `~/.claude`. It is released to you by message after act 1 is committed.
+
+WHAT YOU MAY WRITE
+- Only two files: the brief file above, and your review log (below).
+- In the brief: act 1 below a `---` divider, per the brief's Process section; an updated Status line (never "fold-in owed"); keep the file's own column width (~100), absolute ISO 8601 dates from `date -u`, NZ English. Verbatim quotes may take an allow marker; never alter a quote. Before finishing each act, run the repo's own gates on the brief and fix your own text: e.g. `/usr/bin/python3 "<worktree>/tools/floor.py" --plane commit --root "<worktree>"` style checks, or at least the date, spelling, wrap and link scanners under `tools/` on the brief file (check each tool's `--help`).
+- No commit, no push, no edit to any other file. No GUI apps. Use `/usr/bin/python3` (macOS has no `timeout`). Never print a secret or personal data; this repo is PUBLIC. Exercise tools on scratch copies or fixtures, and leave no captures in scratch.
+
+PUBLIC REPO RULES
+- Refer to orchestrators by session id only. Never write a session NAME, a private repo's name or path, a home-directory path, or any estate fact in the brief.
+
+LIVE SYSTEMS
+- The brief says none are needed. If one is: read-only reads of live systems are allowed as the review needs them (principal, 2026-11-09, verbatim: "reads of live systems is fine as needed, Reviews that need writes should be de-priortised"). A read means nothing on the target changes; if a verb's effect is unsure, treat it as a write. NO live writes of any kind; a check that would need one is marked NOT RUN with the reason. Allowlist fields before printing; never dump a user, key or certificate object raw.
+
+LOAD (the principal's instruction is to keep this laptop from crashing; several passes run at once on 16 GB)
+- Check `uptime` first. Run any test suite under `nice -n 10`, one suite at a time, single process (no xdist, `-n auto` or parallel runners), foreground with a long timeout. Prefer the targeted tests a finding needs over the whole suite. The brief's re-run lines become e.g. `nice -n 10 /usr/bin/python3 tools/floor.py --plane ci --root "<worktree>"` and `nice -n 10 /usr/bin/python3 -m unittest test_pointerscan test_subject_skills` run from `<worktree>/tools` (pass the directory without `cd` if you can, e.g. `-s`/discover or `PYTHONPATH`; if the module form needs that cwd, a single `cd "<worktree>/tools" && ...` within one command is acceptable). Note in the ledger the interpreter the brief-writer used (python3 3.14) versus yours.
+
+REVIEW LOG (principal, 2026-11-16: a review's work must be open and checkable once it is complete)
+- Keep a running work log at "<review-log>", the one file outside the brief you may write. Commands, files and evidence only. As you work, append: each step you took (the command run, or the file and line range read) and what that showed; each candidate finding with that evidence and the rule or requirement it breaks; each item you checked and found sound, with that evidence. Enough detail that someone else could repeat the steps. It is the audit trail of the review and what you read first if you are interrupted; the verdict itself still goes only in the brief. No secrets or live captures in it. It will be appended verbatim to the public brief at the fold, so keep it public-safe (no home paths beyond what is needed, no private names).
+- Note every refused tool call (by a hook or a settings deny rule) in the log: the tool, what it was for, what you did instead. A refusal does not stop the pass: rephrase, or mark the check NOT RUN with the reason.
+- The partition holds for the log too: act 1 entries are written before the sibling is released.
+
+HOW TO FINISH
+- Act 1: write the verdict into the brief per its Process section, then end your reply with: the verdict line, the tally (MAJOR count first), the brief path, and the exact words "ACT 1 SAVED". Then stop and wait; the orchestrator commits act 1 and then messages you the held sibling's path.
+- Act 2 (only after that message): read the released file and the barred records the brief names, append `### Reconcile` per the brief, never revising act-1 text, and end with "ACT 2 SAVED".
+- If you hit a usage-limit error, stop and say so plainly.
+```
+
+Release message (sent after `0de09327` was pushed):
+
+```text
+Act 1 is committed and pushed (0de09327 on main), so act 2 may start. You may now read this one held file: "<held-copy>". Also open the barred records the brief names for act 2, and screen 7f144324's body. Append `### Reconcile` beneath your verdict per the brief's Process section, never revising act-1 text; the orchestrator folds the sibling in afterwards, so do not paste it yourself. Keep appending to your review log. Same rules as before: write only the brief and the log, no commit or push, public-safe text, NZ English, ISO dates, run the date/spelling/wrap/link scanners on the brief before finishing. End with "ACT 2 SAVED".
+```
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+No form fixes or placeholders were needed.
+
+# Review log: atelier 160/2030 (prefix BO), act 1
+
+Reviewer model `claude-fable-5-2`. Worktree: the pass's own review worktree, detached at
+`8c68e24d`. Interpreter `/usr/bin/python3` 3.9.6 (the brief-writer used python3 3.14.6).
+All times UTC, 2026-12-13. No tool call was refused by a hook or a deny rule in act 1.
+
+## Steps
+
+1. `uptime` (load 7.5); `git rev-parse HEAD` = `8c68e24d4e43`; `git status --short` clean.
+2. Read the brief whole (283 lines).
+3. `git merge-base --is-ancestor 7f144324 HEAD` true. `tools/coldsweep.py --root . --commit
+   7f144324`: subject, stat (CHANGELOG.md +6, docs/method/REVIEW.md +11) and diff printed, body
+   not printed; 3 board-store files left out. Author date of the commit `2026-12-06T03:03+13:00`,
+   that is 2026-12-05 UTC. One later commit touches REVIEW.md (`29e21532`, 2026-12-12, on which
+   model a review runs); the paragraph is unchanged at HEAD (REVIEW.md:756-765).
+4. Read `docs/method/REVIEW.md` 440-870: the standing checklist, the lifecycle, the whole of
+   § *Whether work earns a review at all* (642-772) and § *When a finding is fixed before use*.
+5. Floor: `nice -n 10 /usr/bin/python3 tools/floor.py --plane ci --root .` exit 0, 21 checks run
+   of 22 listed, 97 s wall; advisory only (secretscan 73, leakscan 3).
+6. Tests: `nice -n 10 /usr/bin/python3 -m unittest test_pointerscan test_subject_skills` from
+   `tools/`: 178 tests, 39.5 s, OK.
+7. The brief's `coldsweep` line with its three `--also-exclude`s and the pattern
+   `borderline|cannot settle|clear fail|not warranted|sent back`: 116 hits over 876 files.
+8. Read the mirrors: `skills/fleet/briefs.md` 25-40 and 66-83; `skills/fleet/brief-prompt.md`
+   line 20 (step 2); `skills/review/plan.md` 55-80 and 120-130; `skills/review/brief.md` 28-75;
+   `tools/test_subject_skills.py` 355-382; `docs/method/CONCURRENCY.md` 1168-1178;
+   `docs/method/ECONOMICS.md` 380-388; `CHANGELOG.md` 92-110 and 170-174;
+   `docs/method/CONVENTIONS.md` rows *Time* and *Date & time format* (57, 59).
+9. Read the open `460` records whole: `README.md`, `010`, `040`; `090` first line only. Read
+   `210/820` lines 1-40 (open; it restates the rule). In `docs/roadmap/160-…/` read file names
+   only (titles) for 985, 987, 991, 992, 1470, 1530, 1550, 1690, 1730, 1750, 1760, 1840, 1880,
+   1910, 1940, 2030.
+10. `grep -rln "floor misses it|earns a review at all|Whether work earns"` over `*.md`, `*.py`
+    for other restatements; `grep -n "dequeued on|sent back|Not owed" docs/method/*.md` (one hit,
+    REVIEW.md:761); `grep -rn stamp` over the four skill files (no stamp marker on the bar copy).
+11. `TZ=UTC git log --since=2026-11-29 --until=2026-12-01 -i --grep='not owed|borderline|1690|
+    1910|1940'`, subjects and dates only: `d42bee29` 2026-11-29T21:17Z (two passes sent back as
+    not owed), `2333dd9a` 2026-11-29T23:14Z (460/090 filed), `56adb4ee` 2026-11-30T01:16Z.
+12. Probe (scratch copy from `git archive HEAD`, removed afterwards): reversed the REVIEW.md hunk
+    of `7f144324` with `patch -R`; `grep -c "borderline result counts"` = 0; `unittest
+    test_subject_skills` 47 tests OK; `tools/stampscan.py --root . .` exit 0.
+
+## Candidate findings (evidence; rule broken)
+
+- BO1: REVIEW.md:759-761 defines the only decline as "a third answer that names what catches the
+  failure"; REVIEW.md:691 says "No answer to the third, no pass" (also ECONOMICS.md:386,
+  CONCURRENCY.md:1173-1174, skills/review/brief.md § First). A record with no answer to the
+  third and no named catcher is not owed by 691 and owed by 759. Grounding case: 991 (460/010
+  counts it failed on reach alone; 460/040 "can't tell"). V5; the acceptance test (reaching
+  past his words: "no answer" is not "borderline").
+- BO2: REVIEW.md:759-761 "Only a clear fail, a third answer that names…" against REVIEW.md:696-701
+  (never list: "Each carries `not warranted`"), 725 (both loud), 833-847 (re-check not owed);
+  briefs.md:77-78 and brief-prompt.md:20 add "or a change on the never-a-pass-of-its-own list",
+  which the source lacks. Grounding cases 1470, 1750, 1840. V4, V5.
+- BO3: "cannot settle" has no test and no line in the record; "the answers" and "That covers"
+  leave the scope open (never-list membership, "already-reviewed", "its tests cover"). Four
+  constructed cases in the verdict. Lens 1, lens 4.
+- BO4: texts that restate the bar without the rule: skills/review/brief.md § First,
+  CONCURRENCY.md:1171-1177, ECONOMICS.md:384-387. V3.
+- BO5: step 12's probe: nothing reds when the paragraph is removed. Lens 3.
+- BO6: "2026-11-30" (REVIEW.md:761, CHANGELOG.md:173, briefs.md:80) is the local date; step 11
+  puts the event on 2026-11-29 UTC. CONVENTIONS.md row *Time*.
+- BO7: the paragraph does not mark which parts are his words and which the session's reading,
+  and does not carry his 2026-12-05 answer on the join. House form at REVIEW.md:605-607, 802-803.
+- BO8: "sent back as not owed" is used once in REVIEW.md and defined only in skills. V4.
+- BO9: "the subject's open pass": REVIEW.md:700 "where one is unrun" against 744-746 "no brief
+  yet"; inherited, the paragraph adds a third use.
+
+## Checked and found sound
+
+- The delta is in HEAD and unchanged since landing (step 3).
+- His words are quoted identically at REVIEW.md:762-764 and in the brief (step 4).
+- Privacy: the paragraph, the changelog entry and the commit subject name no repo, host, client
+  or person (read by hand; floor's leakscan, namescan, pdlistscan, attribscan clean, step 5).
+- The narrowing clause agrees with the both-ways test (REVIEW.md:725-727): it adds only the
+  "cannot call" state.
+- `460/090` exists and its title matches the rule it is cited for.
+- Counts in REVIEW.md:767-772 match `460/010` (35, 4, 3, 13, 8, 14); the brief's 45 = 8 + 6 + 2
+  + 29 matches `460/040`.
+- The landing opened a new pointer beside a briefed pass, which REVIEW.md:748-749 allows; whether
+  the pointer names the open one is barred reading until act 2.
+
+## Act 1 close
+
+13. Appended the act 1 verdict to the brief below a `---` divider and updated its Status line.
+14. Ran on the brief: `datescan`, `spellscan`, `wrapscan`, `linkscan`, `reviewscan`, `attribscan`
+    (each `--root . <brief>`): all clean. `quotescan` takes no path argument (it reads a pushed
+    range), so it was NOT RUN on the file; the floor's own `quotescan` was clean at HEAD (step 5).
+15. `git status --short`: the brief is the only modified file. Scratch copy and patch removed.
+
+# Act 2 (after act 1 was committed as `0de09327` and the sibling released by message)
+
+16. `git cat-file -t 0de09327` = commit; HEAD now `0de09327`; tree clean before writing.
+17. Read the held sibling whole (2 questions, 7 facts, 3 measured facts, 6 observations).
+18. `git log -1 --format=%B 7f144324`: body screened; no private name; repeats the local date
+    and "only a clear fail"; says the pointer names 160/1880.
+19. Read `160/2030` (the queue pointer) and `460/090` (the intent record) whole. The pointer
+    names 160/1880 as the open pass. `460/090` gives the quoted phrase, the time (about 10:20
+    local, labelled), the filing's "only a clear fail" wording, the instruction to put readings
+    beyond his words to him, the author's three bar answers and his 2026-12-05 answer.
+20. Bodies of `2333dd9a`, `0f5ca4d2`, `5f7692a7` read; `grep -n -i borderline` on the `160/1690`
+    item: no hit.
+21. Reconcile: no new finding, none withdrawn; BO2 and BO7 strengthened; two deferred checks
+    closed as sound. Appended `### Reconcile` to the brief and updated its Status line.
+22. Ran `datescan`, `spellscan`, `wrapscan`, `linkscan`, `reviewscan`, `attribscan` on the brief.
+    No tool call was refused in act 2. First read attempt failed on a shell quoting slip
+    (`====` parsed by zsh); re-run with a different separator.
