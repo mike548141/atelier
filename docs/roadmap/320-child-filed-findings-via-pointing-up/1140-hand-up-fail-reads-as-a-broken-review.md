@@ -1,4 +1,4 @@
-- [ ] **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1059, wt: atelier-qr-7191-int) **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
