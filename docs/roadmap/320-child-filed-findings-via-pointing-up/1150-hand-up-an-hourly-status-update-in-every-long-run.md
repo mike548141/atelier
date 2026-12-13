@@ -66,3 +66,32 @@
       has the facts, and (3) alone leaves every session to rebuild them. It
       shares its load and heat reads with `320/980`, so one reader should
       serve both.
+
+      🧩 **Tool built 2026-12-13 (queue run 7191800f, an Opus 5.5 worker, Opus
+      5.5 orchestrating):** option 1, `ccfleet status`
+      (`instruments/ccfleet`, `man ccfleet`, tests in
+      `instruments/test_ccfleet_status.py`). It is read-only and needs no
+      config. It prints four short sections: the run, the budgets, the
+      computer, the processes. `--json` is for tools; `--run-file` takes the
+      run of a session `ccfleet` did not start. How the four lessons are met:
+
+      - **Heat:** the CPU speed limit is the reading and the warning line is
+        never read. A machine that prints no limit reads "not reported". Each
+        call keeps one reading, and the last-hour line counts only those.
+      - **Speed:** the weekly meter is cached for 30 minutes and then has 10
+        seconds; the review queue is read only with `--fresh`. Ages are
+        printed. Measured on the live machine: one to two seconds from the
+        caches, about 3.5 with the meter read again.
+      - **The log really written:** a session's JSON log is empty until it
+        ends, so its transcript and its subagents' are watched. A live process
+        with nothing written for 30 minutes is named.
+      - **The schedule:** left to the caller. The man page shows the hourly
+        call and a five-minute one that fills the last-hour line.
+
+      `read_machine()` is the one machine reader, and it takes its load, memory
+      and disk from the gate's own `read_headroom()`, so the governor in
+      `320/980` can reuse it. Not covered: GPU, NPU and network load; what a
+      credit route outside `ccfleet` has spent; briefs not yet ranked; and the
+      next review by name, unless the queue's `evidence` rows carry a `rank`.
+      **Still owed here:** the hourly duty, written once in doctrine and
+      pointed at from the review, work and fleet skills.

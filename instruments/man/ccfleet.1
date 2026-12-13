@@ -1,4 +1,4 @@
-.TH CCFLEET 1 "2026-12-12" "atelier instruments" "User Commands"
+.TH CCFLEET 1 "2026-12-13" "atelier instruments" "User Commands"
 .SH NAME
 ccfleet \- run headless Claude Code sessions across a fleet of repos, each
 billed to its own repo
@@ -21,6 +21,18 @@ billed to its own repo
 .B ccfleet
 .RI [ common ]
 .B meter
+.br
+.B ccfleet
+.RI [ common ]
+.B status
+.RB [ \-\-json ]
+.RB [ \-\-fresh ]
+.RB [ \-\-since
+.IR UTC ]
+.RB [ \-\-jobs
+.IR file ]
+.RB [ \-\-run\-file
+.IR file ]
 .br
 .B ccfleet
 .RI [ common ]
@@ -548,6 +560,73 @@ gives it, one line per meter.
 No model is called and it costs nothing.
 Exits 1 when no weekly figure can be read.
 .TP
+.B status
+Print one short reading of a long run, for the person it is run for.
+It needs no config, so any long session can call it.
+It starts nothing, fetches nothing, calls no model and writes nothing under
+.BR kit_dir .
+.IP
+.B RUN
+says how many runs finished and how each ended, how many are running, how
+many are left, which is next, and names any that ended with no result or
+need a look.
+A run counts once, as the last session that worked on it left it, so a resume
+or a fold replaces the pass it finished.
+What is left comes from the jobs file
+.RB ( \-\-jobs ),
+else the log of a drive, else the review queue, split by lane where the
+queue's rows carry a
+.BR lane .
+Every session
+.B ccfleet
+starts is local, so only what is left has lanes.
+The next review is named only when each row of
+.B queue.evidence
+carries a number in
+.BR rank :
+the order the queue prints is not its ranking.
+.IP
+.B BUDGETS
+gives the weekly meter, one figure per model group, when it resets, and the
+list price of the run's ended sessions.
+.IP
+.B COMPUTER
+gives the CPU speed limit, CPU use, load against hardware threads, free
+memory, swap, free disk and power.
+The speed limit comes first because it is the one that shows a machine being
+held back for heat or power.
+The system's line "No thermal warning level has been recorded" is never
+read: it has stood beside a limit of 53%.
+The next line says in how many of the last hour's readings the limit was
+below 100%.
+Only readings that were taken count, and the line says how many there were.
+.IP
+.B PROCESSES
+says whether the driver is alive, has ended, or died without signing off,
+and names each run whose process is alive while nothing it writes has
+changed for 30 minutes.
+A session's JSON log stays empty until the session ends, so its transcript
+and its subagents' are what is watched.
+Quiet is a reason to look, not a verdict: a long test run writes nothing.
+.IP
+A value that cannot be read says
+.B unknown
+and why.
+One the machine does not give says
+.BR "not reported" ,
+as the speed limit may on Apple silicon and does on Linux.
+Neither is ever shown as zero or as fine.
+.IP
+Slow things are cached and shown with their age.
+The meter is read again when its reading is over 30 minutes old, for at most
+10 seconds; the queue, which can take a minute, only with
+.BR \-\-fresh .
+What has started since the queue was read is taken off it.
+A call that finds both cached takes one to two seconds.
+.IP
+Scheduling is the caller's: see
+.BR EXAMPLES .
+.TP
 .BI run " repo"
 Run one session for
 .IR repo .
@@ -1004,7 +1083,9 @@ which is deleted with the worktree.
 The JSON config.
 Without it,
 .B $CCFLEET_CONFIG
-is used; with neither the command refuses with exit 64.
+is used; with neither the command refuses with exit 64, except
+.BR status ,
+which then leaves the run out.
 .TP
 .BI \-\-by " id"
 The orchestrating session's id, filled into prompts as
@@ -1023,6 +1104,71 @@ Print a one-screen digest.
 A command takes
 .B \-\-help
 for its own flags.
+.SS Of status
+.TP
+.B \-\-json
+Print one JSON object for a tool:
+.BR at ,
+.BR run ,
+.BR own_run ,
+.BR meter ,
+.BR starts_stop_at ,
+.B machine
+and
+.BR trend .
+Times are UTC.
+In
+.BR machine ,
+a value that could not be read is null and
+.B why
+gives the reason.
+.TP
+.B \-\-fresh
+Read the weekly meter and
+.B queue.evidence
+now, side by side, and keep both.
+Each has 2 minutes.
+.TP
+.BI \-\-since " UTC"
+Count the runs that ended at or after this time,
+.IR YYYY-MM-DDTHH:MM[:SS] .
+Default: when the live driver started, else 24 hours ago.
+.TP
+.BI \-\-jobs " file"
+The jobs file the drive was given.
+It names what is left and the next three.
+.TP
+.BI \-\-run\-file " file"
+The caller's own run, for a session
+.B ccfleet
+did not start: a JSON object the session keeps up to date, every key
+optional.
+.IP
+.nf
+{"title": "Docs sweep", "started": "2026-12-13T09:00:00Z",
+ "done": ["one", "two"],
+ "running": [{"label": "three", "note": "tests",
+              "pid": 4242, "log": "/tmp/three.log"}],
+ "queued": ["four"],
+ "blocked": [{"label": "five", "note": "needs a ruling"}]}
+.fi
+.IP
+An entry is a text, or an object with a
+.B label
+and, as wanted, a
+.BR note .
+A running entry's
+.B pid
+and
+.B log
+are checked as a
+.B ccfleet
+run's are, so name the log the work really writes.
+With this flag
+.B $CCFLEET_CONFIG
+is not read; give
+.B \-\-config
+to print both runs.
 .SS Of check
 .TP
 .BI \-\-prompt " file"
@@ -2144,6 +2290,19 @@ The live headroom gate while a driver runs; see
 .I <kit_dir>/stop
 See
 .BR "STOPPING" .
+.TP
+.I <config dir>/ccfleet/
+What
+.B status
+keeps, beside Claude Code's own files:
+.IR machine\-history.json ,
+the last 288 computer readings (a day of one every five minutes),
+.IR meter.json ,
+the last weekly meter reading, and
+.IR queue\-<key>.json ,
+the last queue reading for each
+.BR kit_dir .
+Each is written whole or not at all, and any of them may be deleted.
 .SH STOPPING
 .B touch
 .I <kit_dir>/stop
@@ -2472,6 +2631,28 @@ ccfleet \-\-config fleet.json drain
 touch ~/fleet\-kit/stop
 .fi
 .RE
+.PP
+Give an hourly update from any long session.
+The session's own hourly schedule runs the first line and sends what it
+prints; the second, every five minutes with its output dropped, fills the
+last-hour reading of the CPU speed limit:
+.PP
+.RS
+.nf
+ccfleet status \-\-fresh \-\-run\-file run.json
+ccfleet status \-\-run\-file run.json > /dev/null
+.fi
+.RE
+.PP
+A session that started the run with
+.B ccfleet
+gives
+.B \-\-config
+in place of
+.BR \-\-run\-file .
+A schedule held inside a session can run late and ends with the session, so
+a run that must not go unwatched is better called by its own loop or by
+.BR cron (8).
 .SH EXIT STATUS
 .TP
 .B 0
@@ -2574,6 +2755,18 @@ no logs folder, or no
 .B ccclose
 beside
 .BR ccfleet .
+.PP
+For
+.BR status ,
+0 means the reading was printed, unread values included; 1 means a file the
+caller named, the run file or the jobs file, could not be read, and the rest
+was printed; 64 is a config that cannot be read, a bad
+.BR \-\-since ,
+or
+.B \-\-since
+or
+.B \-\-jobs
+with no config.
 .SH ENVIRONMENT
 .TP
 .B CCFLEET_CONFIG
@@ -2593,7 +2786,9 @@ for its children: the day folder a
 writes its result to.
 .TP
 .B CLAUDE_CONFIG_DIR
-Where session transcripts are looked for; default
+Where session transcripts are looked for, and where
+.B status
+keeps its files; default
 .IR ~/.claude .
 .TP
 .B CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS
@@ -2610,7 +2805,10 @@ and
 all launch them; only
 .BR check ,
 .BR gate ,
-.B plan
+.BR meter ,
+.BR status ,
+.BR plan ,
+.B close
 and
 .B \-\-dry\-run
 do not.
@@ -2629,7 +2827,13 @@ and
 .BR ps (1),
 and on macOS
 .BR memory_pressure (1)
-for the gate's memory reading;
+for the gate's memory reading and
+.BR pmset (1),
+.BR iostat (8)
+and
+.BR sysctl (8)
+for the rest of
+.BR status ;
 .BR gh (1)
 is used only for a repo whose visibility the config does not state.
 The
