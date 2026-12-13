@@ -1,4 +1,4 @@
-- [ ] **Hand-up, commissioned by the principal: every long-running session (reviews, briefs, work runs, sweeps) gives him an hourly status update, from one tool so it is consistent and costs the session little.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1058, wt: atelier-qr-7191-status) **Hand-up, commissioned by the principal: every long-running session (reviews, briefs, work runs, sweeps) gives him an hourly status update, from one tool so it is consistent and costs the session little.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
