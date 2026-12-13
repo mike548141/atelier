@@ -1,0 +1,43 @@
+- [ ] **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+
+      A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
+
+      **His words, 2026-12-13, verbatim**, after a session reported three
+      finished reviews to him as "failed": *"To me a review has not "failed" if
+      it found major issues - that is its purpose to find risks, issues and
+      improvements. To say a review failed would mean something like it failed
+      to produce a verdict or something"*. Then: *"Pass my last onto Atelier to
+      consider updating in atelier repo and doctrine as required"*. So the
+      change is asked for; its shape is atelier's to consider.
+
+      **What the tree says today** (read at `origin/main`, 2026-12-13):
+
+      - `skills/review/brief.md`, the closing-verdict paragraph: a pass closes
+        with **PASS**, **PASS-WITH-FINDINGS** or **FAIL**, "the house's usual
+        verdict words". A review that did its job and found a MAJOR closes on
+        the third.
+      - `skills/review/orchestrator-prompt.md`, the final-output block: the run
+        ends `RESULT: <DONE|SKIPPED|BUDGET EXHAUSTED|FAILED>`. Here `FAILED`
+        means what he means by it: no verdict was produced.
+      - So one finished pass reads `RESULT: DONE` and `VERDICT: FAIL`, and a
+        session relaying it says "the review failed". The verdict is on the
+        work; nothing on the word says so.
+      - `docs/method/REVIEW.md` § *The lifecycle* asks for a verdict and does
+        not define the words. No surface found says how to report one to him.
+
+      **Options, not decided here:**
+
+      1. Rename the verdict words so they judge the work and cannot be read as
+         the run, for example *sound*, *sound with findings*, *not ready to
+         use*. Define them once in `REVIEW.md`, and point `brief.md` at it.
+      2. Keep the words in the files, define them in `REVIEW.md` as the verdict
+         on the work, and add a reporting rule: to the principal, say the
+         review finished and what it found; "failed" is kept for a run with no
+         verdict.
+      3. Both: new words from a date, and the reporting rule.
+
+      The filer leans to (3), because (2) alone leaves every reader to
+      translate. Records already written keep their words. A rename has
+      readers to check first: `tools/pointerscan.py` matches
+      `PASS-WITH-FINDINGS` by name, and briefs already queued carry the
+      old three.
