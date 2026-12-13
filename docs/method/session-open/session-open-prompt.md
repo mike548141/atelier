@@ -150,3 +150,27 @@ question it lists (done, queued as an item, or not done). Then, for me:
    are recorded in a way that ensures future sessions will find them and
    act on them. If any of that isn't true yet, say so; don't tell me you're
    ready when you're not.
+
+Lay that reply out in this order, the same every session, so I can scan it:
+
+- **Status**, as a large heading: `✅ Session ready to close: <messaging
+  name>`. Use `⚠️` if it's ready but there are things I should read, or `❌`
+  if it's not ready, and say why.
+- **TL;DR**: one line on the whole session, as the sub-heading.
+- **Needs your eye**: only the ❌ and ⚠️ items worth reading properly, or
+  "Nothing unusual".
+- **Summary by topic** (step 1).
+- **Went well / went badly**: include your own slips.
+- **Open for you**: the questions, decisions and actions that are mine. Step
+  2's walk-through follows the reply.
+- **Queued next**: work left for later sessions, one line each, apart from my
+  questions.
+- **Recorded? Yes / No** (step 3), as a heading with a large ✅, ⚠️ or ❌,
+  then the points under it.
+- **`ccclose` findings**, as a table: the finding, and what you did about it.
+- **Checks**: the last full test and CI results, and the commit they ran on.
+- **The identifiers block**, last.
+
+Start each line that carries a verdict with ✅, ⚠️ or ❌. Make every file, page
+and web address a clickable link. Use a table for anything with more than one
+dimension. Don't use 🎯 in a close.

@@ -32,7 +32,7 @@ line, so they overlap Open and Claimed.
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
 | [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 143 | 0 | 91 | 29 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
-| [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 2 | 1 | 0 | 0 |
+| [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 2 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 2 | 0 | 0 | 0 |
 | [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 18 | 0 | 5 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 305 | 8 | 127 | 31 |
+| **All sections** | 305 | 7 | 127 | 31 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -338,7 +338,6 @@ line, so they overlap Open and Claimed.
 
 - [ ] [A run waits for a quiet machine, skips what waits on him, asks at its…](roadmap/180-orchestrated-queue-runs-from-hand-carrie/220-a-run-waits-for-a-quiet-machine-and-skips-what-waits-on-him.md)
 - [ ] [💡 The close's "one oldest question" step is rejected; stale asks need a…](roadmap/180-orchestrated-queue-runs-from-hand-carrie/250-the-close-s-oldest-question-step-is-rejected.md)
-- [~] (claimed 2026-12-13, wt: atelier-qr-7191-closeout) [A standard close-out layout…](roadmap/180-orchestrated-queue-runs-from-hand-carrie/260-a-standard-close-out-layout-for-every-session.md)
 
 ## Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)
 
