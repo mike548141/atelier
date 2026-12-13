@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the bar before a pass is queued, and when a finding is
+- [ ] **Rule-4 cold pass queued: the bar before a pass is queued, and when a finding is
       fixed before use and when fixes earn a re-check (`460/020`).** The authoring session
       (4ccec293, `atelier-56`, Opus 5.5, principal-opened by `/atelier:work run` with
       `460/020` as its brief) wrote the change inline and queues this; it neither briefs
@@ -81,3 +81,9 @@
       re-check (an issue fixed, on the section's own terms) before the gate blocks. The
       principal's ask is owed: one plain briefing over the 20, MAJOR first, with the verdict's
       counsel as the recommendation; the pass does not wait on it.
+      ⏸️ **Rulings wait for a second, full pass: `160/2080` (2026-12-13).** This pass's act 2 was
+      shortened by an instruction about budget, and the principal ordered the whole pass done again,
+      verbatim: *"do this, I dont like anything that hurts the integrity and trust in the review
+      work"*. Nothing here is withdrawn: the findings stand, the second pass reads them last and
+      confirms, changes or refutes each, and the principal rules once from its merged list. So no
+      ask is put on these twenty until `160/2080` reports, and no fix is built from them before then.
