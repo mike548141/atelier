@@ -172,6 +172,73 @@ class CommandsOnRealRepo(_LocalRepoFixture, unittest.TestCase):
         self.assertEqual(Path(bare["path"]).name, "bareslug")
 
 
+class OneReadingOfABranchAndATree(_LocalRepoFixture, unittest.TestCase):
+    """490/060 and 490/090: the lagging copy of need 2, case by case."""
+
+    def line(self, feature, branch, work=True):
+        self.assertEqual(self.cli(["start", feature, "--branch", branch]), 0)
+        tree = self.base / f"acme-{feature}"
+        if work:
+            (tree / "work.txt").write_text("x\n")
+            git(["add", "work.txt"], tree)
+            git(["commit", "-qm", "work"], tree)
+        return tree
+
+    def test_a_branch_keeps_its_slash(self):
+        self.line("a", "fleet/job-1")
+        rc, out = self.cli_out(["--json", "list"])
+        info = [i for i in json.loads(out)["worktrees"] if not i["is_main"]][0]
+        self.assertEqual((info["branch"], info["ahead"]), ("fleet/job-1", 1))
+
+    def test_remove_refuses_the_unmerged_branch_and_spares_its_namesake(self):
+        tree = self.line("a", "fleet/job-1")
+        git(["branch", "job-1"], self.repo)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.cli(["remove", "a", "--delete-branch"]), 1)
+        self.assertIn("fleet/job-1 is not merged", err.getvalue())
+        self.assertTrue(tree.exists())
+        git(["merge", "-q", "fleet/job-1"], self.repo)
+        self.assertEqual(self.cli(["remove", "a", "--delete-branch"]), 0)
+        self.assertEqual(git_out(["branch", "--format=%(refname:short)"], self.repo).split(),
+                         ["job-1", "main"])
+
+    def test_an_unreadable_tree_is_not_a_clean_one(self):
+        tree = self.line("a", "a", work=False)
+        (tree / ".git").write_text("gitdir: /nowhere\n")
+        rc, out = self.cli_out(["list", "--check"])
+        self.assertEqual(rc, 1)
+        self.assertIn("unreadable", out)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.cli(["remove", "a"]), 1)
+        self.assertIn("git cannot read it", err.getvalue())
+        self.assertTrue(tree.exists())
+
+    def test_a_remote_default_branch_keeps_its_slash(self):
+        git(["update-ref", "refs/remotes/origin/release/1", "HEAD"], self.repo)
+        git(["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/release/1"], self.repo)
+        self.assertEqual(wt.integration_branch(self.repo), "release/1")
+
+    def test_list_writes_no_index(self):
+        tree = self.line("a", "a", work=False)
+        index = Path(git_out(["rev-parse", "--absolute-git-dir"], tree)) / "index"
+        os.utime(tree / "README.md", (1, 1))       # a stale stat is what git would refresh
+        before = index.read_bytes()
+        self.cli_out(["list"])
+        self.assertEqual(index.read_bytes(), before)
+
+    def test_inside_a_hook_it_reads_the_repo_it_stands_in(self):
+        other = Path(self.tmp) / "other"
+        other.mkdir()
+        git(["init", "-q", "-b", "main"], other)
+        self.line("a", "a")
+        os.environ["GIT_DIR"] = str(other / ".git")
+        try:
+            rc, out = self.cli_out(["list"])
+        finally:
+            del os.environ["GIT_DIR"]
+        self.assertIn("acme-a", out)
+
+
 class CwdIndependence(_LocalRepoFixture, unittest.TestCase):
     """Every answer must be the same from the main checkout and from inside a
     linked worktree — the cwd a session is normally in when it lands work.

@@ -258,7 +258,7 @@ function claimId(rel, line, items) {
 // paragraph (board.py item_state), up to five physical lines of it. A stamp that
 // says it was released is not a claim. An indented [~] with no stamp is a
 // progress mark on a sub-bullet, not a claim.
-function parseClaims(out, ref, items, now) {
+function claimHeads(out, ref) {
   const heads = [];
   let cur = null;
   for (const row of out.split('\n')) {
@@ -281,8 +281,11 @@ function parseClaims(out, ref, items, now) {
     if (!c || !/^\s/.test(text) || BLOCK_START.test(c)) { cur.open = false; continue; }
     cur.paragraph.push(text);
   }
+  return heads;
+}
+function parseClaims(out, ref, items, now) {
   const claims = [];
-  for (const h of heads) {
+  for (const h of claimHeads(out, ref)) {
     const stampLine = h.paragraph.find((l) => CLAIM_STAMP.test(l) && !/released|🔓/i.test(l));
     const m = stampLine ? stampLine.match(CLAIM_STAMP) : null;
     if (/^\s/.test(h.paragraph[0]) && !m) continue;
@@ -727,4 +730,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { readRepo, parseArgs, resolveRoots, discover, parseWorktrees, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };
+module.exports = { readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };

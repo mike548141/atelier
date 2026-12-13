@@ -64,6 +64,9 @@ import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import filewalk  # noqa: E402
+
 DEFAULT_BASE = "~/worktrees"
 
 # A worktree that has diverged this long without landing is a merge hazard
@@ -87,8 +90,12 @@ class GitError(RuntimeError):
 
 def git(args: list[str], cwd: Path | None = None,
         check: bool = True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(["git", *args], cwd=str(cwd) if cwd else None,
-                          capture_output=True, text=True)
+    """One git call. Without the hook's own GIT_DIR and kin, so a call inside a
+    git hook still reads the repo it is aimed at (490/090); and without optional
+    locks, so a read never writes another session's index (490/060)."""
+    proc = subprocess.run(["git", "--no-optional-locks", *args],
+                          cwd=str(cwd) if cwd else None,
+                          capture_output=True, text=True, env=filewalk.other_repo_env())
     if check and proc.returncode != 0:
         raise GitError(f"git {' '.join(args)} failed: {proc.stderr.strip() or proc.stdout.strip()}")
     return proc
@@ -99,13 +106,22 @@ def toplevel(start: Path) -> Path:
     return Path(proc.stdout.strip())
 
 
+def branch_name(ref: str, prefix: str = "refs/heads/") -> str:
+    """The branch a full ref names. Only the prefix comes off: a branch may hold
+    a slash (`fleet/job-1`), and cutting at the last one names another branch,
+    which `remove --delete-branch` then deleted (490/060)."""
+    return ref[len(prefix):] if ref.startswith(prefix) else ref
+
+
 def integration_branch(root: Path) -> str:
     """The branch everything reconciles onto. Prefer the remote's default HEAD,
-    then a local main/master, then fall back to 'main' by name."""
+    then a local main/master, then fall back to 'main' by name (a repo with no
+    such branch has nothing to measure against, so `remove` refuses there; the
+    main tree's own branch is not a safe stand-in, it may be a feature's)."""
     proc = git(["-C", str(root), "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"],
                check=False)
     if proc.returncode == 0 and proc.stdout.strip():
-        return proc.stdout.strip().rsplit("/", 1)[-1]
+        return branch_name(proc.stdout.strip(), "refs/remotes/origin/")
     for cand in ("main", "master"):
         if git(["-C", str(root), "rev-parse", "--verify", "--quiet", cand],
                check=False).returncode == 0:
@@ -204,6 +220,7 @@ class WorktreeInfo:
     dirty: bool          # uncommitted changes present
     age_days: float      # days since the last commit on this branch
     stale: bool          # diverged past the stale threshold with unlanded work
+    unreadable: bool = False  # git could not read it, so none of the above is known
 
 
 def _now() -> float:
@@ -230,7 +247,7 @@ def parse_worktrees(root: Path) -> list[dict]:
         elif line.startswith("HEAD "):
             cur["head"] = line[len("HEAD "):]
         elif line.startswith("branch "):
-            cur["branch"] = line[len("branch "):].rsplit("/", 1)[-1]
+            cur["branch"] = branch_name(line[len("branch "):])
         elif line == "detached":
             cur["detached"] = True
     if cur:
@@ -268,20 +285,25 @@ def collect(root: Path, main: str, stale_days: float, referent: str) -> list[Wor
         # from HEAD in the cwd.
         branch = e.get("branch") or "(detached)"
         ahead = behind = 0
+        unreadable = False
         if branch != "(detached)" and branch != main:
             rl = git(["-C", str(wt), "rev-list", "--left-right", "--count",
                       f"{referent}...{branch}"], check=False)
             if rl.returncode == 0 and rl.stdout.strip():
                 b, a = rl.stdout.split()
                 behind, ahead = int(b), int(a)
-        dirty = bool(git(["-C", str(wt), "status", "--porcelain"], check=False).stdout.strip())
+            else:
+                unreadable = True
+        st = git(["-C", str(wt), "status", "--porcelain"], check=False)
+        unreadable = unreadable or st.returncode != 0
+        dirty = bool(st.stdout.strip())
         age_days = 0.0
         ct = git(["-C", str(wt), "log", "-1", "--format=%ct"], check=False)
         if ct.returncode == 0 and ct.stdout.strip():
             age_days = (_now() - int(ct.stdout.strip())) / 86400.0
         stale = (not is_main) and age_days > stale_days and (ahead > 0 or dirty)
         infos.append(WorktreeInfo(str(wt), branch, is_main, ahead, behind,
-                                  dirty, round(age_days, 1), stale))
+                                  dirty, round(age_days, 1), stale, unreadable))
     return infos
 
 
@@ -364,7 +386,7 @@ def cmd_list(args) -> int:
     else:
         print(render_list(infos, main, referent, fallback, fetch_age))
 
-    problems = any(i.stale or i.dirty for i in infos if not i.is_main)
+    problems = any(i.stale or i.dirty or i.unreadable for i in infos if not i.is_main)
     return 1 if (args.check and problems) else 0
 
 
@@ -404,7 +426,12 @@ def cmd_land(args) -> int:
         print(f"worktree: refusing to land {main} onto itself — run this from a "
               "feature worktree.", file=sys.stderr)
         return 1
-    if git(["-C", str(wt), "status", "--porcelain"], check=False).stdout.strip():
+    st = git(["-C", str(wt), "status", "--porcelain"], check=False)
+    if st.returncode != 0:
+        print(f"worktree: git cannot read {wt}, so whether it holds uncommitted "
+              f"changes is unknown: {st.stderr.strip()}", file=sys.stderr)
+        return 2
+    if st.stdout.strip():
         print(f"worktree: {wt} has uncommitted changes — commit them before landing.",
               file=sys.stderr)
         return 1
@@ -448,7 +475,8 @@ def cmd_remove(args) -> int:
         return 1
     wt = Path(target["path"])
 
-    dirty = bool(git(["-C", str(wt), "status", "--porcelain"], check=False).stdout.strip())
+    st = git(["-C", str(wt), "status", "--porcelain"], check=False)
+    unreadable, dirty = st.returncode != 0, bool(st.stdout.strip())
     # Read the branch off the worktree we matched. A detached worktree has no
     # branch to name, so its HEAD commit is what gets checked for containment —
     # never the string "HEAD", which would resolve in the wrong tree.
@@ -462,8 +490,11 @@ def cmd_remove(args) -> int:
     refs = integration_refs(root, main)
     merged = is_merged(root, rev, refs)
 
-    if (dirty or not merged) and not args.force:
+    if (unreadable or dirty or not merged) and not args.force:
         why = []
+        if unreadable:
+            why.append("git cannot read it, so uncommitted changes are unknown "
+                       f"({st.stderr.strip()})")
         if dirty:
             why.append("uncommitted changes")
         if not merged:
@@ -561,6 +592,8 @@ def render_list(infos: list[WorktreeInfo], main: str, referent: str,
     for i in sorted(infos, key=lambda x: (not x.is_main, x.branch)):
         tag = "main" if i.is_main else i.branch
         flags = []
+        if i.unreadable:
+            flags.append("unreadable")
         if i.dirty:
             flags.append("dirty")
         if i.stale:
@@ -570,6 +603,11 @@ def render_list(infos: list[WorktreeInfo], main: str, referent: str,
         suffix = ("  [" + ", ".join(flags) + "]") if flags else ""
         marker = "*" if i.is_main else " "
         lines.append(f" {marker} {tag:<28} {i.path}{suffix}")
+    blind = [i for i in others if i.unreadable]
+    if blind:
+        lines.append("")
+        lines.append("  ⚠ unreadable: git could not read it, so its state is unknown, "
+                     "not clean.")
     hints = [i for i in others if i.stale or i.dirty]
     if hints:
         lines.append("")
@@ -606,7 +644,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stale-days", type=float, default=DEFAULT_STALE_DAYS,
                    help=f"divergence age that counts as stale (default {DEFAULT_STALE_DAYS})")
     p.add_argument("--check", action="store_true",
-                   help="exit 1 if any worktree is stale or dirty (for CI/hooks)")
+                   help="exit 1 if any worktree is stale, dirty or unreadable "
+                        "(for CI/hooks)")
     p.add_argument("--fetch", action="store_true",
                    help="fetch origin/<main> first (touches the network) before "
                         "computing ahead/behind — use when the remote may have "

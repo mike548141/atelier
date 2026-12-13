@@ -1105,16 +1105,16 @@ one-liner and bakes the guards in.
 | Command | Does | Guard it encodes |
 |---|---|---|
 | `worktree start <feature>` | checkout at `~/worktrees/<repo>-<feature>`, branch `<feature>` | **refuses an iCloud base**; branches off the integration branch so a line never inherits a half-done branch |
-| `worktree list` | every worktree + ahead/behind, dirty, age | flags **stale** (diverged for days = merge hazard) and **dirty** (leaked file handle) trees |
+| `worktree list` | every worktree + ahead/behind, dirty, age | flags **stale** (diverged for days = merge hazard), **dirty** (leaked file handle) and **unreadable** (git could not read it, so its state is unknown, never clean) trees |
 | `worktree land [<feature>]` | push the branch + open a PR back to `main` | refuses to land `main` onto itself or with uncommitted changes; falls back to a local-merge instruction when there's no remote |
-| `worktree remove <feature>` | `git worktree remove`, guarded | **refuses to delete uncommitted or unmerged work** without `--force` — losing work is the failure mode the whole doctrine exists to prevent |
+| `worktree remove <feature>` | `git worktree remove`, guarded | **refuses to delete uncommitted or unmerged work**, or a tree git cannot read, without `--force` — losing work is the failure mode the whole doctrine exists to prevent |
 
 ### Usage
 
 ```sh
 python3 tools/worktree.py start perf-harness   # fork a line of work
 python3 tools/worktree.py list                 # hygiene view (--json for tooling)
-python3 tools/worktree.py list --check         # exit 1 if any tree is stale/dirty (CI/hooks)
+python3 tools/worktree.py list --check         # exit 1 if any tree is stale, dirty or unreadable (CI/hooks)
 python3 tools/worktree.py land perf-harness    # push + PR back to main
 python3 tools/worktree.py remove perf-harness --delete-branch
 python3 tools/worktree.py --selftest           # prove the guard logic offline

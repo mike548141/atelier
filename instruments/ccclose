@@ -49,6 +49,17 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { spawnSync } = require('node:child_process');
 
+// What git sets for the repo a hook is committing. Nothing here reads that: every
+// call names its own repo, and with these set git answers about the other one and
+// the answer reads as normal (490/090). Dropped once, here, so ccopen and cclive,
+// which load this file, and everything the three start, are covered too. The list
+// is filewalk.REPO_ENV's; ccclose.test.js holds the two equal.
+const REPO_ENV = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_CONFIG', 'GIT_DIR',
+  'GIT_GRAFT_FILE', 'GIT_IMPLICIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_INTERNAL_SUPER_PREFIX',
+  'GIT_NO_REPLACE_OBJECTS', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_REPLACE_REF_BASE',
+  'GIT_SHALLOW_FILE', 'GIT_WORK_TREE'];
+for (const k of REPO_ENV) delete process.env[k];
+
 const cct = require(path.join(__dirname, 'cctranscript'));
 
 const HELP = `ccclose — check a session's close from a fresh read
@@ -1213,20 +1224,35 @@ function claimFiles(repo, b) {
   return [path.join(repo.root, b.index)];
 }
 
+// The claims in one file's text, each with the words that say whose it is: the
+// state line, and the claim stamp to its closing bracket, which a long title
+// pushes onto a later line of the same paragraph. cclive owns that paragraph
+// rule (490/050): reading one physical line passed a claim whose stamp wrapped.
+function claimsIn(cl, text) {
+  if (!/^\s*[-*]\s+\[~\]/m.test(text)) return [];
+  const rows = text.split('\n').map((l, i) => `x:f\0${i + 1}\0${l}`);
+  return cl.claimHeads(rows.join('\n'), 'x').map((h) => {
+    const para = h.paragraph.map((l) => l.trim()).join(' ');
+    const m = para.match(/\bclaimed\s+\d{4}-[^)]*/);
+    return { line: h.line, first: h.paragraph[0], whose: `${h.paragraph[0]} ${m ? m[0] : ''}` };
+  });
+}
+
 function checkClaims(repo, w, b, sid) {
   const L = 'No live claim left';
   if (!repo.isGit) return check('claims', L, 'na', NOT_GIT);
   if (!b) return check('claims', L, 'na', 'no board in this repo');
+  let cl;
+  try { cl = require(path.join(__dirname, 'cclive')); } catch (e) { return check('claims', L, 'warn', `unknown — cclive could not be loaded (${clip(e.message, 80)})`); }
   const sid8 = sid ? sid.slice(0, 8) : null;
   const mine = [], others = [];
   for (const f of claimFiles(repo, b)) {
     let text; try { const st = fs.statSync(f); if (st.size > 1024 * 1024) continue; text = fs.readFileSync(f, 'utf8'); } catch { continue; }
-    text.split('\n').forEach((line, i) => {
-      if (!CLAIM_LINE.test(line)) return;
-      const where = `${path.relative(repo.root, f)}:${i + 1}`;
-      let attributed = sid8 && line.includes(sid8);
+    claimsIn(cl, text).forEach(({ line: n, first: line, whose }) => {
+      const where = `${path.relative(repo.root, f)}:${n}`;
+      let attributed = sid8 && whose.includes(sid8);
       if (!attributed && w) {
-        const m = line.match(CLAIM_TIME);
+        const m = whose.match(CLAIM_TIME);
         if (m) {
           const at = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
           attributed = at >= Math.floor(w.first / 60000) * 60000 && at <= w.last;
@@ -1259,14 +1285,18 @@ function integrationRef(repo) {
   return null;
 }
 
-// An item's state line is its first physical line. Open is `[ ]` or `[~]`; 🎯 on
-// the line, outside a code span, is "waiting on the principal" (the index reads
-// the glyph the same way).
+// An item's state line is its first physical line. Open is `[ ]` or `[~]`; 🎯 in
+// the state position is "waiting on the principal": the run of symbols between
+// the checkbox (and any claim) and the title's first word. A glyph the title
+// names is not state. pointerscan.py's state_flags is the rule and this is its
+// Node copy (490/050); ccclose.test.js runs both over the same lines.
 const OPEN_STATE_LINE = /^-\s+\[([ ~])\]/;
+const CLAIM_FRAG = /\(claimed [^)]*\)/g;
+const STATE_RUN = /^\s*(?:\*\*)?(?:\s|(?![\x00-\x7f])[\p{S}\p{C}\p{M}])*/u;
 function stateOf(line) {
   const m = typeof line === 'string' ? line.match(OPEN_STATE_LINE) : null;
   if (!m) return { open: false, claimed: false, waiting: false };
-  return { open: true, claimed: m[1] === '~', waiting: line.replace(/`[^`]*`/g, ' ').includes('🎯') };
+  return { open: true, claimed: m[1] === '~', waiting: line.slice(m[0].length).replace(CLAIM_FRAG, ' ').match(STATE_RUN)[0].includes('🎯') };
 }
 // What the state line says the item is, in a few words: the checkbox, the
 // flags and the bold marks taken off.
@@ -3789,7 +3819,7 @@ async function main() {
   process.exit(r.verdict.fail ? 1 : 0);
 }
 
-module.exports = { launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
+module.exports = { REPO_ENV, launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
   repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
