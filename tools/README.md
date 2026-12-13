@@ -2373,6 +2373,14 @@ unless `--warn` was given; the floor board prints it `⏳ warns until 2027-03-08
 until then, read from the constant. No child declares itself public with a list
 yet, so today it reads only atelier: 21 children are out of scope, and atelier is clean.
 
+**Invented test data** (`320/1020`): the leak scanner cannot tell a made-up
+address from a real one, so a test that holds one carries an allow-marker with no
+person behind it. In a test or fixture file (a `test`, `tests`, `testdata` or
+`fixtures` folder, or a `test_*`, `*_test.*`, `*.test.*` or `*.spec.*` name) a
+marker whose reason begins with the word `invented` is counted, printed and not a
+finding: `leakscan:allow:nz-address: invented, a made-up venue`. Elsewhere the
+word changes nothing. It is the writer's claim, which no scanner can check.
+
 ```sh
 python3 tools/pdlistscan.py --root .
 python3 tools/pdlistscan.py --json --root .

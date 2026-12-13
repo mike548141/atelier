@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: pdlistscan exempts atelier's own invented test fixtures but no child's, so a public child's synthetic addresses and phones will block its floor from 2027-03-08.** Reported 2026-12-05 by a public child's work run <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] 🔎 **Hand-up: pdlistscan exempts atelier's own invented test fixtures but no child's, so a public child's synthetic addresses and phones will block its floor from 2027-03-08.** Reported 2026-12-05 by a public child's work run <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a public child, under `PROPAGATION.md` § *Pointing up*.
       The child's principal chose this route on 2026-12-05 (a pick from
@@ -42,3 +42,15 @@
 
       The child's item stays open with the date noted, and will follow
       whichever of these atelier adopts.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, Opus 5.5), option 2, narrowed.** In a
+      test or fixture file, told by its name or folder, a marker whose reason begins
+      with the word `invented` is counted, printed and not a finding
+      (`leakscan:allow:nz-address: invented, a made-up venue`). Anywhere else the
+      word changes nothing, and a string the list pins is still a finding in a
+      fixture. Chosen over a path set (option 1) because the claim then stands on the
+      line it is about. `leakscan` is unchanged: it still wants the reason.
+      **What it cannot see:** a real person's data that the writer calls invented.
+      The child follows it by starting its twelve reasons with the word.
+      review: not warranted (a worded claim on the line, in test files only, with the
+      count printed each run; `leakscan` reads the same lines as before).

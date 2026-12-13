@@ -28,6 +28,16 @@ exists at the root: those paths in atelier itself hold the scanners' own invente
 fixtures (the exemption `tools/test_personal_data.py` makes). A child's `tools/`
 is read like any other path.
 
+INVENTED TEST DATA (board `320/1020`). The leak scanner cannot tell a made-up
+shop address from a real one, so a test that needs a realistic one carries an
+allow-marker, and no person stands behind it to grant anything. Such a marker is
+not a finding when BOTH hold: its reason begins with the word `invented`
+(`leakscan:allow:nz-address: invented, a made-up venue`), and the file is a test
+or a fixture (a `test`, `tests`, `testdata` or `fixtures` folder, or a `test_*`,
+`*_test.*`, `*.test.*` or `*.spec.*` file). Anywhere else the word changes
+nothing. The count is printed on every run, because the word is a claim this
+cannot check: a real person's data called invented still passes here.
+
 THE DATE. Before `PERSONAL_DATA_WARN_UNTIL` a finding is reported and exits 0.
 On and after it the finding exits 1 unless `--warn` was given. The constant is
 compared with the UTC clock; no flag, environment variable or config key moves
@@ -80,6 +90,10 @@ PERSONAL_SCOPES = frozenset({
 })
 MARKER_RX = re.compile(r"leakscan:allow:([a-z0-9,-]+):")
 MECHANISM_PREFIXES = ("tools/", "instruments/")
+# 320/1020: a marker whose reason begins "invented", in a test or fixture file.
+INVENTED_RX = re.compile(r"[ \t]*[\"'“‘]?invented\b", re.IGNORECASE)
+FIXTURE_DIRS = frozenset({"test", "tests", "__tests__", "testdata", "fixtures", "__fixtures__"})
+FIXTURE_FILE_RX = re.compile(r"(?:test_.*|.*_test\.[^.]+|.*\.(?:test|spec)\.[^.]+|conftest\.py)\Z")
 MAX_FILE_BYTES = 4 * 1024 * 1024  # a tracked file over this is not read whole
 MAX_LISTED = 40
 
@@ -191,6 +205,12 @@ def read(root: Path, rel: str) -> str | None:
     return data.decode("utf-8", "replace")
 
 
+def is_fixture(rel: str) -> bool:
+    """True for a path that holds tests or their data, by its name alone."""
+    *dirs, name = rel.split("/")
+    return any(d in FIXTURE_DIRS for d in dirs) or bool(FIXTURE_FILE_RX.match(name))
+
+
 # ------------------------------------------------------------- the scan --
 
 def scan(root: Path, cov: dict | None = None) -> list[Finding]:
@@ -224,6 +244,10 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
             for m in MARKER_RX.finditer(line):
                 if set(m.group(1).split(",")) & PERSONAL_SCOPES \
                         and not any(rx.match(rel) for rx in named):
+                    if INVENTED_RX.match(line, m.end()) and is_fixture(rel):
+                        if cov is not None:
+                            cov["invented"] += 1
+                        continue
                     findings.append(Finding(
                         "unlisted-marker", rel, i,
                         "a personal-data allow-marker stands in a file no entry "
@@ -261,6 +285,9 @@ def render(findings: list[Finding], *, blocking: bool, scope_note: str) -> str:
     if findings:
         lines.append(f"  Remove the data, or ask the principal for a grant and "
                      f"write it to {LIST_PATH}.")
+        if any(f.kind == "unlisted-marker" and is_fixture(f.path) for f in findings):
+            lines.append("  Made-up test data needs no grant: begin the marker's "
+                         "reason with the word `invented`.")
     return "\n".join(lines)
 
 
@@ -283,7 +310,7 @@ def _main(argv: list[str] | None) -> int:
     if rc is not None:
         return rc
 
-    cov: dict = {"files": 0, "lines": 0}
+    cov: dict = {"files": 0, "lines": 0, "invented": 0}
     if declared_public(root):
         findings = scan(root, cov)
         scope_note = ""
@@ -303,11 +330,15 @@ def _main(argv: list[str] | None) -> int:
             "blocking": blocks,
             "until": PERSONAL_DATA_WARN_UNTIL.isoformat(),
             "findings": [asdict(f) for f in findings],
+            "invented_markers": cov["invented"],
             "coverage": report.coverage_dict(cov["files"], cov["lines"],
                                              in_scope=not scope_note),
         }, indent=2))
     else:
         print(render(findings, blocking=blocks, scope_note=scope_note))
+        if cov["invented"]:
+            print(f"  {cov['invented']} marker(s) in test or fixture files say their "
+                  "data is invented: not counted, and not checked.")
         print(report.advisory_count_line(NAME, reported_not_blocking))
         # 115/130: a repo that does not declare itself public is out of scope,
         # said plainly and without the scanned-nothing alarm.
