@@ -45,7 +45,7 @@
         busy machine, because it fetched every repo and started the CLI for
         the meter. Read cached values and print their age.
       - **Read the log the work really writes.** A watcher pointed at an old
-        log missed two finished runs for an hour. The tool should say when a
+        log missed two finished runs, the first for over half an hour. The tool should say when a
         source has not changed while its process is alive.
       - **The session's schedule is loose.** An hourly in-session job was
         shifted by up to half an hour and dies with the session. A tool the
