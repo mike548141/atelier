@@ -166,6 +166,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import filewalk  # noqa: E402  — the environment for a git call at another repo
 import estate  # noqa: E402  — where the main checkout and the estate root are
 import stampscan  # noqa: E402  — the floor-copy comparison is stampscan's, not a second one
 
@@ -441,8 +442,13 @@ class GitError(RuntimeError):
 
 
 def git(args: list[str], cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess:
+    """One git call at the checkout the caller names. `quotescan` reads atelier
+    through here from a child's hook, so the hook's `GIT_DIR` is dropped
+    (`filewalk.other_repo_env`, 320/1110). Safe for atelier's own commits too:
+    every call here reads commits, refs or config, never the index."""
     proc = subprocess.run(["git", *args], cwd=str(cwd) if cwd else None,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True,
+                          env=filewalk.other_repo_env())
     if check and proc.returncode != 0:
         raise GitError(f"git {' '.join(args)} failed: {proc.stderr.strip() or proc.stdout.strip()}")
     return proc
@@ -516,7 +522,7 @@ def fetch_child(child: Path) -> tuple[bool, str]:
     nothing else: never a pull, never the child's branch or working tree, since
     the checkout may hold other sessions' work. Never prompts, never hangs past
     `CHILD_FETCH_TIMEOUT`, and runs no gc or maintenance in the child."""
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    env = dict(filewalk.other_repo_env(), GIT_TERMINAL_PROMPT="0")
     try:
         proc = subprocess.run(
             ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false",
@@ -562,7 +568,8 @@ def read_child_at_ref(child: Path, ref: str) -> RemoteRead:
               file=sys.stderr)
         return RemoteRead(REMOTE_UNREADABLE, ref, None,
                           f"CLAUDE.md at {ref} is over the size cap")
-    proc = subprocess.run(["git", "-C", str(child), "show", spec], capture_output=True)
+    proc = subprocess.run(["git", "-C", str(child), "show", spec],
+                          capture_output=True, env=filewalk.other_repo_env())
     if proc.returncode != 0:
         return RemoteRead(REMOTE_UNREADABLE, ref, None,
                           f"git show {spec} failed: {proc.stderr.decode(errors='replace').strip()[:200]}")

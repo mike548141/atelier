@@ -215,6 +215,7 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import filewalk  # noqa: E402  — the environment for a git call at another repo
 import estate  # noqa: E402  — where the main checkout and the estate root are
 import pins  # noqa: E402  — the shared fleet-discovery building block
 # Imported for its term-list resolution ONLY, so the board and the scanner
@@ -468,7 +469,8 @@ def _read_local(child: Path, rel: str) -> str | None:
 def _slug(child: Path) -> str | None:
     """owner/repo from the origin remote, for the GitHub read."""
     r = subprocess.run(["git", "-C", str(child), "remote", "get-url", "origin"],
-                       capture_output=True, text=True, check=False)
+                       capture_output=True, text=True, check=False,
+                       env=filewalk.other_repo_env())
     if r.returncode != 0:
         return None
     url = r.stdout.strip()
@@ -769,7 +771,8 @@ def hook_state(child: Path) -> str:
     registry? Machine-local by nature — see the docstring's residual."""
     hooks_path = subprocess.run(
         ["git", "-C", str(child), "config", "--get", "core.hooksPath"],
-        capture_output=True, text=True, check=False).stdout.strip()
+        capture_output=True, text=True, check=False,
+        env=filewalk.other_repo_env()).stdout.strip()
     candidates = []
     if hooks_path:
         candidates.append(child / hooks_path / "pre-commit")
@@ -1449,7 +1452,8 @@ def stub_checkout(root: Path, slug: str, claude_md: str) -> Path:
     row."""
     d = root / slug.split("/")[-1]
     d.mkdir(parents=True, exist_ok=True)
-    quiet = {"capture_output": True, "check": False}
+    quiet = {"capture_output": True, "check": False,
+             "env": filewalk.other_repo_env()}
     subprocess.run(["git", "-C", str(d), "init", "-q"], **quiet)
     subprocess.run(["git", "-C", str(d), "remote", "add", "origin",
                     f"https://github.com/{slug}.git"], **quiet)

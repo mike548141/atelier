@@ -108,6 +108,12 @@ class TreeLine(unittest.TestCase):
         line = treeline.line(a, b)
         self.assertIn(f"· tools {b} · tools-branch@", line)
 
+    def test_a_hooks_git_dir_does_not_rename_the_tools_tree(self):
+        a, b = self.tree("alpha"), self.tree("beta", "tools-branch")
+        want = treeline.line(a, b)
+        os.environ["GIT_DIR"] = str(a / ".git")
+        self.assertEqual(treeline.line(a, b), want)
+
     def test_the_switch_turns_it_off(self):
         os.environ[treeline.ENV_OFF] = "1"
         self.assertIsNone(treeline.line(self.tree("alpha")))

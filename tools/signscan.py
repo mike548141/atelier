@@ -134,14 +134,18 @@ def load_accepted(path: str) -> dict[str, dict]:
     return out
 
 
-def _git(repo: str, *args: str) -> subprocess.CompletedProcess:
+def _git(repo: str, *args: str, env: "dict | None" = None) -> subprocess.CompletedProcess:
+    """`env` None is this process's own: the repo being verified is the one the
+    caller stands in. `signfleet`, which verifies other repos, passes
+    `filewalk.other_repo_env()` (320/1110)."""
     return subprocess.run(
         ["git", "-C", repo, *args],
-        capture_output=True, text=True,
+        capture_output=True, text=True, env=env,
     )
 
 
-def commit_range(repo: str, boundary: str | None, rev: str | None) -> list[str]:
+def commit_range(repo: str, boundary: str | None, rev: str | None,
+                 env: dict | None = None) -> list[str]:
     """Commits to verify. A single `rev`; or `boundary..HEAD` (boundary EXCLUSIVE
     — it is the last UNSIGNED commit, the adoption boundary, so a retrofit repo
     skips its pre-signing history); or, with neither, ALL of HEAD's history — the
@@ -155,20 +159,21 @@ def commit_range(repo: str, boundary: str | None, rev: str | None) -> list[str]:
         spec = ["--end-of-options", f"{boundary}..HEAD"]
     else:
         spec = ["--end-of-options", "HEAD"]
-    proc = _git(repo, "rev-list", *spec)
+    proc = _git(repo, "rev-list", *spec, env=env)
     if proc.returncode != 0:
         raise SignscanError(f"git rev-list failed: {proc.stderr.strip()}")
     return [line for line in proc.stdout.split() if line]
 
 
-def committer_email(repo: str, sha: str) -> str:
-    proc = _git(repo, "show", "-s", "--format=%ce", sha)
+def committer_email(repo: str, sha: str, env: dict | None = None) -> str:
+    proc = _git(repo, "show", "-s", "--format=%ce", sha, env=env)
     if proc.returncode != 0:
         raise SignscanError(f"git show failed for {sha}: {proc.stderr.strip()}")
     return proc.stdout.strip()
 
 
-def verify_machine_commit(repo: str, sha: str, allowed_signers: str) -> tuple[bool, str]:
+def verify_machine_commit(repo: str, sha: str, allowed_signers: str,
+                          env: dict | None = None) -> tuple[bool, str]:
     """Verify one machine-key commit against the given allowed_signers file.
     Returns (ok, detail). The trust file is forced on the command line so the
     caller's pinned file is used, not whatever the repo/machine config points at."""
@@ -176,7 +181,7 @@ def verify_machine_commit(repo: str, sha: str, allowed_signers: str) -> tuple[bo
         repo,
         "-c", "gpg.format=ssh",
         "-c", f"gpg.ssh.allowedSignersFile={allowed_signers}",
-        "verify-commit", sha,
+        "verify-commit", sha, env=env,
     )
     # git verify-commit reports on stderr and exits 0 only on a good signature.
     detail = (proc.stderr or proc.stdout).strip().splitlines()
@@ -185,7 +190,7 @@ def verify_machine_commit(repo: str, sha: str, allowed_signers: str) -> tuple[bo
 
 def scan(repo: str, allowed_signers: str, boundary: str | None,
          rev: str | None, web_flow_email: str,
-         accepted: str | None = None) -> dict:
+         accepted: str | None = None, env: dict | None = None) -> dict:
     if not os.path.isfile(allowed_signers):
         raise SignscanError(f"allowed_signers not found: {allowed_signers}")
     allowed_abs = os.path.abspath(allowed_signers)
@@ -193,13 +198,13 @@ def scan(repo: str, allowed_signers: str, boundary: str | None,
     # whatever the range holds.
     excused = load_accepted(accepted) if accepted else {}
     results = []
-    for sha in commit_range(repo, boundary, rev):
-        email = committer_email(repo, sha)
+    for sha in commit_range(repo, boundary, rev, env):
+        email = committer_email(repo, sha, env)
         if email == web_flow_email:
             results.append({"sha": sha, "plane": "github", "status": "deferred",
                             "detail": "server-minted; verify via gh api"})
             continue
-        ok, detail = verify_machine_commit(repo, sha, allowed_abs)
+        ok, detail = verify_machine_commit(repo, sha, allowed_abs, env)
         if not ok and sha in excused:
             e = excused[sha]
             results.append({"sha": sha, "plane": "machine", "status": "accepted",

@@ -167,7 +167,12 @@ def main(argv: list[str] | None = None) -> int:
 def _selftest() -> int:
     """Minimal smoke test over a real throwaway repo with a sibling worktree."""
     import tempfile
+    import filewalk
 
+    # The fixture is another repository: under a hook's GIT_DIR these commands
+    # would act on the one being committed.
+    for name in filewalk.REPO_ENV:
+        os.environ.pop(name, None)
     fails: list[str] = []
 
     def check(name: str, got, want) -> None:

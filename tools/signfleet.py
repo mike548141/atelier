@@ -78,6 +78,7 @@ from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
 import estate  # noqa: E402
+import filewalk
 import pins
 import signscan
 
@@ -162,7 +163,8 @@ def trust_at_pin(atelier: Path, pin: str, dest: Path) -> bool:
     this case, so the caller mirrors that as `skip`, not a red).
     """
     proc = subprocess.run(["git", "-C", str(atelier), "show", f"{pin}:allowed_signers"],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True,
+                          env=filewalk.other_repo_env())
     if proc.returncode != 0:
         return False
     dest.write_text(proc.stdout, encoding="utf-8")
@@ -192,7 +194,8 @@ def evaluate(atelier: Path, child_dir: Path, tmp: Path) -> ChildSign:
 
     try:
         report = signscan.scan(str(child_dir), str(trust), boundary or None,
-                               None, signscan.WEB_FLOW_EMAIL)
+                               None, signscan.WEB_FLOW_EMAIL,
+                               env=filewalk.other_repo_env())
     except signscan.SignscanError as e:
         info.status = STATUS_ERROR
         info.reason = str(e)

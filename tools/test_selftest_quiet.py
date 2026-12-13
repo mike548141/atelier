@@ -9,9 +9,11 @@ run was diagnosed from them. Each scanner below is run as a real subprocess
 exactly one verdict line.
 """
 
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +58,26 @@ def _make(name):
 for _name in SCANNERS:
     setattr(SelftestIsQuiet, f"test_{_name}_selftest_prints_only_its_verdict",
             _make(_name))
+
+
+class SelftestLeavesTheCommittingRepoAlone(unittest.TestCase):
+    """320/1110: these two build a fixture repository, and under an exported
+    GIT_DIR their `git init`, `config` and `commit` went to that repository."""
+
+    def test_under_a_hooks_git_dir(self):
+        for name in ("blockscan", "sweepscan"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
+                subprocess.run(["git", "init", "-q", td], check=True)
+                git_dir = Path(td) / ".git"
+                before = (git_dir / "config").read_bytes()
+                r = subprocess.run(
+                    [sys.executable, str(TOOLS_DIR / f"{name}.py"), "--selftest"],
+                    capture_output=True, text=True, timeout=300, cwd=td,
+                    env={**os.environ, "GIT_DIR": str(git_dir),
+                         "GIT_INDEX_FILE": str(git_dir / "index")})
+                self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+                self.assertEqual(before, (git_dir / "config").read_bytes())
+                self.assertFalse((git_dir / "index").exists())
 
 
 class QuietSelftestHelper(unittest.TestCase):

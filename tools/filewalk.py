@@ -218,13 +218,35 @@ def _count_pruned(top: str) -> int:
         except OSError:
             continue
     return n
-_GIT_ENV_DROP = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX")
 
 
-def _git_env() -> dict:
-    # Hooks export GIT_DIR / GIT_INDEX_FILE; the answer must depend on the
-    # directory being walked, not on whatever invoked the guard.
-    return {k: v for k, v in os.environ.items() if k not in _GIT_ENV_DROP}
+# The variables that tie a git command to one repository, which git exports to
+# the hooks it runs: `git rev-parse --local-env-vars`, less the two below. They
+# win over `git -C <dir>`, so a call aimed at another repository while they are
+# set reads the repository being committed instead (320/1110). `test_filewalk`
+# compares the two lists with what git prints.
+REPO_ENV = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG",
+    "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE",
+    "GIT_INTERNAL_SUPER_PREFIX", "GIT_NO_REPLACE_OBJECTS",
+    "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE",
+    "GIT_SHALLOW_FILE", "GIT_WORK_TREE")
+# Kept, as git keeps them when it enters a submodule: the caller's own `-c`
+# settings, which name no repository. A CI job can carry `safe.directory` here,
+# and without it git refuses the other checkout.
+REPO_ENV_KEPT = ("GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS")
+
+
+def other_repo_env() -> dict:
+    """The environment for a git call aimed at a repository (or checkout) other
+    than the one a hook is committing: ours, without `REPO_ENV`.
+
+    Never for a call that reads what is being committed. `git commit -- <path>`
+    runs its hooks on a temporary index named by `GIT_INDEX_FILE`, and a
+    staged-plane check that dropped it would read the wrong index and pass
+    content it should refuse. The walk below uses it because it reads the
+    working tree of the directory it is given, never staged content."""
+    return {k: v for k, v in os.environ.items() if k not in REPO_ENV}
 
 
 # GW5: never let a tree's own `.git/config` name a command for git to run on
@@ -234,7 +256,7 @@ _GIT_SAFE = ("-c", "core.fsmonitor=false")
 
 def _git(base: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *_GIT_SAFE, "-C", str(base), *args],
-                          capture_output=True, env=_git_env(), check=False)
+                          capture_output=True, env=other_repo_env(), check=False)
 
 
 def _warn_once(key: str, text: str) -> None:
@@ -305,7 +327,7 @@ def _git_walk(base: Path, skip: "frozenset | set",
     proc = subprocess.Popen(
         ["git", *_GIT_SAFE, "-C", str(base), "ls-files", "-z", "-t",
          "--cached", "--others", "--exclude-standard"],
-        stdout=subprocess.PIPE, stderr=err, env=_git_env())
+        stdout=subprocess.PIPE, stderr=err, env=other_repo_env())
     ok_dirs: dict[tuple[str, bool], bool] = {("", True): True, ("", False): True}
 
     def dir_ok(rel_dir: str, honour_skip: bool = True) -> bool:

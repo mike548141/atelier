@@ -1172,6 +1172,17 @@ class DiscoveryAuthorityTest(unittest.TestCase):
             self.assertIn("atelier@abc1234",
                           (d / "CLAUDE.md").read_text(encoding="utf-8"))
 
+    def test_a_hooks_git_dir_is_not_written_to_by_the_stub(self):
+        """320/1110: `git -C <stub> remote add` under an exported GIT_DIR gives
+        the remote to the repo being committed."""
+        with tempfile.TemporaryDirectory() as td:
+            committing = Path(td) / "committing"
+            subprocess.run(["git", "init", "-q", str(committing)], check=True)
+            with mock.patch.dict(os.environ, {"GIT_DIR": str(committing / ".git")}):
+                d = floorfleet.stub_checkout(Path(td), "o/thing", "atelier@abc1234")
+                self.assertEqual(floorfleet._slug(d), "o/thing")
+            self.assertNotIn("o/thing", (committing / ".git" / "config").read_text())
+
     def test_the_local_hook_column_is_unavailable_not_absent(self):
         info = floorfleet.ChildFloor("a", "/a", "wired", "ok", hook="n/a")
         out = floorfleet.render([info], remote=True)
