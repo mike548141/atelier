@@ -1312,7 +1312,7 @@ class EndToEnd(unittest.TestCase):
         r = self.cli("plan", "--json")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         d = json.loads(r.stdout)
-        self.assertEqual(sorted(d), ["evidence", "history", "notes", "owed"])
+        self.assertEqual(sorted(d), ["evidence", "history", "notes", "owed", "unlisted"])
         self.assertEqual(d["evidence"], self.EVIDENCE)  # passed through untouched, in the queue's order
         self.assertEqual(d["owed"], self.OWED)
         self.assertEqual(sorted(d["history"]["routes"]), ["batch", "local"])
@@ -3432,16 +3432,217 @@ class DPFixes(unittest.TestCase):
         self.assertEqual(local["passes_seen"], 1)
 
 
+# A stand-in for `gh`: answers the account listing and a repo's CLAUDE.md from the
+# JSON file $FAKE_GH_DATA, and notes each call in $FAKE_GH_LOG.
+FAKE_GH = textwrap.dedent("""\
+    #!@PY@
+    import base64, json, os, sys
+    a = sys.argv[1:]
+    with open(os.environ["FAKE_GH_LOG"], "a") as f:
+        f.write(" ".join(a) + "\\n")
+    data = json.load(open(os.environ["FAKE_GH_DATA"]))
+    if a[:1] != ["api"]:
+        sys.exit(9)
+    path = [x for x in a if x.startswith(("users/", "user/", "repos/"))][0]
+    if path.startswith(("users/", "user/")):
+        if data.get("list_fails"):
+            print("gh: HTTP 500", file=sys.stderr)
+            sys.exit(1)
+        for r in data["repos"]:
+            print(json.dumps(r))
+        sys.exit(0)
+    slug = path[len("repos/"):-len("/contents/CLAUDE.md")]
+    if slug in data.get("unreadable", []):
+        print("gh: Forbidden (HTTP 403)", file=sys.stderr)
+        sys.exit(1)
+    text = data.get("files", {}).get(slug)
+    if text is None:
+        print("gh: Not Found (HTTP 404)", file=sys.stderr)
+        sys.exit(1)
+    print(base64.b64encode(text.encode()).decode())
+    """)
+
+FLOOR_STAMP_ONLY = ("# child\n\n<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\n"
+                    "the floor\n<!-- stamp:end -->\n")
+
+
+class PlanUnlisted(unittest.TestCase):
+    """`ccfleet plan` lists each repo the config leaves out (320/1060): under
+    repos_root with an atelier pin or floor stamp, and on the forge with no
+    checkout. Names are fictional; `gh` is a stand-in."""
+
+    cli, write_cfg, queue_json, plan_cfg, not_called = (EndToEnd.cli, EndToEnd.write_cfg, EndToEnd.queue_json,
+                                                       EndToEnd.plan_cfg, EndToEnd.not_called)
+    calls, EVIDENCE, OWED = EndToEnd.calls, EndToEnd.EVIDENCE, EndToEnd.OWED
+
+    def setUp(self):
+        EndToEnd.setUp(self)
+        self.src = os.path.join(self.tmp, "src")
+        for r in ("alpha", "beta"):
+            sh("git", "remote", "set-url", "origin", f"https://github.com/acme/{r}.git",
+               cwd=os.path.join(self.src, r))
+        self.gh_data = os.path.join(self.tmp, "gh.json")
+        self.gh_log = os.path.join(self.tmp, "gh.log")
+        os.makedirs(os.path.join(self.tmp, "bin"))
+        wr(os.path.join(self.tmp, "bin", "gh"), FAKE_GH.replace("@PY@", sys.executable))
+        os.chmod(os.path.join(self.tmp, "bin", "gh"), 0o755)
+        self.forge({})
+        self.env = {**self.env, "PATH": os.path.join(self.tmp, "bin") + os.pathsep + os.environ["PATH"],
+                    "FAKE_GH_DATA": self.gh_data, "FAKE_GH_LOG": self.gh_log}
+        self.queue_json()
+        self.plan_cfg()
+
+    def tearDown(self):
+        EndToEnd.tearDown(self)
+
+    def forge(self, data):
+        wr(self.gh_data, json.dumps({"repos": [], "files": {}, **data}))
+
+    def mk(self, name, claude=None, origin=None, files=None):
+        d = os.path.join(self.src, name)
+        sh("git", "init", "-q", "-b", "main", d)
+        if claude is not None:
+            wr(os.path.join(d, "CLAUDE.md"), claude)
+        for rel, text in (files or {}).items():
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            wr(os.path.join(d, rel), text)
+        if origin:
+            sh("git", "remote", "add", "origin", f"https://github.com/{origin}.git", cwd=d)
+        return d
+
+    def unlisted(self, *args):
+        r = self.cli("plan", "--json", *args)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return json.loads(r.stdout)["unlisted"]
+
+    def test_a_pinned_repo_and_a_stamp_only_repo_the_config_leaves_out_are_listed(self):
+        self.mk("gamma", "# gamma\npinned atelier@0123abc\n", origin="acme/gamma")
+        self.mk("delta", FLOOR_STAMP_ONLY)
+        self.mk("epsilon", "# epsilon\nno adoption here\n")
+        self.mk("zeta")  # no CLAUDE.md at all
+        disk = self.unlisted()["disk"]
+        self.assertEqual(disk["state"], "checked")
+        self.assertEqual({r["name"]: r["marks"] for r in disk["repos"]},
+                         {"gamma": ["pin"], "delta": ["floor stamp"]})
+        text = self.cli("plan").stdout
+        self.assertIn("NOT IN THE CONFIG, ON DISK: 2 repo(s)", text)
+        self.assertIn("gamma", text)
+        self.assertIn("floor stamp", text)
+        self.assertNotIn("epsilon", text)
+        self.not_called()
+
+    def test_a_listed_repo_is_never_a_miss(self):
+        for r in ("alpha", "beta"):
+            wr(os.path.join(self.src, r, "CLAUDE.md"), "pinned atelier@0123abc\n")
+        disk = self.unlisted()["disk"]
+        self.assertEqual(disk["repos"], [])
+        self.assertIn("ON DISK: 0 repo(s)", self.cli("plan").stdout)
+
+    def test_what_is_not_a_miss_is_left_out_and_said(self):
+        pin = "pinned atelier@0123abc\n"
+        gamma = self.mk("gamma", pin, origin="acme/gamma")
+        sh("git", *GIT_ID, "commit", "-q", "--allow-empty", "-m", "i", cwd=gamma)
+        sh("git", "worktree", "add", "-q", "--detach", os.path.join(self.src, "gamma-wt"), cwd=gamma)
+        wr(os.path.join(self.src, "gamma-wt", "CLAUDE.md"), pin)
+        self.mk("atelier-clone", pin, files={"tools/pins.py": "# x\n", "docs/method/PROPAGATION.md": "# x\n"})
+        self.mk("alpha-again", pin, origin="acme/alpha")
+        self.mk("their-thing", pin, origin="someone-else/thing")
+        disk = self.unlisted()["disk"]
+        self.assertEqual([r["name"] for r in disk["repos"]], ["gamma"])
+        self.assertEqual(disk["skipped"], {"worktree": ["gamma-wt"], "atelier": ["atelier-clone"],
+                                           "duplicate of a listed repo": ["alpha-again"],
+                                           "another owner's": ["their-thing"]})
+        text = self.cli("plan").stdout
+        self.assertIn("left out, not a miss:", text)
+        self.assertIn("worktree: gamma-wt", text)
+
+    def test_the_forge_is_not_read_without_fetch_and_the_plan_says_so(self):
+        self.mk("gamma", "pinned atelier@0123abc\n", origin="acme/gamma")
+        un = self.unlisted()
+        self.assertEqual(un["forge"]["state"], "not checked")
+        self.assertIn("--fetch", un["forge"]["why"])
+        self.assertFalse(os.path.exists(self.gh_log), "no network call without --fetch")
+        text = self.cli("plan").stdout
+        self.assertIn("ON THE FORGE: not checked", text)
+        self.assertIn("not checked: whether any is archived or a fork", text)
+
+    def test_with_fetch_the_forge_names_repos_with_no_checkout_and_exempts_archived_and_forks(self):
+        self.mk("gamma", "pinned atelier@0123abc\n", origin="acme/gamma")
+        self.mk("old", "pinned atelier@0123abc\n", origin="acme/old")
+        self.mk("forked", "pinned atelier@0123abc\n", origin="acme/forked")
+        listing = [{"full_name": f"acme/{n}", "archived": n in ("old", "oldforge"), "fork": n in ("forked", "forkonly")}
+                   for n in ("alpha", "beta", "gamma", "old", "forked", "ghost", "quiet", "blocked", "oldforge",
+                             "forkonly", "atelier")]
+        self.forge({"repos": listing, "files": {"acme/ghost": "pinned atelier@0123abc\n",
+                                                "acme/quiet": "# nothing\n", "acme/oldforge": "atelier@0123abc\n",
+                                                "acme/forkonly": "atelier@0123abc\n"},
+                    "unreadable": ["acme/blocked"]})
+        un = self.unlisted("--fetch")
+        self.assertEqual(un["forge"]["state"], "checked")
+        self.assertEqual(un["forge"]["repos"], [{"slug": "acme/ghost", "marks": ["pin"]}])
+        self.assertEqual(un["forge"]["unread"], ["acme/blocked"])
+        self.assertEqual([r["name"] for r in un["disk"]["repos"]], ["gamma"])
+        self.assertEqual(un["disk"]["skipped"], {"archived": ["old"], "fork": ["forked"]})
+        self.assertTrue(un["disk"]["archive_checked"])
+        log = rd(self.gh_log)
+        for slug in ("alpha", "beta", "gamma", "old", "forked", "oldforge", "forkonly", "atelier"):
+            self.assertNotIn(f"repos/acme/{slug}/contents", log, f"{slug} needs no read")
+        self.assertTrue(all(l.startswith("api ") for l in log.splitlines()), "the forge is only read")
+        text = self.cli("plan", "--fetch").stdout
+        self.assertIn("1 repo(s) carrying an atelier pin or floor stamp", text)
+        self.assertIn("acme/ghost", text)
+        self.assertIn("unknown, CLAUDE.md not readable: acme/blocked", text)
+        self.not_called()
+
+    def test_an_unreadable_forge_is_unknown_never_none(self):
+        self.forge({"list_fails": True})
+        un = self.unlisted("--fetch")
+        self.assertEqual(un["forge"]["state"], "unknown")
+        self.assertEqual(un["forge"]["repos"], [])
+        text = self.cli("plan", "--fetch").stdout
+        self.assertIn("ON THE FORGE: unknown (", text)
+        self.assertNotIn("ON THE FORGE (acme", text)
+
+    def test_no_owner_to_ask_the_forge_about_is_unknown(self):
+        for r in ("alpha", "beta"):
+            sh("git", "remote", "set-url", "origin", os.path.join(self.tmp, "remotes", r + ".git"),
+               cwd=os.path.join(self.src, r))
+        un = self.unlisted("--fetch")
+        self.assertEqual(un["forge"]["state"], "unknown")
+        self.assertIn("owner", un["forge"]["why"])
+        self.assertFalse(os.path.exists(self.gh_log))
+
+    def test_atelier_tools_that_cannot_be_loaded_make_both_halves_unknown(self):
+        self.cfg["vars"]["ATELIER"] = os.path.join(self.tmp, "no-such-atelier")
+        self.write_cfg()
+        un = self.unlisted("--fetch")
+        for half in ("disk", "forge"):
+            self.assertEqual(un[half]["state"], "unknown", half)
+            self.assertEqual(un[half]["repos"], [])
+        self.assertIn("ON DISK: unknown (", self.cli("plan").stdout)
+
+    def test_the_plan_writes_nothing_under_repos_root(self):
+        self.mk("gamma", "pinned atelier@0123abc\n", origin="acme/gamma")
+        before = sorted(os.path.join(d, n) for d, _, fs in os.walk(self.src) for n in fs + [d]
+                        if ".git" not in d.split(os.sep))
+        self.cli("plan", "--fetch")
+        after = sorted(os.path.join(d, n) for d, _, fs in os.walk(self.src) for n in fs + [d]
+                       if ".git" not in d.split(os.sep))
+        self.assertEqual(before, after)
+
+
 # A stand-in for ccclose: answers `--session ID --root DIR --json` from the
 # JSON file $STUB_DATA (keyed by session id) and notes each call, with the
 # niceness it ran at, in $STUB_REC. Exits 1 on a failing verdict, as ccclose does.
+# It reads the niceness with getpriority, never os.nice(0): on macOS nice(0)
+# raises PermissionError in a process that is already niced (210/790).
 FAKE_CCCLOSE = textwrap.dedent("""\
     #!@PY@
     import json, os, sys
     a = sys.argv[1:]
     sid, root = a[a.index("--session") + 1], a[a.index("--root") + 1]
     with open(os.environ["STUB_REC"], "a") as f:
-        f.write(json.dumps({"argv": a, "nice": os.nice(0)}) + "\\n")
+        f.write(json.dumps({"argv": a, "nice": os.getpriority(os.PRIO_PROCESS, 0)}) + "\\n")
     r = json.load(open(os.environ["STUB_DATA"])).get(sid)
     if r is None:
         print("no such session", file=sys.stderr)
@@ -3559,7 +3760,23 @@ class FleetClose(unittest.TestCase):
         for c, repo in zip(calls, ("alpha", "alpha", "beta")):
             self.assertEqual(c["argv"], ["--session", c["argv"][1], "--root", os.path.join(self.src, repo),
                                          "--json"])
-            self.assertGreater(c["nice"], os.nice(0), "run under nice")
+            self.assertGreater(c["nice"], os.getpriority(os.PRIO_PROCESS, 0), "run under nice")
+
+    def test_the_stub_reads_its_niceness_without_calling_nice(self):
+        # 210/790: os.nice(0) raises PermissionError on macOS in an already-niced
+        # process, so the stub must not call it. Run the stub with os.nice made to
+        # raise, as that process does, and with getpriority as the only way to read.
+        wr(self.data, json.dumps(self.readings))
+        guard = ("import os, runpy, sys\n"
+                 "def no_nice(*a):\n    raise PermissionError(1, 'Operation not permitted')\n"
+                 "os.nice = no_nice\n"
+                 "sys.argv = sys.argv[1:]\n"
+                 "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        env = dict(os.environ, STUB_REC=self.rec, STUB_DATA=self.data)
+        r = subprocess.run([sys.executable, "-c", guard, self.stub, "--session", "sid-pass", "--root", self.src,
+                            "--json"], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.calls()[0]["nice"], os.getpriority(os.PRIO_PROCESS, 0))
 
     def test_no_failure_exits_0(self):
         self.readings["sid-fail"] = stub_reading("pass", [RECORD_OK])

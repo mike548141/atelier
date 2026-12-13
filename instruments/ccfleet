@@ -134,7 +134,8 @@ Usage:
                                       one reading of a long run, its budgets, the computer and
                                       the processes; works with no config; starts nothing
   ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--limit-fresh] [--dry-run]
-  ccfleet plan [--json] [--fetch]               read the queue and the cost history; starts nothing
+  ccfleet plan [--json] [--fetch]               read the queue, the cost history and the repos the config
+                                      leaves out; starts nothing
   ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
                                       run ccclose on each session the logs name; starts nothing
   ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
@@ -341,7 +342,16 @@ file, the jobs file) could not be read, 64 for usage.
 
 THE PLAN (`ccfleet plan`). ccfleet reads and never judges: plan calls
 queue.evidence (and queue.owed), reads its own past pass logs for measured cost,
-and prints both (a table, or --json: evidence, owed, history, notes). Ranking
+and prints both (a table, or --json: evidence, owed, history, unlisted, notes).
+It also lists each repo the config leaves out (320/1060), as its own section:
+under repos_root, a git repo with an atelier pin or the stamped floor that is
+not a config repo (found by the atelier checkout's tools/pins.py; a worktree,
+another atelier checkout, a second checkout of a listed repo and another
+owner's repo are left out and named); with --fetch also the account's repos
+with a pin or stamp and no checkout (tools/floorfleet.py), and an archived or
+forked repo on disk is left out. Without --fetch the forge is not read and the
+plan says so. A half that could not be read prints unknown and why, never none.
+Ranking
 and routing are an agent's judgement, by `/atelier:review plan`, and the seal is
 the adopter's queue's. plan calls none of ranked, take, next, release or ended,
 and writes no launched list, claim, worktree or session. It is the one reading
@@ -414,8 +424,10 @@ import datetime as dt
 import fcntl
 import glob
 import hashlib
+import importlib
 import json
 import os
+import pathlib
 import re
 import shutil
 import signal
@@ -3583,6 +3595,107 @@ def pass_history(cfg):
             "cost_basis": sorted(bases) or NO_MEASUREMENT}
 
 
+def atelier_tools(cfg):
+    """(pins, floorfleet) loaded from the atelier checkout's own tools/ folder
+    (vars.ATELIER, else the checkout this file lives in), or (None, why). The
+    instruments that already know which repos adopt atelier are reused, never
+    copied here."""
+    atelier = expand(cfg["vars"].get("ATELIER") or os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    tools = os.path.join(atelier, "tools")
+    if not os.path.isfile(os.path.join(tools, "pins.py")) or not os.path.isfile(os.path.join(tools, "floorfleet.py")):
+        return None, f"no tools/pins.py and tools/floorfleet.py in {atelier}"
+    sys.path.insert(0, tools)
+    try:
+        mods = []
+        for name in ("pins", "floorfleet"):
+            seen = sys.modules.get(name)
+            here = os.path.dirname(getattr(seen, "__file__", "") or "")
+            if seen is not None and os.path.realpath(here) != os.path.realpath(tools):
+                del sys.modules[name]  # another checkout's copy: read this atelier's own
+            mods.append(importlib.import_module(name))
+        for need in ("adopters", "origin_slug"):
+            if not hasattr(mods[0], need):
+                return None, f"{tools}/pins.py has no {need}(): that atelier checkout predates this reading"
+        if not hasattr(mods[1], "forge_unlisted"):
+            return None, f"{tools}/floorfleet.py has no forge_unlisted(): that atelier checkout predates this reading"
+        return (atelier, mods[0], mods[1]), None
+    except Exception as e:  # an unreadable tool is unknown, never "none"
+        return None, f"could not load the atelier tools from {tools}: {type(e).__name__}: {e}"
+    finally:
+        if sys.path and sys.path[0] == tools:
+            sys.path.pop(0)
+
+
+def unlisted_reading(cfg, fetch=False):
+    """The repos the config leaves out (`320/1060`): what a sweep's step 1 owes
+    the principal and an orchestrator once skipped. DISK: every git repo under
+    repos_root that carries an atelier pin or the stamped floor and is not a
+    config repo, found by tools/pins.py. FORGE: the account's repos that carry
+    one and have no checkout on disk, found by tools/floorfleet.py; one listing
+    and a CLAUDE.md read for each unknown repo, so it runs only with --fetch.
+    Each half has a `state`: `checked`, `not checked` (why) or `unknown` (why).
+    An answer that could not be read is `unknown`, never an empty list.
+
+    Left out, not a miss, and counted under `skipped`: a linked worktree, another
+    checkout of atelier, a second checkout of a listed repo (same origin), a repo
+    of another owner than the config's, and (read from the forge, so only with
+    --fetch) an archived repo or a fork. Writes nothing."""
+    loaded, why = atelier_tools(cfg)
+    if loaded is None:
+        gone = {"state": "unknown", "why": why, "repos": []}
+        return {"disk": dict(gone), "forge": {**gone, "owner": None, "unread": []}}
+    atelier, pins, floorfleet = loaded
+    root = cfg["repos_root"]
+    if not os.path.isdir(root):
+        gone = {"state": "unknown", "why": f"repos_root {root} is not a folder", "repos": []}
+        return {"disk": dict(gone), "forge": {**gone, "owner": None, "unread": []}}
+    listed = {os.path.realpath(os.path.join(root, n)) for n in cfg["repos"]}
+    listed_slugs = set()
+    owners = {}
+    for n in cfg["repos"]:
+        sl = pins.origin_slug(pathlib.Path(root, n))
+        if sl:
+            listed_slugs.add(f"{sl[0]}/{sl[1]}".lower())
+            owners[sl[0].lower()] = owners.get(sl[0].lower(), 0) + 1
+    ranked = sorted(owners.items(), key=lambda kv: -kv[1])
+    owner = ranked[0][0] if ranked and (len(ranked) == 1 or ranked[0][1] > ranked[1][1]) else None
+    found = pins.adopters([pathlib.Path(root)], pathlib.Path(atelier))
+    skipped = {"worktree": found["skipped"]["worktree"], "atelier": found["skipped"]["atelier"],
+               "duplicate of a listed repo": [], "another owner's": [], "archived": [], "fork": []}
+    on_disk = {r["slug"].lower() for r in found["repos"] if r["slug"]} | listed_slugs
+    forge = {"state": "not checked", "why": "--fetch was not given (it needs the forge: one listing, then a "
+                                           "read of each repo with no checkout on disk)",
+             "owner": owner, "repos": [], "unread": []}
+    flags = {}
+    if fetch:
+        if owner is None:
+            forge.update(state="unknown", why="no account owner could be read from the listed repos' origins")
+        else:
+            got = floorfleet.forge_unlisted(owner, on_disk)
+            flags = got["flags"]
+            forge.update(state=got["state"], why=got["why"], repos=got["repos"], unread=got["unread"],
+                         blind=got["blind"])
+    disk_repos = []
+    for r in found["repos"]:
+        if os.path.realpath(r["path"]) in listed or r["name"] in cfg["repos"]:
+            continue
+        slug = (r["slug"] or "").lower()
+        if slug and slug in listed_slugs:
+            skipped["duplicate of a listed repo"].append(r["name"])
+        elif slug and owner and slug.split("/")[0] != owner:
+            skipped["another owner's"].append(r["name"])
+        elif flags.get(slug, {}).get("archived"):
+            skipped["archived"].append(r["name"])
+        elif flags.get(slug, {}).get("fork"):
+            skipped["fork"].append(r["name"])
+        else:
+            disk_repos.append({"name": r["name"], "path": r["path"], "slug": r["slug"], "marks": r["marks"]})
+    disk = {"state": "checked", "why": "", "repos": disk_repos,
+            "skipped": {k: sorted(v) for k, v in skipped.items() if v},
+            "archive_checked": bool(fetch and forge["state"] == "checked")}
+    return {"disk": disk, "forge": forge}
+
+
 def plan_reading(cfg, fetch=False):
     """The read-only reading of the review queue: the evidence rows, the owed
     list and the cost history. ccfleet READS and never judges: ranking and
@@ -3619,7 +3732,8 @@ def plan_reading(cfg, fetch=False):
     notes.append(f"{NOTIONAL}: a column that mixes a plan route with a paid one says which is which")
     notes.append("not counted: a pass run by hand (no .out; its log is not told apart from a run job's)")
     return {"evidence": evidence, "owed": owed, "history": {"source": os.path.join(cfg["kit_dir"], "logs"),
-                                                              "routes": routes}, "notes": notes}
+                                                              "routes": routes},
+            "unlisted": unlisted_reading(cfg, fetch), "notes": notes}
 
 
 def table(headers, rows):
@@ -3634,6 +3748,40 @@ def fmt_stat(name, st, unit=""):
     if not isinstance(st, dict):
         return f"{name}: {NO_MEASUREMENT}"
     return f"{name}: median {st['median']}{unit}, max {st['max']}{unit} (n={st['n']})"
+
+
+def unlisted_lines(un):
+    """The two unlisted-repo sections of the plan, as lines. A half that could
+    not be read says `unknown` and why, never a count of none."""
+    if un is None:
+        return ["NOT IN THE CONFIG: not read"]
+    out = []
+    disk, forge = un["disk"], un["forge"]
+    if disk["state"] != "checked":
+        out.append(f"NOT IN THE CONFIG, ON DISK: unknown ({disk['why']})")
+    else:
+        out.append(f"NOT IN THE CONFIG, ON DISK: {len(disk['repos'])} repo(s) under repos_root with an atelier "
+                   "pin or floor stamp that the config does not list")
+        if disk["repos"]:
+            out += table(["repo", "carries", "origin"],
+                         [[r["name"], " and ".join(r["marks"]), r["slug"] or "no GitHub origin"]
+                          for r in disk["repos"]])
+        if disk["skipped"]:
+            out.append("  left out, not a miss: " + "; ".join(f"{k}: {', '.join(v)}" for k, v in disk["skipped"].items()))
+        if not disk["archive_checked"]:
+            out.append("  not checked: whether any is archived or a fork (the forge was not read)")
+    if forge["state"] == "checked":
+        out.append(f"NOT IN THE CONFIG, ON THE FORGE ({forge['owner']}), NO CHECKOUT UNDER repos_root: "
+                   f"{len(forge['repos'])} repo(s) carrying an atelier pin or floor stamp")
+        if forge["repos"]:
+            out += table(["repo", "carries"], [[r["slug"], " and ".join(r["marks"])] for r in forge["repos"]])
+        if forge["unread"]:
+            out.append(f"  unknown, CLAUDE.md not readable: {', '.join(forge['unread'])}")
+        if forge.get("blind"):
+            out.append("  caution: the private listing came back empty, so private repos may be missing")
+    else:
+        out.append(f"NOT IN THE CONFIG, ON THE FORGE: {forge['state']} ({forge['why']})")
+    return out
 
 
 def plan_text(data):
@@ -3652,6 +3800,7 @@ def plan_text(data):
         if owed:
             out += table(["repo", "item", "title", "why"],
                          [[r["repo"], r["item"], r["title"], r.get("why") or "-"] for r in owed])
+    out += [""] + unlisted_lines(data.get("unlisted"))
     out += ["", f"COST HISTORY (from {hist['source']}/pass-*.out)"]
     for route, h in sorted(hist["routes"].items()):
         if not h.get("measured"):
@@ -4877,7 +5026,8 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="print the launches, start nothing")
     p = sub.add_parser("plan", help="read the review queue and the cost history; start nothing")
     p.add_argument("--json", action="store_true", help="print JSON for an agent, not a table")
-    p.add_argument("--fetch", action="store_true", help="have the queue read each repo's remote first")
+    p.add_argument("--fetch", action="store_true",
+                   help="have the queue read each repo's remote first, and read the forge for repos the config leaves out")
     p = sub.add_parser("close", help="check how each launched session closed (runs ccclose); starts nothing")
     p.add_argument("--since", metavar="UTC", help="only logs begun at or after YYYY-MM-DDTHH:MM[:SS] (UTC)")
     p.add_argument("--day", metavar="YYYY-MM-DD", help="only logs begun on this UTC day")

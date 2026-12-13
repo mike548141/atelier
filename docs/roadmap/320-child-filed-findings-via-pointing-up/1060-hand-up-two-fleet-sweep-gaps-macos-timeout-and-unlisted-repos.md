@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1145, wt: atelier-qr-7191-left) **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: two gaps one fleet sweep hit: headless sessions keep reaching for `timeout`, which macOS lacks, and nothing mechanical lists a repo the sweep config leaves out, so an orchestrator can skip one without noticing.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       Two findings from one sweep run (about 45 headless sessions). Both were
@@ -42,3 +42,21 @@
       says never to use `timeout`; `TOOLBOX.md`'s macOS note points at it.
       **Still owed:** finding 2 (list a repo the sweep config leaves out).
       Claim released.
+
+      ✅ **Finding 2 done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+      orchestrating):** `ccfleet plan` now has its own section for each repo the
+      config leaves out (`instruments/ccfleet`, `unlisted_reading`; in `--json` as
+      `unlisted`). On disk: a git repo under `repos_root` with an atelier pin or the
+      stamped floor, not a config repo, found by `tools/pins.py` (`adopters`, one more
+      mode of `discover`, so no second finder). On the forge, behind `--fetch`: the
+      account's repos with a pin or stamp and no checkout, found by
+      `tools/floorfleet.py` (`forge_unlisted`, built on the listing `discover_github`
+      already read). Not a miss, left out and named: a linked worktree, another checkout
+      of atelier, a second checkout of a listed repo, another owner's repo, and (read
+      from the forge) an archived repo or a fork. A half it could not read prints
+      `unknown` and why; without `--fetch` the forge prints `not checked`. Man page and
+      `skills/fleet/sweep.md` step 1 updated. **Still owed:** a sweep orchestrator that
+      acts on the section is not enforced by anything but the step's words.
+      review: not warranted (a read-only section in a report, which says `unknown`
+      when it cannot read; nothing acts on it but a person or an orchestrator who
+      can open the named repo).

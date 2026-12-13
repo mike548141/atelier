@@ -832,7 +832,8 @@ runs it at its start, and
 .B drain \-\-dry\-run
 prints it.
 The output is a table of the evidence rows (repo, item, title, the routes it
-fits), then the owed reviews that have no brief, then the cost history.
+fits), then the owed reviews that have no brief, then the repos the config
+leaves out (below), then the cost history.
 A queue command that fails, or prints something other than the JSON array
 described under
 .BR "THE QUEUE INTERFACE" ,
@@ -840,6 +841,43 @@ exits 1.
 A config with no
 .B queue.evidence
 exits 64.
+.IP
+The repos the config leaves out are their own section, so a sweep's first step
+reads a list and no one has to remember to look.
+On disk: every git repo under
+.B repos_root
+whose
+.B CLAUDE.md
+carries an atelier pin or the stamped floor and that is not a config repo.
+It is found by the atelier checkout's own
+.B tools/pins.py
+(\fBvars.ATELIER\fR, else the checkout this file lives in), so ccfleet holds
+no second finder.
+Left out as no miss, and named under "left out": a linked worktree, another
+checkout of atelier, a second checkout of a listed repo (the same origin), and
+a repo of another owner than the config's.
+On the forge: with
+.BR \-\-fetch ,
+the account's repos that carry a pin or floor stamp and have no checkout under
+.BR repos_root ,
+found by
+.BR tools/floorfleet.py :
+one listing, then a read of each repo that is neither on disk, archived nor a
+fork.
+The account is the owner most of the listed repos' origins name.
+Also only with
+.BR \-\-fetch :
+a repo on disk that is archived or a fork is left out.
+Without
+.B \-\-fetch
+the forge is not read, and plan says so beside the section.
+Either half that could not be read prints
+.B unknown
+and why (no
+.BR gh ,
+no network, an atelier checkout that predates the reading, a CLAUDE.md the
+forge refused), never a count of none.
+Read\-only.
 .IP
 The cost history comes from
 .IR <kit_dir>/logs/pass\-*.out ,
@@ -1271,7 +1309,14 @@ Print one JSON object for an agent:
 (null when
 .B queue.owed
 is not set),
-.B history
+.BR history ,
+.B unlisted
+(the repos the config leaves out:
+.B disk
+and
+.BR forge ,
+each with a
+.BR state )
 and
 .BR notes ,
 instead of the table.
@@ -1289,6 +1334,8 @@ when this is given and dropped when it is not.
 An entry with no
 .B {FETCH}
 fetches nothing, and plan says so.
+It also lets plan read the forge for the repos the config leaves out (see
+.BR plan ).
 .SS Of close
 .TP
 .BI \-\-since " UTC"

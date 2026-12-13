@@ -280,10 +280,90 @@ class TrackedShimTest(unittest.TestCase):
             p.write_text(shim)
         return repo
 
-    def test_shim_routing_through_the_registry_is_current(self):
+    SAMPLE = (TOOLS_DIR / "pre-commit.sample").read_text()
+
+    def _shim(self, text: str, claude: str | None = None) -> str:
         with tempfile.TemporaryDirectory() as td:
-            repo = self._repo(td, "#!/bin/sh\nexec python3 tools/floor.py --plane hook\n")
-            self.assertEqual(floorfleet.evaluate(repo, remote=False).shim, "current")
+            repo = self._repo(td, text)
+            if claude is not None:
+                (repo / "CLAUDE.md").write_text(claude)
+            return floorfleet.evaluate(repo, remote=False).shim
+
+    def test_the_sample_itself_is_current(self):
+        self.assertEqual(self._shim(self.SAMPLE), "current")
+
+    def test_line_endings_and_trailing_space_are_not_drift(self):
+        # The only fill-ins a child may make: the sample has no placeholder.
+        crlf = self.SAMPLE.replace("\n", "  \r\n") + "\n\n"
+        self.assertEqual(self._shim(crlf), "current")
+
+    def test_naming_floor_py_is_no_longer_enough(self):
+        # 320/1120: the old check passed any file with `floor.py` in it.
+        self.assertEqual(self._shim("#!/bin/sh\nexec python3 tools/floor.py --plane hook\n"), "drifted")
+
+    def test_a_missing_line_of_code_is_drift_not_comments(self):
+        # The wrapper a sweep found: older than the sample, no "python3 missing"
+        # message, and nothing flagged it.
+        start = self.SAMPLE.index("if ! command -v python3")
+        end = self.SAMPLE.index("python3 \"$tools_dir/floor.py\"")
+        self.assertEqual(self._shim(self.SAMPLE[:start] + self.SAMPLE[end:]), "drifted")
+
+    def test_a_changed_word_in_a_message_is_code_drift(self):
+        self.assertEqual(self._shim(self.SAMPLE.replace("BLOCKING (fail closed)", "blocking", 1)), "drifted")
+
+    def test_comments_and_blank_lines_alone_are_reworded(self):
+        self.assertEqual(self._shim(self.SAMPLE.replace("# FAIL CLOSED.", "# Fail closed, in other words.", 1)),
+                         "reworded")
+        self.assertEqual(self._shim("\n" + self.SAMPLE + "\n# a note of the child's own\n"), "reworded")
+
+    def test_a_hook_is_compared_with_the_sample_at_the_childs_pin(self):
+        """A child pinned before the sample moved is not blamed for the move: its
+        hook is the sample at its pin. With no pin it is read against HEAD, so
+        the same file reads drifted."""
+        old = self.SAMPLE.replace("python3 not found on PATH", "no python3", 1)
+        samples = {None: self.SAMPLE, "abc1234": old}
+        with mock.patch.object(floorfleet, "_sample_at", side_effect=lambda ref: samples.get(ref)):
+            self.assertEqual(self._shim(old, "pinned atelier@abc1234\n"), "current")
+            self.assertEqual(self._shim(old), "drifted")
+            self.assertEqual(self._shim(old, "pinned atelier@ffffff0\n"), "drifted", "a pin atelier lacks")
+            self.assertEqual(self._shim(self.SAMPLE, "pinned atelier@abc1234\n"), "current",
+                             "ahead of its pin: the sample at HEAD")
+            self.assertEqual(self._shim(old.replace("echo >&2", "echo", 1), "pinned atelier@abc1234\n"),
+                             "drifted")
+
+    def test_a_drifted_or_reworded_shim_never_changes_the_exit_code(self):
+        for text in (self.SAMPLE, "#!/bin/sh\nexec python3 tools/floor.py --plane hook\n",
+                     "# x\n" + self.SAMPLE):
+            with tempfile.TemporaryDirectory() as td:
+                r = subprocess.run([sys.executable, str(TOOLS_DIR / "floorfleet.py"), "--child",
+                                    str(self._repo(td, text)), "--check", "--atelier", str(TOOLS_DIR.parent)],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_drift_is_listed_beside_the_gaps_in_two_separate_lines(self):
+        infos = [floorfleet.ChildFloor("a", "/a", "wired", "ok", hook="drifted", shim="drifted"),
+                 floorfleet.ChildFloor("b", "/b", "wired", "ok", hook="reworded", shim="reworded"),
+                 floorfleet.ChildFloor("c", "/c", "wired", "ok", hook="installed", shim="current")]
+        out = floorfleet.render(infos, remote=False)
+        self.assertIn("Tracked shim drifted (a line of code differs", out)
+        self.assertIn("Tracked shim reworded (the code is the sample's", out)
+        self.assertIn("Local hook drifted", out)
+        self.assertIn("Local hook reworded", out)
+        self.assertNotIn("Tracked shim missing", out)
+        self.assertNotIn("Local hook gaps", out)
+        self.assertTrue(all(i.ok and i.green for i in infos))
+
+    def test_an_installed_hook_is_compared_the_same_way(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "child"
+            (repo / ".git" / "hooks").mkdir(parents=True)
+            hook = repo / ".git" / "hooks" / "pre-commit"
+            for text, want in ((self.SAMPLE, "installed"),
+                               (self.SAMPLE.replace("# FAIL CLOSED.", "# changed", 1), "reworded"),
+                               ("#!/bin/sh\nexec python3 tools/floor.py\n", "drifted"),
+                               ("#!/bin/sh\npython3 tools/secretscan.py\n", "legacy")):
+                hook.write_text(text)
+                self.assertEqual(floorfleet.hook_state(repo), want)
 
     def test_shim_naming_scanners_itself_is_legacy(self):
         # The same distinction classify() draws for the workflow: a copy that
@@ -1058,6 +1138,52 @@ class RemoteDiscoveryTest(unittest.TestCase):
         out = floorfleet.render([floorfleet.ChildFloor("a", "/a", "wired", "ok")],
                                 remote=True, discovery=found)
         self.assertIn("2 archived repo(s) skipped", out)
+
+
+class ForgeUnlistedTest(unittest.TestCase):
+    """`forge_unlisted` (`320/1060`): the account's repos a sweep's config leaves
+    out. One listing; a CLAUDE.md read only for a repo that is unknown, unarchived
+    and not a fork; an answer it could not read is unknown, never none."""
+
+    def run_it(self, repos, reads, known=()):
+        asked = []
+
+        def fake(slug, rel):
+            asked.append(slug)
+            return reads.get(slug, (floorfleet.READ_MISSING, None))
+
+        with mock.patch.object(floorfleet, "_gh_list", return_value=repos), \
+             mock.patch.object(floorfleet, "_read_remote_slug_result", side_effect=fake):
+            return floorfleet.forge_unlisted("o", set(known)), asked
+
+    def test_only_an_unknown_live_repo_costs_a_read(self):
+        repos = [{"full_name": "o/mine"}, {"full_name": "o/gone", "archived": True},
+                 {"full_name": "o/copy", "fork": True}, {"full_name": "o/new"}, {"full_name": "o/atelier"}]
+        reads = {"o/new": (floorfleet.READ_OK, "atelier@abcdef1")}
+        got, asked = self.run_it(repos, reads, known={"o/mine"})
+        self.assertEqual(asked, ["o/new"])
+        self.assertEqual(got["repos"], [{"slug": "o/new", "marks": ["pin"]}])
+        self.assertEqual(got["flags"]["o/gone"], {"archived": True, "fork": False})
+        self.assertEqual(got["flags"]["o/copy"], {"archived": False, "fork": True})
+
+    def test_a_stamp_only_repo_counts_and_a_missing_file_does_not(self):
+        stamp = ("<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\nx\n"
+                 "<!-- stamp:end -->\n")
+        reads = {"o/a": (floorfleet.READ_OK, stamp), "o/b": (floorfleet.READ_MISSING, None),
+                 "o/c": (floorfleet.READ_OK, "# plain\n")}
+        got, _ = self.run_it([{"full_name": f"o/{n}"} for n in "abc"], reads)
+        self.assertEqual(got["repos"], [{"slug": "o/a", "marks": ["floor stamp"]}])
+        self.assertEqual(got["unread"], [])
+
+    def test_a_read_that_failed_is_unread_not_clean(self):
+        got, _ = self.run_it([{"full_name": "o/a"}], {"o/a": (floorfleet.READ_FAILED, None)})
+        self.assertEqual((got["repos"], got["unread"], got["state"]), ([], ["o/a"], "checked"))
+
+    def test_an_empty_listing_is_unknown(self):
+        got, _ = self.run_it([], {})
+        self.assertEqual(got["state"], "unknown")
+        self.assertEqual(got["repos"], [])
+        self.assertTrue(got["why"])
 
 
 class DiscoveryAuthorityTest(unittest.TestCase):

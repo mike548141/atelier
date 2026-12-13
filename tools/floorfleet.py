@@ -142,6 +142,11 @@ WHAT THIS CANNOT SEE — read before trusting a clean board
   residual has shrunk from "hooks are unknowable remotely" to "whether this
   clone points at them is unknowable remotely" — real, but much smaller. CI
   stays the backstop precisely because that last step cannot be guaranteed.
+  Both columns also say whether the file IS `tools/pre-commit.sample` (`320/1120`;
+  line endings and trailing space aside, the sample takes no fill-in): `drifted`
+  is a line of code that differs, `reworded` is the sample's code with other
+  comments or blank lines. Each is shown on its own line, is amber, and changes
+  no exit code. `compare_hook` says which sample (the one at the child's pin).
 - **Discovery is one level under the search roots by default**, and only repos
   carrying an atelier pin in CLAUDE.md. A child nested deeper, or one that never
   took a pin, is invisible — not red, just absent. This was the one absence the
@@ -749,26 +754,97 @@ def read_boundary(repo: Path) -> tuple[str, str]:
 
 
 SHIM_PATH = ".githooks/pre-commit"
+HOOK_SAMPLE = "tools/pre-commit.sample"
+
+# The words for a hook file that names the registry (`floor.py`), by how it
+# compares with the sample it was copied from. Only `current` is the sample.
+HOOK_CURRENT = "current"
+HOOK_REWORDED = "reworded"   # the same code; comments or blank lines differ
+HOOK_DRIFTED = "drifted"     # a line of code differs from the sample
+
+
+def _hook_lines(text: str) -> list[str]:
+    """A hook's lines as the comparison reads them: CRLF read as LF, trailing
+    white space off every line, blank lines at the end dropped. That is every
+    fill-in a child may make. The sample has no placeholder (unlike the floor
+    block's four): `/atelier:repo create` and `/atelier:repo hook` copy it as it
+    is, and what a repo decides goes in `.atelier-floor.json` or in git config
+    (`hooks.atelierTools`), "never here" in the sample's own words. So a changed
+    word is a change, however small."""
+    lines = [l.rstrip() for l in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def _hook_code(lines: list[str]) -> list[str]:
+    """The lines that run: not blank, not a whole-line comment (the shebang is
+    not a comment, it picks the interpreter)."""
+    return [l for l in lines if l.strip() and (not l.lstrip().startswith("#") or l.startswith("#!"))]
+
+
+def _sample_at(ref: str | None) -> str | None:
+    """`tools/pre-commit.sample` in this tool's own atelier checkout at `ref`
+    (a commit), else None when atelier has no such commit or file."""
+    out = pins.git(["-C", str(main_checkout(Path(__file__).resolve().parent.parent)),
+                    "show", f"{ref or 'HEAD'}:{HOOK_SAMPLE}"], check=False)
+    return out.stdout if out.returncode == 0 else None
+
+
+def compare_hook(text: str, pin: str | None) -> str:
+    """How a hook that names the registry compares with the sample: `current`,
+    `reworded` (code the same, comments or blank lines not) or `drifted` (a line
+    of code differs).
+
+    WHICH SAMPLE. The sample at the child's PIN, as `pins.py --floor` reads the
+    floor block at the child's pin and not at HEAD: a child is blamed for what it
+    changed, never for atelier having moved since it last copied. A hook that is
+    the sample at HEAD reads `current` whatever the pin says (a child may copy
+    ahead of its pin). A child with no readable pin, or one whose pin atelier
+    does not hold, is read against HEAD, and that is all the answer can be.
+    What this leaves: a hook that is the sample at an old pin reads `current`
+    while the sample has moved on, the same way a floor copy does; the pin gap
+    is where `pins.py` reports it, and a bump brings the new sample. Neither
+    word is red and neither changes an exit code: this reports, it never blocks."""
+    have = _hook_lines(text)
+    head = _sample_at(None)
+    if head is not None and have == _hook_lines(head):
+        return HOOK_CURRENT
+    sample = _sample_at(pin) if pin else None
+    if sample is None:
+        sample = head
+    if sample is None:
+        return HOOK_DRIFTED  # no sample to read: nothing proves it current
+    want = _hook_lines(sample)
+    if have == want:
+        return HOOK_CURRENT
+    return HOOK_REWORDED if _hook_code(have) == _hook_code(want) else HOOK_DRIFTED
 
 
 def shim_state(read, child: Path) -> str:
-    """Is the *tracked* pre-commit shim in the repo, and does it route through
-    the registry rather than naming scanners itself?
+    """Is the *tracked* pre-commit shim in the repo, does it route through the
+    registry rather than naming scanners itself, and is it the sample?
 
     Unlike `hook_state` this is answerable on **either plane**, because
     `.githooks/pre-commit` is a file in the repository. It is the half of the
     hook question git actually transports: a fresh clone gets the shim, and all
     that remains machine-local is whether `core.hooksPath` points at it.
+
+    absent, legacy (names scanners itself), then `compare_hook`'s three words.
     """
     text = read(child, SHIM_PATH)
     if text is None:
         return "absent"
-    return "current" if "floor.py" in text else "legacy"
+    if "floor.py" not in text:
+        return "legacy"
+    return compare_hook(text, pins.pin_in(read(child, "CLAUDE.md")))
 
 
 def hook_state(child: Path) -> str:
-    """Is a scan hook installed in THIS clone, and does it route through the
-    registry? Machine-local by nature — see the docstring's residual."""
+    """Is a scan hook installed in THIS clone, does it route through the
+    registry, and is it the sample? Machine-local by nature — see the
+    docstring's residual. `tracked` or `installed` (by where it lives) when it
+    is the sample; `reworded` or `drifted` (see `compare_hook`) when it is not."""
     hooks_path = subprocess.run(
         ["git", "-C", str(child), "config", "--get", "core.hooksPath"],
         capture_output=True, text=True, check=False,
@@ -785,7 +861,10 @@ def hook_state(child: Path) -> str:
         except OSError:
             continue
         if "floor.py" in text:
-            return "tracked" if hooks_path else "installed"
+            how = compare_hook(text, pins.pin_in(_read_local(child, "CLAUDE.md")))
+            if how == HOOK_CURRENT:
+                return "tracked" if hooks_path else "installed"
+            return how
         return "legacy"  # a hook, but naming scanners itself
     return "none"
 
@@ -1363,6 +1442,31 @@ ACCOUNT_LISTINGS = (
 )
 
 
+def account_repos(owner: str) -> tuple[Discovery, dict[str, dict]]:
+    """Every repo of `owner` the credential can see, by `full_name`, and the
+    listings that answered (a `Discovery` with only `listings` filled). The one
+    enumeration `discover_github` and `forge_unlisted` share: BOTH account
+    endpoints, unioned, each counted, so a partial answer shows."""
+    # BOTH endpoints, unioned. `users/{owner}/repos` returns PUBLIC repos only —
+    # on this estate that is 4 of 20 — while `user/repos` sees private ones but
+    # only for the authenticated account. Taking either alone silently
+    # under-enumerates, and under-enumeration is this tool's cardinal failure:
+    # the repos it cannot see are reported as nothing at all, not as a red.
+    found = Discovery()
+    seen: dict[str, dict] = {}
+    for path, query, sees, private_capable in ACCOUNT_LISTINGS:
+        endpoint = path.format(owner=owner)
+        mine = [r for r in _gh_list(endpoint + query)
+                if str(r.get("full_name", "")).split("/")[0].lower()
+                == owner.lower()]
+        found.listings.append(Listing(endpoint=endpoint, sees=sees,
+                                      count=len(mine),
+                                      private_capable=private_capable))
+        for repo in mine:
+            seen[repo["full_name"]] = repo
+    return found, seen
+
+
 def discover_github(owner: str) -> Discovery:
     """Enumerate the estate from GITHUB rather than from a directory listing.
 
@@ -1394,23 +1498,7 @@ def discover_github(owner: str) -> Discovery:
     prevent, reintroduced through its credential. The footer declares what the
     listings actually returned so a narrowed token shows up as a caveat instead
     of as a tidier board."""
-    # BOTH endpoints, unioned. `users/{owner}/repos` returns PUBLIC repos only —
-    # on this estate that is 4 of 20 — while `user/repos` sees private ones but
-    # only for the authenticated account. Taking either alone silently
-    # under-enumerates, and under-enumeration is this tool's cardinal failure:
-    # the repos it cannot see are reported as nothing at all, not as a red.
-    found = Discovery()
-    seen: dict[str, dict] = {}
-    for path, query, sees, private_capable in ACCOUNT_LISTINGS:
-        endpoint = path.format(owner=owner)
-        mine = [r for r in _gh_list(endpoint + query)
-                if str(r.get("full_name", "")).split("/")[0].lower()
-                == owner.lower()]
-        found.listings.append(Listing(endpoint=endpoint, sees=sees,
-                                      count=len(mine),
-                                      private_capable=private_capable))
-        for repo in mine:
-            seen[repo["full_name"]] = repo
+    found, seen = account_repos(owner)
     if not seen:
         return found
 
@@ -1435,6 +1523,42 @@ def discover_github(owner: str) -> Discovery:
         else:
             found.outsiders.append(slug)
     return found
+
+
+def forge_unlisted(owner: str, known: set[str]) -> dict:
+    """What the forge says about the repos a sweep's config leaves out
+    (`320/1060`): the account's listing read once, each repo not in `known`
+    (lower-case `owner/repo` slugs the caller already holds: the listed repos,
+    and every checkout on disk) read for a pin or a stamped floor.
+
+    Returns `state` (`checked`, or `unknown` with `why`: no listing came back, so
+    nothing is claimed either way), `repos` (`slug` and `marks` of an unarchived
+    non-fork repo that carries one), `unread` (slugs whose CLAUDE.md could not be
+    read: neither in nor out), `flags` (`archived` and `fork` by lower-case slug
+    for every repo listed, which lets a caller exempt an archived or forked
+    checkout it found on disk), and `blind` (a private-capable listing came back
+    empty, so private repos may be missing). Only a repo that is on the forge, not
+    in `known`, unarchived and not a fork costs a read. Read-only."""
+    found, seen = account_repos(owner)
+    out: dict = {"owner": owner, "state": "checked", "why": "", "repos": [], "unread": [], "flags": {},
+                 "blind": found.private_blind}
+    if not seen:
+        out["state"] = "unknown"
+        out["why"] = (f"the forge listing for {owner} came back empty (no `gh`, not signed in, no network, "
+                      "or no access)")
+        return out
+    for slug, repo in sorted(seen.items(), key=lambda kv: kv[0].lower()):
+        out["flags"][slug.lower()] = {"archived": bool(repo.get("archived")), "fork": bool(repo.get("fork"))}
+        if repo.get("archived") or repo.get("fork") or slug.lower() in known or slug.split("/")[-1] == "atelier":
+            continue
+        outcome, text = _read_remote_slug_result(slug, "CLAUDE.md")
+        if outcome == READ_FAILED:
+            out["unread"].append(slug)
+            continue
+        marks = pins.adoption_marks(text) if outcome == READ_OK else []
+        if marks:
+            out["repos"].append({"slug": slug, "marks": marks})
+    return out
 
 
 def stub_checkout(root: Path, slug: str, claude_md: str) -> Path:
@@ -1495,13 +1619,14 @@ def evaluate(child: Path, remote: bool, status: bool = False) -> ChildFloor:
 ICON = {"wired": "✅", "pinned": "📌", "vendored": "🛑", "absent": "🛑",
         "unknown": "⚠️"}
 HOOK_ICON = {"tracked": "✅", "installed": "✅", "legacy": "⚠️", "none": "❌",
-             "unknown": "⚠️",
+             "unknown": "⚠️", HOOK_REWORDED: "📝", HOOK_DRIFTED: "⚠️",
              # --from-github: there is no working copy to ask, and saying so is
              # not the same as saying the hook is missing.
              "n/a": "—"}
 # The tracked shim, unlike the installed hook, is a fact about the REPO — so on
 # --remote these icons carry an estate-wide claim, not a machine-local one.
-SHIM_ICON = {"current": "✅", "legacy": "⚠️", "absent": "❌", "unknown": "⚠️"}
+SHIM_ICON = {"current": "✅", "legacy": "⚠️", "absent": "❌", "unknown": "⚠️",
+             HOOK_REWORDED: "📝", HOOK_DRIFTED: "⚠️"}
 # Only `passing` is green. `behind` and `no-result` are amber because something
 # ran; everything else is a red, including `unknown` — see ChildFloor.green.
 RUN_ICON = {"passing": "✅", "failing": "🛑", "actions-off": "🛑",
@@ -1828,6 +1953,21 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         lines.append("")
         lines.append(f"  Tracked shim missing or stale ({plane} — travels with a "
                      "clone): " + ", ".join(shimless))
+
+    # Drift from the sample: shown, never red. Code drift and comments-only
+    # drift are different facts, so they are different lines.
+    for word, what in ((HOOK_DRIFTED, "a line of code differs from tools/pre-commit.sample"),
+                       (HOOK_REWORDED, "the code is the sample's, comments or blank lines differ")):
+        shimmed = [i.name for i in infos if i.shim == word]
+        if shimmed:
+            lines.append("")
+            lines.append(f"  Tracked shim {word} ({what}; compared as at its pin): "
+                         + ", ".join(shimmed))
+        hooked = [i.name for i in infos if i.hook == word]
+        if hooked:
+            lines.append("")
+            lines.append(f"  Local hook {word} ({what}; this machine only): "
+                         + ", ".join(hooked))
 
     hookless = [i.name for i in infos if i.hook in ("none", "legacy")]
     if hookless:

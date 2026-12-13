@@ -249,6 +249,65 @@ class RealRepos(unittest.TestCase):
             self.assertEqual(pins.cmd_report(args), 1)  # now one is behind
 
 
+class AdoptersOnDisk(unittest.TestCase):
+    """`pins.adopters` (`320/1060`): the git repos under a root that adopted
+    atelier by a pin or by the stamped floor, as the one finder behind
+    "which repos does a sweep's config leave out"."""
+
+    # RealRepos' throwaway atelier and helpers, borrowed so its own tests do not run again.
+    setUp, tearDown, _init, _commit, _child = (RealRepos.setUp, RealRepos.tearDown, RealRepos._init,
+                                               RealRepos._commit, RealRepos._child)
+
+    STAMP = ("# c\n<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\n"
+             "x\n<!-- stamp:end -->\n")
+
+    def _plain(self, name, claude):
+        d = self.parent / name
+        d.mkdir()
+        self._init(d)
+        if claude is not None:
+            (d / "CLAUDE.md").write_text(claude)
+        self._commit(d, "seed", "seed")
+        return d
+
+    def test_marks_say_which_of_the_two_a_text_carries(self):
+        self.assertEqual(pins.adoption_marks("see atelier@abcdef1"), ["pin"])
+        self.assertEqual(pins.adoption_marks(self.STAMP), ["floor stamp"])
+        self.assertEqual(pins.adoption_marks(self.STAMP + "atelier@abcdef1"), ["pin", "floor stamp"])
+        self.assertEqual(pins.adoption_marks("nothing"), [])
+        self.assertEqual(pins.adoption_marks(None), [])
+        fenced = "```\n" + self.STAMP + "```\n"
+        self.assertEqual(pins.adoption_marks(fenced), [], "a stamp inside a code fence is an example")
+
+    def test_discover_keeps_to_pins_unless_asked_for_stamps(self):
+        self._child("pinned", self.head)
+        self._plain("stampy", self.STAMP)
+        names = lambda **kw: sorted(d.name for d in pins.discover([self.parent], self.atelier, quiet=True, **kw))
+        self.assertEqual(names(), ["pinned"], "the fleet view's own set is unchanged")
+        self.assertEqual(names(stamped=True), ["pinned", "stampy"])
+
+    def test_adopters_leaves_out_worktrees_and_other_atelier_checkouts(self):
+        kid = self._child("kid", self.head)
+        self._plain("stampy", self.STAMP)
+        self._plain("plain", "# no adoption\n")
+        git(["worktree", "add", "-q", "--detach", str(self.parent / "kid-wt")], kid)
+        clone = self._child("atelier-clone", self.head)
+        (clone / "tools").mkdir()
+        (clone / "tools" / "pins.py").write_text("#\n")
+        (clone / "docs" / "method").mkdir(parents=True)
+        (clone / "docs" / "method" / "PROPAGATION.md").write_text("#\n")
+        got = pins.adopters([self.parent], self.atelier)
+        self.assertEqual({r["name"]: r["marks"] for r in got["repos"]},
+                         {"kid": ["pin"], "stampy": ["floor stamp"]})
+        self.assertEqual(got["skipped"], {"worktree": ["kid-wt"], "atelier": ["atelier-clone"]})
+
+    def test_origin_slug_reads_a_github_origin_and_nothing_else(self):
+        d = self._plain("withorigin", "# x\n")
+        self.assertIsNone(pins.origin_slug(d))
+        git(["remote", "add", "origin", "https://github.com/acme/thing.git"], d)
+        self.assertEqual(pins.origin_slug(d), ("acme", "thing"))
+
+
 class PublishedMainlineReference(unittest.TestCase):
     """160/310 HF3 — the fleet view is measured against the published
     mainline after a fetch, not the local checkout's HEAD. A stale local
