@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: the bar before a pass is queued, and when a finding is
+- [ ] 🎯 **Rule-4 cold pass queued: the bar before a pass is queued, and when a finding is
       fixed before use and when fixes earn a re-check (`460/020`).** The authoring session
       (4ccec293, `atelier-56`, Opus 5.5, principal-opened by `/atelier:work run` with
       `460/020` as its brief) wrote the change inline and queues this; it neither briefs
@@ -54,7 +54,30 @@
       is on the brief's barred list. Reviewer: one Fable subagent, the newest version (exact model
       id in the verdict, as it reports it). Held sibling: already outside the tree, never
       committed; released after act 1 is committed.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1933-review-bar-and-fix-before-use-cold.md`](../../reviews/2026-11-29-1933-review-bar-and-fix-before-use-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1933-review-bar-and-fix-before-use-cold.md`](../../reviews/2026-11-29-1933-review-bar-and-fix-before-use-cold.md) — PASS RAN 2026-12-13, folded.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1830`
         scope (commit `f239dc3b`) as well. Its full-suite re-run line is the orchestrator's to run.
+      🎯 **PASS RAN 2026-12-13 (Fable reviewer, model id in the verdict; headless orchestrator
+      818aadf7-c444-4aed-bb21-e6dbc1b93c07, Opus 5.5, off-tier, formed no finding): PASS-WITH-FINDINGS,
+      20 findings: 1 MAJOR, 9 MODERATE, 8 minor, 2 notes (`RB1`–`RB20`; 11 issues, 7 risks, 2
+      notes).** Act 1 `afae418d`; sibling and the reviewer's log folded into the verdict.
+      *Standing MAJOR:* `RB1`: `pointerscan`'s bar gate cannot tell a briefed pass from an
+      unbriefed one (it looks for "brief written"; the board's stamp reads "BRIEF ONLY …
+      Briefed"), wrong on 21 of 21 open pointers at the reviewer's HEAD; `460/030`'s move of the
+      gate to blocking waits on its fix and a re-check.
+      *Mike's to rule (rule 3, self-authored doctrine; all 20, nothing applied):* `RB1`;
+      MODERATE `RB2` (the gate as wired stops nothing; CI compares against `HEAD`), `RB3` (a
+      `review: not warranted` line greens a queued pass), `RB4` (the bar's third question fits
+      any code), `RB5` ("fixed before next use" vs rule 3 for work in use), `RB6` (bar vs
+      re-check on a fix that changes a guard), `RB7` (a security hole found by reading can fall
+      to a plain risk), `RB8` ("grows with use" read loosely reopens the review-fix loop),
+      `RB9` (the issue/risk classes reach no skill; four mirror sites unswept), `RB10` (the
+      next-drain default beside an unreconciled inline path); minor `RB11`–`RB16`, `RB19`
+      (a 2026-11-26 quote split and reordered), `RB20` (does a pick count as "his order");
+      notes `RB17` (8 surviving gate mutants), `RB18`. The verdict's follow-up checklist is
+      the list to rule from.
+      *Routing:* fixes go to a build session that wrote none of this pass; `RB1`'s fix earns a
+      re-check (an issue fixed, on the section's own terms) before the gate blocks. The
+      principal's ask is owed: one plain briefing over the 20, MAJOR first, with the verdict's
+      counsel as the recommendation; the pass does not wait on it.
