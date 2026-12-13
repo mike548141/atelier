@@ -13,7 +13,8 @@ ccopen \- read what a session is opening onto, and whether anything is owing
 .SH DESCRIPTION
 A session that opens onto a repo is meant to sync first, look for other live
 sessions, notice an interrupted predecessor's leavings, land any hand-up pull
-requests, check its atelier pin, read the newest session files, wait for a
+requests, know whether the default branch's published CI is green, check its
+atelier pin, read the newest session files, wait for a
 quiet machine, and skip what waits on the principal.
 Those steps are prose, in
 .IR CLAUDE.md ,
@@ -23,7 +24,7 @@ A session that narrates them from habit can skip one without anyone seeing.
 .PP
 .B ccopen
 runs them as code, from a fresh read of the repository, the host and GitHub:
-nine reads in a fixed order, then one verdict line.
+ten reads in a fixed order, then one verdict line.
 It is the twin of
 .BR ccclose (1),
 which does the same for the close, and it reuses that tool's reads and
@@ -139,6 +140,47 @@ The count of other open pull requests is printed.
 missing, not authenticated or failing is
 .B \[u26A0]
 unknown.
+.TP
+.B Published CI
+Whether the default branch's last finished CI was green, which nothing else at
+open reads: a gate red for weeks has gone unseen while local suites and the
+floor hook read green.
+One
+.BR gh (1)
+call lists the last 100 push runs on the default branch (a merged pull request
+arrives as a push; a scheduled, manual or pull-request run is not the gate a
+commit passes).
+Each workflow is judged alone, on the newest commit with a finished run that
+was not cancelled.
+A cancelled run is neither a pass nor a failure, so it is looked past, and the
+line says how many commits back the judged run is.
+A run still going at the head is named, not waited for.
+The conclusions are read as
+.BR ccclose 's
+floor check reads them.
+The read is
+.B \[u2705]
+when every workflow's last finished run is green, and
+.B \[u274C]
+when any is red: the line names the workflow, the commit, the run URL and the
+date of the first red run after the last green in the list, or
+.I at least
+that date when the list ends before a green.
+It is
+.B \[u26A0]
+unknown when
+.B gh
+is missing, not authenticated or failing (its error text is printed), when no
+run is listed, or when a workflow has only cancelled or unfinished runs; it
+never passes on an answer it could not read.
+It is not applicable with no GitHub remote or no workflows under
+.IR .github/workflows .
+In the verdict a red reads
+.B "CI red since <date>: fix it, or say who holds it,"
+.B "before calling anything verified"
+and follows the hand-up PRs.
+A workflow that was deleted or renamed keeps its last run in the list, so a red
+from it reads until it falls out of the 100.
 .TP
 .B Pin currency
 .BR ccclose 's

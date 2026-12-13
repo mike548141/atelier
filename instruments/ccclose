@@ -1084,9 +1084,13 @@ function ghReady(repo) {
   return { bin };
 }
 function ghJson(gh, repo, args) {
+  return ghRead(gh, repo, args).json;
+}
+// The same, and the reason when it failed: gh's own error text, clipped.
+function ghRead(gh, repo, args) {
   const r = run(gh.bin, args, repo.root, 30000);
-  if (!r.ok) return null;
-  try { return JSON.parse(r.out); } catch { return null; }
+  if (!r.ok) return { json: null, why: clip((r.err || '').replace(/\s+/g, ' ').trim() || (r.code === null ? 'gh did not finish' : `exit ${r.code}`), 120) };
+  try { return { json: JSON.parse(r.out), why: null }; } catch { return { json: null, why: 'gh printed something that is not JSON' }; }
 }
 
 // The open PRs ccclose credits to the window: created inside it, or from a
@@ -1453,6 +1457,30 @@ function hasWorkflows(repo) {
 
 const RED = new Set(['failure', 'timed_out', 'startup_failure', 'cancelled', 'action_required']);
 const GREEN = new Set(['success', 'skipped', 'neutral']);
+
+// One workflow run, read the one way every tool reads it (ccclose's floor check
+// at a pushed head, ccopen's published-CI read): 'pending' (not completed),
+// 'cancelled' (not a pass, and not evidence of a failure either), 'red', 'green'
+// or 'unknown' (a completed run whose conclusion is not one the sets above name:
+// never a pass).
+function runState(r) {
+  if (r.status !== 'completed') return 'pending';
+  if (r.conclusion === 'cancelled') return 'cancelled';
+  if (RED.has(r.conclusion)) return 'red';
+  if (GREEN.has(r.conclusion)) return 'green';
+  return 'unknown';
+}
+
+// The newest run of each workflow in a run list (the highest databaseId).
+function latestPerWorkflow(runs) {
+  const latest = new Map();
+  for (const r of runs) {
+    const prev = latest.get(r.workflowName);
+    if (!prev || (r.databaseId || 0) > (prev.databaseId || 0)) latest.set(r.workflowName, r);
+  }
+  return [...latest.values()];
+}
+
 function checkFloor(repo, w, gh) {
   const L = 'Floor green at the pushed head';
   if (!repo.isGit) return check('floor', L, 'na', NOT_GIT);
@@ -1471,21 +1499,17 @@ function checkFloor(repo, w, gh) {
     '--json', 'databaseId,workflowName,status,conclusion,url']);
   if (!Array.isArray(runs)) return check('floor', L, 'warn', `unknown for ${short(sha)} — gh run list failed`);
   if (!runs.length) return check('floor', L, 'warn', `no run reported for ${short(sha)}${moved}`);
-  const latest = new Map();
-  for (const r of runs) {
-    const prev = latest.get(r.workflowName);
-    if (!prev || (r.databaseId || 0) > (prev.databaseId || 0)) latest.set(r.workflowName, r);
-  }
-  const rs = [...latest.values()];
+  const rs = latestPerWorkflow(runs);
   const items = rs.map((r) => `${r.workflowName}: ${r.status === 'completed' ? r.conclusion : r.status}`);
-  const red = rs.filter((r) => r.status === 'completed' && RED.has(r.conclusion));
+  // At one commit a cancelled run is not a pass: the commit has no other run to look past to.
+  const red = rs.filter((r) => ['red', 'cancelled'].includes(runState(r)));
   if (red.length) {
     const cancelled = red.some((r) => r.conclusion === 'cancelled');
     return check('floor', L, 'fail', `${short(sha)}${moved}: ${red.length} run(s) not green${cancelled ? ' — cancelled is not a pass; re-run on this sha' : ''}`, items);
   }
-  const pending = rs.filter((r) => r.status !== 'completed');
+  const pending = rs.filter((r) => runState(r) === 'pending');
   if (pending.length) return check('floor', L, 'warn', `${short(sha)}${moved}: ${pending.length} run(s) pending`, items);
-  if (rs.every((r) => GREEN.has(r.conclusion))) return check('floor', L, 'pass', `${short(sha)}${moved}: ${rs.length} workflow(s) green`, items);
+  if (rs.every((r) => runState(r) === 'green')) return check('floor', L, 'pass', `${short(sha)}${moved}: ${rs.length} workflow(s) green`, items);
   return check('floor', L, 'warn', `${short(sha)}${moved}: a conclusion ccclose does not know`, items);
 }
 
@@ -3768,6 +3792,6 @@ async function main() {
 module.exports = { launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
-  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
+  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
 
 if (require.main === module) main();

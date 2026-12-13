@@ -23,3 +23,20 @@
       run*), so the rule exists in practice here and is missing from the
       shared doctrine. Whether it becomes doctrine, and in which shape, is
       for the ruling round.
+      🧩 **Tool half built 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5 orchestrating):**
+      `ccopen` gains a tenth read, *Published CI*, after the hand-up PRs: one
+      `gh run list --branch <default> --event push --limit 100` call, each
+      workflow judged on its newest commit with a finished, non-cancelled run
+      (a cancelled run is looked past and the distance said; a run still going
+      is named). ✅ all green; ❌ any red, naming the workflow, commit, run URL
+      and the date of the first red after the last green ("at least" when the
+      list ends first), and the closing verdict says *CI red since …: fix it,
+      or say who holds it, before calling anything verified*; ⚠️ unknown when
+      `gh` is missing, unauthenticated or failing, or every run is cancelled;
+      ➖ with no GitHub remote or workflows. The run conclusions are
+      `ccclose`'s own (`runState`, factored out of `checkFloor`, which now
+      uses it), so the close and the open read them one way. Design, man page,
+      README and tests (`instruments/ccopen.test.js`) are updated. **Still
+      open:** the doctrine half, whether a child's standing rules must name
+      this read (the session-open step, or a floor advisory), is for the
+      ruling round and is not decided here.

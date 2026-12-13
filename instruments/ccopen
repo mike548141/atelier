@@ -6,9 +6,9 @@
  * prompt's anchor, its live-session and interruption lines, and
  * CONCURRENCY.md's recovery sweep. A session narrates them from habit, and one
  * that skips a step skips it silently. This runs them from a fresh read of the
- * repo, the host and GitHub, prints nine reads in a fixed order (kind of
- * session, sync, live work, interrupted predecessor, hand-up PRs, pin currency,
- * newest session files, machine load, waiting on the principal) and ends with
+ * repo, the host and GitHub, prints ten reads in a fixed order (kind of
+ * session, sync, live work, interrupted predecessor, hand-up PRs, published CI,
+ * pin currency, newest session files, machine load, waiting on the principal) and ends with
  * one verdict line. The design of record is
  * instruments/ccopen.design.md.
  *
@@ -51,10 +51,10 @@ OPTIONS
                 measured offline against atelier's local HEAD.
   -h, --help    This help.
 
-Nine reads, every run: kind of session, sync (dirty files, ahead/behind),
+Ten reads, every run: kind of session, sync (dirty files, ahead/behind),
 live work (cclive's read of this repo, excluding this session), an interrupted
 predecessor (claims, worktrees, branches, stashes no live session explains),
-open hand-up PRs, pin currency (pins.py: it fetches the atelier checkout's
+open hand-up PRs, published CI (the default branch's last finished runs), pin currency (pins.py: it fetches the atelier checkout's
 origin), the newest three session files, machine load (busy while the 5- or
 15-minute average is at or over $CCOPEN_MAX_LOAD, default the core count;
 re-check every $CCOPEN_RECHECK_MIN minutes, default 30), and
@@ -295,10 +295,9 @@ function readLive(repo, live) {
 
 // --- the open PRs, once --------------------------------------------------
 
-function readPrs(repo) {
+function readPrs(repo, gh) {
   if (!repo.isGit) return { why: 'not a git repository', na: true };
   if (!repo.github) return { why: 'no GitHub remote', na: true };
-  const gh = cc.ghReady(repo);
   if (gh.reason) return { why: gh.reason };
   const prs = cc.ghJson(gh, repo, ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,body,createdAt,url']);
   if (!Array.isArray(prs)) return { why: 'gh pr list failed' };
@@ -495,7 +494,125 @@ function readHandups(repo, kind, prs) {
   });
 }
 
-// --- read 6: pin currency ------------------------------------------------
+// --- read 6: published CI ------------------------------------------------
+
+const L_CI = 'Published CI';
+// One `gh run list` call: the default branch's push runs, newest first. A
+// merged pull request arrives on the branch as a push, so push covers it; a
+// scheduled or manual run is not the gate a commit passes and is not read.
+// 100 is ccci's own limit: at one to three workflows it reaches back past
+// thirty commits, far enough to date a red and to look past the cancelled runs
+// a repo that cancels superseded ones leaves, and still one call.
+const CI_LIMIT = 100;
+const CI_FIELDS = 'databaseId,workflowName,event,headBranch,headSha,createdAt,status,conclusion,url';
+
+// What each workflow's last finished run says, from a run list. The run
+// conclusions are read by ccclose's runState (the floor check's own rules); the
+// one difference is the unit: the floor check judges one commit, where a
+// cancelled run is not a pass; this judges the branch, where a cancelled run is
+// no evidence either way, so it is looked past to the newest commit with a
+// finished run of that workflow.
+function judgeCi(runs, branch) {
+  const mine = runs.filter((r) => r.event === 'push' && (!branch || r.headBranch === branch) && r.workflowName);
+  const rank = new Map();   // commit -> its newest run id, so newest-first is commit order
+  for (const r of mine) rank.set(r.headSha, Math.max(rank.get(r.headSha) || 0, r.databaseId || 0));
+  const commits = [...rank.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+  const names = [...new Set(mine.map((r) => r.workflowName))].sort();
+  const workflows = names.map((name) => {
+    // One run per commit (the highest id: a re-run is the later word), newest first.
+    const per = new Map();
+    for (const r of mine.filter((x) => x.workflowName === name)) {
+      const prev = per.get(r.headSha);
+      if (!prev || (r.databaseId || 0) > (prev.databaseId || 0)) per.set(r.headSha, r);
+    }
+    const list = [...per.values()].sort((a, b) => (b.databaseId || 0) - (a.databaseId || 0));
+    const finished = list.filter((r) => ['red', 'green', 'unknown'].includes(cc.runState(r)));
+    const w = { workflow: name, state: 'unreadable', sha: null, url: null, conclusion: null, commitsBack: null, pending: [], cancelledNewer: 0, redSince: null, redRuns: 0, atLeast: false, listed: list.length };
+    if (!finished.length) {
+      w.pending = list.filter((r) => cc.runState(r) === 'pending').map((r) => ({ sha: r.headSha, url: r.url }));
+      w.cancelledNewer = list.filter((r) => cc.runState(r) === 'cancelled').length;
+      return w;
+    }
+    const head = finished[0];
+    const before = list.slice(0, list.indexOf(head));
+    Object.assign(w, {
+      state: cc.runState(head), sha: head.headSha, url: head.url, conclusion: head.conclusion,
+      commitsBack: commits.indexOf(head.headSha),
+      pending: before.filter((r) => cc.runState(r) === 'pending').map((r) => ({ sha: r.headSha, url: r.url })),
+      cancelledNewer: before.filter((r) => cc.runState(r) === 'cancelled').length,
+    });
+    if (w.state === 'red') {
+      // The first red after the last green: walk back through the finished runs
+      // until a green. The list ending first (or a run of unknown meaning) means
+      // the red is at least this old.
+      let oldest = head;
+      let ended = true;
+      for (const r of finished) {
+        const st = cc.runState(r);
+        if (st === 'green') { ended = false; break; }
+        if (st === 'unknown') break;
+        oldest = r; w.redRuns++;
+      }
+      w.redSince = oldest.createdAt || null;
+      w.atLeast = ended;
+    }
+    return w;
+  });
+  return { workflows, commits: commits.length, listed: mine.length };
+}
+
+const day = (iso) => (iso ? String(iso).slice(0, 10) : 'an unknown date');
+const wfLine = (w) => {
+  if (w.state === 'unreadable') {
+    const why = w.pending.length ? `${plural(w.pending.length, 'run')} still going, none finished` : `every listed run cancelled (${w.cancelledNewer})`;
+    return `${w.workflow}: no finished run to judge (${why})`;
+  }
+  const back = w.commitsBack === 0 ? 'the head' : `${plural(w.commitsBack, 'commit')} back`;
+  const extra = [
+    w.pending.length ? `${plural(w.pending.length, 'newer run')} still going at ${w.pending.map((p) => shortSha(p.sha)).join(', ')}` : null,
+    w.cancelledNewer ? `${w.cancelledNewer} newer cancelled, looked past` : null,
+  ].filter(Boolean);
+  const what = w.state === 'green' ? 'green' : w.state === 'red' ? `RED (${w.conclusion})` : `unknown conclusion (${w.conclusion || 'none'})`;
+  return `${w.workflow}: ${what} at ${shortSha(w.sha)}, ${back}${extra.length ? ` · ${extra.join('; ')}` : ''}`;
+};
+
+function readCi(repo, gh) {
+  const data0 = { branch: null, limit: CI_LIMIT, listed: null, commits: null, workflows: [], red: [] };
+  if (!repo.isGit) return read('ci', L_CI, 'na', 'not a git repository', { data: data0 });
+  if (!repo.github) return read('ci', L_CI, 'na', 'no GitHub remote', { data: data0 });
+  if (!cc.hasWorkflows(repo)) return read('ci', L_CI, 'na', 'no workflows under .github/workflows', { data: data0 });
+  const unknown = (why) => read('ci', L_CI, 'warn', `unknown — ${why}, so whether the last finished CI was green is not known`, { flag: 'published CI unknown', data: data0 });
+  if (gh.reason) return unknown(gh.reason);
+  if (!repo.defaultBranch) return unknown('the default branch is not known');
+  const branch = repo.defaultBranch;
+  const got = cc.ghRead(gh, repo, ['run', 'list', '--branch', branch, '--event', 'push', '--limit', String(CI_LIMIT), '--json', CI_FIELDS]);
+  if (!Array.isArray(got.json)) return unknown(`gh run list failed (${got.why})`);
+  const j = judgeCi(got.json, branch);
+  const data = { ...data0, branch, listed: j.listed, commits: j.commits, workflows: j.workflows, red: j.workflows.filter((w) => w.state === 'red').map((w) => w.workflow) };
+  if (!j.workflows.length) return read('ci', L_CI, 'warn', `unknown — no push run is listed on ${branch} (the last ${CI_LIMIT}), so there is no CI conclusion to read`, { flag: 'published CI unknown', data });
+  const items = j.workflows.map(wfLine);
+  const reds = j.workflows.filter((w) => w.state === 'red');
+  if (reds.length) {
+    const first = reds.map((w) => w.redSince).filter(Boolean).sort()[0] || null;
+    const atLeast = reds.some((w) => w.redSince === first && w.atLeast);
+    const since = `${atLeast ? 'at least ' : ''}${day(first)}`;
+    const lines2 = reds.map((w) => `${w.workflow} RED at ${shortSha(w.sha)} ${w.url} — red since ${w.atLeast ? 'at least ' : ''}${day(w.redSince)} (${plural(w.redRuns, 'finished red run')}${w.atLeast ? ', no green in the list' : ''})`);
+    return read('ci', L_CI, 'fail', `${reds.map((w) => w.workflow).join(', ')} red on ${branch} since ${since} · ${j.workflows.length - reds.length} of ${j.workflows.length} workflow(s) not red`, {
+      flag: `CI red since ${since}: fix it, or say who holds it, before calling anything verified`,
+      items: [...lines2, ...items.filter((_, i) => j.workflows[i].state !== 'red')],
+      advice: [`the published gate on ${branch} is red: local suites and the floor hook can be green while it is not (320/520); read the run, then fix it or name who holds it`],
+      data,
+    });
+  }
+  const bad = j.workflows.filter((w) => w.state !== 'green');
+  if (bad.length) {
+    return read('ci', L_CI, 'warn', `unknown — ${bad.map((w) => w.workflow).join(', ')} has no finished, non-cancelled run to judge on ${branch}`, { flag: 'published CI not judged', items, data });
+  }
+  const worst = Math.max(...j.workflows.map((w) => w.commitsBack));
+  return read('ci', L_CI, 'pass', `${plural(j.workflows.length, 'workflow')} green on ${branch}: the last finished run of each${worst ? `, up to ${plural(worst, 'commit')} back` : ' is at the head'}`, { items, data });
+}
+
+// --- read 7: pin currency ------------------------------------------------
 
 const L_PIN = 'Pin currency';
 
@@ -513,7 +630,7 @@ function readPin(repo, kind, opts) {
   });
 }
 
-// --- read 7: newest session files ----------------------------------------
+// --- read 8: newest session files ----------------------------------------
 
 const L_FILES = 'Newest session files';
 
@@ -541,7 +658,7 @@ function readFiles(repo, ref) {
   return read('files', L_FILES, 'na', 'no session log in this repo (looked for docs/sessions/, sessions/)', { data });
 }
 
-// --- read 8: machine load -------------------------------------------------
+// --- read 9: machine load -------------------------------------------------
 
 const L_LOAD = 'Machine load';
 
@@ -592,7 +709,7 @@ function readLoad(env = process.env) {
   });
 }
 
-// --- read 9: waiting on the principal -----------------------------------------
+// --- read 10: waiting on the principal -----------------------------------------
 
 const L_WAIT = 'Waiting on the principal';
 const emptyWait = () => ({ ref: null, open: null, waiting: null, parked: null, parkedWaiting: null, unparkedWaiting: null, changed: null, unknown: null, notChecked: null, changedList: [] });
@@ -658,7 +775,8 @@ async function collect(opts, env = process.env) {
   const ref = repo.isGit ? integrationRef(repo) : null;
 
   const k = readKind(repo);
-  const prs = readPrs(repo);
+  const gh = repo.isGit && repo.github ? cc.ghReady(repo) : null;
+  const prs = readPrs(repo, gh);
   const live = repo.isGit ? await liveRead(repo, selfId) : null;
 
   const reads = [
@@ -667,6 +785,7 @@ async function collect(opts, env = process.env) {
     repo.isGit ? readLive(repo, live) : readLive(repo, null),
     repo.isGit ? readInterrupted(repo, live, ref, prs, self8) : readInterrupted(repo, null, ref, prs, self8),
     readHandups(repo, k.kind, prs),
+    readCi(repo, gh),
     readPin(repo, k.kind, opts),
     readFiles(repo, ref),
     readLoad(env),
@@ -725,6 +844,6 @@ async function main() {
   process.exit(r.verdict.status === 'recover' ? 1 : 0);
 }
 
-module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readFiles, readLoad, readWaiting, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
+module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readCi, judgeCi, readFiles, readLoad, readWaiting, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
 
 if (require.main === module) main();

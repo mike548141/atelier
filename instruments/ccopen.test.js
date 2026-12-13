@@ -25,7 +25,7 @@ const EMAIL = 't' + String.fromCharCode(64) + 'x.invalid';
 const SELF = 'aaaa1111-0000-4000-8000-000000000001';
 const OTHER = 'bbbb2222-0000-4000-8000-000000000002';
 const DEAD = 'dead0001-0000-4000-8000-000000000003';
-const READ_IDS = ['kind', 'sync', 'live', 'interrupted', 'handups', 'pin', 'files', 'load', 'waiting'];
+const READ_IDS = ['kind', 'sync', 'live', 'interrupted', 'handups', 'ci', 'pin', 'files', 'load', 'waiting'];
 
 // --- the fixture world ---------------------------------------------------
 
@@ -117,16 +117,19 @@ function transcript(w, session, cwd, agoMs = 0) {
   return file;
 }
 
-// A gh stub: auth status and `pr list` from a JSON file.
-function ghStub(w, { prs = [], authOk = true, listOk = true } = {}) {
+// A gh stub: auth status, `pr list` and `run list` from JSON files. Every
+// `run list` call's arguments are appended to run-list.args, one line a call.
+function ghStub(w, { prs = [], authOk = true, listOk = true, runs = [], runsErr = null } = {}) {
   const dir = path.join(w.base, 'gh');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'prs.json'), JSON.stringify(prs));
+  fs.writeFileSync(path.join(dir, 'runs.json'), JSON.stringify(runs));
   const stub = path.join(dir, 'gh');
   fs.writeFileSync(stub, `#!/bin/sh
 case "$1 $2" in
   "auth status") ${authOk ? 'exit 0' : 'exit 1'} ;;
   "pr list") ${listOk ? `cat "${dir}/prs.json"` : 'exit 1'} ;;
+  "run list") echo "$*" >> "${dir}/run-list.args"; ${runsErr === null ? `cat "${dir}/runs.json"` : `echo '${runsErr}' >&2; exit 1`} ;;
   *) exit 2 ;;
 esac
 `);
@@ -603,7 +606,186 @@ test('handups: gh missing, unauthenticated or failing is unknown (a warn), never
   assert.match(j.verdict.text, /hand-up PRs unknown \(gh\)/);
 });
 
-// --- read 6: pin currency ------------------------------------------------
+// --- read 6: published CI (320/520) ---------------------------------------
+
+// A repo with a workflow, a GitHub remote and the gh stub. `runs` are newest
+// first as gh lists them; ids fall as the list goes down.
+function ciRepo(w, { workflows = true, name = 'repo' } = {}) {
+  const root = repo(w, name);
+  if (workflows) {
+    write(root, '.github/workflows/floor.yml', 'name: floor\n');
+    commit(w, root, 'a workflow');
+    sh(w, root, ['push', '-q', 'origin', 'main']);
+  }
+  githubRemote(w, root);
+  return root;
+}
+let runId = 1000;
+const run = (workflowName, sha, conclusion, createdAt, extra = {}) => ({
+  databaseId: extra.id || runId--, workflowName, event: 'push', headBranch: 'main', headSha: sha.repeat(40).slice(0, 40),
+  createdAt, status: conclusion === null ? 'in_progress' : 'completed', conclusion: conclusion === null ? '' : conclusion,
+  url: `https://github.invalid/example/demo/actions/runs/${sha}`, ...extra,
+});
+const ci = (j) => j.by.ci;
+const ciJson = (w, root, runs, env = {}) => json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { runs }), ...env });
+
+test('ci: every workflow green at its last finished run passes, from one gh call with a limit, the default branch and the push event', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'a', 'success', '2026-12-10T01:00:00Z'), run('lint', 'a', 'success', '2026-12-10T01:00:00Z'), run('floor', 'b', 'success', '2026-12-09T01:00:00Z')]);
+  assert.equal(ci(j).status, 'pass');
+  assert.match(ci(j).summary, /^2 workflows green on main: the last finished run of each is at the head$/);
+  assert.equal(ci(j).data.workflows.length, 2);
+  assert.deepEqual(ci(j).data.red, []);
+  assert.ok(!/CI/.test(j.verdict.text), j.verdict.text);
+  const calls = fs.readFileSync(path.join(w.base, 'gh', 'run-list.args'), 'utf8').trim().split('\n');
+  assert.equal(calls.length, 1, 'one gh run list call');
+  assert.match(calls[0], /^run list --branch main --event push --limit 100 --json databaseId,workflowName,event,headBranch,headSha,createdAt,status,conclusion,url$/);
+});
+
+test('ci: red at the head names the workflow, commit, run URL and the date of the first red after the last green; the verdict is recover-first', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [
+    run('floor', 'c', 'failure', '2026-12-11T01:00:00Z'),
+    run('floor', 'b', 'timed_out', '2026-12-10T01:00:00Z'),
+    run('floor', 'a', 'success', '2026-12-09T01:00:00Z'),
+  ]);
+  const x = ci(j);
+  assert.equal(x.status, 'fail');
+  assert.match(x.summary, /^floor red on main since 2026-12-10/);
+  assert.ok(x.items[0].includes('floor RED at cccccccc https://github.invalid/example/demo/actions/runs/c'), x.items[0]);
+  assert.match(x.items[0], /red since 2026-12-10 \(2 finished red runs\)$/);
+  assert.equal(x.data.workflows[0].redRuns, 2);
+  assert.equal(x.data.workflows[0].atLeast, false);
+  assert.equal(j.verdict.status, 'recover');
+  assert.equal(j.verdict.text, '❌ recover first: CI red since 2026-12-10: fix it, or say who holds it, before calling anything verified');
+  assert.equal(j.code, 1);
+});
+
+test('ci: a red for several commits with no green in the list says "at least"', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'c', 'failure', '2026-12-11T01:00:00Z'), run('floor', 'b', 'failure', '2026-12-10T01:00:00Z'), run('floor', 'a', 'failure', '2026-12-08T01:00:00Z')]);
+  assert.equal(ci(j).status, 'fail');
+  assert.equal(ci(j).data.workflows[0].atLeast, true);
+  assert.match(ci(j).flag, /^CI red since at least 2026-12-08: fix it, or say who holds it, before calling anything verified$/);
+  assert.match(ci(j).items[0], /red since at least 2026-12-08 \(3 finished red runs, no green in the list\)/);
+});
+
+test('ci: a cancelled head is looked past to the newest finished run, which is green, and the distance is said', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'd', 'cancelled', '2026-12-12T01:00:00Z'), run('floor', 'c', 'cancelled', '2026-12-11T01:00:00Z'), run('floor', 'b', 'success', '2026-12-10T01:00:00Z'), run('floor', 'a', 'failure', '2026-12-09T01:00:00Z')]);
+  const x = ci(j);
+  assert.equal(x.status, 'pass');
+  assert.equal(x.data.workflows[0].commitsBack, 2);
+  assert.equal(x.data.workflows[0].cancelledNewer, 2);
+  assert.equal(x.items[0], 'floor: green at bbbbbbbb, 2 commits back · 2 newer cancelled, looked past');
+  assert.match(x.summary, /up to 2 commits back/);
+});
+
+test('ci: a cancelled head over a red is still red: a cancelled run is not a pass', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'c', 'cancelled', '2026-12-12T01:00:00Z'), run('floor', 'b', 'failure', '2026-12-11T01:00:00Z'), run('floor', 'a', 'success', '2026-12-10T01:00:00Z')]);
+  assert.equal(ci(j).status, 'fail');
+  assert.match(ci(j).items[0], /^floor RED at bbbbbbbb .* red since 2026-12-11 \(1 finished red run\)$/);
+});
+
+test('ci: every listed run cancelled is unknown, never a pass', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'b', 'cancelled', '2026-12-12T01:00:00Z'), run('floor', 'a', 'cancelled', '2026-12-11T01:00:00Z')]);
+  assert.equal(ci(j).status, 'warn');
+  assert.match(ci(j).summary, /^unknown — floor has no finished, non-cancelled run to judge on main/);
+  assert.match(ci(j).items[0], /floor: no finished run to judge \(every listed run cancelled \(2\)\)/);
+  assert.equal(j.verdict.status, 'look');
+  assert.match(j.verdict.text, /published CI not judged/);
+});
+
+test('ci: a run still going at the head is named, not waited for, and the last finished run is judged', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('floor', 'b', null, '2026-12-12T01:00:00Z'), run('floor', 'a', 'success', '2026-12-11T01:00:00Z')]);
+  const x = ci(j);
+  assert.equal(x.status, 'pass');
+  assert.equal(x.items[0], 'floor: green at aaaaaaaa, 1 commit back · 1 newer run still going at bbbbbbbb');
+  assert.equal(x.data.workflows[0].pending.length, 1);
+  // Nothing finished at all is not a pass either.
+  const k = ciJson(w, root, [run('floor', 'b', null, '2026-12-12T01:00:00Z')]);
+  assert.equal(ci(k).status, 'warn');
+  assert.match(ci(k).items[0], /1 run still going, none finished/);
+});
+
+test('ci: each workflow is judged on its own, and a red in one makes the read red while the green one is still listed', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [run('lint', 'b', 'success', '2026-12-12T01:00:00Z'), run('floor', 'a', 'failure', '2026-12-11T01:00:00Z')]);
+  assert.equal(ci(j).status, 'fail');
+  assert.deepEqual(ci(j).data.red, ['floor']);
+  assert.ok(ci(j).items.includes('lint: green at bbbbbbbb, the head'), ci(j).items.join('|'));
+});
+
+test('ci: only push runs on the default branch count: a red scheduled or pull-request run is not read', () => {
+  const w = world();
+  const root = ciRepo(w);
+  const j = ciJson(w, root, [
+    run('floor', 'c', 'failure', '2026-12-12T01:00:00Z', { event: 'schedule' }),
+    run('floor', 'b', 'failure', '2026-12-12T00:00:00Z', { event: 'pull_request', headBranch: 'feature' }),
+    run('floor', 'a', 'success', '2026-12-11T01:00:00Z'),
+  ]);
+  assert.equal(ci(j).status, 'pass');
+  assert.equal(ci(j).data.workflows[0].sha, 'a'.repeat(40));
+});
+
+test('ci: gh missing, unauthenticated or failing is unknown with its own error text; an empty list is unknown; never a pass', () => {
+  const w = world();
+  const root = ciRepo(w);
+  let j = json(w, root, ['--no-fetch']);
+  assert.equal(ci(j).status, 'warn');
+  assert.match(ci(j).summary, /^unknown — gh is not installed, so whether the last finished CI was green is not known$/);
+  assert.match(j.verdict.text, /published CI unknown/);
+  j = json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { authOk: false }) });
+  assert.match(ci(j).summary, /unknown — gh is not authenticated/);
+  j = json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { runsErr: 'HTTP 502: Bad Gateway (https://api.github.com/x)' }) });
+  assert.equal(ci(j).status, 'warn');
+  assert.match(ci(j).summary, /unknown — gh run list failed \(HTTP 502: Bad Gateway/);
+  j = ciJson(w, root, []);
+  assert.equal(ci(j).status, 'warn');
+  assert.match(ci(j).summary, /no push run is listed on main/);
+});
+
+test('ci: no GitHub remote, or no workflows, is not applicable', () => {
+  const w = world();
+  const plain = repo(w, 'plain');
+  assert.equal(ci(json(w, plain, ['--no-fetch'])).status, 'na');
+  assert.match(ci(json(w, plain, ['--no-fetch'])).summary, /no GitHub remote/);
+  const bare = ciRepo(w, { workflows: false, name: 'bare' });
+  const j = ciJson(w, bare, [run('floor', 'a', 'failure', '2026-12-11T01:00:00Z')]);
+  assert.equal(ci(j).status, 'na');
+  assert.match(ci(j).summary, /no workflows under \.github\/workflows/);
+  assert.ok(!/CI/.test(j.verdict.text), j.verdict.text);
+});
+
+test('ci: it follows the hand-up read in the order and in the verdict, and shares ccclose\'s run rules', () => {
+  const w = world();
+  const root = repo(w);
+  asAtelier(w, root);
+  write(root, '.github/workflows/floor.yml', 'name: floor\n');
+  commit(w, root, 'a workflow');
+  sh(w, root, ['push', '-q', 'origin', 'main']);
+  githubRemote(w, root);
+  const j = json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { prs: [pr(9, 'Finding', 'report-x')], runs: [run('floor', 'a', 'failure', '2026-12-11T01:00:00Z')] }) });
+  assert.ok(READ_IDS.indexOf('ci') === READ_IDS.indexOf('handups') + 1);
+  assert.match(j.verdict.text, /^❌ recover first: 1 hand-up PR to land; CI red since at least 2026-12-11: fix it/);
+  const cc = require('./ccclose');
+  const states = { success: 'green', skipped: 'green', neutral: 'green', failure: 'red', timed_out: 'red', startup_failure: 'red', action_required: 'red', cancelled: 'cancelled', stale: 'unknown', '': 'unknown' };
+  for (const [c, want] of Object.entries(states)) assert.equal(cc.runState({ status: 'completed', conclusion: c }), want, c);
+  assert.equal(cc.runState({ status: 'in_progress', conclusion: '' }), 'pending');
+});
+
+// --- read 7: pin currency ------------------------------------------------
 
 const PINS_FILES = ['pins.py', 'estate.py', 'stampscan.py', 'filewalk.py', 'allowmarker.py', 'report.py'];
 const FLOOR = ['## Doctrine — inherited from atelier (pinned `atelier@<SHA>`)', '', '- **Rule one:** keep the safety rule verbatim.'];
@@ -711,7 +893,7 @@ test('verdict: ready, look first or recover first; recover wins, and each phrase
   assert.deepEqual(both.look, ['dirty tree']);
 });
 
-test('a ready repo prints the whole screen: header, nine reads, one verdict line, exit 0', () => {
+test('a ready repo prints the whole screen: header, ten reads, one verdict line, exit 0', () => {
   const w = world();
   const root = repo(w);
   asAtelier(w, root);
@@ -724,7 +906,7 @@ test('a ready repo prints the whole screen: header, nine reads, one verdict line
   const out = r.out.trim().split('\n');
   assert.match(out[0], /^ccopen · session-open check · repo$/);
   assert.equal(out[out.length - 1], '✅ ready to start');
-  for (const label of ['Kind of session', 'Sync', 'Live work', 'Interrupted predecessor', 'Hand-up PRs', 'Pin currency', 'Newest session files', 'Machine load', 'Waiting on the principal']) {
+  for (const label of ['Kind of session', 'Sync', 'Live work', 'Interrupted predecessor', 'Hand-up PRs', 'Published CI', 'Pin currency', 'Newest session files', 'Machine load', 'Waiting on the principal']) {
     assert.ok(out.some((l) => l.includes(label)), label);
   }
 });
