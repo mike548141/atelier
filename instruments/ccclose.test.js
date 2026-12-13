@@ -1049,7 +1049,7 @@ test('a refused Python delete re-routed to rm is flagged in the workaround check
 
 const envRecord = (dir) => ({ type: 'attachment', attachment: { type: 'environment', snapshot: { workingDirectory: '/x', scratchpadDirectory: dir } } });
 
-test('check 13 counts the files and folders left in the scratch folder the transcript records', () => {
+test('check 13 fails when files are left, so the close is not ready, and gives the one command', () => {
   const w = world();
   const root = repo(w);
   const scratch = path.join(w.base, 'scratch');
@@ -1059,13 +1059,46 @@ test('check 13 counts the files and folders left in the scratch folder the trans
   fs.mkdirSync(path.join(scratch, 'empty'));
   transcript(w, 'sess-scratch', [envRecord(path.join(w.base, 'gone')), envRecord(scratch)]);
   const j = json(w, root, ['--session', 'sess-scratch']);
-  assert.equal(j.by.scratch.status, 'warn');
-  assert.equal(j.by.scratch.summary, `3 file(s) and 3 folder(s) left in ${scratch} — clear them, or name each as a loose end`);
+  assert.equal(j.by.scratch.status, 'fail');
+  assert.equal(j.by.scratch.summary, `3 file(s) and 3 folder(s) left in ${scratch} — the close is not ready until they are cleared; clear them with the command below, run on its own`);
+  assert.doesNotMatch(j.by.scratch.summary, /loose end/);
   assert.deepEqual(j.by.scratch.items, ['notes.txt', 'w-one/deep/exit.txt', 'w-one/out.log']);
   assert.equal(j.by.scratch.itemsTotal, 3);
-  assert.equal(j.code, 0);   // a look, not a fail
-  assert.equal(j.verdict.status, 'warn');
-  assert.match(ccclose(w, root, ['--session', 'sess-scratch']).out, /⚠️ Scratch folder empty +3 file\(s\) and 3 folder\(s\) left in/);
+  // The command: one rm, every top-level entry named by its whole path.
+  assert.equal(j.by.scratch.command, `rm -rf -- '${scratch}/empty' '${scratch}/notes.txt' '${scratch}/w-one'`);
+  assert.match(j.by.scratch.commandNote, /on its own/);
+  // At the verdict level: a fail the headline and the exit code both carry.
+  assert.equal(j.code, 1);
+  assert.equal(j.verdict.status, 'fail');
+  assert.equal(j.verdict.fail, 1);
+  assert.match(j.verdict.line, /^❌ not ready to close · 1 fail/);
+  const text = ccclose(w, root, ['--session', 'sess-scratch']);
+  assert.match(text.out, /❌ Scratch folder empty +3 file\(s\) and 3 folder\(s\) left in/);
+  assert.ok(text.out.split('\n').includes(`       run on its own: ${j.by.scratch.command}`));
+  assert.equal(text.code, 1);
+  // Clearing the files (the command's effect) turns it back to a pass.
+  for (const n of fs.readdirSync(scratch)) fs.rmSync(path.join(scratch, n), { recursive: true, force: true });
+  const after = json(w, root, ['--session', 'sess-scratch']);
+  assert.equal(after.by.scratch.status, 'pass');
+  assert.notEqual(after.verdict.status, 'fail');
+});
+
+test('check 13 is also a fail when the walk is cut with files in it', () => {
+  const w = world();
+  const root = repo(w);
+  const big = path.join(w.base, 'big');
+  for (let i = 0; i < 4; i++) write(big, `d${i}/f.txt`, 'x');
+  fs.mkdirSync(path.join(big, 'a-empty'));
+  transcript(w, 'sess-scratch-cut', [envRecord(big)]);
+  const j = json(w, root, ['--session', 'sess-scratch-cut']);
+  assert.equal(j.by.scratch.status, 'fail');
+  assert.equal(j.code, 1);
+  // A walk cut short (limit 3 entries) that has seen a file is still a fail,
+  // and says "at least".
+  const cut = cc.checkScratch({ scratch: big }, 3);
+  assert.equal(cut.status, 'fail');
+  assert.match(cut.summary, /^at least 1 file\(s\) and at least 2 folder\(s\) left in/);
+  assert.match(cut.command, /^rm -rf -- /);
 });
 
 test('check 13 passes on an empty or removed scratch folder, and is not applicable with none recorded', () => {
@@ -1098,12 +1131,80 @@ test('check 13 lists only folders when no file is left, and caps the file list',
   assert.equal(d.by.scratch.status, 'warn');
   assert.match(d.by.scratch.summary, /^0 file\(s\) and 2 folder\(s\) left in/);
   assert.deepEqual(d.by.scratch.items, ['a', 'a/b']);
+  assert.equal(d.by.scratch.command, `rm -rf -- '${dirsOnly}/a'`);
+  assert.equal(d.code, 0);   // empty folders only: a look, not a fail
   const many = path.join(w.base, 'many');
   for (let i = 0; i < cc.CAP + 3; i++) write(many, `f${String(i).padStart(3, '0')}.txt`, 'x');
   transcript(w, 'sess-scratch-many', [envRecord(many)]);
   const m = json(w, root, ['--session', 'sess-scratch-many']);
   assert.equal(m.by.scratch.items.length, cc.CAP);
   assert.equal(m.by.scratch.itemsTotal, cc.CAP + 3);
+});
+
+test('check 13 names every entry when the folder is small, and quotes safely', () => {
+  const w = world();
+  const odd = path.join(w.base, "it's a folder");
+  write(odd, "it's here.txt", 'x');
+  write(odd, '.hidden', 'x');
+  write(odd, '-dash.txt', 'x');
+  const r = cc.checkScratch({ scratch: odd });
+  assert.equal(r.status, 'fail');
+  const q = (p) => `'${p.replace(/'/g, "'\\''")}'`;
+  assert.equal(r.command, `rm -rf -- ${['-dash.txt', '.hidden', "it's here.txt"].map((n) => q(`${odd}/${n}`)).join(' ')}`);
+  assert.equal(cc.shQuote("a'b c"), "'a'\\''b c'");
+  // Run it for real in the shell the tool writes for: only fixture files go.
+  const out = spawnSync('/bin/sh', ['-c', r.command], { encoding: 'utf8' });
+  assert.equal(out.status, 0);
+  assert.deepEqual(fs.readdirSync(odd), []);
+  assert.ok(fs.existsSync(odd));
+});
+
+test('check 13 uses a glob plus the dot entries for a big folder, and never an unmatched glob', () => {
+  const w = world();
+  const big = path.join(w.base, 'big-scratch');
+  for (let i = 0; i < 13; i++) write(big, `f${i}.txt`, 'x');
+  write(big, '.dot-a', 'x');
+  write(big, '.dot b/inner', 'x');
+  const r = cc.checkScratch({ scratch: big });
+  assert.equal(r.command, `rm -rf -- '${big}'/* '${big}/.dot b' '${big}/.dot-a'`);
+  // Only dot entries: the glob would match nothing, so each is named.
+  const dots = path.join(w.base, 'dots-only');
+  for (let i = 0; i < 14; i++) write(dots, `.d${i}`, 'x');
+  const d = cc.checkScratch({ scratch: dots });
+  assert.doesNotMatch(d.command, /\/\*/);
+  assert.equal(d.command.split(' ').length, 3 + 14);
+  assert.ok(d.command.startsWith(`rm -rf -- '${dots}/.d0'`));
+});
+
+test('check 13 gives no command for an unusual folder', () => {
+  const w = world();
+  const git = path.join(w.base, 'a-repo');
+  write(git, '.git/HEAD', 'ref: x');
+  write(git, 'f.txt', 'x');
+  const reasons = {
+    relative: cc.scratchCommand('scratch/here', ['a']),
+    empty: cc.scratchCommand('', ['a']),
+    root: cc.scratchCommand('/', ['a']),
+    home: cc.scratchCommand(os.homedir(), ['a']),
+    aboveHome: cc.scratchCommand(path.dirname(os.homedir()), ['a']),
+    tmp: cc.scratchCommand('/tmp', ['a']),
+    privateTmp: cc.scratchCommand('/private/tmp', ['a']),
+    osTmp: cc.scratchCommand(os.tmpdir(), ['a']),
+    git: cc.scratchCommand(git, ['f.txt']),
+    dotdot: cc.scratchCommand(`${w.base}/x/../y`, ['a']),
+    trailing: cc.scratchCommand(`${w.base}/x/`, ['a']),
+    newline: cc.scratchCommand(w.base, ['a\nb']),
+  };
+  for (const [k, v] of Object.entries(reasons)) {
+    assert.equal(v.command, null, k);
+    assert.match(v.why, /unusual/, k);
+  }
+  // The same through the check: it still fails on files, says why, prints none.
+  const r = cc.checkScratch({ scratch: git });
+  assert.equal(r.status, 'fail');
+  assert.equal(r.command, null);
+  assert.match(r.summary, /unusual \(it is a git repo or worktree root\)/);
+  assert.match(r.commandNote, /unusual/);
 });
 
 // --- documentation convention (REPO-STANDARD: concise --help + a man page) --

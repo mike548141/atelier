@@ -152,7 +152,7 @@ and an absent input never crashes the run.
 | 10 | Workaround-shaped commands | the transcript's shell commands | never; any hit is ⚠️ | no transcript |
 | 11 | Working tree clean | `git status` | never; dirty is ⚠️ | not a git repo |
 | 12 | Subagents finished | the session's `subagents/` directory beside its transcript, and the parent transcript's `<task-notification>`s and `tool_result`s | an agent with no finished final turn and no completed, killed or stopped notification | no transcript; no `subagents/` directory |
-| 13 | Scratch folder empty | the scratch folder the transcript's environment attachment records | never; anything left is ⚠️ | no transcript; no environment record |
+| 13 | Scratch folder empty | the scratch folder the transcript's environment attachment records | a file left anywhere in it is ❌ (`320/1170`); only empty folders left is ⚠️ | no transcript; no environment record |
 | 14 | Atelier pin and floor copy current | atelier's `tools/pins.py --json --child <repo>` (fetches origin in the atelier checkout) | the floor copy differs from the floor at the pin, the pin is behind **and** the floor has changed since it, or the pin is ahead, diverged or unknown (`020/470`) | not a child: atelier itself, or no pin or floor stamp in `CLAUDE.md` |
 | 15 | Launched work finished | the process table (`ps -Eww`), and the transcript's Bash calls and harness-tool calls | a live process of the session, a background command no terminal notification ended, a detached launch nothing shows finished, or a harness-started item not ended; **fails closed** | no session id and no transcript |
 | 16 | ~~Oldest asks~~ | ~~the per-item board at the integration ref...~~ | **Withdrawn 2026-11-24 (180/250):** the check, its code and its tests are removed; the number 16 is retired, not reused. The principal's ruling, verbatim: *"No more asking me old questions from the repo like you started doing tonight. Its not helpful"*. (History: it was informational, showed the one oldest unparked ask of this repo, Mike 2026-11-24 "one, not three"; built under `180/220`.) | - |
@@ -198,11 +198,27 @@ unreadable-table state only warn, as set out under it):
   attachment (`snapshot.scratchpadDirectory`, the latest governing), never
   derived: the harness allocates it, and a renamed project folder already
   breaks the derivation from the project path. Every entry is the session's
-  own, since a queue run's workers write into the orchestrator's folder. It
-  warns rather than fails because a file left there harms nothing and the
-  remedy may be the principal's (a refused delete): the session clears it or
-  names each as a loose end. The walk stops at 10000 entries, a bound on run
-  time rather than a measured size, and then says "at least".
+  own, since a queue run's workers write into the orchestrator's folder. *(Hardened
+  2026-12-13, board item 320/1170.)* It began as a ⚠️ that let the session
+  "name each as a loose end", and 132 of 253 sessions in 31 days still had
+  files left at their last run. So any file left is now ❌: the close is not
+  ready until it is cleared, and a delete the harness refuses is an ask, not
+  a reason to leave it (`AUTONOMY.md`). Only empty folders with no file in
+  them stay ⚠️. The walk stops at 10000 entries, a bound on run time rather
+  than a measured size, and then says "at least"; a cut walk that has seen a
+  file is ❌ too.
+  The line prints the one command that clears the folder, and `--json` carries
+  it as `command` (with `commandNote`; `null` when none is given). It is its
+  own `rm -rf --` with the folder's whole absolute path in single quotes and
+  no `cd`, variable or relative path, the form the harness does not refuse. The
+  shell is zsh, where an unmatched glob aborts the whole command and `*` skips
+  dotfiles, so with 12 or fewer top-level entries each is named by its full
+  path; with more, the command is `'<dir>'/*` plus each top-level dot entry
+  named (and every entry named when only dot entries are left, so the glob
+  never goes unmatched). Quoting handles spaces and single quotes. No command
+  is printed, and the line says the folder is unusual, when the recorded path
+  is not an absolute, plain path, or is `/`, the home directory or above it, a
+  git repo or worktree root, or a temp root such as `/tmp`.
 
 **Subagents finished (12), precisely.** *(Added 2026-10-18, board item
 020/420.)* Closing a tab on "ready to close" kills a running agent silently, so

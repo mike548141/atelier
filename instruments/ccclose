@@ -1675,7 +1675,7 @@ async function checkSubagents(file, t, all = false) {
 // orchestrator's. The walk is bounded so a cloned tree cannot stall the check;
 // a cut walk says "at least".
 const SCRATCH_WALK = 10000;
-function scratchContents(dir) {
+function scratchContents(dir, limit = SCRATCH_WALK) {
   const files = [], dirs = [];
   let seen = 0, cut = false;
   const walk = (d, rel) => {
@@ -1683,7 +1683,7 @@ function scratchContents(dir) {
     try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
     ents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const e of ents) {
-      if (++seen > SCRATCH_WALK) { cut = true; return; }
+      if (++seen > limit) { cut = true; return; }
       const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) { dirs.push(r); walk(path.join(d, e.name), r); if (cut) return; } else files.push(r);
     }
@@ -1691,17 +1691,70 @@ function scratchContents(dir) {
   walk(dir, '');
   return { files, dirs, cut };
 }
-function checkScratch(t) {
+// The one command that clears the folder (320/1170). In 31 days, 132 of 253
+// sessions that ran this check still had files left at their last run; the
+// usual way of writing the delete (a `cd`, a variable or a relative path
+// before a `*`) is the one the harness refuses, and the way that is never
+// refused is one `rm` with the folder's whole path. The shell is zsh: an
+// unmatched glob aborts the whole command, and `*` skips dotfiles. So a small
+// folder has every entry named by its full quoted path, and a large one gets
+// `'<dir>'/*` plus each top-level dot entry named, the glob only when at least
+// one non-dot entry guarantees it matches. No command is printed for a path
+// that is not absolute and normal, or that is the root, the home directory or
+// one of its parents, a git root, or a temp root: there the folder is unusual
+// and clearing it is the principal's call.
+const SCRATCH_NAMED_MAX = 12;
+const SCRATCH_COMMAND_MAX = 20000;
+function shQuote(p) { return `'${String(p).replace(/'/g, `'\\''`)}'`; }
+function scratchCommand(dir, entries) {
+  const unusual = (why) => ({ command: null, why: `the folder is unusual (${why}), so no command is given: clear it by hand or ask` });
+  if (typeof dir !== 'string' || !path.isAbsolute(dir)) return unusual('its recorded path is not an absolute path');
+  if (/[\x00-\x1f\x7f]/.test(dir)) return unusual('its path holds a control character');
+  if (dir !== '/' && (path.normalize(dir) !== dir || dir.endsWith('/'))) return unusual('its path is not in plain form');
+  const real = safeReal(dir);
+  const home = safeReal(os.homedir());
+  const temps = new Set(['/tmp', '/private/tmp', '/var/tmp', '/private/var/tmp', os.tmpdir(), process.env.TMPDIR]
+    .filter(Boolean).flatMap((x) => [path.resolve(x), safeReal(path.resolve(x))]));
+  for (const d of new Set([dir, real])) {
+    if (d === '/') return unusual('it is the root of the disk');
+    if (d === home || home.startsWith(`${d}/`) || os.homedir() === d || os.homedir().startsWith(`${d}/`)) return unusual('it is the home directory or above it');
+    if (temps.has(d)) return unusual('it is a temp root');
+    if (fs.existsSync(path.join(d, '.git'))) return unusual('it is a git repo or worktree root');
+  }
+  if (entries.some((n) => /[\x00-\x1f\x7f/]/.test(n) || n === '.' || n === '..' || !n)) return unusual('an entry name holds a control character');
+  const full = (n) => shQuote(`${dir}/${n}`);
+  const plain = entries.filter((n) => !n.startsWith('.'));
+  const dots = entries.filter((n) => n.startsWith('.'));
+  const parts = entries.length <= SCRATCH_NAMED_MAX || !plain.length
+    ? entries.map(full)
+    : [`${shQuote(dir)}/*`, ...dots.map(full)];
+  const command = `rm -rf -- ${parts.join(' ')}`;
+  if (command.length > SCRATCH_COMMAND_MAX) return unusual('it holds too many top-level entries to name');
+  return { command, why: null };
+}
+function checkScratch(t, limit = SCRATCH_WALK) {
   const L = 'Scratch folder empty';
   if (!t) return check('scratch', L, 'na', 'no transcript');
   if (!t.scratch) return check('scratch', L, 'na', 'the transcript records no scratch folder');
   if (!isDir(t.scratch)) return check('scratch', L, 'pass', `${t.scratch} no longer exists`);
-  const { files, dirs, cut } = scratchContents(t.scratch);
+  const { files, dirs, cut } = scratchContents(t.scratch, limit);
   if (!files.length && !dirs.length) return check('scratch', L, 'pass', `${t.scratch} is empty`);
   const least = cut ? 'at least ' : '';
-  return check('scratch', L, 'warn',
-    `${least}${files.length} file(s) and ${least}${dirs.length} folder(s) left in ${t.scratch} — clear them, or name each as a loose end`,
+  let top = [];
+  try { top = fs.readdirSync(t.scratch).sort(); } catch {}
+  const { command, why } = scratchCommand(t.scratch, top);
+  // Any file is a fail: clearing is the session's own job and the close is not
+  // ready until it is done. Folders with no file in them are only a look.
+  const tail = files.length
+    ? 'the close is not ready until they are cleared'
+    : 'clear them before the close';
+  const how = command
+    ? 'clear them with the command below, run on its own'
+    : why;
+  const c = check('scratch', L, files.length ? 'fail' : 'warn',
+    `${least}${files.length} file(s) and ${least}${dirs.length} folder(s) left in ${t.scratch} — ${tail}; ${how}`,
     (files.length ? files : dirs).slice(0, CAP), files.length || dirs.length);
+  return { ...c, command, commandNote: command ? 'run it on its own, as one command: no cd, no variable, no relative path' : why };
 }
 
 function checkTree(repo) {
@@ -3622,6 +3675,7 @@ function render(r) {
     out.push(`  ${ICON[c.status]} ${c.label.padEnd(w)}  ${c.summary}`);
     for (const it of c.items) out.push(`       - ${it}`);
     if (c.itemsTotal > c.items.length) out.push(`       … and ${c.itemsTotal - c.items.length} more`);
+    if (c.command) out.push(`       run on its own: ${c.command}`);
   }
   out.push('');
   // Every ask: all the principal's prompts, turn and mid-turn, each answered
@@ -3714,6 +3768,6 @@ async function main() {
 module.exports = { launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
-  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
+  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
 
 if (require.main === module) main();

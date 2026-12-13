@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-scratch) **Hand-up: many sessions, the one filing this included, close with their scratch files left behind after `ccclose` told them to clear them.** Filed 2026-12-13 on the principal's order <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: many sessions, the one filing this included, close with their scratch files left behind after `ccclose` told them to clear them.** Filed 2026-12-13 on the principal's order <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -58,3 +58,26 @@
       3. Say in `AUTONOMY.md` that a rewrite offered in the refusal's own
          text is to be run, and is no workaround.
       4. Say in the close text that reporting a leftover is not clearing it.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5 orchestrating):**
+      suggestions 1 to 3 with code, tests and docs. (1) `ccclose`'s *Scratch
+      folder empty* check is ❌ when any file is left, a cut walk that has seen
+      a file included, so the verdict says "not ready to close" and the exit
+      code is 1; only empty folders left stay ⚠️, and "or name each as a loose
+      end" is gone. (2) The line prints one `rm -rf --` command with the
+      folder's whole quoted path and no `cd`, variable or relative path: each
+      top-level entry named when there are 12 or fewer, otherwise
+      `'<dir>'/*` plus each dot entry named (and every entry named when only
+      dot entries are left, since an unmatched glob aborts zsh). It is `null`,
+      with the reason in the line, for a path that is not absolute and plain,
+      or is `/`, the home directory or above it, a git root, or a temp root. It
+      is also the check's `command` and `commandNote` fields in `--json`.
+      (3) `AUTONOMY.md` § *A refused call is an ask, never an obstacle* says a
+      rewrite the refusal itself offers is run, not a workaround, and the
+      other limits stay. `RECORD.md`'s loose-end bullet, the design doc and
+      the man page match. Suggestion 4:
+      `RECORD.md`'s loose-end bullet says listing the files is not clearing
+      them. Tests: `instruments/ccclose.test.js`, 178 pass.
+      `review: not warranted`: the printed command is the one act that could do
+      harm, it names only paths inside the recorded folder, and the tests refuse
+      it for the home, root, temp and repo roots; a wrong ❌ shows at once.
