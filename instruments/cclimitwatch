@@ -40,9 +40,11 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # beside this file, through any symlink to it
+import claudecall  # noqa: E402  (the one place a Claude session is started)
 
 PROG = "cclimitwatch"
 TAIL_BYTES = 262144          # the last message sits in a transcript's tail
@@ -226,25 +228,13 @@ def woken(state: dict, s: dict) -> bool:
 
 # --------------------------------------------------------------------------- claude calls
 
-def run_claude(claude: str, args: list, prompt: str, timeout: int, cwd: str) -> tuple:
-    """(exit code, stdout, stderr) of one `claude -p` call."""
-    try:
-        p = subprocess.run([claude, "-p", *args, prompt], capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, timeout=timeout, cwd=cwd)
-    except subprocess.TimeoutExpired:
-        return 124, "", "timeout after %ds" % timeout
-    except OSError as e:
-        return 127, "", "cannot run %s: %s" % (claude, e)
-    return p.returncode, p.stdout or "", p.stderr or ""
-
-
 def probe(opts, paths: Paths) -> tuple:
     """Is the budget back? One tool-less call that keeps no transcript. Back
     means exit 0, OK as the last line of stdout (a session-start hook may print
     first), and no limit wording anywhere in either stream."""
-    code, out, err = run_claude(opts.claude, ["--model", opts.model, "--tools", "",
-                                              "--strict-mcp-config", "--no-session-persistence"],
-                                "Reply with the single word OK.", PROBE_TIMEOUT_S, paths.dir)
+    code, out, err = claudecall.call(opts.claude, ["--model", opts.model, "--tools", "",
+                                                   "--strict-mcp-config", "--no-session-persistence"],
+                                     "Reply with the single word OK.", PROBE_TIMEOUT_S, paths.dir)
     lines = [ln for ln in out.splitlines() if ln.strip()]
     last = lines[-1] if lines else ""
     both = (out + "\n" + err).lower()
@@ -290,9 +280,9 @@ def relay(opts, paths: Paths, targets: list, probe_at: str) -> tuple:
     # The tool list is the boundary: the relay can see peers, message them and
     # load those two tools, nothing else. The permission mode only lets those
     # three run without a prompt nobody is there to answer.
-    return run_claude(opts.claude, ["--model", opts.model, "--permission-mode", "bypassPermissions",
-                                    "--strict-mcp-config", "--tools", "ListAgents,SendMessage,ToolSearch",
-                                    "--no-session-persistence"], prompt, RELAY_TIMEOUT_S, paths.dir)
+    return claudecall.call(opts.claude, ["--model", opts.model, "--permission-mode", "bypassPermissions",
+                                         "--strict-mcp-config", "--tools", "ListAgents,SendMessage,ToolSearch",
+                                         "--no-session-persistence"], prompt, RELAY_TIMEOUT_S, paths.dir)
 
 
 def relay_verdict(out: str, name: str) -> str | None:

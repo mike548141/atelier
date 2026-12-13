@@ -13,7 +13,9 @@ that widened the layer to capability tools).
 Most are small zero-dependency **Node** CLIs that read the local Claude Code logs
 under `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR/projects/`) **read-only**.
 `ccstore.js` is not a tool: it holds the one copy of where those logs and their
-archive are and how a project's folder is named, and the CLIs load it. The capability tools are the honest
+archive are and how a project's folder is named, and the CLIs load it. `claudecall.py` is
+its Python counterpart for starting a headless Claude session: `ccfleet` and `cclimitwatch`
+load it, and a tool that needs one calls it. The capability tools are the honest
 exception — they act on the world and may carry pinned dependencies (browser-fetch
 drives Chrome via Playwright) or another runtime (`ccpdf` is Swift, `ccapple` is
 standard-library Python); each documents its own runtime.

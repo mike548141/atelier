@@ -1,4 +1,4 @@
-- [ ] **REPORT — `datescan` enforces the SHAPE of a date and cannot enforce its
+- [~] (claimed 2026-12-13-1452, wt: atelier-qr-7191-int) **REPORT — `datescan` enforces the SHAPE of a date and cannot enforce its
       FRAME, so the UTC-at-rest rule is the one rule nothing checks** `[S][tools]`
       — filed from a private child, 2026-09-08, via § *Pointing up*. Evidence
       available.

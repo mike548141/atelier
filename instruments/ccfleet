@@ -486,6 +486,9 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # beside this file, through any symlink to it
+import claudecall  # noqa: E402  (the one place a Claude session is started)
+
 EXIT_SETUP, EXIT_CLAIM, EXIT_RESET, EXIT_EMPTY, EXIT_GUARD, EXIT_LIMIT, EXIT_USAGE = 1, 2, 3, 4, 5, 6, 64
 PLACEHOLDER = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")
 # A RESULT line: one that BEGINS with RESULT: (a mention inside a NOTES line is
@@ -1959,22 +1962,19 @@ def session_argv(cfg, model, prompt, resume=None, session_id=None, files=(None, 
     START line, the claim and the result file carry it, and `resume` can use it.
     `files` are the session's settings and user-instructions files
     (session_files): no user-level settings load, so the config is the grant."""
-    argv = []
-    if cfg["nice"]:
-        argv += ["nice", "-n", str(cfg["nice"])]
-    argv += [cfg["claude_bin"], "-p"]
+    args = []
     if resume:
-        argv += ["--resume", resume]
+        args += ["--resume", resume]
     elif session_id:
-        argv += ["--session-id", session_id]
+        args += ["--session-id", session_id]
     settings, instructions = files
-    argv += ["--setting-sources", SETTING_SOURCES]
+    args += ["--setting-sources", SETTING_SOURCES]
     if settings:
-        argv += ["--settings", settings]
+        args += ["--settings", settings]
     if instructions:
-        argv += ["--append-system-prompt-file", instructions]
-    argv += ["--model", model, *cfg["claude_args"], "--output-format", "json", prompt]
-    return argv
+        args += ["--append-system-prompt-file", instructions]
+    args += ["--model", model, *cfg["claude_args"], "--output-format", "json"]
+    return claudecall.launch_line(cfg["claude_bin"], args, prompt, cfg["nice"])
 
 
 def session_env(cfg):
@@ -1984,21 +1984,6 @@ def session_env(cfg):
     env.update({str(k): str(v) for k, v in cfg.get("env", {}).items()})
     env[CEILING_VAR] = "0"
     return env
-
-
-def kill_group(p, grace=30):
-    """End a session and everything it started: TERM to its process group,
-    then KILL after `grace` seconds."""
-    for sig, wait in ((signal.SIGTERM, grace), (signal.SIGKILL, 10)):
-        try:
-            os.killpg(p.pid, sig)
-        except (ProcessLookupError, PermissionError):
-            pass
-        try:
-            p.wait(timeout=wait)
-            return
-        except subprocess.TimeoutExpired:
-            continue
 
 
 def session_pid_path(cfg, sid):
@@ -2085,11 +2070,8 @@ def launch(cfg, argv, cwd, log, sid=None):
     def on_signal(signum, _frame):
         raise LauncherSignal(signum)
 
-    # stdin from /dev/null, always: see the module docstring. Its own process
-    # group, so a time limit ends everything it started.
     with open(log, "w") as out, open(log + ".err", "w") as err:
-        p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                             env=session_env(cfg), start_new_session=True)
+        p = claudecall.start(argv, cwd, out, err, session_env(cfg))
         if pid_path:
             # The worktree and the settings copies too: a launch into the
             # worktree is refused, and the copies kept, while it runs (PK1, PK2).
@@ -2111,7 +2093,7 @@ def launch(cfg, argv, cwd, log, sid=None):
         except subprocess.TimeoutExpired:
             print(f"TIMEOUT {now_utc():%Y-%m-%dT%H:%M:%SZ} the session ran past "
                   f"session_timeout_minutes={limit}; ending it", flush=True)
-            kill_group(p)
+            claudecall.kill_group(p)
             return TIMEOUT_RC
         except LauncherSignal as e:
             ended = False
@@ -2124,7 +2106,7 @@ def launch(cfg, argv, cwd, log, sid=None):
                 pass  # a closed terminal
             raise SystemExit(128 + int(e.args[0]))
         except BaseException:
-            kill_group(p, grace=5)  # a ^C to ccfleet ends its session too
+            claudecall.kill_group(p, grace=5)  # a ^C to ccfleet ends its session too
             raise
         finally:
             for sig, h in before.items():
@@ -3027,19 +3009,18 @@ def read_usage(cfg, timeout=None):
     nothing. It is run as the sessions are (their binary and environment), so
     it reads the account they spend. Its text is the CLI's and may change: one
     with no weekly line is unreadable, never read as zero."""
-    argv = [cfg["claude_bin"], "-p", "/usage", "--model", "haiku", "--output-format", "json",
-            "--no-session-persistence", "--setting-sources", SETTING_SOURCES, "--strict-mcp-config"]
-    timeout = timeout or METER_TIMEOUT
+    rc, out, err = claudecall.call(
+        cfg["claude_bin"], ["--model", "haiku", "--output-format", "json", "--no-session-persistence",
+                            "--setting-sources", SETTING_SOURCES, "--strict-mcp-config"],
+        "/usage", timeout or METER_TIMEOUT, cwd=cfg["kit_dir"], env=session_env(cfg))
+    if rc == claudecall.TIMED_OUT and not out:
+        return None, f"claude /usage gave {err.strip()[:200]}"
+    if rc == claudecall.NOT_STARTED and not out:
+        return None, f"claude /usage: {err.strip()[:200]}"
     try:
-        r = subprocess.run(argv, cwd=cfg["kit_dir"], env=session_env(cfg), stdin=subprocess.DEVNULL,
-                           capture_output=True, text=True, timeout=timeout)
-        j = json.loads(r.stdout[r.stdout.index("{"):])
-    except subprocess.TimeoutExpired:
-        return None, f"claude /usage gave no answer in {timeout} s"
-    except OSError as e:
-        return None, f"cannot run claude /usage ({e.strerror or e})"
+        j = json.loads(out[out.index("{"):])
     except ValueError:
-        return None, f"claude /usage printed no JSON (rc={r.returncode}): {(r.stderr or r.stdout).strip()[:200]}"
+        return None, f"claude /usage printed no JSON (rc={rc}): {(err or out).strip()[:200]}"
     text = j.get("result") if isinstance(j, dict) else None
     found = {m.group(1): {"used_pct": int(m.group(2)), "resets": (m.group(3) or "").strip() or None}
              for m in METER_RX.finditer(text)} if isinstance(text, str) else {}

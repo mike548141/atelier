@@ -32,8 +32,7 @@ OWN_FENCE = ("reads its lines by its own rule, which a census found different on
 NEEDS = (
     {"need": "start a Claude session",
      "shape": r"""(?:\bclaude|claude_bin["']\])\s*,\s*["'](?:-p|--print)["']""",
-     "home": "instruments/ccfleet",
-     "allowed": {"instruments/cclimitwatch": "its probe and its relay, until `490/020` carves the launch out"}},
+     "home": "instruments/claudecall.py", "allowed": {}},
     {"need": "find Claude Code's session logs",
      "shape": r"""["']projects["']""",
      "home": "instruments/ccstore.js",

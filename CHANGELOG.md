@@ -31,6 +31,9 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **`instruments/ccstore.js`** and **`tools/fence.py`** (`490/070`, `490/110`): one home each for where
   session logs live and for what counts as inside a code fence, loaded by every tool that needs it. All
   six log readers now follow `CLAUDE_CONFIG_DIR`. `ccrepo --from-archive` went from 35 seconds to 3.
+- **`instruments/claudecall.py`** (`490/020`): the one place a headless Claude session is started.
+  `ccfleet` and `cclimitwatch` load it, so keep the file beside them if you copy either one. A short
+  call that runs out of time now ends everything it started.
 - **`skills/fleet/ground-rules.md`** (`490/100`): the fleet prompts' shared rules, once. A prompt of
   your own can take them with `{GROUND_RULES}`.
 ### Changed (2026-12-13 — the floor is faster, two guards read more, and one reads made-up data rightly)
