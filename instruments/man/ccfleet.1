@@ -1,4 +1,4 @@
-.TH CCFLEET 1 "2026-12-13" "atelier instruments" "User Commands"
+.TH CCFLEET 1 "2026-12-14" "atelier instruments" "User Commands"
 .SH NAME
 ccfleet \- run headless Claude Code sessions across a fleet of repos, each
 billed to its own repo
@@ -72,6 +72,8 @@ billed to its own repo
 .IR kind=n ]...
 .RB [ \-\-at\-limit
 .BR within | finish ]
+.RB [ \-\-finish\-by
+.IR UTC ]
 .RB [ \-\-limit\-fresh ]
 .RB [ \-\-dry\-run ]
 .br
@@ -359,17 +361,63 @@ Disk holds when the free space under
 is below
 .B gate.min_disk_gb
 gigabytes.
+The CPU speed limit holds when it is below
+.BR gate.min_cpu_speed_pct
+(default 70): the system sets it for heat or power, and a hot machine
+still reads as quiet by load.
+A machine that reports no speed limit is not held by it, and 0 switches it
+off.
 .PP
 The gate is live.
 A driver writes the gate it started with, as JSON, to
 .IR <kit_dir>/gate ,
 and reads it again on every loop, so editing a number there raises or lowers
 the gate without starting a second driver; the log records each change.
-A file may name only the three gate keys, each a number of 0 or more.
+A file may name only the four gate keys, each a number of 0 or more.
 One that cannot be read, is not a JSON object, or holds anything else is
 refused whole: the last good gate stays in force and the log says so, so a
 typo never loosens the gate and never ends the driver.
 The file is removed when the driver ends.
+.SS The governor
+Both drivers move their own ceiling.
+A working ceiling sits between 1 and the
+.B max
+in force (the file
+.IR <kit_dir>/max ).
+It starts at
+.BR max ,
+never goes over it, and when a person edits
+.B max
+it follows: lowered, it is clamped at once; raised, it rises by the room added.
+.PP
+It goes down by one when the machine is strained: the gate refuses the
+reading, or the CPU speed limit is under 90.
+It goes up by one when the machine is calm
+and the working ceiling is what holds a start back.
+Calm means the one- and five-minute load both under 60% of
+.BR gate.max_load ,
+free memory at least 10 points over
+.BR gate.min_mem_pct ,
+the gate not refusing, and a speed limit of 100 or none reported.
+Holding a start back means a start is wanted, the sessions out fill the
+working ceiling, and
+.B max
+and any finish-time pace leave room.
+It moves at most once every five minutes, either way, because a load average
+lags the sessions behind it.
+Each move is one line in the driver log, with the reading that caused it.
+.PP
+It only withholds starts.
+It never stops, pauses or signals a running session.
+The config key
+.B governor
+set to false switches it off, and the working ceiling is then always
+.BR max .
+The driver writes the ceiling in force to
+.IR <kit_dir>/ceiling ,
+and
+.B status
+shows it beside the maximum when they differ, and why.
 .SS Spend limits
 A drain can be held to what it spends, as well as to the reset.
 Each limit set must have room before a pass starts.
@@ -390,6 +438,35 @@ since the count began cost, by the CLI's
 .BR total_cost_usd .
 That is the list price: real money where an API key or credit pays, notional
 where a subscription does.
+.PP
+.B finish_by
+is no limit of its own: a UTC time the drain paces the weekly meter to.
+The flag
+.B \-\-finish\-by
+sets it for one run, and it can be edited live in
+.IR <kit_dir>/limits .
+Each loop it works out how many sessions must run at once for the meter to
+reach the weekly limit at that time.
+The points left to the limit, divided by
+.BR pass_weekly ,
+are the passes still to run.
+Each takes the median hours of the completed passes in this kit's history.
+The hours left say how many must run side by side: rounded up, at least 1.
+The ceiling in force is the lowest of
+.BR max ,
+the governor's working ceiling and this figure.
+The meter is re-read as before, so other sessions' use corrects the figure.
+A change of the figure is logged once.
+After the time has passed it narrows nothing, and the reset and the limits
+still end the drain.
+It needs a
+.B weekly
+or
+.B weekly_to
+limit,
+.BR pass_weekly ,
+and one completed pass in the history.
+Without them the drain is refused, with the one that is missing named.
 .PP
 No limit stops a session: a pass that started is always let finish.
 .B at_limit
@@ -570,6 +647,11 @@ It starts nothing, fetches nothing, calls no model and writes nothing under
 says how many runs finished and how each ended, how many are running, how
 many are left, which is next, and names any that ended with no result or
 need a look.
+It also lists, apart and marked to look at, any pass whose
+.B END
+line says
+.B told=
+(its orchestrator sent its reviewer cost, budget or time words).
 A run counts once, as the last session that worked on it left it, so a resume
 or a fold replaces the pass it finished.
 What is left comes from the jobs file
@@ -591,8 +673,12 @@ gives the weekly meter, one figure per model group, when it resets, and the
 list price of the run's ended sessions.
 .IP
 .B COMPUTER
-gives the CPU speed limit, CPU use, load against hardware threads, free
-memory, swap, free disk and power.
+gives the CPU speed limit, CPU use, load against hardware threads, GPU use,
+free memory, swap, free disk and power.
+GPU use is the busiest accelerator that
+.BR ioreg (8)
+reports, read without root; it is a figure only and holds no start.
+NPU and network use are not read, since these sessions compute remotely.
 The speed limit comes first because it is the one that shows a machine being
 held back for heat or power.
 The system's line "No thermal warning level has been recorded" is never
@@ -1163,7 +1249,7 @@ gives the reason.
 .TP
 .B \-\-machine
 Read only the computer, with the one reading the gate also takes: load, memory,
-swap, CPU speed limit, power and disk.
+swap, CPU speed limit, CPU and GPU use, power and disk.
 No meter, queue, run or processes, and nothing is written.
 With
 .B \-\-json
@@ -1396,6 +1482,17 @@ Of
 start a pass only if it fits (the default), or start until the limit and
 finish what runs.
 .TP
+.BI \-\-finish\-by " UTC"
+Of
+.BR drain :
+taper the running count so the weekly meter reaches the weekly limit at this
+time, as YYYY-MM-DDTHH:MM[:SS] in UTC.
+Needs a weekly limit,
+.BR limits.pass_weekly ,
+and a completed pass in the history.
+See
+.BR "Spend limits" .
+.TP
 .B \-\-limit\-fresh
 Of
 .BR drain :
@@ -1604,12 +1701,18 @@ Default 30.
 .TP
 .B gate
 .IR max_load ,
-.IR min_mem_pct
+.IR min_mem_pct ,
+.IR min_disk_gb
 and
-.IR min_disk_gb ;
-defaults are twice the core count, 25 and 20.
+.IR min_cpu_speed_pct ;
+defaults are twice the core count, 25, 20 and 70.
 A running driver re-reads it from
 .IR <kit_dir>/gate .
+.TP
+.B governor
+Default true.
+False keeps the ceiling at the maximum a person set; see
+.BR "The governor" .
 .TP
 .B limits
 Of
@@ -1618,9 +1721,10 @@ Of
 .BR weekly_to ,
 .BR usd ,
 .BR at_limit ,
-.B pass_weekly
+.BR pass_weekly ,
+.B pass_usd
 and
-.BR pass_usd ;
+.BR finish_by ;
 see
 .BR "Spend limits" .
 None by default.
@@ -2180,7 +2284,8 @@ and
 lines (the
 .B END
 carries the exit code, the verdict, the session id, the models, the review
-model, how the verdict was read and the result path).
+model, the cost, budget or time words its messages carried, how the verdict
+was read and the result path).
 .B models=
 lists, comma-separated, every model the session's JSON log names in
 .B modelUsage
@@ -2191,6 +2296,28 @@ ran on beside
 the
 .B REVIEW_MODEL
 its prompt was filled with (a hyphen when the prompt names none).
+.B told=
+names, comma-separated, which of
+.BR budget ,
+.B cost
+and
+.B time
+the orchestrator's own messages carried (a hyphen for none).
+Only what it really sent is read, from its transcript: the
+.B prompt
+of each Agent call and the
+.B message
+of each SendMessage call, never a later quotation or a tool result.
+Only phrases that address the reader count ("budget is tight", "keep it short
+to save", "approval lapses at the reset", "be quick"), never a bare noun, so a
+review of a spend tool does not light up for naming its subject, and a match
+after a negation in its own sentence is skipped.
+A pass that carries one also prints a
+.B TOLD
+line, and
+.B status
+lists it.
+It is a thing to look at, never a verdict: no exit code, result or end changes.
 .B result_line=
 is
 .B in\-shape
@@ -2356,6 +2483,12 @@ The live ceiling while a driver runs; see
 The live headroom gate while a driver runs; see
 .BR "The headroom gate" .
 .TP
+.I <kit_dir>/ceiling
+The ceiling in force while a driver runs, as JSON, for
+.BR status ;
+see
+.BR "The governor" .
+.TP
 .I <kit_dir>/stop
 See
 .BR "STOPPING" .
@@ -2397,6 +2530,9 @@ without a stop; the log records each change.
 0 holds every new start.
 Sessions already running are never stopped by it.
 The file is removed when the driver ends.
+The governor may hold the ceiling lower than that number; it never raises it
+and needs no editing by hand (see
+.BR "The governor" ).
 .PP
 One driver may run per
 .IR kit_dir :

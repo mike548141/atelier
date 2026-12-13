@@ -134,8 +134,10 @@ words the one question to put first (board `210/750`).
    no `--max`, which would override it, unless the principal names a figure
    for this run. While the drive runs, the ceiling is live in
    `<kit_dir>/max`: change the number there to speed up or slow down a run
-   without stopping it. The gate holds each start until load, free memory and
-   free disk have headroom, with a stagger between starts. `touch
+   without stopping it. The gate holds each start until load, free memory,
+   free disk and the CPU speed limit have headroom, with a stagger between
+   starts. A governor moves the working ceiling under that number by itself,
+   down when the machine is strained and up when it is calm. `touch
    <kit_dir>/stop` ends launching. Give the principal a status update every
    hour from `ccfleet status` (`COMMUNICATION.md` § *A long run reports every
    hour*). **One driver per `kit_dir`**: a second

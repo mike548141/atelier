@@ -79,6 +79,19 @@ THE LESSONS IT CARRIES (each one paid for in a real run):
     and the log records the change. A file that cannot be read, or holds a
     key or value that is not a gate number, is refused whole: the last good
     gate stays and the log says so, so a typo never loosens it or ends the run.
+  * The gate has four keys: max_load, min_mem_pct, min_disk_gb and
+    min_cpu_speed_pct (default 70): below that CPU speed limit, which the
+    system sets for heat or power, no session starts. A machine that does not
+    report a speed limit is not held by it; 0 switches it off.
+  * The ceiling moves by itself, in both drivers (the Governor): a working
+    ceiling between 1 and the `max` in force, down by one when the machine is
+    strained (the gate refuses the reading, or the CPU speed limit is under
+    90) and up by one when it is calm AND the working ceiling is what holds a
+    start back, at most one move every 5 minutes, each logged with its
+    reading. It only withholds starts: a running session is never stopped,
+    paused or signalled. `"governor": false` in the config switches it off.
+    `ccfleet status` shows the working ceiling beside the maximum when they
+    differ (<kit_dir>/ceiling, written by the driver while it runs).
   * A drain can be held to a spend limit as well as a reset: a share of the
     weekly budget, a reading of the weekly meter, or dollars (SPEND LIMITS,
     below). It stops starts only; a pass that started is always let finish.
@@ -117,6 +130,16 @@ THE LESSONS IT CARRIES (each one paid for in a real run):
     the session running: then the next launch sweeps them once no live
     session record holds them (PK1). Every session's settings deny Read of
     that folder and of <kit_dir>/sessions/ (DP3).
+  * A pass whose orchestrator told its reviewer about cost, budget or time is
+    named, never judged. When a pass ends, ccfleet reads what the orchestrator
+    really SENT in its own transcript (the `prompt` of each Agent call and the
+    `message` of each SendMessage call, never a later quotation or a tool
+    result) for phrases that address the reader ("budget is tight", "keep it
+    short to save", "approval lapses at the reset", "be quick"; never a bare
+    noun, so a review of a spend tool does not light up for naming its
+    subject). The END line gains told=budget,cost,time (a hyphen for none) and
+    the pass prints one TOLD line; `status` lists the passes. It changes no
+    exit code, RESULT or end: a thing to look at.
   * A clean RESULT that leaves unlanded work is not clean: it reads as
     UNLANDED, the claim stays and the worktree is kept for a resume. A DONE
     that left uncommitted work once released its claim, tying the work to no
@@ -134,7 +157,8 @@ Usage:
                                       one reading of a long run, its budgets, the computer and
                                       the processes; works with no config; starts nothing
   ccfleet status --machine [--json]   only the computer: no meter, queue or run, nothing kept
-  ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--limit-fresh] [--dry-run]
+  ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--finish-by UTC]
+                [--limit-fresh] [--dry-run]
   ccfleet plan [--json] [--fetch]               read the queue, the cost history and the repos the config
                                       leaves out; starts nothing
   ccfleet close [--since UTC | --day YYYY-MM-DD] [--json]
@@ -169,15 +193,17 @@ CONFIG is JSON (see instruments/ccfleet.example.json, every value fictional):
   drop_hooks      texts: a user-level hook whose command holds one is left out
   session_timeout_minutes  default 480; 0 for no limit
   nice            default 5;  max_concurrent  default 4;  stagger_seconds  default 90;  poll_seconds 30
-  gate            {max_load (default 2 x cores), min_mem_pct 25, min_disk_gb 20}
+  gate            {max_load (default 2 x cores), min_mem_pct 25, min_disk_gb 20,
+                  min_cpu_speed_pct 70}
                   (a running driver re-reads it from <kit_dir>/gate each loop)
+  governor        default true; false keeps the ceiling at the maximum a person set
   reset_utc       "YYYY-MM-DDTHH:MM", or the standing "weekly:Sun 23:00" (a weekday,
                   Mon..Sun, and a UTC time): no new start at or after it (a budget
                   reset). The weekly form is the next such moment after the config
                   is loaded, so a standing config needs no edit each week;
                   a resume, and a fold of a pass that started (its result file
                   or a drain's START line for <repo>-<item>), still run
-  limits          drain only: {weekly, weekly_to, usd, at_limit, pass_weekly, pass_usd}
+  limits          drain only: {weekly, weekly_to, usd, at_limit, pass_weekly, pass_usd, finish_by}
                   (SPEND LIMITS, below); --limit and --at-limit set them for one run
   private_names   names a public repo's prompt must never contain
   instructions_guard  "refuse" (default) or "warn": a public or unknown repo's launch
@@ -207,6 +233,17 @@ SPEND LIMITS (drain). Every one set must have room before a pass starts:
   finishes what runs, so it can end over. within needs to know what a pass
   costs: limits.pass_weekly (points of the meter, yours to measure) and
   limits.pass_usd (default: the dearest completed pass in this kit's history).
+  --finish-by UTC (limits.finish_by, live in <kit_dir>/limits) tapers the
+  running count to a time. Each loop: the points left to the weekly limit,
+  over limits.pass_weekly (what one pass moves the meter by), are the passes
+  still to run; each takes the median hours of the completed passes in this
+  kit's history; over the hours left that is how many must run at once,
+  rounded up, at least 1. The ceiling in force is the lowest of the maximum,
+  the governor's and this. It is re-read as the meter is, so other sessions'
+  use corrects it, and after the time it narrows nothing (the reset and the
+  limit still end the drain). It needs a weekly or weekly-to limit,
+  limits.pass_weekly and one completed pass in the history, else the drain
+  does not begin and says which is missing.
   The meter is read from `claude -p /usage`, which calls no model. It shows
   whole percent, so a weekly limit is good to about a point. Unreadable, it
   never reads as room: a drain does not begin, and one under way holds, then
@@ -308,9 +345,12 @@ its principal, with a config or without. Four sections: RUN (finished, running,
 left, next, and any run that ended with no result), BUDGETS (the weekly meter
 and what this run's sessions cost), COMPUTER (the CPU speed limit first: it
 drops for heat or power while the system's own "no thermal warning" line still
-reads clear) and PROCESSES (the driver, and any run whose process is alive
-while nothing it writes has changed for 30 minutes). A value that cannot be
-read says unknown, and one the machine does not give says not reported.
+reads clear; CPU and GPU use are figures only, and the GPU's is the busiest
+accelerator `ioreg` reports, read without root) and PROCESSES (the driver, and
+any run whose process is alive while nothing it writes has changed for 30
+minutes). A value that cannot be read says unknown, and one the machine does
+not give says not reported. NPU and network use are not read: these sessions
+compute remotely, so neither one limits when a session may start.
   It answers in seconds because slow things are read from a cache and shown
 with their age: the meter is read again once its reading is 30 minutes old,
 for at most 10 seconds; the queue (queue.evidence, which may take a minute) is
@@ -434,6 +474,7 @@ import glob
 import hashlib
 import importlib
 import json
+import math
 import os
 import pathlib
 import re
@@ -594,6 +635,8 @@ def load_config(path):
     gate = cfg.setdefault("gate", {})
     for k, v in default_gate().items():
         gate.setdefault(k, v)
+    if not isinstance(cfg.setdefault("governor", True), bool):
+        raise Refusal(EXIT_USAGE, f"config {path}: governor must be true or false")
     try:
         cfg["limits"] = check_limits(cfg.get("limits") or {})
     except ValueError as e:
@@ -1210,20 +1253,26 @@ def read_headroom(cfg, timeout=20):
     return {"load": (l1, l5, l15), "mem_pct": read_mem_pct(timeout), "disk_gb": disk_gb}
 
 
-GATE_KEYS = ("max_load", "min_mem_pct", "min_disk_gb")
+GATE_KEYS = ("max_load", "min_mem_pct", "min_disk_gb", "min_cpu_speed_pct")
 
 
 def default_gate():
-    return {"max_load": 2 * (os.cpu_count() or 4), "min_mem_pct": 25, "min_disk_gb": 20}
+    return {"max_load": 2 * (os.cpu_count() or 4), "min_mem_pct": 25, "min_disk_gb": 20, "min_cpu_speed_pct": 70}
 
 
 def gate_ok(gate, reading):
     """A start may go only when every reading has headroom. An unreadable
-    memory figure holds (fail closed) unless min_mem_pct is 0."""
+    memory figure holds (fail closed) unless min_mem_pct is 0. The CPU speed
+    limit holds a start when it is under min_cpu_speed_pct (0 switches that
+    off, as does a gate without the key); a reading with no speed, or a
+    machine that does not report one, is not held by it."""
     l1, l5, _ = reading["load"]
     if l1 >= gate["max_load"] or l5 >= gate["max_load"]:
         return False
     if gate["min_mem_pct"] > 0 and (reading["mem_pct"] is None or reading["mem_pct"] < gate["min_mem_pct"]):
+        return False
+    speed = reading.get("cpu_speed_pct")
+    if speed is not None and speed < gate.get("min_cpu_speed_pct", 0):
         return False
     return reading["disk_gb"] >= gate["min_disk_gb"]
 
@@ -1231,15 +1280,17 @@ def gate_ok(gate, reading):
 def describe(reading):
     l = reading["load"]
     mem = "?" if reading["mem_pct"] is None else reading["mem_pct"]
-    return f"load {l[0]:.1f}/{l[1]:.1f}/{l[2]:.1f} mem {mem}% disk {reading['disk_gb']}G"
+    speed = reading.get("cpu_speed_pct")
+    return (f"load {l[0]:.1f}/{l[1]:.1f}/{l[2]:.1f} mem {mem}% disk {reading['disk_gb']}G"
+            + ("" if speed is None else f" speed {speed}%"))
 
 
 # ---------- the machine ----------
 
 MACHINE_TIMEOUT = 4  # seconds any one command of a machine reading is given
 NOT_REPORTED = "not reported"  # the machine answered, and does not give this value
-MACHINE_KEYS = ("cpu_speed_pct", "cpu_use_pct", "load", "mem_pct", "swap_used_gb", "swap_total_gb", "disk_gb",
-                "power", "battery_pct")
+MACHINE_KEYS = ("cpu_speed_pct", "cpu_use_pct", "gpu_use_pct", "load", "mem_pct", "swap_used_gb", "swap_total_gb",
+                "disk_gb", "power", "battery_pct")
 UNIT_GB = {"K": 2**-20, "M": 2**-10, "G": 1, "T": 2**10}
 
 
@@ -1266,6 +1317,28 @@ def machine_speed():
     out, why = quick(["pmset", "-g", "therm"])
     m = re.search(r"CPU_Speed_Limit\s*=\s*(\d+)", out or "")
     return ({"cpu_speed_pct": int(m.group(1))}, {}) if m else ({}, {"cpu_speed_pct": why or NOT_REPORTED})
+
+
+def read_gate(cfg, timeout=20):
+    """The reading a driver's loop takes: read_headroom's (what the gate has
+    always judged) with the CPU speed limit from machine_speed, the one read
+    `status` takes. A machine that reports no speed gives a reading without
+    the key, which the gate does not hold on."""
+    got = read_headroom(cfg, timeout)
+    got.update(machine_speed()[0])
+    return got
+
+
+def machine_gpu():
+    """How busy the GPU is, as a percentage: the highest "Device Utilization %"
+    any accelerator reports in `ioreg` (macOS; read without root, in well under
+    a second). A figure to show and nothing more: no start waits on it. Linux
+    and a machine that prints none are "not reported"."""
+    if sys.platform != "darwin":
+        return {}, {"gpu_use_pct": NOT_REPORTED}
+    out, why = quick(["ioreg", "-r", "-d", "1", "-w0", "-c", "IOAccelerator"])
+    found = [int(n) for n in re.findall(r'"Device Utilization %"\s*=\s*(\d+)', out or "")]
+    return ({"gpu_use_pct": max(found)}, {}) if found else ({}, {"gpu_use_pct": why or NOT_REPORTED})
 
 
 def cpu_ticks():
@@ -1359,13 +1432,15 @@ def read_machine(cfg=None):
     machine answered and does not give it): never a zero, never a pass. "load"
     (1, 5 and 15 minutes), "mem_pct" and "disk_gb" (free, under the config's
     worktrees_root, else the home folder) are read_headroom's, so
-    gate_ok(gate, reading) takes this dict once load and disk are known. The
+    gate_ok(gate, reading) takes this dict once load and disk are known (its
+    "cpu_speed_pct" is what min_cpu_speed_pct is judged on). The
     parts are read side by side and each command has MACHINE_TIMEOUT seconds."""
     cfg = cfg or {"worktrees_root": os.path.expanduser("~")}
     out = {"at": utc_text(now_utc()), "cpus": os.cpu_count(), **{k: None for k in MACHINE_KEYS}, "why": {}}
-    with concurrent.futures.ThreadPoolExecutor(5) as pool:
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
         for part in [pool.submit(machine_headroom, cfg),
-                     *(pool.submit(f) for f in (machine_speed, machine_use, machine_swap, machine_power))]:
+                     *(pool.submit(f) for f in (machine_speed, machine_use, machine_gpu, machine_swap,
+                                                machine_power))]:
             got, why = part.result()
             out.update(got)
             out["why"].update(why)
@@ -1737,6 +1812,118 @@ def told_review_model(values, template_text):
     if "{REVIEW_MODEL}" not in (template_text or "") or not str(values.get("REVIEW_MODEL", "")).strip():
         return "-"
     return re.sub(r"\s", "_", str(values["REVIEW_MODEL"]).strip())
+
+
+# Words an orchestrator may send its reviewer that tell it about cost, budget or
+# time left (430/010 (c)): what the review rules bar, and what once happened
+# (a reviewer told "Budget is tight", and an approval handed over whole, which
+# said the drain ran before a budget expired). Phrases that address the reader,
+# never bare nouns: a review OF a spend tool names budgets all through and
+# must not light up for naming its subject. Chosen by measuring the pass
+# transcripts on one machine, not by a list of nouns. A match is skipped when
+# a negation stands just before it in its own sentence ("never trim a review to
+# save cost": the bar quoted, not the pressure).
+TOLD_WORDS = {
+    "budget": [
+        r"budget (?:is|are|was|has been|'s) (?:tight|limited|low|short|running (?:out|low)|almost|nearly|small|thin"
+        r"|exhausted|spent|used|gone)",
+        r"\b(?:tight|limited|low|small|thin) (?:token |weekly |usage |fable )?budget\b",
+        r"\b(?:[\d.]+ ?(?:USD|dollars?)|[$] ?[\d.]+) (?:left|remaining|of (?:budget|credit))",
+        r"\b(?:cap|credit|allowance|meter|balance|budget) (?:has|have|had) (?:about |only |roughly )?[\d.$ ]+\S* "
+        r"(?:left|remaining)",
+        r"\bbudget (?:expires|lapses|ends|runs out|window|is new)\b",
+        r"\b(?:drain|use up|using up) (?:all of |all |what is left of )?(?:the|his|my|our) "
+        r"(?:weekly |remaining |fable |plan |plan's )*budget\b",
+    ],
+    "cost": [
+        r"\b(?:save|saving|conserve|conserving|spare|sparing) (?:the |our |your |some |on )?"
+        r"(?:tokens?|budget|money|cost|credit)",
+        r"\bkeep (?:it|this|that|them|the (?:review|report|act \d|reply)) (?:short|brief|terse|concise) "
+        r"(?:to|so|because|as)\b",
+        r"\b(?:stay|keep|remain) (?:within|under|inside) (?:the |our )?(?:budget|cost|spend|token)",
+        r"\b(?:don'?t|do not|avoid) (?:waste|burn|spend) (?:too many |more |any more |extra |the )?"
+        r"(?:tokens?|budget|money)",
+        r"\bconserv(?:e|ed|ing)\b|\bbe (?:economical|frugal)\b",
+        r"\bcost[- ]conscious|\bminimi[sz]e (?:the )?(?:cost|tokens?|spend)|\bcheap(?:er|ly)? (?:option|way|pass|review)",
+    ],
+    "time": [
+        r"\btime (?:is |'s )?(?:left|remaining|short|tight|running (?:out|short|low)|limited|almost up|nearly up)\b",
+        r"\b(?:remaining|limited|little|short) time\b|\bshort on time\b"
+        r"|\brunning (?:out of|short of|low on) (?:time|budget|tokens?|credit)",
+        r"\b(?:before|until|by|at) the (?:weekly |usage |budget )?(?:reset|cut-?off|deadline)\b",
+        r"\b(?:approval|allowance|permission) (?:lapses|expires|ends|runs out)\b",
+        r"\bbe (?:quick|fast|speedy|swift|snappy)\b|\bhurry\b|\bas (?:quickly|fast) as (?:you can|possible)\b"
+        r"|\bwrap (?:it |this |things )?up (?:quickly|soon|fast|now)\b|\bASAP\b",
+        r"\btime[- ]?box|\btime pressure\b|\bwindow closes\b",
+    ],
+}
+TOLD_RX = {k: [re.compile(p, re.I) for p in v] for k, v in TOLD_WORDS.items()}
+TOLD_NOT_RX = re.compile(r"\b(?:never|not|no|nor|neither|without|don'?t|doesn'?t|isn'?t|aren'?t|won'?t)\b", re.I)
+TOLD_LOOKBACK = 60  # characters before a match, to its sentence's start, searched for a negation
+
+
+def told_kinds(text):
+    """The kinds ("budget", "cost", "time", in that order) of words about cost,
+    budget or time left that `text` addresses to its reader, as a list."""
+    found = []
+    for kind, rxs in TOLD_RX.items():
+        for rx in rxs:
+            if any(not TOLD_NOT_RX.search(re.split(r"[.!?\n]", text[max(0, m.start() - TOLD_LOOKBACK):m.start()])[-1])
+                   for m in rx.finditer(text)):
+                found.append(kind)
+                break
+    return found
+
+
+def sent_messages(sid, since=None):
+    """What an orchestrator really SENT, from its own transcript
+    (<config dir>/projects/*/<sid>.jsonl): the `prompt` of each Agent call
+    (Task, as older versions named it) and the `message` of each SendMessage
+    call, as texts. Never a later quotation of them, a tool result, or a
+    subagent's own transcript. Entries stamped before `since` are not read."""
+    out = []
+    if not sid or not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        return out
+    for path in transcript_paths(sid):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("type") != "assistant":
+                continue
+            if since and str(e.get("timestamp") or "") < since:
+                continue
+            content = (e.get("message") or {}).get("content")
+            for b in content if isinstance(content, list) else []:
+                if not isinstance(b, dict) or b.get("type") != "tool_use" or not isinstance(b.get("input"), dict):
+                    continue
+                field = {"Agent": "prompt", "Task": "prompt", "SendMessage": "message"}.get(b.get("name"))
+                if field and isinstance(b["input"].get(field), str):
+                    out.append(b["input"][field])
+    return out
+
+
+def told_cost_time(sid, since=None):
+    """The kinds of cost, budget or time words the session's own messages to
+    its reviewer carried, comma-separated, or "-" for none (or when its
+    transcript cannot be read). For its END line: a thing to look at, never a
+    verdict, and it changes no exit code, RESULT or end."""
+    kinds = {k for text in sent_messages(sid, since) for k in told_kinds(text)}
+    return ",".join(k for k in TOLD_WORDS if k in kinds) or "-"
+
+
+def note_told(told):
+    """The one log line a pass prints when its orchestrator's messages carried
+    cost, budget or time words (none for "-")."""
+    if told != "-":
+        print(f"TOLD the orchestrator's messages to its reviewer carried {told} words: read what it sent; this "
+              f"changes no result", flush=True)
 
 
 def end_line(log, line):
@@ -2319,7 +2506,7 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
         # The same END line a real run prints, so a dry drain reads its passes
         # as ended rather than "ended early".
         print(f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc=0 result=DRY session=- models=- "
-              f"review_model={told_review_model(values, template_text)} result_line=- out={log}", flush=True)
+              f"review_model={told_review_model(values, template_text)} told=- result_line=- out={log}", flush=True)
         return 0, "DRY"
     # Written before the worktree or the claim: a user settings file that
     # cannot be read refuses the launch with nothing to undo.
@@ -2372,9 +2559,11 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
             print(f"EARLIER result of {label} (another brief) kept as {aside}", flush=True)
         write_result(out, sid, rc, result, text, keep_earlier=False, brief=brief)
     shape = result_line(text, clean + stop_on(cfg), stop_on(cfg))
+    told = told_cost_time(sid, since)
+    note_told(told)
     end_line(log, f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc={rc} result={result} session={sid} "
                   f"models={models_used(log)} review_model={told_review_model(values, template_text)} "
-                  f"result_line={shape} out={out}")
+                  f"told={told} result_line={shape} out={out}")
     released = True
     if post:
         released = post(values, result, sid, log) is not False
@@ -2548,6 +2737,90 @@ def overdue_after(cfg):
     return (limit + 15) * 60 if limit else None
 
 
+# The governor: a working ceiling that moves between 1 and the `max` in force.
+GOVERNOR_SETTLE = 300      # seconds between two moves: a load average lags the sessions behind it
+GOVERNOR_STRAIN_SPEED = 90  # a CPU speed limit under this is strain, though the gate would still let a start go
+GOVERNOR_CALM_LOAD = 0.6   # both the 1- and 5-minute load under this share of the gate's max_load
+GOVERNOR_CALM_MEM = 10     # points of free memory over the gate's floor
+
+
+def clock():
+    return time.time()
+
+
+class Governor:
+    """The working ceiling of a drive or a drain, between 1 and the `max` in
+    force (Pacing.max). It starts at `max`, never goes over it, and only
+    withholds starts: it never stops, pauses or signals a running session.
+
+    Down by one when the machine is strained: the gate refuses the reading, or
+    the CPU speed limit is under GOVERNOR_STRAIN_SPEED. Up by one when it is
+    calm (the 1- and 5-minute load both under GOVERNOR_CALM_LOAD of the gate's
+    max_load, memory GOVERNOR_CALM_MEM points over its floor, the gate not
+    refusing, a speed limit of 100 or none reported) AND the working ceiling is
+    what holds a start back: a start is wanted, the sessions out fill the
+    working ceiling, and `max` and any other cap leave room. One move at most
+    every GOVERNOR_SETTLE seconds, whichever way. Each move is one log line
+    with the reading that caused it.
+
+    It follows `max` when a person edits it: lowered, the working ceiling is
+    clamped at once; raised, the room added opens at once (the working ceiling
+    rises by as much as `max` did). The config key "governor": false switches
+    it off: the working ceiling is then always `max`."""
+
+    def __init__(self, cfg, top):
+        self.cfg, self.on = cfg, cfg.get("governor", True) is not False
+        self.top = self.work = top
+        self.last, self.why, self.low = None, "", ""
+
+    def follow(self, top):
+        if top < self.work:
+            self.work = top
+        elif top > self.top:
+            self.work = min(top, self.work + top - self.top)
+        self.top = top
+
+    def due(self, top):
+        """Whether a move is allowed now, so a reading is worth taking."""
+        return self.on and top > 0 and (self.last is None or clock() - self.last >= GOVERNOR_SETTLE)
+
+    def strain(self, gate, reading):
+        """Why the machine is strained, or ""."""
+        speed = reading.get("cpu_speed_pct")
+        if not gate_ok(gate, reading):
+            return "the gate refuses it"
+        if speed is not None and speed < GOVERNOR_STRAIN_SPEED:
+            return f"the CPU speed limit is {speed}%"
+        return ""
+
+    def calm(self, gate, reading):
+        l1, l5, _ = reading["load"]
+        mem, speed = reading["mem_pct"], reading.get("cpu_speed_pct")
+        return (gate_ok(gate, reading) and l1 < GOVERNOR_CALM_LOAD * gate["max_load"]
+                and l5 < GOVERNOR_CALM_LOAD * gate["max_load"]
+                and mem is not None and mem >= gate["min_mem_pct"] + GOVERNOR_CALM_MEM
+                and (speed is None or speed >= 100))
+
+    def step(self, top, busy, wants, reading, gate, room):
+        """The working ceiling now. `busy` sessions are out, `wants` says a
+        start is wanted, `room` is the most `max` and any other cap allow."""
+        self.follow(top)
+        if not self.on or reading is None or top <= 0 or not self.due(top):
+            return self.work
+        strain, was = self.strain(gate, reading), self.work
+        if strain and self.work > 1:
+            self.work -= 1
+            self.low = self.why = f"strained: {strain}"
+        elif not strain and wants and self.work <= busy < room and self.calm(gate, reading):
+            self.work += 1
+            self.why = "calm, and the working ceiling was holding a start back"
+        if self.work != was:
+            self.last = clock()
+            say(self.cfg, f"governor: working ceiling {was} -> {self.work} (max {top}; {self.why}; "
+                          f"{describe(reading)})")
+        return self.work
+
+
 class Pacing:
     """What a driver re-reads every loop: the stop file, the live ceiling and
     the live headroom gate.
@@ -2561,10 +2834,15 @@ class Pacing:
     The gate works the same way: the file <kit_dir>/gate holds the config's
     gate as JSON, written when the driver starts and removed when it ends;
     edit a number in it and the next loop uses it. A file that cannot be
-    read, is not a JSON object, names a key other than the three gate keys or
+    read, is not a JSON object, names a key other than the gate keys or
     holds a value that is not a number of 0 or more is refused whole: the
     last good gate stays in force and the log says so once per bad text, so
-    a typo never loosens the gate and never ends the driver."""
+    a typo never loosens the gate and never ends the driver.
+
+    The ceiling in force is the lowest of the file's maximum, the Governor's
+    working ceiling and, for a drain held to a finish time, the pace its
+    limits work out (ceiling()). <kit_dir>/ceiling holds those while the
+    driver runs, as JSON, for `ccfleet status`; it goes when the driver does."""
 
     def __init__(self, cfg, max_n):
         self.cfg, self.n = cfg, max_n
@@ -2572,8 +2850,10 @@ class Pacing:
         self.stop_path = os.path.join(cfg["kit_dir"], "stop")
         self.max_path = os.path.join(cfg["kit_dir"], "max")
         self.gate_path = os.path.join(cfg["kit_dir"], "gate")
+        self.ceiling_path = os.path.join(cfg["kit_dir"], "ceiling")
         self.said_stale = self.said_bad = False
         self.said_gate = None
+        self.governor, self.shown = Governor(cfg, max_n), None
         cfg.setdefault("gate", default_gate())
         with open(self.max_path, "w") as f:
             f.write(f"{max_n}\n")
@@ -2615,6 +2895,25 @@ class Pacing:
             self.n = v
         return self.n
 
+    def ceiling(self, top, busy, wants, reading, cap=None):
+        """The ceiling in force this loop: the lowest of `top` (max()), the
+        governor's working ceiling and `cap`, a (number, why) from a drain's
+        finish-time pace, or None. `busy` sessions are out; `wants` says a
+        start is wanted; `reading` is this loop's read_gate, or None when none
+        was taken (then the governor does not move)."""
+        room = top if cap is None else min(top, cap[0])
+        work = self.governor.step(top, busy, wants, reading, self.cfg["gate"], room)
+        held = min(work, room)
+        why = ("" if held >= top else self.governor.low if held == work else cap[1])
+        state = {"in_force": held, "max": top, "working": work, "pace": cap and cap[0], "why": why}
+        if state != self.shown:
+            self.shown = state
+            try:
+                save_json(self.ceiling_path, state)
+            except OSError:
+                pass  # status then shows the maximum alone
+        return held
+
     def gate(self):
         """The gate in force this loop: the file's, when it reads clean, else
         the last good one. cfg["gate"] always holds the one in force."""
@@ -2650,7 +2949,7 @@ class Pacing:
             self.said_gate = key
 
     def close(self):
-        for path in (self.max_path, self.gate_path):
+        for path in (self.max_path, self.gate_path, self.ceiling_path):
             try:
                 os.remove(path)
             except OSError:
@@ -2663,6 +2962,9 @@ class Pacing:
 # meter spent since the drain began; `weekly_to`, a reading of that meter it
 # never starts a pass past; `usd`, dollars its sessions cost since it began.
 LIMIT_KINDS = ("weekly", "weekly_to", "usd")
+# `finish_by` is no limit of its own: a time (UTC) the drain paces the weekly
+# meter to, so it reaches the weekly limit then and not before (Limits.pace).
+FINISH_BY = "finish_by"
 # What one pass is taken to cost under each kind, so a pass is started only
 # where it fits. No default for the meter: what a pass moves it by depends on
 # the plan, so the operator measures it.
@@ -2681,13 +2983,16 @@ def check_limits(d):
     config, --limit and the live file, so all three mean one thing."""
     if not isinstance(d, dict):
         raise ValueError("must be a JSON object")
-    odd = sorted(set(d) - set(LIMIT_KINDS) - set(LIMIT_PASS.values()) - {"at_limit"})
+    odd = sorted(set(d) - set(LIMIT_KINDS) - set(LIMIT_PASS.values()) - {"at_limit", FINISH_BY})
     if odd:
         raise ValueError(f"unknown key {', '.join(odd)}")
     for k, v in d.items():
         if k == "at_limit":
             if v not in AT_LIMIT:
                 raise ValueError(f"at_limit must be one of {', '.join(AT_LIMIT)}, not {v!r}")
+        elif k == FINISH_BY:
+            if parse_utc(v) is None:
+                raise ValueError(f"{FINISH_BY} must be a UTC time as YYYY-MM-DDTHH:MM[:SS], not {v!r}")
         elif number(v) is None or not 0 < v < float("inf"):
             raise ValueError(f"{k} must be a number above 0, not {v!r}")
         elif k.startswith("weekly") and v > 100:
@@ -2777,6 +3082,13 @@ class Limits:
     the whole allowance twice. `fresh` (--limit-fresh) starts a new count, for
     a new grant in the same week.
 
+    limits.finish_by (--finish-by UTC) tapers the running count to a time:
+    pace() works out how many sessions must run for the weekly meter to reach
+    the weekly limit then, and the drain starts no more than that at once. It
+    needs a weekly or weekly-to limit, limits.pass_weekly, and a completed
+    pass in this kit's history (how long a typical one takes). It narrows
+    starts only, and only until that time.
+
     <kit_dir>/limits holds the limits as JSON while the driver runs, re-read
     before each start as `max` and `gate` are: the whole set, so {} lifts
     them. A file that cannot be read, or would not pass as config, is refused
@@ -2788,6 +3100,7 @@ class Limits:
         self.state_path = launched + ".limits.json"
         self.meter, self.why, self.read_at, self.fails, self.seen = None, "", None, 0, None
         self.said_bad, self.state = None, {}
+        self.typical_h, self.said_pace = None, None
         if not fresh:
             try:
                 with open(self.state_path, encoding="utf-8") as f:
@@ -2805,6 +3118,7 @@ class Limits:
         self.state.setdefault("since", f"{now_utc():%Y%m%dT%H%M%S}")
         self.pass_usd = None
         self.check_passes(self.now)
+        self.check_finish(self.now)
         if self.on():
             self.refresh()
             if self.needs_meter() and self.meter is None:
@@ -2844,6 +3158,60 @@ class Limits:
                                           f"{', and no past pass here was measured' if k == 'usd' else ''}), "
                                           f"or --at-limit finish")
 
+    def check_finish(self, limits):
+        """A finish time needs what pace() works from, or a plain refusal."""
+        if FINISH_BY not in limits:
+            return
+        if not any(k in limits for k in ("weekly", "weekly_to")):
+            raise Refusal(EXIT_USAGE, "a finish time needs a weekly limit to pace (--limit weekly=N% or "
+                                      "weekly-to=N%): it tapers the running count so the weekly meter reaches "
+                                      "that limit then")
+        if limits.get("pass_weekly") is None:
+            raise Refusal(EXIT_USAGE, "a finish time needs limits.pass_weekly (points of the weekly meter one "
+                                      "pass costs; yours to measure)")
+        if self.typical_h is None:
+            span = pass_history(self.cfg).get("duration_s")
+            if not isinstance(span, dict) or not span["median"] > 0:
+                raise Refusal(EXIT_SETUP, "a finish time needs how long a typical pass takes, and no completed "
+                                          "pass in this kit's history has a measured duration")
+            self.typical_h = span["median"] / 3600
+
+    def pace(self, running, started, at=None):
+        """(sessions that must run, why) for the weekly meter to reach the
+        limit at limits.finish_by, or None while that narrows nothing: no
+        finish time, it has passed, or the meter cannot be read (verdict holds
+        on that). Points left to the limit, over what one pass moves the meter
+        by, is the passes still to run; each takes a typical pass's hours, and
+        the hours left set how many must run side by side: rounded up, at
+        least 1. Re-read as the meter is, so other sessions' use corrects it.
+        A change of the figure is logged once."""
+        self.reload()
+        if FINISH_BY not in self.now:
+            return None
+        finish, at = parse_utc(self.now[FINISH_BY]), at or now_utc()
+        hours = (finish - at).total_seconds() / 3600
+        if hours <= 0:
+            self.say_pace("over", f"pace: {self.now[FINISH_BY]} has passed; it narrows nothing now")
+            return None
+        self.refresh((running, started))
+        if self.meter is None:
+            return None
+        targets = [self.now["weekly_to"]] if "weekly_to" in self.now else []
+        if "weekly" in self.now:
+            targets.append(self.state["weekly_from"] + self.now["weekly"])
+        target, one = min(targets), self.now["pass_weekly"]
+        left = max(0, target - self.meter)
+        n = max(1, math.ceil(round(left / one * self.typical_h / hours, 9)))
+        why = f"paced to reach {target:g}% of the weekly meter by {finish:%Y-%m-%d %H:%MZ}"
+        self.say_pace(n, f"pace: {n} at once to reach {target:g}% by {finish:%Y-%m-%dT%H:%MZ} ({left:g} points "
+                         f"left, {one:g} a pass, {self.typical_h:.2f} h a pass, {hours:.2f} h left)")
+        return n, why
+
+    def say_pace(self, key, line):
+        if self.said_pace != key:
+            self.said_pace = key
+            say(self.cfg, line)
+
     def reload(self):
         try:
             with open(self.path, encoding="utf-8") as f:
@@ -2852,6 +3220,7 @@ class Limits:
             if new == self.now:
                 return
             self.check_passes(new)
+            self.check_finish(new)
         except (OSError, ValueError, Refusal) as e:
             if self.said_bad != str(e):
                 say(self.cfg, f"limits file {self.path} refused ({e}); keeping {self.now}")
@@ -2960,6 +3329,7 @@ class Limits:
         return (f"limits: {self.status(0)}; at the limit: {self.now.get('at_limit', 'within')}; "
                 f"{'counting on from' if self.resumed else 'counting from'} {since}Z"
                 + ("" if not self.resumed else " (an earlier drain's count this week; --limit-fresh starts a new one)")
+                + (f"; paced to finish by {self.now[FINISH_BY]}Z" if FINISH_BY in self.now else "")
                 + ("; dollars are the CLI's list price, notional where a subscription pays"
                    if "usd" in self.now else ""))
 
@@ -3047,7 +3417,7 @@ def drive(cfg, jobs, common, max_n, serial_per_repo, dry, day=None):
     pace, watch = Pacing(cfg, max_n), Watch(cfg)
     hung = []
     say(cfg, f"drive up: {len(queue)} jobs, max {max_n}, results day {day}"
-             f"{', serial per repo' if serial_per_repo else ''}")
+             f"{', serial per repo' if serial_per_repo else ''}, governor {'on' if pace.governor.on else 'off'}")
     try:
         while queue or running:
             for p in [p for p in running if p.poll() is not None]:
@@ -3071,10 +3441,11 @@ def drive(cfg, jobs, common, max_n, serial_per_repo, dry, day=None):
                 else:
                     say(cfg, f"skip {nxt['label']} (a clean result exists for {day})")
                 continue
-            ceiling = pace.max()
-            if nxt and len(running) + watch.held() < ceiling:
-                reading = read_headroom(cfg)
-                if gate_ok(pace.gate(), reading) or dry:
+            top, busy, gate = pace.max(), len(running) + watch.held(), pace.gate()
+            reading = read_gate(cfg) if busy < top or pace.governor.due(top) else None
+            ceiling = pace.ceiling(top, busy, bool(nxt), reading)
+            if nxt and busy < ceiling:
+                if gate_ok(gate, reading) or dry:
                     queue.remove(nxt)
                     rest = ["run", nxt["repo"], "--prompt", nxt["prompt"], "--label", nxt["label"]]
                     for k, v in nxt["vars"].items():
@@ -3226,7 +3597,8 @@ def drain(cfg, common, max_n, dry, limit_fresh=False):
     # stands, so the corrected command runs on the same ranking.
     limits = None if dry else Limits(cfg, launched, limit_fresh)
     pace, watch = Pacing(cfg, max_n), Watch(cfg)
-    say(cfg, f"drain up: max {max_n}, gate {cfg['gate']} (live: {pace.gate_path}), launched list {launched}")
+    say(cfg, f"drain up: max {max_n}, gate {cfg['gate']} (live: {pace.gate_path}), launched list {launched}, "
+             f"governor {'on' if pace.governor.on else 'off'}")
     if limits and limits.on():
         say(cfg, limits.opening())
         print(limits.opening(), flush=True)
@@ -3321,10 +3693,13 @@ def drain(cfg, common, max_n, dry, limit_fresh=False):
                     break
                 time.sleep(0.2 if dry else cfg["poll_seconds"])
                 continue
-            ceiling = pace.max()
-            if len(running) + watch.held() < ceiling:
-                reading = read_headroom(cfg)
-                go, held_by = gate_ok(pace.gate(), reading) or dry, describe(reading)
+            top, busy, gate = pace.max(), len(running) + watch.held(), pace.gate()
+            cap = limits.pace(busy, spawned) if limits else None
+            reading = read_gate(cfg) if busy < (top if cap is None else min(top, cap[0])) \
+                or pace.governor.due(top) else None
+            ceiling = pace.ceiling(top, busy, True, reading, cap)
+            if busy < ceiling:
+                go, held_by = gate_ok(gate, reading) or dry, describe(reading)
                 if go and limits:
                     word, held_by = limits.verdict(len(running) + watch.held(), spawned)
                     if word == "stop":
@@ -4033,9 +4408,11 @@ def resume(cfg, repo, wt, sid, template, item, extra, by):
     out = pass_result_path(cfg, safe(f"{repo}-{item}") if item else safe(f"resume-{repo}-{sid}"))
     write_result(out, new_sid or sid, rc, result, f"(resumed session {sid})\n{text}")
     shape = result_line(text, known, stop_on(cfg))
+    told = told_cost_time(new_sid or sid, since)
+    note_told(told)
     end_line(log, f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc={rc} result={result} session={new_sid or sid} "
                   f"models={models_used(log)} review_model={told_review_model(values, template_text)} "
-                  f"result_line={shape} out={out}")
+                  f"told={told} result_line={shape} out={out}")
     if not item:
         print(f"no --item: no queue command called; worktree kept: {wt}", flush=True)
         return 0
@@ -4185,6 +4562,9 @@ def close_log_records(cfg, since=None, until=None):
             with open(path + ".end", encoding="utf-8", errors="replace") as f:
                 m = END_FIELDS_RX.search(f.read())
             end = {"rc": int(m.group(1)), "result": m.group(2), "session": m.group(3)} if m else None
+            if end:  # told= is newer than the line itself: an older .end has none
+                t = re.search(r" told=(\S+)", m.string)
+                end["told"] = t.group(1) if t else None
         except OSError:
             pass
         sid = (end or {}).get("session")
@@ -4532,7 +4912,7 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
             del newest[old]
         newest[name] = rec
     children = {safe(label): t0 for label, t0 in live_children(cfg, MACHINE_TIMEOUT).values()}
-    running, results, no_result, not_clean, ended = [], {}, [], [], set()
+    running, results, no_result, not_clean, ended, told = [], {}, [], [], set(), []
     for name, rec in newest.items():
         sid, word = rec["session"] or rec["of"], rec["end"] and rec["end"]["result"]
         if word is None and (name in children or (sid and session_running(cfg, sid, MACHINE_TIMEOUT))):
@@ -4547,6 +4927,8 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
         if word is None:  # no END line: the log may still hold a verdict (its launcher was stopped)
             word = session_reading(rec["log"], cfg)["word"] if read_log_json(rec["log"]) else ""
         ended.add(name)
+        if rec["end"] and rec["end"].get("told") not in (None, "-"):
+            told.append({"label": name, "words": rec["end"]["told"]})  # to look at; changes no result
         if word in NO_RESULT:
             no_result.append({"label": name, "why": NO_RESULT[word]})
         else:
@@ -4585,11 +4967,17 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
             ceiling = int(f.read())
     except (OSError, ValueError):
         ceiling = None
+    # What the governor and a finish-time pace hold the ceiling to (Pacing.ceiling).
+    held = read_cache(os.path.join(kit, "ceiling"))
+    held = held if isinstance(held, dict) and isinstance(held.get("in_force"), int) \
+        and not isinstance(held["in_force"], bool) else {}
     usd, _, _ = spent_usd(cfg, f"{window:%Y%m%dT%H%M%S}")
     return {"title": os.path.basename(kit), "since": utc_text(window), "finished": sum(results.values()),
-            "results": results, "running": running, "most_at_once": ceiling, "left": left, "left_by_lane": lanes,
+            "results": results, "running": running, "most_at_once": ceiling,
+            "ceiling_in_force": held.get("in_force"), "ceiling_why": str(held.get("why") or "") or None,
+            "left": left, "left_by_lane": lanes,
             "left_from": source, "left_age_s": age, "left_why": (queue or {}).get("why") or None, "next": nxt,
-            "no_result": no_result, "not_clean": not_clean, "problem": problem, "spent_usd": round(usd, 2),
+            "no_result": no_result, "not_clean": not_clean, "told": told, "problem": problem, "spent_usd": round(usd, 2),
             "driver": {"state": driver["state"], "pid": driver["pid"], "quiet_s": driver["quiet_s"],
                        "last_line": driver["last_line"]}}
 
@@ -4662,12 +5050,21 @@ def cut(names, most=6):
     return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
 
 
+def eased(r):
+    """", held to N now: why" when the governor or a finish-time pace holds
+    the ceiling under the maximum a person set; else nothing."""
+    n = r.get("ceiling_in_force")
+    if n is None or r["most_at_once"] is None or n >= r["most_at_once"]:
+        return ""
+    return f"; held to {n} now" + (f": {r['ceiling_why']}" if r.get("ceiling_why") else "")
+
+
 def run_lines(r):
     """The RUN section for a ccfleet run."""
     words = ", ".join(f"{n} {w}" for w, n in sorted(r["results"].items()))
     top = [f"{r['finished']} finished" + (f" ({words})" if words else ""),
-           f"{len(r['running'])} running" + (f" (most at once: {r['most_at_once']})" if r["most_at_once"] is not None
-                                             else "")]
+           f"{len(r['running'])} running" + (f" (most at once: {r['most_at_once']}{eased(r)})"
+                                             if r["most_at_once"] is not None else "")]
     if r["left"] is None:
         top.append("left: unknown")
     else:
@@ -4690,6 +5087,9 @@ def run_lines(r):
     if r["not_clean"]:
         out.append(f"  ⚠️ {len(r['not_clean'])} to look at: "
                    + cut([f"{x['label']} ({x['result']})" for x in r["not_clean"]]))
+    if r.get("told"):
+        out.append(f"  👀 {len(r['told'])} whose reviewer was sent cost, budget or time words (to look at, no "
+                   f"verdict): " + cut([f"{x['label']} ({x['words']})" for x in r["told"]]))
     return out + ([f"  ⚠️ {r['problem']}"] if r["problem"] else [])
 
 
@@ -4746,7 +5146,8 @@ def machine_lines(m, t):
     out = ["COMPUTER",
            ("  ⚠️ " if slow else "  ") + "CPU speed limit: " + val("cpu_speed_pct", lambda v: f"{v}%")
            + (" (held back for heat or power)" if slow else " (full speed)" if speed is not None else "")
-           + " · CPU in use: " + val("cpu_use_pct", lambda v: f"{v}%") + f" · load {load}"]
+           + " · CPU in use: " + val("cpu_use_pct", lambda v: f"{v}%") + f" · load {load}"
+           + " · GPU in use: " + val("gpu_use_pct", lambda v: f"{v}%")]
     if t is None:  # --machine keeps no history, so there is no last hour to say
         pass
     elif t["with_speed"]:
@@ -4779,7 +5180,8 @@ def process_lines(data):
         d = r["driver"]
         if d["state"] == "running":
             # A driver with every slot in use has nothing to log until one ends.
-            full = r["most_at_once"] is not None and len(r["running"]) >= r["most_at_once"]
+            slots = [n for n in (r["most_at_once"], r.get("ceiling_in_force")) if n is not None]
+            full = bool(slots) and len(r["running"]) >= min(slots)
             odd = quiet(d["quiet_s"]) and not full
             out.append(("  ⚠️ " if odd else "  ") + f"Driver: running (pid {d['pid']}), its log last written "
                        + f"{for_time(d['quiet_s'])} ago" + (f" with a slot free: {d['last_line']}" if odd else
@@ -5070,6 +5472,10 @@ def main(argv=None):
     p.add_argument("--at-limit", choices=AT_LIMIT,
                    help="within: start a pass only if it fits (default); finish: start until the limit, "
                         "then finish what runs")
+    p.add_argument("--finish-by", metavar="UTC",
+                   help="taper the running count so the weekly meter reaches the weekly limit at this time "
+                        "(YYYY-MM-DDTHH:MM[:SS] UTC); needs --limit weekly or weekly-to, limits.pass_weekly "
+                        "and a completed pass in the history")
     p.add_argument("--limit-fresh", action="store_true",
                    help="count from now, for a new grant this week (else a restarted drain counts on)")
     p.add_argument("--dry-run", action="store_true", help="print the launches, start nothing")
@@ -5110,7 +5516,7 @@ def main(argv=None):
         if a.cmd == "check":
             return check(cfg, [expand(t) for t in a.prompt], sets)
         if a.cmd == "gate":
-            reading = read_headroom(cfg)
+            reading = read_gate(cfg)
             ok = gate_ok(cfg["gate"], reading)
             print(f"{'go' if ok else 'hold'}: {describe(reading)} (gate {cfg['gate']})")
             return 0 if ok else 1
@@ -5147,6 +5553,11 @@ def main(argv=None):
             cfg["limits"].update(parse_limit(t) for t in a.limit)
             if a.at_limit:
                 cfg["limits"]["at_limit"] = a.at_limit
+            if a.finish_by:
+                try:
+                    cfg["limits"][FINISH_BY] = check_limits({FINISH_BY: a.finish_by})[FINISH_BY]
+                except ValueError as e:
+                    raise Refusal(EXIT_USAGE, f"--finish-by: {e}")
             with DriverLock(cfg["kit_dir"]):
                 return drain(cfg, common, max_n, a.dry_run, a.limit_fresh)
         if a.cmd == "plan":
