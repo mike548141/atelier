@@ -3548,12 +3548,11 @@ def _safe_rel(rel: str) -> bool:
 
 def _heading_set(path: Path) -> set[str]:
     """The normalised Markdown headings of a file, fenced code excluded."""
+    from fence import Fence  # beside this file, as `report` is
     heads: set[str] = set()
-    fenced = False
+    fence = Fence()
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        elif not fenced:
+        if fence.is_text(line):
             m = re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
             if m:
                 heads.add(_norm_heading(m.group(1)))

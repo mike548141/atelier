@@ -122,6 +122,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allowmarker  # noqa: E402
+from fence import Fence  # noqa: E402
 import report  # noqa: E402
 
 # The day the record templates began carrying the field (the artefact's landing
@@ -176,7 +177,6 @@ def parse_allow(text: str) -> str | None:
     return allowmarker.scope_of(ALLOW_RX, text, "kind")
 
 
-FENCE = re.compile(r"^\s*(```|~~~)")
 
 # Check 2. A HEADING, never prose: "Deferral exposure — named, not denied" is a
 # brief honestly declaring what it saw early, and reddening that would punish
@@ -239,8 +239,8 @@ def _iter_file_lines(path: Path):
     always a short, `^`-anchored line — so it is always resolved within a
     physical line's FIRST window. `is_first_window` lets callers skip
     re-running those start-anchored checks on a continuation window of an
-    overlong line, the same reasoning `tools/linkscan.py`'s `_FenceState`
-    documents for its own fence tracking. The allow-marker search is NOT
+    overlong line, as `tools/fence.py` says a windowed
+    reader may. The allow-marker search is NOT
     gated on it — a marker can sit anywhere on a line, so every window is
     checked, matching the old whole-text `in` / `.search()` as closely as a
     bounded read can (a marker split exactly across one window's cut is the
@@ -292,7 +292,7 @@ def scan_record(path: Path, suppressed: list[int] | None = None,
     Warn-only: it changes nothing returned."""
     # A `review:` inside a fenced code block is a QUOTED example, not the
     # record's own judgement (RS2) — track fence state and skip fenced lines.
-    in_fence = False
+    fence = Fence()
     lineno = 0
     for line, is_first in (lines if lines is not None
                            else _iter_file_lines(path)):
@@ -305,10 +305,7 @@ def scan_record(path: Path, suppressed: list[int] | None = None,
             return True
         if not is_first:
             continue
-        if FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        if not in_fence and REVIEW_LINE.match(line):
+        if fence.is_text(line) and REVIEW_LINE.match(line):
             return True
     return False
 
@@ -331,7 +328,7 @@ def scan_brief(path: Path, lines=None, marker_deferments: list | None = None,
     ready line source (the staged index copy, 320/600); by default the file on
     disk is read.
     """
-    in_fence = False
+    fence = Fence()
     has_deferred = has_verdict = False
     lineno = 0
     for line, is_first in (lines if lines is not None
@@ -343,10 +340,7 @@ def scan_brief(path: Path, lines=None, marker_deferments: list | None = None,
             return True
         if not is_first:
             continue
-        if FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
+        if not fence.is_text(line):
             continue
         # Verdict wins on a dual-word heading ("## Verdict — deferred folded
         # in"): it IS a verdict heading, and any verdict passes the file.

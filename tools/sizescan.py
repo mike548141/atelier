@@ -227,6 +227,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filewalk  # noqa: E402
 import allowmarker  # noqa: E402
+from fence import Fence  # noqa: E402
 import report  # noqa: E402
 
 # A file whose HEADER carries this marker, unscoped, scoped `harvest-integrity`
@@ -492,14 +493,11 @@ def _count_list_items(text: str, pattern: re.Pattern) -> int:
     marker."""
     lines = text.splitlines()
     count = 0
-    in_fence = False
+    fence = Fence()
     for line in lines:
-        if _FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        if not in_fence and pattern.match(line):
+        if fence.is_text(line) and pattern.match(line):
             count += 1
-    if in_fence:   # delimiters unbalanced — pairing untrustworthy; recount all
+    if fence.open:   # a block never closed — pairing untrustworthy; recount all
         return sum(1 for line in lines
                    if not _FENCE.match(line) and pattern.match(line))
     return count
@@ -693,26 +691,21 @@ def _scan_file_metrics(path: Path, basename: str, item_slots: int = 0,
     def one_pass(ignore_fences: bool):
         header_lines: list[str] = []
         n = 0
-        in_fence = False
+        fence = Fence()
         cold = live = 0
         items: list[ColdItem] = []
         for lineno, text, _truncated in lines():
             n = lineno
             if lineno <= MARKER_SCAN_LINES:
                 header_lines.append(text)
-            stripped = text.lstrip()
-            if _FENCE.match(stripped):
-                if not ignore_fences:
-                    in_fence = not in_fence
-                continue
-            if ignore_fences or not in_fence:
+            if not _FENCE.match(text) if ignore_fences else fence.is_text(text):
                 if want_cold and _COLD_ITEM.match(text):
                     cold += 1
                     if len(items) < item_slots:
                         items.append(ColdItem(lineno, _item_title(text)))
                 if want_live and _LIVE_ITEM.match(text):
                     live += 1
-        return "\n".join(header_lines), n, cold, live, items, in_fence
+        return "\n".join(header_lines), n, cold, live, items, fence.open
 
     header, n, cold, live, items, unbalanced = one_pass(ignore_fences=False)
     if unbalanced:
