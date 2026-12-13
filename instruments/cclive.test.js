@@ -14,6 +14,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
 const cl = require('./cclive');
+const store = require('./ccstore.js');
 const cc = require('./ccclose');
 
 const SCRIPT = path.join(__dirname, 'cclive');
@@ -625,9 +626,9 @@ test('CLAUDE_CONFIG_DIR moves both the registry and the transcript store togethe
   const w = world();
   const alt = path.join(w.base, 'alt-claude');
   fs.mkdirSync(path.join(alt, 'sessions'), { recursive: true });
-  assert.strictEqual(cl.sessionsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'sessions'));
-  assert.strictEqual(cl.projectsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'projects'));
-  assert.strictEqual(cl.sessionsDir({}), path.join(os.homedir(), '.claude', 'sessions'));
+  assert.strictEqual(store.sessionsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'sessions'));
+  assert.strictEqual(store.projectsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'projects'));
+  assert.strictEqual(store.sessionsDir({}), path.join(os.homedir(), '.claude', 'sessions'));
 });
 
 // The Node reading is a copy of cclimitwatch's Python registry(); this holds the

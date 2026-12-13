@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1248, wt: atelier-qr-7191-registry) 🔎 **`ccopen` and `ccfleet` disagree about whether the same machine is busy, and `ccopen` cannot see memory** `[S][tool]`.
+- [x] 🔎 **`ccopen` and `ccfleet` disagree about whether the same machine is busy, and `ccopen` cannot see memory** `[S][tool]`.
       Found 2026-12-13 by the census of repeated code (queue run 7191800f, `490/010`,
       `docs/method/census/2026-12-13-1155-repeated-code.md`, which holds the runs).
       *Need 7.* At load 18 on 12 cores `ccopen` says do not start and `ccfleet`
@@ -22,3 +22,6 @@
       use a stand-in `ccfleet`; one test runs the real one. Left: disk does not
       hold (the item named memory only), and `cclive` still prints the load beside
       its view from `os.loadavg()` (the census said that line can stay).
+      ✅ **Landed 2026-12-13.**
+      review: not warranted (an advisory line, tested against the real `ccfleet`,
+      with the old reading behind it).

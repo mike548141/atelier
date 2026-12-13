@@ -19,3 +19,10 @@
       reads through `cclive`, and `ccarchive` copies bytes, so it takes only
       the paths and the iCloud test. The module also owns the config folder,
       the folder-name rule and the live-session registry.
+
+      **2026-12-13, what `070` left for this one:** `instruments/ccstore.js` is the
+      module's start (paths, folder names, labels, the archive, the iCloud test).
+      Still each tool's own: the first-record read for a log's directory
+      (`ccrepo`, `cctranscript`, `cclive`), subagent logs, a record's text,
+      duplicate records, the archive as a fallback for a pruned session, and the two
+      Python callers' path finder.

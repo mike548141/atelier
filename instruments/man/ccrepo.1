@@ -610,6 +610,14 @@ corrupt or wrong-version ledger is rebuilt, never fatal. The ledger holds only
 token counts and cost per message \(em never prompt or response text \(em but as
 a derivative of a person's usage it stays machine-local and never enters a
 repository.
+.SH ENVIRONMENT
+.TP
+.B CLAUDE_CONFIG_DIR
+Claude Code's own folder, when it is not
+.IR ~/.claude :
+the session logs are read from
+.I projects/
+in it.
 .SH FILES
 .TP
 .I ~/.claude/projects/

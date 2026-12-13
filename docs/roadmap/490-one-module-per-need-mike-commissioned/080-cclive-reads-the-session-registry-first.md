@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1247, wt: atelier-qr-7191-registry) 🔎 **`cclive` cannot see an open session that is waiting for its principal: it left out three of seven running** `[S][tool]`.
+- [x] 🔎 **`cclive` cannot see an open session that is waiting for its principal: it left out three of seven running** `[S][tool]`.
       Found 2026-12-13 by the census of repeated code (queue run 7191800f, `490/010`,
       `docs/method/census/2026-12-13-1155-repeated-code.md`, which holds the runs).
       *Need 5.* It counts a session live when its transcript was written in the
@@ -30,3 +30,8 @@
       `cclimitwatch` both hold a `pid_alive`): one Python reader is a separate repair,
       and the Node copy would then call it. `ccclose`'s `readProcs` and `ccfleet`'s
       `live_session` use other evidence and are untouched.
+      ✅ **Landed 2026-12-13.** Run for real it listed all seven registered
+      sessions, the three it used to leave out among them.
+      review: not warranted (it only adds sessions to what file times found, and
+      says so when the registry could not be used; the worst failure is a closed
+      session listed for a moment, which a look settles).

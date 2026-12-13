@@ -61,6 +61,7 @@ const REPO_ENV = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_CON
 for (const k of REPO_ENV) delete process.env[k];
 
 const cct = require(path.join(__dirname, 'cctranscript'));
+const store = require(path.join(__dirname, 'ccstore.js'));
 
 const HELP = `ccclose — check a session's close from a fresh read
 
@@ -146,7 +147,7 @@ function locateTranscript(spec) {
     const p = path.resolve(spec);
     return isFile(p) ? p : null;
   }
-  const projects = path.join(os.homedir(), '.claude', 'projects');
+  const projects = store.projectsDir();
   let dirs;
   try { dirs = fs.readdirSync(projects); } catch { return null; }
   for (const d of dirs) {
@@ -3484,7 +3485,7 @@ function otherReposTouched(t, repo, w, sid) {
   if (!t) return { known: false, why: 'no transcript, so the repos the session worked in cannot be read', items: [], unresolved: 0 };
   // Scratch and temp folders and ~/.claude are never worth a "could not place"
   // count; a git repo found under one still counts (a fixture, a clone).
-  const quietRoots = [t.scratch, '/tmp', '/private/tmp', os.tmpdir(), path.join(os.homedir(), '.claude')].filter(Boolean).map((r) => safeReal(r));
+  const quietRoots = [t.scratch, '/tmp', '/private/tmp', os.tmpdir(), store.configDir()].filter(Boolean).map((r) => safeReal(r));
   const quiet = (d) => quietRoots.some((r) => d === r || d.startsWith(r + path.sep) || safeReal(d).startsWith(r + path.sep));
   const home = safeReal(os.homedir());
   const homeCommon = repo.isGit && repo.commonDir ? safeReal(repo.commonDir) : null;
@@ -3554,7 +3555,7 @@ function otherLiveSessions(g, others) {
   let cl;
   try { cl = require(path.join(__dirname, 'cclive')); } catch (e) { return { known: false, why: `cclive could not be loaded (${clip(e.message, 80)})`, items: [] }; }
   const now = Date.now();
-  const { fresh, stats } = cl.collectLive(cl.projectsDir(), now, FRESH_MS);
+  const { fresh, stats } = cl.collectLive(store.projectsDir(), now, FRESH_MS);
   if (!stats.readable) return { known: false, why: `the transcripts folder is unreadable (${stats.error}), so live sessions are unknown, not zero`, items: [] };
   const mine = new Set([g.sessionId, process.env.CLAUDE_CODE_SESSION_ID].filter(Boolean));
   const commons = new Map();      // safeReal(common dir) -> repo name

@@ -44,6 +44,7 @@ const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 
 const { FRESH_MS, board, CLAIM_LINE } = require(path.join(__dirname, 'ccclose'));
+const store = require(path.join(__dirname, 'ccstore.js'));
 
 // Reads per fresh transcript. Over 20 MB exists in the store; the fields wanted
 // are in the last few records.
@@ -182,15 +183,6 @@ function resolveRoots(opts, env = process.env) {
   }
   return [{ path: defaultRoot(), source: 'default' }];
 }
-
-// Claude Code's own folder: $CLAUDE_CONFIG_DIR, else ~/.claude (as cclimitwatch
-// and ccfleet have it). The registry and the transcripts both live under it.
-function claudeDir(env = process.env) {
-  const v = env.CLAUDE_CONFIG_DIR;
-  return v ? path.resolve(v.replace(/^~(?=$|\/)/, os.homedir())) : path.join(os.homedir(), '.claude');
-}
-const projectsDir = (env) => path.join(claudeDir(env), 'projects');
-const sessionsDir = (env) => path.join(claudeDir(env), 'sessions');
 
 // tools/estate.py's setting, read the same two ways in the same order: the
 // environment ATELIER_ESTATE_ROOT, else git config hooks.atelierEstateRoot as
@@ -668,7 +660,7 @@ function readRegistry(dir, opts = {}) {
 // fresh file it is `live` as before and only gains `reg`.
 function collectLive(projects, now, freshMs, opts = {}) {
   const coll = collectTranscripts(projects, now, freshMs);
-  const registry = readRegistry(opts.sessionsDir || sessionsDir(), opts);
+  const registry = readRegistry(opts.sessionsDir || store.sessionsDir(), opts);
   const seen = new Set(coll.fresh.map((f) => f.session));
   const bySid = new Map(registry.sessions.map((s) => [s.session, s]));
   for (const f of coll.fresh) if (bySid.has(f.session)) f.reg = bySid.get(f.session);
@@ -954,7 +946,7 @@ async function main() {
   const setting = estateSetting();
   if (setting.ignored) console.error(`cclive: warning — ${setting.ignored}; ignoring it and treating repos as direct siblings`);
   const { repos: found, reports } = discover(resolveRoots(opts), setting.path !== null);
-  const projects = projectsDir();
+  const projects = store.projectsDir();
   const repos = await mapLimit(found, POOL, (r) => readRepo(r, now));
   const index = buildIndex(repos);
   const { fresh, stats } = collectLive(projects, now, freshMs);
@@ -972,4 +964,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { claudeDir, projectsDir, sessionsDir, estateSetting, pidAlive, processStarts, readRegistry, collectLive, registryLine, readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };
+module.exports = { estateSetting, pidAlive, processStarts, readRegistry, collectLive, registryLine, readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };

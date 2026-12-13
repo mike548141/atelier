@@ -81,7 +81,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const { execFileSync } = require('node:child_process');
+const store = require(path.join(__dirname, 'ccstore.js'));
+const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags, statFlagsBatch, isDataless } = store;
 
 const argv = process.argv.slice(2);
 
@@ -209,76 +210,13 @@ for (let i = 0; i < argv.length; i++) {
   if (positional === null) positional = argv[i];
 }
 
-const projectsDir = path.join(os.homedir(), '.claude', 'projects');
+const projectsDir = store.projectsDir();
+const archiveRoot = () => store.archiveRoot(destArg);
 
-// Where the ccarchive mirror lives. Resolution mirrors ccarchive exactly
-// (--dest, then $CCARCHIVE_DEST, then the iCloud Drive default) so the same
-// words point both tools at the same archive.
-function defaultArchiveDest(home) {
-  return path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', 'cc-transcripts');
-}
-function archiveRoot() {
-  return destArg || process.env.CCARCHIVE_DEST || defaultArchiveDest(os.homedir());
-}
-
-// iCloud's "Optimise Mac Storage" can evict an archived .gz to a dataless
-// placeholder; *reading* one faults the bytes back down. Rendering one chosen
-// transcript may deliberately do that; a --list sweep (which peeks inside every
-// candidate for its cwd and first prompt) must not bulk-download the archive,
-// so listing skips reading any dataless file. Ported from ccarchive — same
-// SF_DATALESS signal, same CCARCHIVE_SIMULATE_DATALESS test seam; its comments
-// hold the full why (stat is metadata-only and never faults a file back).
-const SF_DATALESS = 0x40000000;
-function isDatalessFlags(flags) {
-  return Number.isFinite(flags) && (flags & SF_DATALESS) !== 0;
-}
-function statFlags(p) {
-  if (process.platform !== 'darwin') return null;
-  try {
-    const n = Number(execFileSync('stat', ['-f', '%f', p], { encoding: 'utf8' }).trim());
-    return Number.isFinite(n) ? n : null;
-  } catch { return null; }
-}
-// Batched form of statFlags: one stat(1) spawn per chunk of paths instead of
-// one per file (a spawn costs ~15 ms; a 960-mirror archive paid ~15 s). Returns
-// Map<path, flags>; a path stat could not read is simply absent, which
-// isDataless treats exactly like statFlags returning null. Each output line is
-// "<flags>\t<path>", so a failed path (stderr, no line) cannot shift the rest.
-function statFlagsBatch(paths) {
-  const out = new Map();
-  if (process.platform !== 'darwin') return out;
-  const CHUNK = 400;
-  for (let i = 0; i < paths.length; i += CHUNK) {
-    const chunk = paths.slice(i, i + CHUNK);
-    let text = '';
-    try {
-      text = execFileSync('stat', ['-f', '%f\t%N', ...chunk],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-    } catch (e) { text = (e && typeof e.stdout === 'string') ? e.stdout : ''; }
-    for (const line of text.split('\n')) {
-      const tab = line.indexOf('\t');
-      if (tab < 0) continue;
-      const n = Number(line.slice(0, tab));
-      if (Number.isFinite(n)) out.set(line.slice(tab + 1), n);
-    }
-  }
-  return out;
-}
-// flagMap (optional) is a statFlagsBatch result: when given, a path is looked
-// up there instead of spawning stat for it alone.
-function isDataless(p, flagMap) {
-  const sim = process.env.CCARCHIVE_SIMULATE_DATALESS;
-  if (sim) return sim.split(',').some((s) => s !== '' && p.includes(s));
-  const flags = flagMap ? (flagMap.has(p) ? flagMap.get(p) : null) : statFlags(p);
-  return flags === null ? false : isDatalessFlags(flags);
-}
-
-// Read a log's full text, transparently gunzipping an archived .gz mirror —
-// every parser above this line stays blind to which store the bytes came from.
-function readLogText(file) {
-  const raw = fs.readFileSync(file);
-  return file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8');
-}
+// Reading an archived .gz that iCloud has evicted fetches it back. Rendering one
+// chosen transcript may do that on purpose; a --list sweep (which peeks inside
+// every candidate for its cwd and first prompt) must not bulk-download the
+// archive, so it never reads an evicted file. ccstore.js holds the test for it.
 
 // The one head-read size: the cwd sniff's bound, the least compressed prefix
 // gunzipHead ever reads, and the first-prompt search's bound (a smaller `want`
@@ -344,13 +282,6 @@ function cwdFromLog(file) {
   try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
 }
 
-// Encode a filesystem path the way Claude names its project folders: every run
-// of non-alphanumerics collapses to single dashes. Used to find the current
-// repo's folder directly from process.cwd().
-function encodePath(p) {
-  return p.replace(/[^A-Za-z0-9]+/g, '-');
-}
-
 function isDir(p) {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }
 }
@@ -382,7 +313,18 @@ function sessionRecord(full, repoDir, flagMap) {
 // All session logs across all repos — one shape, from whichever store is live
 // for this invocation.
 function allSessions() {
-  return archiveMode ? archiveSessions() : liveSessions();
+  return nameByFolder(archiveMode ? archiveSessions() : liveSessions());
+}
+
+// A folder's sessions take the name a log there proves (490/070): its cwd must be
+// the folder's own. A log copied in from a checkout that was since renamed carries
+// the old name, and labelled its session with a repo it is not in. Where no log
+// proves one, each keeps its own label, which is then a guess.
+function nameByFolder(sessions) {
+  const names = new Map();
+  for (const s of sessions) { const n = cwdLabelFor(s.repoDir, s.cwd); if (n) names.set(s.repoDir, n); }
+  for (const s of sessions) s.label = names.get(s.repoDir) || s.label;
+  return sessions;
 }
 
 function liveSessions() {
@@ -428,16 +370,18 @@ function archiveSessions() {
   return out;
 }
 
-// Resolve which repo folder the current directory maps to. Prefer the direct
-// path encoding; fall back to matching a log's recorded cwd to process.cwd().
+// The folder the current directory's sessions are in, or null when it has none.
+// A log elsewhere that names this directory was copied there, so it is no answer.
+// The one exception is a name too long to be a folder's, which Claude Code has to
+// shorten in some way of its own: there, a log's recorded cwd is all there is.
+const LONGEST_DIR_NAME = 255;
 function currentRepoDir() {
-  const guess = encodePath(process.cwd());
-  if (isDir(path.join(archiveMode ? archiveRoot() : projectsDir, guess))) return guess;
   const here = process.cwd();
-  for (const s of allSessions()) {
-    if (s.cwd === here) return s.repoDir;
-  }
-  return null;
+  const name = encodeProjectDir(here);
+  if (isDir(path.join(archiveMode ? archiveRoot() : projectsDir, name))) return name;
+  if (name.length <= LONGEST_DIR_NAME) return null;
+  const hit = allSessions().find((s) => s.cwd === here);
+  return hit ? hit.repoDir : null;
 }
 
 // How much decompressed text the first-prompt search asks gunzipHead for before
@@ -1112,7 +1056,7 @@ function pickSessions() {
     // used to vanish from a search's count). Records whose cwd was read keep
     // the exact label match.
     pool = sessions.filter((s) => s.label === repoArg || s.repoDir === repoArg
-      || (!s.cwd && s.repoDir && s.repoDir.endsWith('-' + encodePath(repoArg))));
+      || (!s.cwd && s.repoDir && s.repoDir.endsWith('-' + encodeProjectDir(repoArg))));
     if (!pool.length) { console.error(`No sessions for repo '${repoArg}'.`); process.exit(1); }
   } else if (!listAll) {
     const rd = currentRepoDir();
@@ -1713,7 +1657,7 @@ if (require.main === module) {
 
 module.exports = {
   friendlyModel, modelColor, humanDelta, fmtTokens, contextOf, wrap, visLen, padLeftTo,
-  styleInline, fmtTime, dateOf, toolSummary, toolSearchText, extractText, encodePath,
+  styleInline, fmtTime, dateOf, toolSummary, toolSearchText, extractText, encodeProjectDir, nameByFolder,
   readTurns, numberTurns, defaultArchiveDest, readLogText, isDatalessFlags, sessionRecord, statFlagsBatch, gunzipHead, gunzipHeadEx,
   firstUserPromptText, FIRST_PROMPT_PREFIX, HEAD_BYTES,
   subagentDir, finishedAgents, escapeRegex, rawForms, scanText, excerptAround,
