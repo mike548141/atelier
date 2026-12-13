@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
+- [~] (claimed 2026-12-13-1359, wt: atelier-qr-7191-wal) 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
       every photo "not on disk"** `[S][tool]`. Found 2026-12-03 reading a day's
       photos; the principal asked for it to be filed (verbatim: *"yes but to be
       fair the full resolution photo probably is not on disk, only a low res
