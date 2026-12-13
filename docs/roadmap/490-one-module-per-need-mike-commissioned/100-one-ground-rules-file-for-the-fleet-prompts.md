@@ -1,4 +1,4 @@
-- [ ] 🔎 **The four fleet prompts each carry their own copy of the ground rules, and the brief-writer's has lost two** `[S][skills]`.
+- [~] (claimed 2026-12-13-1301, wt: atelier-qr-7191-rules) 🔎 **The four fleet prompts each carry their own copy of the ground rules, and the brief-writer's has lost two** `[S][skills]`.
       Found 2026-12-13 by the census of repeated code (queue run 7191800f, `490/010`,
       `docs/method/census/2026-12-13-1155-repeated-code.md`, which holds the runs).
       *Need 8.* `worker-prompt.md`, `task-prompt.md` and `adopt-prompt.md` hold the
