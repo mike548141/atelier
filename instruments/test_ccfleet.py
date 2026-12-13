@@ -3,6 +3,7 @@ result harvesting, and end-to-end runs of `run`, `drive` and `drain` against a
 throwaway git repo with a local bare remote and a stand-in `claude` binary.
 No network, no real Claude session. Every repo name here is fictional."""
 import contextlib
+import datetime as dt
 import importlib.machinery
 import importlib.util
 import io
@@ -386,7 +387,8 @@ class EndToEnd(unittest.TestCase):
             "worktrees_root": os.path.join(t, "wt"), "default_model": "model-default",
             "claude_bin": self.claude, "claude_args": ["--dangerously-skip-permissions"], "nice": 0,
             "stagger_seconds": 0, "poll_seconds": 0.1,
-            "gate": {"max_load": 10**6, "min_mem_pct": 0, "min_disk_gb": 0},
+            "gate": {"max_load": 10**6, "min_mem_pct": 0, "min_disk_gb": 0, "min_cpu_speed_pct": 0},
+            "governor": False,  # the real machine's heat must not move a test's ceiling
             "private_names": ["secret-root"], "vars": {"ASK": "Make it healthy."},
             "repos": {"alpha": {"visibility": "public", "model": "model-alpha"},
                       "beta": {"visibility": "private"}},
@@ -1512,7 +1514,7 @@ class RKLifecycle(unittest.TestCase):
     def test_a_running_drive_picks_up_a_gate_changed_in_its_file(self):
         """Gap 3: a drive held by a gate set too low starts its job once the
         gate file is raised, with no second driver; a corrupt edit changes nothing."""
-        self.cfg["gate"] = {"max_load": 0, "min_mem_pct": 0, "min_disk_gb": 0}  # load is never below 0
+        self.cfg["gate"] = {"max_load": 0, "min_mem_pct": 0, "min_disk_gb": 0, "min_cpu_speed_pct": 0}  # load is never below 0
         self.write_cfg()
         jobs = os.path.join(self.tmp, "jobs.tsv")
         wr(jobs, f"alpha\talpha-one\t{self.prompt}\n")
@@ -2445,6 +2447,395 @@ class SpendLimits(EndToEnd):
             self.assertEqual(e.exception.code, cf.EXIT_SETUP)
         self.limits(weekly=20, at_limit="finish", launched=launched, fresh=True)
         self.assertEqual(json.loads(rd(launched + ".limits.json"))["weekly_from"], 34)
+
+
+class FakeSession:
+    """A running session, as a driver sees one: it ends after `life` looks.
+    Any attempt to stop, pause or signal it fails the test."""
+    ids = iter(range(900000, 999999))
+
+    def __init__(self, life):
+        self.pid, self.life, self.polls, self.returncode = next(self.ids), life, 0, None
+
+    def poll(self):
+        self.polls += 1
+        if self.polls > self.life:
+            self.returncode = 0
+        return self.returncode
+
+    def kill(self, *a):
+        raise AssertionError("a running session was touched")
+
+    terminate = send_signal = wait = kill
+
+
+class Governing(SpendLimits):
+    """320/980: heat holds a start, the ceiling moves by itself, a drain tapers
+    to a time. The clock and every reading are faked: no sleep, no Claude call."""
+
+    for _n in [n for n in dir(SpendLimits) if n.startswith("test_")]:
+        locals()[_n] = None
+    del _n
+
+    GATE = {"max_load": 10, "min_mem_pct": 25, "min_disk_gb": 20, "min_cpu_speed_pct": 70}
+
+    def setUp(self):
+        super().setUp()
+        self.now = [1000.0]
+        patch = mock.patch.object(cf, "clock", lambda: self.now[0])
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.gov_cfg = {"kit_dir": self.kit, "gate": dict(self.GATE)}
+
+    def reading(self, load=1.0, mem=80, speed=100, disk=100):
+        r = {"load": (load, load, load), "mem_pct": mem, "disk_gb": disk}
+        if speed is not None:
+            r["cpu_speed_pct"] = speed
+        return r
+
+    def log(self):
+        p = os.path.join(self.kit, "driver.log")
+        return rd(p) if os.path.exists(p) else ""
+
+    def step(self, gov, top=4, busy=0, wants=True, reading=True, room=None, after=0):
+        self.now[0] += after
+        reading = self.reading() if reading is True else reading
+        return gov.step(top, busy, wants, reading, self.gov_cfg["gate"], top if room is None else room)
+
+    def lowered(self, top=4):
+        """A governor one step down from `top`, with its settle time not yet run."""
+        gov = cf.Governor(self.gov_cfg, top)
+        self.step(gov, top=top, reading=self.reading(speed=80))
+        self.assertEqual(gov.work, top - 1)
+        return gov
+
+    # ----- the gate -----
+
+    def test_a_slow_cpu_holds_a_start_through_read_gate(self):
+        with mock.patch.object(cf, "read_headroom", lambda cfg, timeout=20: self.reading(speed=None)), \
+                mock.patch.object(cf, "machine_speed", lambda: ({"cpu_speed_pct": 55}, {})):
+            got = cf.read_gate({"worktrees_root": self.tmp})
+            self.assertEqual(got["cpu_speed_pct"], 55)
+            self.assertFalse(cf.gate_ok(self.GATE, got))
+            self.assertIn("speed 55%", cf.describe(got))
+        with mock.patch.object(cf, "read_headroom", lambda cfg, timeout=20: self.reading(speed=None)), \
+                mock.patch.object(cf, "machine_speed", lambda: ({}, {"cpu_speed_pct": cf.NOT_REPORTED})):
+            got = cf.read_gate({"worktrees_root": self.tmp})
+            self.assertNotIn("cpu_speed_pct", got, "a machine that gives none is not held by it")
+            self.assertTrue(cf.gate_ok(self.GATE, got))
+            self.assertNotIn("speed", cf.describe(got))
+        self.assertIn("min_cpu_speed_pct", cf.GATE_KEYS)
+        self.assertEqual(cf.load_config(self.cfgpath)["gate"]["min_cpu_speed_pct"], 0, "the config's own value")
+        del self.cfg["gate"]["min_cpu_speed_pct"]
+        self.write_cfg()
+        self.assertEqual(cf.load_config(self.cfgpath)["gate"]["min_cpu_speed_pct"], 70, "the default")
+
+    def test_the_gate_file_takes_the_new_key_and_refuses_a_bad_one(self):
+        pace = cf.Pacing(self.gov_cfg, 2)
+        self.assertEqual(json.loads(rd(os.path.join(self.kit, "gate")))["min_cpu_speed_pct"], 70)
+        wr(os.path.join(self.kit, "gate"), '{"min_cpu_speed_pct": 40}')
+        self.assertEqual(pace.gate()["min_cpu_speed_pct"], 40, "live, as the others are")
+        wr(os.path.join(self.kit, "gate"), '{"min_cpu_speed_pct": "hot"}')
+        self.assertEqual(pace.gate()["min_cpu_speed_pct"], 40)
+        pace.close()
+
+    # ----- the governor -----
+
+    def test_a_strained_reading_lowers_once_and_not_twice_inside_the_settle_time(self):
+        gov = cf.Governor(self.gov_cfg, 4)
+        hot = self.reading(speed=80)  # the gate lets it go (80 > 70), but under 90 is strain
+        self.assertEqual(self.step(gov, reading=hot), 3)
+        for after in (1, 120, 150):  # 271 s in all: still inside 300
+            self.assertEqual(self.step(gov, reading=hot, after=after), 3, "no second move inside the settle time")
+        self.assertEqual(self.log().count("governor: working ceiling"), 1)
+        self.assertEqual(self.step(gov, reading=hot, after=30), 2, "300 s on: the next one")
+        self.assertEqual(self.log().count("governor: working ceiling"), 2)
+        self.assertIn("governor: working ceiling 4 -> 3 (max 4; strained: the CPU speed limit is 80%; "
+                      "load 1.0/1.0/1.0 mem 80% disk 100G speed 80%)", self.log())
+
+    def test_the_gate_refusing_is_strain_and_the_ceiling_never_goes_under_one(self):
+        gov = cf.Governor(self.gov_cfg, 2)
+        self.assertEqual(self.step(gov, top=2, reading=self.reading(load=11)), 1)
+        self.assertIn("strained: the gate refuses it", self.log())
+        for _ in range(3):
+            self.assertEqual(self.step(gov, top=2, reading=self.reading(load=11), after=301), 1, "never under 1")
+        self.assertEqual(self.log().count("governor: working ceiling"), 1, "no move, no line")
+        for kw in ({"mem": 10}, {"speed": 65}, {"disk": 5}, {"mem": None}):
+            self.assertEqual(self.step(cf.Governor(self.gov_cfg, 3), top=3, reading=self.reading(**kw)), 2, kw)
+
+    def test_calm_raises_only_when_the_working_ceiling_is_what_holds_a_start_back(self):
+        calm = self.reading(load=5.9)  # 59% of the gate's 10
+        self.assertEqual(self.step(self.lowered(), busy=3, reading=calm, after=301), 4, "full at 3 and wanting")
+        not_binding = {"slots free, so the ceiling holds nothing": dict(busy=2),
+                       "no start wanted": dict(busy=3, wants=False),
+                       "max or a cap leaves no room": dict(busy=3, room=3)}
+        for why, kw in not_binding.items():
+            self.assertEqual(self.step(self.lowered(), reading=calm, after=301, **kw), 3, why)
+        not_calm = {"load at 60%": self.reading(load=6.0), "memory under floor + 10": self.reading(mem=34),
+                    "speed under 100": self.reading(speed=95)}
+        for why, r in not_calm.items():
+            self.assertEqual(self.step(self.lowered(), busy=3, reading=r, after=301), 3, why)
+        self.assertEqual(self.step(self.lowered(), busy=3, reading=self.reading(speed=None, load=5.9), after=301), 4,
+                         "no speed reported counts as calm")
+        self.assertEqual(self.step(cf.Governor(self.gov_cfg, 4), busy=4, reading=calm, after=301), 4, "never over max")
+
+    def test_a_raise_waits_the_settle_time_too_and_one_step_is_one_step(self):
+        gov = cf.Governor(self.gov_cfg, 5)
+        for _ in range(3):
+            self.step(gov, top=5, reading=self.reading(speed=80), after=301)
+        self.assertEqual(gov.work, 2)
+        calm = self.reading(load=1)
+        self.assertEqual(self.step(gov, top=5, busy=2, reading=calm, after=10), 2, "the last move was 10 s ago")
+        self.assertEqual(self.step(gov, top=5, busy=2, reading=calm, after=300), 3, "up by one, not to max")
+        self.assertEqual(self.step(gov, top=5, busy=3, reading=calm, after=10), 3)
+
+    def test_it_follows_max_when_a_person_edits_it(self):
+        gov = self.lowered()
+        self.assertEqual(self.step(gov, top=2, reading=None), 2, "lowered below it: clamped at once")
+        self.assertEqual(self.step(gov, top=6, reading=None), 6, "raised: the room added opens at once")
+        gov = cf.Governor(self.gov_cfg, 4)
+        for _ in range(3):
+            self.step(gov, reading=self.reading(speed=80), after=301)
+        self.assertEqual(gov.work, 1)
+        self.assertEqual(self.step(gov, top=6, reading=None), 3, "raised by 2: two more places, not the whole of max")
+        self.assertEqual(self.step(gov, top=0, reading=None), 0, "0 holds every start, as before")
+
+    def test_off_it_never_moves_and_never_asks_for_a_reading(self):
+        self.gov_cfg["governor"] = False
+        gov = cf.Governor(self.gov_cfg, 4)
+        self.assertFalse(gov.due(4))
+        self.assertEqual(self.step(gov, reading=self.reading(load=99, speed=10), after=999), 4)
+        self.assertEqual(self.log(), "")
+
+    def test_pacing_holds_the_lowest_of_max_the_governor_and_the_cap_and_writes_it(self):
+        pace = cf.Pacing(self.gov_cfg, 4)
+        path = os.path.join(self.kit, "ceiling")
+        self.assertEqual(pace.ceiling(4, 0, True, self.reading()), 4)
+        self.assertEqual(json.loads(rd(path)), {"in_force": 4, "max": 4, "pace": None, "why": "", "working": 4})
+        self.now[0] += 301
+        self.assertEqual(pace.ceiling(4, 0, True, self.reading(speed=80)), 3)
+        self.assertEqual(json.loads(rd(path))["why"], "strained: the CPU speed limit is 80%")
+        self.assertEqual(pace.ceiling(4, 0, True, None, (2, "paced to reach 60%")), 2)
+        got = json.loads(rd(path))
+        self.assertEqual((got["in_force"], got["working"], got["pace"], got["why"]), (2, 3, 2, "paced to reach 60%"))
+        self.assertEqual(pace.ceiling(4, 0, True, None, (9, "paced")), 3, "a cap above the rest narrows nothing")
+        pace.close()
+        self.assertFalse(os.path.exists(path), "gone with the driver")
+
+    def test_governor_config_must_be_true_or_false(self):
+        self.cfg["governor"] = "yes"
+        self.write_cfg()
+        r = self.cli("check")
+        self.assertEqual(r.returncode, cf.EXIT_USAGE)
+        self.assertIn("governor must be true or false", r.stderr)
+
+    # ----- both loops use it, and neither touches a running session -----
+
+    def fake_loop(self, speeds, life=2):
+        """Patches for an in-process drive or drain: a reading that steps the
+        clock past the settle time, and sessions that are only counted."""
+        started, peak, seen = [], [0], iter(speeds)
+        self.last_speed, self.procs = [100], []
+
+        def read_gate(cfg, timeout=20):
+            self.now[0] += 301
+            self.last_speed[0] = next(seen, self.last_speed[0])
+            return self.reading(speed=self.last_speed[0])
+
+        def spawn(cfg, argv, out, label, env=None):
+            p = FakeSession(life)
+            started.append(label)
+            with open(out, "w") as f:
+                f.write(f"START 2026-12-14T01:00:00Z {label} model=m session=s-{p.pid} wt=/w/{label} log=/l\n"
+                        f"END 2026-12-14T01:05:00Z rc=0 result=DONE session=s-{p.pid} models=- review_model=- "
+                        f"result_line=in-shape out=/o\n")
+            self.procs.append(p)
+            peak[0] = max(peak[0], sum(1 for q in self.procs if q.returncode is None))
+            return p
+
+        for p in (mock.patch.object(cf, "read_gate", read_gate), mock.patch.object(cf, "spawn", spawn)):
+            p.start()
+            self.addCleanup(p.stop)
+        return started, peak
+
+    def loaded(self, **over):
+        self.cfg.update({"governor": True, "max_concurrent": 3, "poll_seconds": 0, "stagger_seconds": 0,
+                         "gate": dict(self.GATE), **over})
+        self.write_cfg()
+        return cf.load_config(self.cfgpath)
+
+    def jobs(self, n=5):
+        return [{"repo": "alpha", "label": f"alpha-{i}", "prompt": self.prompt, "vars": {}} for i in range(n)]
+
+    def test_a_drive_lowers_its_ceiling_in_heat_and_starts_every_job_without_touching_one(self):
+        cfg = self.loaded()
+        started, peak = self.fake_loop([80] * 5)
+        cf.drive(cfg, self.jobs(), [], 3, False, False, "2026-12-14")
+        log = self.log()
+        self.assertEqual(len(started), 5, "all five ran: the ceiling never goes under 1\n" + log)
+        self.assertIn("governor: working ceiling 3 -> 2", log)
+        self.assertIn("governor: working ceiling 2 -> 1", log)
+        self.assertNotIn("working ceiling 1 -> 0", log)
+        self.assertIn("drive up: 5 jobs, max 3", log)
+        self.assertIn("governor on", log)
+        self.assertEqual(peak[0], 1, "the second look came before a second start")
+        self.assertFalse(os.path.exists(os.path.join(self.kit, "ceiling")), "removed with the driver")
+
+    def test_a_drive_with_the_governor_off_runs_at_the_maximum_in_the_same_heat(self):
+        cfg = self.loaded(governor=False)
+        started, peak = self.fake_loop([80] * 20, life=4)
+        cf.drive(cfg, self.jobs(), [], 3, False, False, "2026-12-14")
+        self.assertEqual((len(started), peak[0]), (5, 3))
+        self.assertNotIn("governor: working ceiling", self.log())
+
+    def drain_queue(self, picks):
+        out = iter(picks)
+
+        def queue_call(cfg, name, values, timeout=None):
+            return subprocess.CompletedProcess([name], 0, next(out, "") if name == "next" else "", "")
+        patch = mock.patch.object(cf, "queue_call", queue_call)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def run_drain(self, cfg, max_n=3):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = cf.drain(cfg, [], max_n, False)
+        return code, buf.getvalue()
+
+    def picks(self, prefix, n):
+        return [f"alpha\t{prefix}/{i}\tdocs/brief.md\n" for i in range(n)]
+
+    def test_a_drain_lowers_its_ceiling_in_heat_and_ends_with_every_pass_started(self):
+        cfg = self.loaded()
+        started, peak = self.fake_loop([80] * 6)
+        self.drain_queue(self.picks("010", 5))
+        code, out = self.run_drain(cfg)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(started), 5, self.log())
+        self.assertIn("governor: working ceiling 3 -> 2", self.log())
+        self.assertIn("governor: working ceiling 2 -> 1", self.log())
+        self.assertIn("governor on", self.log())
+        self.assertEqual(peak[0], 1)
+
+    # ----- the taper -----
+
+    def finish(self, at, meter=10, **limits):
+        """A Limits with a finish time, on a faked meter and a faked history:
+        50 points to the limit, 5 a pass, half an hour a pass."""
+        patch = mock.patch.object(cf, "pass_history",
+                                  lambda cfg: {"duration_s": {"n": 4, "median": 1800.0, "max": 3600.0}})
+        patch.start()
+        self.addCleanup(patch.stop)
+        return self.limits(meter=meter, **{"weekly": 50, "pass_weekly": 5, "finish_by": at, **limits})
+
+    def test_the_taper_works_out_the_running_count_at_three_points(self):
+        """Ten passes of half an hour: five pass-hours of work to fit before the time."""
+        lim = self.finish("2026-12-14T10:00")
+        for now, want in (("2026-12-14T00:00", 1), ("2026-12-14T07:00", 2), ("2026-12-14T09:00", 5),
+                          ("2026-12-14T09:30", 10)):
+            self.assertEqual(lim.pace(0, 0, at=cf.parse_utc(now))[0], want, now)
+
+    def test_the_taper_reads_the_meter_again_so_other_sessions_use_corrects_it(self):
+        lim = self.finish("2026-12-14T10:00", meter=[10, 10, 40])
+        at = cf.parse_utc("2026-12-14T08:00")
+        self.assertEqual(lim.pace(0, 0, at=at)[0], 3, "50 points left, 2 h: 2.5 up to 3")
+        got = lim.pace(1, 1, at=at)  # a pass started: the meter is read again, and others had moved it
+        self.assertEqual(got[0], 1, "20 points left of the 60: two pass-hours in two")
+        self.assertEqual(got[1], "paced to reach 60% of the weekly meter by 2026-12-14 10:00Z")
+
+    def test_the_taper_takes_the_lower_target_and_never_under_one(self):
+        lim = self.finish("2026-12-14T10:00", meter=58, weekly=50, weekly_to=60)
+        n, why = lim.pace(0, 0, at=cf.parse_utc("2026-12-14T09:00"))
+        self.assertEqual(n, 1, "2 points left: well under one pass, so 1")
+        self.assertIn("reach 60%", why)
+
+    def test_after_the_time_it_narrows_nothing_and_says_so_once(self):
+        lim = self.finish("2026-12-14T10:00")
+        self.assertIsNone(lim.pace(0, 0, at=cf.parse_utc("2026-12-14T10:00")))
+        self.assertIsNone(lim.pace(0, 0, at=cf.parse_utc("2026-12-14T11:00")))
+        self.assertEqual(self.log().count("has passed; it narrows nothing now"), 1)
+
+    def test_a_change_of_the_figure_is_logged_once_per_change_not_per_loop(self):
+        lim = self.finish("2026-12-14T10:00")
+        for _ in range(4):
+            lim.pace(0, 0, at=cf.parse_utc("2026-12-14T00:00"))
+        for _ in range(2):
+            lim.pace(0, 0, at=cf.parse_utc("2026-12-14T07:00"))
+        self.assertEqual(self.log().count("pace: "), 2)
+        self.assertIn("pace: 1 at once to reach 60% by 2026-12-14T10:00Z (50 points left, 5 a pass, "
+                      "0.50 h a pass, 10.00 h left)", self.log())
+
+    def test_a_finish_time_is_refused_plainly_when_what_it_needs_is_missing(self):
+        with self.assertRaises(cf.Refusal) as e:
+            cf.Limits({"kit_dir": self.kit, "limits": {"finish_by": "2026-12-14T10:00", "pass_weekly": 5}},
+                      os.path.join(self.kit, "launched-x.txt"))
+        self.assertEqual(e.exception.code, cf.EXIT_USAGE)
+        self.assertIn("a finish time needs a weekly limit to pace", str(e.exception))
+        with mock.patch.object(cf, "pass_history", lambda cfg: {"duration_s": {"median": 60}}):
+            with self.assertRaises(cf.Refusal) as e:
+                self.limits(weekly=20, at_limit="finish", finish_by="2026-12-14T10:00")
+        self.assertEqual(e.exception.code, cf.EXIT_USAGE)
+        self.assertIn("needs limits.pass_weekly", str(e.exception))
+        with mock.patch.object(cf, "pass_history", lambda cfg: {"measured": False, "note": cf.NO_MEASUREMENT}):
+            with self.assertRaises(cf.Refusal) as e:
+                self.limits(weekly=20, pass_weekly=2, finish_by="2026-12-14T10:00")
+        self.assertEqual(e.exception.code, cf.EXIT_SETUP)
+        self.assertIn("no completed pass in this kit's history has a measured duration", str(e.exception))
+        with self.assertRaises(ValueError):
+            cf.check_limits({"finish_by": "tomorrow"})
+
+    def test_through_the_command_line_a_bad_finish_time_and_a_missing_need_are_refused(self):
+        r = self.cli("drain", "--finish-by", "next week")
+        self.assertEqual(r.returncode, cf.EXIT_USAGE, r.stderr)
+        self.assertIn("--finish-by: finish_by must be a UTC time", r.stderr)
+        r = self.cli("drain", "--finish-by", "2999-01-01T00:00")
+        self.assertEqual(r.returncode, cf.EXIT_USAGE)
+        self.assertIn("a finish time needs a weekly limit to pace", r.stderr)
+        r = self.cli("drain", "--finish-by", "2999-01-01T00:00", "--limit", "weekly=10%", "--at-limit", "finish")
+        self.assertEqual(r.returncode, cf.EXIT_USAGE)
+        self.assertIn("a finish time needs limits.pass_weekly", r.stderr)
+        self.cfg["limits"] = {"pass_weekly": 2}
+        self.write_cfg()
+        r = self.cli("drain", "--finish-by", "2999-01-01T00:00", "--limit", "weekly=10%")
+        self.assertEqual(r.returncode, cf.EXIT_SETUP, r.stdout + r.stderr)
+        self.assertIn("no completed pass in this kit's history has a measured duration", r.stderr)
+        self.assertEqual(self.calls(), [], "nothing started")
+
+    def paced_drain(self, finish):
+        cfg = self.loaded(limits={"weekly": 50, "pass_weekly": 5, "finish_by": f"{finish:%Y-%m-%dT%H:%M:%S}"})
+        for p in (mock.patch.object(cf, "read_meter", lambda cfg: ({"all models": 10}, "")),
+                  mock.patch.object(cf, "pass_history", lambda cfg: {"duration_s": {"median": 1800.0}})):
+            p.start()
+            self.addCleanup(p.stop)
+        started, peak = self.fake_loop([100] * 30, life=3)
+        self.drain_queue(self.picks("010", 4))
+        code, out = self.run_drain(cfg)
+        self.assertEqual(code, 0, out)
+        return started, peak
+
+    def test_a_drain_paced_to_a_time_never_runs_more_than_the_pace(self):
+        started, peak = self.paced_drain(cf.now_utc() + dt.timedelta(hours=10))
+        self.assertEqual((len(started), peak[0]), (4, 1), "pace 1: one pass at a time\n" + self.log())
+        self.assertIn("pace: 1 at once to reach 60%", self.log())
+
+    def test_a_time_already_gone_narrows_a_drain_nothing(self):
+        started, peak = self.paced_drain(cf.now_utc() - dt.timedelta(hours=1))
+        self.assertEqual((len(started), peak[0]), (4, 3), self.log())
+        self.assertIn("has passed; it narrows nothing now", self.log())
+
+    def test_the_limits_file_takes_a_finish_time_live_and_refuses_one_that_cannot_be_kept(self):
+        lim = self.finish("2026-12-14T10:00")
+        wr(lim.path, json.dumps({"weekly": 50, "pass_weekly": 5}))
+        lim.reload()
+        self.assertNotIn("finish_by", lim.now, "taken out live: the taper ends")
+        wr(lim.path, json.dumps({"usd": 5, "at_limit": "finish", "finish_by": "2026-12-14T10:00"}))
+        lim.reload()
+        self.assertNotIn("finish_by", lim.now, "refused: it has no weekly limit to pace")
+        self.assertIn("a finish time needs a weekly limit to pace", self.log())
+        wr(lim.path, json.dumps({"weekly": 50, "pass_weekly": 5, "finish_by": "2026-12-14T11:00"}))
+        lim.reload()
+        self.assertEqual(lim.now["finish_by"], "2026-12-14T11:00")
 
 
 class HelpAndManual(unittest.TestCase):

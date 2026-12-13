@@ -30,6 +30,8 @@ THERM = ("Note: No thermal warning level has been recorded\nNote: No performance
 IOSTAT = ("      cpu    load average\n us sy id   1m   5m   15m\n 1 1 98  7.85 7.81 9.44\n 34 25 41  7.85 7.81 9.44\n")
 SWAP = "total = 4096.00M  used = 3295.25M  free = 800.75M  (encrypted)\n"
 BATT = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t87%; charging; 0:40 remaining present: true\n"
+IOREG = ('    | |   "PerformanceStatistics" = {"Device Utilization %"=28,"Renderer Utilization %"=21}\n'
+         '    | |   "PerformanceStatistics" = {"Device Utilization %"=3,"Tiler Utilization %"=0}\n')
 USAGE = {"all models": {"used_pct": 71, "resets": "Dec 14 at 12pm (Pacific/Auckland)"},
          "Fable": {"used_pct": 63, "resets": "Dec 14 at 12pm (Pacific/Auckland)"}}
 
@@ -56,7 +58,7 @@ class StatusBase(unittest.TestCase):
         self.cfg = {"kit_dir": self.kit, "repos_root": os.path.join(self.tmp, "src"),
                     "worktrees_root": os.path.join(self.tmp, "wt"), "default_model": "m"}
         self.said = {"pmset -g therm": (THERM % 100, ""), "iostat": (IOSTAT, ""), "sysctl": (SWAP, ""),
-                     "pmset -g batt": (BATT, "")}
+                     "pmset -g batt": (BATT, ""), "ioreg": (IOREG, "")}
         self.headroom = {"load": (3.0, 4.0, 5.0), "mem_pct": 62, "disk_gb": 84}
         self.usage = mock.Mock(return_value=(USAGE, ""))
         env = {k: v for k, v in os.environ.items() if k != "CCFLEET_CONFIG"}
@@ -153,6 +155,38 @@ class NoConfig(StatusBase):
         self.assertIn("--since must be", self.status("--since", "yesterday", rc=cf.EXIT_USAGE))
 
 
+class HeldCeiling(StatusBase):
+    """The governor's working ceiling beside the maximum (320/980)."""
+
+    def test_status_shows_the_working_ceiling_beside_the_maximum_and_why(self):
+        self.driver("09:24Z drain up: max 4, gate {}\n", max_n=4)
+        out = self.status()
+        self.assertIn("(most at once: 4)", out, "no ceiling file: the maximum alone")
+        d = self.data()["run"]
+        self.assertEqual((d["most_at_once"], d["ceiling_in_force"], d["ceiling_why"]), (4, None, None))
+        wr(os.path.join(self.kit, "ceiling"), json.dumps(
+            {"in_force": 2, "max": 4, "working": 2, "pace": None, "why": "strained: the CPU speed limit is 80%"}))
+        self.assertIn("(most at once: 4; held to 2 now: strained: the CPU speed limit is 80%)", self.status())
+        d = self.data()["run"]
+        self.assertEqual((d["most_at_once"], d["ceiling_in_force"], d["ceiling_why"]),
+                         (4, 2, "strained: the CPU speed limit is 80%"), "fields are added, none renamed")
+        wr(os.path.join(self.kit, "ceiling"), json.dumps({"in_force": 4, "max": 4, "working": 4, "pace": None, "why": ""}))
+        self.assertIn("(most at once: 4)", self.status(), "equal to the maximum: nothing to say")
+        for bad in ("{half", "[1]", json.dumps({"in_force": "2"}), json.dumps({"in_force": True})):
+            wr(os.path.join(self.kit, "ceiling"), bad)
+            self.assertIn("(most at once: 4)", self.status(), bad)
+
+    def test_a_driver_with_its_working_ceiling_full_is_not_called_quiet(self):
+        self.driver("09:24Z drain up: max 4, gate {}\n", max_n=4, wrote=3600)
+        self.running("alpha-010-1", "s1")
+        self.running("alpha-010-2", "s2")
+        self.assertIn("with a slot free", self.status(), "two running under a maximum of 4")
+        wr(os.path.join(self.kit, "ceiling"), json.dumps({"in_force": 2, "max": 4, "why": "x"}))
+        out = self.status()
+        self.assertIn("every slot in use", out)
+        self.assertNotIn("with a slot free", out)
+
+
 class MachineOnly(StatusBase):
     """`status --machine` (490/120): the one computer reading, for a tool such as
     ccopen that wants nothing else, and so does not wait on the meter."""
@@ -184,6 +218,32 @@ class MachineOnly(StatusBase):
 
 
 class Machine(StatusBase):
+    def test_the_gpu_is_the_busiest_accelerator_and_only_a_figure(self):
+        """The GPU's use is shown and never held on: the busiest of several
+        accelerators, read without root; one that prints none is not reported
+        or unknown with its reason, never a zero."""
+        m = cf.read_machine()
+        self.assertEqual(m["gpu_use_pct"], 28)
+        self.assertIn("GPU in use: 28%", self.status(config=False))
+        gate = {"max_load": 9, "min_mem_pct": 25, "min_disk_gb": 20, "min_cpu_speed_pct": 70}
+        self.assertTrue(cf.gate_ok(gate, {**m, "gpu_use_pct": 100}), "a busy GPU holds no start")
+        self.said["ioreg"] = ("no figures here\n", "")
+        self.assertEqual(cf.read_machine()["why"]["gpu_use_pct"], cf.NOT_REPORTED)
+        self.said["ioreg"] = (None, "cannot run ioreg (No such file or directory)")
+        self.assertIn("GPU in use: unknown (cannot run ioreg", self.status(config=False))
+        with mock.patch.object(cf.sys, "platform", "linux"):
+            self.assertEqual(cf.machine_gpu(), ({}, {"gpu_use_pct": cf.NOT_REPORTED}))
+
+    def test_the_gate_holds_on_a_slow_cpu_and_not_on_one_that_reports_none(self):
+        m = {**cf.read_machine(), "cpu_speed_pct": 69}
+        gate = {"max_load": 99, "min_mem_pct": 25, "min_disk_gb": 20, "min_cpu_speed_pct": 70}
+        self.assertFalse(cf.gate_ok(gate, m))
+        self.assertTrue(cf.gate_ok(gate, {**m, "cpu_speed_pct": 70}), "at the floor is not under it")
+        self.assertTrue(cf.gate_ok(gate, {**m, "cpu_speed_pct": None}), "a machine that reports none is not held")
+        self.assertTrue(cf.gate_ok({**gate, "min_cpu_speed_pct": 0}, m), "0 switches it off")
+        self.assertTrue(cf.gate_ok({k: v for k, v in gate.items() if k != "min_cpu_speed_pct"}, m),
+                        "a gate written before the key existed does not hold on it")
+
     def test_a_held_back_cpu_is_said_though_the_warning_line_reads_clear(self):
         self.said["pmset -g therm"] = (THERM % 53, "")
         out = self.status(config=False)

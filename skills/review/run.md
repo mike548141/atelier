@@ -172,11 +172,13 @@ brief a pass whose subject this session built.
    the queue claim, and a headless orchestrator that spawns the one reviewer
    as its subagent (so both bill the repo), holds the context partition, and
    folds and lands the result. The driver starts one pass per stagger only
-   while load, memory and disk have headroom, and stops on: the queue empty,
+   while load, memory, disk and the CPU speed limit have headroom, and stops on: the queue empty,
    the reset, a spend limit, the stop file, a pass reporting `BUDGET EXHAUSTED`, or three
    unclean ends in a row (which is how a spent weekly limit looks from
    outside). The ceiling is live: to pace the drain against the budget, edit
-   the number in `<kit_dir>/max` rather than stopping it.
+   the number in `<kit_dir>/max` rather than stopping it. A governor moves the
+   working ceiling under that number by itself, down when the machine is
+   strained and up when it is calm, so nobody lowers it for heat by hand.
    While it runs, give the principal a status update every hour from
    `ccfleet status` (`COMMUNICATION.md` § *A long run reports every hour*).
    The launched list holds passes that *started*: a pass that ends before its
