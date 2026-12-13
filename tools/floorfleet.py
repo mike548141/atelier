@@ -142,6 +142,11 @@ WHAT THIS CANNOT SEE — read before trusting a clean board
   residual has shrunk from "hooks are unknowable remotely" to "whether this
   clone points at them is unknowable remotely" — real, but much smaller. CI
   stays the backstop precisely because that last step cannot be guaranteed.
+  Both columns also say whether the file IS `tools/pre-commit.sample` (`320/1120`;
+  line endings and trailing space aside, the sample takes no fill-in): `drifted`
+  is a line of code that differs, `reworded` is the sample's code with other
+  comments or blank lines. Each is shown on its own line, is amber, and changes
+  no exit code. `compare_hook` says which sample (the one at the child's pin).
 - **Discovery is one level under the search roots by default**, and only repos
   carrying an atelier pin in CLAUDE.md. A child nested deeper, or one that never
   took a pin, is invisible — not red, just absent. This was the one absence the
@@ -749,26 +754,97 @@ def read_boundary(repo: Path) -> tuple[str, str]:
 
 
 SHIM_PATH = ".githooks/pre-commit"
+HOOK_SAMPLE = "tools/pre-commit.sample"
+
+# The words for a hook file that names the registry (`floor.py`), by how it
+# compares with the sample it was copied from. Only `current` is the sample.
+HOOK_CURRENT = "current"
+HOOK_REWORDED = "reworded"   # the same code; comments or blank lines differ
+HOOK_DRIFTED = "drifted"     # a line of code differs from the sample
+
+
+def _hook_lines(text: str) -> list[str]:
+    """A hook's lines as the comparison reads them: CRLF read as LF, trailing
+    white space off every line, blank lines at the end dropped. That is every
+    fill-in a child may make. The sample has no placeholder (unlike the floor
+    block's four): `/atelier:repo create` and `/atelier:repo hook` copy it as it
+    is, and what a repo decides goes in `.atelier-floor.json` or in git config
+    (`hooks.atelierTools`), "never here" in the sample's own words. So a changed
+    word is a change, however small."""
+    lines = [l.rstrip() for l in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def _hook_code(lines: list[str]) -> list[str]:
+    """The lines that run: not blank, not a whole-line comment (the shebang is
+    not a comment, it picks the interpreter)."""
+    return [l for l in lines if l.strip() and (not l.lstrip().startswith("#") or l.startswith("#!"))]
+
+
+def _sample_at(ref: str | None) -> str | None:
+    """`tools/pre-commit.sample` in this tool's own atelier checkout at `ref`
+    (a commit), else None when atelier has no such commit or file."""
+    out = pins.git(["-C", str(main_checkout(Path(__file__).resolve().parent.parent)),
+                    "show", f"{ref or 'HEAD'}:{HOOK_SAMPLE}"], check=False)
+    return out.stdout if out.returncode == 0 else None
+
+
+def compare_hook(text: str, pin: str | None) -> str:
+    """How a hook that names the registry compares with the sample: `current`,
+    `reworded` (code the same, comments or blank lines not) or `drifted` (a line
+    of code differs).
+
+    WHICH SAMPLE. The sample at the child's PIN, as `pins.py --floor` reads the
+    floor block at the child's pin and not at HEAD: a child is blamed for what it
+    changed, never for atelier having moved since it last copied. A hook that is
+    the sample at HEAD reads `current` whatever the pin says (a child may copy
+    ahead of its pin). A child with no readable pin, or one whose pin atelier
+    does not hold, is read against HEAD, and that is all the answer can be.
+    What this leaves: a hook that is the sample at an old pin reads `current`
+    while the sample has moved on, the same way a floor copy does; the pin gap
+    is where `pins.py` reports it, and a bump brings the new sample. Neither
+    word is red and neither changes an exit code: this reports, it never blocks."""
+    have = _hook_lines(text)
+    head = _sample_at(None)
+    if head is not None and have == _hook_lines(head):
+        return HOOK_CURRENT
+    sample = _sample_at(pin) if pin else None
+    if sample is None:
+        sample = head
+    if sample is None:
+        return HOOK_DRIFTED  # no sample to read: nothing proves it current
+    want = _hook_lines(sample)
+    if have == want:
+        return HOOK_CURRENT
+    return HOOK_REWORDED if _hook_code(have) == _hook_code(want) else HOOK_DRIFTED
 
 
 def shim_state(read, child: Path) -> str:
-    """Is the *tracked* pre-commit shim in the repo, and does it route through
-    the registry rather than naming scanners itself?
+    """Is the *tracked* pre-commit shim in the repo, does it route through the
+    registry rather than naming scanners itself, and is it the sample?
 
     Unlike `hook_state` this is answerable on **either plane**, because
     `.githooks/pre-commit` is a file in the repository. It is the half of the
     hook question git actually transports: a fresh clone gets the shim, and all
     that remains machine-local is whether `core.hooksPath` points at it.
+
+    absent, legacy (names scanners itself), then `compare_hook`'s three words.
     """
     text = read(child, SHIM_PATH)
     if text is None:
         return "absent"
-    return "current" if "floor.py" in text else "legacy"
+    if "floor.py" not in text:
+        return "legacy"
+    return compare_hook(text, pins.pin_in(read(child, "CLAUDE.md")))
 
 
 def hook_state(child: Path) -> str:
-    """Is a scan hook installed in THIS clone, and does it route through the
-    registry? Machine-local by nature — see the docstring's residual."""
+    """Is a scan hook installed in THIS clone, does it route through the
+    registry, and is it the sample? Machine-local by nature — see the
+    docstring's residual. `tracked` or `installed` (by where it lives) when it
+    is the sample; `reworded` or `drifted` (see `compare_hook`) when it is not."""
     hooks_path = subprocess.run(
         ["git", "-C", str(child), "config", "--get", "core.hooksPath"],
         capture_output=True, text=True, check=False,
@@ -785,7 +861,10 @@ def hook_state(child: Path) -> str:
         except OSError:
             continue
         if "floor.py" in text:
-            return "tracked" if hooks_path else "installed"
+            how = compare_hook(text, pins.pin_in(_read_local(child, "CLAUDE.md")))
+            if how == HOOK_CURRENT:
+                return "tracked" if hooks_path else "installed"
+            return how
         return "legacy"  # a hook, but naming scanners itself
     return "none"
 
@@ -1540,13 +1619,14 @@ def evaluate(child: Path, remote: bool, status: bool = False) -> ChildFloor:
 ICON = {"wired": "✅", "pinned": "📌", "vendored": "🛑", "absent": "🛑",
         "unknown": "⚠️"}
 HOOK_ICON = {"tracked": "✅", "installed": "✅", "legacy": "⚠️", "none": "❌",
-             "unknown": "⚠️",
+             "unknown": "⚠️", HOOK_REWORDED: "📝", HOOK_DRIFTED: "⚠️",
              # --from-github: there is no working copy to ask, and saying so is
              # not the same as saying the hook is missing.
              "n/a": "—"}
 # The tracked shim, unlike the installed hook, is a fact about the REPO — so on
 # --remote these icons carry an estate-wide claim, not a machine-local one.
-SHIM_ICON = {"current": "✅", "legacy": "⚠️", "absent": "❌", "unknown": "⚠️"}
+SHIM_ICON = {"current": "✅", "legacy": "⚠️", "absent": "❌", "unknown": "⚠️",
+             HOOK_REWORDED: "📝", HOOK_DRIFTED: "⚠️"}
 # Only `passing` is green. `behind` and `no-result` are amber because something
 # ran; everything else is a red, including `unknown` — see ChildFloor.green.
 RUN_ICON = {"passing": "✅", "failing": "🛑", "actions-off": "🛑",
@@ -1873,6 +1953,21 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         lines.append("")
         lines.append(f"  Tracked shim missing or stale ({plane} — travels with a "
                      "clone): " + ", ".join(shimless))
+
+    # Drift from the sample: shown, never red. Code drift and comments-only
+    # drift are different facts, so they are different lines.
+    for word, what in ((HOOK_DRIFTED, "a line of code differs from tools/pre-commit.sample"),
+                       (HOOK_REWORDED, "the code is the sample's, comments or blank lines differ")):
+        shimmed = [i.name for i in infos if i.shim == word]
+        if shimmed:
+            lines.append("")
+            lines.append(f"  Tracked shim {word} ({what}; compared as at its pin): "
+                         + ", ".join(shimmed))
+        hooked = [i.name for i in infos if i.hook == word]
+        if hooked:
+            lines.append("")
+            lines.append(f"  Local hook {word} ({what}; this machine only): "
+                         + ", ".join(hooked))
 
     hookless = [i.name for i in infos if i.hook in ("none", "legacy")]
     if hookless:

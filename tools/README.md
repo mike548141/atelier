@@ -2904,7 +2904,10 @@ complete. Each module's docstring is its full manual.
   child, each resolved the way that child's own CI resolves it.
 - **`floorfleet.py`** answers whether every repo in the estate is actually
   running atelier's floor. It enumerates conformance rather than assuming it
-  (ADR 0008; `docs/method/PROPAGATION.md`).
+  (ADR 0008; `docs/method/PROPAGATION.md`). Its `shim:` and `hook:` columns also
+  compare the hook file with `tools/pre-commit.sample` as it stood at the child's
+  pin: `drifted` is a changed line of code, `reworded` a changed comment only.
+  Neither is red.
 
 ### `ci-off` — a child whose CI is off by ruling (`320/1010`)
 

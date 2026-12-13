@@ -19,3 +19,19 @@
       message), and nothing flagged it. Option: compare the wrapper to the
       sample with the child's sanctioned fill-ins normalised, as `pins.py
       --floor` does for the floor block.
+
+      ✅ **Hook-wrapper half done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker,
+      Opus 5.5 orchestrating):** `tools/floorfleet.py` no longer calls a hook
+      current because `floor.py` appears in it. `shim_state` and `hook_state` now
+      compare the file with `tools/pre-commit.sample` (`compare_hook`): line endings
+      and trailing space are the only fill-ins, because the sample has no placeholder
+      and a repo's own decisions live in `.atelier-floor.json` and git config. New
+      state words: `drifted` (a line of code differs) and `reworded` (the code is the
+      sample's, comments or blank lines differ), each on its own line of the board,
+      amber, with no exit code changed. The sample is read as at the child's pin, as
+      `pins.py --floor` reads the floor block, so a child is blamed for what it changed
+      and never for atelier moving on; the cost is that a hook equal to an old
+      sample reads `current` until a bump. A first run over this machine's repos found
+      7 current and 19 drifted, none reworded: nine differ by one changed message
+      line, the rest by more, so those hooks predate the sample's present form. **Still owed:** the ⏳ half
+      (a review-only marker, or one meaning for ⏳).
