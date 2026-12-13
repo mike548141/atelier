@@ -1,4 +1,4 @@
-- [ ] **Hand-up: ⏳ is used for a review waiting to run, a watch, and a plain wait alike, so a board's ⏳ count is not its review queue. And the fleet view calls a child's hook wrapper current on a substring test, so a wrapper can drift from the sample unnoticed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1145, wt: atelier-qr-7191-wrapper) **Hand-up: ⏳ is used for a review waiting to run, a watch, and a plain wait alike, so a board's ⏳ count is not its review queue. And the fleet view calls a child's hook wrapper current on a substring test, so a wrapper can drift from the sample unnoticed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 

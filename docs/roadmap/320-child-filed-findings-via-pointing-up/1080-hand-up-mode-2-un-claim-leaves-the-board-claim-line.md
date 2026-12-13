@@ -1,4 +1,4 @@
-- [ ] **Hand-up: `run.md` Mode 2's "un-claim" releases the queue claim but says nothing about the board's `[~]` claim line the pass's orchestrator wrote, so an un-claimed pass stays claimed on the board and every later drain skips it.** Reported 2026-12-06 by a private child's drain session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1145, wt: atelier-qr-7191-closeout) **Hand-up: `run.md` Mode 2's "un-claim" releases the queue claim but says nothing about the board's `[~]` claim line the pass's orchestrator wrote, so an un-claimed pass stays claimed on the board and every later drain skips it.** Reported 2026-12-06 by a private child's drain session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
