@@ -426,3 +426,6 @@ brief, which may sit outside the worktree. This file does not restate it.
    MAJORs first; what is left ready; when the budget ran out, or that it
    did not, said plainly; and under a spend limit, the drain's `LIMITS AT THE
    END` line.
+   A pass that closed on FAIL finished, and found major issues: say that.
+   "Failed" is only for a pass that gave no verdict (`REVIEW.md` § *The
+   lifecycle*, step 3).

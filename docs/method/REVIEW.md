@@ -510,6 +510,18 @@ artefact**, not a throwaway chat:
    `.deferred.md` sibling is folded in below the verdict and deleted at this
    step — the split exists to protect the reviewer during the run, and the
    record it leaves behind is one file, as it always was.
+   **The verdict word judges the work, never the review**: **PASS**, sound as
+   it stands; **PASS-WITH-FINDINGS**, sound to rely on, with findings to
+   decide; **FAIL**, not to be relied on as it stands, in the reviewer's
+   judgement, for the MAJORs it names. A review that returns any of the three
+   has done its job, FAIL above all. A review *fails* only when it ends with no
+   verdict, which is a drain pass's `RESULT: FAILED`. So a report to the
+   principal says the review finished and what it found ("finished: 2 major
+   issues, not ready to use"), and never "the review failed" for a FAIL. (The
+   principal, 2026-12-13, `320/1140`: *"To me a review has not "failed" if it
+   found major issues - that is its purpose to find risks, issues and
+   improvements. To say a review failed would mean something like it failed to
+   produce a verdict or something"*.)
 4. **Decision** — each finding is tagged **[fixed]** (done this session),
    **[backlog]** (a named ROADMAP slice), or **[rejected: grounds]** — the
    builder/owner may disagree with a finding, but the disagreement and its

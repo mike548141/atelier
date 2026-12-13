@@ -161,8 +161,9 @@ it. The method is as much the result as the verdict is: a third party should be
 able to re-run it and reach the same verdict, and a verdict they cannot is
 incomplete (`REVIEW.md` § *The lifecycle*, the principal's ruling of
 2026-11-15).
-Close with a verdict (**PASS**, **PASS-WITH-FINDINGS** or **FAIL**, the house's
-usual verdict words) appended below a divider in the brief, so the brief and its
+Close with a verdict (**PASS**, **PASS-WITH-FINDINGS** or **FAIL**: they judge
+the work, never the review, and `REVIEW.md` § *The lifecycle* step 3 defines
+them and how to report one) appended below a divider in the brief, so the brief and its
 verdict live together as the record. **Who applies a finding depends on what was
 reviewed** (`REVIEW.md` rules 3 and 4):
 - **Ordinary code:** the author may apply a finding, re-drive it the same

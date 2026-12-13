@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1059, wt: atelier-qr-7191-int) **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] 🎯 **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -41,3 +41,21 @@
       readers to check first: `tools/pointerscan.py` matches
       `PASS-WITH-FINDINGS` by name, and briefs already queued carry the
       old three.
+
+      🧩 **Option 2 done 2026-12-13 (queue run 7191800f, Opus 5.5,
+      principal-opened by `/atelier:work run`).** `REVIEW.md` § *The
+      lifecycle* step 3 defines the three words as a judgement on the work,
+      and says how a report to him puts one: the review finished, and what it
+      found; "failed" only for a pass with no verdict. `skills/review/brief.md`
+      and the drain report step in `skills/review/run.md` point at it. The
+      definition follows what the records do: about 180 of the verdict lines
+      that count MAJORs say PASS-WITH-FINDINGS with one or more, so the word is
+      the reviewer's judgement and not a count.
+      `review: not warranted`: it defines words already in use and carries his
+      own sentence; a wrong report is seen by him the moment he reads it.
+      🎯 **Owed to the principal: whether the words themselves change** for new
+      reviews, which is his to pick. Offered: *Sound* / *Sound, with findings*
+      / *Not ready to use*. Recommended: yes, from a date, with old records
+      left as they are. `tools/pointerscan.py` and any brief already queued
+      must read both sets first. He was asleep when this landed; it is put to
+      him at this run's end.
