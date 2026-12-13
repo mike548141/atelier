@@ -20,7 +20,8 @@ operator's private material, so:
     `file:<path>?mode=ro&immutable=1` plus `PRAGMA query_only=ON`. `mode=ro`
     refuses writes; `immutable=1` also takes no lock and never touches the
     -wal/-shm files, so the app that owns the store is never disturbed. Nothing
-    here writes, copies a store, or drives a GUI app (no osascript, no `open`).
+    here writes to a store or drives a GUI app (no osascript, no `open`), and
+    nothing copies one unless the caller asks with --wal.
   * SEARCH, NOT DUMP. Every search subcommand refuses to run with no filter,
     and every search stops at --limit (default 20) and SAYS SO when it did
     (stderr line, and `truncated` in --json). What the code cannot do is tell
@@ -39,6 +40,15 @@ operator's private material, so:
     is NOT evidence that nothing is there. The tool can also in principle read
     a torn page if the app is mid-write. Fine for search; re-check a value
     that matters.
+  * --wal READS THE NEWEST ROWS TOO, FROM A COPY (board 210/810). A store with
+    a non-empty -wal is copied with it into a private folder (mode 0700, under
+    the system's temporary folder), the log is folded into the COPY, and the
+    copy is read; the store itself is only ever read. A store that changed
+    while it was being copied is copied again, and after WAL_TRIES the search
+    stops with an error rather than read a mixed copy. The folder goes when the
+    search ends, however it ends short of a kill -9, and the next --wal clears
+    what one of those left. It is a whole copy of other people's messages for
+    as long as the search runs, so it is asked for, never the default.
   * THREATS THIS TOOL IS BUILT AGAINST, AND THOSE IT IS NOT. Not stopped, by
     design: any session with the shell's Full Disk Access can run it (it adds
     no gate of its own); and its output (other people's messages, a security
@@ -70,14 +80,15 @@ Usage:
   ccapple home      (--homes | --rooms | --zones | --accessories | --scenes | --automations)
                     [--home H] [--room R] [--text T]
   ccapple whatsapp  [--chat NAME|NUMBER|JID [--all-matches]] [--since D] [--until D] [--text T]
-  common: --limit N (default 20)  --json  --db PATH (override the store; repeatable
+  common: --limit N (default 20)  --json  --wal (read the newest rows too, from a
+  temporary copy of the store)  --db PATH (override the store; repeatable
   for contacts, reminders and whatsapp; for photos it is Photos.sqlite inside the
   .photoslibrary; a copy kept elsewhere finds its files in the live library, said on
   stderr, unless --library PATH names the .photoslibrary) messages also takes
   --contacts-db PATH.
   Dates are YYYY-MM-DD (or YYYYMMDD) in local time; --until is inclusive of that day.
-  --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB}}
-  for every search (status prints a list of per-store dicts).
+  --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB},
+  "wal_read_kb": {store: KB}} (the second: what --wal read) for every search (status prints a list of per-store dicts).
   Runtime: Python 3.8 or later (exercised on 3.9 and 3.14), standard library only.
   Full manual: man ccapple.
 
@@ -167,12 +178,11 @@ guess -- every decoder below returns None or raises rather than invent a value)
   Photos     ~/Pictures/Photos Library.photoslibrary (Photos.sqlite in database/,
              the search index in database/search/psi.sqlite, files under
              originals/ and resources/derivatives/). IN PLACE: both databases
-             are opened with open_ro() and NOTHING is copied (Photos.sqlite can
-             be gigabytes); the Photos app, PhotoKit and osascript are never
+             are opened with open_ro() and nothing is copied without --wal
+             (Photos.sqlite can be gigabytes); the Photos app, PhotoKit and osascript are never
              involved.
-             A COPY OF Photos.sqlite (the way round the unread -wal: the caller
-             copies it with its -wal/-shm and checkpoints the copy, then
-             passes --db <copy>) has no originals/ beside it. The files are
+             A COPY OF Photos.sqlite made by hand and passed as --db (--wal
+             makes its own, and needs none of this) has no originals/ beside it. The files are
              looked for in the .photoslibrary two levels above --db; where
              that is not a .photoslibrary, in the live library, with a stderr
              line saying so; --library PATH names the right one (and must be
@@ -340,9 +350,13 @@ import json
 import math
 import os
 import re
+import shutil
+import signal
 import sqlite3
+import stat
 import struct
 import sys
+import tempfile
 import unicodedata
 import uuid as _uuid
 import zlib
@@ -400,8 +414,103 @@ def require_home_mode(modes) -> None:
 
 # ---------------------------------------------------------------- opening ----
 
+WAL_PREFIX = "ccapple-wal-"
+WAL_TRIES = 3
+
+
+class WalCopies:
+    """The --wal reading: inside `with`, open_ro reads a store that has a
+    non-empty -wal from a checkpointed copy. Copies are made on first open, so
+    a search copies only what it reads, and go with their folder at the end."""
+
+    def __init__(self):
+        self.dir, self.copies, self.read_kb = None, {}, {}
+
+    def __enter__(self):
+        global _WAL
+        _sweep_wal_dirs()
+        self.dir = tempfile.mkdtemp(prefix="%s%d-" % (WAL_PREFIX, os.getpid()))
+        # A signal that ends the process ends it through `with`, so the copy goes.
+        self.old = {}
+        for name in ("SIGTERM", "SIGHUP"):
+            try:
+                self.old[name] = signal.signal(getattr(signal, name), lambda n, _f: sys.exit(128 + n))
+            except ValueError:  # not the main thread: the caller's signals are its own
+                pass
+        _WAL = self
+        return self
+
+    def __exit__(self, *_exc):
+        global _WAL
+        _WAL = None
+        shutil.rmtree(self.dir, ignore_errors=True)
+        for name, was in self.old.items():
+            signal.signal(getattr(signal, name), was)
+        if os.path.isdir(self.dir):
+            print("ccapple: the temporary copy at %s could not be removed: delete it" % self.dir, file=sys.stderr)
+
+    def path_for(self, path: str) -> str:
+        path = os.path.abspath(path)
+        if path not in self.copies:
+            kb = wal_pending_kb([path]).get(path)
+            if kb is None:
+                return path
+            self.copies[path] = self._copy(path)
+            self.read_kb[path] = kb
+        return self.copies[path]
+
+    def _copy(self, path: str) -> str:
+        need = os.path.getsize(path) + pending_wal_bytes(path)
+        if shutil.disk_usage(self.dir).free < 2 * need:
+            raise sqlite3.OperationalError("--wal needs %d MB free to copy %s" % (2 * need // 2**20 + 1, path))
+        dest = os.path.join(self.dir, "%d.sqlite" % len(self.copies))
+
+        def stamp():
+            return [(st.st_mtime_ns, st.st_size) for st in (os.stat(path), os.stat(path + "-wal"))]
+
+        for _ in range(WAL_TRIES):
+            try:
+                before = stamp()
+                shutil.copyfile(path, dest)
+                shutil.copyfile(path + "-wal", dest + "-wal")
+                same = stamp() == before
+            except OSError as exc:
+                raise sqlite3.OperationalError("--wal cannot copy %s (%s)" % (path, exc.strerror or exc))
+            if same:
+                break
+        else:
+            raise sqlite3.OperationalError("%s changed each time it was copied: its app is writing; try again, or "
+                                           "drop --wal" % path)
+        con = sqlite3.connect(dest)
+        try:
+            con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        finally:
+            con.close()
+        return dest
+
+
+_WAL: Optional[WalCopies] = None  # set while a --wal search runs
+
+
+def _sweep_wal_dirs() -> None:
+    """Remove copies a killed search left: ours by name, and its process gone."""
+    for d in glob.glob(os.path.join(glob.escape(tempfile.gettempdir()), WAL_PREFIX + "*")):
+        m = re.match(re.escape(WAL_PREFIX) + r"(\d+)-", os.path.basename(d))
+        try:
+            if not m or os.lstat(d).st_uid != os.getuid() or not stat.S_ISDIR(os.lstat(d).st_mode):
+                continue
+            os.kill(int(m.group(1)), 0)
+        except ProcessLookupError:
+            shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            continue
+
+
 def open_ro(path: str) -> sqlite3.Connection:
-    """Open a store read-only, no lock, no WAL. The single door to every store."""
+    """Open a store read-only, no lock, no WAL. The single door to every store.
+    Under --wal the file opened is the checkpointed copy of one with a log."""
+    if _WAL is not None:
+        path = _WAL.path_for(path)
     uri = "file:%s?mode=ro&immutable=1" % quote(os.path.abspath(path), safe="/")
     con = sqlite3.connect(uri, uri=True)
     con.execute("PRAGMA query_only=ON")
@@ -451,7 +560,7 @@ def wal_pending_kb(paths: Sequence[str]) -> Dict[str, int]:
 def wal_notice(store: str, kb: int) -> str:
     return ("ccapple: %s has %d KB in its write-ahead log that this read-only open cannot see; "
             "the newest rows (recent messages, edits, changes) may be missing, so an empty or short "
-            "result is not proof" % (store, kb))
+            "result is not proof (--wal reads them, from a temporary copy)" % (store, kb))
 
 
 # ------------------------------------------------------------------ times ----
@@ -1974,6 +2083,8 @@ def build_parser() -> argparse.ArgumentParser:
     def common(sp, many_db=False):
         sp.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="max results (default %d)" % DEFAULT_LIMIT)
         sp.add_argument("--json", action="store_true", help="JSON output")
+        sp.add_argument("--wal", action="store_true",
+                        help="read the newest rows too, from a temporary copy of the store with its write-ahead log")
         if many_db:
             sp.add_argument("--db", action="append", help="store path override (repeatable)")
         else:
@@ -2110,6 +2221,13 @@ def _cap(app: str, rows: List[dict], limit: int):
 def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
     out = out or sys.stdout
     args = build_parser().parse_args(_glue_negative_near(sys.argv[1:] if argv is None else argv))
+    if getattr(args, "wal", False):
+        with WalCopies():
+            return run(args, out)
+    return run(args, out)
+
+
+def run(args, out) -> int:
     opened: List[str] = []  # every store file this search opens, so none can hide a pending WAL
     try:
         if args.cmd == "status":
@@ -2171,13 +2289,17 @@ def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
         print("ccapple: cannot read store: %s" % exc, file=sys.stderr)
         return 1
     rows, truncated = _cap(args.cmd, rows, args.limit)
-    wal = wal_pending_kb(opened)
+    wal_read = dict(_WAL.read_kb) if _WAL is not None else {}
+    wal = {store: kb for store, kb in wal_pending_kb(opened).items() if store not in wal_read}
+    for store, kb in wal_read.items():
+        print("ccapple: read %s with the %d KB in its write-ahead log, from a temporary copy" % (store, kb),
+              file=sys.stderr)
     for store, kb in wal.items():
         print(wal_notice(store, kb), file=sys.stderr)
     if truncated:
         print("ccapple: showing %d result(s); more matched and were cut at --limit (raise --limit, or narrow the filter)"
               % args.limit, file=sys.stderr)
-    payload = {"rows": rows, "truncated": truncated, "wal_pending_kb": wal}
+    payload = {"rows": rows, "truncated": truncated, "wal_pending_kb": wal, "wal_read_kb": wal_read}
     if args.cmd == "whatsapp":
         payload["newest_message"] = whatsapp_newest(opened)
         for store, when in payload["newest_message"].items():

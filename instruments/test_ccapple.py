@@ -34,14 +34,18 @@ import importlib.util
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
+import signal
 import sqlite3
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import unittest.mock
 import uuid
 import zlib
 from datetime import datetime, timedelta, timezone
@@ -1634,6 +1638,109 @@ class WalIsSurfacedOnEveryStore(_Cli):
         self.assertIn("write-ahead log: 3 KB", cc.render_status([entry]))
 
 
+class WalIsReadFromACopy(_Cli):
+    """--wal (210/810 fix 3): the newest rows, from a copy that does not outlive the search."""
+
+    def setUp(self):
+        super().setUp()
+        self.temp = self.path("temp"); os.mkdir(self.temp)
+        patch = unittest.mock.patch.object(cc.tempfile, "tempdir", self.temp)
+        patch.start(); self.addCleanup(patch.stop)
+
+    def store_with_log(self, make, name, sql):
+        """The store `make` builds, with the row `sql` adds held in its -wal alone."""
+        src, db = self.path("src-" + name), self.path(name)
+        make(src)
+        con = sqlite3.connect(src)
+        con.execute("PRAGMA journal_mode=WAL"); con.execute("PRAGMA wal_autocheckpoint=0")
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        con.execute(sql); con.commit()
+        for suffix in ("", "-wal"):
+            shutil.copyfile(src + suffix, db + suffix)
+        con.close()
+        return db
+
+    def contacts(self):
+        return self.store_with_log(make_contacts, "c.abcddb", "UPDATE ZABCDRECORD SET ZLASTNAME='Walonly' WHERE Z_PK=1")
+
+    def test_the_row_only_in_the_log_is_found_and_the_store_is_untouched(self):
+        db = self.contacts()
+        def held():
+            return [pathlib.Path(db + x).read_bytes() for x in ("", "-wal")]
+        before = held()
+        self.assertNotIn("Walonly", self.run_cli("contacts", "--db", db, "--name", "walonly")[1])
+        rc, out, err = self.run_cli("contacts", "--db", db, "--name", "walonly", "--wal")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("Walonly", out)
+        self.assertIn("from a temporary copy", err)
+        self.assertNotIn("may be missing", err)
+        self.assertEqual(held(), before)
+        self.assertFalse(os.path.exists(db + "-shm"))
+        self.assertEqual(os.listdir(self.temp), [], "the copy went with the search")
+        got = json.loads(self.run_cli("contacts", "--db", db, "--name", "walonly", "--wal", "--json")[1])
+        self.assertEqual((got["wal_pending_kb"], list(got["wal_read_kb"])), ({}, [os.path.abspath(db)]))
+
+    def test_a_store_with_no_log_is_read_in_place(self):
+        db = self.path("c.abcddb"); make_contacts(db)
+        with unittest.mock.patch.object(cc.shutil, "copyfile", side_effect=AssertionError("copied")):
+            rc, out, err = self.run_cli("contacts", "--db", db, "--name", "alex", "--wal")
+        self.assertEqual((rc, err), (0, ""))
+
+    def test_photos_still_finds_its_files_beside_the_real_store(self):
+        db = make_photos(self.dir)
+        plain = json.loads(self.run_cli("photos", "--db", db, "--since", "2000-01-01", "--json")[1])["rows"]
+        con = sqlite3.connect(db); con.execute("PRAGMA journal_mode=WAL"); con.close()
+        with open(db + "-wal", "wb") as fh:
+            fh.write(b"x" * 64)
+        rc, out, err = self.run_cli("photos", "--db", db, "--since", "2000-01-01", "--json", "--wal")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["rows"], plain)
+        self.assertTrue(any(v for r in plain for k, v in r.items() if "original" in k))
+
+    def test_a_store_that_keeps_changing_is_refused_and_leaves_nothing(self):
+        db, real = self.contacts(), shutil.copyfile
+
+        def busy(src, dst):
+            real(src, dst)
+            os.utime(db, ns=(1, busy.n)); busy.n += 1
+        busy.n = 1
+        with unittest.mock.patch.object(cc.shutil, "copyfile", busy):
+            rc, out, err = self.run_cli("contacts", "--db", db, "--name", "walonly", "--wal")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("changed each time it was copied", err)
+        self.assertEqual(os.listdir(self.temp), [])
+
+    def test_too_little_room_is_refused_before_copying(self):
+        db = self.contacts()
+        with unittest.mock.patch.object(cc.shutil, "disk_usage", return_value=unittest.mock.Mock(free=10)):
+            rc, _, err = self.run_cli("contacts", "--db", db, "--name", "walonly", "--wal")
+        self.assertEqual(rc, 1); self.assertIn("free to copy", err)
+
+    def test_the_folder_is_private_and_goes_when_the_search_is_ended_by_a_signal(self):
+        db, seen = self.contacts(), {}
+
+        def ended(*_a, **_k):
+            d = cc._WAL.dir
+            cc.open_ro(db).close()
+            seen["mode"], seen["files"] = os.stat(d).st_mode & 0o777, len(os.listdir(d))
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(5)
+        with unittest.mock.patch.object(cc, "search_contacts", ended), self.assertRaises(SystemExit) as got:
+            self.run_cli("contacts", "--db", db, "--name", "walonly", "--wal")
+        self.assertEqual(got.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual(seen["mode"], 0o700); self.assertGreater(seen["files"], 0)
+        self.assertEqual(os.listdir(self.temp), [])
+        self.assertIsNone(cc._WAL)
+
+    def test_a_killed_searchs_copy_is_cleared_by_the_next_and_a_live_ones_is_not(self):
+        gone = subprocess.Popen([sys.executable, "-c", "pass"]); gone.wait()
+        names = ["ccapple-wal-%d-x" % gone.pid, "ccapple-wal-%d-y" % os.getppid(), "other-1-z"]
+        for n in names:
+            os.mkdir(os.path.join(self.temp, n))
+        self.run_cli("contacts", "--db", self.contacts(), "--name", "alex", "--wal")
+        self.assertEqual(sorted(os.listdir(self.temp)), sorted(names[1:]))
+
+
 class FilterOnRawText(TmpCase):
     """F2: --text must see past the 400-character display clip."""
 
@@ -2106,7 +2213,7 @@ class WhatsAppCli(_Cli):
     def test_json_shape_matches_the_other_searches_plus_the_freshness(self):
         rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--json")
         got = json.loads(out)
-        self.assertEqual(sorted(got), ["newest_message", "rows", "truncated", "wal_pending_kb"])
+        self.assertEqual(sorted(got), ["newest_message", "rows", "truncated", "wal_pending_kb", "wal_read_kb"])
         self.assertEqual((len(got["rows"]), got["truncated"], got["wal_pending_kb"]), (3, False, {}))
         self.assertEqual(list(got["newest_message"]), [os.path.abspath(self.db)])
 

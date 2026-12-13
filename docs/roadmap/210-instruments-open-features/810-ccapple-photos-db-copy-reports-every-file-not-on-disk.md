@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1359, wt: atelier-qr-7191-wal) 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
+- [x] 🔎 **Hand-up from a private child: `ccapple photos --db <copy>` reports
       every photo "not on disk"** `[S][tool]`. Found 2026-12-03 reading a day's
       photos; the principal asked for it to be filed (verbatim: *"yes but to be
       fair the full resolution photo probably is not on disk, only a low res
@@ -45,3 +45,18 @@
       (documented). Cold pass: widens `160/2020`.
       **Still owed:** fix (3), the `--wal` copy-and-checkpoint mode for every
       store, which removes the need for a hand-made copy.
+
+      ✅ **Fix (3) done 2026-12-13 (queue run 7191800f, Opus 5.5):** `--wal` on every
+      search. Each store with a log beside it is copied, log and all, to a private
+      temporary folder; the log is folded into the copy and the copy is read, so the
+      newest messages and photos are found, and photos still resolve against the
+      real library. A store that changed while it was copied is copied again, three
+      times at most, then refused. The folder goes when the search ends or a signal
+      ends it; what a `kill -9` leaves is cleared by the next `--wal`. The output says
+      which stores were read that way (`wal_read_kb`). Never the default: it is a
+      second copy of other people's messages while it runs. **Run for real** on this
+      Mac: Home 0.4 s, Messages with Contacts 3 s, Photos 10 s, nothing left behind.
+      195 tests. No option is needed on `status`.
+      review: not warranted (asked for by a flag, the stores are only read, and each way
+      it could leave a copy or read a mixed one has its own test). `160/2020`'s brief
+      covers the commits it names and not this one.

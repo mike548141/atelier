@@ -147,8 +147,11 @@ option takes no lock and never touches the store's
 and
 .I \-shm
 files, so the app that owns the store is never disturbed. Nothing here writes to
-a store, copies one, sends a message, or drives a GUI app (no AppleScript, no
-.IR open ).
+a store, sends a message, or drives a GUI app (no AppleScript, no
+.IR open ),
+and nothing copies a store unless
+.B \-\-wal
+asks for it.
 .TP
 .B Search, never dump
 Every search subcommand refuses to run without at least one filter (exit
@@ -203,6 +206,22 @@ carries the sizes in
 .IR wal_pending_kb .
 A result that is empty or short beside that line is not evidence that nothing
 is there.
+.TP
+.B A copy, only when asked, gone when the search ends
+.B \-\-wal
+reads the newest rows as well. A store with a log beside it is copied, log and
+all, to a folder only this user can open, under the system's temporary folder;
+the log is folded into the copy, and the copy is read. If the store changes
+while
+it is copied, it is copied again, three times at most, and then the search stops
+with an error. The folder is removed when the search ends, and when a signal
+ends
+it. After a
+.I kill \-9
+it stays until the next search with
+.BR \-\-wal ,
+which clears it. While the search runs it is a second copy of other people's
+messages, so it is never the default.
 .PP
 What a search prints goes wherever the caller's output goes \(em into the
 session
@@ -382,9 +401,10 @@ A copy of
 .I Photos.sqlite
 kept outside any
 .I .photoslibrary
-(the way to read the rows still in the write\-ahead log: copy the store with its
-\-wal and \-shm, checkpoint the copy, and pass it with
-.BR \-\-db )
+(made by hand and passed with
+.BR \-\-db ;
+.B \-\-wal
+makes its own and needs none of this)
 has no files beside it, so the tool looks in the live library, says so on
 standard error, and the results read correctly when the originals are there.
 .B \-\-library
@@ -422,7 +442,8 @@ Maximum results (default 20, at least 1). Applies to every search.
 Machine\-readable output: for a search, an object
 .RI { rows ,
 .IR truncated ,
-.IR wal_pending_kb }
+.IR wal_pending_kb ,
+.IR wal_read_kb }
 (and
 .I newest_message
 for
@@ -430,6 +451,17 @@ for
 for
 .BR status ,
 an array of per\-store reports. Never styled.
+.TP
+.B \-\-wal
+Read the rows still in a store's write\-ahead log too (the newest messages and
+edits), from a temporary copy: see
+.BR "THE SAFETY FLOOR" .
+Applies to every search. It needs free disk of twice the store's size, and a
+large
+Photos library takes a while. What it read is said on standard error and in
+.I wal_read_kb
+under
+.BR \-\-json .
 .TP
 .B \-\-db \fIpath\fR
 Read this store file instead of the default location. Repeatable for
