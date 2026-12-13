@@ -1,7 +1,8 @@
 # Cold review — `publishscan`'s ignore loader folded into `allowmarker` (`160/1850`)
 
-**Status: ACT 1 WRITTEN 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 0 MODERATE, 6 minor, 4 notes;
-`PF1`–`PF10`). Reconcile (act 2) pending; every finding awaits the principal's decision.**
+**Status: PASS RAN 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 0 MODERATE, 6 minor, 4 notes;
+`PF1`–`PF10`). Act 1 and the reconcile (act 2, no change) are written; the held sibling is folded
+below the verdict and the review log appended. Every finding awaits the principal's decision.**
 Briefed 2026-11-29 UTC by a subagent worker (Opus 5.5) of headless brief-writer 8a554ca5
 for the 2026-11-30 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1850-rule-4-cold-pass-queued-publishscan-loader-fold.md`
@@ -763,3 +764,334 @@ before `#` refused) stays green. The rule is `str.isspace()`, so a tab, NBSP, U+
 - [ ] Reviewer's scratch directory is deleted at the end of act 2.
 
 **Overall: PASS-WITH-FINDINGS — 0 MAJOR, 0 MODERATE, 6 minor, 4 notes.**
+
+### Reconcile
+
+*Act 2, 2026-12-13 UTC, same reviewer (`claude-fable-5-2`). Written after act 1 was committed as
+`eb2e95b7`; no act-1 text is revised.*
+
+**Release message, quoted** (from orchestrator session `5b28b7e2-7e30-40ee-8b13-a41747fba4a1`; the
+held file's path replaced by `<held-copy>`; re-wrapped, otherwise unchanged):
+
+```text
+Act 1 is committed and on origin/main as eb2e95b7, unrevised. Act 2 may begin: you may now read
+this one held file, the brief's deferred sibling: "<held-copy>". Per the brief's phase 2, you may
+also now open the barred records and screen the commits' message bodies. Append `### Reconcile`
+beneath your verdict in the brief (never revise act-1 text), with per-finding notes against the
+sibling's questions and the author's account, any finding formed at reconcile marked as such, and
+the overall line restated. Do NOT fold the sibling text in yourself; the orchestrator folds it.
+Same rules as before: write only the brief and your review log, no commit or push, nice -n 10
+single-process tests, public-repo wording, run datescan on the brief, delete your scratch
+directory when done, record any refused tool call (or "none") in the log. End with "ACT 2 SAVED".
+```
+
+It is process only. Before opening anything I confirmed `eb2e95b7` exists and is HEAD's first
+commit above the claim (`git log --format='%h %s' -3`) and that the tree was clean.
+
+**Opened in act 2, in this order:** the held sibling (4 facts, 8 questions); the message body of
+`a8ad814a` (`git log -1 --format=%B`); the item `160/1850`; the intent record `210/590`, whole; the
+bodies of `f5028334`, `64040380`, `3d5f09d5`, `8888bcc6`, screened by `grep` for `publishscan`,
+`load_ignore_globs` and `strict` (one hit, an importer-census remark; nothing on the loader); the
+verdict that holds PA3 and PA4 (`2026-08-03-0649-publishscan-application-cold.md`, lines 88–108 and
+148–158); a `grep` for C1F3 and PL7 in their two verdicts (heading lines only); a `grep` for
+`symlink` across the `publishscan` verdicts. The GA1 pass was located by `grep` and not read
+further: the principal's pick on it is already quoted in the brief and nothing in this pass turns
+on its text. The session log was not opened; no finding needed it.
+
+**Three checks added at reconcile** (each prompted by a sibling question):
+
+- **RC-a (Q3).** `grep` for `import publishscan` and for calls of its `load_ignores`, `run`, `main`
+  or `_ignored` across `tools/`, `instruments/` and `skills/`, tests and the tool itself left out →
+  no hit. Nothing imports the scanner in-process, so no outer `except ValueError` exists to swallow
+  the strict error.
+- **RC-b (Q5).** A scratch root with a directory named as the ignore file, old tree and HEAD:
+  `wrapscan` → exit 2, "cannot read …: Is a directory", both; `datescan` → the same, both. Two of
+  the twelve default callers sampled; the other ten were not run, and the differential (C2) shows
+  the loader raises the same `IsADirectoryError` for all of them on both trees.
+- **RC-c (Q6).** `allowmarker.ignored(…, case_sensitive=True, directories=True)` on six pairs: a
+  file under a folder matches the glob naming that folder, with or without its trailing slash,
+  one level down or two (True, True); the same file does not match when the folder's case
+  differs on either side (False, False); the folder's own name does not match its slash form
+  (False); a folder whose name merely starts with the glob does not match (False). The unused
+  combination is right: the directory form under `fnmatchcase`.
+
+**Against the author's account** (the commit body, the item, the intent record's done note). The
+account claims what claims 1–3 of the brief carry, and act 1 confirmed each. Three points:
+
+- "All default off/as before, so the other scanners read exactly as they did" — confirmed (A2).
+- "with the same messages" — confirmed; the account, like the docstrings, is silent on the base
+  class (`PF7` stands).
+- "`test_allowmarker` pins each new parameter on its own, the publishscan wiring" — true for five
+  of the six wiring values; `case_sensitive` is not pinned on a POSIX host (`PF1` stands, and this
+  sentence is the claim it is recorded against). The done note's "about 14 new tests" matches the
+  diff (14 new test methods).
+- The intent record's bar, "byte-identical under the existing tests", was met, and so was the
+  stronger one the brief set (`PF8` stands as a note).
+
+**Against the sibling's facts and questions.**
+
+| Sibling | Act-1 answer | Change |
+|---|---|---|
+| F1 (the item's own question) | A1 and A2 confirmed; PA3, C1F3/PA4 and PL7 refusals byte for byte (C2, C3, C5, C9) | none |
+| F2, Q1 (the discarded `out`; constrain or test the combinations?) | Seen in act 1 (C6, R6) and judged dead work, not a defect: the check loop and the stanza parser agree on what a glob line is. The trap I found is the neighbouring one, `same_line_reason` without the glue refusal (`PF5`). | `PF5` widened in scope by one sentence: its counsel (tie or test) covers F2's combination too. Severity unchanged |
+| F3 (split, join, split again) | Confirmed the identity by 80,000 files, line numbers included (R2) | none |
+| F4, Q7 (review-by) | `PF4`, reproduced (C12) | none; the sibling's fact and my finding agree |
+| Q2 (does a form feed split a line, old and new?) | Yes on both: `'a.md # r\x0cb.md # q\n'` reads as two entries on the old tree and at HEAD (C2 hand cases for `\x0b`, `\x0c`, `\x1c`–`\x1e`). Unchanged behaviour; a glob cannot hold those characters after the strip in any case | none |
+| Q3 (`ValueError`; is anything swallowed?) | `PF7`; no `except ValueError` in `publishscan.py` | RC-a closes the `floor.py` and skills half: nothing imports it in-process. `PF7` stays a note |
+| Q4 (`filename` echoed; glob stripped in every message path?) | Same string at the one call site (C5 stderr bytes identical). All three strict messages are built after the strip; the glued-`#` message echoes no glob at all (C7) | none |
+| Q5 (directory under the default; exit 2 everywhere?) | Loader raises `IsADirectoryError` as before (C2) | RC-b: exit 2 on the two callers sampled, old and new. Not a finding |
+| Q6 (the unused matcher combination) | Not probed in act 1 beyond one test line | RC-c: right. Not a finding |
+| Q8 (three spellings of the control rule) | `PF6` and V4/V5: they are not one rule in three spellings but three different sets, and "same rule as `floor.py`" is false | none |
+
+The sibling raised nothing act 1 had missed as a defect; Q5 and Q6 were gaps in my probing and are
+now run. Act 1 found five things the sibling did not ask about: `PF1`, `PF2`, `PF3`, `PF9`, `PF10`.
+
+**Against the prior rulings.**
+
+- **PA3** was ruled as *reject a glob containing `#`*, on the ground that "a silent rewrite of a
+  security exemption is the wrong failure direction". That is the direction `PF5`'s combination
+  takes, so `PF5` stands as written; no caller reaches it.
+- **C1F3 / PA4** were ruled "STRIP C0 CONTROLS AT PARSE". So the C0-and-DEL set is the ruled set,
+  not an oversight, and the counsel under `PF6` to "widen the set" would reopen a ruling: I withdraw
+  nothing from act 1, and add here that the part of `PF6` that stands on its own is the words (the
+  docstring's "cannot repaint a terminal", and "same rule" as a `floor.py` set that has since grown
+  to include C1) and the test that cannot see the ingest strip. Severity unchanged: minor.
+- **PL7** concerns case variants of the *listed* names passing; the ignore side's case-sensitivity
+  is the deliberate opposite, as the code comment says. `PF1` is about the test, and stands.
+- No earlier `publishscan` verdict I searched treats a symlinked ignore file (the one `symlink` row
+  found is about tracked symlinks named like listed files). `PF2` is not a re-raise of a ruled point.
+
+**Per finding, after reconcile.**
+
+| Id | Severity | After reconcile |
+|---|---|---|
+| `PF1` | minor | stands; recorded against the commit body's "pins … the publishscan wiring" |
+| `PF2` | minor | stands; not previously ruled |
+| `PF3` | minor | stands |
+| `PF4` | minor | stands; matches sibling F4/Q7 |
+| `PF5` | minor | stands; counsel extends to F2's check-only combination |
+| `PF6` | minor | stands on the words and the test; the set itself is as ruled (C1F3/PA4) |
+| `PF7` | note | stands; RC-a shows nothing swallows it |
+| `PF8` | note | stands |
+| `PF9` | note | stands; still NOT RUN on a real path |
+| `PF10` | note | stands |
+
+No finding was formed at reconcile, none withdrawn, no severity changed. The scratch directory
+(the pre-delta tree, the harness scripts and their outputs) was deleted at the end of this act; the
+scripts' corpora and seeds are described under C2–C12 closely enough to rebuild them.
+
+**Overall, restated: PASS-WITH-FINDINGS — 0 MAJOR, 0 MODERATE, 6 minor, 4 notes** (`PF1`–`PF10`).
+With no MAJOR the cycle closes under the close rule once the principal has decided the ten.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer's held-back sibling (4 facts, 8 questions), folded here verbatim by headless
+orchestrator session 5b28b7e2-7e30-40ee-8b13-a41747fba4a1 (Opus 5.5, off-tier; it forms no finding
+and writes no severity), started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b. The sibling
+was never committed to the tree: it was held outside the repo and every worktree from its writing
+until the release, and released to the reviewer by message only after act 1 was committed
+(`eb2e95b7`); the reconcile above answers it. Refused tool calls: none, the orchestrator's or the
+reviewer's (the reviewer's log below records none in either act).
+
+# Deferred — seeded questions and facts for `2026-11-29-1954-publishscan-loader-fold-cold` (`160/1850`)
+
+Open only after your act-1 findings are committed. Written by a subagent worker (Opus 5.5) of
+headless brief-writer session 8a554ca5, 2026-11-29 UTC, at `78bf586e`. These are the brief-writer's
+attack angles plus the author's own question from the item: a floor, never a fence. Each is a lead
+to reconcile against, not a finding.
+
+## Facts the brief-writer observed (4)
+
+F1. The item's pass-type line asks: "does every scanner read its ignore file exactly as before, and
+    does `publishscan` keep every refusal byte for byte (PA3, C1F3/PA4, PL7)."
+F2. In `load_ignore_globs` at `a8ad814a`, when `refuse_glued_hash=True` and
+    `same_line_reason=False`, the strict loop runs, builds `out`, and then discards it: the result
+    comes from `_reasoned_lines_from_text("\n".join(lines))`. The loop is then a check only. No
+    caller passes that combination.
+F3. The default path now reads `splitlines()`, optionally strips controls, re-joins with `"\n"` and
+    hands the text to `_reasoned_lines_from_text`, which splits again; before, it read the file
+    through `read_reasoned_lines` directly. Line numbers and entries should match, since no split
+    line holds a break character; that is the claim to test, not settled.
+F4. `grep` for review-by or deferment handling in `tools/publishscan.py` at `78bf586e` finds none,
+    and `5d68d780` ("read review-by deferments in eleven ignore-file scanners") does not touch
+    `publishscan.py`.
+
+## Seeded questions (8)
+
+Q1. F2: is a parameter combination that builds a result and throws it away a latent trap for the
+    next caller (A3)? Should the combinations be constrained, or each one tested?
+Q2. With `strip_controls=True`, the strip happens after `splitlines`; a `\x1c`, `\x1d`, `\x1e`,
+    `\x0b` or `\x0c` splits a line before it is stripped. Did the old `publishscan` loader split the
+    same way (it also called `splitlines` first)? Does a form feed inside a glob now make two
+    entries where the author meant one, in both old and new?
+Q3. Does `StrictIgnoreFileError` subclass `ValueError` where the old `BadIgnoreFile` subclassed
+    `Exception`? Does any `except` in `publishscan`, `floor.py` or a skill catch `ValueError` and now
+    swallow a strict-grammar error that used to propagate as exit 2?
+Q4. The old `publishscan` loader echoed `IGNORE_FILE` in messages; the new one echoes the
+    `filename` argument. Same string at the one call site, but is the echoed glob still stripped of
+    controls in every message path (claim 4)?
+Q5. `file_only=False` (the default) lets a directory named like the ignore file raise on read: is
+    that the behaviour every other scanner had, and is the exit code 2 everywhere?
+Q6. `ignored(..., directories=True)` with `case_sensitive=True` is a combination no caller uses: is
+    it right (`g.rstrip("/") + "/*"` under `fnmatchcase`)?
+Q7. F4: should `publishscan` read review-by deferments, or is its stricter grammar a reason it does
+    not? Is either stated in one home?
+Q8. Claim 2 says nothing of the copy is left behind; `_strip_controls` and `CONTROL_CHARS_RE`
+    still live in `publishscan.py` (the latter now aliased to `allowmarker`), used for git output
+    and stderr, and its docstring names a `floor.py` twin. Three spellings of one rule: is that one
+    fact with stamped copies, or a second source (V4)?
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log — atelier 160/1850 cold pass (publishscan loader fold)
+
+Reviewer model: claude-fable-5-2. Act 1 started 2026-12-13T03:05Z.
+
+## Act 1
+
+- 03:05Z `uptime` → load 5.27 6.13 8.06. `date -u` → 2026-12-13T03:05:30Z.
+- Read brief `docs/reviews/2026-11-29-1954-publishscan-loader-fold-cold.md` lines 1–276 (whole).
+- Read `docs/method/REVIEW.md` lines 25–640 (rules 1–4, lenses, re-run, V1–V7, lifecycle). Session-log
+  step of the read order skipped (rule 2). Not read: docs/sessions, prior verdicts, 160-* items, 210/590.
+- `git status --short` → clean. `git rev-parse HEAD` → 6efd99d7. `git merge-base --is-ancestor 989be317 HEAD` → 0.
+- `git log --format='%h %ad %s' --date=short a033f023..989be317 -- <3 delta paths>` → a8ad814a only.
+- `git log ... 989be317..HEAD -- <delta paths + test_publishscan.py>` → 8888bcc6, 3d5f09d5, 64040380, f5028334 (subjects only).
+- `python3 tools/coldsweep.py --root . --commit a8ad814a` → subject, stat (3 files, +254 −49), diff; body not printed;
+  0 barred files touched.
+
+### My own load-bearing assumptions (named before any probe; lens 1)
+- R1. The fold preserves every observable of the old loader, including the exception's place in the
+  class hierarchy (old `BadIgnoreFile(Exception)`; new alias of `StrictIgnoreFileError(ValueError)`), not
+  only its message.
+- R2. The default path of `load_ignore_globs` (now read → splitlines → join → re-parse) is the identity on
+  what the old `read_reasoned_lines(path)` path did, line numbers included.
+- R3. No second read site of `.publishscanignore` or second matcher survives (selftest, other tools).
+- R4. The new tests can fail: each strict parameter at the publishscan call site is pinned by a test that
+  reds when it is dropped.
+- R5. Commits after the pin did not change the loader/matcher so publishscan silently gained or lost a
+  behaviour (review-by deferments).
+- R6. Where the strict pre-check and the default stanza grammar both run (`refuse_glued_hash` alone), they
+  agree on what a glob line is.
+- R7. Every place that ships or copies `publishscan.py` also ships `allowmarker.py` (it is a new import).
+- Read `tools/publishscan.py` grep of loader/matcher/except sites, then lines 440–500 and 590–675 (both
+  entry points: `run` catches NotARepo, BadIgnoreFile, RuntimeError, OSError in that order; `run_history`
+  catches NotARepo, (BadIgnoreFile, RuntimeError), OSError). No `except ValueError` in the file.
+- Read `tools/allowmarker.py` at HEAD lines 426–750 (IgnoreFileError, StrictIgnoreFileError, read_reasoned_*,
+  load_ignore_globs, ignored, review-by reader).
+- coldsweep (brief's command, pattern widened with `read_reasoned_parts|am\.ignored|load_ignores\b`) → 139 hits /
+  877 files, 1129 barred files excluded. Callers of `allowmarker.load_ignore_globs`: conflictscan, datescan,
+  indexscan, leakscan, licenscan, linkscan, pathscan, secretscan, sizescan, spellscan, stampscan, wrapscan (12,
+  all positional `(root, IGNORE_FILE)`), plus publishscan (strict). `allowmarker.ignored`: the same 12 with two
+  positional args, plus publishscan. `read_reasoned_lines`: signscan:112. `read_reasoned_parts`: leakscan:1524.
+- Scratch: `git archive a8ad814a^ tools | tar -x` into `<scratch>/old` (115 files; tools/ only, no barred path).
+  `_strip_controls` body identical old vs HEAD (diff of the function text → same).
+- DIFFERENTIAL 1 (`<scratch>/harness/probe.py`, seeds 1850 and 590): 66 hand-built ignore files + 40,000 random
+  byte strings (alphabet: glob chars, `#`, space, tab, LF, CR, NUL, VT, FF, ESC, FS/GS/RS/US, DEL, NEL, U+2028,
+  U+2029, NBSP, U+3000, BOM, U+009B, U+202E, invalid UTF-8) × {publishscan.load_ignores, default
+  load_ignore_globs, read_reasoned_lines, read_reasoned_parts}; absent file, directory, dangling symlink,
+  symlink to file, symlink to dir, mode-000 file; 60,000 random (path, glob) pairs + a 23×27 hand grid ×
+  {publishscan._ignored, default ignored}. 281,589 cases each side. Result: the ONLY difference is the MRO of the
+  strict exception: old `BadIgnoreFile → Exception`; HEAD `StrictIgnoreFileError → ValueError → Exception`
+  (32,203 raising cases). With that name normalised, `cmp` → identical. Messages byte-identical.
+- DIFFERENTIAL 2 (`probe2.py`, seed 210590): 40,000 line-structured files (1–5 lines; globs with injected
+  controls/`#`; 14 line terminators; 5% invalid UTF-8) × {publishscan.load_ignores, default load_ignore_globs,
+  read_reasoned_lines}. `cmp` → identical (class name normalised). 25,401 of the publishscan cases hit the
+  glued-`#` refusal, 2,601 returned globs.
+  → A1 confirmed on results and messages; A2 confirmed for the default loader, matcher and both readers.
+  → CANDIDATE PF (R1): exception base class changed (Exception → ValueError); not carried by claim 3.
+- RE-RUN (brief's three lines, at HEAD 6efd99d7, under `nice -n 10`, one at a time, exit codes read directly):
+  `cd tools && python3 -m unittest test_allowmarker` → Ran 98 tests, OK, exit 0.
+  `cd tools && python3 -m unittest test_publishscan` → Ran 60 tests in 43.3s, OK, exit 0.
+  `python3 tools/publishscan.py --selftest` → "publishscan selftest: OK", exit 0.
+- `git diff --stat a8ad814a^ HEAD -- tools/test_publishscan.py` → no change (the file is the pre-delta witness as is).
+- CLI DIFFERENTIAL (`<scratch>/harness/cli.py`): scratch git repo tracking `.env`, `.ENV`, `sub/.env`,
+  `docs/.mcp.json`, `ok.md`; 19 ignore-file states (absent, valid, case variant, `sub/`, `sub/*`, bare dir, `*`,
+  bare glob, stanza-reasoned, glued `#`, ESC in glob, NUL in glob, empty reason, U+202E, U+009B, invalid UTF-8, a
+  directory, FS-separated) × 6 argument sets (none, --json, --history, --history --json, --warn, --staged); old
+  CLI vs HEAD CLI compared on (exit code, stdout bytes, stderr bytes) → 114 runs, 0 differences.
+  Seen in passing: the exit-2 line for a glob holding U+202E or U+009B prints without them (report.broken).
+- Read `tools/report.py` 100–135: `broken` → `strip_controls` drops `[\x00-\x09\x0b-\x1f\x7f-\x9f‪-‮
+  ⁦-⁩]`. The only route a glob takes to output in publishscan is BadIgnoreFile → report.broken
+  (grep of `globs` uses: `_partition`, `history_findings`, both match-only). → A4 confirmed at the CLI.
+  Library level: `str(StrictIgnoreFileError)` keeps C1 and bidi characters (probe.py hand cases U+009B,
+  U+202E: message carries them). → candidate note: `strip_controls` docstring claim is C0-only.
+- COMBINATIONS (`<scratch>/harness/combos.py`): 22 tricky files × 8 combinations of same_line_reason /
+  refuse_glued_hash / strip_controls. No combination returned a glob its switches' names say it refuses.
+  `same_line_reason=True, refuse_glued_hash=False` on `a#b.md # r` → ['a'] (PA3's truncation, reachable by a
+  caller that sets one switch without the other). `strip_controls` only ever tightened the stanza grammar
+  (a control-only line becomes blank and ends the stanza). → A3 holds as worded; candidate minor on the
+  separable PA3 switch.
+- README: `tools/README.md` 1565–1596 (publishscan) and 3334–3470 (allowmarker, ignore files, review-by). The
+  delta touched no README. The ignore-file paragraph (3413–3421) gives the stanza form and the `g/` directory form
+  for "`.<scanner>ignore`" with no word that the module now also carries a strict reading; "Twelve scanners read
+  [review-by]" lists the 12 default callers; publishscan is not named as left out. `DEFERMENT_FILES`
+  (allowmarker.py:940) has 12 entries, no publishscan. GUARDS.md 536–540: a glob "stay[s an] acceptance: a
+  reason, no end date", so a date on a glob is optional by doctrine.
+- MUTATIONS started (`<scratch>/harness/mutate.py`, 20 single-edit mutants of a scratch copy of HEAD tools, each
+  run against test_allowmarker, test_publishscan and --selftest). Launched in the background by mistake (meant
+  foreground); nothing else heavy was run beside it.
+- LIVE READ, counts only (`<scratch>/harness/children.py`; read-only, nothing printed but counts): of 31 local
+  repos under the estate's repo folder (this one included), 2 carry a `.publishscanignore`; old and HEAD
+  `load_ignores` return the same on both (2/2). 1 repo holds its own `tools/publishscan.py` and it has
+  `allowmarker.py` beside it (0 copies without). → R7 confirmed locally.
+- WINDOWS SIMULATION (`winsim.py`: `os.path.normcase` patched to lower-case, as `ntpath` does): old and HEAD
+  `publishscan._ignored(".env", [".ENV"])` → False under the patch (host-independent, PL7 kept); default
+  `allowmarker.ignored` → True under the patch on both (unchanged). → claim 6 confirmed; CWE-178 checked.
+- REVIEW-BY PROBE: scratch repo, tracked `.env`, ignore line `.env  # kept for now, review-by: 2020-01-01` →
+  HEAD `publishscan --root` exit 0, "clean", no `deferments:` line; `--json` has no `deferments` key (grep -c → 0).
+  → candidate PF: a dated deferment in `.publishscanignore` is never reported, and nothing says so.
+- Read `tools/test_publishscan.py` 755–800 (the repaint tests): the exit-2 test asserts ESC absent from stderr;
+  `report.broken` strips ESC by itself, so that test cannot tell whether the ingest strip ran.
+- Read `tools/publishscan.py` 275–312 and 505–523, `tools/allowmarker.py` 1–60 (module docstring: "pins every
+  parameter combination").
+- First mutation run was killed at the background time limit after M15 and part of M16 (my launch mistake);
+  re-ran M0 (unmutated control) and M16–M20 in the foreground: exit 0 of the harness.
+  Results: control M0 reds only `test_a_control_bearing_path_is_reported_clean` (scratch copy is not in a git
+  repo; baseline, ignored). Caught: M1–M4, M6–M10, M12, M13, M17–M20. SURVIVORS (all green): M5 (publishscan drops
+  case_sensitive=True), M11 (ignored default case_sensitive=True), M16 (fnmatchcase never used), M14 (strict
+  error based on Exception), M15 (only a literal space counts before `#`).
+  → PF1 (case-sensitivity unpinned on POSIX; criterion R4), PF7 (base class), PF10 (space rule unpinned).
+- `diff` of `class IgnoreFileError`…review-by banner, `git show a8ad814a:tools/allowmarker.py` vs HEAD → identical.
+  `git diff a8ad814a HEAD -- tools/test_allowmarker.py` → one hunk: `_LOADER_ONLY` gains `signscan`.
+- `grep -n "_strip_controls\|CONTROL" tools/floor.py` → floor.py:383 `[\x00-\x1f\x7f-\x9f]` (C1 included);
+  publishscan's `_strip_controls` docstring says "same rule" → V5 contradiction, in PF6.
+- `git show --stat --format='%h %s' 989be317` → 5 board files only; none opened.
+- Symlink-to-file case in differential 1 → `['a.md']` on both trees; `file_only` docstring says "only a regular
+  file counts" → PF2.
+- Findings written: PF1–PF6 minor, PF7–PF10 notes. Non-findings: A1, A2, claims 1–7, R2, R3, R5, R6, R7 (evidence
+  in the verdict's check list C1–C13).
+- Verdict drafted in `<scratch>/harness/verdict_act1.md`, appended to the brief below a `---` divider; Status line
+  updated. Scanners over the brief: datescan clean (exit 0), wrapscan, leakscan, secretscan, spellscan,
+  reviewscan, linkscan clean; pathscan flagged one fixture name in my own prose (a nested fixture path that
+  reads as a repo path), reworded, then clean.
+- `/security-review` NOT RUN: landed delta, only the brief dirty; discharged with grounds in the verdict.
+- Tool calls refused by a hook or deny rule in act 1: none.
+- Scratch directory kept for act 2 (old tree, harness, outputs; synthetic fixtures only, no live captures: the
+  live read printed counts and stored nothing). To be deleted when act 2 ends.
+- ACT 1 SAVED 2026-12-13T03:34Z. Sibling not yet released; no barred record opened.
+- ACT 2 started 2026-12-13T03:33Z: release message received naming commit eb2e95b7 and the held sibling path <held-copy>.
+- Confirmed `eb2e95b7` is a commit and sits above the claim (`git log --format='%h %s' -3`); tree clean.
+- Opened the held sibling (`cat <held-copy>`): 4 facts, 8 questions.
+- `git log -1 --format=%B a8ad814a` → the author's account; claims match the brief's claims 1–3.
+- `cat` of item 160/1850 and of intent record 210/590 (whole).
+- Bodies of f5028334, 64040380, 3d5f09d5, 8888bcc6 screened by grep (publishscan|load_ignore_globs|strict) →
+  one hit, an importer-census remark; nothing on the loader.
+- `grep -rln 'PA3|PA4|PL7|C1F3' docs/reviews` → 10 files; read `2026-08-03-0649-publishscan-application-cold.md`
+  88–108, 148–158 (PA3 note and ruling: reject a glob containing `#`; PA4 folded into C1F3 "STRIP C0 CONTROLS AT
+  PARSE"). grep heading lines for C1F3 and PL7 in their verdicts. `grep -rn symlink docs/reviews/*publishscan*` →
+  only a row on tracked symlinks named like listed files; ignore-file symlink not previously treated.
+- RC-a (Q3): grep for in-process importers/callers of publishscan in tools/, instruments/, skills/ (tests and
+  the tool excluded) → none.
+- RC-b (Q5): scratch root with directories named `.wrapscanignore` and `.datescanignore`; old and HEAD wrapscan
+  and datescan → exit 2, "cannot read …: Is a directory" (4 runs). 2 of 12 default callers sampled.
+- RC-c (Q6): `ignored(case_sensitive=True, directories=True)` on six pairs → True, False, False, True, False,
+  False as expected for a case-sensitive directory form.
+- `git diff a8ad814a^ a8ad814a -- tools/test_allowmarker.py | grep -c '^+    def test_'` → 14 (matches "about 14").
+- Reconcile appended beneath the verdict; act-1 text untouched (`git diff eb2e95b7` shows one removed line, the
+  Status line, which was updated). No finding formed, withdrawn or re-graded at reconcile.
+- Scanners over the brief after act 2: datescan clean; pathscan flagged three fixture names in my RC-c wording,
+  reworded in prose, then clean; leakscan, spellscan, secretscan, linkscan clean.
+- Sibling NOT folded in by me (the orchestrator folds it). Session log never opened. GA1 verdict located, not read.
+- Scratch directory deleted (`rm -rf <scratch>`; `ls -d` → no such file).
+- Tool calls refused by a hook or deny rule in act 1 or act 2: none.
+- ACT 2 SAVED 2026-12-13 UTC.

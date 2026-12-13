@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: `publishscan`'s ignore loader folded into `allowmarker` (`210/590`).** The authoring session (f8dd3843,
+- [ ] 🎯 **Rule-4 cold pass queued: `publishscan`'s ignore loader folded into `allowmarker` (`210/590`).** The authoring session (f8dd3843,
       `atelier-31`, Opus 5.5, principal-opened by `/atelier:work run`, whose Sonnet worker wrote it)
       queues this and neither briefs nor takes it.
       *Tier:* Fable, the principal-named review tier, checked at selection; it runs only on
@@ -20,6 +20,23 @@
       0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5), which wrote no brief and no delta. Reviewer:
       one Fable subagent, the newest version (exact model id in the verdict, as it reports it).
       Held sibling: already outside the tree, as the brief says; released after act 1 is committed.
-      - [~] **Review:** brief [`2026-11-29-1954-publishscan-loader-fold-cold.md`](../../reviews/2026-11-29-1954-publishscan-loader-fold-cold.md) — BRIEF ONLY, not yet run.
-        Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
-        for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - [x] **Review:** brief [`2026-11-29-1954-publishscan-loader-fold-cold.md`](../../reviews/2026-11-29-1954-publishscan-loader-fold-cold.md) — PASS RAN.
+        Folded 2026-12-13T03:35Z. Fable reviewer (`claude-fable-5-2`, as it reports), orchestrated by
+        headless session 5b28b7e2, started by drain session 0c4e71bc; act 1 committed (`eb2e95b7`)
+        before the sibling opened. Lane: API credit; the pass used in-repo reads and offline tests
+        and scanners only. No tool call refused.
+      🎯 **Owed: the principal's rulings on `PF1`–`PF10`** (rule 3: `allowmarker` and `publishscan`
+      are doctrine by function, so every finding is his; nothing applied). **Verdict:
+      PASS-WITH-FINDINGS, 0 MAJOR, 0 MODERATE, 6 minor, 4 notes.** No MAJOR stands: about 321,000
+      generated cases and 114 command-line runs found `publishscan` and every other scanner read
+      their ignore files as before the fold. The minors, as the reviewer put them: `PF1` no test
+      can see the case-sensitive match lost on a POSIX host; `PF2` the `file_only` docstring says
+      only a regular file counts, but a symlink to one is followed; `PF3` `tools/README.md`'s
+      ignore-file paragraph describes a grammar `.publishscanignore` does not follow; `PF4` a
+      `review-by` date in `.publishscanignore` is never reported, and nothing says whether that is
+      meant; `PF5` `same_line_reason` without `refuse_glued_hash` reads `a#b.md # r` as the glob
+      `a` (no caller uses it, no test covers it); `PF6` `strip_controls` claims more than C0 and
+      DEL protect (the set itself is as ruled, C1F3/PA4). Notes `PF7`–`PF10` are information, in
+      the verdict's follow-up checklist. Routing: one grouped ask to him, `PF4` first (the one
+      that needs his ruling, not just a wording fix); fixes, once ruled, go to a build session that
+      is not an author (f8dd3843 and what it started).
