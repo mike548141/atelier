@@ -773,7 +773,7 @@ def floor_region_skipped(root: Path) -> bool:
 class _FenceState:
     """Fence-tracking state, shared by the in-memory reader (`_content_lines`)
     and the streaming file reader (`_iter_file_content_lines`) so the two can
-    never drift apart (linkscan's `_FenceState`, same rule). Fence pairing
+    never drift apart (`tools/fence.py`'s rule). Fence pairing
     matches linkscan/datescan exactly: a fence closes only on a run of the
     same character at least as long as the opener, no trailing info string
     on the closer. A fence DELIMITER is a handful of characters, so it always

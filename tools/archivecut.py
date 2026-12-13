@@ -118,6 +118,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import board  # noqa: E402
+from fence import Fence  # noqa: E402
 import linkscan  # noqa: E402
 import wrapscan  # noqa: E402
 
@@ -258,9 +259,9 @@ def rewrite_links(text: str, map_target, map_text=None,
     is asked only where the destination changed."""
     out: list[str] = []
     edits: list[Edit] = []
-    fence = linkscan._FenceState()
+    fence = Fence()
     for lineno, line in enumerate(split_lines(text), 1):
-        if not fence.is_content(line) or (skip and skip.match(line.rstrip("\n"))):
+        if not fence.is_text(line) or (skip and skip.match(line.rstrip("\n"))):
             out.append(line)
             continue
         stripped = linkscan._strip_inline_code(line)
