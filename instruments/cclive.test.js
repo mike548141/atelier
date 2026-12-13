@@ -438,3 +438,309 @@ test('it writes nothing: the repo and the transcript store are unchanged by a ru
   view(w);
   assert.deepStrictEqual([sh(w, root, ['status', '--porcelain']), fs.readFileSync(f, 'utf8'), fs.statSync(f).mtimeMs], before);
 });
+
+// --- Claude Code's registry of running sessions (490/080) ----------------
+//
+// Every registry in these tests is a fixture folder under a fake HOME or a
+// temporary directory. None reads the real ~/.claude/sessions.
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// ps's lstart text, in UTC, which is how Claude Code records procStart.
+function lstart(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, ' ')} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} ${d.getUTCFullYear()}`;
+}
+
+// A pid with no process: a child that has already exited.
+const deadPid = () => spawnSync(process.execPath, ['-e', '']).pid;
+
+function sessionsDirOf(w) {
+  const d = path.join(w.home, '.claude', 'sessions');
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+
+// One registry record, as Claude Code writes it. The test process's own pid is
+// the live one (a real process that began before NOW).
+function register(w, fields) {
+  const rec = { pid: process.pid, sessionId: SID_A, cwd: '/nowhere', startedAt: NOW, kind: 'interactive', status: 'idle', updatedAt: NOW - 30 * MIN, name: 'a-name', ...fields };
+  fs.writeFileSync(path.join(sessionsDirOf(w), `${Object.keys(fs.readdirSync(sessionsDirOf(w))).length}-${rec.sessionId}.json`), JSON.stringify(rec));
+  return rec;
+}
+
+test('readRegistry: a session with a live process is listed; a dead pid is counted and left out', () => {
+  const w = world();
+  register(w, { sessionId: SID_A });
+  register(w, { sessionId: SID_DEAD, pid: deadPid() });
+  const reg = cl.readRegistry(sessionsDirOf(w));
+  assert.strictEqual(reg.ok, true);
+  assert.deepStrictEqual(reg.sessions.map((s) => s.session), [SID_A]);
+  assert.strictEqual(reg.records, 2);
+  assert.strictEqual(reg.gone, 1);
+  assert.strictEqual(reg.sessions[0].status, 'idle');
+  assert.strictEqual(reg.sessions[0].checked, true);
+});
+
+test('readRegistry: a pid reused by a later process is not the session (startedAt, then procStart)', () => {
+  const w = world();
+  // The pid is alive, but the process holding it began long after the session registered.
+  register(w, { sessionId: SID_A, startedAt: NOW - 3600 * 1000 });
+  const noStartedAt = register(w, { sessionId: SID_B });
+  delete noStartedAt.startedAt;
+  fs.writeFileSync(path.join(sessionsDirOf(w), 'b.json'), JSON.stringify({ ...noStartedAt, procStart: lstart(NOW - 3600 * 1000) }));
+  fs.rmSync(path.join(sessionsDirOf(w), '1-' + SID_B + '.json'));
+  let reg = cl.readRegistry(sessionsDirOf(w));
+  assert.deepStrictEqual(reg.sessions, []);
+  assert.strictEqual(reg.reused, 2);
+  // The same pid with a procStart that fits is kept, and was checked.
+  fs.writeFileSync(path.join(sessionsDirOf(w), 'b.json'), JSON.stringify({ ...noStartedAt, procStart: lstart(NOW) }));
+  fs.rmSync(path.join(sessionsDirOf(w), '0-' + SID_A + '.json'));
+  reg = cl.readRegistry(sessionsDirOf(w));
+  assert.deepStrictEqual(reg.sessions.map((s) => [s.session, s.checked]), [[SID_B, true]]);
+});
+
+test('readRegistry: with nothing to check a pid by, the session is kept and counted as unchecked', () => {
+  const w = world();
+  const rec = register(w, { sessionId: SID_A });
+  delete rec.startedAt;
+  fs.writeFileSync(path.join(sessionsDirOf(w), '0-' + SID_A + '.json'), JSON.stringify(rec));
+  let reg = cl.readRegistry(sessionsDirOf(w));
+  assert.deepStrictEqual(reg.sessions.map((s) => [s.session, s.checked]), [[SID_A, false]]);
+  assert.strictEqual(reg.unchecked, 1);
+  // ps unable to answer is the same: kept, unchecked.
+  register(w, { sessionId: SID_B });
+  reg = cl.readRegistry(sessionsDirOf(w), { startsOf: () => new Map() });
+  assert.strictEqual(reg.sessions.length, 2);
+  assert.strictEqual(reg.unchecked, 2);
+});
+
+test('readRegistry: a missing, unreadable or changed-shape registry is not ok and says why; stray records are skipped', () => {
+  const w = world();
+  const none = cl.readRegistry(path.join(w.base, 'no-such-folder'));
+  assert.strictEqual(none.ok, false);
+  assert.match(none.why, /no registry folder/);
+  const dir = sessionsDirOf(w);
+  fs.writeFileSync(path.join(dir, 'x.json'), JSON.stringify({ id: 'a', process: 1 }));
+  fs.writeFileSync(path.join(dir, 'y.json'), 'not json');
+  const changed = cl.readRegistry(dir);
+  assert.strictEqual(changed.ok, false);
+  assert.match(changed.why, /shape has changed/);
+  assert.deepStrictEqual(changed.sessions, []);
+  // One good record among strays: used, and the strays counted. A .key file is no record.
+  register(w, { sessionId: SID_A });
+  fs.writeFileSync(path.join(dir, '1.abc.key'), 'secret');
+  const mixed = cl.readRegistry(dir);
+  assert.strictEqual(mixed.ok, true);
+  assert.strictEqual(mixed.unreadable, 2);
+  assert.deepStrictEqual(mixed.sessions.map((s) => s.session), [SID_A]);
+  // An empty folder is a known zero, not a failure.
+  const empty = path.join(w.base, 'empty');
+  fs.mkdirSync(empty);
+  assert.deepStrictEqual([cl.readRegistry(empty).ok, cl.readRegistry(empty).sessions], [true, []]);
+});
+
+test('a registered session whose transcript went quiet is listed as quiet, with how long, and marks its claim live', () => {
+  const w = world();
+  const root = repo(w, 'alpha', { '020-item.md': '- [~] (claimed 2026-11-09-1312, wt: x, session aaaa1111) **T**\n' });
+  transcript(w, SID_A, [cwdLine(root, 'main'), { type: 'ai-title', aiTitle: 'Waiting on a decision' }], 3 * 3600 * 1000);
+  register(w, { sessionId: SID_A, cwd: root, status: 'idle', updatedAt: NOW - 2 * 3600 * 1000 });
+  // A session still writing, for contrast, and a stale unregistered one that stays out.
+  transcript(w, SID_B, [cwdLine(root)], MIN);
+  transcript(w, SID_DEAD, [cwdLine(root)], 40 * MIN);
+  const v = view(w);
+  const a = repoIn(v, 'alpha');
+  const quiet = a.sessions.find((s) => s.short === 'aaaa1111');
+  const writing = a.sessions.find((s) => s.short === 'bbbb2222');
+  assert.ok(quiet && writing);
+  assert.strictEqual(quiet.quiet, true);
+  assert.strictEqual(quiet.registered, true);
+  assert.strictEqual(quiet.status, 'idle');
+  assert.strictEqual(quiet.title, 'Waiting on a decision');
+  assert.ok(Math.abs(quiet.lastWrittenAgoMs - 2 * 3600 * 1000) < 5 * MIN, 'the quiet time is the newer of transcript and registry, about 2 h');
+  assert.strictEqual(writing.quiet, false);
+  assert.ok(!a.sessions.some((s) => s.short === 'dead9999'));
+  assert.strictEqual(a.claims[0].live, true, 'a claim by a registered session is live');
+  assert.strictEqual(v.totals.quietSessions, 1);
+  const out = run(w, ['--root', w.estate]).out;
+  assert.match(out, /session aaaa1111 {2}quiet 2h \(idle\)/);
+  assert.match(out, /session bbbb2222 {2}\d+[sm] ago/);
+  assert.match(out, /TOTAL {2}sessions 2 \(1 quiet\)/);
+  assert.match(out, /registry .*sessions: 1 record\(s\), 1 with a live process/);
+});
+
+test('a registered session with no transcript at all is listed from its record', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  register(w, { sessionId: SID_A, cwd: path.join(root, 'sub'), name: 'fresh-name', updatedAt: NOW - 5 * MIN });
+  const s = repoIn(view(w), 'alpha').sessions;
+  assert.strictEqual(s.length, 1);
+  assert.strictEqual(s[0].quiet, true);
+  assert.strictEqual(s[0].title, 'fresh-name');
+});
+
+test('file times still find what the registry does not hold: a subagent of an unregistered session', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  register(w, { sessionId: SID_A, cwd: root });
+  transcript(w, SID_B, [cwdLine(root)], 90 * MIN);
+  transcript(w, SID_B, [cwdLine(root)], MIN, 'a1b2c3');
+  const sessions = repoIn(view(w), 'alpha').sessions;
+  assert.deepStrictEqual(sessions.map((s) => s.short).sort(), ['aaaa1111', 'bbbb2222']);
+  const b = sessions.find((s) => s.short === 'bbbb2222');
+  assert.strictEqual(b.agents, 1);
+  assert.strictEqual(b.registered, false);
+});
+
+test('a registered session whose pid is reused is not listed', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  register(w, { sessionId: SID_A, cwd: root, startedAt: NOW - 3600 * 1000 });
+  const v = view(w);
+  assert.strictEqual(v.totals.sessions, 0);
+  assert.strictEqual(v.transcripts.registry.reused, 1);
+  assert.match(run(w, ['--root', w.estate]).out, /1 with a reused pid, left out/);
+});
+
+test('an unreadable, missing or changed registry falls back to file times and says so', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  transcript(w, SID_A, [cwdLine(root)], MIN);
+  // Missing.
+  let v = view(w);
+  assert.strictEqual(v.transcripts.registry.ok, false);
+  assert.strictEqual(v.totals.sessions, 1, 'file times still read');
+  assert.match(run(w, ['--root', w.estate]).out, /registry .*NOT USED \(no registry folder\), so only transcript times were read/);
+  // Changed shape.
+  fs.writeFileSync(path.join(sessionsDirOf(w), '9.json'), JSON.stringify({ session: 'x' }));
+  v = view(w);
+  assert.strictEqual(v.transcripts.registry.ok, false);
+  assert.match(v.transcripts.registry.why, /shape has changed/);
+  assert.match(run(w, ['--root', w.estate]).out, /NOT USED \(1 record\(s\), none with a pid and a session id/);
+  assert.strictEqual(v.totals.sessions, 1);
+});
+
+test('CLAUDE_CONFIG_DIR moves both the registry and the transcript store together', () => {
+  const w = world();
+  const alt = path.join(w.base, 'alt-claude');
+  fs.mkdirSync(path.join(alt, 'sessions'), { recursive: true });
+  assert.strictEqual(cl.sessionsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'sessions'));
+  assert.strictEqual(cl.projectsDir({ CLAUDE_CONFIG_DIR: alt }), path.join(alt, 'projects'));
+  assert.strictEqual(cl.sessionsDir({}), path.join(os.homedir(), '.claude', 'sessions'));
+});
+
+// The Node reading is a copy of cclimitwatch's Python registry(); this holds the
+// two to the same fields, over the same fixture folder.
+test('the Node registry reading agrees with cclimitwatch registry() on session, pid and liveness', () => {
+  const w = world();
+  register(w, { sessionId: SID_A });
+  register(w, { sessionId: SID_DEAD, pid: deadPid() });
+  fs.writeFileSync(path.join(sessionsDirOf(w), 'junk.json'), '{"nope": true}');
+  const py = spawnSync('python3', ['-I', '-c', [
+    'import importlib.machinery, importlib.util, json, sys',
+    'l = importlib.machinery.SourceFileLoader("cclimitwatch", sys.argv[1])',
+    'spec = importlib.util.spec_from_loader("cclimitwatch", l)',
+    'm = importlib.util.module_from_spec(spec); l.exec_module(m)',
+    'r = m.registry(sys.argv[2])',
+    'print(json.dumps({k: [v["pid"], v["alive"]] for k, v in r.items()}))',
+  ].join('\n'), path.join(__dirname, 'cclimitwatch'), path.join(w.home, '.claude')], { encoding: 'utf8' });
+  assert.strictEqual(py.status, 0, py.stderr);
+  const python = JSON.parse(py.stdout);
+  const node = cl.readRegistry(sessionsDirOf(w));
+  assert.deepStrictEqual(Object.keys(python).sort(), [SID_A, SID_DEAD].sort());
+  assert.deepStrictEqual(node.sessions.map((s) => [s.session, s.pid]), Object.entries(python).filter(([, v]) => v[1]).map(([k, v]) => [k, v[0]]));
+  assert.strictEqual(node.gone, Object.values(python).filter((v) => !v[1]).length);
+});
+
+// --- the mainline, and grouped repos -------------------------------------
+
+test('any default branch is the mainline: origin/HEAD names it, else a lone branch that is not main or master', () => {
+  const w = world();
+  // A repo whose only branch is trunk, with a claim on it.
+  const a = repo(w, 'alpha', { '020-item.md': '- [~] (claimed 2026-11-09-1312, wt: x, session aaaa1111) **T**\n' });
+  sh(w, a, ['branch', '-m', 'main', 'trunk']);
+  let r = repoIn(view(w), 'alpha');
+  assert.strictEqual(r.ref, 'trunk');
+  assert.strictEqual(r.claimCount, 1);
+  // A repo with a local main and an origin whose HEAD is develop, where the claim is.
+  const b = repo(w, 'beta', { '020-item.md': '- [ ] **T**\n' });
+  sh(w, b, ['checkout', '-q', '-b', 'develop']);
+  fs.writeFileSync(path.join(b, 'docs', 'roadmap', '010-area', '020-item.md'), '- [~] (claimed 2026-11-09-1312, wt: y, session bbbb2222) **T**\n');
+  sh(w, b, ['commit', '-q', '-am', 'claim']);
+  sh(w, b, ['update-ref', 'refs/remotes/origin/develop', 'HEAD']);
+  sh(w, b, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop']);
+  sh(w, b, ['checkout', '-q', 'main']);
+  sh(w, b, ['branch', '-q', '-D', 'develop']);
+  r = repoIn(view(w), 'beta');
+  assert.strictEqual(r.ref, 'origin/develop');
+  assert.strictEqual(r.mainline, 'develop');
+  assert.strictEqual(r.claimCount, 1);
+});
+
+test('grouped: with the estate setting on, a group folder is walked one level and only one', () => {
+  const w = world();
+  repo(w, 'alpha');
+  const group = path.join(w.estate, 'clients');
+  fs.mkdirSync(group);
+  // A repo inside the group folder, made under the estate then moved into it.
+  repo(w, 'inner');
+  fs.renameSync(path.join(w.estate, 'inner'), path.join(group, 'inner'));
+  fs.mkdirSync(path.join(group, 'deeper', 'toodeep', '.git'), { recursive: true });
+  fs.mkdirSync(path.join(w.estate, '.hidden', 'secret', '.git'), { recursive: true });
+  fs.symlinkSync(group, path.join(w.estate, 'linked-group'));
+  const roots = [{ path: w.estate, source: '--root' }];
+  const off = cl.discover(roots, false);
+  assert.deepStrictEqual(off.repos.map((r) => r.name), ['alpha']);
+  assert.ok(off.reports[0].skipped.some((s) => s.name === 'clients' && s.why === 'not a git repo'));
+  const on = cl.discover(roots, true);
+  assert.deepStrictEqual(on.repos.map((r) => r.name).sort(), ['alpha', 'clients/inner']);
+  assert.deepStrictEqual(on.reports[0].groups, [{ name: 'clients', repos: 1 }]);
+  const skipped = on.reports[0].skipped.map((s) => s.name);
+  assert.ok(skipped.includes('.hidden') && skipped.includes('linked-group'), 'hidden and symlinked group folders are named, not walked');
+  assert.ok(!on.repos.some((r) => r.name.includes('toodeep')), 'one level only');
+});
+
+test('grouped: the whole tool reads the setting from ATELIER_ESTATE_ROOT, and says it walked a group', () => {
+  const w = world();
+  repo(w, 'inner');
+  const group = path.join(w.estate, 'clients');
+  fs.mkdirSync(group);
+  fs.renameSync(path.join(w.estate, 'inner'), path.join(group, 'inner'));
+  assert.deepStrictEqual(view(w).repos, []);
+  const v = view(w, [], { ATELIER_ESTATE_ROOT: w.estate });
+  assert.deepStrictEqual(v.repos.map((r) => r.name), ['clients/inner']);
+  assert.match(run(w, ['--root', w.estate], { ATELIER_ESTATE_ROOT: w.estate }).out, /grouped layout, walked clients \(1\)/);
+  // A value that is not an absolute directory is ignored, said once, and nothing changes.
+  const bad = run(w, ['--root', w.estate, '--json'], { ATELIER_ESTATE_ROOT: 'relative/dir' });
+  assert.match(bad.err, /ATELIER_ESTATE_ROOT is 'relative\/dir', not an absolute directory/);
+  assert.deepStrictEqual(JSON.parse(bad.out).repos, []);
+});
+
+// The setting is read the way tools/estate.py reads it; hold the two together.
+test('the estate setting means what estate.root_setting means: the environment, then git config, absolute directories only', () => {
+  const w = world();
+  const dir = w.estate;
+  const cfg = path.join(w.base, 'gitconfig');
+  const python = (env) => {
+    const r = spawnSync('python3', ['-I', '-c', [
+      'import json, sys',
+      'from pathlib import Path',
+      'sys.path.insert(0, sys.argv[1])',
+      'import estate',
+      'p = estate.root_setting(Path(sys.argv[2]))',
+      'print(json.dumps(str(p) if p else None))',
+    ].join('\n'), path.join(__dirname, '..', 'tools'), path.join(__dirname, '..')], { encoding: 'utf8', env });
+    assert.strictEqual(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  for (const extra of [{}, { ATELIER_ESTATE_ROOT: dir }, { ATELIER_ESTATE_ROOT: 'relative/dir' }]) {
+    const env = { ...w.env, ...extra };
+    assert.strictEqual(cl.estateSetting(env).path, python(env), JSON.stringify(extra));
+  }
+  fs.writeFileSync(cfg, `[hooks]\n\tatelierEstateRoot = ${dir}\n`);
+  const env = { ...w.env };
+  assert.strictEqual(cl.estateSetting(env).path, dir);
+  assert.strictEqual(python(env), dir);
+  assert.strictEqual(cl.estateSetting({ ...env, ATELIER_ESTATE_ROOT: path.join(dir, '..') }).path, path.join(dir, '..'), 'the environment wins');
+});

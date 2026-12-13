@@ -5,15 +5,29 @@
  * A session opening one repo cannot otherwise learn that another session is
  * mid-flight in a sibling. Everything needed is already on disk for another
  * reason, so this reads and writes nothing new: each repo's [~] claims at its
- * newest integration ref, its worktrees with their last-commit ages, the
- * transcripts under ~/.claude/projects that were written recently, and the load
- * average. The design of record is instruments/cclive.design.md.
+ * newest integration ref, its worktrees with their last-commit ages, Claude
+ * Code's own registry of running sessions (<config>/sessions, one record per
+ * process), the transcripts under ~/.claude/projects that were written
+ * recently, and the load average. The design of record is
+ * instruments/cclive.design.md.
+ *
+ * THE REGISTRY FIRST (490/080). A session that is open and waiting for its
+ * person writes nothing, so its transcript goes quiet and file times alone lose
+ * it. The registry lists it while its process lives, so it is read first and
+ * shown as "quiet" with its quiet time. File times are still read: the
+ * registry knows nothing of subagents, and its shape is Claude Code's to change.
+ * If it is missing, unreadable or not the shape expected, cclive says so and
+ * goes on with file times alone. A record whose pid now belongs to a process
+ * that began after the session registered is a reused pid, not the session.
+ * The reading is a small Node copy of cclimitwatch's Python registry(); the
+ * test pins the two to the same fields.
  *
  * HONEST LIMITS, printed on every run: a claim is a commit, so a stale claim
  * looks live; a quiet transcript might be a slow agent, and a session open and
- * waiting on its operator writes nothing; another machine's sessions are
- * invisible. "live" on a claim or worktree is a positive match with a recent
- * transcript; "quiet" means only that no such match was found.
+ * waiting on its operator is seen only through the registry; another machine's
+ * sessions are invisible. "live" on a claim or worktree is a positive match
+ * with a recent transcript or a registered session; "quiet" means only that no
+ * such match was found.
  *
  * READ-ONLY. It never fetches, commits or writes, and uses no network. Transcripts
  * are read a bounded tail at a time and only when fresh; git runs with
@@ -40,6 +54,10 @@ const HEAD_BYTES = 64 * 1024;
 // its parent's last write; the bound cuts the walk from 367 ms to 39 ms.
 const AGENT_HORIZON_MS = 24 * 3600 * 1000;
 const GIT_TIMEOUT_MS = 10000;
+// A pid whose process began this long after the session registered is another
+// process: the session registers a moment after its own process starts.
+const PID_SLACK_MS = 5000;
+const REGISTRY_RECORD_MAX = 64 * 1024;
 const POOL = 4;
 const CAP = 5;
 const CLIP = 60;
@@ -55,16 +73,21 @@ OPTIONS
                     Default: $CCLIVE_ROOTS (${path.delimiter}-separated), else the parent
                     directory of this atelier checkout.
   --fresh <min>     A transcript counts as live if written this recently
-                    (default ${FRESH_MS / 60000}, ccclose's bound).
+                    (default ${FRESH_MS / 60000}, ccclose's bound). A session in
+                    Claude Code's registry with a live process is listed as
+                    quiet however old its transcript.
   --all             Lift the caps: every claim and worktree, undated claims too.
   --json            Machine-readable output, always the full lists.
   -h, --help        This help.
 
-Reads each repo's [~] claims at its newest main/master ref, its worktrees, and
-recently written transcripts. Writes nothing, fetches nothing. Reports which
-roots it scanned and what it skipped. A claim is a commit, so a stale claim
-looks live; a quiet transcript might be a slow agent; another machine's
-sessions are invisible. Exit: 0 the view printed, 2 bad usage or nothing could
+Reads each repo's [~] claims at its newest default-branch ref (origin/HEAD's
+branch, else main or master), its worktrees, Claude Code's registry of running
+sessions and recently written transcripts. Folders that group repos are walked
+one level down when ATELIER_ESTATE_ROOT or hooks.atelierEstateRoot is set.
+Writes nothing, fetches nothing. Reports which roots it scanned, what it
+skipped and whether the registry could be read (if not, it says so and uses
+transcript times alone). A claim is a commit, so a stale claim looks live;
+another machine's sessions are invisible. Exit: 0 the view printed, 2 bad usage or nothing could
 be read. See man cclive.`;
 
 function parseArgs(argv) {
@@ -160,14 +183,42 @@ function resolveRoots(opts, env = process.env) {
   return [{ path: defaultRoot(), source: 'default' }];
 }
 
+// Claude Code's own folder: $CLAUDE_CONFIG_DIR, else ~/.claude (as cclimitwatch
+// and ccfleet have it). The registry and the transcripts both live under it.
+function claudeDir(env = process.env) {
+  const v = env.CLAUDE_CONFIG_DIR;
+  return v ? path.resolve(v.replace(/^~(?=$|\/)/, os.homedir())) : path.join(os.homedir(), '.claude');
+}
+const projectsDir = (env) => path.join(claudeDir(env), 'projects');
+const sessionsDir = (env) => path.join(claudeDir(env), 'sessions');
+
+// tools/estate.py's setting, read the same two ways in the same order: the
+// environment ATELIER_ESTATE_ROOT, else git config hooks.atelierEstateRoot as
+// seen from this atelier checkout. Set means "repos may sit in group folders".
+// A value that is not an absolute directory is ignored and reported, as there.
+// A small Node copy; the test holds it to estate.root_setting.
+function estateSetting(env = process.env) {
+  const ok = (value, source) => {
+    const p = value.replace(/^~(?=$|\/)/, os.homedir());
+    if (path.isAbsolute(p) && isDir(p)) return { path: p, source, ignored: null };
+    return { path: null, source, ignored: `${source} is '${value}', not an absolute directory` };
+  };
+  if (env.ATELIER_ESTATE_ROOT) return ok(env.ATELIER_ESTATE_ROOT, '$ATELIER_ESTATE_ROOT');
+  const r = spawnSync('git', ['-C', __dirname, 'config', '--get', 'hooks.atelierEstateRoot'], { encoding: 'utf8', timeout: GIT_TIMEOUT_MS, env });
+  const v = r.status === 0 ? r.stdout.trim() : '';
+  return v ? ok(v, 'git config hooks.atelierEstateRoot') : { path: null, source: null, ignored: null };
+}
+
 // One level under each root, as tools/pins.py discover walks. A linked worktree
 // sitting under a root is reached through its own repo instead, so counting it
-// here would double it.
-function discover(roots) {
+// here would double it. With `grouped` (the estate setting is set), a folder
+// that is not a repo is a group folder and is walked one level deeper, and only
+// one; a hidden or symlinked group folder is not walked and is named as skipped.
+function discover(roots, grouped = false) {
   const found = new Map();
   const reports = [];
   for (const r of roots) {
-    const report = { path: r.path, source: r.source, readable: true, error: null, entries: 0, repos: 0, skipped: [] };
+    const report = { path: r.path, source: r.source, readable: true, error: null, entries: 0, repos: 0, skipped: [], grouped, groups: [] };
     reports.push(report);
     let ents;
     try {
@@ -177,22 +228,41 @@ function discover(roots) {
       report.error = e.code || String(e.message);
       continue;
     }
+    // 'repo', 'skip' (named in the report) or 'none' (not a git repo).
+    const take = (p, name) => {
+      const gitPath = path.join(p, '.git');
+      let st;
+      try { st = fs.statSync(gitPath); } catch { return 'none'; }
+      if (st.isFile()) {
+        let head = '';
+        try { head = fs.readFileSync(gitPath, 'utf8').slice(0, 1024); } catch { /* treated as a repo; git will say */ }
+        if (/\/worktrees\//.test(head)) { report.skipped.push({ name, why: 'a linked worktree (read through its repo)' }); return 'skip'; }
+      }
+      const real = realOr(p);
+      if (found.has(real)) { report.skipped.push({ name, why: 'already found under another root' }); return 'skip'; }
+      found.set(real, { name, root: real });
+      report.repos++;
+      return 'repo';
+    };
     for (const e of ents) {
       const p = path.join(r.path, e.name);
       if (!(e.isDirectory() || (e.isSymbolicLink() && isDir(p)))) continue;
       report.entries++;
-      const gitPath = path.join(p, '.git');
-      let st;
-      try { st = fs.statSync(gitPath); } catch { report.skipped.push({ name: e.name, why: 'not a git repo' }); continue; }
-      if (st.isFile()) {
-        let head = '';
-        try { head = fs.readFileSync(gitPath, 'utf8').slice(0, 1024); } catch { /* treated as a repo; git will say */ }
-        if (/\/worktrees\//.test(head)) { report.skipped.push({ name: e.name, why: 'a linked worktree (read through its repo)' }); continue; }
+      if (take(p, e.name) !== 'none') continue;
+      if (!grouped) { report.skipped.push({ name: e.name, why: 'not a git repo' }); continue; }
+      if (e.name.startsWith('.') || e.isSymbolicLink()) { report.skipped.push({ name: e.name, why: 'a hidden or symlinked folder, not walked as a group' }); continue; }
+      let inside;
+      try { inside = fs.readdirSync(p, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); } catch (err) {
+        report.skipped.push({ name: e.name, why: `a group folder that could not be read (${err.code || 'error'})` });
+        continue;
       }
-      const real = realOr(p);
-      if (found.has(real)) { report.skipped.push({ name: e.name, why: 'already found under another root' }); continue; }
-      found.set(real, { name: e.name, root: real });
-      report.repos++;
+      let here = 0;
+      for (const c of inside) {
+        const cp = path.join(p, c.name);
+        if (!(c.isDirectory() || (c.isSymbolicLink() && isDir(cp)))) continue;
+        if (take(cp, `${e.name}/${c.name}`) === 'repo') here++;
+      }
+      report.groups.push({ name: e.name, repos: here });
     }
   }
   return { repos: [...found.values()], reports };
@@ -303,20 +373,44 @@ function parseClaims(out, ref, items, now) {
   return claims;
 }
 
-// One spawn: the newest of the four refs a claim could have reached. Local main
-// is often behind origin/main when workers land with a push from a worktree. A
-// tie keeps the local branch.
+// The integration ref a claim could have reached: the repo's default branch
+// (what origin/HEAD points at, whatever it is called), else main or master, else
+// the primary checkout's own branch. Local and origin/ copies of it are both
+// read, because local main is often behind origin/main when workers land with a
+// push from a worktree; the newer wins and a tie keeps the local branch. One
+// spawn; `all` is every ref's time, so the fallback needs no second one.
 async function newestRef(root) {
-  const r = await gitRun(root, ['for-each-ref', '--format=%(committerdate:unix) %(refname)',
-    'refs/heads/main', 'refs/heads/master', 'refs/remotes/origin/main', 'refs/remotes/origin/master']);
-  if (!r.ok) return { ref: null, commitMs: null };
-  let best = null;
+  const r = await gitRun(root, ['for-each-ref', '--format=%(committerdate:unix) %(refname) %(symref)', 'refs/heads', 'refs/remotes/origin']);
+  if (!r.ok) return { ref: null, commitMs: null, all: new Map(), mainline: null };
+  const all = new Map();
+  let head = null;
   for (const line of r.out.split('\n')) {
-    const m = line.match(/^(\d+) (.+)$/);
+    const m = line.match(/^(\d+) (\S+)(?: (\S*))?\s*$/);
     if (!m) continue;
-    const ms = Number(m[1]) * 1000;
-    const ref = m[2].replace(/^refs\/heads\//, '').replace(/^refs\/remotes\//, '');
-    if (!best || ms > best.commitMs) best = { ref, commitMs: ms };
+    if (m[2] === 'refs/remotes/origin/HEAD') { if (m[3]) head = m[3].replace(/^refs\/remotes\/origin\//, ''); continue; }
+    all.set(m[2], Number(m[1]) * 1000);
+  }
+  const names = head ? [head] : ['main', 'master'];
+  return { ...pickRef(all, names), all, mainline: head };
+}
+
+// The branch a plain checkout is on, read from .git/HEAD with no spawn. Null for
+// a detached HEAD or a .git that is not a folder.
+function headBranch(root) {
+  try {
+    const m = fs.readFileSync(path.join(root, '.git', 'HEAD'), 'utf8').match(/^ref: refs\/heads\/(\S+)/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function pickRef(all, names) {
+  let best = null;
+  for (const n of names) {
+    for (const full of [`refs/heads/${n}`, `refs/remotes/origin/${n}`]) {
+      if (!all.has(full)) continue;
+      const ms = all.get(full);
+      if (!best || ms > best.commitMs) best = { ref: full.replace(/^refs\/heads\//, '').replace(/^refs\/remotes\//, ''), commitMs: ms };
+    }
   }
   return best || { ref: null, commitMs: null };
 }
@@ -325,7 +419,7 @@ async function readClaims(repo, ref, now, report) {
   const b = board({ root: repo.root });
   if (!b) { report.board = null; report.claimsKnown = false; report.claimsWhy = 'no board'; return; }
   report.board = b.items || b.index;
-  if (!ref) { report.claimsKnown = false; report.claimsWhy = 'no main or master ref'; return; }
+  if (!ref) { report.claimsKnown = false; report.claimsWhy = 'no default-branch ref'; return; }
   const r = await gitRun(repo.root, ['grep', '-z', '-n', '-A', '4', '-E', '^[[:space:]]*[-*][[:space:]]+\\[~\\]', ref, '--', report.board]);
   if (r.ok || r.code === 1) {
     report.claims = parseClaims(r.out, ref, b.items, now);
@@ -350,13 +444,18 @@ async function readRepo(repo, now) {
     hasLinked ? gitRun(repo.root, ['worktree', 'list', '--porcelain']) : { ok: true, out: `worktree ${repo.root}\n`, err: '' },
     newestRef(repo.root),
   ]);
-  report.ref = ref.ref;
-  report.newestCommitAt = iso(ref.commitMs);
-  report.newestCommitAgoMs = ref.commitMs === null ? null : now - ref.commitMs;
 
   let all = [];
   if (wt.ok) { all = parseWorktrees(wt.out); report.worktreesKnown = true; } else report.errors.push(`worktrees: ${clip(wt.err || 'git worktree list failed', 100)}`);
   const primary = all[0] || { path: repo.root, branch: null };
+  // No origin/HEAD and neither main nor master: the primary checkout's branch is
+  // the best name for the mainline there is.
+  const own = primary.branch || headBranch(repo.root);
+  if (!ref.ref && own) Object.assign(ref, pickRef(ref.all, [own]));
+  report.ref = ref.ref;
+  report.mainline = ref.mainline || (ref.ref ? ref.ref.replace(/^origin\//, '') : null);
+  report.newestCommitAt = iso(ref.commitMs);
+  report.newestCommitAgoMs = ref.commitMs === null ? null : now - ref.commitMs;
   const linked = all.slice(1);
 
   await readClaims(repo, ref.ref, now, report);
@@ -434,11 +533,14 @@ function tailInfo(file) {
 function collectTranscripts(projects, now, freshMs) {
   const stats = { dir: projects, readable: true, error: null, sessionsSeen: 0, agentLogsWalked: 0, freshFiles: 0, unreadableDirs: 0 };
   const fresh = [];
+  // Every top-level transcript's newest file time, by session id: the registry
+  // reading needs it to say when a quiet session last wrote.
+  const files = new Map();
   let top;
   try { top = fs.readdirSync(projects, { withFileTypes: true }); } catch (e) {
     stats.readable = false;
     stats.error = e.code || String(e.message);
-    return { fresh, stats };
+    return { fresh, stats, files };
   }
   const horizon = Math.max(AGENT_HORIZON_MS, freshMs);
   for (const d of top) {
@@ -453,6 +555,8 @@ function collectTranscripts(projects, now, freshMs) {
       try { m = fs.statSync(file).mtimeMs; } catch { continue; }
       stats.sessionsSeen++;
       const session = e.name.slice(0, -'.jsonl'.length);
+      const had = files.get(session);
+      if (!had || m > had.mtimeMs) files.set(session, { file, mtimeMs: m });
       if (now - m <= freshMs) fresh.push({ file, session, agent: null, mtimeMs: m });
       if (now - m > horizon) continue;
       const sub = path.join(dir, session, 'subagents');
@@ -469,7 +573,116 @@ function collectTranscripts(projects, now, freshMs) {
     }
   }
   stats.freshFiles = fresh.length;
-  return { fresh, stats };
+  return { fresh, stats, files };
+}
+
+// --- Claude Code's registry of running sessions --------------------------
+
+// A pid is alive if signal 0 reaches it; a process we may not signal is alive.
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+
+// When each of these processes began, in ms, from one `ps` call. Read in UTC and
+// the C locale so the text is the same on every machine. A pid it cannot read is
+// absent from the map: the caller then cannot check it, and says so.
+function processStarts(pids) {
+  const out = new Map();
+  if (!pids.length) return out;
+  const r = spawnSync('ps', ['-o', 'pid=,lstart=', '-p', pids.join(',')],
+    { encoding: 'utf8', timeout: 3000, env: { ...process.env, TZ: 'UTC', LC_ALL: 'C' } });
+  if (r.error || !r.stdout) return out;
+  for (const line of r.stdout.split('\n')) {
+    const m = line.match(/^\s*(\d+)\s+(.+?)\s*$/);
+    const ms = m ? Date.parse(`${m[2]} UTC`) : NaN;
+    if (Number.isFinite(ms)) out.set(Number(m[1]), ms);
+  }
+  return out;
+}
+
+// <config>/sessions/<pid>.json, as cclimitwatch's registry() reads it: a record
+// with a numeric pid and a string sessionId is a session; the rest is optional
+// and only ever shown. Returns { ok, why, sessions, ... }; ok false means the
+// registry could not be used at all, and the caller falls back to file times and
+// must say so. A session is listed only while its process lives, and not when
+// the pid now belongs to a process that began after the session registered
+// (startedAt, else procStart read as UTC).
+function readRegistry(dir, opts = {}) {
+  const isAlive = opts.isAlive || pidAlive;
+  const startsOf = opts.startsOf || processStarts;
+  const reg = { dir, ok: false, why: null, records: 0, unreadable: 0, gone: 0, reused: 0, unchecked: 0, sessions: [] };
+  let names;
+  try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch (e) {
+    reg.why = e.code === 'ENOENT' ? 'no registry folder' : `the registry folder is unreadable (${e.code || String(e.message)})`;
+    return reg;
+  }
+  const recs = [];
+  for (const n of names) {
+    let o;
+    try {
+      const f = path.join(dir, n);
+      if (fs.statSync(f).size > REGISTRY_RECORD_MAX) throw new Error('large');
+      o = JSON.parse(fs.readFileSync(f, 'utf8'));
+    } catch { reg.unreadable++; continue; }
+    if (!o || typeof o !== 'object' || !Number.isInteger(o.pid) || o.pid <= 0 || typeof o.sessionId !== 'string' || !o.sessionId) { reg.unreadable++; continue; }
+    recs.push(o);
+  }
+  reg.records = recs.length;
+  if (names.length && !recs.length) {
+    reg.why = `${names.length} record(s), none with a pid and a session id: the registry's shape has changed`;
+    return reg;
+  }
+  reg.ok = true;
+  const alive = recs.filter((o) => isAlive(o.pid));
+  reg.gone = recs.length - alive.length;
+  const starts = alive.length ? startsOf([...new Set(alive.map((o) => o.pid))]) : new Map();
+  const bySession = new Map();
+  for (const o of alive) {
+    const began = Number.isFinite(o.startedAt) ? o.startedAt : Date.parse(`${o.procStart} UTC`);
+    const procMs = starts.get(o.pid);
+    let checked = false;
+    if (Number.isFinite(began) && procMs !== undefined) {
+      if (procMs > began + PID_SLACK_MS) { reg.reused++; continue; }
+      checked = true;
+    }
+    if (!checked) reg.unchecked++;
+    const updated = Number.isFinite(o.updatedAt) ? o.updatedAt : (Number.isFinite(o.statusUpdatedAt) ? o.statusUpdatedAt : null);
+    const row = {
+      session: o.sessionId, pid: o.pid, cwd: typeof o.cwd === 'string' ? o.cwd : null,
+      name: typeof o.name === 'string' && o.name ? o.name : null,
+      kind: typeof o.kind === 'string' ? o.kind : null, status: typeof o.status === 'string' ? o.status : null,
+      startedAt: Number.isFinite(o.startedAt) ? o.startedAt : null, activeMs: updated, checked,
+    };
+    const had = bySession.get(row.session);
+    if (!had || (row.activeMs || 0) > (had.activeMs || 0)) bySession.set(row.session, row);
+  }
+  reg.sessions = [...bySession.values()];
+  return reg;
+}
+
+// What the three tools read: the fresh transcript files, plus one entry for every
+// registered session with a live process that has no fresh file. That entry is
+// `quiet`, carries its registry record as `reg`, and is dated by the newer of its
+// transcript and the registry's own last update. Where the session already has a
+// fresh file it is `live` as before and only gains `reg`.
+function collectLive(projects, now, freshMs, opts = {}) {
+  const coll = collectTranscripts(projects, now, freshMs);
+  const registry = readRegistry(opts.sessionsDir || sessionsDir(), opts);
+  const seen = new Set(coll.fresh.map((f) => f.session));
+  const bySid = new Map(registry.sessions.map((s) => [s.session, s]));
+  for (const f of coll.fresh) if (bySid.has(f.session)) f.reg = bySid.get(f.session);
+  for (const s of registry.sessions) {
+    if (seen.has(s.session)) continue;
+    const t = coll.files.get(s.session);
+    const at = Math.max(t ? t.mtimeMs : 0, s.activeMs || 0) || s.startedAt || now;
+    coll.fresh.push({ file: t ? t.file : null, session: s.session, agent: null, mtimeMs: at, quiet: true, reg: s });
+  }
+  coll.stats.registry = {
+    dir: registry.dir, ok: registry.ok, why: registry.why, records: registry.records, unreadable: registry.unreadable,
+    alive: registry.sessions.length, gone: registry.gone, reused: registry.reused, unchecked: registry.unchecked,
+  };
+  return { fresh: coll.fresh, stats: coll.stats, registry };
 }
 
 // --- joining -------------------------------------------------------------
@@ -498,7 +711,11 @@ function buildSessions(fresh, index, now, selfId) {
   const liveWorktrees = new Set();
   const elsewhere = [];
   for (const f of fresh) {
-    const info = tailInfo(f.file);
+    // A registered session may have no transcript yet: its registry record then
+    // gives the working directory and its name stands for the title. A transcript
+    // that names neither takes them from the record too.
+    const info = f.file ? tailInfo(f.file) : { cwd: null, branch: null, title: null };
+    if (f.reg) { info.cwd = info.cwd || f.reg.cwd; info.title = info.title || f.reg.name; }
     const short = f.session.slice(0, 8);
     liveShort.add(short);
     const entry = locate(index, info.cwd);
@@ -509,10 +726,13 @@ function buildSessions(fresh, index, now, selfId) {
       g = {
         session: f.session, short, repo: entry ? entry.repo : null, where: [], branch: null,
         lastWrittenMs: 0, agents: 0, title: null, self: f.session === selfId, cwd: null, parentHere: false,
+        reg: null, quiet: false,
       };
       groups.set(key, g);
     }
     if (f.mtimeMs > g.lastWrittenMs) g.lastWrittenMs = f.mtimeMs;
+    if (f.reg) g.reg = f.reg;
+    if (f.quiet) g.quiet = true;
     if (f.agent) g.agents++;
     const name = entry ? entry.name : (info.cwd ? tilde(info.cwd) : 'no working directory recorded');
     if (!f.agent) {
@@ -539,6 +759,9 @@ function buildSessions(fresh, index, now, selfId) {
       session: g.session, short: g.short, where: g.where, branch: g.branch,
       lastWrittenAt: iso(g.lastWrittenMs), lastWrittenAgoMs: now - g.lastWrittenMs,
       agents: g.agents, title: g.title, self: g.self, cwd: g.cwd,
+      // quiet: in the registry with a live process but no transcript written
+      // within the bound; lastWrittenAgoMs is then its last sign of life.
+      registered: g.reg !== null, quiet: g.quiet, status: g.reg ? g.reg.status : null, pid: g.reg ? g.reg.pid : null,
     };
     if (g.repo) g.repo.sessions.push(row); else elsewhere.push(row);
   }
@@ -592,11 +815,12 @@ function assemble(repos, elsewhere, reports, stats, freshMs, now) {
   });
   elsewhere.sort((a, b) => a.lastWrittenAgoMs - b.lastWrittenAgoMs);
   const sessionIds = new Set();
-  for (const r of repos) for (const s of r.sessions) sessionIds.add(s.session);
-  for (const s of elsewhere) sessionIds.add(s.session);
+  const quietIds = new Set();
+  for (const r of repos) for (const s of r.sessions) { sessionIds.add(s.session); if (s.quiet) quietIds.add(s.session); }
+  for (const s of elsewhere) { sessionIds.add(s.session); if (s.quiet) quietIds.add(s.session); }
   const known = (k) => repos.reduce((n, r) => n + (r[k] === null ? 0 : r[k]), 0);
   const totals = {
-    sessions: sessionIds.size,
+    sessions: sessionIds.size, quietSessions: quietIds.size,
     agents: repos.reduce((n, r) => n + r.agents, 0) + elsewhere.reduce((n, s) => n + s.agents, 0),
     claims: known('claimCount'), claimsDated: known('claimsDated'), claimsUndated: known('claimsUndated'),
     worktrees: known('worktreeCount'), elsewhereSessions: elsewhere.length,
@@ -614,7 +838,7 @@ function assemble(repos, elsewhere, reports, stats, freshMs, now) {
 
 const LIMITS = [
   'a claim is a commit, so a stale claim looks live; "quiet" means only that no live session matched',
-  'a quiet transcript might be a slow agent, and a session open and waiting on its operator writes nothing',
+  'a quiet transcript might be a slow agent; a session open and waiting on its operator writes nothing and is seen only through Claude Code\'s registry of running sessions',
   "another machine's sessions are invisible; nothing was fetched, so a claim not yet in a ref here is unseen",
 ];
 
@@ -631,7 +855,8 @@ function sessionLine(s, ind = '  ') {
   const branch = s.branch ? ` (${clip(s.branch, 40)})` : '';
   const title = s.title ? `  ${clip(s.title, 56)}` : '';
   const me = s.self ? '  ← this session' : '';
-  return `${ind}session ${s.short}  ${ago(s.lastWrittenAgoMs)} ago  ${clip(where, 60)}${branch}  agents ${s.agents}${title}${me}`;
+  const when = s.quiet ? `quiet ${ago(s.lastWrittenAgoMs)}${s.status ? ` (${s.status})` : ''}` : `${ago(s.lastWrittenAgoMs)} ago`;
+  return `${ind}session ${s.short}  ${when}  ${clip(where, 60)}${branch}  agents ${s.agents}${title}${me}`;
 }
 
 function claimLine(c) {
@@ -646,16 +871,30 @@ function worktreeLine(w) {
   return `  wt      ${clip(w.name, 50)}  ${w.branch ? clip(w.branch, 40) : '(no branch)'}  commit ${w.lastCommitAgoMs === null ? '?' : `${ago(w.lastCommitAgoMs)} ago`}  ${w.live ? 'live' : 'quiet'}${flags ? `  [${flags}]` : ''}`;
 }
 
+// One line on whether the registry was used: a fallback is said, never silent.
+function registryLine(rg) {
+  if (!rg) return 'registry  not read';
+  if (!rg.ok) return `registry  ${tilde(rg.dir)}: NOT USED (${rg.why}), so only transcript times were read: a session waiting on its person may be missing`;
+  const bits = [`${rg.alive} with a live process`];
+  if (rg.gone) bits.push(`${rg.gone} gone`);
+  if (rg.reused) bits.push(`${rg.reused} with a reused pid, left out`);
+  if (rg.unchecked) bits.push(`${rg.unchecked} not checked for pid reuse`);
+  if (rg.unreadable) bits.push(`${rg.unreadable} unreadable record(s) skipped`);
+  return `registry  ${tilde(rg.dir)}: ${rg.records} record(s), ${bits.join(', ')}`;
+}
+
 function render(v, all) {
   const out = [];
   const utc = v.generatedAt.slice(0, 16).replace('T', ' ');
   out.push(`cclive  ${utc} UTC  ·  load ${n1(v.load.one)} ${n1(v.load.five)} ${n1(v.load.fifteen)} on ${v.load.cores} cores (1, 5, 15 min)`);
-  out.push(`live = transcript written in the last ${v.freshMinutes} min`);
+  const rg = v.transcripts.registry;
+  out.push(`live = transcript written in the last ${v.freshMinutes} min${rg && rg.ok ? '; quiet = in the registry with a live process, nothing written lately' : ''}`);
   for (const r of v.roots) {
     if (!r.readable) { out.push(`root  ${tilde(r.path)} (${r.source}): UNREADABLE (${r.error}), so nothing under it was scanned`); continue; }
     const names = r.skipped.slice(0, all ? r.skipped.length : NAMES_SHOWN).map((x) => `${printable(x.name)} (${x.why})`).join(', ');
     const more = all ? 0 : Math.max(0, r.skipped.length - NAMES_SHOWN);
-    out.push(`root  ${tilde(r.path)} (${r.source}): ${r.repos} repos · skipped ${r.skipped.length}${names ? `: ${names}${more ? `, +${more} more (--all)` : ''}` : ''}`);
+    const groups = r.grouped ? ` · grouped layout, walked ${r.groups.length ? r.groups.map((g) => `${printable(g.name)} (${g.repos})`).join(', ') : 'no group folder'}` : '';
+    out.push(`root  ${tilde(r.path)} (${r.source}): ${r.repos} repos${groups} · skipped ${r.skipped.length}${names ? `: ${names}${more ? `, +${more} more (--all)` : ''}` : ''}`);
   }
   const t = v.transcripts;
   if (t.readable) {
@@ -664,10 +903,11 @@ function render(v, all) {
   } else {
     out.push(`transcripts  ${tilde(t.dir)}: UNREADABLE (${t.error}), so live sessions are unknown, not zero`);
   }
+  out.push(registryLine(rg));
   out.push('');
   const tt = v.totals;
   const claimsTail = tt.reposClaimsUnknown ? ` (${tt.claimsDated} dated, ${tt.claimsUndated} undated; ${tt.reposClaimsUnknown} repos unknown)` : ` (${tt.claimsDated} dated, ${tt.claimsUndated} undated)`;
-  out.push(`TOTAL  sessions ${tt.sessions} · agents ${tt.agents} · claims ${tt.claims}${claimsTail} · worktrees ${tt.worktrees} · repos ${tt.reposActive} active, ${tt.reposQuiet} quiet of ${tt.reposScanned}`);
+  out.push(`TOTAL  sessions ${tt.sessions}${tt.quietSessions ? ` (${tt.quietSessions} quiet)` : ''} · agents ${tt.agents} · claims ${tt.claims}${claimsTail} · worktrees ${tt.worktrees} · repos ${tt.reposActive} active, ${tt.reposQuiet} quiet of ${tt.reposScanned}`);
   out.push('');
 
   for (const r of v.repos) {
@@ -711,11 +951,13 @@ async function main() {
   if (opts.help) { console.log(HELP); process.exit(0); }
   const now = Date.now();
   const freshMs = opts.fresh !== null ? opts.fresh * 60000 : FRESH_MS;
-  const { repos: found, reports } = discover(resolveRoots(opts));
-  const projects = path.join(os.homedir(), '.claude', 'projects');
+  const setting = estateSetting();
+  if (setting.ignored) console.error(`cclive: warning — ${setting.ignored}; ignoring it and treating repos as direct siblings`);
+  const { repos: found, reports } = discover(resolveRoots(opts), setting.path !== null);
+  const projects = projectsDir();
   const repos = await mapLimit(found, POOL, (r) => readRepo(r, now));
   const index = buildIndex(repos);
-  const { fresh, stats } = collectTranscripts(projects, now, freshMs);
+  const { fresh, stats } = collectLive(projects, now, freshMs);
   if (!reports.some((r) => r.readable) && !stats.readable) {
     console.error(`cclive: nothing could be read: no root under ${reports.map((r) => tilde(r.path)).join(', ')} and no transcripts at ${tilde(projects)} (${stats.error})`);
     process.exit(2);
@@ -730,4 +972,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };
+module.exports = { claudeDir, projectsDir, sessionsDir, estateSetting, pidAlive, processStarts, readRegistry, collectLive, registryLine, readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };

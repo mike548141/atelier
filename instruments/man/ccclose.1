@@ -635,8 +635,9 @@ The attribution heuristic applies there as at home.
 .PP
 .B Other live sessions in these repos
 lists the other sessions whose transcript or agent log was written in the last
-ten minutes and whose last working directory is in the checked repo or one it
-touched, using
+ten minutes, or that Claude Code's registry holds with a live process (shown as
+quiet, with how long: one waiting on its person), and whose last working
+directory is in the checked repo or one it touched, using
 .BR cclive (1)'s
 own reads.
 The session checked, and the one running
@@ -644,6 +645,8 @@ The session checked, and the one running
 are not other.
 Each is \[u26A0], to answer: do they have what they need from you?
 None is \[u2796].
+If the registry could not be read, a line says so: a session waiting on its
+person may be missing from the list.
 It never fails.
 A quiet transcript may be a slow agent, and a session waiting on its operator
 writes nothing, so this is a floor, not a count.

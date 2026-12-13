@@ -47,9 +47,10 @@ another reason. So `cclive` writes nothing and asks no session to do anything ne
 
 | Source | How | Cost |
 |---|---|---|
-| Repos | One level under each search root, a directory with a `.git` entry, as `tools/pins.py discover` walks | one `readdir` per root |
-| Claims | `git grep` for a `[~]` line in the repo's board **at the newest of its `main`/`master`/`origin/main`/`origin/master`** | one spawn per repo |
+| Repos | One level under each search root, a directory with a `.git` entry, as `tools/pins.py discover` walks; with the estate setting on (`tools/estate.py`), a group folder is walked one level deeper | one `readdir` per root |
+| Claims | `git grep` for a `[~]` line in the repo's board **at the newest of the default branch and its `origin/` copy** (origin/HEAD's target, else `main`/`master`, else the checkout's own branch) | one spawn per repo |
 | Worktrees | `git worktree list --porcelain`, then `git log --no-walk` for last-commit ages; a repo with no `.git/worktrees` directory has only its primary checkout and spawns nothing | two spawns per repo with linked worktrees |
+| Registered sessions | `~/.claude/sessions/*.json`, Claude Code's own record of running sessions (490/080): listed while the pid is alive and was not reused, shown `quiet` with its quiet time when nothing was written lately. A missing or changed registry is said, and file times alone are read | one stat and read per record, one `ps` |
 | Live sessions | Mtime of `~/.claude/projects/*/*.jsonl` and `*/<session>/subagents/agent-*.jsonl` | one stat per recent file |
 | Where a session is | The last `cwd`, `gitBranch` and `aiTitle` in the tail of a *fresh* transcript only | 256 KiB per fresh file |
 | Load | `os.loadavg()` and core count | none |

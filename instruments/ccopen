@@ -232,19 +232,28 @@ function syncData() {
 const L_LIVE = 'Live work';
 
 // The whole of cclive's read, for this one repo: transcripts written in the
-// last ten minutes whose working directory is in it, claims matched to them,
-// worktrees they are in. The calling session is left out of the transcripts, so
-// it never reports itself as the other live session.
+// last ten minutes and sessions Claude Code's registry holds with a live process
+// (490/080), whose working directory is in it, claims matched to them,
+// worktrees they are in. The calling session is left out of both, so it never
+// reports itself as the other live session.
 async function liveRead(repo, selfId) {
   const now = Date.now();
   const rep = await cl.readRepo({ name: path.basename(repo.root), root: repo.root }, now);
-  const projects = path.join(os.homedir(), '.claude', 'projects');
-  const { fresh, stats } = cl.collectTranscripts(projects, now, cc.FRESH_MS);
+  const { fresh, stats } = cl.collectLive(cl.projectsDir(), now, cc.FRESH_MS);
   const others = selfId ? fresh.filter((f) => f.session !== selfId) : fresh;
   const index = cl.buildIndex([rep]);
   const { liveShort, liveWorktrees } = cl.buildSessions(others, index, now, selfId);
   cl.markLive([rep], liveShort, liveWorktrees);
   return { rep, stats, now };
+}
+
+// What the registry added to the answer, or why it did not: a fallback to file
+// times is said on the line, because sessions waiting on their person are then
+// not seen.
+function registryNote(rg) {
+  if (!rg) return null;
+  if (!rg.ok) return `session registry not used (${rg.why}), so a session waiting on its person may be missing`;
+  return `registry read: ${plural(rg.alive, 'session')} with a live process on this machine`;
 }
 
 function readLive(repo, live) {
@@ -262,13 +271,16 @@ function readLive(repo, live) {
   const linked = rep.worktrees.filter((w) => safeReal(w.path) !== mine);
   const liveWts = linked.filter((w) => w.live);
 
-  const parts = [`${plural(sessions.length, 'other live session')} (${plural(agents, 'agent')})`];
+  const quiet = sessions.filter((s) => s.quiet).length;
+  const parts = [`${plural(sessions.length, 'other live session')}${quiet ? ` (${quiet} quiet, registered)` : ''} (${plural(agents, 'agent')})`];
   if (rep.claimsKnown) parts.push(`${liveClaims.length} of ${plural(rep.claims.length, 'claim')} live (${undated} undated)`);
   else parts.push(`claims ? (${rep.claimsWhy || 'unknown'})`);
+  const regNote = registryNote(live.stats.registry);
+  if (regNote) parts.push(regNote);
   parts.push(rep.worktreesKnown ? `${liveWts.length} of ${plural(linked.length, 'other linked worktree')} live` : 'worktrees ?');
 
   const items = [
-    ...capped(sessions, (s) => `session ${s.short} · written ${ago(s.lastWrittenAgoMs)} ago · ${clip(s.where.join(', '), 50)}${s.branch ? ` (${clip(s.branch, 40)})` : ''}${s.title ? ` · ${clip(s.title, 50)}` : ''}`, 'session(s)'),
+    ...capped(sessions, (s) => `session ${s.short} · ${s.quiet ? `quiet ${ago(s.lastWrittenAgoMs)}${s.status ? ` (${s.status})` : ''}, process alive` : `written ${ago(s.lastWrittenAgoMs)} ago`} · ${clip(s.where.join(', '), 50)}${s.branch ? ` (${clip(s.branch, 40)})` : ''}${s.title ? ` · ${clip(s.title, 50)}` : ''}`, 'session(s)'),
     ...capped(liveClaims, (c) => `claim ${c.id} · ${ago(c.ageMs)} ago · live${c.session ? ` · session ${c.session}` : ''}${c.worktree ? ` · wt ${clip(c.worktree, 40)}` : ''}${c.title ? ` · ${clip(c.title, 50)}` : ''}`, 'live claim(s)'),
     ...capped(liveWts, (w) => `worktree ${clip(w.name, 40)} · ${w.branch ? clip(w.branch, 40) : '(no branch)'} · live`, 'live worktree(s)'),
   ];
@@ -276,7 +288,8 @@ function readLive(repo, live) {
     sessions: sessions.length, agents, liveClaims: rep.claimsKnown ? liveClaims.length : null,
     claimsTotal: rep.claimsKnown ? rep.claims.length : null, claimsUndated: rep.claimsKnown ? undated : null, liveWorktrees: rep.worktreesKnown ? liveWts.length : null,
     worktrees: rep.worktreesKnown ? linked.length : null, claimsKnown: rep.claimsKnown,
-    sessionList: sessions.slice(0, JSON_CAP).map((s) => ({ session: s.short, lastWrittenAt: s.lastWrittenAt, where: s.where, branch: s.branch, agents: s.agents, title: s.title })),
+    sessionList: sessions.slice(0, JSON_CAP).map((s) => ({ session: s.short, lastWrittenAt: s.lastWrittenAt, where: s.where, branch: s.branch, agents: s.agents, title: s.title, quiet: s.quiet, registered: s.registered })),
+    registry: live.stats.registry || null,
     claimList: liveClaims.slice(0, JSON_CAP).map((c) => ({ id: c.id, claimedAt: c.claimedAt, session: c.session, worktree: c.worktree, title: c.title })),
     worktreeList: liveWts.slice(0, JSON_CAP).map((w) => ({ name: w.name, branch: w.branch })),
   };

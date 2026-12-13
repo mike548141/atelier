@@ -639,7 +639,10 @@ names) and adds `touched`; the default form's JSON gains `otherRepos`.
 The other live sessions in the same repos (the checked repo and those touched),
 by cclive's own reads, required and not copied (`collectTranscripts`,
 `tailInfo`): a transcript or an agent log written in the last 10 minutes
-(check 12's bound, `FRESH_MS`) whose last recorded working directory sits in one
+(check 12's bound, `FRESH_MS`), or a session in Claude Code's registry whose
+process is alive and was not a reused pid (`collectLive`, 490/080; shown as
+quiet, with its quiet time, and a line says so when the registry could not be
+read), whose last recorded working directory sits in one
 of those repos (same git common dir). The session checked, and the session
 running ccclose, are not "other". It is ⚠️ with "answer: do they have what they
 need from you?", each with its short id, repo, working directory, branch, how

@@ -384,6 +384,38 @@ test('live: the calling session is left out, a quiet transcript and one in anoth
   assert.match(ccopen(w, root, ['--no-fetch']).out, /Session +unknown \(\$CLAUDE_CODE_SESSION_ID is not set\)/);
 });
 
+// A registry record for `session` (Claude Code's own list of running sessions).
+// The pid is this test process's own, which is alive and began before NOW. Never
+// the real registry: the fixture HOME holds it.
+function register(w, session, cwd, extra = {}) {
+  const dir = path.join(w.home, '.claude', 'sessions');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${session.slice(0, 8)}.json`),
+    JSON.stringify({ pid: process.pid, sessionId: session, cwd, startedAt: NOW, status: 'idle', updatedAt: NOW - 90 * MIN, name: 'quiet-one', ...extra }));
+}
+
+test('live (490/080): a registered session waiting on its person is seen though its transcript is old, and the caller is not', () => {
+  const w = world();
+  const root = repo(w);
+  transcript(w, OTHER, root, 3 * 60 * MIN);
+  register(w, OTHER, root);
+  register(w, SELF, root);
+  transcript(w, SELF, root, 3 * 60 * MIN);
+  const j = json(w, root, ['--no-fetch'], { CLAUDE_CODE_SESSION_ID: SELF });
+  assert.equal(j.by.live.status, 'warn');
+  assert.equal(j.by.live.data.sessions, 1, 'the other one only: the caller is never another');
+  assert.equal(j.by.live.data.sessionList[0].session, OTHER.slice(0, 8));
+  assert.equal(j.by.live.data.sessionList[0].quiet, true);
+  assert.match(j.by.live.items[0], /^session bbbb2222 · quiet \d+[hm] \(idle\), process alive · /);
+  assert.match(j.by.live.summary, /1 other live session \(1 quiet, registered\)/);
+  assert.match(j.by.live.summary, /registry read: 2 sessions with a live process on this machine/);
+  // The same machine without the registry: file times alone say nobody is here, and the line says why that may be wrong.
+  fs.rmSync(path.join(w.home, '.claude', 'sessions'), { recursive: true });
+  const bare = json(w, root, ['--no-fetch'], { CLAUDE_CODE_SESSION_ID: SELF });
+  assert.equal(bare.by.live.data.sessions, 0);
+  assert.match(bare.by.live.summary, /session registry not used \(no registry folder\), so a session waiting on its person may be missing/);
+});
+
 test('live: a claim naming a live session is live (and not residue); no board means claims are unknown, not zero', () => {
   const w = world();
   const root = repo(w);

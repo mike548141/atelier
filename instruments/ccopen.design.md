@@ -88,7 +88,9 @@ with the cut counted, and known zeros are printed.
    --rebase` on a clean tree only). Ahead, diverged, detached and a failed
    fetch are ⚠️ too, each said in words.
 3. **Live work** (*Assume another session may be live*). `cclive`'s own read
-   for this repo: transcripts written in the last ten minutes whose working
+   for this repo: transcripts written in the last ten minutes and sessions in
+   Claude Code's registry with a live process (490/080, shown as quiet; the
+   line says so when the registry could not be read), whose working
    directory is in it, `[~]` claims matched to them, worktrees they are in. The
    calling session (`$CLAUDE_CODE_SESSION_ID`) is excluded. Any other live
    session, live claim or live worktree is ⚠️ *coordinate; skip claimed items*.

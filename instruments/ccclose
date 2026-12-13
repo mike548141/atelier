@@ -3533,17 +3533,18 @@ function otherRepoReport(rf, w, sid) {
 // --- other live sessions in the same repos -----------------------------------
 //
 // cclive's own reads, required rather than copied: a transcript written in the
-// last FRESH_MS (ten minutes, check 12's bound) and the cwd it recorded. A
-// session counts when that cwd sits in the checked repo or one the session
-// touched (same git common dir). The session being checked, and the one running
-// ccclose, are not "other". Required here and not at the top: cclive requires
+// last FRESH_MS (ten minutes, check 12's bound) and the cwd it recorded, and a
+// session in Claude Code's registry whose process is alive (490/080), which is
+// how one waiting on its person is seen: it is listed as quiet. A session counts
+// when that cwd sits in the checked repo or one the session touched (same git
+// common dir). The session being checked, and the one running ccclose, are not
+// "other", in the transcripts or the registry. Required here and not at the top: cclive requires
 // ccclose for FRESH_MS, so a top-level require would be a cycle.
 function otherLiveSessions(g, others) {
   let cl;
   try { cl = require(path.join(__dirname, 'cclive')); } catch (e) { return { known: false, why: `cclive could not be loaded (${clip(e.message, 80)})`, items: [] }; }
-  const projects = path.join(os.homedir(), '.claude', 'projects');
   const now = Date.now();
-  const { fresh, stats } = cl.collectTranscripts(projects, now, FRESH_MS);
+  const { fresh, stats } = cl.collectLive(cl.projectsDir(), now, FRESH_MS);
   if (!stats.readable) return { known: false, why: `the transcripts folder is unreadable (${stats.error}), so live sessions are unknown, not zero`, items: [] };
   const mine = new Set([g.sessionId, process.env.CLAUDE_CODE_SESSION_ID].filter(Boolean));
   const commons = new Map();      // safeReal(common dir) -> repo name
@@ -3556,15 +3557,20 @@ function otherLiveSessions(g, others) {
   const bySession = new Map();
   for (const f of fresh) {
     if (mine.has(f.session)) continue;
-    const e = bySession.get(f.session) || { session: f.session, lastMs: 0, parent: null };
+    const e = bySession.get(f.session) || { session: f.session, lastMs: 0, parent: null, reg: null, quiet: false };
     if (f.mtimeMs > e.lastMs) e.lastMs = f.mtimeMs;
-    e.parent = f.agent ? path.join(path.dirname(path.dirname(path.dirname(f.file))), `${f.session}.jsonl`) : f.file;
+    if (f.reg) e.reg = f.reg;
+    if (f.quiet) e.quiet = true;
+    e.parent = f.file ? (f.agent ? path.join(path.dirname(path.dirname(path.dirname(f.file))), `${f.session}.jsonl`) : f.file) : null;
     bySession.set(f.session, e);
   }
   const items = [];
   for (const e of bySession.values()) {
-    if (!isFile(e.parent)) continue;
-    const info = cl.tailInfo(e.parent);
+    // A registered session may have no transcript to read: the record's own
+    // working directory and name stand in.
+    const info = e.parent && isFile(e.parent) ? cl.tailInfo(e.parent) : { cwd: null, branch: null, title: null };
+    if (e.reg) { info.cwd = info.cwd || e.reg.cwd; info.title = info.title || e.reg.name; }
+    if (!e.parent && !e.reg) continue;
     if (!info.cwd || !path.isAbsolute(info.cwd)) continue;
     let p = info.cwd;
     while (!isDir(p) && path.dirname(p) !== p) p = path.dirname(p);
@@ -3572,10 +3578,11 @@ function otherLiveSessions(g, others) {
     const repoName = c && commons.get(safeReal(c));
     if (!repoName) continue;
     items.push({ session: e.session, short: e.session.slice(0, 8), repo: repoName, where: tildePath(info.cwd), branch: info.branch || null,
-      title: info.title ? clip(info.title, 60) : null, lastWritten: new Date(e.lastMs).toISOString(), agoMs: Math.max(0, Math.round(now - e.lastMs)) });
+      title: info.title ? clip(info.title, 60) : null, lastWritten: new Date(e.lastMs).toISOString(), agoMs: Math.max(0, Math.round(now - e.lastMs)),
+      quiet: e.quiet, registered: e.reg !== null, status: e.reg ? e.reg.status : null });
   }
   items.sort((a, b) => a.agoMs - b.agoMs);
-  return { known: true, items };
+  return { known: true, items, registry: stats.registry || null };
 }
 
 // Computed once per run (both forms print it) and kept on the gathered facts.
@@ -3696,7 +3703,7 @@ async function collect(opts, gathered) {
     otherRepos: { known: other.known, why: other.why || null, unresolved: other.unresolved, capped: other.capped || 0,
       items: other.items.map((r) => ({ name: r.name, root: r.root, commitsInWindow: r.commits, status: r.status,
         checks: r.checks.map((c) => ({ id: c.id, label: c.label, status: c.status, summary: c.summary, items: c.items, itemsTotal: c.itemsTotal })) })) },
-    liveSessions: { known: liveSess.known, why: liveSess.why || null, items: liveSess.items },
+    liveSessions: { known: liveSess.known, why: liveSess.why || null, items: liveSess.items, registry: liveSess.registry || null },
     verdict: v,
   };
 }
@@ -3787,13 +3794,17 @@ function render(r) {
   const ls = r.liveSessions;
   out.push('Other live sessions in these repos — answer: do they have what they need from you?');
   if (!ls.known) out.push(`  ⚠️ unknown — ${ls.why}`);
-  else if (!ls.items.length) out.push('  ➖ none (no other transcript written in the last 10 min whose working directory is in these repos)');
+  else if (!ls.items.length) out.push('  ➖ none (no other transcript written in the last 10 min whose working directory is in these repos, and no other registered session with a live process there)');
   else {
     for (const x of ls.items.slice(0, CAP)) {
-      out.push(`  ⚠️ ${x.short} · ${x.repo} · ${x.where}${x.branch ? ` (${x.branch})` : ''} · written ${cct.humanDelta(x.agoMs, false)} ago${x.title ? ` · ${x.title}` : ''}`);
+      const when = x.quiet ? `quiet ${cct.humanDelta(x.agoMs, false)}${x.status ? ` (${x.status})` : ''}, registered, process alive` : `written ${cct.humanDelta(x.agoMs, false)} ago`;
+      out.push(`  ⚠️ ${x.short} · ${x.repo} · ${x.where}${x.branch ? ` (${x.branch})` : ''} · ${when}${x.title ? ` · ${x.title}` : ''}`);
     }
     if (ls.items.length > CAP) out.push(`  … and ${ls.items.length - CAP} more`);
   }
+  // A fallback to file times is said, because a session waiting on its person
+  // is then not seen.
+  if (ls.known && ls.registry && !ls.registry.ok) out.push(`  ⚠️ the session registry was not used (${ls.registry.why}): a session waiting on its person may be missing from this list`);
   out.push('');
   out.push(r.verdict.line);
   return out.join('\n');
