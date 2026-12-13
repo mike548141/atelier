@@ -37,3 +37,8 @@
         `🎯` total goes 125 to 124 and `⏳` 28 to 26. The two `⏳` drops are the
         two hand-ups whose titles say the word; the `🎯` drop is one item whose
         title says "(🎯 Mike)" after its decision was answered.
+        A dated grace covers children floating at floor@main: until
+        2027-01-31 (UTC, `BOARD_GLYPH_WARN_UNTIL`) a `board.py --check` index that
+        is stale only under the new reading passes with one advisory line, on
+        both planes, and blocks from that date; the old reading is one parameter
+        and is deleted with the date.

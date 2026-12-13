@@ -16,6 +16,7 @@ Zero third-party deps, same as the rest of the suite.
 """
 
 import contextlib
+import datetime
 import io
 import shutil
 import subprocess
@@ -927,6 +928,101 @@ class StagedPlane(unittest.TestCase):
 
 LONG_PATH = ("roadmap/320-child-filed-findings-via-pointing-up/"
              "730-an-item-whose-slug-runs-on-and-on-for-a-long-while-yes.md")
+
+
+class GlyphGrace(unittest.TestCase):
+    """130/040: an index built under the older glyph reading passes with an
+    advisory until `BOARD_GLYPH_WARN_UNTIL`, on both planes, and blocks from
+    that date. Any other staleness blocks throughout."""
+
+    BEFORE = board.BOARD_GLYPH_WARN_UNTIL - datetime.timedelta(days=1)
+    FROM = board.BOARD_GLYPH_WARN_UNTIL
+
+    def setUp(self):
+        if shutil.which("git") is None:
+            self.skipTest("git not on PATH")
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.sec = make_board(self.root)
+        (self.sec / "20-prose.md").write_text(
+            "- [ ] **Hand-up: items carry 🎯, not ⏳ here** — prose\n",
+            encoding="utf-8")
+        _git(self.root, "init", "-q")
+        _git(self.root, "config", "user.email",
+             "test@example.invalid")  # leakscan:allow: RFC 2606 reserved domain, throwaway git identity
+        _git(self.root, "config", "user.name", "test")
+        _git(self.root, "config", "commit.gpgsign", "false")
+        self.index = self.root / board.INDEX_REL
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _legacy(self, stage):
+        text = board._legacy_want(self.root / board.BOARD_DIR, board.WORKTREE,
+                                  board._worktree_sections(
+                                      self.root / board.BOARD_DIR))
+        self.index.write_text(text, encoding="utf-8")
+        if stage:
+            _git(self.root, "add", "-A")
+        return text
+
+    def _check(self, source, today):
+        out = io.StringIO()
+        with mock.patch.object(board, "_utc_today", lambda: today), \
+                contextlib.redirect_stdout(out):
+            rc = board.run_check(self.root, fix=False, source=source)
+        return rc, out.getvalue()
+
+    def test_the_two_readings_really_differ_here(self):
+        legacy = self._legacy(False)
+        board.run_check(self.root, fix=True)
+        self.assertNotEqual(legacy, self.index.read_text(encoding="utf-8"))
+
+    def test_worktree_plane_passes_with_advisory_before_the_date(self):
+        self._legacy(False)
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertIn("older glyph reading", out)
+        self.assertIn(self.FROM.isoformat(), out)
+        self.assertNotIn("✗", out)
+
+    def test_worktree_plane_blocks_from_the_date(self):
+        self._legacy(False)
+        rc, out = self._check(board.WORKTREE, self.FROM)
+        self.assertEqual(rc, 1)
+        self.assertIn("is stale", out)
+
+    def test_staged_plane_passes_with_advisory_before_the_date(self):
+        self._legacy(True)
+        rc, out = self._check(board.INDEX, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertIn("older glyph reading", out)
+        self.assertIn("--from-index", out)
+
+    def test_staged_plane_blocks_from_the_date(self):
+        self._legacy(True)
+        rc, _ = self._check(board.INDEX, self.FROM)
+        self.assertEqual(rc, 1)
+
+    def test_a_genuinely_stale_index_still_blocks_before_the_date(self):
+        self._legacy(False)
+        (self.sec / "30-new.md").write_text("- [ ] **A new item**\n",
+                                            encoding="utf-8")
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 1)
+        self.assertNotIn("older glyph reading", out)
+        self._legacy(True)
+        (self.sec / "40-newer.md").write_text("- [ ] **Another**\n",
+                                              encoding="utf-8")
+        _git(self.root, "add", "-A")
+        rc, _ = self._check(board.INDEX, self.BEFORE)
+        self.assertEqual(rc, 1)
+
+    def test_a_current_index_is_silent_of_the_advisory(self):
+        board.run_check(self.root, fix=True)
+        rc, out = self._check(board.WORKTREE, self.BEFORE)
+        self.assertEqual(rc, 0)
+        self.assertNotIn("older glyph reading", out)
 
 
 class ClaimedLineFitsWrapscan(unittest.TestCase):

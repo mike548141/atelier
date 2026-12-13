@@ -149,6 +149,7 @@ so it is proved by `test_board.py`'s git-backed test class instead.
 from __future__ import annotations
 
 import argparse
+import datetime
 import re
 import subprocess
 import sys
@@ -181,6 +182,28 @@ INDEX_REL = "docs/ROADMAP.md"
 # that still carries a `⏳` the old board wrote. `archivecut` reads this name;
 # `pointerscan` owns the string so it exempts the same section.
 ARCHIVE_SECTION = pointerscan.ARCHIVE_SECTION
+
+# 130/040 changed what a state line's glyphs are (state position only, not
+# title prose). A child that floats at floor@main would go red on `--check`
+# with no act of its own, so for a window an index that is stale ONLY under the
+# new reading, and current under the old one, passes with an advisory. From
+# this date (UTC) it blocks. DELETE `_LEGACY_GLYPHS`, `_legacy_want` and the
+# grace branch in `run_check` after the date, with the `legacy` parameter of
+# `pointerscan.state_flags`.
+BOARD_GLYPH_WARN_UNTIL = datetime.date(2027, 1, 31)
+
+# True only while `_legacy_want` renders the index under the old reading.
+_LEGACY_GLYPHS = False
+
+
+def _utc_today() -> datetime.date:
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def glyph_grace_open(today: datetime.date | None = None) -> bool:
+    """True strictly before `BOARD_GLYPH_WARN_UNTIL` (UTC). Tests patch
+    `_utc_today`; nothing at the command line reaches it."""
+    return (today or _utc_today()) < BOARD_GLYPH_WARN_UNTIL
 
 # The marker is matched as a PREFIX. This tool only WRITES it (and reads it
 # off a tool's source in `_is_this_tool`, current spelling only); the legacy
@@ -509,7 +532,7 @@ def index_line(marker: str, rest: str, rel_link: str,
     if head is None:
         head = rest
     glyph = {"[ ]": "- [ ]", "[~]": "- [~]", "[x]": "- ✅", "⏳": "- ⏳"}[marker]
-    bare = pointerscan.state_flags(marker, head)
+    bare = pointerscan.state_flags(marker, head, legacy=_LEGACY_GLYPHS)
     flags = "".join(f for f in FLAGS if f in bare and f != marker)
     title = index_title(rest if "**" in head else rest.replace("**", ""))
     lead = _leading_glyph(head, "✅" if marker == "[x]" else "")
@@ -617,7 +640,8 @@ def _head_flags(state: ItemState) -> str:
     reads them: `pointerscan.state_flags` over the first physical line, the one
     reading both tools share (130/040). A glyph in title prose or a code span is
     a mention, not a flag (130/020)."""
-    return pointerscan.state_flags(state.marker, state.head)
+    return pointerscan.state_flags(state.marker, state.head,
+                                   legacy=_LEGACY_GLYPHS)
 
 
 def is_unfinished(state: ItemState) -> bool:
@@ -1000,6 +1024,17 @@ def advisory_count_line(n: int) -> str:
     return f"  {ADVISORY_COUNT_PREFIX} {n} finding(s) — reported, not blocking."
 
 
+def _legacy_want(board: Path, source: str, read) -> str:
+    """The index rendered under the reading before 130/040 (see
+    `BOARD_GLYPH_WARN_UNTIL`). Same renderer, one switch."""
+    global _LEGACY_GLYPHS
+    _LEGACY_GLYPHS = True
+    try:
+        return build_index(board, source=source, _read=read)[0]
+    finally:
+        _LEGACY_GLYPHS = False
+
+
 def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
     """`source=INDEX` is the hook's plane (`--staged` / `--from-index`): the
     scope check, the built `want`, and (when not fixing) the `have` it is
@@ -1064,6 +1099,12 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
         # hook-side symptom of.
         remedy += " --from-index"
     plane = "the staged " if source == INDEX else ""
+    if have != want and glyph_grace_open() and have == _legacy_want(
+            board, source, read):
+        print(f"⚠ board: {INDEX_REL} was built under the older glyph reading "
+              f"(a glyph anywhere on the state line) — run: {remedy}   "
+              f"(this blocks from {BOARD_GLYPH_WARN_UNTIL.isoformat()}, 130/040)")
+        return 1 if problems else 0
     if have != want:
         print(f"✗ board: {INDEX_REL} is stale against {plane}{BOARD_DIR}/ — "
               f"run: {remedy}   (then stage the index; "

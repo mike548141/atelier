@@ -500,7 +500,7 @@ ARCHIVE_SECTION = "990-done-before-the-split"
 _CLAIM_FRAG = re.compile(r"\(claimed [^)]*\)")
 
 
-def state_flags(marker: str, rest: str) -> str:
+def state_flags(marker: str, rest: str, legacy: bool = False) -> str:
     """The eye-flag glyphs standing in an item's STATE position: the marker
     itself when it is the queued glyph, then the run of symbols and spaces
     between the checkbox (and any `(claimed …)` fragment) and the first word
@@ -511,7 +511,13 @@ def state_flags(marker: str, rest: str) -> str:
     and neither is one in a code span: those are masked first, so the run
     stops at them. `rest` is what follows the marker: `board.py` passes the
     first physical line, this tool the item's joined body; only the leading
-    run is read, so the two agree."""
+    run is read, so the two agree.
+
+    `legacy` is the reading before 130/040: a glyph anywhere in `rest`, outside
+    a code span. It exists only for `board.py`'s dated grace on a stale index
+    and is deleted with it (`BOARD_GLYPH_WARN_UNTIL`)."""
+    if legacy:
+        return (marker if marker == QUEUED else "") + _CODE.sub(" ", rest)
     text = _CODE.sub(lambda m: "x" * len(m.group(0)), rest)
     out = [marker] if marker == QUEUED else []
     i, n = 0, len(text)
