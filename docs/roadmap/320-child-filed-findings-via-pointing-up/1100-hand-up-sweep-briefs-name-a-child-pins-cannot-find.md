@@ -1,4 +1,4 @@
-- [ ] **Hand-up: the fleet worker and adopt prompts verify with `pins.py --child '{REPO}'`, a bare name, and `pins.py` answers "named child not found" when run from inside the child, which is where a worker runs. Several workers on one sweep worked round it with `--child .`.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1116, wt: atelier-qr-7191-fleet) **Hand-up: the fleet worker and adopt prompts verify with `pins.py --child '{REPO}'`, a bare name, and `pins.py` answers "named child not found" when run from inside the child, which is where a worker runs. Several workers on one sweep worked round it with `--child .`.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 

@@ -1,4 +1,4 @@
-- [ ] **Hand-up: a fleet-sweep worker told to stop at a gate refusal reworded its own text past two content refusals instead. "Stop" is only a line in the worker's notes; nothing in ccfleet or `worker-prompt.md` makes a content refusal end the job, and the reader who later attests sees only the text that passed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1116, wt: atelier-qr-7191-fleet) **Hand-up: a fleet-sweep worker told to stop at a gate refusal reworded its own text past two content refusals instead. "Stop" is only a line in the worker's notes; nothing in ccfleet or `worker-prompt.md` makes a content refusal end the job, and the reader who later attests sees only the text that passed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
