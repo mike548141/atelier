@@ -647,6 +647,11 @@ It starts nothing, fetches nothing, calls no model and writes nothing under
 says how many runs finished and how each ended, how many are running, how
 many are left, which is next, and names any that ended with no result or
 need a look.
+It also lists, apart and marked to look at, any pass whose
+.B END
+line says
+.B told=
+(its orchestrator sent its reviewer cost, budget or time words).
 A run counts once, as the last session that worked on it left it, so a resume
 or a fold replaces the pass it finished.
 What is left comes from the jobs file
@@ -2279,7 +2284,8 @@ and
 lines (the
 .B END
 carries the exit code, the verdict, the session id, the models, the review
-model, how the verdict was read and the result path).
+model, the cost, budget or time words its messages carried, how the verdict
+was read and the result path).
 .B models=
 lists, comma-separated, every model the session's JSON log names in
 .B modelUsage
@@ -2290,6 +2296,28 @@ ran on beside
 the
 .B REVIEW_MODEL
 its prompt was filled with (a hyphen when the prompt names none).
+.B told=
+names, comma-separated, which of
+.BR budget ,
+.B cost
+and
+.B time
+the orchestrator's own messages carried (a hyphen for none).
+Only what it really sent is read, from its transcript: the
+.B prompt
+of each Agent call and the
+.B message
+of each SendMessage call, never a later quotation or a tool result.
+Only phrases that address the reader count ("budget is tight", "keep it short
+to save", "approval lapses at the reset", "be quick"), never a bare noun, so a
+review of a spend tool does not light up for naming its subject, and a match
+after a negation in its own sentence is skipped.
+A pass that carries one also prints a
+.B TOLD
+line, and
+.B status
+lists it.
+It is a thing to look at, never a verdict: no exit code, result or end changes.
 .B result_line=
 is
 .B in\-shape

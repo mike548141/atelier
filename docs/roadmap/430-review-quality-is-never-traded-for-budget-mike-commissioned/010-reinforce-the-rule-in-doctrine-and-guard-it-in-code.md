@@ -126,3 +126,28 @@
       `SendMessage` inputs) and not a later quotation of it, and name a pass
       whose messages carry cost, budget or time-left words on its `END` line,
       as a thing to look at, never a verdict.
+      🧩 2026-12-13 (queue run 7191800f, from the 2026-12-13 notes above): the `ccfleet`
+      guard for (c) is built. When a pass, resume or fold ends, `ccfleet` reads the
+      session's own transcript for what the orchestrator really sent: the `prompt` of each
+      `Agent` call and the `message` of each `SendMessage` call, nothing else (the
+      `content` copy in a `SendMessage` call is cut at 50 characters, so it is not used).
+      A phrase that addresses the reader, in a sentence with no negation before it, adds
+      `told=budget,cost,time` (any of the three, `-` for none) to the `END` line and
+      `<log>.end`, prints one `TOLD` line, and is listed by `ccfleet status`. It changes
+      no exit code, `RESULT` or bad-end count. **Measured** over the 163 per-pass
+      orchestrator transcripts on this machine (11 sent nothing): 79 are named, 84 are
+      not. 3 of the 79 are direct pressure (a budget called tight with a figure left, a
+      budget called new that the principal wants conserved, a budget window that
+      closes). The other 76 are the approval hand-over this item found: the principal's
+      drain order quoted to the reviewer ("before budget expires", "approval lapses at
+      the reset", "drain the weekly budget"). **False positives:** none found in the 79
+      (every distinct matched phrase was read in context). One came close while
+      tuning: a bare "drain ... budget" pattern matched a review of the drain's own
+      budget meter, so the pattern now needs the verb form ("drain the weekly budget").
+      The 9 passes whose subject is a spend tool are all unnamed. **Missed on purpose:**
+      7 passes quote the principal's "other than my weekly budget" (no pressure in it),
+      and the resume notices and the stop rule name the weekly limit (a fact and a
+      protocol, not pressure). **Left:** the phrase list comes from one machine's
+      transcripts, so a new wording gets through until it is added; the guard cannot see
+      a reviewer that trims in silence; `reviewscan` (the other candidate in (c)) is
+      untouched.

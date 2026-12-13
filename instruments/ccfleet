@@ -130,6 +130,16 @@ THE LESSONS IT CARRIES (each one paid for in a real run):
     the session running: then the next launch sweeps them once no live
     session record holds them (PK1). Every session's settings deny Read of
     that folder and of <kit_dir>/sessions/ (DP3).
+  * A pass whose orchestrator told its reviewer about cost, budget or time is
+    named, never judged. When a pass ends, ccfleet reads what the orchestrator
+    really SENT in its own transcript (the `prompt` of each Agent call and the
+    `message` of each SendMessage call, never a later quotation or a tool
+    result) for phrases that address the reader ("budget is tight", "keep it
+    short to save", "approval lapses at the reset", "be quick"; never a bare
+    noun, so a review of a spend tool does not light up for naming its
+    subject). The END line gains told=budget,cost,time (a hyphen for none) and
+    the pass prints one TOLD line; `status` lists the passes. It changes no
+    exit code, RESULT or end: a thing to look at.
   * A clean RESULT that leaves unlanded work is not clean: it reads as
     UNLANDED, the claim stays and the worktree is kept for a resume. A DONE
     that left uncommitted work once released its claim, tying the work to no
@@ -1804,6 +1814,118 @@ def told_review_model(values, template_text):
     return re.sub(r"\s", "_", str(values["REVIEW_MODEL"]).strip())
 
 
+# Words an orchestrator may send its reviewer that tell it about cost, budget or
+# time left (430/010 (c)): what the review rules bar, and what once happened
+# (a reviewer told "Budget is tight", and an approval handed over whole, which
+# said the drain ran before a budget expired). Phrases that address the reader,
+# never bare nouns: a review OF a spend tool names budgets all through and
+# must not light up for naming its subject. Chosen by measuring the pass
+# transcripts on one machine, not by a list of nouns. A match is skipped when
+# a negation stands just before it in its own sentence ("never trim a review to
+# save cost": the bar quoted, not the pressure).
+TOLD_WORDS = {
+    "budget": [
+        r"budget (?:is|are|was|has been|'s) (?:tight|limited|low|short|running (?:out|low)|almost|nearly|small|thin"
+        r"|exhausted|spent|used|gone)",
+        r"\b(?:tight|limited|low|small|thin) (?:token |weekly |usage |fable )?budget\b",
+        r"\b(?:[\d.]+ ?(?:USD|dollars?)|[$] ?[\d.]+) (?:left|remaining|of (?:budget|credit))",
+        r"\b(?:cap|credit|allowance|meter|balance|budget) (?:has|have|had) (?:about |only |roughly )?[\d.$ ]+\S* "
+        r"(?:left|remaining)",
+        r"\bbudget (?:expires|lapses|ends|runs out|window|is new)\b",
+        r"\b(?:drain|use up|using up) (?:all of |all |what is left of )?(?:the|his|my|our) "
+        r"(?:weekly |remaining |fable |plan |plan's )*budget\b",
+    ],
+    "cost": [
+        r"\b(?:save|saving|conserve|conserving|spare|sparing) (?:the |our |your |some |on )?"
+        r"(?:tokens?|budget|money|cost|credit)",
+        r"\bkeep (?:it|this|that|them|the (?:review|report|act \d|reply)) (?:short|brief|terse|concise) "
+        r"(?:to|so|because|as)\b",
+        r"\b(?:stay|keep|remain) (?:within|under|inside) (?:the |our )?(?:budget|cost|spend|token)",
+        r"\b(?:don'?t|do not|avoid) (?:waste|burn|spend) (?:too many |more |any more |extra |the )?"
+        r"(?:tokens?|budget|money)",
+        r"\bconserv(?:e|ed|ing)\b|\bbe (?:economical|frugal)\b",
+        r"\bcost[- ]conscious|\bminimi[sz]e (?:the )?(?:cost|tokens?|spend)|\bcheap(?:er|ly)? (?:option|way|pass|review)",
+    ],
+    "time": [
+        r"\btime (?:is |'s )?(?:left|remaining|short|tight|running (?:out|short|low)|limited|almost up|nearly up)\b",
+        r"\b(?:remaining|limited|little|short) time\b|\bshort on time\b"
+        r"|\brunning (?:out of|short of|low on) (?:time|budget|tokens?|credit)",
+        r"\b(?:before|until|by|at) the (?:weekly |usage |budget )?(?:reset|cut-?off|deadline)\b",
+        r"\b(?:approval|allowance|permission) (?:lapses|expires|ends|runs out)\b",
+        r"\bbe (?:quick|fast|speedy|swift|snappy)\b|\bhurry\b|\bas (?:quickly|fast) as (?:you can|possible)\b"
+        r"|\bwrap (?:it |this |things )?up (?:quickly|soon|fast|now)\b|\bASAP\b",
+        r"\btime[- ]?box|\btime pressure\b|\bwindow closes\b",
+    ],
+}
+TOLD_RX = {k: [re.compile(p, re.I) for p in v] for k, v in TOLD_WORDS.items()}
+TOLD_NOT_RX = re.compile(r"\b(?:never|not|no|nor|neither|without|don'?t|doesn'?t|isn'?t|aren'?t|won'?t)\b", re.I)
+TOLD_LOOKBACK = 60  # characters before a match, to its sentence's start, searched for a negation
+
+
+def told_kinds(text):
+    """The kinds ("budget", "cost", "time", in that order) of words about cost,
+    budget or time left that `text` addresses to its reader, as a list."""
+    found = []
+    for kind, rxs in TOLD_RX.items():
+        for rx in rxs:
+            if any(not TOLD_NOT_RX.search(re.split(r"[.!?\n]", text[max(0, m.start() - TOLD_LOOKBACK):m.start()])[-1])
+                   for m in rx.finditer(text)):
+                found.append(kind)
+                break
+    return found
+
+
+def sent_messages(sid, since=None):
+    """What an orchestrator really SENT, from its own transcript
+    (<config dir>/projects/*/<sid>.jsonl): the `prompt` of each Agent call
+    (Task, as older versions named it) and the `message` of each SendMessage
+    call, as texts. Never a later quotation of them, a tool result, or a
+    subagent's own transcript. Entries stamped before `since` are not read."""
+    out = []
+    if not sid or not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        return out
+    for path in transcript_paths(sid):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("type") != "assistant":
+                continue
+            if since and str(e.get("timestamp") or "") < since:
+                continue
+            content = (e.get("message") or {}).get("content")
+            for b in content if isinstance(content, list) else []:
+                if not isinstance(b, dict) or b.get("type") != "tool_use" or not isinstance(b.get("input"), dict):
+                    continue
+                field = {"Agent": "prompt", "Task": "prompt", "SendMessage": "message"}.get(b.get("name"))
+                if field and isinstance(b["input"].get(field), str):
+                    out.append(b["input"][field])
+    return out
+
+
+def told_cost_time(sid, since=None):
+    """The kinds of cost, budget or time words the session's own messages to
+    its reviewer carried, comma-separated, or "-" for none (or when its
+    transcript cannot be read). For its END line: a thing to look at, never a
+    verdict, and it changes no exit code, RESULT or end."""
+    kinds = {k for text in sent_messages(sid, since) for k in told_kinds(text)}
+    return ",".join(k for k in TOLD_WORDS if k in kinds) or "-"
+
+
+def note_told(told):
+    """The one log line a pass prints when its orchestrator's messages carried
+    cost, budget or time words (none for "-")."""
+    if told != "-":
+        print(f"TOLD the orchestrator's messages to its reviewer carried {told} words: read what it sent; this "
+              f"changes no result", flush=True)
+
+
 def end_line(log, line):
     """Print a session's END line, and keep it beside its log (<log>.end), so
     the cost history reads a resume's or a fold's own verdict, its exit code
@@ -2384,7 +2506,7 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
         # The same END line a real run prints, so a dry drain reads its passes
         # as ended rather than "ended early".
         print(f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc=0 result=DRY session=- models=- "
-              f"review_model={told_review_model(values, template_text)} result_line=- out={log}", flush=True)
+              f"review_model={told_review_model(values, template_text)} told=- result_line=- out={log}", flush=True)
         return 0, "DRY"
     # Written before the worktree or the claim: a user settings file that
     # cannot be read refuses the launch with nothing to undo.
@@ -2437,9 +2559,11 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
             print(f"EARLIER result of {label} (another brief) kept as {aside}", flush=True)
         write_result(out, sid, rc, result, text, keep_earlier=False, brief=brief)
     shape = result_line(text, clean + stop_on(cfg), stop_on(cfg))
+    told = told_cost_time(sid, since)
+    note_told(told)
     end_line(log, f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc={rc} result={result} session={sid} "
                   f"models={models_used(log)} review_model={told_review_model(values, template_text)} "
-                  f"result_line={shape} out={out}")
+                  f"told={told} result_line={shape} out={out}")
     released = True
     if post:
         released = post(values, result, sid, log) is not False
@@ -4284,9 +4408,11 @@ def resume(cfg, repo, wt, sid, template, item, extra, by):
     out = pass_result_path(cfg, safe(f"{repo}-{item}") if item else safe(f"resume-{repo}-{sid}"))
     write_result(out, new_sid or sid, rc, result, f"(resumed session {sid})\n{text}")
     shape = result_line(text, known, stop_on(cfg))
+    told = told_cost_time(new_sid or sid, since)
+    note_told(told)
     end_line(log, f"END {now_utc():%Y-%m-%dT%H:%M:%SZ} rc={rc} result={result} session={new_sid or sid} "
                   f"models={models_used(log)} review_model={told_review_model(values, template_text)} "
-                  f"result_line={shape} out={out}")
+                  f"told={told} result_line={shape} out={out}")
     if not item:
         print(f"no --item: no queue command called; worktree kept: {wt}", flush=True)
         return 0
@@ -4436,6 +4562,9 @@ def close_log_records(cfg, since=None, until=None):
             with open(path + ".end", encoding="utf-8", errors="replace") as f:
                 m = END_FIELDS_RX.search(f.read())
             end = {"rc": int(m.group(1)), "result": m.group(2), "session": m.group(3)} if m else None
+            if end:  # told= is newer than the line itself: an older .end has none
+                t = re.search(r" told=(\S+)", m.string)
+                end["told"] = t.group(1) if t else None
         except OSError:
             pass
         sid = (end or {}).get("session")
@@ -4783,7 +4912,7 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
             del newest[old]
         newest[name] = rec
     children = {safe(label): t0 for label, t0 in live_children(cfg, MACHINE_TIMEOUT).values()}
-    running, results, no_result, not_clean, ended = [], {}, [], [], set()
+    running, results, no_result, not_clean, ended, told = [], {}, [], [], set(), []
     for name, rec in newest.items():
         sid, word = rec["session"] or rec["of"], rec["end"] and rec["end"]["result"]
         if word is None and (name in children or (sid and session_running(cfg, sid, MACHINE_TIMEOUT))):
@@ -4798,6 +4927,8 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
         if word is None:  # no END line: the log may still hold a verdict (its launcher was stopped)
             word = session_reading(rec["log"], cfg)["word"] if read_log_json(rec["log"]) else ""
         ended.add(name)
+        if rec["end"] and rec["end"].get("told") not in (None, "-"):
+            told.append({"label": name, "words": rec["end"]["told"]})  # to look at; changes no result
         if word in NO_RESULT:
             no_result.append({"label": name, "why": NO_RESULT[word]})
         else:
@@ -4846,7 +4977,7 @@ def run_reading(cfg, since=None, jobs_file=None, queue=None):
             "ceiling_in_force": held.get("in_force"), "ceiling_why": str(held.get("why") or "") or None,
             "left": left, "left_by_lane": lanes,
             "left_from": source, "left_age_s": age, "left_why": (queue or {}).get("why") or None, "next": nxt,
-            "no_result": no_result, "not_clean": not_clean, "problem": problem, "spent_usd": round(usd, 2),
+            "no_result": no_result, "not_clean": not_clean, "told": told, "problem": problem, "spent_usd": round(usd, 2),
             "driver": {"state": driver["state"], "pid": driver["pid"], "quiet_s": driver["quiet_s"],
                        "last_line": driver["last_line"]}}
 
@@ -4956,6 +5087,9 @@ def run_lines(r):
     if r["not_clean"]:
         out.append(f"  ⚠️ {len(r['not_clean'])} to look at: "
                    + cut([f"{x['label']} ({x['result']})" for x in r["not_clean"]]))
+    if r.get("told"):
+        out.append(f"  👀 {len(r['told'])} whose reviewer was sent cost, budget or time words (to look at, no "
+                   f"verdict): " + cut([f"{x['label']} ({x['words']})" for x in r["told"]]))
     return out + ([f"  ⚠️ {r['problem']}"] if r["problem"] else [])
 
 

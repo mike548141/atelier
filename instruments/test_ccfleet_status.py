@@ -155,6 +155,46 @@ class NoConfig(StatusBase):
         self.assertIn("--since must be", self.status("--since", "yesterday", rc=cf.EXIT_USAGE))
 
 
+class Told(StatusBase):
+    """430/010 (c): a pass whose orchestrator sent its reviewer cost, budget or time
+    words is listed, to look at, never as a bad end."""
+
+    def end_told(self, path, told):
+        end = path + ".end"
+        wr(end, rd(end).replace(" review_model=- ", f" review_model=- told={told} "))
+
+    def test_a_told_pass_is_listed_apart_and_changes_no_result(self):
+        self.end_told(self.log("alpha-010-1", "s1", "DONE"), "budget,time")
+        self.log("alpha-010-2", "s2", "DONE")  # an END line written before the field existed
+        self.end_told(self.log("alpha-010-3", "s3", "DONE"), "-")
+        self.end_told(self.log("alpha-010-4", "s4", "FAILED"), "cost")
+        d = self.data()["run"]
+        self.assertEqual(d["told"], [{"label": "alpha-010-1", "words": "budget,time"},
+                                     {"label": "alpha-010-4", "words": "cost"}])
+        self.assertEqual((d["results"], d["not_clean"]), ({"DONE": 3, "FAILED": 1},
+                                                          [{"label": "alpha-010-4", "result": "FAILED"}]),
+                         "the verdicts are as they were")
+        out = self.status()
+        self.assertIn("👀 2 whose reviewer was sent cost, budget or time words (to look at, no verdict): "
+                      "alpha-010-1 (budget,time), alpha-010-4 (cost)", out)
+        self.assertIn("⚠️ 1 to look at: alpha-010-4 (FAILED)", out)
+
+    def test_nothing_told_says_nothing(self):
+        self.log("alpha-010-1", "s1", "DONE")
+        self.assertEqual(self.data()["run"]["told"], [])
+        self.assertNotIn("👀", self.status())
+
+    def test_the_close_record_carries_it(self):
+        self.end_told(self.log("alpha-010-1", "s1", "DONE"), "time")
+        self.log("alpha-010-2", "s2", "DONE")
+        recs = {r["session"]: r["end"] for r in cf.close_log_records(cf.load_config(self.write_conf()))}
+        self.assertEqual((recs["s1"]["told"], recs["s2"]["told"]), ("time", None))
+
+    def write_conf(self):
+        wr(self.cfgpath, json.dumps(self.cfg))
+        return self.cfgpath
+
+
 class HeldCeiling(StatusBase):
     """The governor's working ceiling beside the maximum (320/980)."""
 

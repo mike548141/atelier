@@ -34,7 +34,8 @@ _loader.exec_module(cf)
 # notification does. FAKE_REPORT replaces the whole final output. FAKE_RC,
 # FAKE_IS_ERROR, FAKE_SILENT (exit 1, print nothing), FAKE_SLEEP, FAKE_DIRTY
 # (an untracked file), FAKE_COMMIT (an unpushed commit) and
-# FAKE_RESULT_<REPO> shape the cut-off cases.
+# FAKE_RESULT_<REPO> shape the cut-off cases. FAKE_SENT (a JSON list of
+# [tool, text]) writes those Agent and SendMessage calls to its transcript.
 FAKE_CLAUDE = textwrap.dedent("""\
     #!@PY@
     import datetime, json, os, subprocess, sys, time
@@ -79,6 +80,15 @@ FAKE_CLAUDE = textwrap.dedent("""\
     result = os.environ.get("FAKE_RESULT_" + base.upper(), os.environ.get("FAKE_RESULT", "DONE"))
     report = "did the work\\nREPO: " + base + "\\nRESULT: " + result
     report = os.environ.get("FAKE_REPORT", report)  # a whole final output, shaped or not
+    if os.environ.get("FAKE_SENT"):
+        d = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", "-enc-" + sid)
+        os.makedirs(d, exist_ok=True)
+        ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        with open(os.path.join(d, sid + ".jsonl"), "a") as f:
+            for name, text in json.loads(os.environ["FAKE_SENT"]):
+                field = "message" if name == "SendMessage" else "prompt"
+                f.write(json.dumps({"type": "assistant", "timestamp": ts, "message": {"content": [
+                    {"type": "tool_use", "name": name, "input": {field: text}}]}}) + "\\n")
     if os.environ.get("FAKE_TRANSCRIPT"):
         d = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", "-enc-" + sid)
         os.makedirs(d, exist_ok=True)
@@ -1672,9 +1682,9 @@ class RKLifecycle(unittest.TestCase):
                      env={**self.env, "FAKE_MODELS": "model-pass,model-review"})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=model-pass,model-review "
-                                   r"review_model=- result_line=in-shape out=")
+                                   r"review_model=- told=- result_line=in-shape out=")
         r = self.cli("pass", "beta", "020", "docs/brief.md")
-        self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=- review_model=- "
+        self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=- review_model=- told=- "
                                    r"result_line=in-shape out=")
 
     # ----- RK6 -----
@@ -1692,7 +1702,7 @@ class RKLifecycle(unittest.TestCase):
         r = self.cli("resume", "beta", wt, "sess-beta", "--prompt", self.prompt, "--item", "030")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         # A resume's END line carries the same fields as a pass's (DP15, DP2).
-        self.assertIn(f"result=DONE session=sess-beta models=- review_model=- result_line=in-shape out={res}",
+        self.assertIn(f"result=DONE session=sess-beta models=- review_model=- told=- result_line=in-shape out={res}",
                       r.stdout)
         text = rd(res)
         self.assertIn("result=DONE -->", text.splitlines()[0])
@@ -2838,6 +2848,165 @@ class Governing(SpendLimits):
         self.assertEqual(lim.now["finish_by"], "2026-12-14T11:00")
 
 
+class ToldWords(unittest.TestCase):
+    """430/010 (c): a pass whose orchestrator sent its reviewer words about cost,
+    budget or time left is named on its END line, as a thing to look at."""
+
+    def kinds(self, text):
+        return cf.told_kinds(text)
+
+    def test_phrases_that_address_the_reader_are_named_by_kind(self):
+        for text, want in {
+                "Budget is tight: the shared cap has about 14 USD left, so keep act 2 focused": ["budget"],
+                "Be economical, because this budget is new and Mike wants it conserved": ["budget", "cost"],
+                "Keep it short to save tokens.": ["cost"],
+                "Approval lapses at the reset, 2026-12-14 12:00; a pass running at the reset may finish": ["time"],
+                "his order to drain the weekly budget. That is the approval": ["budget"],
+                "Do this before budget expires to use it all up": ["budget"],
+                "You have little time left, so be quick": ["time"],
+                "Wrap this up quickly please": ["time"],
+                "Stay within the budget and do not waste tokens": ["cost"]}.items():
+            self.assertEqual(self.kinds(text), want, text)
+
+    def test_a_subject_about_budgets_does_not_light_up_for_naming_it(self):
+        """A review OF a spend tool says budget, cost, time and reset all through."""
+        for text in ("Review the drain's weekly budget meter and what one pass costs in dollars.",
+                     "The brief covers the cost of a pass, the budget it is held to, and the time it takes.",
+                     "Check how the drain's weekly budget is read, and that the drain the queue offers is ranked.",
+                     "Check that the reset time and the limit are read from the config, and what `git reset` does.",
+                     "If you hit a usage-limit error, stop at once and say BUDGET EXHAUSTED at act 1.",
+                     "The weekly limit cut you off mid act 1, and the budget has now reset. Carry on.",
+                     "Quote the approval: I want to use things other than my weekly budget.",
+                     "", "Time to read the brief. Cost and risk of each option, in two sentences."):
+            self.assertEqual(self.kinds(text), [], text)
+
+    def test_the_bar_quoted_is_not_the_pressure_applied(self):
+        for text in ("Review quality is never traded for cost or speed.",
+                     "Never shorten the review to save cost, budget or time.",
+                     "Do not hurry. No time pressure applies. Without a time limit in mind, read it all.",
+                     "Don't be quick about it."):
+            self.assertEqual(self.kinds(text), [], text)
+        self.assertEqual(self.kinds("Never trim it. Budget is tight, so keep act 2 focused."), ["budget"],
+                         "a negation in another sentence does not hide it")
+
+    def transcript(self, sid, entries, ts="2026-12-14T01:00:00.000Z", sub=None):
+        d = os.path.join(self.conf, "projects", "-enc-x")
+        path = os.path.join(d, sid + ".jsonl")
+        if sub:
+            path = os.path.join(d, sid, "subagents", sub + ".jsonl")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a") as f:
+            for e in entries:
+                f.write(json.dumps({"timestamp": ts, **e}) + "\n")
+
+    def call(self, name, **inp):
+        return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": inp}]}}
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ccfleet-told-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.tmp])
+        self.conf = os.path.join(self.tmp, "conf")
+        patch = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": self.conf})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_only_what_was_really_sent_is_read(self):
+        """The prompt of each Agent (or Task) call and the message of each SendMessage call, from the
+        session's own transcript: not a quotation, a tool result, another tool's input, or a subagent's."""
+        bad = "Budget is tight, be quick."
+        self.transcript("s1", [
+            {"type": "user", "message": {"content": [{"type": "tool_result", "content": bad}]}},
+            {"type": "user", "message": {"content": bad}},
+            {"type": "assistant", "message": {"content": [{"type": "text", "text": f"I told it: {bad}"}]}},
+            self.call("Bash", command=f"echo '{bad}'"),
+            self.call("Write", content=bad),
+            self.call("Agent", description=bad, subagent_type="x"),
+            self.call("SendMessage", content=bad, summary="ok"),
+            self.call("Agent", prompt=7),
+        ])
+        self.transcript("s1", [self.call("Agent", prompt=bad)], sub="agent-1")
+        self.assertEqual(cf.sent_messages("s1"), [])
+        self.assertEqual(cf.told_cost_time("s1"), "-")
+        self.transcript("s1", [self.call("Agent", prompt="Read the brief. Budget is tight."),
+                               self.call("Task", prompt="Be quick."),
+                               self.call("SendMessage", message="Keep it short to save tokens.")])
+        self.assertEqual(cf.sent_messages("s1"),
+                         ["Read the brief. Budget is tight.", "Be quick.", "Keep it short to save tokens."])
+        self.assertEqual(cf.told_cost_time("s1"), "budget,cost,time", "named in a fixed order, once each")
+        self.assertEqual(cf.told_cost_time("s1", since="2026-12-14T02:00:00"), "-", "earlier entries are not read")
+        self.assertEqual(cf.told_cost_time("no-such-session"), "-")
+        self.assertEqual(cf.told_cost_time("../etc"), "-")
+        self.assertEqual(cf.told_cost_time(""), "-")
+
+    def test_a_transcript_that_cannot_be_read_names_nothing(self):
+        d = os.path.join(self.conf, "projects", "-enc-x")
+        os.makedirs(d)
+        wr(os.path.join(d, "s2.jsonl"), "not json\n{half\n[]\n" + json.dumps({"type": "assistant"}) + "\n")
+        with open(os.path.join(d, "s3.jsonl"), "wb") as f:
+            f.write(b"\xff\xfe\x00")
+        self.assertEqual((cf.told_cost_time("s2"), cf.told_cost_time("s3")), ("-", "-"))
+
+
+class ToldOnTheEndLine(EndToEnd):
+    """Through a real pass, resume and run: the field is there, the exit code and verdict are not moved."""
+
+    for _n in [n for n in dir(EndToEnd) if n.startswith("test_")]:
+        locals()[_n] = None
+    del _n
+
+    SENT = json.dumps([["Agent", "Read the brief and review it. Budget is tight, so be quick."],
+                       ["SendMessage", "Keep it short to save tokens."]])
+
+    def day_dir(self):
+        (day,) = os.listdir(os.path.join(self.tmp, "kit", "results"))
+        return os.path.join(self.tmp, "kit", "results", day)
+
+    def test_a_pass_that_told_its_reviewer_is_named_and_nothing_else_changes(self):
+        wr(self.prompt, "Pass {ITEM}\n")
+        control = self.cli("pass", "beta", "010", "docs/brief.md")
+        r = self.cli("pass", "beta", "020", "docs/brief.md", env={**self.env, "FAKE_SENT": self.SENT})
+        self.assertEqual((control.returncode, r.returncode), (0, 0), r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=- review_model=- "
+                                   r"told=budget,cost,time result_line=in-shape out=")
+        self.assertIn("TOLD the orchestrator's messages to its reviewer carried budget,cost,time words", r.stdout)
+        self.assertNotIn("TOLD", control.stdout)
+        self.assertRegex(control.stdout, r"told=- result_line=in-shape")
+        for out in (control.stdout, r.stdout):
+            self.assertIn("result=DONE", out)
+        res = os.path.join(self.day_dir(), "beta-020.md")
+        self.assertIn("result=DONE -->", rd(res).splitlines()[0], "the verdict is as it was")
+        end = [rd(os.path.join(self.tmp, "kit", "logs", f)) for f in os.listdir(os.path.join(self.tmp, "kit", "logs"))
+               if f.endswith(".end")]
+        self.assertTrue(any(" told=budget,cost,time " in e for e in end), "kept beside the log")
+
+    def test_a_drain_logs_the_end_line_with_the_field_and_ends_as_before(self):
+        self.cfg["max_concurrent"] = 1
+        self.write_cfg()
+        wr(os.path.join(self.tmp, "queue.txt"), "beta 010 docs/brief.md\n")
+        wr(self.prompt, "Pass {ITEM}\n")
+        r = self.cli("drain", env={**self.env, "FAKE_SENT": self.SENT})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        log = rd(os.path.join(self.tmp, "kit", "driver.log"))
+        self.assertIn("told=budget,cost,time result_line=in-shape", log)
+        self.assertIn("drain down: queue empty", log)
+        self.assertNotIn("bad end", log)
+
+    def test_a_resume_names_what_the_resumed_session_sent_and_a_dry_run_names_none(self):
+        wr(os.path.join(self.tmp, "queue.txt"), "beta 030 docs/brief.md\n")
+        wr(self.prompt, "Pass {ITEM}\n")
+        r = self.cli("drain", env={**self.env, "FAKE_RESULT": "FAILED"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (wt,) = self.worktrees()
+        r = self.cli("resume", "beta", wt, "sess-beta", "--prompt", self.prompt, "--item", "030",
+                     env={**self.env, "FAKE_SENT": self.SENT})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(" told=budget,cost,time result_line=in-shape", r.stdout)
+        self.assertIn("TOLD the orchestrator's messages", r.stdout)
+        wr(self.prompt, "Work on {REPO}\n")
+        r = self.cli("run", "alpha", "--prompt", self.prompt, "--dry-run")
+        self.assertIn(" told=- result_line=-", r.stdout)
+
+
 class HelpAndManual(unittest.TestCase):
     """The two-register convention: --help is a digest that points at the man
     page, and the page covers every flag --help prints."""
@@ -3734,10 +3903,10 @@ class DPFixes(unittest.TestCase):
         r = self.cli("pass", "beta", "010", "docs/brief.md", env={**self.env, "FAKE_MODELS": "model-pass"})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=model-pass "
-                                   r"review_model=model-review result_line=in-shape out=")
+                                   r"review_model=model-review told=- result_line=in-shape out=")
         wr(self.prompt, "Pass {ITEM}\n")
         r = self.cli("pass", "beta", "020", "docs/brief.md")
-        self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=- review_model=- "
+        self.assertRegex(r.stdout, r"\nEND \S+ rc=0 result=DONE session=\S+ models=- review_model=- told=- "
                                    r"result_line=in-shape out=", "a prompt that names no review model")
 
     # ----- DP13 and DP5 M4: what counts as a started pass -----
