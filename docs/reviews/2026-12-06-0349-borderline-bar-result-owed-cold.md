@@ -1,8 +1,8 @@
 # Cold review — a borderline result on the review bar counts as owed (`160/2030`)
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md`
-**Status:** QUEUED, 2026-12-06 — briefed, not started; waiting on the principal's approval of
-the review tier. No pass has run.
+**Status:** ACT 1 WRITTEN, 2026-12-13 — PASS-WITH-FINDINGS, 0 MAJOR, 4 MODERATE, 4 minor, 1 note
+(`BO1`–`BO9`), below the divider. Act 2 (the reconcile against the held sibling) has not run.
 
 Briefed 2026-12-06 UTC by a headless Opus 5.5 brief-writer (transcript `8d34a400`), started by a
 fleet health sweep (orchestrator session `5ceec9c9`), writing this brief only. Fable-gated: it
@@ -281,3 +281,309 @@ counsel and kept beneath it. Under the overall verdict, say plainly in three lin
 principal deciding whether to keep the paragraph: whether it makes a borderline check run the
 pass, as he said; whether it lets through work the bar was written to keep out; and whether any
 text that restates the bar now disagrees with it.
+
+---
+
+## Verdict — act 1 (cold, written before the held sibling was released)
+
+**PASS-WITH-FINDINGS: 0 MAJOR, 4 MODERATE, 4 minor, 1 note** (`BO1`–`BO9`).
+
+For the principal, in three lines:
+
+- **Does it make a borderline check run the pass, as he said?** Yes. A check that cannot be
+  settled now counts as owed, and the fleet brief-writers and the plan follow it.
+- **Does it let through work the bar was written to keep out?** In constructed cases, yes: it
+  defines the one allowed "no" so narrowly that a change nobody can say anything about, and a
+  wording correction, both read as owed if the paragraph is taken at its word (`BO1`, `BO2`),
+  and "cannot settle" needs no reason written down (`BO3`). No real instance was found.
+- **Does any text that restates the bar now disagree with it?** Yes. The same section's "No
+  answer to the third, no pass" and its never list disagree with the paragraph's "Only"; three
+  other texts restate the bar without the new rule; two skill files state it in wider words
+  than the source (`BO1`, `BO2`, `BO4`).
+
+### Provenance (V7)
+
+- **Reviewer:** a fresh session started for this pass alone, running as model
+  `claude-fable-5-2`, the review tier. UTC day 2026-12-13. HEAD pinned at
+  `8c68e24d4e43d1762c0dcdea0accfedf187c3247` (detached; it includes the orchestrator's claim
+  commit). Review worktree: the pass's own worktree, named `atelier-160-2030-0337`; tree clean
+  at start, and this file is the only tracked file written.
+- **Spawned by** headless orchestrator session `01cdca7e` (Opus 5.5), itself started by drain
+  session `0c4e71bc` (Opus 5.5). Both are off-tier for review and disclosed as such: they hold
+  the context partition and commit the records, form no finding and write no severity. The
+  spawn prompt says `0c4e71bc` wrote no brief and no delta and started no brief-writer, and that
+  no barred session (`3649656e`, `90038f6a`, `8d34a400`, `5ceec9c9`, or anything they started)
+  started or instructed this pass. I cannot verify that from inside the pass; it is the
+  orchestrator's statement.
+- **The spawn prompt, in substance** (the orchestrator holds the verbatim text; it names a
+  machine-local log path, so it is summarised here): the item and worktree; read the brief in
+  full and follow it; state tier, model and spawn chain; the held sibling is outside the repo
+  and is released by message after act 1 is committed; write only this file and a review log;
+  no commit, no push; public-repo rules; no live writes; run suites at low priority, one at a
+  time; keep a running log; end act 1 and wait. It carried no framing of the subject and no
+  view on any finding. **Barred-set choice:** the brief's list, repeated unchanged. **Release
+  message:** not yet received when this act was written.
+- **Approval, as the spawn prompt gives it:** the principal's drain order of 2026-12-13, quoted
+  there as: *"If we have a working and safe path to use API and/or batch API, there are any
+  reviews that are suitable without reducing the integrity or quality of reviews. You can do
+  those reviews using Batch and API from now for at least 100 dollars of API credit"*. This
+  pass ran on that lane.
+- **What I read:** this brief; `REVIEW.md` lines 440–870; the delta through `coldsweep`
+  (body-free); the texts listed in the method record below; the `460` records `README`, `010`
+  and `040` whole and `090` to its first line; `210/820` lines 1–40; file names only under
+  `docs/roadmap/160-doctrine-review-owed/`; commit subjects and dates only. I skipped the
+  session-log step and did not run `ccopen`.
+- **Exposure, disclosed:** `460/010` names and links a session file (not opened). Commit
+  subjects I listed include those of `2333dd9a` (filing `460/090`) and `d42bee29`; no barred
+  body was read. My harness loaded user-level and repo instruction files that hold private
+  context, including dated records of the principal's drain orders; no finding rests on them,
+  and where one could have (`BO6`) I re-derived the fact from public commit times.
+
+### The floor, reproduced
+
+| Line | Result here | Brief-writer's |
+|---|---|---|
+| `floor.py --plane ci --root .` | exit 0; 21 of 22 checks run; advisory only (secretscan 73, leakscan 3); 97 s | exit 0; 21 of 22; 64 s |
+| `unittest test_pointerscan test_subject_skills` | 178 tests, 39.5 s, OK | 178 tests, 39.6 s, OK |
+
+Interpreter here `/usr/bin/python3` 3.9.6, run under `nice -n 10`; the brief-writer used
+Python 3.14.6. Load average about 7 at start.
+
+### My load-bearing assumptions, named first, each with its probe
+
+| # | Assumption the paragraph rests on | Result | Probe |
+|---|---|---|---|
+| A1 | "Cannot settle" is a state a session can recognise and will not reach for to avoid deciding | **Damaged** (`BO3`) | The text gives no test and asks for no line in the record; `pointerscan` passes any third answer |
+| A2 | Defining the clear fail as "names what catches the failure" leaves the rest of the section deciding something | **Damaged** (`BO1`, `BO2`) | Read against `REVIEW.md:691` and `:696-701`; grounding cases 991, 1470, 1750 |
+| A3 | Owed is the right default under a tight review budget | **Confirmed as his choice**, with the exposure in lens 4 | His words say it; the 45-pass round had 2 undecided, so the measured rate is small |
+| A4 | Joining an open pass is a real alternative | **Confirmed in part** (`BO9`) | Real only while the open pass has no brief (`REVIEW.md:744-750`); the paragraph does not say so |
+| A5 | His words, said of a written brief checked during a drain, carry to an author's check at landing | **Not settled by the text** (`BO7`) | His sentence is general in form; the paragraph applies it to both without saying that is a reading |
+| A6 | Every text that restates the bar carries the rule | **Damaged** (`BO4`) | Grep of the restatements |
+| A7 | Something would notice the rule being removed or contradicted | **Damaged** (`BO5`) | Scratch-copy probe |
+
+### Lens 1 — approach and assumptions
+
+The direction is his: *"if its borderline between it meets the bar to need a review or not, then
+run the review"*. The paragraph delivers that sentence. Its weakness is in the two things it adds
+around it. First, it does not stop at "a doubt runs"; it says **only** one shape of "no" exists,
+and that shape is narrower than the section's own (`BO1`, `BO2`). Second, it names the doubtful
+state without giving it a test or asking that the doubt be written down (`BO3`). The diagnosis
+behind the bar (`460/010`) was that queuing needed no grounds while declining did, so queuing was
+the easy path; the bar made both need grounds (`REVIEW.md:691-694`). A borderline call that
+needs no grounds reopens that easy path by a side door.
+
+### Lens 2 — correctness: the grounding's cases under the text as it stands
+
+`460/010` step 1 (42 passes: 35 met, 4 failed, 3 could not say) and `460/040` (45 owed: 8 failed,
+6 folded, 2 could not be told, 29 kept). I could read the two records and the items' titles, not
+the items, so each line below is how the *recorded* judgement falls, not a fresh judgement.
+
+| Case (from the records) | Recorded result | Under the paragraph, read with the section | Changed? |
+|---|---|---|---|
+| 985, 987, 992: loud fixes or output shape to tested tools, grounds were reach only | failed | Clear fail **if the checker names the catcher** (the tests); the records' own answers named none | No, given a checker who names it |
+| 991: "the record gives reach only" | failed in `010`, can't tell in `040` | Not a clear fail (nothing names a catcher), so owed; `REVIEW.md:680-682` and `:691` say reach is no answer and no answer is no pass | **The two rules disagree** (`BO1`) |
+| 1470: a copy-sync to reviewed text | failed (never list) | The never list says `not warranted`; the paragraph's "Only" does not cover it, since a sync names no catcher | **Disagree on the letter** (`BO2`) |
+| 1750: factual corrections and an output line | failed (never list) | Same as 1470 | **Disagree on the letter** (`BO2`) |
+| 1530, 1550: tightenings that red on misuse | could not say in `010`, failed in `040` | The both-ways test now asks the not-holding way too; the records judged only the too-tight way, so today these read "cannot call", owed | **Possibly**, and they were dropped on his pick |
+| 1840: a re-check after a pass with no MAJOR | failed (re-check rule) | Not owed under `REVIEW.md:833-847`, a ground the paragraph's "Only" does not list | **Disagree on the letter** (`BO2`) |
+| 1730 | could not say in `010`, kept in `040` | Owed | No |
+| 1760 | can't tell in `040` | Owed by the both-ways test (`REVIEW.md:727-732`) | No |
+| The 6 folds | joined another pass | "joins the subject's open pass" | No |
+| The 35 that met, the 29 kept | owed | Owed | No |
+
+So the rule changes no result among the clear cases **provided the reader takes the never list
+and "No answer, no pass" as still standing**. Taken at its word ("Only a clear fail, a third
+answer that names what catches the failure"), it changes 991, 1470, 1750 and 1840, four of the
+cases those two rounds failed or could not decide.
+
+**Constructed cases: made owed, though the bar meant to keep them out.**
+
+- **C1, the empty answer.** A change to a reviewed tool; the author can say neither why the
+  floor would miss its worst failure nor what would catch it. `REVIEW.md:691`: no pass. The
+  paragraph: not a clear fail, so owed. This is the commissioning diagnosis' own case ("A
+  pointer that cannot answer the last part does not queue", `460/010` step 2).
+- **C2, the unsure correction.** A reworded sentence in a skill; the session is unsure whether
+  it "adds or changes a rule". The never list turns on exactly that. The paragraph's heading
+  says a borderline result is owed, so the session queues. `460/010` found three passes that
+  met the bar "only because a correction counted as doctrine text"; this is the same door.
+
+**Constructed cases: a real doubt, still declined.**
+
+- **C3, the named but untested catcher.** The author writes `review: not warranted — the unit
+  tests cover it` without checking that any test takes the failing path. That is "a third
+  answer that names what catches the failure": a clear fail by form. The definition turns on
+  naming a catcher, not on the catcher working, and `pointerscan` checks only that grounds
+  exist (`REVIEW.md:688-689`).
+- **C4, the doubt outside the third answer.** The doubt is in question 1 (does anything rest
+  on this?) or in whether the tool is "already-reviewed". The paragraph's two examples are
+  both about the third answer and a narrowing; a session can hold that "the answers" settle
+  it and decline.
+
+**Terms.** "The answers": used at `REVIEW.md:753` for all three; here the examples concern only
+the third. "A clear fail": new in `REVIEW.md`, defined here; the two skill files define it
+wider (`BO2`). "Sent back as not owed": used nowhere else in `REVIEW.md` (`BO8`). "Joins the
+subject's open pass": `BO9`. **Date and attribution:** `BO6`, `BO7`.
+
+### Lens 3 — completeness
+
+| Text | Carries the rule? |
+|---|---|
+| `skills/fleet/briefs.md:76-78` | Yes, in wider words: clear fail is "a third answer that names what catches the failure **or a change on the never-a-pass-of-its-own list**" |
+| `skills/fleet/brief-prompt.md:20`, skip (d) | Yes, same wider definition; "A borderline result is owed: write the brief." |
+| `skills/review/plan.md:71-74`, `:126-129` | Yes for the sent-back half ("a clear fail of REVIEW.md's bar") |
+| `tools/test_subject_skills.py:361-379` | Pins the wording of the three files above; nothing in `REVIEW.md` |
+| `skills/review/brief.md:43-52` | **No.** "with no answer to the last, no pass is owed … If it doesn't earn one, say so and stop" |
+| `docs/method/CONCURRENCY.md:1171-1177` | **No.** The queue-run orchestrator's bar check: "with no answer to the third it writes `review: not warranted`" |
+| `docs/method/ECONOMICS.md:384-387` | **No.** "No answer to the last, no pass" |
+| `tools/pointerscan.py`, `tools/README.md:1920` | Not needed: they check that a line exists, not which way it falls |
+| `CHANGELOG.md:170-174` | Yes; repeats the "Only" of `BO2` and the date of `BO6` |
+
+A revert would go unnoticed (`BO5`). **The landing and *One open pass per subject*:** `160/1880`
+was briefed (its brief is dated 2026-11-29), so a new pointer is the rule's first exception
+(`REVIEW.md:748-749`) and the changelog names the open pass. Whether the pointer itself names
+`160/1880`, as the exception requires, is in a file barred until act 2: **checked there.**
+
+### Lens 4 — security and privacy
+
+- **Privacy: sound.** Read by hand: the paragraph, the changelog entry and the commit subject
+  name no repo, host, client, person or estate fact. The grounding is given by class ("a brief
+  checked against this bar") and by a board id. The floor's `leakscan`, `namescan`, `pdlistscan`
+  and `attribscan` are clean at HEAD.
+- **`/security-review`: discharged.** It reads a pending diff and excludes markdown; the delta
+  is two markdown files, already landed, so a run is empty by construction. Not run, and never
+  with this brief dirty.
+- **Round the gate.** *Out of a pass:* C3, a named catcher nobody checked; the rule does not
+  close this, and the pre-existing gate never did. *Into a pass:* C1 and C2, by calling the
+  check borderline; before this paragraph an empty third answer meant no pass. A pass talked
+  into existence costs review budget, is visible in the plan before it runs, and harms nothing
+  else; a pass talked out of existence is the silent one. So the rule's direction fails safe
+  for safety and unsafe for budget.
+- **Budget exposure.** Measured base rate: 3 of 42 undecided in the first sort, 2 of 45 in the
+  second, so about 5 to 7% of checks, if sessions call "borderline" as sparingly as those two
+  judged rounds did. Nothing holds them to that (`BO3`). One mitigation exists outside the
+  paragraph: an owed pass waits for a drain he orders, and the plan lists it first.
+
+### The standing checklist
+
+- **V1, no claim stronger than its evidence:** the changelog's "Only a clear fail is recorded
+  as `review: not warranted`" is stronger than the section (`BO2`). "The principal's words … are
+  quoted" holds. The quoted phrase "borderline but leans fail" is from a record barred until
+  act 2: **checked there.**
+- **V2, re-run every recorded proof:** the subject records none; the floor lines were re-run
+  (table above).
+- **V3, swept to every mirror:** not fully (`BO4`).
+- **V4, one fact, one home:** the clear-fail definition has two wordings (`BO2`); "sent back"
+  is defined in a skill and used in the source (`BO8`).
+- **V5, no internal contradiction:** two, inside the section (`BO1`, `BO2`). Cross-reference:
+  `460/090` exists and its title states the rule it is cited for; its body is barred until act 2.
+- **V6, security and privacy:** lens 4.
+- **V7, spawn provenance:** stated in the brief and above. Both orchestrators are off-tier and
+  disclosed; the verbatim spawn prompt and the release message are theirs to add at the fold.
+
+### Findings
+
+**BO1 — MODERATE — reproduced on the text, its effect a risk. The paragraph's one allowed "no"
+contradicts "No answer to the third, no pass".** `REVIEW.md:691` says a record with no answer to
+the third question carries `not warranted`; `ECONOMICS.md:386`, `CONCURRENCY.md:1173-1174` and
+`skills/review/brief.md:45-46` repeat it. `REVIEW.md:759-761` says only "a third answer that
+names what catches the failure" is declined. A record that has neither (case C1; the recorded
+state of 991) is not owed by the first and owed by the second. That middle is not "borderline
+between it meets the bar … or not": nothing has been offered for it meeting the bar. So the
+paragraph reaches past his words, and it moves the burden the bar placed on queuing back onto
+declining.
+*Counsel:* say what separates "no answer" from "an answer that may or may not hold", and keep
+the first as no pass; or put the choice to him, since it decides which way the bar leans.
+
+**BO2 — MODERATE — reproduced. "Only a clear fail, a third answer that names what catches the
+failure" leaves out the section's other grounds for no pass, and the copies disagree with the
+source.** The never list (`REVIEW.md:696-701`: a correction that adds no rule, a sync to a
+reviewed source) carries `not warranted` on grounds that name no catcher; so does a narrowing
+loud both ways (`:725`) and a re-check not owed (`:833-847`). `briefs.md:77-78` and
+`brief-prompt.md:20` saw this and added "or a change on the never-a-pass-of-its-own list"; the
+source and the changelog did not. Cases 1470, 1750 and 1840 fall in the gap. A stamped or
+compressed copy may not say more than its source (the brief's lens 3; V4).
+*Counsel:* bring the source up to the copies' wording, and name the other standing grounds.
+
+**BO3 — MODERATE — risk. "Cannot settle" has no test, no required record, and an open scope.**
+The paragraph does not ask the session to write what it could not settle or why, so the call
+cannot be checked afterwards and costs nothing to make; `pointerscan` passes any third answer.
+"That covers" does not say whether its two examples are the whole of it. It is unclear whether
+a doubt about never-list membership (C2), about "already-reviewed", or about questions 1 and 2
+(C4) is a borderline result. Both directions are open: C1 and C2 in, C3 and C4 out. No instance
+is recorded; the evidence that would raise this is a queued pointer whose third answer states a
+doubt and nothing else, or a drain plan whose owed list grows on such pointers.
+*Counsel:* have the record name the doubt in a line, as declining names its grounds.
+
+**BO4 — MODERATE — reproduced. Three texts that restate the bar do not carry the rule.**
+`skills/review/brief.md:43-52`, `CONCURRENCY.md:1171-1177` and `ECONOMICS.md:384-387` each say
+no answer to the last means no pass, with nothing on a result that cannot be settled. The
+second is the queue-run orchestrator's own instruction for its bar check at landing, and the
+first is what `/atelier:review brief` loads, so the two places a check is most often made
+still state the bar without its tie-break; only the fleet brief-writer's path has it (V3).
+
+**BO5 — minor — reproduced. Nothing notices the paragraph being removed or contradicted.** In a
+scratch copy of HEAD I reversed the `REVIEW.md` hunk: `test_subject_skills` ran 47 tests OK and
+`stampscan` exited 0. The tests pin the rule's wording in the three skill files, which would
+then cite a rule their source no longer holds.
+
+**BO6 — minor — reproduced. The date of his words is his local date, unlabelled.**
+`REVIEW.md:761`, `CHANGELOG.md:173` and `briefs.md:80` say 2026-11-30. Commit times put the bar
+check at 2026-11-29T21:17Z (`d42bee29`) and the filing of `460/090` at 2026-11-29T23:14Z
+(`2333dd9a`), so his words fall on 2026-11-29 UTC. `CONVENTIONS.md` row *Time*: UTC at rest,
+local labelled where doubtable; the same section labels a neighbouring ruling "2026-11-15 UTC".
+
+**BO7 — minor — reproduced. The paragraph does not separate his words from the session's
+reading of them.** His sentence covers "run the review". Three things beside it are the
+session's: the join alternative, the definition of a clear fail, and carrying words said of a
+written brief in a drain to an author's check at landing (A5). The brief quotes his answer of
+2026-12-05 on the join (*"Keep it (Recommended)"*, an answer to offered options); `REVIEW.md`
+does not record it, though the section's house form does so elsewhere (`:605-607`, `:802-803`).
+
+**BO8 — minor — reproduced. "Sent back as not owed" is used in the source and defined only in
+skills.** `grep` finds the phrase once in `docs/method/` (`REVIEW.md:761`). Who sends back, the
+line it writes, that the pointer stays until the principal rules: all of it lives in
+`plan.md:71-74` and `briefs.md:78-83`. The method file names a mechanism it does not hold or
+point to (V4).
+
+**BO9 — note — reproduced, inherited. "The subject's open pass" has two meanings in the
+section.** `REVIEW.md:700-701` lets a change join "where one is unrun"; `:744-750` allows
+joining only where the open pass has "no brief yet", a briefed one taking a new pointer. The
+paragraph adds a third use without choosing. This is `160/1880`'s text; noted here because the
+paragraph's "it runs, or … joins" offers the join without the condition.
+
+### Method record
+
+- **Order:** the brief; the delta, body-free; the section whole; the floor and the tests; the
+  brief's sweep; each restating text; the open `460` records for the grounding; commit times
+  for the date; one scratch probe. Assumptions were named before the mirrors were read.
+- **Left out, and why:** the items under `160/` beyond their titles and the intent record
+  beyond its first line (barred), so the grounding's cases are sorted on the records'
+  judgements, not re-judged; the rest of the section as a subject in itself (`160/1880`'s
+  pass); no live system (none needed).
+- **Every command and line range,** with what each returned, is in the review log, appended
+  verbatim at the fold. No tool call was refused in act 1.
+
+### Re-run ledger
+
+| Check | Command | Result |
+|---|---|---|
+| Delta present | `git merge-base --is-ancestor 7f144324 HEAD` | true |
+| Delta read | `tools/coldsweep.py --root . --commit 7f144324` | 2 files, body not printed |
+| Floor | `floor.py --plane ci --root .` | exit 0, 21 of 22 |
+| Tests | `unittest test_pointerscan test_subject_skills` | 178 OK |
+| Sweep | the brief's `coldsweep` line | 116 hits, 876 files |
+| Revert probe | scratch copy, `patch -R`, `unittest test_subject_skills`, `stampscan` | 47 OK; exit 0 (`BO5`) |
+| Date | `TZ=UTC git log` on subjects | 2026-11-29T21:17Z and T23:14Z (`BO6`) |
+| Live reads, live writes | none | NOT RUN, none owed |
+
+### Follow-up checklist (for the principal's rulings; nothing applied)
+
+- [ ] `BO1`: rule whether "no answer to the third" stays no pass beside the borderline rule.
+- [ ] `BO2`: one definition of a clear fail, the same in the source and the two skill files.
+- [ ] `BO3`: whether a borderline call must be written down with its doubt; its scope.
+- [ ] `BO4`: carry the rule to `skills/review/brief.md`, `CONCURRENCY.md` and `ECONOMICS.md`.
+- [ ] `BO5`: a test or stamp that ties the skill wording to the source.
+- [ ] `BO6`: the date, in UTC or labelled local, in the three places.
+- [ ] `BO7`: mark the readings as readings and record his answer on the join.
+- [ ] `BO8`, `BO9`: define "sent back" where it is used; settle "open pass" (with `160/1880`).
+- [ ] Act 2: the pointer naming `160/1880`; the quoted phrase "borderline but leans fail".
