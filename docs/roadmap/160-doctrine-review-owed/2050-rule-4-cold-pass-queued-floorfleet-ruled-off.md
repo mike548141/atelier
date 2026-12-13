@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: a declared, dated `ci-off` lets the
+- [ ] 🎯 **Rule-4 cold pass queued: a declared, dated `ci-off` lets the
       conformance job show a child ruled off rather than red (`320/1010`).**
       A new lowering: a child's declaration makes `tools/floorfleet.py`
       read a not-running CI as non-red until a review date. The authoring
@@ -36,8 +36,8 @@
       worktree and every scratchpad. Written by headless brief-writer
       `18565124` (Opus 5.5), started by a fleet health sweep (orchestrator
       `5ceec9c9`); neither wrote any part of the subject, and both are
-      barred from running the pass. No pass run: queued, waiting on the
-      principal's approval of the review tier.
+      barred from running the pass. Queued, then run in the principal's
+      drain of 2026-12-13 (below).
       *Claimed 2026-12-13T03:52Z* for the cold pass, in the principal's drain of 2026-12-13 (his words,
       verbatim: *"If we have a working and safe path to use API and/or batch API, there are any
       reviews that are suitable without reducing the integrity or quality of reviews. You can do
@@ -49,3 +49,28 @@
       is on the brief's barred list. Reviewer: one Fable subagent, the newest version (exact model
       id in the verdict, as it reports it). Held sibling: already outside the tree, as the brief
       says; released after act 1 is committed.
+      **PASS RAN.** Folded 2026-12-13T04:17Z. Fable reviewer (`claude-fable-5-2`, as it reports), orchestrated
+      by headless session 2c149794, started by drain session 0c4e71bc; act 1 committed
+      (`aaed4e1c`) before the sibling opened. Lane: API credit; the pass used in-repo reads,
+      offline tests and synthetic fixtures, plus one optional read-only local estate run quoted by
+      row class only. No tool call refused.
+      🎯 **Owed: the principal's rulings on `CO1`–`CO12`** (rule 3: a gate's exemption is doctrine
+      by function, so every finding is his; nothing applied). **Verdict: PASS-WITH-FINDINGS,
+      0 MAJOR, 2 MODERATE, 5 minor, 5 notes.** No MAJOR stands: no accidental CI-off reads
+      non-red without a valid declaration, and a real Actions-off ruling reads ruled-off with
+      the documented `covers`. The findings, as the reviewer put them: `CO1` (MODERATE) nothing
+      ties a declaration to an actual ruling of his, and the board states "by the principal's
+      dated ruling" on the child's word; `CO2` (MODERATE) `review-by` has no ceiling
+      (`9999-12-31` exits 0) and `ruled` no floor, so "dated" does not bound the lowering; `CO3`
+      a failed runs or `floor.yml` read classifies as the coverable `no-runs`/`absent` (the
+      2026-07-29 ruling "accept both legs" was applied to discovery only); `CO4` an invalid or
+      expired declaration on a passing row prints a 🔴 line with exit 0; `CO5` the template's
+      one example leaves a no-workflow child red; `CO6` `ruled` is judged on the UTC date,
+      undocumented; `CO7` the local plane counts a declaration from the working tree, even
+      untracked; `CO8`–`CO11` (notes) quoting the ruling into public places, U+2028/U+2029 and
+      unbounded `why` length, the fleet sweep has no word for ruled-off, no feedback on a
+      malformed declaration; `CO12` (note, formed at reconcile) this pointer carried the
+      author's questions, against rule 4's refs-only pointer. Routing: one grouped ask to him,
+      `CO1` and `CO2` first (they decide whether a child-written declaration is an acceptable
+      carrier at all); fixes, once ruled, go to a build session that is not an author
+      (3649656e and what it started).
