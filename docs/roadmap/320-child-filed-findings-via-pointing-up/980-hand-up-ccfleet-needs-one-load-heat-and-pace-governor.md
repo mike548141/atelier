@@ -1,4 +1,4 @@
-- [ ] **Hand-up: `ccfleet`'s two big runs, the review drain and the fleet sweep, have no load, heat or pace governor; the old drain kit's gates did not move with the drain.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1358, wt: atelier-qr-7191-governor) **Hand-up: `ccfleet`'s two big runs, the review drain and the fleet sweep, have no load, heat or pace governor; the old drain kit's gates did not move with the drain.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       One finding, from a cold pass. Measured by reading; no incident yet.

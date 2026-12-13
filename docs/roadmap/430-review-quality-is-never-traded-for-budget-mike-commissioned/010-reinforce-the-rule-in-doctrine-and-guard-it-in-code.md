@@ -1,4 +1,4 @@
-- [ ] **Reinforce in doctrine that a review is never cut down to fit a
+- [~] (claimed 2026-12-13-1358, wt: atelier-qr-7191-governor) **Reinforce in doctrine that a review is never cut down to fit a
       budget, and guard it in code where a guard can reach**
       `[M][doctrine][code]`. Mike commissioned this, 2026-10-04. Verbatim:
 
