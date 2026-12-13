@@ -474,8 +474,8 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         tail = text[text.index("THE REVIEWER PROMPT (fill it in"):]
         leads = ["Who it is", "Start-up reading", "Provenance", "The model it runs as",
                  "The partition", "The review log", "Private while running",
-                 "What it may write", "Live systems", "Load", "What it must not do",
-                 "Public repos", "How to finish"]
+                 "What it may write", "Live systems", "Load", "The whole review",
+                 "What it must not do", "Public repos", "How to finish"]
         at = -1
         for lead in leads:
             i = tail.find(f"- **{lead}", at + 1)
@@ -502,6 +502,18 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         self.assertIn("the reviewer states, in the verdict's provenance, the model it "
                       "finds itself running as", flat)
         self.assertIn("If that is not the review tier it was told, it stops at once", flat)
+
+    def test_the_prompt_bars_trimming_a_review_to_save_cost(self):
+        """320/1160: REVIEW.md's rule, carried where an orchestrator reads it."""
+        flat = self.flat("skills/review/orchestrator-prompt.md")
+        self.assertIn("never shorten, skip, narrow, sample or hurry any part of it "
+                      "to save cost, budget or time", flat)
+        self.assertIn("Never mention cost, budget, a cap or time left to the reviewer", flat)
+        reviewer = flat[flat.index("THE REVIEWER PROMPT (fill it in"):
+                        flat.index("Final output (last lines")]
+        self.assertIn("No part is skipped, sampled or cut short", reviewer)
+        for word in ("budget", "cost"):
+            self.assertNotIn(word, reviewer.lower())
 
     PLACEHOLDER_RULE = ("In a public repo the spawn prompt, the release message and "
                         "any resume message are quoted with each absolute path "

@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-int) **Hand-up: the per-pass review prompt never says that cost, budget or time is no reason to trim a review, and one orchestrator told its reviewer to trim.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: the per-pass review prompt never says that cost, budget or time is no reason to trim a review, and one orchestrator told its reviewer to trim.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -41,3 +41,17 @@
          the spawn prompt are already quoted in the verdict's provenance,
          so a scanner can refuse cost words there. That catches the case
          above.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, Opus 5.5, principal-opened by
+      `/atelier:work run`).** Suggestion 1: `skills/review/orchestrator-prompt.md`
+      carries a rule for the orchestrator (*Never trim the review*: no part
+      shortened, skipped or hurried for cost, budget or time, in either act;
+      none of them mentioned to the reviewer; a limit that arrives stops the
+      pass, which is resumed whole) and one for the reviewer (*The whole
+      review*), worded without the word budget, since the reviewer is not to
+      hear of one. `tools/test_subject_skills.py` fails if either goes.
+      Suggestion 2, the check at the fold, is added to `430/010` (c), where the
+      guards for this rule already sit.
+      `review: not warranted`: it carries `REVIEW.md`'s existing rule to the
+      place it is needed and adds none; the test holds the wording, and a
+      trimmed pass is disclosed in the verdict, as this one was.

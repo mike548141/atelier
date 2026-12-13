@@ -107,3 +107,11 @@
       🔓 2026-11-20 UTC: queue run 08cd3b95 releases its claim with slice 2
       landed; (c) the guard in code, (d) the resume record and the rule-4
       passes (`160/1490`, `160/1630`) remain, open to any session.
+      🧩 2026-12-13 (queue run 7191800f, from `320/1160`): one more candidate for
+      (c), with a measured case behind it. The spawn prompt and the act 2
+      release message are quoted in the verdict's provenance, so `reviewscan`
+      can refuse a verdict whose quoted messages carry cost, budget or time-left
+      words. On 2026-12-13 that would have caught the one pass of twelve whose
+      orchestrator told its reviewer *"Budget is tight"*. It cannot see a
+      reviewer that trims in silence. The prompt itself now bars the words
+      (`skills/review/orchestrator-prompt.md`).

@@ -30,6 +30,7 @@ Rules:
 - Public repos ({VIS} here): refer to orchestrators by session id only ("drain session {BY}"); never write a private repo's name or path, a session NAME, a worktree path that names a private repo, or any estate fact.
 - Never stop, hold or reorder another session's work. Assume other sessions are live in this repo; stage explicit paths, never `git add -A`.
 - NEVER wait on the principal. Finding rulings and any other question go on the board item as owed asks (plain briefing, options, a recommendation), and the pass carries on. If the pass genuinely cannot be done without the principal's input, do not start the reviewer (or stop it at a safe point), put the question and the reason on the item (left un-claimed, `[ ]`), land that, and finish with RESULT: SKIPPED. Mechanical choices: take the sensible default.
+- **Never trim the review.** In either act, never shorten, skip, narrow, sample or hurry any part of it to save cost, budget or time, whatever a meter, a cap or a clock you can see says. Never mention cost, budget, a cap or time left to the reviewer, in the spawn prompt, the act 2 release or any other message. A limit that is near changes nothing; one that arrives stops the pass (next rule), and it is resumed later, whole.
 - If you or the reviewer hit a usage-limit error, stop at once, leave the claim and the worktree as they are (never remove or reset it: it may hold the reviewer's unsaved act), and report RESULT: BUDGET EXHAUSTED, with "at act N" and the reviewer's agent id in NOTES.
 - The launcher reads only your final output. Write a line beginning `RESULT:` or `ITEM:` nowhere else in this session (not in a plan, not when quoting this prompt). An end on an error or a nonzero exit is never read as clean, whatever it says.
 - Honesty: report what broke first; "done" means landed and verified.
@@ -86,6 +87,11 @@ THE REVIEWER PROMPT (fill it in; every bullet goes to the reviewer, in your own 
   under `nice -n 10`, one suite at a time, single process (no parallel
   runners), and prefer the targeted tests a finding needs over the whole
   suite.
+- **The whole review**: every part the brief and REVIEW.md ask for is done in
+  full, in both acts: each file read whole where the brief says to read it,
+  each re-run line run. No part is skipped, sampled or cut short to finish
+  sooner. A part that truly cannot be done is named NOT DONE, with the reason,
+  beside the verdict, never left for a reader to infer.
 - **What it must not do**: commit or push; open GUI apps; print a secret;
   write to a live system.
 - **Public repos**: refer to orchestrators by session id only; never a
