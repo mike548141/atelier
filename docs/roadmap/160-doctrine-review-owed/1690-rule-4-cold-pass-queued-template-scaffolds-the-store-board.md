@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: the repo template scaffolds the per-item
+- [ ] 🎯 **Rule-4 cold pass queued: the repo template scaffolds the per-item
       board (`010/240`).** Built by a worker of an orchestrated run (Opus 5.5,
       principal-opened, 2026-11-20 UTC), which queues this and does not take
       it or brief it. **Needs a brief.**
@@ -40,6 +40,32 @@
       is on the brief's barred list. Reviewer: one Fable subagent, the newest version (exact model
       id in the verdict, as it reports it). Held sibling: already outside the tree, never
       committed; released after act 1 is committed.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1932-template-scaffolds-store-board-cold.md`](../../reviews/2026-11-29-1932-template-scaffolds-store-board-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1932-template-scaffolds-store-board-cold.md`](../../reviews/2026-11-29-1932-template-scaffolds-store-board-cold.md) — PASS RAN 2026-12-13, folded.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
-        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+        2026-11-30 drain; run in the principal's 2026-12-13 drain.
+      🎯 **PASS RAN 2026-12-13 (Fable reviewer, `claude-fable-5-2`; headless orchestrator
+      a55c596c-7d59-41e5-a2ef-3b6f9223a727, Opus 5.5, off-tier, formed no finding): FAIL,
+      8 findings: 1 MAJOR, 2 MINOR, 5 LOW (`TS1`–`TS8`).** Act 1 `df5eba57`; verdict unchanged
+      at reconcile, one LOW (`TS8`) formed there; sibling and the reviewer's log folded into the
+      verdict. The new-repo path passed every probe; the FAIL sits in the standardise text.
+      *Standing MAJOR:* `TS1`, the two standardise cases overlap: a one-file-board repo has no
+      `docs/roadmap/`, so "seed the store, then `board.py --rebuild`" applies to it, and in a
+      scratch repo the rebuild replaced a four-entry board with an empty one while every check
+      read green.
+      *Mike's to rule (rule 3; all 8, nothing applied):* MAJOR `TS1` (counsel: make the cases
+      disjoint in the skill, the standard and the adoption prompt, saying a one-file board is
+      never rebuilt or seeded until its entries are item files; a rebuild that refuses to
+      overwrite an unmarked index belongs to the generator's pass `160/1670`); MINOR `TS2` ("the
+      store conversion" names an end state, not a procedure, and no tool converts a live
+      one-file board), `TS3` (the child legend is an unstamped second copy of atelier's legend,
+      already missing the parked status, and no test reads its meaning); LOW `TS4` (two shapes
+      for "no board", and the starter placeholder commits green unreplaced), `TS5` (the step-4
+      commands name no root, so run elsewhere they rewrite another repo's index), `TS6` (the
+      standard's new-repo step 3 names a command that cannot resolve there; fails loudly),
+      `TS7` (two legend wordings), `TS8` (the "never overwrite" sentence protects item files
+      only; a wholesale copy replaced a store-form repo's own legend).
+      *Routing:* fixes, if he rules them, go to a build session that wrote none of this pass or
+      the delta; a fixed MAJOR earns a re-check under `REVIEW.md` § *When a finding is fixed
+      before use, and when fixes earn a re-check*. The principal's ask is owed: one plain
+      briefing over the 8, the MAJOR first, with the verdict's counsel as the recommendation;
+      the pass does not wait on it.
