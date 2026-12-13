@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: three `REVIEW.md` paragraphs — a verdict
+- [~] **Rule-4 cold pass queued: three `REVIEW.md` paragraphs — a verdict
       accepted in part, a top-up of a degraded pass, and budget decides how
       many reviews run, never how (`160/190`, `320/760`, `430/010` slice 1) —
       and the pointer to `EVIDENCE.md` §19 (`320/570`).** The authoring
@@ -37,7 +37,17 @@
       credit only, where the pass reaches laptop parity; a pass that cannot
       waits for his next weekly drain. The authoring run (78ca9153) neither
       briefs nor starts it.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1937-review-partial-topup-budget-cold.md`](../../reviews/2026-11-29-1937-review-partial-topup-budget-cold.md) — BRIEF ONLY, not yet run.
+      *Claimed 2026-12-13T02:42Z* for the cold pass, in the principal's drain of 2026-12-13 (his words,
+      verbatim: *"If we have a working and safe path to use API and/or batch API, there are any
+      reviews that are suitable without reducing the integrity or quality of reviews. You can do
+      those reviews using Batch and API from now for at least 100 dollars of API credit"*), which
+      is the approval this item waits for. Orchestrator: headless session
+      2d02e212-1974-4148-9e24-096dad0aff4a (Opus 5.5, a rule-4 off-tier orchestrator; it holds the
+      context partition, forms no finding and writes no severity), started by drain session
+      0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5), which wrote no brief and no delta. Reviewer:
+      one Fable subagent, the newest version (exact model id in the verdict, as it reports it).
+      Held sibling: already outside the tree, as the brief says; released after act 1 is committed.
+      - [~] **Review:** brief [`2026-11-29-1937-review-partial-topup-budget-cold.md`](../../reviews/2026-11-29-1937-review-partial-topup-budget-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1630`
         scope (commit `2f3aed4b`) as well; the *Approval* above binds it unchanged.
