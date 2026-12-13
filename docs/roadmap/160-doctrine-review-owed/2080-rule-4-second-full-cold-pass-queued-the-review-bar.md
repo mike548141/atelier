@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
+- [ ] 🎯 **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
       and the brief-writer's re-run lines (the delta of `160/1880`).** The principal ordered it
       2026-12-13, verbatim: *"do this, I dont like anything that hurts the integrity and trust in
       the review work"*. That is also his approval of the review tier for this one pass; it
@@ -43,3 +43,26 @@
       tree, never committed; released after act 1 is committed.
       *After it:* the principal rules once, from this pass's merged list, not from `160/1880`'s
       twenty findings on their own.
+      🎯 **PASS RAN 2026-12-13 (Fable reviewer, `claude-fable-5-2`; headless orchestrator
+      4bca2ae0-2d75-4849-baea-d5bdd0c08bbe, Opus 5.5, off-tier, formed no finding):
+      PASS-WITH-FINDINGS. This pass after reconcile: 27 findings, 1 MAJOR, 10 MODERATE, 12 minor,
+      4 notes (`BV1`–`BV27`). Merged with `160/1880`'s twenty: 35 rows, 1 MAJOR, 15 MODERATE, 16
+      minor, 3 notes.** Act 1 `41915f71`, committed before the sibling opened; at reconcile `BV2`
+      went MAJOR to MODERATE, `BV20` minor to MODERATE, `BV9` risk to issue, and `BV25`–`BV27`
+      were formed. The sibling and the reviewer's log are folded into the verdict. Full suite run
+      once by the reviewer, niced: 3786 tests, OK.
+      *Standing MAJOR:* `BV1` (the earlier pass's `RB1`), the gate calls a briefed pass unbriefed:
+      it looks only for the words "brief written", and 19 of the 27 queued pointers are briefed
+      under another mark, so 7 of its 12 second-pass flags at the landing commits were false.
+      *Mike's to rule (rule 3; all 35 rows, nothing applied):* rule from the verdict's merged
+      table (§ *Reconcile*, *The merged list*), not from `160/1880` on its own. The reviewer's
+      counsel on order: row 1 (`BV1`) and rows 3, 4, 24 and 25 before the registry line moves to
+      `--staged --block`; row 5 (`BV5`, the use-gate on every issue, filed as a proposal, never
+      put to him, at odds with his 2026-11-25 ruling) first among the doctrine rows; row 21 asks
+      `460/080`'s unanswered question again.
+      *Routing:* fixes, if he rules them, go to a build session that wrote none of this pass or
+      the delta; the fixed MAJOR earns one re-check scoped to the fix (`REVIEW.md` § *When a
+      finding is fixed before use, and when fixes earn a re-check*), and the registry line's move
+      to blocking waits for a pass that returns no MAJOR. The principal's ask is owed: one plain
+      briefing over the 35 rows, the MAJOR first, with the verdict's counsel as the
+      recommendation; the pass does not wait on it.

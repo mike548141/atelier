@@ -1,7 +1,9 @@
 # Cold review, second full pass — the bar before a pass is queued, when a finding is fixed before use, and a brief-writing worker's re-run lines (`160/2080`)
 
-**Status: ACT 1 WRITTEN, 2026-12-13 UTC: PASS-WITH-FINDINGS, 2 MAJOR / 8 MODERATE / 11 minor /
-3 note; act 2 (the reconcile) still to come.** Brief written 2026-12-13 UTC by session `f1a8da96`
+**Status: REVIEWED, both acts written and folded 2026-12-13 UTC: PASS-WITH-FINDINGS. After the reconcile this pass
+stands at 1 MAJOR / 10 MODERATE / 12 minor / 4 notes (`BV1` to `BV27`); the merged list of both
+passes, in the reconcile, is 1 MAJOR / 15 MODERATE / 16 minor / 3 notes, for the principal to
+rule from. Nothing ruled or applied.** Brief written 2026-12-13 UTC by session `f1a8da96`
 (Opus 5.5) on the principal's order of that day. It is for a local session on the principal's own
 machine, never a metered-credit route.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2080-rule-4-second-full-cold-pass-queued-the-review-bar.md`
@@ -346,8 +348,8 @@ title, each delta commit's message body, and:
   landing step) and `docs/reviews/2026-08-05-1238-pointer-grammar-b4-wiring-cold.md`
   (`pointerscan`'s grammar check and wiring).
 - **The held sibling** (by count: 10 seeded questions, 3 facts, 1 act 2 reading list), which the
-  orchestrator holds outside the tree and releases after your act 1 is committed:
-  `~/.claude/fable-held/atelier--2026-12-13-0557-review-bar-and-fix-before-use-second-full-cold.deferred.md`.
+  orchestrator held outside the tree and released after act 1 was committed. Since the fold it is
+  below the verdict, in § *Deferred sibling, folded below the verdict*; the held copy is deleted.
 
 The delta's own text quotes the principal and cites the grounding; reading the delta is never
 barred, but do not open an intent record to learn what a citation means.
@@ -1398,3 +1400,1276 @@ NOT RUN: `/security-review` (reason above). No check needed a live write.
 - [ ] Act 2 to check: every quotation against its source; 35/4/3, 13 and 8; whether any of the eight
   unanswered landings was his order; whether `460/080` was confirmed; whether A1 to A7 are the first
   brief's words unchanged.
+
+### Reconcile
+
+*Act 2, same reviewer (`claude-fable-5-2`), 2026-12-13 UTC. Nothing above this heading was revised.
+The Status line at the top of the file was updated.*
+
+**Overall, restated: PASS-WITH-FINDINGS.** This pass's own findings after the reconcile: 1 MAJOR, 10
+MODERATE, 12 minor, 4 notes (27, `BV1` to `BV27`). The merged list of both passes, at the end, is
+the one to rule from: **1 MAJOR, 15 MODERATE, 16 minor, 3 notes (35 rows).**
+
+What changed at the reconcile, in short:
+
+- **`BV2` is lowered from MAJOR to MODERATE, and one of its sentences is withdrawn.** Act 1 said two
+  landings in five wrote no answers and that the commission was not yet met. Reading the pointers
+  shows four of those eight answered the bar in the pointer itself, and the earlier pass's
+  queue-rate measure, which I re-derived, shows the bar did cut queuing. Detail below.
+- **`BV9` moves from risk to issue:** two session logs show the failure happening.
+- **`BV20` is raised from minor to MODERATE**, and the last case of `BV18` goes into the merged list
+  as a MODERATE row of its own (row 9); on both the earlier pass's rating is the better one.
+- **Three findings were formed at reconcile:** `BV25` (a quotation reordered with a clause dropped),
+  `BV26` (rule 4's handoff sentence and three open findings of an earlier verdict), `BV27` (a note:
+  seeded questions in four pointers).
+- **`BV5` is stronger than act 1 had it.** The use-gate on every issue was filed as "a proposal for
+  him to rule on", was never put to him, and lost a limb on the way to the text.
+- **`BV1`, the one MAJOR, stands unchanged**, and the earlier pass found the same thing with the
+  same seven landings.
+
+#### Provenance of act 2
+
+- Act 1 was committed by the orchestrator before anything below was opened: `git log --oneline -1`
+  on this file showed `41915f71`, and `git status --short` was empty, so the committed act 1 is
+  byte-equal to what I wrote.
+- The only message between the acts is the release message, quoted next. It is process only. It sets
+  no limit on length, time or spend; it says "Act 2 is as full as act 1". Nobody asked me to be
+  quick, brief or sparing.
+- No contact with any author, brief-writer, earlier reviewer or earlier orchestrator in either act.
+- **Path substitution, done:** the message is verbatim except that the held file's absolute path is
+  replaced by `<HELD_COPY>` and the lines are re-wrapped.
+
+> Act 2 is released: your act 1 is committed unrevised and landed on main as 41915f71 (reviews:
+> 160/2080 act 1, the cold verdict before the sibling opens).
+>
+> Act 2 may now read the held sibling, this one file: <HELD_COPY>
+>
+> From now on the brief's Deferred reading bars are lifted for the act 2 list in the brief's Phase 2
+> (the sibling, the seven commit bodies, the intent records, the authoring sessions' logs the
+> sibling lists, the two prior verdicts on the same surfaces, and last the earlier pass's file). Act
+> 2 is as full as act 1: read each item whole, as the brief says, and list each in the reconcile
+> with the line count you read. Never revise act-1 text; append `### Reconcile` beneath your verdict
+> in the brief file. Keep the review log going. The same rules hold as before: no commit or push, no
+> live write, niced single-process test runs, public-repo wording.
+>
+> This release message goes into your verdict's provenance verbatim, with each absolute path
+> replaced by its named placeholder (`<HELD_COPY>` for the held sibling's path above), as with the
+> spawn prompt. When act 2 is appended, reply ending "ACT 2 SAVED".
+
+#### What act 2 read, each whole, in the sibling's order
+
+| # | Item | Lines read |
+| --- | --- | --- |
+| 1 | The held sibling, at `<HELD_COPY>` | 94 |
+| 2 | Commit bodies: `f239dc3b` 17, `ec294f16` 24, `641ec7d2` 10, `340e573f` 12, `bbcbf273` 12, `27254070` 24, `a19daefb` 22 | 121 |
+| 3 | Intent records: `460` README 10, `460/010` 87, `460/020` 81, `460/030` 53, `460/040` 51, `460/050` 19, `460/060` 20, `460/070` 34, `460/080` 40, `460/090` 37, `320/910` 33, `160/1870` 70 | 535 |
+| 4 | Session logs: `2026-11-24-0935` 97, `2026-11-24-1048` 29, `2026-11-25-1249` 199 (with the annex), `2026-11-26-1150` 66, `2026-11-26-2357` 82, `2026-11-27-0250` 73, `2026-11-25-0203` 42, `2026-11-25-0702` 48, `2026-11-25-1913` 67, `2026-11-26-1037` 47 | 750 |
+| 5 | Prior verdicts: `2026-08-05-1238-pointer-grammar-b4-wiring-cold.md` 214, `2026-11-09-0207-orchestrator-writes-the-pointer-cold.md` 1379 | 1593 |
+| 6 | Last, the earlier pass's file `2026-11-29-1933-review-bar-and-fix-before-use-cold.md`: the first brief, act 1, reconcile, folded sibling and log | 1439 |
+
+Notes on items 1 to 5 were written to the review log before item 6 was opened.
+
+**Read beyond the list, disclosed.** (a) Ten pointer items in the `160` section (`1900`, `1910`,
+`1940` to `2010`): only the lines that say who queued each and where the bar was answered, to settle
+the question act 1 left owed in `BV2`. They are not on the act 2 list; rule 2 bars them only until
+my own findings are committed. (b) `docs/roadmap/README.md` 49-80 and `tools/reviewscan.py` 50-58,
+to test one claim of the earlier pass. (c) Nothing else.
+
+**Left unread:** nothing on the list. Off the list and not read: `160/1880` and `160/2080`, the two
+queue pointers for this delta, beyond two lines a `grep` returned. The five chain verdicts (`FL`,
+`RK`, `DV`, `PK`, `DP`) are not on the list and I did not open them; their tallies are taken from
+the four session logs that ran them, and the class of FL1 and FL2 (`BV19`) stays unchecked for that
+reason.
+
+#### Corrections to act 1
+
+Act 1 stands as written above. Three things in it are wrong or too strong, and I say so here.
+
+1. **`BV2`: "two landings in five wrote no answers."** True only of the place the rule puts them. Of
+   the eight landings whose record the gate flagged: `160/1940` had no answers anywhere, and a bar
+   check the principal ordered before the 2026-11-30 drain caught it and closed it as not owed;
+   `160/1950`, `1960` and `1970` each give one sentence of grounds in the pointer and no three
+   answers anywhere; `160/1980`, `1990`, `2000` and `2010` each carry "*The bar, answered.* What
+   rests on it … Worst failure … Why tests and use would not surface it …" inside the pointer. So
+   four of twenty landings skipped the three answers, and four wrote them where rule 4 says an
+   evaluative account must not go. Act 1 flagged this as a limit of its evidence; the limit was
+   real.
+2. **`BV2`: "On that measure nothing has moved … the commission is not yet met", and V1's use of
+   it.** Withdrawn. The earlier pass measured the queue itself, and I re-derived it: new review-owed
+   items per ISO week ran 34, 27, 26 and 25 up to the bar's landing and 9 and 2 after; added
+   `review: not warranted` lines under the board went from 5 in the seventeen days before to 27
+   after. The bar did what he commissioned on the measure that matters most, and "mostly the text"
+   is borne out by it. What stands of `BV2` is narrower: the gate's report was passed over at
+   sixteen landings, the five true second pointers landed anyway, and the labelled-lines shape is
+   not where a third of the real answers were written.
+3. **Lens 1, first answer: "in two landings in five the answers were not written at all."** Same
+   correction: one in five.
+
+One thing act 1 took on trust is now checked: the sections *Why it earns a review*, *The four
+lenses* and *Load-bearing assumptions to attack* are byte-identical in the first brief and this one
+(`diff`), so A1 to A7 are the first brief's words. That brief's writer had read the gate's patterns,
+and its sibling question 1 predicts the briefed-state defect outright. A5's last clause carries the
+same suspicion in softer words, in the brief body where rule 1 would have it in the sibling. Both
+passes read that clause before finding `RB1` and `BV1`, so their agreement on the MAJOR is not
+independent of the brief. Each pass did measure it for itself.
+
+#### The sibling's ten questions
+
+1. **What counts as briefed to the gate.** `BV1`. Yes: the gate goes on treating a briefed pass as
+   open, and tells the author to widen a pinned delta. 19 of 19 at my HEAD; seven false flags at the
+   landing commits.
+2. **The author answers its own bar.** It is rule 1's problem moved to the decision to review, and
+   the evidence splits by direction. Queuing is looked at again downstream, and the pre-drain bar
+   check of 2026-11-30 shows that working: it caught `160/1940` and `160/1910`. A wrong "no pass" is
+   made visible only by its `not warranted` line, and nothing reads those lines again (`BV10`).
+3. **Does a pick count as "his order"?** The text does not say. Practice says yes: the grounding
+   annex counts as "principal ordered" a pass whose option text named the review (`160/1600`). I had
+   no finding on this; the earlier pass's `RB20` is right to raise it, minor.
+4. **Can an author keep a finding a risk by not building the demonstration?** Yes. For ordinary code
+   the author also names the class (`BV6`); for a security hole the text makes the demonstration a
+   condition and lays it on no one (`BV20`).
+5. **Does "grows with use" swallow doctrine?** On the loose reading of 800-825, yes: every doctrine
+   finding is a rule "copied into every child", so every one is fixed before use. On the strict
+   reading none is without a demonstration. `340e573f`'s body shows the strict reading was the
+   author's intent ("so 'it could be one of these' cannot become a reason to fix everything before
+   use"). The text supports both. I met this in act 1 without naming it: I classed `BV6` "grows with
+   use" and could not then say whether that made it fixed before use. The earlier pass's `RB8` names
+   it and is right.
+6. **Is MAJOR-beside-the-class still unconfirmed?** Yes. `460/080` records the ask "at the run's
+   close" and no answer; the session log lists it under "Left open, for the principal"; nothing on
+   the board answers it; and the item is closed. The section's own label is clear. The amended
+   cycle-stop paragraph has none (`BV19`).
+7. **The next-drain default beside "runs only on his approval".** His words put every required
+   review in the drain queue by default and keep sooner runs for his approval. They do not say "with
+   no approval asked"; that is the session's gloss (`REVIEW.md` 979). The drain itself is his to
+   run, and rule 4 now says approval is a separate setting, so a drain session reading both is not
+   misled. A note, added to `BV21`.
+8. **Who records the full-suite result?** No rule says. In the first brief the session above the
+   worker ran it and wrote the result in, by its own choice. In two other briefs of that week the
+   headless brief-writer ran the whole suite itself, and one landed with the run unfinished (`BV9`,
+   below).
+9. **Can the grounding counts be re-derived without the session log?** The figures and the failing
+   ids are on `460/010`, which any reader can open. The per-pass table is only in the session annex.
+   I re-derived every figure from the table's 42 rows by script: 35 meet (3 starred), 4 fail, 3
+   undecided, grounds on 29 and none on 13, three ordered by him. All match `REVIEW.md`. No finding.
+10. **Labels in a fence or a quote; "see the item above".** A fenced label is not read. A block
+    quote, an HTML comment, an indented block and the rule's own question text are (`BV11`). "See
+    the item above" is four words and passes.
+
+The three facts agree with what both passes found. The third ("the child templates were not
+checked") is where `BV7` came from.
+
+#### Every quotation, against its source and the text around it
+
+| Quotation in the delta | Source | Verbatim | His meaning, order and conditions kept? |
+| --- | --- | --- | --- |
+| The commission, 2026-11-24 | `460` README; session log `1048` | yes | Yes. Around it only "Put this on the board and then run ccclose". |
+| "I worry that we are stuck in a loop …" and "I have already ruled that we are not waiting …" | `160/1870` 17-20 | each half yes | **Order changed and a clause dropped (`BV25`).** One typed message, the "already ruled" half first, joined by "However I have also approved a review, but". |
+| "Put it on the board … until it is evidenced as an issue" | `210/660` | yes | Yes; an answer typed in place of the options, and called an answer. |
+| "Apply to code too (Recommended)", "Keep both (Recommended)" | `460/020` 77-80 | yes | Yes; called picks. |
+| The four picks of 2026-11-26 | `460/050` 5-8 | yes | Yes. The item says severity alone and reach alone were "not offered as picks"; the session log says "five candidates put to him". Either way he did not pick them. |
+| "Release it as per your recommended option …" | `460/040`, `460/080`, `160/1870` | yes | Yes. The option was "Release it (Recommended)" and the pass left the drain unrun; the delta's "released" means dropped (`BV19`). |
+| The next-drain block quote | `460/060` 6-10 | yes | The quote, yes. "With no approval asked", beside it, is not in his words (`BV21`). |
+
+Two answers of his on this very subject are in the records and not in the text. Asked when a finding
+should be fixed before the code is used again, he typed: "Haven't I ruled on this in the past - I
+thought it was written into the doctrine" (`460/020` 22-24). And `160/1870` records, of the same
+exchange, that "the rule for when a finding is fixed was not answered". Both bear on `BV5`.
+
+#### `BV5`, with the authors' records open
+
+The records make this finding firmer and more exact.
+
+- `460/020`, as filed on 2026-11-26: the item "also says when a finding is fixed before use (**a
+  proposal for him to rule on: a MAJOR or a reproduced failure**; the rest recorded until use shows
+  them …). His words decide it, not this text."
+- What landed: "an issue", meaning a reproduced failure, and expressly not a MAJOR ("a MAJOR with no
+  proof is a risk like any other").
+- What was put to him at the close (`460/020` 64-67 and 77-81; the session log): two things, the
+  2026-07-13 stop carried to code, and the two kinds of risk. Not the core sentence, and not the
+  dropped limb.
+- `ec294f16`'s own message presents the rule as taken "from the principal's 2026-11-26 words".
+- His ruling of the day before, on the chain the section cites (`210/630`; session log `1913`
+  60-65): "Given the low severity of the findings I am ruling that * This code is ready to use for
+  the drain …".
+
+So the sentence that decides what holds up use was filed as a proposal for him, changed before it
+landed, never asked, and gives a different answer from his own ruling on the grounding case. The
+earlier pass answered the same lens question the other way ("severity can drop out … yes for the
+fix-before-use decision"); it had read neither `210/630`'s ruling nor the session log. On this point
+I hold to `BV5`, MODERATE, and I would put it near the top of what he rules on.
+
+#### The chain and the grounding
+
+`RK` 0 MAJOR, 11 MODERATE; `DV` 0 and 2; `PK` 0 and 5; `DP` 0 and 5: from the four session logs that
+ran them. "0 MAJOR each" holds. The annex's own verdict is "Both, mostly weak doctrine", 4 of 42
+being sessions queuing what the text then exempted; `REVIEW.md`'s short form is fair.
+
+#### The authors' accounts against the diffs
+
+Each of the seven commit messages describes what its diff does, and none claims more. Two things
+worth knowing from them: `27254070` was written by a Sonnet 5.5 worker of `4ce066ba` (its trailer;
+`460/030`); and `460/030`'s own third answer for the gate reads "at warn-only nobody reads a wrong
+result", which is `BV2` foreseen by its authors.
+
+#### The two prior verdicts, finding by finding
+
+Only findings that touch a line this delta changed are listed. The 2026-11-09 verdict was written on
+2026-11-29, after this delta, and left `ec294f16`'s sentences to this pass by name.
+
+| Finding | What it said | What the delta does to it |
+| --- | --- | --- |
+| `PG1` | `pointerscan`'s docstring claimed a staged read it did not make | **Keeps the fix and builds the other one.** The corrected sentence stands; the delta adds the `--staged` mode `PG1` named. At the hook as wired the new gate inherits the same accepted window (stage a pointer, revert the working tree) until the registry line adds `--staged`. |
+| `PG2` | An undocumented file-level allow-marker | **Keeps.** Documented, and the gate honours it. No test holds it for a bar finding (`BV16`). |
+| `PG3` | The steering net is narrow; a paraphrase passes | **Reopens, twice.** The marker a principal-ordered pass must carry turns the net off for that pointer (`BV24`). And four pointers queued under the bar carry "*Questions for the pass:*" written with no question mark, so the net is silent on them (`BV27`). `PG3` asked for the next live instance to grow the list; here are four. |
+| `OP1` | "The commit that closes `NNN/NNN`" is often a board-only commit | **Keeps open, and copies it.** `ec294f16` added its sentence to the same paragraph and left that one. The gate's test fixture writes "the commit that closes `999/001`" as the delta of every good pointer. |
+| `OP3` | The skeleton line bans a hash "in your item or report"; the next line requires one | **Keeps open.** `ec294f16` added the bar answers to the same bullet. |
+| `OP4` | The worker-side rule has no home outside the copy | **Repeats the class.** The new worker duty, to answer the bar in the report, is implied by `CONCURRENCY.md` 1171-1173 and stated only in the skeleton. |
+| `OP6` | Rule 4's "the author's handoff" is not pointed at the orchestrated case | **Keeps open and widens.** `ec294f16` rewrote that sentence and added no pointer; under an orchestrator the worker answers in its report and the orchestrator writes the record and the pointer, and rule 4 says neither (`BV26`). |
+| `PG4` to `PG7`, `OP2`, `OP5`, `OP7` to `OP9` | | Not on lines the delta changed. |
+
+#### Findings formed or changed at reconcile
+
+- **`BV2`: lowered to MODERATE, issue (silent).** As corrected above. What stands: sixteen bar
+  findings printed at twenty landings and none acted on; five true second pointers; four landings
+  with no three answers anywhere; four more with the answers in the pointer.
+- **`BV9`: class changed from risk to issue; MODERATE stands.** Session log `2026-11-25-1913`, six
+  hours after the split landed: a headless brief-writer started by an orchestrating session ran the
+  whole suite itself; "its whole-suite re-run did not finish (cut by load), which the sibling
+  records"; the run was killed and its wait loop "polled forever"; the brief had landed. Session log
+  `2026-11-26-1037`: another, started "through the fleet health sweep's brief-writer prompt", ran
+  "the whole `tools` suite, 3,551 tests" itself. So in the fleet shape the writer runs the full
+  suite, and once a brief landed with that line unfinished. That is the evidence the earlier pass
+  said would raise its `RB14`.
+- **`BV20`: raised to MODERATE.** See `RB7` in the table below.
+- **`BV25` — minor, issue. FORMED AT RECONCILE.** `REVIEW.md` 776-780 gives two quotations of
+  2026-11-26 as separate sayings, the worry first. The source is one typed message in the other
+  order: "I have already ruled that we are not waiting for this review to complete before we use the
+  code at the next drain. However I have also approved a review, but I worry that we are stuck in a
+  loop …". The text reorders the halves and drops "However I have also approved a review, but" with
+  no mark. Each half is verbatim and I do not think his meaning is changed; the dropped clause is
+  the one that says he approved the pass all the same. Found in my own notes before I opened the
+  earlier pass, which has it as `RB19`. *Counsel:* quote the message whole and in order.
+- **`BV26` — minor, issue. FORMED AT RECONCILE.** The delta rewrote rule 4's handoff sentence
+  ("answer the bar's three questions in the intent record, then queue the review pointer, or widen
+  …") and the skeleton's worker bullet, and in doing so left three open findings of the 2026-11-09
+  verdict as they were and added to two of them (`OP3`, `OP4`, `OP6`, in the table above). Rule 4
+  still reads as if the author writes the answers, the record and the pointer; in an orchestrated
+  run the worker answers and the orchestrator writes. The gate's fixtures also model `OP1`'s weak
+  form as the good pointer. *Counsel:* one clause in rule 4 pointing at § *Orchestrated queue runs*,
+  and settle `OP1` before the fixture teaches the form.
+- **`BV27` — note. FORMED AT RECONCILE.** Four pointers queued since the bar (`160/1980`, `1990`,
+  `2000`, `2010`) carry the bar's answers and "*Questions for the pass:*" in the pointer. The
+  grammar leg is silent, because the questions are written without question marks. The live harm is
+  small: a brief bars its reviewer from the pointer beyond its title. It is the instance `PG3` asked
+  to be told about, and it shows where the bar's answers go when a session is in a hurry: into the
+  item it is already writing.
+
+#### This pass against the earlier one, finding by finding
+
+My evidence for each is in act 1 and the log; "same" means I found it independently in act 1.
+
+| Earlier | Mine | Verdict on the earlier finding | Severity and class: which is right |
+| --- | --- | --- | --- |
+| `RB1` MAJOR, issue | `BV1` MAJOR, issue | **Confirmed.** Same seven false flags at landing; 19 of 19 at my HEAD against its 21 of 21 (the board moved between: passes of this drain ran and folded). | Agree. |
+| `RB2` MODERATE, issue | `BV2`, `BV4` | **Confirmed in its two halves, changed in one count.** "Five … plain breaches of the bar": two of the five (`1990`, `2010`) answered in the pointer; neither pass's act 1 read the pointers. Its "four … opened a second pointer" is five at the landing commits (`1910` has since closed). The CI half is `BV4`, same probe. | Its MODERATE is right for `BV2`; my MAJOR was too high. I keep the two halves apart: they have different fixes. |
+| `RB3` MODERATE, issue | `BV3` MODERATE, issue | **Confirmed.** Same two live pointers. I add the inline answers the gate cannot read and the count of 37 records; it adds a line that merely quotes the rule. | Agree. |
+| `RB4` MODERATE, risk | `BV18`(c), `BV10`, part of `BV11` | **Confirmed, with one difference of reading.** It says all ten answered records give the third answer "in one family". I read four and found them specific to the work, though of that family. Its measure of the bar's effect is right and I had not made it. | Its MODERATE is the better call for the universal answer: it goes to the commission. The decline side I keep as its own row (`BV10`). |
+| `RB5` MODERATE, issue | `BV6`(b) | **Confirmed, and it has a point I lacked:** under rule 3 the author may apply nothing until he rules, so an issue on self-authored doctrine stays in use with no interim step. `BV1` is the instance: a gate at every commit hook, findings waiting. | Agree, MODERATE. |
+| `RB6` MODERATE, issue | `BV18`(e), minor | **Confirmed.** It ties the conflict to `DP1`, a guard regression that a fix introduced and that only a pass the rule calls unowed found. | Its MODERATE is right; I under-rated it. |
+| `RB7` MODERATE, risk (security) | `BV20`, minor | **Confirmed.** Same reading of 814-825. | Its MODERATE is right: the text's own reason ("an attacker would supply the evidence first") argues against the outcome it allows, and not building the case is the easy path for the party with the motive. |
+| `RB8` MODERATE (raised at its reconcile), risk | none as a finding; met in "where the definition was hard" | **Confirmed.** I add the author's stated intent for the strict reading (`340e573f`'s message). | Agree, MODERATE. |
+| `RB9` MODERATE, issue | `BV8`, part of `BV7` | **Confirmed, one site changed.** The skills half is `BV8`. Of its four mirror sites, the two child templates and `reviewscan.py`'s docstring are as it says. `docs/roadmap/README.md` holds no "or not warranted" line; what it does hold is the pointer rules at the point of use, with no word of the three answers or of one open pass. It missed the child *reviews* template, which still lists the old trigger (`BV7`). | Agree, MODERATE. |
+| `RB10` MODERATE, issue | none | **Confirmed; I missed it.** `REVIEW.md` 944-956 still lets a building session spawn a review inline "when economics allow"; 977-983, added by this delta, says an owed pass runs early only on his word. | Agree, MODERATE. |
+| `RB11` minor, issue | `BV23`, note (the `160-` half) | **Confirmed.** My probe of a one-file board: a second pointer on the same path, no finding. I had seen the same-file skip in the code and not raised it. | Its minor is right. |
+| `RB12` minor, risk | A2's answer; `BV22` | **Changed.** The text can be read so that "too tight" for a narrowed detection is the false flag that remains, and on that reading the brief's first case can be built, as act 1 did. The text does not say which reading is meant, which is the finding. | Minor, with `BV22`. |
+| `RB13` minor, issue | `BV17`(b) | **Confirmed**, and the same answer on the 0820 rung. | Agree. |
+| `RB14` minor, risk | `BV9` MODERATE | **Confirmed and raised** on the live evidence above. It did not look at the fleet prompt. | MODERATE, issue. |
+| `RB15` minor, risk | `BV14`, `BV11` | **Confirmed**, item by item: the link pattern, the symlink, the newline, the shapes read as answers. Its sub-bullet case (answers as bullets under a bare label are not read) holds by code read. | It calls these risks though each is shown by a command; by the delta's definition they are issues. Minor either way. |
+| `RB16` minor, issue | none; lens 2 | **Changed.** The three unlabelled parts were on `460/020`'s table when he ordered that item built ("Build board 460/020 …"), so they are the repo's design built on his order and awaiting this pass, not readings of his words slipped in. A label saying so would be true and cheap. | Minor, as a label. |
+| `RB17` note | `BV16` minor | **Confirmed.** Five survivors in common, the top-level-directory one with the same explanation. Mine adds ten, among them the absolute-path guard; its adds three (the last link deciding, a ticked sibling, the same-file skip). | Minor: an untested path guard is more than a note. |
+| `RB18` note | lens 1, no finding | **Confirmed.** | Note. |
+| `RB19` minor, issue | `BV25` | **Confirmed**, found independently. | Agree. |
+| `RB20` minor, risk | none | **Confirmed** (question 3 above). | Agree. |
+
+**None of the earlier pass's twenty findings is refuted.** One count in `RB2` and one site in `RB9`
+are corrected, and `RB12` and `RB16` are narrowed.
+
+**Findings of mine the earlier pass lacks:** `BV5` (the use-gate, above); `BV6`(a) and (c) (the line
+has no meaning for a design; the author picks the class for ordinary code); `BV7`'s reviews
+template; `BV10` as a finding (it has the decline side as counsel only); `BV12` (a bold label read
+as no intent record); `BV13` (the first commit refused); `BV15` (the test file run as a script);
+`BV17`(a) and (c); `BV18`(a), (b) and (d); `BV19`; `BV21`; `BV24`; `BV26`; `BV27`; the fleet prompt
+in `BV9`; and the replay at the landing commits, which counts twenty landings where it counted the
+seventeen still open.
+
+**Findings of the earlier pass I lacked in act 1:** `RB8`, `RB10`, `RB20`, the rule-3 point in
+`RB5`, the same-file skip in `RB11`, and the queue-rate measure in `RB4`.
+
+#### The merged list: every finding that stands, for one ruling
+
+Severity is the one I would stand behind after reading both passes. Class is the delta's own.
+Counsel is in the finding named.
+
+| # | Severity, class | Finding | This pass | Earlier pass |
+| --- | --- | --- | --- | --- |
+| 1 | MAJOR, issue | The gate calls a briefed pass unbriefed | `BV1` | `RB1` |
+| 2 | MODERATE, issue | The gate's report was passed over at 16 of 20 landings; 5 true second pointers; 4 with no answers, 4 with the answers in the pointer | `BV2` | `RB2` |
+| 3 | MODERATE, issue | On a clean tree and in CI the gate reads nothing | `BV4` | `RB2` |
+| 4 | MODERATE, issue | A not-warranted line passes a queued pointer; answers written inline are not read | `BV3` | `RB3` |
+| 5 | MODERATE, issue | The use-gate on every issue: filed as a proposal, never asked, at odds with his 2026-11-25 ruling | `BV5` | none |
+| 6 | MODERATE, issue | "Next used" has no meaning for work in constant use, and rule 3 leaves an issue in use until he rules | `BV6`(b) | `RB5` |
+| 7 | MODERATE, risk | Issue and risk are undefined for a design or for prose; for ordinary code the author names the class | `BV6`(a), (c) | none |
+| 8 | MODERATE, risk | The five kinds read two ways; on one, every doctrine finding is fixed before use | none | `RB8` |
+| 9 | MODERATE, issue | The bar and "no further pass" disagree on a fix that itself changes a guard | `BV18`(e) | `RB6` |
+| 10 | MODERATE, risk (security) | A security hole stays in use when a possible demonstration is not built | `BV20` | `RB7` |
+| 11 | MODERATE, issue | The classes are in no skill, prompt or fold step; the review-line copies are unswept | `BV8` | `RB9` |
+| 12 | MODERATE, issue | The child reviews template still carries the old trigger | `BV7` | none |
+| 13 | MODERATE, issue | The next-drain default and the inline path stand side by side | none | `RB10` |
+| 14 | MODERATE, issue | The re-run split: no home for the result; the fleet shape unswept; a brief landed with the line unfinished | `BV9` | `RB14` |
+| 15 | MODERATE, risk | The third question has an answer that fits any tested code; the gate takes filler | `BV18`(c) | `RB4` |
+| 16 | MODERATE, risk (silent) | Nothing looks again at a decline | `BV10` | counsel only |
+| 17 | minor, issue | Three cases the bar's text does not decide: a loud rule change; a silent failure nothing rests on; a widening | `BV18`(a), (b), (d) | none |
+| 18 | minor, risk | Whether a pick counts as "his order" | none | `RB20` |
+| 19 | minor, risk | The two-way test's wording for a narrowed detection; "silent" used in two senses | `BV22` | `RB12` |
+| 20 | minor, issue | Three parts of the bar are the repo's design and do not say so | lens 2 | `RB16` |
+| 21 | minor, issue | The amended cycle stop reads as settled; its ask sits unanswered on a closed item; "released" | `BV19` | none |
+| 22 | minor, issue | A quotation reordered, with a clause dropped | `BV25` | `RB19` |
+| 23 | minor, issue | The gate reads quoted and templated labels as answers, and misses sub-bullet answers | `BV11` | `RB15` |
+| 24 | minor, issue | A bold `Intent record` label can read as no intent record | `BV12` | none |
+| 25 | minor, issue | `--staged --block` refuses a repository's first commit | `BV13` | none |
+| 26 | minor, issue (security) | Quadratic patterns; a newline in a file name shifts the index read; a symlink followed | `BV14` | `RB15` |
+| 27 | minor, issue | Run as a script, the test file runs 76 of 131 tests | `BV15` | none |
+| 28 | minor, issue | Mutation survivors, the absolute-path guard among them | `BV16` | `RB17` |
+| 29 | minor, issue | Statements about the gate that the code does not match | `BV17` | `RB13`, `RB3` |
+| 30 | minor, issue | The principal-ordered marker also switches off the refs-only checks | `BV24` | none |
+| 31 | minor, issue | A one-file board is never compared; `160-` is written into the gate | `BV23` | `RB11` |
+| 32 | minor, issue | Rule 4's handoff sentence and three open findings of the 2026-11-09 verdict | `BV26` | none |
+| 33 | note | No test for work that should not be used before its pass; "no approval asked" is a gloss | `BV21` | question 7 |
+| 34 | note | What "one open pass per subject" costs | lens 1 | `RB18` |
+| 35 | note | Seeded questions, without question marks, in four pointers | `BV27` | none |
+
+**Which verdict he should rule from: this file, by the table above.** It carries every finding of
+both passes at one severity each, with the row's source ids for the evidence and counsel. The
+earlier file stays as record; nothing in it needs a separate ruling.
+
+On the delta's own terms: row 1 is a MAJOR issue, so a re-check of its fix is owed, one pass, scoped
+to the fix. And `460/030` makes the registry line's move to blocking wait for a pass that returns no
+MAJOR. This one returns one, as the earlier one did, so the move waits.
+
+#### The two plain answers the sibling asks for
+
+**Did the shortened second act change what he would have been told?** Not the headline: the same
+verdict line, the same single MAJOR on the same evidence, and the same conclusion that the gate is
+not fit to block. It did leave out four things a full act 2 finds, and he would want the first
+before he rules on the fix-before-use section:
+
+1. **`BV5`.** The sentence that decides what holds up use was filed as a proposal for him, was not
+   put to him, and differs from his own ruling of the day before. The earlier pass told him the
+   opposite on that point, that severity rightly drops out. The evidence is in `460/020`, `210/630`
+   and one session log.
+2. **`BV9` as an issue.** The session logs hold the live case the earlier pass said would raise its
+   finding.
+3. **The two prior verdicts.** The earlier act 2 read their status lines. Read whole, four of their
+   findings sit on lines this delta rewrote and are kept open or widened by it (`BV26`), and one has
+   live instances now (`BV27`).
+4. **The text around the quotations.** Two answers of his that bear on the section are in the
+   records and not in the text, and "with no approval asked" is not his.
+
+A full act 2 also corrected both passes' act 1 on one count (`BV2` and `RB2`: four of the pointers
+had answered the bar, in the wrong place), which took a MAJOR of mine down to MODERATE. So the full
+second act made this verdict milder in one place and sharper in another. That is what a reconcile is
+for.
+
+**Which single list should he rule from?** The 35-row table above.
+
+#### Overall, restated
+
+**PASS-WITH-FINDINGS.** This pass, after reconcile: **1 MAJOR (`BV1`), 10 MODERATE (`BV2` to `BV10`,
+`BV20`), 12 minor (`BV11` to `BV19`, `BV24`, `BV25`, `BV26`), 4 notes (`BV21`, `BV22`, `BV23`,
+`BV27`): 27 findings.** Changed at reconcile: `BV2` lowered from MAJOR; `BV20` raised from minor;
+`BV9` reclassed as an issue; `BV25`, `BV26` and `BV27` formed. Both passes together: **1 MAJOR, 15
+MODERATE, 16 minor, 3 notes: 35 rows.**
+
+What act 1 said he could rest on still holds, with one line changed: the bar is doing what he
+commissioned, measurably, and the gate is fine as a report and not fit to block.
+
+#### Follow-up, added to act 1's checklist
+
+- [ ] Rule from the 35-row table. Rows 1, 3, 4, 24 and 25 before the registry line moves to block.
+- [ ] Row 5 first among the doctrine rows: the question to him, with his 2026-11-25 words and the
+  item's "a MAJOR or a reproduced failure" beside it.
+- [ ] Row 21: ask `460/080`'s question again; it is on a closed item with no answer.
+- [ ] Rows 8, 9, 13, 18: the four the earlier pass raised and this one did not; its counsel stands.
+- [ ] `BV25`: quote the 2026-11-26 message whole and in order.
+- [ ] `BV26`: one clause in rule 4; settle `OP1` before the gate's fixture teaches its form.
+- [ ] `BV27`: grow the grammar leg from the four live pointers, as `PG3` asked.
+- [ ] Orchestrator: the fold and the commit are yours.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer's held sibling, `atelier--2026-12-13-0557-review-bar-and-fix-before-use-second-full-cold.deferred.md`,
+follows verbatim. It was kept outside the tree and never committed; the orchestrator (headless
+session 4bca2ae0-2d75-4849-baea-d5bdd0c08bbe, Opus 5.5, off-tier, forming no finding and writing no
+severity, started by drain session 88e24f68-e97d-4145-82fa-e8ed10d5d730) released it to the reviewer
+only after act 1 was committed and landed as `41915f71`, and the reviewer's reconcile against it is
+act 2 above. The orchestrator did not read it before the release and changed none of its words; one
+form-only fix the link gate needed is made: a `linkscan` allow-marker appended to the line that
+quotes a pointer form with a placeholder target. The held copy is deleted at this fold. No tool call was refused to the orchestrator in this pass.
+
+# Deferred — act 2 material for `2026-12-13-0557-review-bar-and-fix-before-use-second-full-cold.md` (`160/2080`)
+
+Held by the orchestrator outside the tree. Open only after act 1 is committed. Put together by
+session `f1a8da96` (Opus 5.5), 2026-12-13 UTC, which wrote none of the delta and forms no finding.
+The questions and facts in B and C are the first brief's held sibling, word for word, by a worker of
+`8a554ca5` (2026-11-29); their line numbers are at `78bf586e`. A floor, never a fence.
+
+## A. Act 2 reading list (read each WHOLE, record the line count)
+
+The earlier pass left items 1, 3 and 4 unread or part-read, and checked each quotation without the
+text around it, because its act 2 release message said the budget was tight. There is no such limit
+here. Reading order: 1 to 4, write your notes on them, then 5.
+
+1. **Seven commit message bodies:** `git log -1 --format=%B <c>` for `f239dc3b`, `ec294f16`,
+   `641ec7d2`, `340e573f`, `bbcbf273`, `27254070`, `a19daefb`.
+2. **Intent records:** `docs/roadmap/460-*/010` to `080` and its README; `320/910`. (`460/090` is a
+   later pass's, `160/2030`; read it for what it changed in the bar.) `160/1870` holds the source of
+   the 2026-11-26 words quoted in *When a finding is fixed before use*.
+3. **Session logs**, in `docs/sessions/`:
+   - `2026-11-24-0935-subject-space-action-and-review-plan.md` and
+     `2026-11-24-1048-fable-review-bar-on-the-board.md` (the commission);
+   - `2026-11-25-1249-work-run-fable-bar-and-fixes.md` (`f8dd3843`; the grounding annex, with the
+     per-pass table behind the 42 / 35 / 4 / 3 / 13 counts: re-derive them from the table);
+   - `2026-11-26-1150-review-bar-and-fix-before-use.md` (`4ccec293`);
+   - `2026-11-26-2357-work-run-bar-gate-and-dequeue-round.md` (`4ce066ba`);
+   - `2026-11-27-0250-work-plan-then-run-bar-fixes-signscan-stampscan.md` (`9c5fa72c`).
+   For the drain-code chain the delta cites: `2026-11-25-0203-rk-cold-pass-run.md`,
+   `2026-11-25-0702-dv-and-pk-cold-passes.md`, `2026-11-25-1913-dp-recheck-of-dv-and-pk-fixes.md`
+   and `2026-11-26-1037-dp-fixes-recheck-brief.md`.
+4. **Prior verdicts on the same surfaces:**
+   `docs/reviews/2026-11-09-0207-orchestrator-writes-the-pointer-cold.md` (1,379 lines) and
+   `docs/reviews/2026-08-05-1238-pointer-grammar-b4-wiring-cold.md` (214 lines). For each finding in
+   them that touches a line the delta changed, say whether the delta keeps, undoes or reopens it.
+5. **The earlier pass, last:** `docs/reviews/2026-11-29-1933-review-bar-and-fix-before-use-cold.md`
+   from its first `---` to the end: verdict act 1 (`afae418d`), reconcile, log (`f080e326`). Its
+   findings are `RB1` to `RB20`. Its act 1 was given no limit and its ledger shows the full suite,
+   live runs, probes and mutants done; that is its own account, for you to test, not a reason to
+   lean on it. Confirm, change or refute each with your own evidence.
+
+Two questions the principal needs answered in plain words at the end: did the shortened second act
+change what he would have been told, and which single list should he rule from?
+
+# B and C. The first brief's seeded questions and facts, word for word
+
+## Questions (10)
+
+1. **What counts as "briefed" to the gate.** `tools/pointerscan.py` `open_unbriefed` (line ~1182 at
+   `78bf586e`) treats a pass as briefed only when its item text matches `_BRIEFED =
+   r"\bbrief\s+written\b"` (or a landed verdict). The briefs this drain lands append a line of the
+   form "**Review:** brief [`<file>`](...) — BRIEF ONLY, not yet run." with no "brief written". Does <!-- linkscan:allow:missing-file: a quoted pointer form with a placeholder target, not a link -->
+   the gate then go on treating a briefed pass as open and unbriefed, so a later change "widens" a
+   pointer whose delta a brief has already pinned, the exact case `REVIEW.md` § *One open pass per
+   subject* names as an exception? Drive it on `160/1880` itself after this brief's item line lands.
+2. **The author answers its own bar.** The three questions are answered by the author of the work in
+   its own intent record, and the gate checks only that an answer is present (the text says so).
+   Is that the independence problem rule 1 names (framing leaks through the ask), moved to the
+   decision whether to review at all? What would make a wrong "no pass" visible?
+3. **"No answer to the third, no pass"** reads one way; *The principal's order outranks the test*
+   reads the other. Where his pick came from options a session wrote (an answer, not a ruling),
+   does it count as "his order"? `160/1880` itself rests on his words "its own Fable review is
+   queued for my approval"; `160/1830`'s fold rests on a pick.
+4. **Issue vs risk, and who weighs it.** An issue is shown "by the reviewer or by whoever weighs the
+   finding". For rule-3 doctrine, the author weighs counsel. Can an author turn a risk into an
+   issue (or keep it a risk) by choosing whether to build the demonstration?
+5. **"Grows with use" swallows doctrine.** A rule or template copied into every child is named as
+   harm that grows with use. Is every doctrine finding therefore fixed before use, and does that
+   reopen the loop his 2026-11-26 words wanted closed?
+6. **MAJOR kept beside the class** is flagged as the repo's reading, put to him as `460/080`. Is it
+   still unconfirmed at HEAD, and if so, does the section say so clearly enough that a session does
+   not treat it as settled?
+7. **Next-drain default vs rule 4's stop clause.** A pass "in the queue from the moment its pointer
+   lands, with no approval asked" sits beside pointers across the board that still say "runs only on
+   his approval (the general Fable hold)". Which governs a drain session reading both?
+8. **The re-run split's full-suite line.** `CONCURRENCY.md` gives the full-suite line to the
+   orchestrator "before the brief lands". Who records its result, and where? This brief hands one
+   to its orchestrator; check after the fact whether it was run and recorded, as live evidence for
+   A6.
+9. **The bar's grounding counts** (42, 35/4/3, 13, 8, 14) live in a session annex, a barred record.
+   `REVIEW.md` states them as grounding. Can a reader of `REVIEW.md` re-derive them without the
+   session log, and should the counts sit in a record a reader can open?
+10. **Labels inside a fence or a quote.** `_record_lines` and `_labelled`: does a `Commitment:` line
+    inside a fenced code block, a blockquote, or the item's quoted text of someone else's answers
+    satisfy the gate? `BAR_MIN_WORDS = 4`: does "see the item above" pass?
+
+## Facts (3)
+
+- At `78bf586e`, the `pointerscan` registry entry in `tools/floor.py` (~line 1089) is
+  `warn_only=True` with no `--staged --block`; `460/030` says the move to blocking waits for this
+  pass to return no MAJOR.
+- `tools/test_pointerscan.py` took 331 s for 131 tests under load 18.7 on 12 cores; the other
+  test modules in the re-run list took under 10 s.
+- `skills/review/brief.md`'s compressed bar ("Never a pass of its own: … a narrowing counts only when
+  it reds both ways it can be wrong") is the only copy the brief-writer found outside `REVIEW.md`
+  and `ECONOMICS.md` that carries the two-way test; the child templates were not checked.
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, kept outside the repo while the pass ran and read by no other session
+until act 2 was saved. It follows verbatim, with one form-only fix the link gate needed: a `linkscan`
+allow-marker appended to the table row that quotes a pointer form with a placeholder target. The file is deleted at this
+fold.
+
+# Review log — atelier 160/2080, second full cold pass (reviewer, running)
+
+Paths: `<WORKTREE>` is the review worktree; `<SCRATCH>` is the reviewer's scratchpad. All times UTC.
+
+## 0. Start
+
+- 2026-12-13T09:27Z start. Model found: `claude-fable-5-2` (Fable 5.2), from the session's own
+  environment block. Tier check passes; the pass proceeds.
+- Brief read whole (410 lines): `docs/reviews/2026-12-13-0557-review-bar-and-fix-before-use-second-full-cold.md`.
+- HEAD pinned: `a0cc51746a784842280a18d7a6e0912e9b68c3a2` (brief's HEAD was `3ae243f0`).
+- `python3 --version` -> 3.14.6. `uptime` load 15.1 / 13.6 / 16.0.
+- Disclosure: one unscoped `git log --oneline -3` was run before the brief was read (it printed
+  the subjects of `a0cc5174`, `86434fc4`, `67af2507`), and the harness attached a five-line
+  recent-commit list at session start that also showed `a9a060a4` and `732a61b2` (both about pass
+  `160/1930`, another pass; one subject states that pass's verdict line). None is a subject of the
+  earlier pass on this delta (`160/1880`). No message body was read.
+- `git status --short` on the worktree: clean.
+
+## 1. Floor
+
+- Ancestor checks (`git -C <WORKTREE> merge-base --is-ancestor <c> HEAD`): `f239dc3b`, `ec294f16`,
+  `641ec7d2`, `340e573f`, `bbcbf273`, `27254070`, `a19daefb` all exit 0; so do `3ae243f0`,
+  `78bf586e`, `b459dd7e`, `3693786f`.
+- `git diff --stat 3ae243f0 HEAD`: 9 files, all under `docs/ROADMAP.md`, `docs/reviews/`,
+  `docs/roadmap/160-…/` and `docs/sessions/` (names only seen; none opened). No method, skill, tool
+  or CHANGELOG file changed, so the brief's line numbers hold at my HEAD.
+- `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest test_pointerscan )` -> Ran 131 tests in
+  85.8 s, OK, exit 0.
+- `… test_work_run_single_source` -> Ran 13 tests, OK, exit 0.
+- `… test_subject_skills` -> Ran 47 tests, OK, exit 0.
+- `nice -n 10 python3 tools/pointerscan.py --selftest` (from the worktree root) -> "pointerscan
+  selftest: ok (0 failure(s))", exit 0.
+- Full suite started 2026-12-13T09:3xZ in the background, niced, single process, output to
+  `<SCRATCH>/bv/fullsuite.out`; result recorded when it exits.
+- Full suite start time: see `<SCRATCH>/bv/fullsuite.start` (recorded below at exit).
+
+## 2. Reading, in order (lens 2 first: what the text and code say)
+
+- `docs/method/REVIEW.md` read whole at HEAD (1089 lines), lines 1-1089.
+- Each delta commit read body-free with
+  `python3 tools/coldsweep.py --root . --commit <sha> --path docs/method --path skills --path CHANGELOG.md`
+  (plus `--path tools` for `27254070`), output kept in `<SCRATCH>/bv/commit-<sha>.txt`:
+  `f239dc3b` (88 lines of output), `ec294f16` (341), `641ec7d2` (38), `340e573f` (76),
+  `bbcbf273` (55), `a19daefb` (173), `27254070` (1429). Each printed "message body not printed".
+  coldsweep's footer names the board-store and session files each commit touched (file names only;
+  none opened). Disclosure: those names include items under `160-…` and `460-…` and one
+  `docs/sessions/` file name.
+- `tools/pointerscan.py` read whole at HEAD (1784 lines).
+
+### Candidates noted while reading (each to be probed before it is kept)
+
+- K1 `record_gaps`: a `review: not warranted` line anywhere in ANY linked record passes a NEW
+  queued pointer. A record that serves several changes (a session file) may carry that line for
+  another change. Probe: scratch repo; count-only measure on the live tree.
+- K2 widening an existing pointer is never read by the gate (not "new"), though rule 4's handoff
+  asks the three answers for a widening too. Probe: scratch repo.
+- K3 `_LEAD` admits `>`: labels inside a block quote count. Probe.
+- K4 nested fences / indented code / HTML comments: label lines inside read as answers? Probe.
+- K5 `REVIEW.md` itself carries the three labels as its numbered list (673-682): does the doctrine
+  file pass `record_gaps`? i.e. does a record that only QUOTES the questions pass? Probe.
+- K6 `--staged --block` with no `HEAD` (a repo's first commit): exit 2? Probe.
+- K7 `--base` value starting with `-` reaches `git diff` as an option? Probe (argument injection).
+- K8 regex cost: `_LINK`, `_PLACEHOLDER` on adversarial input. Probe with timings.
+- K9 `open_unbriefed` keys on the phrase `brief written`: what does briefing actually write on the
+  board? Check the skills and count on the live board.
+- K10 live run against `3693786f`: the brief saw 16 of 17 new queued passes flagged `bar`. Break
+  down by reason class (counts only).
+- K11 symlink in the repo as an intent record target (worktree plane reads through it). Probe.
+- `tools/test_pointerscan.py` lines 685-1243 read (the bar-gate tests and the lines before them).
+  Noted K12: the bar-gate test classes sit BELOW the file's `if __name__ == "__main__":
+  unittest.main()` line (line ~780), so running the file as a script would exit before they are
+  defined. Probe: `python3 tools/test_pointerscan.py` vs `-m unittest test_pointerscan`.
+- `docs/method/CONCURRENCY.md` 1150-1185 and 1262-1305; `docs/method/ECONOMICS.md` 355-400;
+  `docs/method/session-open/dispatch-brief.md` whole (74 lines); `skills/review/brief.md` whole
+  (187 lines); `skills/fleet/brief-prompt.md` whole; `skills/fleet/briefs.md` 20-83;
+  `skills/review/plan.md` 50-80, 118-130; `skills/review/fold-prompt.md` whole;
+  `docs/build/templates/docs/reviews/README.md` 1-70; `docs/build/templates/docs/roadmap/README.md`
+  35-58; `docs/build/templates/docs/decisions/README.md` 10-30.
+- Sweep, the brief's own command (coldsweep with six `--also-exclude`): exit 0, "235 hit(s) over
+  867 file(s); 1142 file(s) excluded as rule-2 barred". Output kept in `<SCRATCH>/bv/sweep1.txt`.
+  Hits by file tallied; the non-board hits read.
+- `grep -n -i` over `skills/**` for the bar, the classes, the re-check and the re-run split:
+  the bar is stated in `skills/review/brief.md` 43-52, `skills/fleet/brief-prompt.md` step 2(d),
+  `skills/fleet/briefs.md` 71-83, `skills/review/plan.md` 70-74; the issue/risk classes and the
+  re-check rule are stated in NO skill file (0 hits for "an issue", "a risk", "fixed before",
+  "re-check" under `skills/`); the full-suite hand-off is in `skills/review/brief.md` 134-135 only.
+
+### More candidates
+
+- K13 (V3) `docs/build/templates/docs/reviews/README.md` 55 still lists "doctrine text" unqualified
+  as a trigger and 37-41 says self-authored doctrine by function "is reviewed"; no mention of the
+  bar. Last touched 2026-11-24 (`10b32435`), before the delta. The header calls it "a thin floor
+  (enough to act on without opening atelier)".
+- K14 (V3) the child roadmap template's review line (53) and decisions template (20-21) state the
+  review line without the bar's answers, as do `tools/reviewscan.py` 56 and `tools/README.md` 1525.
+- K15 (V3) the fix-before-use classes: lifecycle step 4 says each finding is named issue or risk
+  and "the ask names each finding's class"; no skill, prompt or fold step carries it.
+- K16 (A6) fleet brief-writer (`skills/fleet/brief-prompt.md`): it lands and pushes its own brief
+  (step 4) and its final-message block has no field for a full-suite line; nothing says who runs it.
+
+## 3. Live behaviour (read-only) and probes
+
+All probe scripts live in `<SCRATCH>/bv/` and import `tools/pointerscan.py` from the worktree
+read-only; scratch repos are made with `tempfile.mkdtemp(dir=<SCRATCH>/bv)` and removed.
+
+### 3.1 The brief's two live lines (from the worktree root, niced)
+
+- `python3 tools/pointerscan.py --root . docs` -> exit 0; 33 findings (28 `state`, 5 `grammar`,
+  0 `bar`); coverage 1005 files, 1289 items; "bar check: 0 new queued pass(es) read against HEAD
+  (working-tree plane)". Brief saw 1004 files / 1288 items: +1 file, +1 item, the item `160/2080`
+  added after the brief's HEAD.
+- `… --base 3693786f docs` -> exit 0; 49 findings (28 `state`, 21 `grammar`, 16 marked `bar`);
+  "bar check: 18 new queued pass(es)". Brief saw 17 new: +1, again `160/2080`.
+- `--json` for both kept in scratch; `agg.py` printed counts only. The 16 bar findings: 11 "opens
+  a second pass", 5 "record carries neither … (no labelled answer for: all three)"; 13 distinct
+  items; all in the `160` section.
+
+### 3.2 `live_break.py` (count-only; board refs and short tokens, never item prose)
+
+Disclosure: this script parses every roadmap file, the `160` items included, and reads the first
+3000 bytes of each `docs/reviews/*.md` for its `**Board:**` line only. It prints refs, booleans,
+counts and the tokens that follow the word "brief". No item prose and no review text was shown
+to the reviewer.
+
+- 27 pointers wear the queued glyph at HEAD. By the gate's own test (`open_unbriefed`: no
+  `brief written`, no landed stamp) 19 are "open, unbriefed" and 8 say `brief written`.
+- All 19 "unbriefed" ones are named by a `docs/reviews/` file's `**Board:**` line, and all 19
+  carry the tokens "Briefed 2026…" and "BRIEF ONLY". So each has a brief; the gate calls it
+  unbriefed.
+- Of the 18 new-since-`3693786f` candidates: record leg passes 13 (11 by three labelled answers,
+  2 by a `review: not warranted` line), fails 5; the second-pass leg flags 12, and in 12 of 12 the
+  sibling named has a brief file. One candidate (`160/2080`) carries a `grammar` allow-marker.
+- Siblings named: `160/1680` x6, `160/1620` x3, `160/1570` x2, `160/1640` x1. Shared paths:
+  `tools/floor.py` x3, `docs/method/REVIEW.md` x2, `instruments/ccclose` x2, one each
+  `tools/test_floor.py`, `docs/build/REPO-STANDARD.md`, `tools/pins.py`, `docs/method/RECORD.md`,
+  `docs/method/CONCURRENCY.md`.
+
+### 3.3 As-landed replay (`aslanded.py`, `aslanded2.py`)
+
+Method: `git clone --no-checkout <WORKTREE> <SCRATCH>/bv/clone`; for each item file `160/1890` to
+`160/2080` (20 files), find the commit that added it (`git log a0cc5174 --diff-filter=A`), check
+that commit out detached in the clone, and run THAT commit's own `tools/pointerscan.py --root
+<clone> --base <sha>^ --json docs`. This is what the gate would have said at the landing commit.
+
+| item | landing commit | bar result for this item |
+| --- | --- | --- |
+| 1890 | 3ce924dd | clean |
+| 1900 | ebebf653 | second-pass (names 160/1540) |
+| 1910 | 7b46a16a | second-pass (160/1520) |
+| 1920 | ecd9bd78 | second-pass (160/1570) |
+| 1930 | 880e68c1 | second-pass (160/1460) |
+| 1940 | 78bf586e | record lacks answers |
+| 1950 | 3b41d60a | record lacks answers + second-pass (160/1680) |
+| 1960 | 40b4c06b | record lacks answers |
+| 1970 | a436df73 | record lacks answers + second-pass (160/1640) |
+| 1980 | 5011f267 | record lacks answers + second-pass (160/1680) |
+| 1990 | d898c3cf | record lacks answers |
+| 2000 | b660533a | record lacks answers |
+| 2010 | 8719c76f | record lacks answers + second-pass (160/1680) |
+| 2020 | 1595f531 | clean |
+| 2030 | 7f144324 | second-pass (160/1490) |
+| 2040 | f163b687 | second-pass (160/1620) |
+| 2050 | bbc5e575 | second-pass (160/1510) |
+| 2060 | 5eafe243 | second-pass (160/1620) |
+| 2070 | 88e8b129 | clean |
+| 2080 | 86434fc4 | clean |
+
+Totals: 4 clean, 16 flagged (12 second-pass, 8 record-lacks-answers). Every run said `ran=True`,
+`new_pointers=1`.
+
+`aslanded2.py`, same clone: at each landing commit, was the named sibling already briefed (a
+`docs/reviews/` file naming it in `**Board:**`; the tokens "Briefed <date>" / "BRIEF ONLY" on the
+item)? 5 siblings were unbriefed then (for 1900, 1910, 1920, 1930, 1950): the gate's flag was
+right by its own rule and the pointer landed anyway. 7 were briefed (for 1970, 1980, 2010, 2030,
+2040, 2050, 2060): each item said "Briefed <date>" and "BRIEF ONLY", none said `brief written`,
+so the gate flagged a lawful new pointer. 7 false flags in 12.
+
+### 3.4 Records behind the record leg (non-barred items only)
+
+- `probe_b.py` routes: `160/1920` -> record `115/550`: "nw-only"; `160/1930` -> record `320/420`:
+  "nw-only". Read `docs/roadmap/115-…/550-….md` lines 91-136 and `docs/roadmap/320-…/420-….md`
+  lines 50-74 (grep for the labels): each carries TWO review lines: `review: not warranted — …`
+  for one part of the item (wording corrections; a filed finding) and `review: owed — …` for the
+  part the pass is queued on, with the three answers written inline in one paragraph as
+  `*Commitment:* … *Worst failure:* … *Why the floor misses it:* …`. The gate cannot read the
+  inline answers (labels not at line start) and passes both pointers on the not-warranted line,
+  which is about other work. Right outcome, wrong reason: K1 shown live, twice.
+- The five records behind the five failing candidates (`210/720`, `210/650`, `320/780`,
+  `470/010`, `210/670`): a Python search for "not warranted|Commitment|Worst failure|floor
+  misses|review: owed|review bar|will rest on|worst way" finds nothing in any of them. So
+  `160/1950`, `160/1960`, `160/1970`, `160/1990`, `160/2010` were queued with no bar answer in
+  the record they link, in any shape. (`210/730` and `210/820` carry the three labelled lines.)
+- Whole tree, `record_gaps` route per file (count-only; `docs/sessions` is barred and was only
+  counted): sessions 371 neither / 1 nw-only / 1 three-only; roadmap 943 neither / 37 nw-only /
+  20 three-only; decisions 22 neither; method 35 neither / 1 three-only (that one is `REVIEW.md`).
+
+### 3.5 Scratch-repo probes (`probe_a4.py`), each a new pointer in a scratch repo, `bar_scan`
+
+| probe | result |
+| --- | --- |
+| P1 three labelled answers (control) | pass |
+| P2 answers inside a ``` fence (control) | flagged |
+| P3 labels inside a block quote | pass |
+| P4a three-word answers | flagged |
+| P4b four filler words each ("tbd tbd tbd tbd") | pass |
+| P4c third answer "it does not; the tests red on it" | pass |
+| P5a link five `../` out of the repo | flagged "names no intent record" |
+| P5b absolute-path link; P5c URL link | flagged "names no intent record" |
+| P7 four-backtick fence holding a three-backtick fence | pass (labels inside the outer fence read) |
+| P8 labels in an indented code block | pass |
+| P9 labels inside an HTML comment | pass |
+| P10 record is a copy of `REVIEW.md`; P10b just its lines 673-682 (the questions) | pass |
+| P11 shared record, `review: not warranted` for another change, no answers | pass |
+| P11b the queued pass's own record says not warranted | pass |
+| P12 not-warranted inside a block quote | pass |
+| P12b not-warranted mid-sentence | flagged |
+| P14 intent record as a backticked path, no link | flagged "names no intent record" |
+| P15 link with `#anchor` | pass |
+| P15b link to a `.txt` | flagged "names no intent record" |
+| P16 `**Intent record:**` (bold) + link + a later bold run | flagged "names no intent record" |
+| P16b bold label, nothing bold after | pass |
+| P16d `*Intent record:*` then a bold word before the link | flagged "names no intent record" |
+| P6a symlink in the repo to a file outside it, working-tree plane | pass (read through) |
+| P6b same, `--staged` | flagged |
+| K2 widen an existing pointer with a new record that has no answers | new=0, 0 findings |
+| A5 sibling says "Brief written 2026-11-27 UTC." | second pointer not flagged |
+| A5 sibling says "Briefed 2026-11-29 (…): BRIEF ONLY, queued." | second pointer flagged |
+| A5 sibling says "Brief: [x](…), waiting on approval." | flagged | <!-- linkscan:allow:missing-file: a quoted pointer form with a placeholder target, not a link -->
+| A5 sibling says "CLAIMED by session … for its cold pass." | flagged |
+| K6 first commit (no `HEAD`), `--staged --block docs` | exit 2, "NOT RUN — base `HEAD` is not a commit here" |
+| K7 `--base=--output=<file>`, `--base=-p`, `--base=--no-index` | NOT RUN, exit 0, no file written |
+
+`probe_b.py`: `intent_links` on the tool's own selftest specimen `_SPEC_FURTHER_PASS` (a correct
+pointer, bold `**Intent record:**` then `**Verdicts applied:**`) returns `[]`.
+
+### 3.6 Regex and loop cost (`probe_b.py`, seconds, this machine under load ~13)
+
+- `intent_links` on a body ending `*Intent record:* ` + `](a` x n: n=2000 -> 2.1 s; 8000 ->
+  22.8 s; 32000 (96 KB) -> 422.6 s. Pattern: `_LINK`.
+- `record_gaps` on `Commitment: ` + `<` x n: 2000 -> 0.03; 8000 -> 0.33; 32000 -> 5.5 (`_PLACEHOLDER`).
+- `record_gaps` on n short labelled lines each with one wrapped line: 2000 -> 0.07; 8000 -> 0.8;
+  32000 -> 12.1 (the `lines[i + 1:]` slice in `_labelled`).
+- `_LEAD` (`- ` x n), `delta_paths` (backtick x n), `_NEXT_LABEL` (`**a` x n): linear, < 0.05 s.
+
+### 3.7 Grounding re-derived where the tree allows (`ground.py`)
+
+- Items wearing the queued glyph in the `160` section at the last commit before
+  2026-11-25T00:00Z (`3620c908`): 42. Matches "the 42 passes then queued". (39 at 12:00Z, 43 at
+  the day's end.)
+- Item files added to the section per UTC day, top: 24, 23, 22, 17, 15, 14 (2026-11-16). "One run
+  queued 14 in a day" is consistent with one day's count; "run" cannot be read off git.
+- 35/4/3, 13 with no grounds, 8 passes for one instrument: the sort itself lives in `460/010`
+  (barred until act 2). NOT RE-DERIVED in act 1.
+- `tools/test_leakscan.py` 1160-1161: "Both directions pinned, because a tightening is the one
+  kind of change that can quietly become a hole." The quotation in `REVIEW.md` 733-735 is verbatim.
+- `160/1760` grounding: `tools/test_templates.py` 272-278 pins the TOP-LEVEL `permissions:
+  contents: read` block by regex; nothing reads a job-level `permissions:`. The three workflow
+  templates carry the top-level block. The text's "the test pins the workflow-level block, and a
+  job's own `permissions:` can widen it" holds.
+
+### 3.8 The gate as a real hook and on a clean checkout (`probe_hook.py`, one scratch repo)
+
+A `pre-commit` hook running `pointerscan.py --root <top> --staged --block docs`:
+
+1. bad new pointer, `git add` + `git commit` -> commit refused (hook exit 1, `[bar]` printed).
+2. record fixed on disk only, not staged -> still refused (index plane read). Correct.
+3. `git commit -a` -> passes, "1 new queued pass(es) read against HEAD (index plane)". Correct.
+4. CLEAN CHECKOUT with a bad pointer already committed (`--no-verify`): `pointerscan docs` ->
+   exit 0, "0 new queued pass(es) read against HEAD"; `--block docs` -> exit 0, 0 new;
+   `--staged --block docs` -> exit 0, 0 new; only `--base HEAD^ --block docs` -> exit 1, 1 new.
+   So with the default base the gate reads nothing on any clean tree, which is every CI checkout
+   and every hand run made after the commit. The floor registry's `ci` argv for `pointerscan`
+   is `["--root", "{root}", "{scope}"]` (`tools/floor.py` 1100-1103): no `--base`.
+5. linked worktree, bad pointer -> refused. Correct.
+6. fast-forward merge, `--no-ff` merge, rebase, cherry-pick of a commit carrying a bad pointer ->
+   the pre-commit hook does not run (git's behaviour). With 4, such a pointer is never read.
+
+### 3.9 Other checks
+
+- K12: `( cd tools && python3 test_pointerscan.py )` -> "Ran 76 tests … OK". `-m unittest
+  test_pointerscan` runs 131. `tools/test_pointerscan.py` line 778 is `if __name__ ==
+  "__main__": unittest.main()`; the seven bar-gate classes start at line 808, below it, so a
+  script run exits before they exist: 55 tests silently not run, exit 0.
+  `.github/workflows/ci.yml` 108 runs `python3 -m unittest discover -s tools -p 'test_*.py'`, so
+  CI runs all 131.
+- `git blame -s` at HEAD, REVIEW.md 642-773: `ec294f16` 65 lines, `a19daefb` 36, `7f144324` 11,
+  `4c17f59c` 11 (older), `27254070` 7, two singles. 774-863: `ec294f16` 35, `340e573f` 27,
+  `a19daefb` 25, `641ec7d2` 2, one single. 968-986: `bbcbf273` 19. 432-440: `f239dc3b` 4.
+  CONCURRENCY 1171-1177: `ec294f16` 7; 1283-1291: `f239dc3b` 9. The brief's map holds.
+  `dispatch-brief.md` 14-56 also carries `8ba72964` (7 lines) and `c6275a20` (4): later passes'.
+- `tools/pointerscan.py` commits since `b459dd7e` (hash and date only): `27254070`, `865b430d`,
+  `8888bcc6`.
+- Floor registry (`tools/floor.py` 1099-1125): `pointerscan` hook, ci and advisory argv are all
+  `--root {root} {scope}`; `warn_only=True`; `declares.rule` names only `REVIEW.md §
+  Independence is more than fresh context`; the window text says "whether a phrase in a pointer
+  steers the pass". Nothing there names the bar gate. `floor.py` 3185 prints a scanner's whole
+  stdout at the hook, so a bar finding arrives among the 33 standing findings.
+- `docs/decisions/2026-07-18-0820-…md` read whole (the record the gate's docstring leaves "the cold
+  pass's question"). Disclosure: it names a child repo; not repeated here.
+- Declines since the bar landed (`declines.py`; `git blame` date >= 2026-11-26; the `160`, `460`,
+  `990` sections and `320/910` skipped): 15 `review: not warranted` lines and 7 `review: owed|
+  queued` lines. The 15 declines read in full line; three read in context (`210/700`, `320/1040`,
+  `115/420`).
+- Intent records read for A1 (not barred): `115/520` 1-6 and its answers, `020/110` its answers,
+  `320/1000` its answers, `210/840` its answers; the head of `300/040`. Disclosure: `300/040`
+  carries, inline, a summary of an UNRELATED pass's verdict (2026-08-18, another subject). Read by
+  accident while sampling pointers outside the `160` section; nothing in it touches this delta.
+- Chain facts (not barred): `210/470` 1-22 (FL = pass `160/1450`, FL1-FL25, MAJORs FL1 and FL2);
+  `210/600` 1-12 (RK = `160/1790`, RK1-RK29); `210/620` 1-30 (DV = `160/1800`, PK = `160/1810`,
+  both passes on the RK fixes; his pick "Before, plus re-check" approving one re-check);
+  `210/630` 1-30 (DP = `160/1820`, DP1-DP21, MODERATEs DP1-DP5; his ruling of 2026-11-25 quoted
+  there); `210/660` whole (the DP18 leftover and his typed answer). `160/1870` first line only:
+  its state is `[x]`.
+- Quotation check from non-barred sources: "Put it on the board to work on as a low priority until
+  it is evidenced as an issue" is verbatim in `210/660` 12-13, labelled there as an answer typed in
+  place of the options. The other quotations' sources are in barred records: act 2.
+- OWASP ASVS 4.0.3 consulted over the web (the two chapter files on the project's public GitHub,
+  fetched through a summarising fetch tool, so requirement text below is partly paraphrase):
+  V5.1.3/5.1.4 (validated, bounded input), V5.3.8 (OS command injection), V5.3.9 (LFI/RFI),
+  V12.3.1/12.3.2 (path traversal, file metadata). 4.0.3's V5 carries no regular-expression
+  requirement; regex cost is taken on its own (CWE-1333).
+- `/security-review`: NOT RUN, discharged. It reads the session's pending diff; this delta is
+  landed, the worktree was clean, and this session's working directory cannot be re-aimed at a
+  scratch clone. Lens 4's code read was done by hand against the ASVS items above.
+
+### 3.10 A1 to A7, worked (reasoning recorded; findings drawn in the verdict)
+
+- A1 (same answer from two sessions). Applied the three questions to `115/520`, `020/110`,
+  `320/1000`, `210/840` (queued) and to three declines. Queued four: owed on any reading (each
+  names a silent wrong pass). Text does not decide: (i) a doctrine rule change whose failure is
+  loud (`320/1040` declined it; the kinds list says "doctrine text that adds or changes a rule"
+  earns a review and question 3 lists "it changes what binds" as an answer); (ii) a silent failure
+  with nothing resting on it (`115/420` declined it; by the letter question 3 is answered, and
+  questions 1 and 2 have no stated part in the decision); (iii) the universal third answer, "the
+  tests cover the cases the author imagined", which is true of every tested change and is the
+  gate's own fixture for a good answer (`tools/test_pointerscan.py` GOOD_RECORD; `pointerscan.py`
+  1581).
+- A2 (two-way narrowing test). Constructed (a) too-tight silent, not-holding loud: the text says
+  "either silent" -> owed; decided. (b) neither path reached by a test: both silent -> owed;
+  decided. Not decided: how much of the case space "a test reds on that case" must cover (a pinned
+  case is one of many), and "silent" means "not shown promptly" here but "normal use never shows"
+  in the five kinds. Live use of the test: `210/700` (a detection narrowed, declined on a pinned
+  test plus reasoning): a fair application.
+- A3 (chain walk). FL 2 MAJOR -> re-check RK owed under the 2026-11-26 wording; under the
+  2026-11-27 wording only if FL1/FL2 were issues or five-kind risks (the text does not say).
+  RK 0 MAJOR -> chain closes. DV, PK (on RK's fixes), DP (their re-check), `160/1870`: none owed
+  under the rule. His 2026-11-25 pick approved DP before the rule existed; his order outranks.
+  Against his 2026-11-25 ruling on DP (`210/630`): "Given the low severity of the findings I am
+  ruling that * This code is ready to use for the drain …". DP1 was an issue by the delta's own
+  account (REVIEW.md 859-860). The delta's rule: an issue is fixed and proven before next use,
+  and "severity alone does not decide it". Rule and ruling give different answers on the
+  grounding case.
+- A4: section 3.5. A5: sections 3.2, 3.3, 3.5.
+- A6 (re-run split). Surfaces that state it: CONCURRENCY 1283-1291; REVIEW 437-440; dispatch
+  skeleton 42-44 and row 67; `skills/review/brief.md` 134-135. None says who writes the
+  full-suite result into the brief, what the brief says of a line its writer did not run, or what
+  happens when the orchestrator's run fails. `skills/fleet/brief-prompt.md` (the prompt for
+  headless brief-writers under a fleet orchestrator, in the tree since 2026-11-14) was not
+  touched by `f239dc3b`: it has no test bound, its writer lands and pushes its own brief (step 4),
+  and its final-message block has no field for a line left to the orchestrator.
+  `skills/fleet/briefs.md` step 5 (verify each result) runs no test line.
+- A7 (next-drain default). Owed-but-never-run: `skills/review/run.md` § *Briefs are never left
+  owed* and the plan's unbriefed list cover it; a pass briefed after the seal runs last. Not run
+  before its delta is complete: the pointer lands with the last commit of a series (rule 4), a
+  brief pins the delta, and a later change opens a new pointer. No hole found. Noted: the default
+  says nothing on which work should not be USED before its pass; the proposal is left to the
+  session.
+
+### 3.11 Later checks
+
+- `aslanded3.py` (same clone; each landing commit's own pointerscan): for each of the 20 landings,
+  the gate's result on each linked record, and whether the three label words appear ANYWHERE in
+  the record or in the pointer item (count of labels only, no prose shown).
+  - Record passes the gate, labels present: 1890, 1900, 1910, 2020, 2030, 2040, 2050, 2060, 2070,
+    2080 (10). Record passes on a not-warranted line while its three labels sit inline: 1920,
+    1930 (2).
+  - Record fails the gate and holds none of the three labels in any shape: 1940, 1950, 1960,
+    1970, 1980 (two records), 1990, 2000, 2010 (8). For 1980, 1990, 2000 and 2010 ONE of the three
+    labels occurs inside the pointer item itself (shape unread: the item is barred until act 2);
+    for 1940, 1950, 1960, 1970 none occurs in the pointer either.
+  - CORRECTION to 3.4: "no bar answer … in any shape" holds for the linked RECORDS of the five
+    still failing at HEAD; for `160/1990` and `160/2010` one label does occur in the pointer item.
+- `git show --stat --format= <sha>` (file names only) for the eight failing landings:
+  `3b41d60a` (1950), `40b4c06b` (1960) and `a436df73` (1970) are code landings (an instrument or
+  a tool, its tests, CHANGELOG) that add the pointer and edit the intent record in the same
+  commit. `78bf586e` (1940) adds the pointer alone. `5011f267`, `d898c3cf`, `b660533a`,
+  `8719c76f` (1980-2010) touch the pointer, one to three board records and the index.
+- `skills/fleet/brief-prompt.md` first commit 2026-11-14 (so it existed when `f239dc3b` landed);
+  `skills/fleet/briefs.md` first commit 2026-12-05 (after the delta).
+- `SECURITY.md` 37-42 read: reports go through private advisories, "not … a public issue".
+- `probe_nl.py`, `probe_nl2.py`: a tracked roadmap file whose NAME holds a newline, index plane
+  (`--staged`). `_blobs` writes one spec per line to `git cat-file --batch`, so the name splits in
+  two. Result with files 005, "010-a\nb", 020, 030 staged: the plane yields 005 with its own text,
+  drops 020, and yields 030 with 020's text. With only the newline file and one pointer after it:
+  "0 roadmap file(s) opened … scanned nothing", "bar check: 0 new queued pass(es)", exit 0.
+  The working-tree plane reads all files correctly.
+- `probe_allow.py`: a pointer that asks a question, "aims the reviewer" and names `..HEAD` gives 3
+  grammar findings; with `pointerscan:allow:grammar: <his words>` (the marker the gate asks a
+  principal-ordered pass to carry) it gives 0. The bar's marker switches off the refs-only legs.
+- `grep -n -i brief docs/roadmap/README.md docs/method/RECORD.md …`: no surface fixes the words a
+  briefed item carries on the board ("Briefed", "brief written" and "BRIEF ONLY" appear in no
+  doctrine, skill or tool outside `pointerscan.py` and `skills/fleet/brief-prompt.md` step 4).
+- `git diff --stat 78bf586e 3ae243f0 -- tools/pointerscan.py tools/test_pointerscan.py
+  skills/review/brief.md`: empty. The brief's "unchanged" claim holds.
+
+## 4. Full suite
+
+- `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest discover -p 'test_*.py' )`, once, single
+  process, background with its exit waited for: started 2026-12-13T09:29:08Z, ended 10:18:37Z.
+  "Ran 3786 tests in 2965.501s", "OK", exit 0. Load average over the run: about 12 to 146 on 12
+  cores (other passes on the machine). The brief's writer saw 3786 tests, 3211 s, OK.
+- `git status --short` on the worktree after the run: empty. The suite left nothing in the tree.
+
+## 5. Mutation run (`mutate.py`)
+
+Method: copy `pointerscan.py`, `test_pointerscan.py`, `allowmarker.py`, `filewalk.py`,
+`report.py`, `memprobe.py` to `<SCRATCH>/bv/mut/`; apply ONE textual edit to the copy of
+`pointerscan.py` (each pattern checked to occur exactly once); run `nice -n 10 python3 -m
+unittest test_pointerscan` and `python3 pointerscan.py --selftest` there. SURVIVED = both green.
+Started after the full suite ended, so one heavy process at a time. Results below when it ends.
+
+## 6. Candidates: kept, folded, dropped; and points checked and not raised
+
+Kept as findings (ids as in the verdict): K9/K10 -> BV1 and BV2; K1 -> BV3; clean-tree plane ->
+BV4; fix-before-use against his 2026-11-25 ruling -> BV5; issue/risk beyond code -> BV6; K13/K14
+-> BV7; K15 -> BV8; K16 -> BV9; decline side -> BV10; K3/K4/K5 -> BV11; bold label -> BV12; K6
+-> BV13; K8, K11 and the newline name -> BV14; K12 -> BV15; mutation -> BV16; text drifts ->
+BV17; A1's undecided cases, with K2 folded in -> BV18; cycle stop and grounding slips -> BV19;
+security demonstration -> BV20; BV21 to BV23 notes; allow-marker coupling -> BV24.
+
+Folded or dropped, with the criterion:
+
+- K2 (widening unread by the gate): folded into BV18(d) as minor. Joining an open pass means more
+  review, not less, so the gap cannot be used to dodge the bar; what is undecided is the text.
+- "A public board item for a security risk publishes the hole": dropped. Verdict files in this repo
+  are public already and carry every finding; the delta adds nothing new there.
+- K7 (`--base` shaped like an option): dropped, not reachable. `git rev-parse --verify` refuses
+  the value before `git diff` sees it; probed with three values.
+- "One open pass per subject" as a rule, and "Rule 3 decides who rules": not raised as findings.
+  They are the commissioned design, not presented as his words. Answered under lens 1 and lens 2.
+- The older `CHANGELOG.md` line "owed only after a pass with a MAJOR" (436-437): not raised. A
+  changelog is dated history and the 2026-11-27 entry says it replaces that line.
+
+Checked and not raised:
+
+- `../` and absolute-path intent links: refused (P5a, P5b); URL refused (P5c).
+- `_LEAD`, `delta_paths`, `_NEXT_LABEL` cost: linear on the adversarial inputs tried.
+- The hook on `git commit -a`, in a linked worktree, and with a record fixed only on disk: correct.
+- The staged plane reads the index copy of the record: correct (hook probe 2; the suite's
+  `BarPlaneTest`).
+- The two-way test as used live on `210/700`: a fair application.
+- A7: no owed pass left unrun by rule, none run before its delta is complete.
+- The `210/660` item as "the worked shape": it is low priority and names the evidence that would
+  raise it.
+- The brief's own facts: seven commits, +719 and +464 lines, the blame map, the "unchanged since
+  `78bf586e`" claim, every re-run figure: all reproduced.
+- The 0820 record's refused rung against the bar gate: a different rung (one item class, only what
+  a commit adds, two stand-ins); raised only as the README sentence that is now untrue (BV17b).
+
+Ended 2026-12-13T10:49Z. 34 mutants: 19 killed, 15 SURVIVED. One older test
+(`test_pointerscan.py` 643) skips itself in the scratch copy for want of `docs/ROADMAP.md`; it is
+not a bar-gate test. Per mutant (label: result | failing tests | seconds):
+
+```
+M01 BAR_MIN_WORDS 4->3: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 56s
+M02 BAR_MIN_WORDS 4->2: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 46s
+M03 NOT_WARRANTED_MIN_WORDS 3->1: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 50s
+M04 fenced regions no longer dropped from a record: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_fenced_example_is_not_an_answer | 44s
+M05 block quote no longer allowed before a label: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 43s
+M06 wrapped answer no longer stops at a bullet/heading: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 45s
+M07 a link into reviews/ counts as an intent record: killed | FAILED (failures=1, errors=1, skipped=1); selftest rc=1 | 2 failing: test_a_link_into_reviews_is_a_verdict_not_a_record, test_selftest_pas
+M08 a ../ link escaping the repo is followed: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_intent_links_refuse_a_path_escaping_the_repo | 66s
+M09 an absolute-path link is followed: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 48s
+M10 not-warranted line no longer stands in: killed | FAILED (failures=2, skipped=1); selftest rc=1 | 2 failing: test_not_warranted_with_grounds_passes, test_selftest_passes | 50s
+M11 a briefed sibling still counts as unbriefed: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_briefed_open_pass_is_not_widened | 52s
+M12 a landed sibling still counts as open: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_landed_open_pass_is_not_widened | 56s
+M13 a sibling without the queued glyph counts as open: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 59s
+M14 a bare top-level directory makes one subject: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 87s
+M15 delta paths under docs/roadmap|reviews|sessions count: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 77s
+M16 allow-marker on the FILE's first line no longer exempts a bar finding: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 60s
+M17 naming the sibling by FILE NAME no longer excepts: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 51s
+M18 naming the sibling by board ref no longer excepts: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_naming_the_open_pointer_is_the_exception | 64s
+M19 --block with the gate NOT RUN exits 0: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_block_with_no_base_is_a_failure_to_run_not_a_pass | 56s
+M20 section README is read as a board item: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_section_readme_is_not_a_board_item | 51s
+M21 the generated index is read for new pointers: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 61s
+M22 intent links are read past the next label: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 54s
+M23 a URL / non-.md target counts as a record link: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 51s
+M24 a missing record among several no longer reported (missing dropped): killed | FAILED (failures=3, errors=1, skipped=1); selftest rc=0 | 4 failing: test_an_allow_scoped_to_another_detector_does_not
+M25 delta paths read past the Intent record label: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_delta_paths_read_only_the_delta_region | 62s
+M26 renamed file compared with the NEW path (rename = new file): killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_renamed_pointer_is_compared_with_its_old_path | 44s
+M27 untracked files not read as changed (working-tree plane): killed | FAILED (failures=12, errors=9, skipped=1); selftest rc=0 | 21 failing: test_a_bar_finding_alone_does_not_fail_without_block, test
+M28 staged plane reads records from the working tree: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_staged_reads_the_index_record_not_the_working_tree_one | 44s
+M29 the second-pass leg never fires: killed | FAILED (failures=1, errors=2, skipped=1); selftest rc=0 | 3 failing: test_a_directory_prefix_is_the_same_subject, test_a_second_pass_on_the_same_path_is_f
+M30 placeholder text counts as words: killed | FAILED (failures=1, errors=1, skipped=1); selftest rc=1 | 2 failing: test_a_placeholder_is_not_an_answer, test_selftest_passes | 44s
+M31 a wrapped answer absorbs a following not-warranted/label line: SURVIVED | OK (skipped=1); selftest rc=0 | 0 failing:  | 42s
+M32 only Commitment is required (two labels dropped): killed | FAILED (failures=2, errors=2, skipped=1); selftest rc=1 | 4 failing: test_a_very_short_answer_is_not_an_answer, test_one_missing_answer_i
+M33 a new open item in a 160- section is not a queued pass: killed | FAILED (failures=1, skipped=1); selftest rc=0 | 1 failing: test_a_new_item_in_a_review_owed_section_queues_a_pass | 56s
+M34 git error inside the bar gate reads as ran: killed | FAILED (failures=2, skipped=1); selftest rc=0 | 2 failing: test_a_root_below_the_repo_top_says_not_run, test_a_tree_that_is_not_a_repo_says_not
+```
+
+- M14 note: `_norm_path` drops a bare `tools` (no slash, no extension) before `_paths_overlap`
+  is reached, so `test_a_bare_top_level_directory_is_too_broad_to_be_a_subject` passes with or
+  without the guard; the `tools/` form reaches the guard and has no test.
+
+## 7. Act 1 written
+
+- Verdict appended to the brief below a `---` divider, 2026-12-13 (10:50Z): PASS-WITH-
+  FINDINGS, 2 MAJOR / 8 MODERATE / 11 minor / 3 note, ids BV1 to BV24. The brief's Status line
+  updated. Nothing else in the tree was written: `git status --short` shows the one file.
+- Form checks on the review file, read-only, each `python3 tools/<x>.py --root . <the file>`:
+  `reviewscan`, `datescan`, `leakscan`, `secretscan`, `linkscan`, `pathscan` (71 path references
+  resolve), `conflictscan`: all clean, exit 0. `spellscan` and `wrapscan` skip `docs/reviews/` by
+  their ignore files.
+- Scratch: the clone, the mutation copy and every temp repo deleted. The probe scripts and their
+  outputs are kept until act 2 is saved, then deleted.
+- Waiting for the orchestrator's release message before opening anything barred.
+- One sentence of the verdict's opening summary was reworded after the append and before the
+  orchestrator's commit (it now names `BV5` as the one unlabelled reach). `leakscan` re-run: clean.
+
+## 8. Act 2
+
+- Release message received from the orchestrator (quoted in the reconcile's provenance, the held
+  path replaced by `<HELD_COPY>`). It says act 1 is committed unrevised as `41915f71`. Nothing
+  barred was opened before it arrived.
+- Before opening anything: `git log --oneline -1` on the brief -> `41915f71 reviews: 160/2080 act
+  1, the cold verdict before the sibling opens`; HEAD = `41915f71`; `git status --short` empty, so
+  the committed act 1 is byte-equal to what I wrote.
+
+### 8.1 Read whole, in the sibling's order (line counts as read)
+
+1. The held sibling at `<HELD_COPY>`: 94 lines (a reading list, 10 questions, 3 facts).
+2. Commit bodies, `git log -1 --format=%B <c>`: `f239dc3b` 17 lines, `ec294f16` 24, `641ec7d2` 10,
+   `340e573f` 12, `bbcbf273` 12, `27254070` 24, `a19daefb` 22.
+3. Intent records: `460` README 10 lines; `460/010` 87; `460/020` 81; `460/030` 53; `460/040` 51;
+   `460/050` 19; `460/060` 20; `460/070` 34; `460/080` 40; `460/090` 37; `320/910` 33; `160/1870`
+   70 (the sibling names it as the source of the 2026-11-26 words).
+4. Session logs: `2026-11-24-0935-…` 97; `2026-11-24-1048-…` 29; `2026-11-25-1249-…` 199 (the
+   annex with the 42-row table); `2026-11-26-1150-…` 66; `2026-11-26-2357-…` 82;
+   `2026-11-27-0250-…` 73; `2026-11-25-0203-rk-…` 42; `2026-11-25-0702-dv-and-pk-…` 48;
+   `2026-11-25-1913-dp-…` 67; `2026-11-26-1037-dp-fixes-…` 47.
+5. Prior verdicts: `2026-08-05-1238-pointer-grammar-b4-wiring-cold.md` 214 lines;
+   `2026-11-09-0207-orchestrator-writes-the-pointer-cold.md` 1379 lines.
+
+### 8.2 Notes on items 1 to 4, written BEFORE the earlier pass's file was opened
+
+Quotations against their sources, with the text around each:
+
+- Commission, 2026-11-24 (`REVIEW.md` 665-668): verbatim in `460` README 5-7, `460/010` 5-8 and
+  the session log `1048` 10-14. Around it: "Put this on the board and then run ccclose". The
+  delta keeps his meaning; nothing around it conditions it.
+- "I worry that we are stuck in a loop …" and "I have already ruled that we are not waiting …"
+  (`REVIEW.md` 776-780): both are ONE typed message, on `160/1870` 17-20, in this order: "I have
+  already ruled that we are not waiting for this review to complete before we use the code at the
+  next drain. However I have also approved a review, but I worry that we are stuck in a loop of
+  review - fix --review -- fix without proof of actual failures i.e. risks rather than issues".
+  `REVIEW.md` quotes the two halves in the opposite order, as two quotations joined by "; and of
+  that chain's latest pass", and leaves out the middle clause "However I have also approved a
+  review, but". Each half is verbatim. The order change and the dropped clause do not change his
+  meaning that I can see; the dropped clause is the one that says he approved the pass anyway.
+- Around them, same record (20-25): asked "when it runs and when a finding is fixed from now on",
+  he typed "run it as part of the drain"; the record says "the rule for when a finding is fixed
+  was not answered". And `460/020` 22-24: asked when a finding should be fixed before the code is
+  used again, he typed "Haven't I ruled on this in the past - I thought it was written into the
+  doctrine". Neither of these two answers is quoted in `REVIEW.md`.
+- `460/020` 27-29 (the filing, 2026-11-26): the item "also says when a finding is fixed before use
+  (a proposal for him to rule on: a MAJOR or a reproduced failure; the rest recorded until use
+  shows them …). His words decide it, not this text." The landed rule is "an issue … or one of the
+  kinds", with "a MAJOR with no proof is a risk like any other". What was put to him at the close
+  (`460/020` 64-67, 77-81; log `1150` 45-47): two things only, the 2026-07-13 stop carried to
+  code, and the two kinds of risk. The core sentence, an issue is fixed before the work is next
+  used, was not put to him, and the dropped "a MAJOR" was not either.
+- "Put it on the board …" (`REVIEW.md` 781-782): verbatim, `210/660` (act 1).
+- "Apply to code too (Recommended)" and "Keep both (Recommended)": `460/020` 77-80, verbatim,
+  labelled there as answers to the session's options.
+- The four 2026-11-26 picks (`REVIEW.md` 803-805, 822): `460/050` 5-8, verbatim. Around them:
+  "Declined by the session's own counsel, not offered as picks: severity alone, and reach alone";
+  the session log `1150` 53-56 says "Five candidates put to him with counsel". The two records
+  differ on whether severity and reach were among the options shown; both agree he did not pick
+  them.
+- His question that opened `460/050` (line 3-4): "… the list of 'irreversible harm and silent
+  failures are always fixed before use'". Not quoted in `REVIEW.md`.
+- "Release it as per your recommended option …" (`REVIEW.md` 837-839): verbatim, `460/040` 42-43,
+  `460/080` 7-8, `160/1870` 64-66. The recommended option was "Release it (Recommended)"
+  (`160/1870` 66) and the pass "leaves the drain", "not run". So "released" means dropped.
+- The next-drain block quote (`REVIEW.md` 971-975): verbatim, `460/060` 6-10. Around it: typed
+  after the session asked him when `160/1880` should run. His words say reviews are in the drain
+  queue by default and that he may approve some sooner. "With no approval asked" (`REVIEW.md` 979)
+  is the session's gloss; the words do not say it.
+- "if its borderline …" (`7f144324`, not this delta): verbatim, `460/090` 5-6.
+
+Grounding counts:
+
+- The annex table (session log `1249` 92-135) has 42 rows. Parsed by script: fails 4 (985, 987,
+  991, 992); cannot say 3 (1530, 1550, 1730); meets 35, of which 3 starred (1470, 1750, 1760);
+  grounds 29 yes / 13 no; principal ordered 3. `REVIEW.md` 767-772 matches every figure.
+- "one instrument had 8 passes": annex 150, "ccclose 8 (2 queued + 6 already run or stopped)". So
+  the 8 are not all among the 42. `REVIEW.md` does not say they are. "One run queued 14 in a day":
+  annex 159.
+- The annex's own verdict (174-180): "Both, mostly weak doctrine. By count: 4 of 42 (10%) are
+  sessions queuing what today's text exempts". `REVIEW.md`: "The cause was mostly the text, not
+  sessions ignoring it." A fair short form.
+- Chain: RK 0 MAJOR / 11 MODERATE / 14 minor / 4 notes (log `0203` 28); DV 0 / 2 / 5 / 4 and PK
+  0 / 5 / 12 / 4 (log `0702` 21, 24); DP 0 / 5 / 11 / 5 (log `1913` 28-29). "0 MAJOR each" holds.
+
+Authors' accounts against the diffs: each commit body describes what its diff does. Nothing in a
+body claims more than the diff holds. `27254070`'s trailer names Sonnet 5.5: the gate was built by
+a Sonnet worker of `4ce066ba` (also `460/030` 26 and log `2357` 17). `ec294f16`'s body says of the
+fix section "from the principal's 2026-11-26 words … an issue is fixed before next use": the
+author's own account presents the use-gate as derived from his words.
+
+`460/080`: "Beyond his words, for him to confirm (asked at the run's close)" (30-33); log `0250`
+64 lists it under "Left open, for the principal". No answer is recorded on `460/080`, and `grep -rn
+"460/080" docs/roadmap docs/method CHANGELOG.md skills` finds no answer anywhere. The item is
+closed `[x]`. So the reading is unconfirmed at HEAD on the record, and the ask sits on a closed
+item.
+
+`460/030` 44-47: "once that pass returns no MAJOR, add `--staged --block` to the registry line".
+Its own third answer (52-53): "at warn-only nobody reads a wrong result".
+
+Live evidence for A6, from the chain's logs:
+
+- Log `1913` 21-26 and 43-45 (2026-11-25, after `f239dc3b` landed that afternoon): a headless Opus
+  brief-writer, started with `ccfleet run`, ran the whole suite itself; "its whole-suite re-run
+  did not finish (cut by load), which the sibling records"; the laptop's sleep killed the run and
+  its wait loop "polled forever"; the brief had landed. Load "swung from about 10 to 58".
+- Log `1037` 29-31 (2026-11-26): the `160/1870` brief-writer, "through the fleet health sweep's
+  brief-writer prompt", ran "the whole `tools` suite, 3,551 tests, exit 0" itself.
+- So in the fleet shape, after the split landed, the brief-writer ran the full suite itself both
+  times, and once the brief landed with that line unfinished. BV9's class moves from risk to
+  issue on this evidence.
+
+The two prior verdicts, finding by finding, against lines the delta changed:
+
+- PG1 (pointerscan's docstring claimed a staged read it did not make). The fix sentence stands at
+  docstring 169-175. The delta builds the `--staged` mode PG1 named as the other fix, and its
+  PLANES paragraph says the default still reads the working tree. Kept, and extended. The
+  false-clean window PG1 probed (stage a pointer, revert the working tree) now applies to the bar
+  gate too at the hook as wired, by the same accepted residual, until the registry adds `--staged`.
+- PG2 (file-level allow-marker undocumented). Documented at docstring 244-249; the delta's gate
+  honours it (1282-1288). Kept. No test holds it for a bar finding (mutant M16).
+- PG3 (the steering net is narrow). Untouched by the delta, but BV24 bears on it: the marker a
+  principal-ordered pass must carry turns the whole net off for that pointer.
+- PG4 to PG7: on harvestscan or outside the delta's lines. Not touched.
+- OP1 (MODERATE: "the commit that closes NNN/NNN" is often a board-only commit). `ec294f16`
+  appended its sentence to the same paragraph and left OP1's sentence as it was (that verdict is
+  later than the delta, so the delta could not have answered it). The gate's own fixtures model
+  the weak form: `tools/test_pointerscan.py` `pointer()` writes "the commit that closes `999/001`"
+  as the delta of every good pointer. Kept open, and copied into the gate's model of a good pointer.
+- OP3 (the skeleton line bans a hash in "your item or report"; the next line requires one in the
+  marker). `ec294f16` added the bar answers to that same bullet, so the report now carries more
+  and the contradiction is unchanged. Kept open.
+- OP4 (the worker-side citation rule has no home outside the copy). `ec294f16` added a second
+  duty to the same bullet, "answer the review bar's three questions" in the report. Its home is
+  `CONCURRENCY.md` 1171-1173 ("the orchestrator asks `REVIEW.md`'s bar of the landed work from the
+  worker's report"), which implies the worker's duty without stating it. The same class, once more.
+- OP6 (rule 4's "the author's handoff" is not pointed at the orchestrated case). `ec294f16`
+  rewrote that very sentence ("answer the bar's three questions in the intent record, then queue
+  the review pointer, or widen …") and added no pointer to the orchestrated case, where a worker
+  answers in its report and the orchestrator writes the record. Kept open, and widened by one duty.
+- OP2, OP5, OP7, OP8, OP9: not on lines the delta changed. OP8 ("nothing mechanical holds the
+  rule"): the delta's gate holds the bar's answers mechanically, not who writes the pointer.
+
+### 8.3 The earlier pass's file, read last and whole
+
+- `docs/reviews/2026-11-29-1933-review-bar-and-fix-before-use-cold.md`, 1439 lines: the first
+  brief (1-354), its act 1 (355-1112), its reconcile (1113-1239), the folded sibling (1240-1308),
+  its review log (1309-1439). Findings `RB1` to `RB20`.
+- `diff` of three sections between the first brief and this one (*Why it earns a review*, *The
+  four lenses*, *Load-bearing assumptions to attack*): each "identical". So A1 to A7 here are the
+  first brief's words, as this brief says. That brief's writer had read the gate's patterns and
+  the intent records (its exposure line), and its sibling question 1 predicts the briefed-state
+  defect outright; A5's last clause carries the same suspicion in softer words, in the brief
+  body. Both passes read that clause before forming `RB1` / `BV1`.
+- The first brief's full-suite paragraph (its lines 255-260): "for the orchestrator … the
+  brief-writer did not run it", then "Observed for the brief-writer (`8a554ca5`, this line's
+  runner …) … `Ran 3737 tests in 2244.394s`, `OK`", load 13 to 80. So there the worker named the
+  line and the session above it ran it and wrote the result in, by its own choice.
+- The earlier act 2's release message (its lines 1120-1129) ends "Budget is tight: the shared cap
+  has about 14 USD left, so keep act 2 focused on the reconcile and avoid long waits." Its own
+  list of what it left unread: the session logs, the two prior verdicts, the commit bodies' tails,
+  and the text around each quotation but one.
+
+### 8.4 Checks made for the reconcile
+
+- Queue-rate measure, re-derived (`git log 41915f71 --diff-filter=A --name-only … -- 'docs/roadmap/
+  160-*/*.md'`, committer date, ISO week, UTC): W45 34, W46 27, W47 26, W48 25 (the bar landed in
+  W48), W49 9, W50 2. Added lines matching `^+.*review: not warranted` under `docs/roadmap`: 5 from
+  2026-11-09 to the bar's commit, 27 after it. The earlier pass printed 20/41/27/22 then 11/2, and
+  5 then 26; the week split differs (author date against committer date, I take it), the fall is
+  the same. So the bar did cut queuing and raise written declines.
+- The eight landings whose record the gate flagged, read in the pointer items themselves.
+  DISCLOSURE: these `160` items are not on the act 2 list. Rule 2 bars them only until my own
+  findings are committed, which they are; I read the lines that say who queued each and where the
+  bar was answered, to settle a question act 1 left owed, and nothing else in them.
+  - `160/1940`: no answers anywhere; its only grounds were reach. A bar check ordered by the
+    principal before the 2026-11-30 drain found exactly that, and his pick "Accept both
+    (Recommended)" closed it as not owed (lines 19-24). `160/1910` (one of the five true second
+    pointers) went the same way: its subject folded into `160/1710`.
+  - `160/1950`, `160/1960`, `160/1970`: queued by an authoring work run ("a headless work run
+    started by the review drain session … on the principal's 2026-11-30 pick"; the pick started
+    the run, it did not order these passes). Each pointer gives one sentence of grounds in its own
+    lead; none carries the three answers, in the pointer or the record.
+  - `160/1980`, `160/1990`, `160/2000`, `160/2010`: each pointer carries "*The bar, answered.* What
+    rests on it: … Worst failure: … Why tests and use would not surface it: …", and beside it
+    "*Questions for the pass:* …". So the bar WAS answered, in the pointer, under other labels.
+    `grep -o '?'` in each of the four: 0. The questions are written without question marks, so
+    the grammar leg's `?` check is silent on them; the live `HEAD` run's five grammar findings are
+    on `160/1640`, `1760`, `1770`, `1780`, `1860`, none of these four.
+  - CORRECTION to act 1, `BV2`: "two landings in five wrote no answers" holds only for where the
+    rule puts them. Nowhere at all: four of twenty (1940, 1950, 1960, 1970). In the pointer: four.
+- `probe_onefile.py`: a one-file board (`docs/ROADMAP.md`) with an open pointer committed and a
+  second pointer added on the same delta path: new=1, no finding. The earlier pass's `RB11` holds.
+- `docs/roadmap/README.md` 51-77 read (the board's own pointer rules at the point of use): "The
+  pointer is refs only — name the delta and the intent record"; no word of the three answers or of
+  one open pass per subject; no `not warranted` text. `tools/reviewscan.py` 53-56: the old two-way
+  review line.
+- `REVIEW.md` 938-966 re-read against 968-985 for the earlier pass's `RB10`: the inline bullet
+  ("when economics allow, the building session spawns the review as a background agent") and the
+  added paragraph ("the pass runs early only on his word") stand side by side. Confirmed.
+- By code read, the earlier pass's P13 (answers as sub-bullets under a bare label are not read):
+  `_labelled` 1048-1055 stops the wrap at a line starting with a bullet. Confirmed.
+
+### 8.5 Reconcile drawn and act 2 closed (2026-12-13 UTC)
+
+- Findings at reconcile: `BV2` lowered MAJOR -> MODERATE (the four pointers that answered the bar
+  in the pointer; the queue-rate measure); `BV9` reclassed risk -> issue (session logs `1913` and
+  `1037`); `BV20` raised minor -> MODERATE (the earlier pass's `RB7` rating taken); `BV25` (the
+  reordered quotation, minor, issue), `BV26` (rule 4's handoff sentence against `OP3`, `OP4`,
+  `OP6`, minor, issue) and `BV27` (seeded questions in four pointers, note) FORMED AT RECONCILE.
+  `BV5` strengthened by `460/020` 27-29 and 64-67.
+- The earlier pass, `RB1` to `RB20`: none refuted. `RB2`'s "five plain breaches" corrected (two of
+  the five answered in the pointer); `RB9`'s claim about `docs/roadmap/README.md` corrected (no
+  "not warranted" line there; the pointer rules there do lack the bar); `RB12` and `RB16` narrowed.
+  Taken from it, where I had no finding: `RB8`, `RB10`, `RB20`, the rule-3 point of `RB5`, the
+  same-file skip of `RB11`, the queue-rate measure of `RB4`.
+- Merged list: 35 rows, 1 MAJOR / 15 MODERATE / 16 minor / 3 notes. This pass alone after
+  reconcile: 27 findings, 1 / 10 / 12 / 4.
+- `### Reconcile` appended at line 1404 of the brief; Status line updated. Guard in the append
+  script: the working file was byte-equal to `HEAD` before the append, and the whole of act 1 from
+  its divider is a substring of the new file. `git diff HEAD` on the brief: 409 insertions, 2
+  deletions, the two removed lines being the old Status lines. No act 1 text was revised.
+- Gates on the brief, read-only: `reviewscan`, `datescan`, `leakscan`, `secretscan`, `linkscan`,
+  `pathscan`, `conflictscan`: all clean. No prose line of mine over 100 characters (script).
+- The held sibling was read once at `<HELD_COPY>` and not moved, edited or deleted. Nothing was
+  folded and nothing committed.
+- No test suite was run in act 2; two small scratch probes were (`probe_onefile.py`, and the
+  queue-rate `git log` lines). Scratch: every file of mine under the scratch folder deleted at the
+  close of act 2.
+- No home path, private repo name or held-store path is in this log or in my text in the brief
+  (grep at the close; the one hit in the brief is the brief-writer's own line naming the sibling).
