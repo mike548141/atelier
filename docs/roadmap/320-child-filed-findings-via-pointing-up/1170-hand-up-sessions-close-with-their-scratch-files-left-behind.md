@@ -1,4 +1,4 @@
-- [ ] **Hand-up: many sessions, the one filing this included, close with their scratch files left behind after `ccclose` told them to clear them.** Filed 2026-12-13 on the principal's order <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-scratch) **Hand-up: many sessions, the one filing this included, close with their scratch files left behind after `ccclose` told them to clear them.** Filed 2026-12-13 on the principal's order <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 

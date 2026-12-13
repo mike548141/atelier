@@ -1,4 +1,4 @@
-- [ ] 🔎 **`board.py` counts `[x] ⏳` as a queued review, but `pointerscan`'s
+- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-glyph) 🔎 **`board.py` counts `[x] ⏳` as a queued review, but `pointerscan`'s
       state check skips every `[x]` item, so a verdict that flips the marker
       and leaves the glyph is miscounted and never flagged (found 2026-12-11).**
       This class recurred after the `130/020` fix. Found by a fleet health sweep

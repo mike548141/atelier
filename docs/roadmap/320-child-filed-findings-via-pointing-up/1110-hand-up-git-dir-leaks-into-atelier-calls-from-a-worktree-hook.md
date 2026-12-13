@@ -1,4 +1,4 @@
-- [ ] **Hand-up: in a commit hook run from a linked worktree, `GIT_DIR` is set, so git calls a check aims at the atelier checkout (`git -C <atelier> …`) read the child's repository instead. One visible symptom: `quotescan` flags pin-only floor re-copies on the hook plane, while the CI plane passes the same commit.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-gitenv) **Hand-up: in a commit hook run from a linked worktree, `GIT_DIR` is set, so git calls a check aims at the atelier checkout (`git -C <atelier> …`) read the child's repository instead. One visible symptom: `quotescan` flags pin-only floor re-copies on the hook plane, while the CI plane passes the same commit.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 

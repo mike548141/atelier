@@ -1,4 +1,4 @@
-- [ ] **Hand-up: the per-pass review prompt never says that cost, budget or time is no reason to trim a review, and one orchestrator told its reviewer to trim.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-int) **Hand-up: the per-pass review prompt never says that cost, budget or time is no reason to trim a review, and one orchestrator told its reviewer to trim.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
