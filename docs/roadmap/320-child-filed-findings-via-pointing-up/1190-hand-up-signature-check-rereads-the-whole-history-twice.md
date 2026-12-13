@@ -1,4 +1,4 @@
-- [ ] **Hand-up: the reusable floor workflow checks every commit's signature since adoption, twice, on every push, and the cost grows with each commit.** Filed 2026-12-13 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: the reusable floor workflow checks every commit's signature since adoption, twice, on every push, and the cost grows with each commit.** Filed 2026-12-13 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -25,3 +25,16 @@
       2. On a push, check only the commits that push added, and leave the
          full history to a scheduled run. To weigh: a first push, a force
          push, and a change to the trust list each still need the full range.
+
+      ✅ **Suggestion 1 done 2026-12-13 (queue run 7191800f, Opus 5.5):** `signscan`
+      takes `--json-out`; the first step keeps its report and the second reads it,
+      in `floor.yml` and in atelier's own `ci.yml`. The scan also reads up to
+      eight commits at once. **Measured on atelier's CI, 3,300 commits:** the two steps
+      went from 88 and 100 seconds to 45 (12 for the scan, 33 for one call to
+      GitHub per commit it made itself, which a child with few of those barely
+      pays). Children call the workflow at `main`, so they have it from their next
+      run. Every commit from the boundary is still verified on every run, so
+      suggestion 2 is not taken: it would drop checks to save what is now a few
+      seconds.
+      review: not warranted (the step only warns, its printed coverage line counts
+      the commits and signatures each run, and a missing report fails the step).

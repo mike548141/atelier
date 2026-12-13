@@ -77,6 +77,7 @@ import filewalk  # noqa: E402
 import allowmarker  # noqa: E402
 import report  # noqa: E402
 import estate  # noqa: E402
+from fence import Fence  # noqa: E402
 
 # A line carrying this marker is intentionally exempt (e.g. a deliberately
 # dangling pointer in a doc, or a template placeholder). Keep the reason on the
@@ -227,9 +228,6 @@ _LINK_DEF = re.compile(
 # An ATX heading line: leading #'s then the text (trailing #'s stripped).
 _ATX = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 
-# A fence delimiter: 3+ backticks or tildes at (possibly indented) line start.
-_FENCE = re.compile(r"^(`{3,}|~{3,})")
-
 # A setext underline (`===` / `---`), and a line that cannot be the heading
 # *text* above one (list/quote/table/heading/rule shapes — conservative: a
 # skipped setext heading costs at worst one allow-marker on an exotic link).
@@ -267,56 +265,15 @@ def slugify(heading: str) -> str:
     return text
 
 
-class _FenceState:
-    """Fence-tracking state, factored out of the old `_content_lines` loop
-    body (020/380) so the text-based reader (`_content_lines`, what direct
-    string tests and the `heading_slugs`/`iter_links` string API use) and the
-    streaming file-based reader (`_iter_file_content_lines`, what real files
-    on disk use so a huge one is never held whole) share ONE fence-transition
-    rule and can never drift apart. CommonMark-faithful where it bites: a
-    fence closes only on a run of the *same* character at least as long as
-    the opener (so a ``` inside a ```` block stays code), and a closing fence
-    carries no info string (so a ```python line inside an open ``` block is
-    content, not a close).
-
-    A fence DELIMITER line is always a handful of characters — three-or-more
-    backticks/tildes and nothing else of consequence — so it always resolves
-    fully within a single read window, even for a file whose scanning is
-    windowed for memory safety. That is what lets the streaming reader only
-    call `is_content` on the FIRST window of a physical line (see
-    `_iter_file_content_lines`): a line that needed more than one window was
-    never a fence delimiter to begin with, so no transition is missed."""
-
-    def __init__(self):
-        self.in_fence = False
-        self.fence_char = ""
-        self.fence_len = 0
-
-    def is_content(self, line: str) -> bool:
-        stripped = line.lstrip()
-        m = _FENCE.match(stripped)
-        if self.in_fence:
-            if m and m.group(1)[0] == self.fence_char and len(m.group(1)) >= self.fence_len \
-                    and stripped.rstrip() == m.group(1):
-                self.in_fence = False
-            return False
-        if m:
-            self.in_fence = True
-            self.fence_char = m.group(1)[0]
-            self.fence_len = len(m.group(1))
-            return False
-        return True
-
-
 def _content_lines(text: str):
     """Yield (lineno, line) for lines outside fenced code blocks, from an
     in-memory string — the shape direct-string tests and the `heading_slugs`/
     `iter_links` string API use. Real files scanned from disk go through
     `_iter_file_content_lines` instead (020/380), which produces the same
     shape without ever holding the whole file at once."""
-    state = _FenceState()
+    state = Fence()
     for lineno, line in enumerate(text.splitlines(), start=1):
-        if state.is_content(line):
+        if state.is_text(line):
             yield lineno, line
 
 
@@ -365,13 +322,13 @@ def _iter_file_content_lines(path: Path):
     scanned in overlapping windows, and a link/anchor destination whose
     syntax straddles one exact window cut could be missed — the same trade
     secretscan's reader makes. Nothing is dropped SILENTLY: every window is
-    still scanned as content (or as fenced, per `_FenceState`); the residual
+    still scanned as content (or as fenced, per `fence.Fence`); the residual
     is an exotic match at one byte offset inside an implausibly long single
     line, not silence over ordinary content.
 
     Fence transitions are evaluated only on a physical line's FIRST window —
-    see `_FenceState`'s docstring for why that misses nothing."""
-    state = _FenceState()
+    see `tools/fence.py` for why that misses nothing."""
+    state = Fence()
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     lineno = 1
     pending = ""
@@ -393,8 +350,8 @@ def _iter_file_content_lines(path: Path):
                     break
                 line = pending[start:nl]
                 start = nl + 1
-                is_content = (state.is_content(line) if first_window_of_line
-                             else not state.in_fence)
+                is_content = (state.is_text(line) if first_window_of_line
+                             else not state.open)
                 if is_content:
                     yield lineno, line
                 lineno += 1
@@ -402,16 +359,16 @@ def _iter_file_content_lines(path: Path):
             if start:
                 pending = pending[start:]
             if len(pending) >= LINE_WINDOW_BYTES:
-                is_content = (state.is_content(pending) if first_window_of_line
-                             else not state.in_fence)
+                is_content = (state.is_text(pending) if first_window_of_line
+                             else not state.open)
                 if is_content:
                     yield lineno, pending
                 pending = pending[-LINE_WINDOW_OVERLAP:]
                 first_window_of_line = False
         pending += decoder.decode(b"", final=True)
         if pending:
-            is_content = (state.is_content(pending) if first_window_of_line
-                         else not state.in_fence)
+            is_content = (state.is_text(pending) if first_window_of_line
+                         else not state.open)
             if is_content:
                 yield lineno, pending
 

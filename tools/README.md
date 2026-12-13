@@ -3363,6 +3363,16 @@ the hooks' tools setting instead, which names atelier itself (`320/180`). And it
 cannot land anything on a host with no parent checkout at all (`320/660`'s
 addendum).
 
+## `fence.py` — which Markdown lines are code
+
+Not a scanner: the one rule the scanners share for code fences. A fence closes
+only on a run of its own character at least as long as its opener, so a
+three-backtick example inside a four-backtick block stays quoted. `linkscan`,
+`pointerscan`, `sizescan`, `reviewscan` and `floor.py` load it; `ccclose` holds
+the Node copy, and one set of cases is run through both. Eight other scanners
+still hold their own copy of the same rule: use this one when you next touch
+them, and in any new tool.
+
 ## `allowmarker.py` — Allow markers and ignore files
 
 Not a check. The one grammar every scanner reads its exemptions with

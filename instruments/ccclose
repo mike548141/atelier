@@ -1308,12 +1308,22 @@ function gistOf(line, n = 70) {
 // with it after indentation, outside a code fence. Newest by its date, the later
 // line winning a tie. Returns { date, words } or null.
 const PARKED_LINE = /^[ \t]*💤 PARKED (\d{4}-\d{2}-\d{2})\b[ \t]*(.*)$/u;
-const FENCE_LINE = /^[ \t]*(?:```|~~~)/;
+// tools/fence.py is the rule and this is its Node copy (490/110): a fence closes
+// on a run of its own character at least as long as the opener's, and no more.
+function fenceReader() {
+  let run = '';
+  return (line) => {
+    const s = line.trim(), m = s.match(/^(`{3,}|~{3,})/);
+    if (run) { if (m && s === m[1] && s[0] === run[0] && s.length >= run.length) run = ''; return false; }
+    if (m) { run = m[1]; return false; }
+    return true;
+  };
+}
 function parkOf(text) {
-  let best = null, fenced = false;
+  let best = null;
+  const isText = fenceReader();
   for (const line of String(text).split('\n')) {
-    if (FENCE_LINE.test(line)) { fenced = !fenced; continue; }
-    if (fenced) continue;
+    if (!isText(line)) continue;
     const m = line.match(PARKED_LINE);
     if (m && (best === null || m[1] >= best.date)) best = { date: m[1], words: m[2].trim() };
   }
@@ -3821,7 +3831,7 @@ async function main() {
 
 module.exports = { REPO_ENV, launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
-  integrationRef, stateOf, gistOf, parkOf, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
+  integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
   repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
 
 if (require.main === module) main();

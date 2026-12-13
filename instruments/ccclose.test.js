@@ -3466,5 +3466,9 @@ test('board helpers: read a state line, a park and a cited ref the way the board
   assert.deepEqual(cc.parkOf('x\n  💤 PARKED 2026-11-02 — first\n- 💤 PARKED 2026-11-09 — not a line start\n💤 PARKED 2026-11-05 — newest\n'), { date: '2026-11-05', words: '— newest' });
   assert.equal(cc.parkOf('prose 💤 PARKED 2026-11-02 mid-line\n'), null);
   assert.equal(cc.parkOf('```\n💤 PARKED 2026-11-02 — in a fence\n```\n'), null);
+  // 490/110: the fence rule is tools/fence.py's; every case in its test, through both.
+  const cases = execFileSync('python3', ['-c', 'import json,sys; sys.path.insert(0, sys.argv[1]); import test_fence as t; print(json.dumps([[b, t.text_of(b)] for b, _ in t.CASES.values()]))', path.join(__dirname, '..', 'tools')], { encoding: 'utf8' });
+  for (const [body, want] of JSON.parse(cases)) { const isText = cc.fenceReader(); assert.equal(body.split('\n').filter(isText).join(''), want, body); }
+  assert.equal(cc.parkOf('````\n```\n💤 PARKED 2026-11-02 — quoted\n```\n💤 PARKED 2026-11-03 — quoted\n````\n'), null);
   assert.deepEqual(cc.citedRefs('see `180/220` and `030/420`, `180/220` again, 180/999 bare, `12/3` short'), ['180/220', '030/420']);
 });

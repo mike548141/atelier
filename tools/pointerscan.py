@@ -278,6 +278,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allowmarker  # noqa: E402
 import filewalk  # noqa: E402
+from fence import Fence  # noqa: E402
 import report  # noqa: E402  (only `with_id`/`finding_dicts`, 115/080)
 
 # The files this reads. The pointer grammar is a ROADMAP convention; nothing
@@ -332,7 +333,6 @@ SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
 # enforces on the roadmap.
 QUEUED = "⏳"
 
-_FENCE = re.compile(r"^\s*(?:```|~~~)")
 # Any top-level list bullet. DELIBERATELY wider than harvestscan's tri-state
 # grammar: shape (d) in the docstring — the five residues — opens with a verdict
 # stamp and no checkbox at all, so a checkbox-anchored parser cannot see the
@@ -454,15 +454,12 @@ def parse_items(text: str) -> list[Item]:
     items: list[Item] = []
     current: list[str] | None = None
     start, marker = 0, ""
-    in_fence = False
+    fence = Fence()
     for n, line in enumerate(text.splitlines(), 1):
-        if _FENCE.match(line):
-            in_fence = not in_fence
+        if not fence.is_text(line):
             if current is not None:
                 items.append(Item(start, marker, " ".join(current)))
                 current = None
-            continue
-        if in_fence:
             continue
         m = _BULLET.match(line)
         if m:
@@ -1104,12 +1101,9 @@ def _record_lines(text: str) -> list[str]:
     answer) and emphasis marks removed, so `**Commitment:**` reads as
     `Commitment:`. Backticks stay: a label in a code span is a mention."""
     out: list[str] = []
-    in_fence = False
+    fence = Fence()
     for line in text.splitlines():
-        if _FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        if not in_fence:
+        if fence.is_text(line):
             out.append(re.sub(r"[*_]", "", line))
     return out
 
