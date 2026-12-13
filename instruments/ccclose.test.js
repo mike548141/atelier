@@ -3194,6 +3194,41 @@ test('210/480 live sessions: another session written in the last ten minutes in 
   assert.doesNotMatch(text, /written \d+\.\d+ms ago/, 'an age prints whole milliseconds');
 });
 
+// Claude Code's registry record for a running session, in the fixture HOME. The
+// pid is this test process's own: alive, and begun before NOW.
+function registerPeer(w, id, cwd, extra = {}) {
+  const dir = path.join(w.home, '.claude', 'sessions');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ pid: process.pid, sessionId: id, cwd, startedAt: NOW, status: 'idle', updatedAt: NOW - 50 * MIN, name: 'registered-peer', ...extra }));
+}
+
+test('490/080 live sessions: a registered session waiting on its person is listed as quiet; the session being closed never is; a missing registry is said', () => {
+  const { w, root } = twoRepoWorld('sess-s3');
+  // A peer whose transcript is long quiet but whose process lives; the session being closed also registered and alive.
+  peerSession(w, 'peer-waiting', root, { agoMin: 90, title: 'Waiting for its person' });
+  registerPeer(w, 'peer-waiting', root);
+  // Its own transcript is old too, so only the exclusion by id keeps it out of the registry's answer.
+  const own = path.join(w.home, '.claude', 'projects', 'proj', 'sess-s3.jsonl');
+  const old = new Date(NOW - 90 * MIN);
+  fs.utimesSync(own, old, old);
+  registerPeer(w, 'sess-s3', root);
+  const j = json(w, root, ['--session', 'sess-s3']);
+  assert.equal(j.liveSessions.known, true);
+  assert.deepEqual(j.liveSessions.items.map((x) => x.session), ['peer-waiting']);
+  assert.equal(j.liveSessions.items[0].quiet, true);
+  assert.equal(j.liveSessions.items[0].status, 'idle');
+  assert.equal(j.liveSessions.registry.ok, true);
+  const text = ccclose(w, root, ['--session', 'sess-s3']).out;
+  assert.match(text, /⚠️ peer-wai · repo · .* · quiet \d+m\d*s? \(idle\), registered, process alive · Waiting for its person/);
+  assert.doesNotMatch(text, /session registry was not used/);
+  // Without the registry the same peer is invisible, and the report says that may be wrong.
+  fs.rmSync(path.join(w.home, '.claude', 'sessions'), { recursive: true });
+  const bare = json(w, root, ['--session', 'sess-s3']);
+  assert.deepEqual(bare.liveSessions.items, []);
+  assert.equal(bare.liveSessions.registry.ok, false);
+  assert.match(ccclose(w, root, ['--session', 'sess-s3']).out, /⚠️ the session registry was not used \(no registry folder\): a session waiting on its person may be missing from this list/);
+});
+
 test('210/480 live sessions: none is a known zero (➖), and a live peer alone only asks for a look: exit 0', () => {
   const w = world();
   const root = repo(w);

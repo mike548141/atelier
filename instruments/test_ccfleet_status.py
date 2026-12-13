@@ -153,6 +153,36 @@ class NoConfig(StatusBase):
         self.assertIn("--since must be", self.status("--since", "yesterday", rc=cf.EXIT_USAGE))
 
 
+class MachineOnly(StatusBase):
+    """`status --machine` (490/120): the one computer reading, for a tool such as
+    ccopen that wants nothing else, and so does not wait on the meter."""
+
+    def test_it_prints_the_computer_and_asks_for_nothing_else(self):
+        d = self.data("--machine", config=False)
+        self.assertEqual(sorted(d), ["at", "machine"])
+        self.assertEqual(sorted(d["machine"]), sorted(["at", "cpus", "why", *cf.MACHINE_KEYS]))
+        self.assertEqual(d["machine"]["load"], [3.0, 4.0, 5.0])
+        self.assertEqual(d["machine"]["mem_pct"], 62)
+        self.usage.assert_not_called()
+        self.assertFalse(os.path.exists(os.path.join(self.conf, "ccfleet")), "nothing is kept: no meter, no history")
+        out = self.status("--machine", config=False)
+        self.assertIn("COMPUTER", out)
+        self.assertIn("Memory free: 62%", out)
+        for absent in ("BUDGETS", "RUN:", "PROCESSES", "Last hour"):
+            self.assertNotIn(absent, out)
+
+    def test_a_value_it_cannot_read_is_null_with_its_reason(self):
+        self.headroom["mem_pct"] = None
+        m = self.data("--machine", config=False)["machine"]
+        self.assertIsNone(m["mem_pct"])
+        self.assertEqual(m["why"]["mem_pct"], "cannot be read")
+
+    def test_it_takes_no_other_flag(self):
+        for extra in (["--fresh"], ["--since", "2026-12-13"], ["--run-file", "/x"]):
+            self.assertIn("reads the computer only", self.status("--machine", *extra, config=False, rc=cf.EXIT_USAGE))
+        self.assertIn("reads the computer only", self.status("--machine", rc=cf.EXIT_USAGE))
+
+
 class Machine(StatusBase):
     def test_a_held_back_cpu_is_said_though_the_warning_line_reads_clear(self):
         self.said["pmset -g therm"] = (THERM % 53, "")
@@ -509,7 +539,7 @@ class HelpAndManual(unittest.TestCase):
         page = rd(os.path.join(HERE, "man", "ccfleet.1")).replace("\\-", "-")
         section = page.partition(".SS Of status")[2].partition("\n.S")[0]
         flags = set(re.findall(r"--[a-z][a-z-]*", r.stdout)) - {"--help"}
-        self.assertEqual(flags, {"--json", "--fresh", "--since", "--jobs", "--run-file"})
+        self.assertEqual(flags, {"--json", "--machine", "--fresh", "--since", "--jobs", "--run-file"})
         for f in flags:
             self.assertIn(f, section)
             self.assertIn(f, cf.__doc__)

@@ -1161,6 +1161,20 @@ a value that could not be read is null and
 .B why
 gives the reason.
 .TP
+.B \-\-machine
+Read only the computer, with the one reading the gate also takes: load, memory,
+swap, CPU speed limit, power and disk.
+No meter, queue, run or processes, and nothing is written.
+With
+.B \-\-json
+the object holds
+.B at
+and
+.BR machine .
+It takes no other flag.
+.BR ccopen (1)
+reads the machine this way.
+.TP
 .B \-\-fresh
 Read the weekly meter and
 .B queue.evidence

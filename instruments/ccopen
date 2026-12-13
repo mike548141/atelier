@@ -32,6 +32,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const cc = require(path.join(__dirname, 'ccclose'));
 const cl = require(path.join(__dirname, 'cclive'));
@@ -55,9 +56,11 @@ Ten reads, every run: kind of session, sync (dirty files, ahead/behind),
 live work (cclive's read of this repo, excluding this session), an interrupted
 predecessor (claims, worktrees, branches, stashes no live session explains),
 open hand-up PRs, published CI (the default branch's last finished runs), pin currency (pins.py: it fetches the atelier checkout's
-origin), the newest three session files, machine load (busy while the 5- or
-15-minute average is at or over $CCOPEN_MAX_LOAD, default the core count;
-re-check every $CCOPEN_RECHECK_MIN minutes, default 30), and
+origin), the newest three session files, machine load (read by ccfleet status
+--machine; busy while the 5- or 15-minute average is at or over
+$CCOPEN_MAX_LOAD, default the core count, or free memory is under
+$CCOPEN_MIN_MEM_PCT, default 25; falls back to its own load reading, and says
+why, if ccfleet cannot answer; re-check every $CCOPEN_RECHECK_MIN minutes, default 30), and
 the asks waiting on the principal (🎯, which are parked, which parks changed).
 Ends with a verdict: ready to start, look first, or recover first. A command the session-open prompt runs, never a
 hook. Exit 0, or 1 when a read is a recover-first, or 2 for bad usage.
@@ -232,19 +235,28 @@ function syncData() {
 const L_LIVE = 'Live work';
 
 // The whole of cclive's read, for this one repo: transcripts written in the
-// last ten minutes whose working directory is in it, claims matched to them,
-// worktrees they are in. The calling session is left out of the transcripts, so
-// it never reports itself as the other live session.
+// last ten minutes and sessions Claude Code's registry holds with a live process
+// (490/080), whose working directory is in it, claims matched to them,
+// worktrees they are in. The calling session is left out of both, so it never
+// reports itself as the other live session.
 async function liveRead(repo, selfId) {
   const now = Date.now();
   const rep = await cl.readRepo({ name: path.basename(repo.root), root: repo.root }, now);
-  const projects = path.join(os.homedir(), '.claude', 'projects');
-  const { fresh, stats } = cl.collectTranscripts(projects, now, cc.FRESH_MS);
+  const { fresh, stats } = cl.collectLive(cl.projectsDir(), now, cc.FRESH_MS);
   const others = selfId ? fresh.filter((f) => f.session !== selfId) : fresh;
   const index = cl.buildIndex([rep]);
   const { liveShort, liveWorktrees } = cl.buildSessions(others, index, now, selfId);
   cl.markLive([rep], liveShort, liveWorktrees);
   return { rep, stats, now };
+}
+
+// What the registry added to the answer, or why it did not: a fallback to file
+// times is said on the line, because sessions waiting on their person are then
+// not seen.
+function registryNote(rg) {
+  if (!rg) return null;
+  if (!rg.ok) return `session registry not used (${rg.why}), so a session waiting on its person may be missing`;
+  return `registry read: ${plural(rg.alive, 'session')} with a live process on this machine`;
 }
 
 function readLive(repo, live) {
@@ -262,13 +274,16 @@ function readLive(repo, live) {
   const linked = rep.worktrees.filter((w) => safeReal(w.path) !== mine);
   const liveWts = linked.filter((w) => w.live);
 
-  const parts = [`${plural(sessions.length, 'other live session')} (${plural(agents, 'agent')})`];
+  const quiet = sessions.filter((s) => s.quiet).length;
+  const parts = [`${plural(sessions.length, 'other live session')}${quiet ? ` (${quiet} quiet, registered)` : ''} (${plural(agents, 'agent')})`];
   if (rep.claimsKnown) parts.push(`${liveClaims.length} of ${plural(rep.claims.length, 'claim')} live (${undated} undated)`);
   else parts.push(`claims ? (${rep.claimsWhy || 'unknown'})`);
+  const regNote = registryNote(live.stats.registry);
+  if (regNote) parts.push(regNote);
   parts.push(rep.worktreesKnown ? `${liveWts.length} of ${plural(linked.length, 'other linked worktree')} live` : 'worktrees ?');
 
   const items = [
-    ...capped(sessions, (s) => `session ${s.short} · written ${ago(s.lastWrittenAgoMs)} ago · ${clip(s.where.join(', '), 50)}${s.branch ? ` (${clip(s.branch, 40)})` : ''}${s.title ? ` · ${clip(s.title, 50)}` : ''}`, 'session(s)'),
+    ...capped(sessions, (s) => `session ${s.short} · ${s.quiet ? `quiet ${ago(s.lastWrittenAgoMs)}${s.status ? ` (${s.status})` : ''}, process alive` : `written ${ago(s.lastWrittenAgoMs)} ago`} · ${clip(s.where.join(', '), 50)}${s.branch ? ` (${clip(s.branch, 40)})` : ''}${s.title ? ` · ${clip(s.title, 50)}` : ''}`, 'session(s)'),
     ...capped(liveClaims, (c) => `claim ${c.id} · ${ago(c.ageMs)} ago · live${c.session ? ` · session ${c.session}` : ''}${c.worktree ? ` · wt ${clip(c.worktree, 40)}` : ''}${c.title ? ` · ${clip(c.title, 50)}` : ''}`, 'live claim(s)'),
     ...capped(liveWts, (w) => `worktree ${clip(w.name, 40)} · ${w.branch ? clip(w.branch, 40) : '(no branch)'} · live`, 'live worktree(s)'),
   ];
@@ -276,7 +291,8 @@ function readLive(repo, live) {
     sessions: sessions.length, agents, liveClaims: rep.claimsKnown ? liveClaims.length : null,
     claimsTotal: rep.claimsKnown ? rep.claims.length : null, claimsUndated: rep.claimsKnown ? undated : null, liveWorktrees: rep.worktreesKnown ? liveWts.length : null,
     worktrees: rep.worktreesKnown ? linked.length : null, claimsKnown: rep.claimsKnown,
-    sessionList: sessions.slice(0, JSON_CAP).map((s) => ({ session: s.short, lastWrittenAt: s.lastWrittenAt, where: s.where, branch: s.branch, agents: s.agents, title: s.title })),
+    sessionList: sessions.slice(0, JSON_CAP).map((s) => ({ session: s.short, lastWrittenAt: s.lastWrittenAt, where: s.where, branch: s.branch, agents: s.agents, title: s.title, quiet: s.quiet, registered: s.registered })),
+    registry: live.stats.registry || null,
     claimList: liveClaims.slice(0, JSON_CAP).map((c) => ({ id: c.id, claimedAt: c.claimedAt, session: c.session, worktree: c.worktree, title: c.title })),
     worktreeList: liveWts.slice(0, JSON_CAP).map((w) => ({ name: w.name, branch: w.branch })),
   };
@@ -680,18 +696,69 @@ function numbersOf(text, n) {
   const nums = parts.map(Number);
   return parts.length === n && parts.every((x) => x !== '') && nums.every((x) => Number.isFinite(x) && x >= 0) ? nums : null;
 }
-function readLoad(env = process.env) {
+// The machine reading is ccfleet's (490/120): `ccfleet status --machine --json`
+// is the one reading of load, memory, swap, CPU speed limit and disk, which the
+// start gate takes too, so the two tools read the same machine the same way. The
+// limits stay ccopen's own: the 5- and 15-minute load against the core count (or
+// $CCOPEN_MAX_LOAD), and free memory under $CCOPEN_MIN_MEM_PCT (default 25, the
+// gate's own). If ccfleet or Python is missing, is slow (MACHINE_TIMEOUT_MS), or
+// answers something this cannot read, the line falls back to this tool's own
+// load reading and says why. $CCOPEN_CCFLEET names another ccfleet (a test seam).
+const MACHINE_TIMEOUT_MS = 8000;  // $CCOPEN_MACHINE_TIMEOUT_MS overrides it (a test seam)
+const MIN_MEM_DEFAULT = 25;
+
+function readMachine(env = process.env) {
+  const bin = env.CCOPEN_CCFLEET || path.join(__dirname, 'ccfleet');
+  const limit = Number(env.CCOPEN_MACHINE_TIMEOUT_MS) > 0 ? Number(env.CCOPEN_MACHINE_TIMEOUT_MS) : MACHINE_TIMEOUT_MS;
+  const r = spawnSync(bin, ['status', '--machine', '--json'], { encoding: 'utf8', timeout: limit, maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (r.error) {
+    return { ok: false, why: r.error.code === 'ETIMEDOUT' ? `ccfleet gave no answer in ${limit / 1000} s` : `ccfleet could not be run (${r.error.code || clip(r.error.message, 60)})` };
+  }
+  if (r.status !== 0) {
+    const said = clip((r.stderr || '').trim().split('\n').pop() || '', 80);
+    return { ok: false, why: `ccfleet exited ${r.status === null ? `on ${r.signal}` : r.status}${said ? `: ${said}` : ''}` };
+  }
+  let m;
+  try { m = JSON.parse(r.stdout).machine; } catch { return { ok: false, why: 'ccfleet printed something that is not JSON' }; }
+  const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  if (!m || typeof m !== 'object' || !Array.isArray(m.load) || m.load.length !== 3 || !m.load.every((x) => num(x) !== null && x >= 0)) {
+    const why = m && m.why && m.why.load ? `ccfleet could not read the load (${clip(String(m.why.load), 60)})` : 'ccfleet printed a machine reading with no load figures';
+    return { ok: false, why };
+  }
+  const why = m.why && typeof m.why === 'object' ? m.why : {};
+  const unread = (k) => (why[k] ? clip(String(why[k]), 60) : 'not reported');
+  return {
+    ok: true,
+    load: m.load, cpus: Number.isInteger(m.cpus) && m.cpus > 0 ? m.cpus : null,
+    mem_pct: num(m.mem_pct), mem_why: num(m.mem_pct) === null ? unread('mem_pct') : null,
+    swap_used_gb: num(m.swap_used_gb), swap_total_gb: num(m.swap_total_gb),
+    disk_gb: num(m.disk_gb), cpu_speed_pct: num(m.cpu_speed_pct),
+  };
+}
+
+function readLoad(env = process.env, machine = null) {
+  const mc = machine && machine.ok ? machine : null;
   const seam = env.CCOPEN_LOADAVG !== undefined ? numbersOf(env.CCOPEN_LOADAVG, 3) : null;
-  const [load1, load5, load15] = seam || os.loadavg();
+  const [load1, load5, load15] = seam || (mc ? mc.load : os.loadavg());
   const coresSeam = env.CCOPEN_CORES !== undefined ? Number(env.CCOPEN_CORES) : NaN;
-  const cores = Number.isInteger(coresSeam) && coresSeam > 0 ? coresSeam : os.cpus().length;
+  const cores = Number.isInteger(coresSeam) && coresSeam > 0 ? coresSeam : (mc && mc.cpus ? mc.cpus : os.cpus().length);
   const maxEnv = env.CCOPEN_MAX_LOAD;
   const maxNum = maxEnv !== undefined && maxEnv.trim() !== '' ? Number(maxEnv) : NaN;
   const fromEnv = Number.isFinite(maxNum) && maxNum > 0;
   const threshold = fromEnv ? maxNum : cores;
   const source = fromEnv ? '$CCOPEN_MAX_LOAD' : 'core count';
   const bad = maxEnv !== undefined && maxEnv.trim() !== '' && !fromEnv ? ` ($CCOPEN_MAX_LOAD=${clip(maxEnv, 20)} is not a positive number: ignored)` : '';
-  const busy = load5 >= threshold || load15 >= threshold;
+  const loadBusy = load5 >= threshold || load15 >= threshold;
+  const memEnv = env.CCOPEN_MIN_MEM_PCT;
+  const memNum = memEnv !== undefined && memEnv.trim() !== '' ? Number(memEnv) : NaN;
+  const memFromEnv = Number.isFinite(memNum) && memNum >= 0 && memNum <= 100;
+  const minMem = memFromEnv ? memNum : MIN_MEM_DEFAULT;
+  const memBad = memEnv !== undefined && memEnv.trim() !== '' && !memFromEnv ? ` ($CCOPEN_MIN_MEM_PCT=${clip(memEnv, 20)} is not a number from 0 to 100: ignored)` : '';
+  // Memory below the floor holds a start, as the gate holds it; a memory figure
+  // that could not be read holds nothing here but is said and asked about.
+  const memKnown = mc && mc.mem_pct !== null;
+  const memBusy = Boolean(mc) && minMem > 0 && memKnown && mc.mem_pct < minMem;
+  const busy = loadBusy || memBusy;
   const reEnv = env.CCOPEN_RECHECK_MIN;
   const reNum = reEnv !== undefined && reEnv.trim() !== '' ? Number(reEnv) : NaN;
   const reFromEnv = Number.isFinite(reNum) && reNum > 0;
@@ -701,10 +768,40 @@ function readLoad(env = process.env) {
   const f = (x) => x.toFixed(2);
   const where = `load 1m ${f(load1)} · 5m ${f(load5)} · 15m ${f(load15)} on ${plural(cores, 'core')} (threshold ${f(threshold)}, from ${source}${bad})`;
   const data = { load1, load5, load15, cores, threshold, threshold_source: source, busy, recheck_min: recheckMin, recheck_source: recheckSource };
-  if (!busy) return read('load', L_LOAD, 'pass', `quiet: ${where}`, { data });
-  return read('load', L_LOAD, 'warn', `busy: ${where}: don't start; re-check in ${recheckMin} min (from ${recheckSource}${reBad})`, {
+  // What ccfleet adds, or why it did not: said either way.
+  const extra = [];
+  if (mc) {
+    Object.assign(data, {
+      source: 'ccfleet status --machine', busy_by: [loadBusy ? 'load' : null, memBusy ? 'memory' : null].filter(Boolean),
+      mem_pct: mc.mem_pct, min_mem_pct: minMem, swap_used_gb: mc.swap_used_gb, swap_total_gb: mc.swap_total_gb,
+      disk_gb: mc.disk_gb, cpu_speed_pct: mc.cpu_speed_pct, fallback_why: null,
+    });
+    extra.push(memKnown ? `memory ${mc.mem_pct}% free (holds under ${minMem}%${memBad})` : `memory unknown (${mc.mem_why})`);
+    if (mc.swap_used_gb !== null && mc.swap_total_gb !== null) extra.push(`swap ${mc.swap_used_gb} of ${mc.swap_total_gb} GB`);
+    if (mc.cpu_speed_pct !== null) extra.push(mc.cpu_speed_pct < 100 ? `CPU held back to ${mc.cpu_speed_pct}% for heat or power` : 'CPU full speed');
+    if (mc.disk_gb !== null) extra.push(`disk ${mc.disk_gb} GB free`);
+    extra.push('read by ccfleet status');
+  } else {
+    Object.assign(data, {
+      source: 'own load reading', busy_by: busy ? ['load'] : [], mem_pct: null, min_mem_pct: null, swap_used_gb: null, swap_total_gb: null,
+      disk_gb: null, cpu_speed_pct: null, fallback_why: machine ? machine.why : 'not asked',
+    });
+    extra.push(`ccfleet's machine reading was not used (${data.fallback_why}), so memory, swap, heat and disk are unread`);
+  }
+  const tail = extra.length ? ` · ${extra.join(' · ')}` : '';
+  if (!busy) {
+    if (mc && !memKnown) {
+      return read('load', L_LOAD, 'warn', `quiet by load, memory unread: ${where}${tail}`, {
+        flag: 'machine memory unread',
+        advice: ['memory could not be read, so whether there is room to start is unknown; ccfleet holds a start in that case (board 490/120)'], data,
+      });
+    }
+    return read('load', L_LOAD, 'pass', `quiet: ${where}${tail}`, { data });
+  }
+  const why = [loadBusy ? 'the 5- or 15-minute load average is at or over the threshold' : null, memBusy ? `free memory ${mc.mem_pct}% is under ${minMem}%` : null].filter(Boolean).join('; and ');
+  return read('load', L_LOAD, 'warn', `busy: ${where}${tail}: don't start; re-check in ${recheckMin} min (from ${recheckSource}${reBad})`, {
     flag: 'machine busy',
-    advice: [`other sessions are working the machine hard (the 5- or 15-minute average is at or over the threshold): starting now only slows them and risks software failures; check again in ${recheckMin} minutes, and start once both averages are under it (board 180/220)`],
+    advice: [`other sessions are working the machine hard (${why}): starting now only slows them and risks software failures; check again in ${recheckMin} minutes, and start once the machine is under its limits (board 180/220, 490/120)`],
     data,
   });
 }
@@ -788,7 +885,7 @@ async function collect(opts, env = process.env) {
     readCi(repo, gh),
     readPin(repo, k.kind, opts),
     readFiles(repo, ref),
-    readLoad(env),
+    readLoad(env, readMachine(env)),
     readWaiting(repo, ref),
   ];
   return {
@@ -844,6 +941,6 @@ async function main() {
   process.exit(r.verdict.status === 'recover' ? 1 : 0);
 }
 
-module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readCi, judgeCi, readFiles, readLoad, readWaiting, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
+module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readCi, judgeCi, readFiles, readLoad, readMachine, readWaiting, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
 
 if (require.main === module) main();

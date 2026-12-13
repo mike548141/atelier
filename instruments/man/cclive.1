@@ -32,11 +32,32 @@ Everything it reads was written for another reason, and it writes nothing:
 .I .git
 entry.
 A linked worktree found there is skipped, and is read through its own repo.
+When the estate setting is on
+.RB ( $ATELIER_ESTATE_ROOT
+or the git config
+.BR hooks.atelierEstateRoot ,
+as
+.I tools/estate.py
+reads it), a folder that is not a repo is a group folder and is walked one
+level deeper, and only one; a hidden or symlinked group folder is named as
+skipped.
+A repo found in a group is shown as
+.IR group/name .
 .IP \(bu 2
 \fBClaims\fR: the board's
 .B [~]
 lines at the newest of the repo's
-.BR main ", " master ", " origin/main " and " origin/master .
+.BR "the default branch" :
+the one
+.I origin/HEAD
+points at, whatever it is called, else
+.B main
+or
+.BR master ,
+else the branch the primary checkout is on; both the local branch and
+its
+.I origin/
+copy are read and the newer wins.
 The claim commit reaches those refs; the working tree may be on another branch
 or behind.
 A board with a generated index is read from its item store, a hand-kept
@@ -47,7 +68,22 @@ from that file.
 .BR "git worktree list" ,
 with the age of each one's last commit.
 .IP \(bu 2
-\fBLive sessions\fR: transcripts under
+\fBThe registry\fR, read first:
+.IR ~/.claude/sessions/<pid>.json ,
+Claude Code's own record of its running sessions.
+A session whose process is alive is listed, as \fBquiet\fR with how long it has
+been quiet if no transcript was written within the bound, so one waiting on its
+person is seen.
+A pid that now belongs to a process which began after the session registered
+(the record's
+.I startedAt
+or
+.IR procStart )
+is a reused pid and the session is left out.
+A missing, unreadable or changed-shape registry is not used, and the output
+says so on a \fBregistry\fR line; the file times below are then all there is.
+.IP \(bu 2
+\fBLive sessions\fR, by file time: transcripts under
 .I ~/.claude/projects
 written in the last ten minutes (\fB\-\-fresh\fR changes the bound), and the
 agent transcripts of sessions active in the last day.
@@ -140,8 +176,10 @@ A claim is a commit, so a stale claim looks live.
 It stays until a commit removes it, whether or not its session survived.
 .IP \(bu 2
 A quiet transcript might be a slow agent, past the bound on one long command.
-A session open and waiting on its operator writes nothing and reads as quiet,
-while still holding its worktree.
+A session open and waiting on its operator writes nothing; it is seen only
+through the registry, as \fBquiet\fR, and is missed when the registry cannot be
+read (the output then says so).
+The registry knows nothing of subagents and is Claude Code's to change.
 .IP \(bu 2
 Another machine's sessions are invisible.
 Only this machine's transcripts are read, and nothing is fetched, so a claim
@@ -154,6 +192,9 @@ Of 3,602 agent logs measured, none wrote more than 0.2 hours past the parent.
 .IP \(bu 2
 Open pull requests, dirty state and running processes are not read.
 .SH FILES
+.TP
+.I ~/.claude/sessions/*.json
+Claude Code's registry of running sessions, one record a process.
 .TP
 .I ~/.claude/projects/*/<session>.jsonl
 Session transcripts, read by modification time and a bounded tail.
@@ -169,6 +210,15 @@ is given.
 .TP
 .B CLAUDE_CODE_SESSION_ID
 Marks the session running the tool in the view.
+.TP
+.B CLAUDE_CONFIG_DIR
+Claude Code's folder, for the registry and the transcripts; default
+.IR ~/.claude .
+.TP
+.B ATELIER_ESTATE_ROOT
+The estate setting: when set to an absolute directory, group folders under a
+root are walked (also read from the git config
+.BR hooks.atelierEstateRoot ).
 .SH EXAMPLES
 .TP
 .B cclive

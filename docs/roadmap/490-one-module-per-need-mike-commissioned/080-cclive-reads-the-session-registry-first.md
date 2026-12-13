@@ -13,3 +13,20 @@
       its quiet time said; file times still find subagents; an unreadable or
       changed registry falls back to today's reading and says so; any default
       branch and grouped repos are read; tests for each.
+      Note 2026-12-13 (queue run 7191800f): built. `cclive` now reads Claude Code's
+      registry of running sessions first (`readRegistry`, `collectLive`): a session
+      whose process is alive is listed, as quiet with its quiet time when its
+      transcript is old; a pid that began after the session registered is left out;
+      file times still run, so subagents and unregistered sessions are found. A
+      missing, unreadable or changed-shape registry falls back to file times and
+      says so on a `registry` line, in `ccopen`'s live line and in `ccclose`'s list.
+      `ccopen` and `ccclose` take it through `collectLive` and leave out the session
+      they are for. The default branch is read as the mainline (origin/HEAD's
+      target, else main or master, else the checkout's branch), and a grouped root
+      is walked one level when the estate setting is on. The Node reading is a copy
+      of `cclimitwatch`'s Python `registry()` and of `estate.root_setting`; a test
+      holds each to the same fields. Left: `cclimitwatch`, `idhook` and `titlehook`
+      still read the registry in Python each their own way (`idhook` and
+      `cclimitwatch` both hold a `pid_alive`): one Python reader is a separate repair,
+      and the Node copy would then call it. `ccclose`'s `readProcs` and `ccfleet`'s
+      `live_session` use other evidence and are untouched.
