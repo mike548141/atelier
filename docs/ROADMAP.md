@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 2 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 5 | 0 | 2 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 38 | 4 | 10 | 2 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 36 | 6 | 10 | 2 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 0 | 1 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 308 | 5 | 127 | 31 |
+| **All sections** | 306 | 7 | 127 | 31 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -460,7 +460,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🔎 [A review file's follow-up list and the board item that points at it…](roadmap/320-child-filed-findings-via-pointing-up/440-a-review-file-and-its-board-item-drift-apart.md)
 - [ ] 🔎 [A wrapped claim does not project into the index, a &#93; in a title…](roadmap/320-child-filed-findings-via-pointing-up/450-a-wrapped-claim-does-not-project-and-two-more-from-a-child-s-cold-passes.md)
 - [ ] 🔎 [MISSING HOUSE RULE — the doctrine's own sync command (git pull…](roadmap/320-child-filed-findings-via-pointing-up/480-a-rebase-pull-after-a-local-merge-flattens-it-and-orphans-cited-hashes.md)
-- [ ] 🔎 [Hand-up: nothing at session open, or before "verified", reads the…](roadmap/320-child-filed-findings-via-pointing-up/520-nothing-reads-the-published-ci-conclusion.md)
+- [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-ccopen) [Hand-up: nothing at session…](roadmap/320-child-filed-findings-via-pointing-up/520-nothing-reads-the-published-ci-conclusion.md)
 - [ ] 🔎 [Hand-up from a private child: a repo that holds one network's desired…](roadmap/320-child-filed-findings-via-pointing-up/530-a-network-tree-repo-trips-the-floor-s-scanners-by-construction.md)
 - [ ] 🔎 [Hand-up: no floor scanner reads a commit message, so a term that is…](roadmap/320-child-filed-findings-via-pointing-up/550-no-scanner-reads-a-commit-message-body.md)
 - [ ] 🔎 [Hand-up: the floor's Estate resources bullet covers facts — don't…](roadmap/320-child-filed-findings-via-pointing-up/590-the-estate-resources-bullet-covers-facts-not-access-or-write-back.md)
@@ -484,7 +484,7 @@ line, so they overlap Open and Claimed.
 - [~] (claimed 2026-12-13-1116, wt: atelier-qr-7191-fleet) [Hand-up: the fleet worker…](roadmap/320-child-filed-findings-via-pointing-up/1100-hand-up-sweep-briefs-name-a-child-pins-cannot-find.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [~] (claimed 2026-12-13-1055, wt: atelier-qr-7191-gitenv) [Hand-up: in a commit hook…](roadmap/320-child-filed-findings-via-pointing-up/1110-hand-up-git-dir-leaks-into-atelier-calls-from-a-worktree-hook.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] ⏳ [Hand-up: is used for a review waiting to run, a watch, and a plain…](roadmap/320-child-filed-findings-via-pointing-up/1120-hand-up-the-review-wait-mark-also-means-watch-and-wait.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] [Hand-up: secretguard.py lets a secret file be printed when its path…](roadmap/320-child-filed-findings-via-pointing-up/1130-hand-up-the-secret-hook-misses-a-path-held-in-a-variable.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-13-1127, wt: atelier-qr-7191-secret) [Hand-up: secretguard.py lets…](roadmap/320-child-filed-findings-via-pointing-up/1130-hand-up-the-secret-hook-misses-a-path-held-in-a-variable.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯 [Hand-up, the principal's words: a review that finds major issues has…](roadmap/320-child-filed-findings-via-pointing-up/1140-hand-up-fail-reads-as-a-broken-review.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [~] (claimed 2026-12-13-1058, wt: atelier-qr-7191-status) [Hand-up, commissioned by…](roadmap/320-child-filed-findings-via-pointing-up/1150-hand-up-an-hourly-status-update-in-every-long-run.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 

@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: nothing at session open, or before "verified", reads the
+- [~] (claimed 2026-12-13-1127, wt: atelier-qr-7191-ccopen) 🔎 **Hand-up: nothing at session open, or before "verified", reads the
       repo's published CI conclusion** `[S][doctrine][tools]`. Handed up by a
       child's queue run on 2026-10-05 over the cross-session channel, under
       `PROPAGATION.md` § *Pointing up*. **Evidence, as the child reported
