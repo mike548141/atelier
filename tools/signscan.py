@@ -66,6 +66,7 @@ signs. `gh` is only for the separate GitHub-server plane, never invoked here.
     signscan --allowed-signers <path> --boundary <sha>   # verify <sha>..HEAD
     signscan --allowed-signers <path> --rev <sha>        # verify one commit
     signscan --allowed-signers <path> --accepted <file> --boundary <sha>
+    signscan … --json-out <file>                         # and keep the report
     signscan --selftest                                  # prove the engine
 """
 
@@ -78,6 +79,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -88,6 +90,10 @@ import allowmarker  # noqa: E402
 # (merge/squash) and belongs to the gh-api plane, not the local one. Not personal
 # data: it is GitHub's own public no-reply identity.
 WEB_FLOW_EMAIL = "noreply@github.com"  # leakscan:allow: GitHub's public web-flow committer address
+
+# How many commits are verified at once. The work is in git and ssh-keygen, one
+# short process after another, so a hosted runner's few cores are the limit.
+READERS = min(8, os.cpu_count() or 1)
 
 
 class SignscanError(Exception):
@@ -197,22 +203,25 @@ def scan(repo: str, allowed_signers: str, boundary: str | None,
     # Loaded before any commit is verified, so a malformed list fails the run
     # whatever the range holds.
     excused = load_accepted(accepted) if accepted else {}
-    results = []
-    for sha in commit_range(repo, boundary, rev, env):
-        email = committer_email(repo, sha, env)
-        if email == web_flow_email:
-            results.append({"sha": sha, "plane": "github", "status": "deferred",
-                            "detail": "server-minted; verify via gh api"})
-            continue
+
+    def read(sha: str) -> dict:
+        if committer_email(repo, sha, env) == web_flow_email:
+            return {"sha": sha, "plane": "github", "status": "deferred",
+                    "detail": "server-minted; verify via gh api"}
         ok, detail = verify_machine_commit(repo, sha, allowed_abs, env)
         if not ok and sha in excused:
             e = excused[sha]
-            results.append({"sha": sha, "plane": "machine", "status": "accepted",
-                            "detail": f"accepted exception (line {e['line']}); "
-                                      f"verification said: {detail}"})
-            continue
-        results.append({"sha": sha, "plane": "machine",
-                        "status": "good" if ok else "bad", "detail": detail})
+            return {"sha": sha, "plane": "machine", "status": "accepted",
+                    "detail": f"accepted exception (line {e['line']}); "
+                              f"verification said: {detail}"}
+        return {"sha": sha, "plane": "machine",
+                "status": "good" if ok else "bad", "detail": detail}
+
+    # Each commit costs two or three short processes, and the range only grows,
+    # so a few are read at once (320/1190). `map` keeps the range's order, and
+    # re-raises the first error, so a broken read still ends the run.
+    with ThreadPoolExecutor(max_workers=READERS) as pool:
+        results = list(pool.map(read, commit_range(repo, boundary, rev, env)))
     rep = {"repo": repo, "allowed_signers": allowed_abs, "results": results}
     if accepted:
         rep["accepted"] = {"file": os.path.abspath(accepted),
@@ -372,6 +381,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--web-flow-email", default=WEB_FLOW_EMAIL,
                     help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--json-out", metavar="FILE",
+                    help="also write the --json report to FILE, so a later step "
+                         "reads this run instead of scanning again")
     ap.add_argument("--selftest", action="store_true",
                     help="prove the engine on a known fixture, then exit")
     args = ap.parse_args(argv)
@@ -388,8 +400,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"signscan: environment error — {e}", file=sys.stderr)
         return 2
 
+    as_json = json.dumps(dict(report, coverage=coverage_dict(report)), indent=2)
+    if args.json_out:
+        try:
+            with open(args.json_out, "w", encoding="utf-8") as f:
+                f.write(as_json + "\n")
+        except OSError as e:
+            print(f"signscan: environment error — cannot write {args.json_out}: {e}",
+                  file=sys.stderr)
+            return 2
     if args.json:
-        print(json.dumps(dict(report, coverage=coverage_dict(report)), indent=2))
+        print(as_json)
         bad = any(r["status"] == "bad" for r in report["results"])
         return 0 if (args.warn or not bad) else 1
 

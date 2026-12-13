@@ -109,6 +109,27 @@ class Planes(unittest.TestCase):
         self.assertEqual(rep["results"][0]["status"], "bad")
         self.assertEqual(rep["results"][0]["plane"], "machine")
 
+    def test_the_written_report_is_the_printed_one(self):
+        """320/1190: CI's second step reads the first step's report, in the
+        range's order, instead of scanning the history again."""
+        repo = TempRepo()
+        shas = [repo.commit(f"c{i}", committer_email=ss.WEB_FLOW_EMAIL if i % 3 == 0 else None)
+                for i in range(7)]
+        signers, out = os.path.join(repo.dir, "signers"), os.path.join(repo.dir, "r.json")
+        open(signers, "w").close()
+        args = ["--allowed-signers", signers, "--repo", repo.dir, "--warn", "--json-out", out]
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(ss.main(args + ["--json"]), 0)
+        with open(out, encoding="utf-8") as f:
+            written = json.load(f)
+        self.assertEqual(written, json.loads(printed.getvalue()))
+        self.assertEqual([r["sha"] for r in written["results"]], shas[::-1])
+        self.assertEqual([r["sha"] for r in written["results"] if r["plane"] == "github"],
+                         [shas[6], shas[3], shas[0]])
+        with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(printed):
+            self.assertEqual(ss.main(args[:-1] + [os.path.join(repo.dir, "no", "r.json")]), 2)
+
     def test_web_flow_commit_defers(self):
         repo = TempRepo()
         sha = repo.commit("merge", committer_email=ss.WEB_FLOW_EMAIL)

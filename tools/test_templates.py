@@ -262,6 +262,16 @@ class ReusableFloorWorkflowTest(unittest.TestCase):
         self.assertIn("signscan.py", self.text)
         self.assertIn("allowed_signers", self.text)
 
+    def test_the_history_is_verified_once_per_run(self):
+        """320/1190: the GitHub-server step ran the whole signature scan a second
+        time only to list the commits it defers. It reads the first one's report."""
+        for wf in (REUSABLE_FLOOR, REUSABLE_FLOOR.parent / "ci.yml"):
+            text = wf.read_text(encoding="utf-8")
+            scans = [ln for ln in text.splitlines() if "tools/signscan.py \\" in ln]
+            self.assertEqual(len(scans), 1, wf.name)
+            self.assertEqual(text.count('--json-out "$RUNNER_TEMP/signscan.json"'), 1, wf.name)
+            self.assertEqual(text.count('"$RUNNER_TEMP/signscan.json")'), 1, wf.name)
+
 
 REVIEWS_TEMPLATE = ROOT / "docs" / "build" / "templates" / "docs" / "reviews" / "README.md"
 REVIEW_SKILL = ROOT / "skills" / "review" / "brief.md"

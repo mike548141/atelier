@@ -227,7 +227,7 @@ jobs:
         run: |
           python3 tools/signscan.py \
             --allowed-signers allowed_signers --accepted .signscanaccept \
-            --boundary "$SIGN_BOUNDARY" --warn
+            --boundary "$SIGN_BOUNDARY" --warn --json-out "$RUNNER_TEMP/signscan.json"
 
       - name: Verify commit signatures — GitHub-server plane (warn-first)
         env:
@@ -235,9 +235,8 @@ jobs:
         run: |
           # Merge/squash commits GitHub minted (two already on main: a0ef731,
           # 4b2cf6f) carry no machine key — assert GitHub's own verification.
-          DEFERRED=$(python3 tools/signscan.py \
-            --allowed-signers allowed_signers --boundary "$SIGN_BOUNDARY" --json \
-            | python3 -c 'import json,sys; [print(r["sha"]) for r in json.load(sys.stdin)["results"] if r["plane"]=="github"]')
+          # Read from the step above's report, never a second scan (320/1190).
+          DEFERRED=$(python3 -c 'import json,sys; [print(r["sha"]) for r in json.load(open(sys.argv[1]))["results"] if r["plane"]=="github"]' "$RUNNER_TEMP/signscan.json")
           for SHA in $DEFERRED; do
             V=$(gh api "repos/${{ github.repository }}/commits/$SHA" --jq '.commit.verification.verified' 2>/dev/null || echo error)
             [ "$V" = "true" ] || echo "::warning::server commit $SHA not GitHub-verified (got: $V)"
