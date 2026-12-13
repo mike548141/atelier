@@ -50,8 +50,9 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `invented` is counted and printed, not a finding. A public child needs this before 2027-03-08.
 - **`pins.py`** reads a child's mainline whatever it is called, and a sweep's prompts stop at a content
   refusal (`320/1090`, `320/1100`).
-- **A cost or time limit is never passed to a reviewer** (`320/1160`), and the verdict words are
-  defined where they are used (`320/1140`).
+- **A cost or time limit is never passed to a reviewer** (`320/1160`), and a new review's
+  verdict is **Sound**, **Sound with findings** or **Not ready to use**, in place of PASS,
+  PASS-WITH-FINDINGS and FAIL (`320/1140`). Old records keep their words; `pointerscan` reads both.
 - **`floorfleet` compares each child's pre-commit hook with the sample at that child's pin**
   (`320/1120`). It had called any hook that named `floor.py` current; 19 of 26 had drifted.
 - **Adopter action.** Run `./instruments/install` again for the new man pages. Re-copy

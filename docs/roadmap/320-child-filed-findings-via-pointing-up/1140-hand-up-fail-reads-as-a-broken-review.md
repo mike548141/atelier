@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up, the principal's words: a review that finds major issues has not failed. `FAIL` is the house's verdict word for exactly that, and `FAILED` is the run word for a pass that gave no verdict.** Reported 2026-12-13 by a private child's session at his request <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -53,9 +53,13 @@
       the reviewer's judgement and not a count.
       `review: not warranted`: it defines words already in use and carries his
       own sentence; a wrong report is seen by him the moment he reads it.
-      🎯 **Owed to the principal: whether the words themselves change** for new
-      reviews, which is his to pick. Offered: *Sound* / *Sound, with findings*
-      / *Not ready to use*. Recommended: yes, from a date, with old records
-      left as they are. `tools/pointerscan.py` and any brief already queued
-      must read both sets first. He was asleep when this landed; it is put to
-      him at this run's end.
+      ✅ **The words changed, 2026-12-13.** Asked whether new reviews should use
+      clearer words, the principal picked *"Yes, new words (Recommended)"* (option text
+      Claude's: *"New reviews say Sound, Sound with findings, or Not ready to use. Each
+      describes the work, so it can't be mistaken for the review breaking. Old records
+      keep their words"*). An answer to options offered, not a ruling in his words.
+      Built the same day: `REVIEW.md` § *The lifecycle* step 3, `brief.md`, `run.md`, and
+      `tools/pointerscan.py`, which reads both sets. No other tool here reads a verdict
+      word. Briefs already queued stay as written.
+      `review: not warranted`: three words swapped one for one, in a definition he read
+      and picked.

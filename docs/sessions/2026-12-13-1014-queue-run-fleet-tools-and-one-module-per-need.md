@@ -18,7 +18,7 @@ in another session.
 | The fleet sweep and the board | `320/1060`, `1080`, `1090`, `1100`, `130/040`, `160/1950` to `1970` marks, `320/1120` hook half |
 | Guards | `320/1130` and `1180` (secret hook), `320/550` (message body), `320/1020` (made-up test data), `320/270` (a local date), `320/1190` (signatures read once) |
 | Reading Messages and Photos | `210/810` (`ccapple --wal`, the newest rows) |
-| Words | `320/1140` half: what a verdict word means, and how to report one |
+| Words | `320/1140`: new reviews say Sound, Sound with findings or Not ready to use, the principal's pick at the close |
 
 - **Hand-ups landed:** PRs #165 to #169, the first act of the run.
 - **Measured and not built:** `210/530`, a gate on an author claiming its own review. No
@@ -45,8 +45,6 @@ in another session.
 
 ## Open
 
-- 🎯 `320/1140`: whether new reviews change their verdict words. Put to the principal at the
-  close.
 - `160/2090`: the cold pass on the secret hook. This session may neither brief nor run it.
 - `490/030`: one module for session transcripts, the last of the section and the largest.
 - `430/010`: a paused pass recorded as paused, and its two owed passes.

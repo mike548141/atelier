@@ -426,6 +426,13 @@ class QueueStateTest(unittest.TestCase):
         closed = self.LANDED.replace(f"- {Q} ", "- [x] ", 1)
         self.assertEqual(dets(closed), [])
 
+    def test_the_verdict_words_old_and_new_say_the_review_has_run(self):
+        """320/1140: new words from 2026-12-13; older records keep theirs."""
+        for said in ("PASS-WITH-FINDINGS", "**Sound with findings**", "**Not ready to use**"):
+            with self.subTest(said=said):
+                self.assertTrue(pointerscan._REVIEWED.search(f"The reviewer said {said}."))
+        self.assertFalse(pointerscan._REVIEWED.search("The tool is not ready to use yet."))
+
     def test_a_verdict_link_alone_is_not_landing(self):
         """A pointer queuing a further pass cites the verdicts before it."""
         text = (f"- {Q} **Review queued — the application.** Delta: x.\n"

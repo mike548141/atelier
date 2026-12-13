@@ -385,6 +385,9 @@ _REVIEWED = re.compile(
     r"\]\(\s*(?:\.\./)*reviews/[^)]+\)"      # a link into the verdict store
     r"|\bREVIEWED\s+\d{4}-\d{2}-\d{2}\b"
     r"|\bPASS-WITH-FINDINGS\b"
+    # The words since 2026-12-13 (REVIEW.md, The lifecycle). "Not ready to use"
+    # is ordinary prose too, so it counts only in bold, as a verdict is written.
+    r"|\bsound with findings\b|\*\*not ready to use\*\*"
     r"|\bthe verdict is (?:above|below)\b",
     re.I)
 # Evidence the cycle has moved past the review — used to name the state, so the

@@ -510,14 +510,18 @@ artefact**, not a throwaway chat:
    `.deferred.md` sibling is folded in below the verdict and deleted at this
    step — the split exists to protect the reviewer during the run, and the
    record it leaves behind is one file, as it always was.
-   **The verdict word judges the work, never the review**: **PASS**, sound as
-   it stands; **PASS-WITH-FINDINGS**, sound to rely on, with findings to
-   decide; **FAIL**, not to be relied on as it stands, in the reviewer's
+   **The verdict word judges the work, never the review**: **Sound**, as it
+   stands; **Sound with findings**, sound to rely on, with findings to decide;
+   **Not ready to use**, not to be relied on as it stands, in the reviewer's
    judgement, for the MAJORs it names. A review that returns any of the three
-   has done its job, FAIL above all. A review *fails* only when it ends with no
-   verdict, which is a drain pass's `RESULT: FAILED`. So a report to the
+   has done its job, the last above all. A review *fails* only when it ends with
+   no verdict, which is a drain pass's `RESULT: FAILED`. So a report to the
    principal says the review finished and what it found ("finished: 2 major
-   issues, not ready to use"), and never "the review failed" for a FAIL. (The
+   issues, not ready to use"), and never "the review failed". New verdicts use
+   these words from 2026-12-13, the principal's pick from options offered. The
+   words before them were PASS, PASS-WITH-FINDINGS and FAIL, in that order:
+   older records keep theirs, and a brief written before then may still ask for
+   them. (The
    principal, 2026-12-13, `320/1140`: *"To me a review has not "failed" if it
    found major issues - that is its purpose to find risks, issues and
    improvements. To say a review failed would mean something like it failed to
@@ -559,7 +563,7 @@ faith. So every verdict carries an open record of the work:
   criterion that decides it.
 
 The test is that a third party could re-run the method and reach the same
-verdict. It binds a FAIL as much as a PASS: a MAJOR finding with no visible
+verdict. It binds a Not ready to use as much as a Sound: a MAJOR finding with no visible
 evidence is no more trustworthy than a clean verdict with no trail (*What review
 is not*). A verdict without that record is incomplete, however right its
 findings turn out to be. Where the model or the harness will not let part of the
