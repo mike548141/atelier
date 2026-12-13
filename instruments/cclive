@@ -30,6 +30,7 @@ const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 
 const { FRESH_MS, board, CLAIM_LINE } = require(path.join(__dirname, 'ccclose'));
+const store = require(path.join(__dirname, 'ccstore.js'));
 
 // Reads per fresh transcript. Over 20 MB exists in the store; the fields wanted
 // are in the last few records.
@@ -712,7 +713,7 @@ async function main() {
   const now = Date.now();
   const freshMs = opts.fresh !== null ? opts.fresh * 60000 : FRESH_MS;
   const { repos: found, reports } = discover(resolveRoots(opts));
-  const projects = path.join(os.homedir(), '.claude', 'projects');
+  const projects = store.projectsDir();
   const repos = await mapLimit(found, POOL, (r) => readRepo(r, now));
   const index = buildIndex(repos);
   const { fresh, stats } = collectTranscripts(projects, now, freshMs);

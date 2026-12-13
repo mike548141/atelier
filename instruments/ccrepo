@@ -37,6 +37,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const store = require(path.join(__dirname, 'ccstore.js'));
+const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags } = store;
 
 // Source selection (archive vs live), read straight off argv so the log-reading
 // functions below can consult it. Module-load-inert — no output, no exit. --dest
@@ -607,53 +609,18 @@ function buildDimFilter(specs) {
 
 // --- reading the raw logs ------------------------------------------------
 
-const projectsDir = path.join(os.homedir(), '.claude', 'projects');
-
-// The ccarchive mirror location, resolved exactly as ccarchive does, and the
-// live-vs-archive source root the walk reads. LOG_EXT is the on-disk suffix in
+// The live-vs-archive source root the walk reads. LOG_EXT is the on-disk suffix in
 // each store (.jsonl live, .jsonl.gz in the mirror).
-function defaultArchiveDest(home) {
-  return path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', 'cc-transcripts');
-}
-function archiveRoot() {
-  return destArg || process.env.CCARCHIVE_DEST || defaultArchiveDest(os.homedir());
-}
-function sourceRoot() { return fromArchive ? archiveRoot() : projectsDir; }
+const archiveRoot = () => store.archiveRoot(destArg);
+function sourceRoot() { return fromArchive ? archiveRoot() : store.projectsDir(); }
 const LOG_EXT = fromArchive ? '.jsonl.gz' : '.jsonl';
 
 function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
 
-// iCloud's "Optimise Mac Storage" can evict an archived .gz to a dataless
-// placeholder; *reading* one faults the bytes back down. ccrepo reads every file
-// to sum spend, so a whole-archive run over an evicted mirror would bulk-download
-// the history — skipped by default (counted as a gap), --materialise opts in.
-// Ported from ccarchive: same SF_DATALESS signal, same CCARCHIVE_SIMULATE_DATALESS
-// test seam (an eviction can't be forced on demand); its comments hold the full
-// why (stat is metadata-only and never faults a file back).
-const SF_DATALESS = 0x40000000;
-function isDatalessFlags(flags) {
-  return Number.isFinite(flags) && (flags & SF_DATALESS) !== 0;
-}
-function statFlags(p) {
-  if (process.platform !== 'darwin') return null;
-  try {
-    const n = Number(execFileSync('stat', ['-f', '%f', p], { encoding: 'utf8' }).trim());
-    return Number.isFinite(n) ? n : null;
-  } catch { return null; }
-}
-function isDataless(p) {
-  const sim = process.env.CCARCHIVE_SIMULATE_DATALESS;
-  if (sim) return sim.split(',').some((s) => s !== '' && p.includes(s));
-  const flags = statFlags(p);
-  return flags === null ? false : isDatalessFlags(flags);
-}
-
-// Read a log's full text, transparently gunzipping an archived .gz mirror — the
-// walk below stays blind to which store the bytes came from.
-function readLogText(file) {
-  const raw = fs.readFileSync(file);
-  return file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8');
-}
+// An archived .gz that iCloud has evicted is fetched back by *reading* it. ccrepo
+// reads every file to sum spend, so a whole-archive run would bulk-download the
+// history: an evicted one is skipped and counted as a gap, and --materialise opts
+// in. ccstore.js holds the test for it.
 
 // --- rollup precompute ledger (the speed layer) --------------------------
 //
@@ -760,15 +727,6 @@ function cwdFromLog(file) {
   const m = chunk.match(/"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/);
   if (!m) return null;
   try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
-}
-// Claude Code names a project folder after the session's cwd, with every
-// character outside [A-Za-z0-9] replaced by '-'.
-function encodeProjectDir(cwd) { return String(cwd).replace(/[^A-Za-z0-9]/g, '-'); }
-// A logged cwd names this folder's repo only when it encodes to the folder's own
-// name. A transcript copied in from a checkout that was since renamed or moved
-// still carries the old cwd, and must not label the folder with the old name.
-function cwdLabelFor(encoded, cwd) {
-  return cwd && encodeProjectDir(cwd) === encoded ? path.basename(cwd) : null;
 }
 // A ledger label is trusted only when the folder's name ends with it, encoded —
 // so a label a copied transcript planted before this check is re-derived.
@@ -926,6 +884,7 @@ function readAllEvents(covers, pricing, rollup) {
   let dirs;
   try { dirs = fs.readdirSync(root); }
   catch { return { events: [], repoLabels, unpriced: new Map(), viaPrefix: new Map(), evicted, rollup: rollup ? { path: rollup.path, hits, misses } : null }; }
+  const walk = [];
   for (const enc of dirs) {
     // _external is ccarchive's reserved home for the archived history.jsonl, not a
     // repo folder — never a session log to price. _untrusted holds files ccarchive
@@ -935,19 +894,25 @@ function readAllEvents(covers, pricing, rollup) {
     if (fromArchive && ['_external', '_untrusted', '_anomalies', '_versions'].includes(enc)) continue;
     const dir = path.join(root, enc);
     if (!isDir(dir)) continue;
+    walk.push([enc, [...walkSessionFiles(dir, null)]]);
+  }
+  // One batched stat for the whole archive, not one process per mirror (490/070).
+  const gone = fromArchive && !materialise
+    ? store.datalessPaths(walk.flatMap(([, files]) => files.map((f) => f.full))) : new Set();
+  for (const [enc, files] of walk) {
     // Seed the label from the ledger when we have it — a cached dir then needs no
     // main-file read at all. cwd is written once at session start, so the cached
     // label stays valid for the life of the file. A ledger label that does not
     // fit the folder's name is dropped and re-derived (see ledgerLabelFits).
     let lab = (rootEntry && rootEntry.labels[enc]) || null;
     if (lab !== null && !ledgerLabelFits(enc, lab)) lab = null;
-    for (const { full, session, sub } of walkSessionFiles(dir, null)) {
+    for (const { full, session, sub } of files) {
       // An evicted archive mirror is skipped, not read: ccrepo reads every file,
       // so reading it would fault its bytes back from iCloud. Counted as a gap;
       // --materialise opts into reading (and thus re-downloading) them. Checked
       // before the cache so eviction handling is byte-identical with the ledger
       // on or off (a dataless file is a gap either way, never served from cache).
-      if (fromArchive && !materialise && isDataless(full)) { evicted++; continue; }
+      if (gone.has(full)) { evicted++; continue; }
 
       // Repo label from a main (non-subagent) file's cwd — a subagent may run in
       // a worktree whose basename isn't the repo's. Read on a cache hit too, but

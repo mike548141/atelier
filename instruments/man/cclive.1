@@ -162,6 +162,13 @@ Session transcripts, read by modification time and a bounded tail.
 Agent transcripts, likewise.
 .SH ENVIRONMENT
 .TP
+.B CLAUDE_CONFIG_DIR
+Claude Code's own folder, when it is not
+.IR ~/.claude :
+the session logs are read from
+.I projects/
+in it.
+.TP
 .B CCLIVE_ROOTS
 Colon-separated search roots, used when no
 .B \-\-root

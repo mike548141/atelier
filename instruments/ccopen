@@ -35,6 +35,7 @@ const path = require('node:path');
 
 const cc = require(path.join(__dirname, 'ccclose'));
 const cl = require(path.join(__dirname, 'cclive'));
+const store = require(path.join(__dirname, 'ccstore.js'));
 
 const { git, lines, clip, isDir, isFile } = cc;
 
@@ -238,7 +239,7 @@ const L_LIVE = 'Live work';
 async function liveRead(repo, selfId) {
   const now = Date.now();
   const rep = await cl.readRepo({ name: path.basename(repo.root), root: repo.root }, now);
-  const projects = path.join(os.homedir(), '.claude', 'projects');
+  const projects = store.projectsDir();
   const { fresh, stats } = cl.collectTranscripts(projects, now, cc.FRESH_MS);
   const others = selfId ? fresh.filter((f) => f.session !== selfId) : fresh;
   const index = cl.buildIndex([rep]);

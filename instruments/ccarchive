@@ -87,6 +87,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
+const store = require(path.join(__dirname, 'ccstore.js'));
+const { isDatalessFlags, statFlags, isDataless, datalessPaths } = store;
 
 const argv = process.argv.slice(2);
 
@@ -176,11 +178,7 @@ function checkScheduleArgs(args) {
 
 // --- pure helpers (unit-tested; no filesystem side effects) --------------
 
-// The macOS iCloud Drive root, derived at runtime — no hardcoded home path, so
-// this file carries no personal data (atelier is public; ADR 0005/0006).
-function defaultDest(home) {
-  return path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', 'cc-transcripts');
-}
+const defaultDest = store.defaultArchiveDest;
 
 // The archived path for one source log: mirror its path relative to the source
 // root under the dest root, with a .gz suffix.
@@ -595,59 +593,6 @@ function listSources(srcRoot, errors) {
     .filter((e) => { try { return fs.statSync(e.abs).isFile(); } catch { return false; } })
     .map((e) => ({ abs: e.abs, rel: e.rel, external: true }));
   return [...under, ...ext];
-}
-
-// --- iCloud dataless-file awareness --------------------------------------
-// iCloud Drive's "Optimise Mac Storage" evicts the local bytes of files it
-// judges unused, leaving a *dataless* placeholder: the content still lives in
-// the cloud and faults back on the next read, but no bytes sit on disk. The
-// archive dest defaults to iCloud Drive, so its .gz files are prime eviction
-// targets. Reading one re-downloads it — fine for a deliberate restore, ruinous
-// for a whole-archive --verify that would drag the entire history back onto disk
-// and defeat the point of eviction.
-//
-// macOS records eviction as the SF_DATALESS bit in st_flags. Node's fs.Stats
-// does NOT expose st_flags (no `flags` field, even with { bigint: true } —
-// checked on Node 24), and process.binding is off-limits, so the only
-// stdlib-clean signal is to shell out to BSD `stat -f %f`, which prints st_flags
-// as a decimal. `stat` reads metadata only — it does NOT fault an evicted file
-// back (verified read-only against a genuinely dataless iCloud file: repeated
-// stat left it dataless). fs.statSync, used elsewhere only for mtime, is
-// likewise non-faulting — so the incremental archive freshness check and the
-// manifest write never re-download an evicted mirror.
-const SF_DATALESS = 0x40000000;
-
-// Pure: does a st_flags value carry the dataless bit? Unit-tested against the
-// real observed value on an evicted iCloud file (0x40000060 = SF_DATALESS +
-// UF_COMPRESSED; UF_COMPRESSED alone does NOT mean evicted).
-function isDatalessFlags(flags) {
-  return Number.isFinite(flags) && (flags & SF_DATALESS) !== 0;
-}
-
-// Read a path's BSD st_flags via `stat -f %f`. Returns null when the signal is
-// simply unavailable — non-Darwin, no `stat`, a failed call, or an unparseable
-// value — so a caller treats "unknown" as "not evicted". The whole mechanism
-// therefore cleanly no-ops off macOS and on non-iCloud volumes (where the bit is
-// just 0), never crashing and never false-positiving.
-function statFlags(p) {
-  if (process.platform !== 'darwin') return null;
-  try {
-    const n = Number(execFileSync('stat', ['-f', '%f', p], { encoding: 'utf8' }).trim());
-    return Number.isFinite(n) ? n : null;
-  } catch { return null; }
-}
-
-// Is this archive file an evicted iCloud placeholder whose bytes are not local?
-// Test seam: CCARCHIVE_SIMULATE_DATALESS holds comma-separated path substrings to
-// treat as dataless, so the classify/skip logic is exercisable over synthetic
-// fixtures that can never truly be evicted — an eviction cannot be forced on
-// demand, and this tool must never evict anything itself. Absent the env var it
-// is purely the real stat-based signal above.
-function isDataless(p) {
-  const sim = process.env.CCARCHIVE_SIMULATE_DATALESS;
-  if (sim) return sim.split(',').some((s) => s !== '' && p.includes(s));
-  const flags = statFlags(p);
-  return flags === null ? false : isDatalessFlags(flags);
 }
 
 // --- integrity: sha256 manifest + verify ---------------------------------
@@ -1469,33 +1414,6 @@ function metadataAgrees(entry, st) {
 // pass in archiveRun) or rewritten it.
 function isLegacyEntry(entry) {
   return !!entry && (typeof entry.gzBytes !== 'number' || typeof entry.gzMtimeMs !== 'number');
-}
-
-// Which of these paths are iCloud-evicted (dataless)? One `stat` spawn per few hundred
-// paths instead of one per path (a spawn costs ~15 ms), the same batching cctranscript
-// uses for the archive. Honours CCARCHIVE_SIMULATE_DATALESS; off macOS nothing is.
-function datalessPaths(paths) {
-  const out = new Set();
-  if (process.env.CCARCHIVE_SIMULATE_DATALESS || process.platform !== 'darwin') {
-    for (const p of paths) if (isDataless(p)) out.add(p);
-    return out;
-  }
-  const CHUNK = 400;
-  for (let i = 0; i < paths.length; i += CHUNK) {
-    const chunk = paths.slice(i, i + CHUNK);
-    let text = '';
-    try {
-      text = execFileSync('stat', ['-f', '%f\t%N', ...chunk],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-    } catch (e) { text = (e && typeof e.stdout === 'string') ? e.stdout : ''; }
-    for (const line of text.split('\n')) {
-      const tab = line.indexOf('\t');
-      if (tab < 0) continue;
-      const n = Number(line.slice(0, tab));
-      if (isDatalessFlags(n)) out.add(line.slice(tab + 1));
-    }
-  }
-  return out;
 }
 
 // The wall-clock slice of one run the legacy catch-up may use (see archiveRun). A
@@ -2403,7 +2321,7 @@ function run() {
   const force = argv.includes('--force');
   const materialise = argv.includes('--materialise');
   const home = os.homedir();
-  const srcRoot = takeValue('--source') || path.join(home, '.claude', 'projects');
+  const srcRoot = takeValue('--source') || store.projectsDir();
   const destRoot = takeValue('--dest') || process.env.CCARCHIVE_DEST || defaultDest(home);
   const keyPath = resolveKeyPath(home);
 
