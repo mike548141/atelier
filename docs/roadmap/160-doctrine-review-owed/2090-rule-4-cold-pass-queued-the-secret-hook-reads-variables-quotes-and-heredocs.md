@@ -23,3 +23,13 @@
       plain split showed (it is meant to add refusals only).
       *Test evidence at authoring:* 27 tests pass under Python 3.9 and 3.14; the
       replays are in the two items.
+      **Brief written 2026-12-13 UTC:**
+      [`../../reviews/2026-12-13-1955-secretguard-variables-quotes-heredocs-cold.md`](../../reviews/2026-12-13-1955-secretguard-variables-quotes-heredocs-cold.md),
+      covering `8e8e2797`, `70e77b5c` and `019ac090` on the three paths above (no later
+      commit had touched the tool or its tests at `4d0b9226`), finding prefix `GV`. Its
+      held-back sibling (1 pointer to the author's account, 7 observations) is held
+      user-local, outside the repo, every worktree and every scratchpad. Written by
+      headless brief-writer `a442bb6f` (Opus 5.5), started by a fleet health sweep
+      (orchestrator `88e24f68`); neither wrote any part of the subject, and both are
+      barred from running the pass. No pass run: queued, waiting on the principal's
+      approval of the review tier.
