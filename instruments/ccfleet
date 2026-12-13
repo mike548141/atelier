@@ -1354,6 +1354,17 @@ def read_machine(cfg=None):
 
 # ---------- git facts ----------
 
+def drop_hook_git_env():
+    """Forget the repo a git hook is committing, for this process and all it
+    starts. Every git call here names its own repo, and with GIT_DIR and kin set
+    git answers about the hook's instead, with an answer that reads as normal
+    (490/090). The names are tools/filewalk.py's."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "tools"))
+    from filewalk import REPO_ENV
+    for name in REPO_ENV:
+        os.environ.pop(name, None)
+
+
 def git(*args, cwd=None, check=True):
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     if check and r.returncode != 0:
@@ -4811,6 +4822,7 @@ def check(cfg, prompts, sets):
 
 
 def main(argv=None):
+    drop_hook_git_env()
     ap = argparse.ArgumentParser(
         prog="ccfleet", formatter_class=argparse.RawDescriptionHelpFormatter,
         description="Run headless Claude Code sessions across a fleet of repos, each started inside a\n"

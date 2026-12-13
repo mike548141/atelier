@@ -154,6 +154,25 @@ def sh(*args, cwd=None):
     return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
+class HookGitEnv(unittest.TestCase):
+    def test_a_hooks_git_dir_does_not_reach_a_read(self):
+        """490/090: inside a git hook, every git call answered about the hook's
+        repo. ccfleet forgets it at its start, for itself and what it starts."""
+        tmp = tempfile.mkdtemp(prefix="ccfleet-hookenv-")
+        self.addCleanup(subprocess.run, ["rm", "-rf", tmp])
+        for name in ("mine", "hooks"):
+            subprocess.run(["git", "init", "-q", "-b", name, os.path.join(tmp, name)], check=True)
+        code = (f"import importlib.machinery, importlib.util, sys\n"
+                f"l = importlib.machinery.SourceFileLoader('c', {TOOL!r})\n"
+                "s = importlib.util.spec_from_loader('c', l)\n"
+                "m = importlib.util.module_from_spec(s); l.exec_module(m)\n"
+                "m.drop_hook_git_env()\n"
+                f"print(m.worktree_branch({os.path.join(tmp, 'mine')!r}))\n")
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                             env=dict(os.environ, GIT_DIR=os.path.join(tmp, "hooks", ".git")))
+        self.assertEqual(out.stdout.strip(), "mine", out.stderr)
+
+
 class Gate(unittest.TestCase):
     g = {"max_load": 24, "min_mem_pct": 25, "min_disk_gb": 20}
 
