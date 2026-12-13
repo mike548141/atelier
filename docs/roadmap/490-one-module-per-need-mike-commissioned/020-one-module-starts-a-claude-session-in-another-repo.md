@@ -1,4 +1,4 @@
-- [ ] 💡 **One module starts a Claude session in another repo, so the usage
+- [~] (claimed 2026-12-13-1442, wt: atelier-qr-7191-int) 💡 **One module starts a Claude session in another repo, so the usage
       bills that repo; every tool that needs one calls it** `[M][build]`. Mike's
       own example of the defect (words in this section's README).
       Filed 2026-12-05 by session bb956ba7.
