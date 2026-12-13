@@ -179,6 +179,36 @@ class PublicRepoTest(Fixture):
         code, _ = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
         self.assertEqual(code, 0, "atelier's own fixtures are not counted")
 
+    INVENTED = "x = 'y'  # leakscan:allow:nz-address: invented, a made-up venue\n"
+
+    def test_an_invented_marker_in_a_fixture_is_counted_and_not_a_finding(self):
+        for rel in ("tests/data.py", "pkg/test_venues.py", "web/venue.test.js", "a/fixtures/v.json"):
+            self.write(rel, self.INVENTED)
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unlisted-marker", out)
+        self.assertIn("4 marker(s) in test or fixture files say their data is invented", out)
+
+    def test_the_word_changes_nothing_outside_a_fixture(self):
+        self.write("docs/other.md", self.INVENTED)
+        self.write("src/contest.py", self.INVENTED)
+        self.commit_all()
+        _, out = self.run_main()
+        self.assertEqual(out.count("[unlisted-marker]"), 2)
+
+    def test_a_fixture_marker_that_does_not_say_invented_is_a_finding_and_is_told(self):
+        self.write("tests/data.py", "x  # leakscan:allow:nz-phone: not invented, his number\n")
+        self.commit_all()
+        _, out = self.run_main()
+        self.assertIn("[unlisted-marker]", out)
+        self.assertIn("begin the marker's reason with the word `invented`", out)
+
+    def test_a_listed_string_in_a_fixture_is_still_a_finding(self):
+        self.write("tests/data.py", "examplehandle " + self.INVENTED)
+        self.commit_all()
+        self.assertIn("[unlisted-holder]", self.run_main()[1])
+
     def test_an_untracked_file_is_not_read(self):
         self.commit_all()
         self.write("docs/untracked.md", MARKER_LINE)
