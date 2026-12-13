@@ -42,3 +42,16 @@
       is detached (stdin, terminal or environment), not the machine. Not
       diagnosed further.
 
+      📏 **Fixed, 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+      orchestrating):** the stand-in `ccclose` (`FAKE_CCCLOSE` in
+      `instruments/test_ccfleet.py`) now reads its niceness with
+      `os.getpriority(os.PRIO_PROCESS, 0)` instead of `os.nice(0)`, and so does the
+      one test that compared against it; what the tests assert is unchanged. A new
+      test, `test_the_stub_reads_its_niceness_without_calling_nice`, runs the stub with
+      `os.nice` made to raise `PermissionError`, as the niced process did: it failed
+      against the old stub and passes now. Not reproduced on the worker's machine (all
+      14 `FleetClose` tests passed under `nice -n 10` before the fix too), so the cure
+      rests on the filed probe, not on a failure seen here. After the fix the class
+      passes plainly and under `nice -n 10`, under `/usr/bin/python3` (3.9) and
+      `python3`.
+

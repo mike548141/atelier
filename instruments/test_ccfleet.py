@@ -3435,13 +3435,15 @@ class DPFixes(unittest.TestCase):
 # A stand-in for ccclose: answers `--session ID --root DIR --json` from the
 # JSON file $STUB_DATA (keyed by session id) and notes each call, with the
 # niceness it ran at, in $STUB_REC. Exits 1 on a failing verdict, as ccclose does.
+# It reads the niceness with getpriority, never os.nice(0): on macOS nice(0)
+# raises PermissionError in a process that is already niced (210/790).
 FAKE_CCCLOSE = textwrap.dedent("""\
     #!@PY@
     import json, os, sys
     a = sys.argv[1:]
     sid, root = a[a.index("--session") + 1], a[a.index("--root") + 1]
     with open(os.environ["STUB_REC"], "a") as f:
-        f.write(json.dumps({"argv": a, "nice": os.nice(0)}) + "\\n")
+        f.write(json.dumps({"argv": a, "nice": os.getpriority(os.PRIO_PROCESS, 0)}) + "\\n")
     r = json.load(open(os.environ["STUB_DATA"])).get(sid)
     if r is None:
         print("no such session", file=sys.stderr)
@@ -3559,7 +3561,23 @@ class FleetClose(unittest.TestCase):
         for c, repo in zip(calls, ("alpha", "alpha", "beta")):
             self.assertEqual(c["argv"], ["--session", c["argv"][1], "--root", os.path.join(self.src, repo),
                                          "--json"])
-            self.assertGreater(c["nice"], os.nice(0), "run under nice")
+            self.assertGreater(c["nice"], os.getpriority(os.PRIO_PROCESS, 0), "run under nice")
+
+    def test_the_stub_reads_its_niceness_without_calling_nice(self):
+        # 210/790: os.nice(0) raises PermissionError on macOS in an already-niced
+        # process, so the stub must not call it. Run the stub with os.nice made to
+        # raise, as that process does, and with getpriority as the only way to read.
+        wr(self.data, json.dumps(self.readings))
+        guard = ("import os, runpy, sys\n"
+                 "def no_nice(*a):\n    raise PermissionError(1, 'Operation not permitted')\n"
+                 "os.nice = no_nice\n"
+                 "sys.argv = sys.argv[1:]\n"
+                 "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        env = dict(os.environ, STUB_REC=self.rec, STUB_DATA=self.data)
+        r = subprocess.run([sys.executable, "-c", guard, self.stub, "--session", "sid-pass", "--root", self.src,
+                            "--json"], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.calls()[0]["nice"], os.getpriority(os.PRIO_PROCESS, 0))
 
     def test_no_failure_exits_0(self):
         self.readings["sid-fail"] = stub_reading("pass", [RECORD_OK])
