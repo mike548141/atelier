@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-13-1058, wt: atelier-qr-7191-status) **Hand-up, commissioned by the principal: every long-running session (reviews, briefs, work runs, sweeps) gives him an hourly status update, from one tool so it is consistent and costs the session little.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up, commissioned by the principal: every long-running session (reviews, briefs, work runs, sweeps) gives him an hourly status update, from one tool so it is consistent and costs the session little.** Reported 2026-12-13 by a private child's drain session <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -95,3 +95,12 @@
       next review by name, unless the queue's `evidence` rows carry a `rank`.
       **Still owed here:** the hourly duty, written once in doctrine and
       pointed at from the review, work and fleet skills.
+
+      ✅ **Done 2026-12-13 (same run):** the duty is in `COMMUNICATION.md` § *A
+      long run reports every hour*, with his words, and the review drain, the
+      sweep, the briefs run and the queue run (`CONCURRENCY.md`) point at it.
+      The load and heat governor stays with `320/980`, which can reuse
+      `read_machine()`. `review: not warranted`: it reads and reports only; the
+      refactor beneath it moved shared reads without changing them, and the
+      drain's own tests pass untouched. A wrong figure is the risk, and
+      the meter, the load and the machine are each one command to check.

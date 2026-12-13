@@ -50,7 +50,8 @@ action narrows the run to that repo.
    `run_in_background`: one writer at a time per repo, so two briefs never
    race for one board, in a `kit_dir` of its own (one driver per `kit_dir`).
    The gate, the stop file, the reset cut-off, a settled job and the re-run
-   after UTC midnight behave as in `sweep.md` step 5.
+   after UTC midnight behave as in `sweep.md` step 5, and so does the
+   hourly status update.
 5. **Verify each result**, never on the writer's word: the brief at the
    pushed head (`git show origin/<branch>:<path>`), its held sibling in
    `HELD_DIR`, the item pointing at it, and CI green at that head
@@ -60,13 +61,17 @@ action narrows the run to that repo.
    holds only the rows reported in step 6.
 6. **Report**, outcome first: how many briefs are ready for the next drain,
    then a table per repo (written, sent back, skipped, blocked, each with
-   its path or reason). Under its own heading, every row a writer sent back
-   as failing the bar, with the answer that failed and what catches the
-   failure, for the principal to accept or to order the pass anyway (his
-   order outranks the test). Then the review candidates from step 1, and
-   the rows this session built.
+   its path or reason, and the hook refusals each writer met with what it then
+   did, from its `HOOK REFUSALS:` line, `none` stated where there were none).
+   A writer a hook refused on content ended `BLOCKED` and quoted the refusal:
+   `sweep.md` step 6d says what the orchestrator does with it. Under its
+   own heading, every row a writer sent back as failing the bar, with the
+   answer that failed and what catches the failure, for the principal to
+   accept or to order the pass anyway (his order outranks the test). Then
+   the review candidates from step 1, and the rows this session built.
 7. **Close** as `sweep.md` step 8 does: the session record names every
-   writer session id and commit, and no job worktree is left unaccounted.
+   writer session id and commit and every hook refusal a writer met, and no
+   job worktree is left unaccounted.
 
 ## The bar is the writer's to apply
 

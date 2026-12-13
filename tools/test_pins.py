@@ -156,6 +156,73 @@ class RealRepos(unittest.TestCase):
         self.assertEqual(info.status, pins.STATUS_AHEAD)
         self.assertEqual(info.ahead, 1)
 
+    def _named(self, name, cwd, *extra):
+        """pins.py as a subprocess run from `cwd`, naming one child by `name`."""
+        env = {k: v for k, v in os.environ.items() if k != "ATELIER_ESTATE_ROOT"}
+        boot = ("import sys, datetime; sys.path.insert(0, sys.argv.pop(1)); import pins; "
+                f"pins._utc_today = lambda: datetime.date{BEFORE_COPY_GATE.timetuple()[:3]}; "
+                "sys.exit(pins.main(sys.argv[1:]))")
+        return subprocess.run(
+            [sys.executable, "-c", boot, str(TOOLS_DIR), "--atelier", str(self.atelier),
+             "--head", "--json", "--child", name, *extra],
+            cwd=str(cwd), capture_output=True, text=True, env=env)
+
+    def test_a_bare_child_name_is_found_from_a_directory_that_is_not_the_estate(self):
+        # 320/1100: a worker runs inside the child's worktree, where the name
+        # is no directory, and `--child <name>` used to say "not found".
+        self._child("kid", self.head)
+        elsewhere = Path(self.tmp) / "elsewhere"
+        elsewhere.mkdir()
+        proc = self._named("kid", elsewhere)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        row = json.loads(proc.stdout)["children"][0]
+        self.assertEqual((row["name"], row["status"]), ("kid", pins.STATUS_CURRENT))
+        self.assertIn(f"using {(self.parent / 'kid').resolve()}", proc.stderr)
+
+    def test_a_directory_here_with_the_name_keeps_the_old_result(self):
+        self._child("kid", self.head)
+        here = Path(self.tmp) / "here"
+        (here / "kid").mkdir(parents=True)
+        proc = self._named("kid", here)
+        self.assertEqual(json.loads(proc.stdout)["children"][0]["path"],
+                         str(Path("kid")))
+        self.assertNotIn("using", proc.stderr)
+
+    def test_a_worktree_named_for_the_child_still_finds_the_primary_checkout(self):
+        kid = self._child("kid", self.head)
+        wt = Path(self.tmp) / "worktrees" / "kid"
+        wt.parent.mkdir()
+        subprocess.run(["git", "worktree", "add", "-q", "--detach", str(wt)],
+                       cwd=str(kid), check=True, capture_output=True, text=True)
+        proc = self._named("kid", wt)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f"using {(self.parent / 'kid').resolve()}", proc.stderr)
+        self.assertNotIn(str(wt.resolve()), proc.stderr)
+
+    def test_root_names_where_a_bare_name_is_looked_up(self):
+        other = Path(self.tmp) / "other-root"
+        other.mkdir()
+        d = other / "kid"
+        d.mkdir()
+        self._init(d)
+        (d / "CLAUDE.md").write_text(f"# kid\n(pinned `atelier@{self.head[:7]}`)\n")
+        self._commit(d, "seed", "seed")
+        proc = self._named("kid", Path(self.tmp), "--root", str(other))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f"using {d.resolve()}", proc.stderr)
+
+    def test_a_name_found_nowhere_says_where_it_looked(self):
+        proc = self._named("ghost", Path(self.tmp))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("named child not found: ghost", proc.stderr)
+        self.assertIn(str(self.parent / "ghost"), proc.stderr)
+        self.assertIn("./ghost", proc.stderr)
+
+    def test_a_path_that_is_not_there_is_still_not_found_as_before(self):
+        proc = self._named(str(self.parent / "nope"), Path(self.tmp))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(f"named child not found: {self.parent / 'nope'}", proc.stderr)
+
     def test_discover_finds_pinned_children_only(self):
         self._child("ros", self.head)
         self._child("faves", self.c1)

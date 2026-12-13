@@ -1943,18 +1943,20 @@ def safe(s):
 
 
 def resolve_pin(cfg, facts):
-    """(pin, source) for a repo: tools/pins.py's reading of its checkout, else
-    the first atelier@<sha> in its CLAUDE.md on the mainline (or in the
-    checkout), else ("UNRESOLVED", why). Atelier is vars.ATELIER, else the
+    """(pin, source) for a repo: tools/pins.py's reading of its published
+    mainline (of its checkout where it has no remote), else the first
+    atelier@<sha> in its CLAUDE.md on the mainline (or in the checkout), else ("UNRESOLVED", why). Atelier is vars.ATELIER, else the
     checkout this file lives in."""
     atelier = expand(cfg["vars"].get("ATELIER") or
                      os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     pins = os.path.join(atelier, "tools", "pins.py")
     primary = facts["primary"]
+    # The job's worktree is cut from the mainline; a checkout can sit behind it.
+    where = ["--child-ref", "remote"] if facts["remote"] else []
     if os.path.isfile(pins):
         try:
             r = subprocess.run([sys.executable, pins, "--atelier", atelier, "--head", "--child", primary,
-                                "--json"], capture_output=True, text=True, timeout=120,
+                                *where, "--json"], capture_output=True, text=True, timeout=120,
                                stdin=subprocess.DEVNULL)
             kids = json.loads(r.stdout).get("children") or []
             if kids and kids[0].get("pin"):

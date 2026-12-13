@@ -537,6 +537,15 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("PIN UNRESOLVED for beta", r.stdout)
         prompts = [c["argv"][-1] for c in self.calls()]
         self.assertEqual(prompts, ["Bump alpha from abc1234.\n", "Bump beta from UNRESOLVED.\n"])
+        # a checkout behind its own mainline does not answer for it (320/1100)
+        prim = os.path.join(self.tmp, "src", "alpha")
+        self.commit_claude_md("alpha", "Pinned to atelier@BCD2345 here.\n")
+        sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=prim)
+        self.assertIn("ABC1234", rd(os.path.join(prim, "CLAUDE.md")))
+        r = self.cli("run", "alpha", "--prompt", self.prompt)
+        self.assertIn("PIN bcd2345 for alpha (from pins.py)", r.stdout)
+        sh("git", "pull", "-q", "--ff-only", "origin", "main", cwd=prim)
+        self.commit_claude_md("alpha", "Pinned to atelier@ABC1234 here.\n")
         # with no pins.py to ask, the CLAUDE.md on the mainline answers
         self.cfg["vars"]["ATELIER"] = os.path.join(self.tmp, "no-atelier-here")
         self.write_cfg()
