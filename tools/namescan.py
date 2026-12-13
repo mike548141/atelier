@@ -65,7 +65,6 @@ import commitmsg  # noqa: E402
 import leakscan  # noqa: E402
 import pdlistscan  # noqa: E402
 import report  # noqa: E402
-import secretscan  # noqa: E402
 
 NAME = "namescan"
 
@@ -123,6 +122,8 @@ def scan_body(message: str, terms: list[tuple[str, "re.Pattern[str]"]]) -> list[
     credentials. Each is named by its line in the message, never printed."""
     if allowmarker.present(ALLOW_RX, message):
         return []
+    import secretscan  # here, so the CI plane, which reads no body, does not rest on it
+
     title, numbered = commitmsg.subject(message), []
     for i, line in enumerate(message.splitlines(), 1):
         if title and line.strip() == title:
