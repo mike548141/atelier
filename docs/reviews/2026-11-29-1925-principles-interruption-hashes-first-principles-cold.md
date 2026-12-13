@@ -1,6 +1,6 @@
 # Cold review — `PRINCIPLES.md` §1 interruption, §5 hashes and §11 first-principles evaluation (`160/1500`)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: ACT 1 WRITTEN 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 5 MODERATE, 9 minor, 2 notes); act 2 (reconcile) pending; every finding awaits the principal's ruling.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1500-rule-4-cold-pass-queued-principles-interruption-and-hashes.md`
@@ -322,3 +322,406 @@ Never revise act-1 text. Then fold the sibling in below the reconcile.
 
 The work is doctrine by function, so every finding is the principal's to decide (rule 3): record
 all, apply nothing.
+
+---
+
+# Verdict — act 1 (written 2026-12-13 UTC, before the held sibling was released)
+
+**Overall: PASS-WITH-FINDINGS — 0 MAJOR, 5 MODERATE, 9 minor, 2 notes (16 findings, `PH1`–`PH16`).**
+Every finding is the principal's to decide (rule 3). Nothing was applied.
+
+## Provenance (V7)
+
+- **Reviewer:** a Fable subagent, model id `claude-fable-5-2`, the newest Fable version, tier
+  checked at selection. Spawned for this pass alone.
+- **Spawn chain:** headless orchestrator session `760bd378-0825-4a99-885f-dbdad03daaca` (Opus
+  5.5) spawned the reviewer; that session was started by drain session
+  `0c4e71bc-fe98-49a7-969d-5b0d98d7c08b` (Opus 5.5). Both are off-tier orchestrators: they hold
+  the context partition and commit the records, form no finding and write no severity. Neither
+  wrote the brief or the delta, and the drain session started no brief-writer.
+- **Not started or instructed by a barred session:** `78ca9153` and what it started, `8a554ca5`
+  and its workers, `4ce066ba`, `08cd3b95`. That is the spawn prompt's statement; the reviewer
+  cannot check it from inside.
+- **Authority:** the principal's drain order of 2026-12-13, quoted in the spawn prompt.
+  Claim commit `f278cb98`, which is also the HEAD this pass pins.
+- **Worktree:** a fresh review worktree of origin/main, `atelier-160-1500-0018`, read-only to the
+  reviewer except this file.
+- **The partition:** the held sibling (by count: 9 questions, 3 facts) was not in the tree and
+  was not opened. The spawn prompt carried the provenance above, the house rules and the
+  finding prefix; it carried no framing of the delta.
+- **What the reviewer read:** the brief; `REVIEW.md` (the checklist, the lifecycle, the
+  fix-before-use classes); `PRINCIPLES.md` header, §1, §5, the head of §8, §10, §11 and the
+  trade-offs section; both delta commits body-free through `coldsweep`; the 330 and 340 section
+  READMEs; the first line only of items `330/010`, `340/010`, `160/150`, `160/1500`, `160/1580`;
+  parts of `PROPAGATION.md`, `RECORD.md`, `PERSONAL-DATA.md`, `EVIDENCE.md` §19, `AUTONOMY.md`,
+  `CONCURRENCY.md` (headings by grep), `CONVENTIONS.md` (by grep); `docs/decisions/README.md`,
+  both decision templates, the Rejected sections of four decision records; the emitting code the
+  §5 probe hit; and, read-only, one private child's source decision record.
+- ⚠️ **Exposure, disclosed.** One hand-written `grep` meant to exclude the barred stores did not
+  (a wrong path prefix in the filter). It printed single matching lines from barred files: four
+  lines of item `160/150`, two of `160/1500`, one of `160/1580` (a fragment saying the header's
+  §1–9 range omits §10 and §11 and is left for this pass), three session-file heading lines, and
+  two one-line fragments of an earlier verdict on another part of this file (about the "other
+  nine" wording). Nothing more of any of them was opened. The header question was already put
+  by the brief (claim 11, lens 1, A6). One fact was learned early that way: item `160/150`
+  names the child that §11 describes by class; `PH14` rests on it and says so. Every later
+  sweep went through `tools/coldsweep.py` with the brief's exclusions.
+- **Also loaded by the harness:** user-level and repo instruction files, which hold private
+  context this verdict does not carry.
+
+## Method
+
+Order of work: (1) the brief whole; (2) the delta confirmed in the tree and read body-free;
+(3) the later commits' hunks on the two delta paths; (4) the delta's text at HEAD with its
+neighbours in the file; (5) the review rules; (6) the floor re-run; (7) the §5 probe and three
+wider greps of the emitting code; (8) the commissions in the section READMEs, set against each
+bullet; (9) the privacy rules; (10) cross-reference targets, read for the rule reached; (11)
+mirror sites for §11's record rule; (12) the A4 and A1 probes; (13) the grounding re-drive in
+the child's source record. Lenses 1–4 and V1–V7 were answered from that evidence. Left out, and
+why: the census file, prior verdicts, commit bodies and the intent records (barred until act
+2); the children's own copies and boards (a non-goal), bar the one source record; the full
+test suite (machine load, and no test pins these bullets). The running log of commands and
+evidence is kept outside the tree and is appended at the fold.
+
+## Re-run ledger (V2)
+
+| Check | Command (from the worktree root, `nice -n 10`) | Result |
+|---|---|---|
+| Delta in tree | `git merge-base --is-ancestor de1049b3 HEAD`; same for `0b6e6133` | exit 0, exit 0 |
+| Later commits | `git log --oneline de1049b3..HEAD -- <2 paths>` | `10b32435`, `dae1786d`, `c78781d7`; no hunk on a delta line |
+| linkscan | `python3 tools/linkscan.py --root . <2 files>` | exit 0, 25 internal links |
+| pathscan | `python3 tools/pathscan.py --root . <2 files>` | exit 0, 5 path references |
+| spellscan | `python3 tools/spellscan.py --root . <2 files>` | exit 0, 885 lines |
+| leakscan | `python3 tools/leakscan.py --root . <2 files>` | exit 0, 885 lines, 0 advisory |
+| Closed list | `python3 -m unittest discover -s tools -p test_personal_data.py` | exit 0, 11 tests |
+| §5 probe | the brief's `grep` | 4 hits, 0 emissions of a weak hash (below) |
+| Child pin | `git merge-base --is-ancestor de1049b3 <the child's pin>` | exit 0 |
+| `/security-review` | NOT RUN | the delta is markdown, which its own exclusions bar |
+
+No test pins these bullets; none is claimed to have passed.
+
+## Per-commit ledger
+
+| Commit | Read body-free | Findings |
+|---|---|---|
+| `0b6e6133` (§1 interruption, §5 hashes) | yes, `coldsweep --path` | `PH1`–`PH7`, `PH16` |
+| `de1049b3` (§11, §10 opening, index line) | yes, `coldsweep --path` | `PH8`–`PH15` |
+
+## The probes
+
+**§5 probe (A2).** The brief's grep over `instruments tools skills .githooks .github` returned
+four hits. `instruments/ccfleet:3519` computes a SHA-1 name, but only inside
+`review_log(legacy=True)`, which rebuilds the name an earlier version wrote so `pass_log` can
+find an old log; the name written today is SHA-256 and its comment cites §5. `tools/modelguard.py:208`
+and `tools/secretguard.py:19,105` are lists of command names, not a hash computed. A wider grep
+added `tools/leakscan.py:4152`, a CRC-32 that builds a synthetic PNG in a self-test, exempt by
+the format clause. **The house's tools emit no weak hash at HEAD.** A truncation grep found two
+SHA-256 digests cut short: 8 hex characters in `instruments/ccfleet:3520` and 12 in
+`instruments/ccarchive:797`.
+
+**A1 probe.** Six operation classes, sorted by the bullet's text alone:
+
+| Operation | Limb 1: longer than a session | Limb 2: loss not recoverable elsewhere | Sorted |
+|---|---|---|---|
+| Board index rebuild (seconds, derived) | no | no | below, clearly |
+| A review drain (hours, many headless passes) | unclear: the driver can live as long as the drain | unclear | cannot tell |
+| A fleet-wide floor push (minutes, writes to several repos) | no | no | below, yet "a batch of writes to a third party" is on the bullet's own list |
+| A history rewrite (minutes, recoverable from the remote) | no | no | below, yet an interrupted one can look finished |
+| An archive run that removes its source (minutes) | no | yes | above, yet the bullet's last sentence calls below-threshold "short" |
+| The founding case: an hours-long copy, source kept until verified | unclear: a session can outlast hours | no, the source still exists | cannot tell |
+
+**A4 probe.** Twelve rejected options from three of atelier's decision records, graded by the
+table's text alone:
+
+| Record | Rejected option | Recorded reason | Grade that fits |
+|---|---|---|---|
+| 0004 | Dual licence for prose | complexity without a customer | none cleanly; `Improbable` by force |
+| 0004 | MIT | no patent grant; breaks uniformity | none |
+| 0004 | No licence while private | makes publishing a licensing event | none |
+| 0007 | GPG signing | extra tooling for no gain | `Done-but-elsewhere`, which licenses adopting it |
+| 0007 | Keyless signing | external tooling on every commit | `Done-but-elsewhere`, likewise |
+| 0007 | No signing | authorship spoofable | `Forbidden` only if a security line was set by the owner |
+| 0007 | Artefact signing now | nothing published to sign | `Improbable`, clean (a not-now with an input) |
+| 2026-08-15 | SQLite store | git cannot merge a binary; record leaves the repo | three at once: `Impossible` (this toolchain), `Forbidden`, `Improbable` |
+| 2026-08-15 | Event log | pays in readability | none |
+| 2026-08-15 | Issues as git objects | data in refs; third-party tool | `Done-but-elsewhere` |
+| 2026-08-15 | Hosted issue tracker | record leaves the repo; an open ruling | `Forbidden`-like, but not a privacy, security or safety line |
+| 2026-08-15 | Thin items in one file | leaves two failure classes | none |
+
+One of twelve grades cleanly. Five fit no grade, four fit a grade whose licence contradicts the
+rejection or needs a reading the table does not give, and one fits three.
+
+## Findings
+
+Severity, then class under `REVIEW.md` § *When a finding is fixed before use*. An **issue** is
+shown happening by a command or a live instance; a **risk** is shown only by a constructed case.
+
+### `PH1` — MODERATE — §1's threshold cannot be applied from where the reader stands
+
+*Class: risk (the silent kind: a rule that does not fire shows nothing).*
+The bullet gives three different lines: "long enough to be interrupted" (its second sentence),
+"longer than a session, or touching data whose loss is not recoverable from elsewhere" (the
+stated threshold), and "a short operation" (the closing sentence, which treats below-threshold
+as short). "A session" has no length a reader can know at the start: nothing in the glossary
+gives one, and a session can end at any minute, which is the very event the rule is about. The
+A1 probe sorts two of six operation classes as "cannot tell", one of them the founding case in
+the 340 section README: an hours-long copy whose source is kept until verified is not clearly
+longer than a session, and its loss is recoverable from the source. Two more classes that the
+bullet's own list covers ("a batch of writes to a third party") sort below the line. And the
+closing sentence ("a short operation's interruption is obvious and harmless") contradicts limb
+2, under which a short operation on unrecoverable data is above the line.
+*Counsel:* state one trigger a reader can test at the start, for example "could the operator,
+the connection or the session go away before this finishes, and would a half-finished result be
+mistaken for a finished one or cost real work to redo". The examples in the bullet already
+teach that reading; the threshold sentence is what departs from it.
+
+### `PH2` — minor — the "or" widens the commission, and the attribution does not say so
+
+*Class: risk.* The principal's words are "long running sessions, especially if they could risk
+data integrity": length is the trigger and data integrity raises it. The bullet makes data a
+trigger of its own ("or touching data…"), which pulls in short operations that the way-back
+bullet above and `DATA-PROTECTION.md` already cover. The closing "(Mike's commission,
+2026-08-22: roadmap 340/010)" covers the whole bullet, so the worker's threshold reads as his.
+The same holds in §5, where the exemptions and the class line sit under his quoted words.
+*Counsel:* mark the threshold and the exemption list as the house's reading, the way other
+entries in this repo say "the repo's reading, not a ruling".
+
+### `PH3` — minor — no pointer to the homes that already hold the agent-loop case
+
+*Class: risk.* The bullet says the same shape covers "an agent loop that outlives its session".
+`CONCURRENCY.md` § *Surviving an interrupted session* and `AUTONOMY.md` ("Keep the work
+resumable") already hold that case in detail, and the bullet links neither (V4). Separately, the
+bullet says the test "is not 'is this reversible'", while the situation test *Is the action
+reversible?* in the same file still sends a reversible action to "run ungated" with no line for
+a long one. The file's own rule is that a generalising ruling gets a precedent line there.
+*Counsel:* add the two pointers; consider one situation-test line.
+
+### `PH4` — MODERATE — "what we verify against" holds a choice that is ours
+
+*Class: risk, of the security kind; no demonstration beyond the constructed case.*
+A3 is damaged. The exemption says an upstream vendor's published MD5 "is theirs to choose and
+checking against it is right". Publishing it is theirs. Relying on it is ours: where a vendor
+also publishes a SHA-256 or a signature, choosing the MD5 as the check on a download is a
+tamper-relevant use of a weak primitive, chosen by us, and the bullet as written calls it
+right. The bullet's own sentence two lines earlier ("MD5 and SHA-1 never serve anything that
+must resist tampering") is then contradicted by its exemption for exactly the case where
+tampering is the threat: fetched code or data.
+*Counsel:* one clause: check against the strongest digest or signature the source offers; a
+weak digest alone is evidence against corruption, never against tampering, and say so where it
+is the only one on offer.
+
+### `PH5` — minor — silent on truncation and on what a bare hash cannot do
+
+*Class: risk.* The rule's stated reason is that a weak primitive gets copied to where collision
+resistance matters. A SHA-256 cut to 8 or 12 hex characters has less collision resistance than
+a whole MD5 and passes the rule by its letter; two such truncations are live in the house's
+tools (both fine where they stand, as name disambiguators). The same copy argument applies to
+them. And "never serve anything that must resist tampering" implies an unkeyed SHA-256 does
+resist it, which it does not without a key or a signature; "any hash … SHA-2 or stronger" read
+literally would also pass a plain SHA-256 over a password.
+*Counsel:* one sentence each: a truncated digest is graded by its kept length; tamper
+resistance needs a key or a signature, and a password needs a password hash.
+
+### `PH6` — minor — the exemption list is not closed, and the heading says more than the body
+
+*Class: issue for part (a), shown by a live instance; risk for the rest.* A2 is confirmed on
+the main point (no weak emission) and damaged on closure. (a) `instruments/ccfleet:3519`
+recomputes a SHA-1 name to find a file an earlier version wrote; it is sound, it is outside
+"what we emit" on a careful reading, and no named clause covers reading our own earlier output.
+(b) A protocol or a third party's interface that mandates the algorithm is not "a format".
+(c) "Any hash or checksum the estate writes" also rules out a non-cryptographic checksum we
+choose for speed, though the heading names only MD5 and SHA-1. (d) The heading says "never …
+for what we emit"; the body says never for tamper resistance and "out by default elsewhere",
+which under this file's header admits a stated reason.
+*Counsel:* state the exemption as a test ("the algorithm was fixed by someone or something
+other than us, or the value was already written") with the four as examples, and make the
+heading match the body.
+
+### `PH7` — minor — the class line names no place to find a standing preference
+
+*Class: risk.* "Where the principal holds a standing preference about a primitive … take the
+stated one, or ask." No file in `docs/method` or `docs/build` lists such preferences, so a
+reader cannot tell whether one is held; the rule then reduces to "ask about every primitive" or
+to nothing. One of its five example classes, encoding, is declared in `CONVENTIONS.md`, the
+doc the bullet has just said this rule does not belong in. The line is the worker's
+generalisation from the incident in the 330 README, not the principal's words (`PH2`).
+*Counsel:* say where stated preferences live (this section, as they are given), and that an
+unstated one is chosen and declared, not asked about each time.
+
+### `PH8` — MODERATE — a scoped `Impossible` is a terminal, unwatched "no" on a state of the world
+
+*Class: risk (the kind that grows with use: a record shape copied into every decision record).*
+This is the failure the section names. The table licenses `Impossible` as "a terminal
+rejection", with no condition. The scope bullet then admits `Impossible` at three scopes that
+are states of the world: "this part", "this toolchain" and "this market today", and gives
+"impossible *on that part*" as its example. The register takes only `Forbidden`, `Improbable`
+and `Not-yet-known-how`. So "Impossible (this toolchain)" is, by the text, a terminal rejection
+with no register row and no reopening input, on a barrier the rigour paragraph itself calls "a
+state of the world, and states move". The one safeguard is the sentence that a later session
+checks the scope, which relies on someone opening the record with no register to send them
+there. The same barrier can also be graded `Not-yet-known-how` "at the stated scope" or
+`Improbable`, and the text gives no rule to choose (A4, mutual exclusion: the SQLite row in the
+probe fits three grades).
+*Counsel:* make the licence follow the scope: terminal only at the scope of a law; an
+`Impossible` at any narrower scope is a not-now whose reopening input is the part, toolchain or
+market changing, and it takes a register row.
+
+### `PH9` — MODERATE — the five grades do not cover the rejections decision records hold
+
+*Class: risk (grows with use once the template asks for a grade).* A4 is damaged on
+exhaustiveness. The grades sort barriers to *feasibility*. The source record in the child
+grades ideas turned down in research, where the claim is "it cannot be done". The A4 probe
+shows atelier's own records mostly reject options that work and lose a trade-off: five of
+twelve fit no grade. Four more are mainstream alternatives that are "solved, in a different
+context", so they grade `Done-but-elsewhere`, whose licence is "a presumption to adopt". And
+`Forbidden` is narrowed here to "a privacy, security or safety line", which leaves out a house
+rule such as the record staying in the repo. Yet the rule is universal: "before an option is
+rejected, it is graded" and an ungraded rejected option "make[s] an incomplete record". Followed
+as written, it produces forced grades, which is a claim stronger than its evidence in every
+record (V1).
+*Counsel:* bound the rule to rejections that rest on a barrier ("it cannot work, costs too
+much, nobody does it"), and say that a preference among workable options states its reason and
+takes no grade; or add that case to the table. Decide whether `Forbidden` covers any named
+house invariant.
+
+### `PH10` — MODERATE — §11 lands a practice its own home has not adopted, and announces one gap of four
+
+*Class: issue (the contradiction and the missing asks are shown by file reads); the board half
+is to confirm at reconcile.* §11 says the decision template "does not ask yet; that is owed".
+Found: (1) `docs/decisions/README.md` specifies the Rejected section as "each alternative + why
+it lost", which now contradicts §11's "incomplete record" (V5); (2) the child scaffold
+`docs/build/templates/docs/decisions/template.md` has no grade either, and it is the copy every
+new repo gets (V3); (3) `RECORD.md` § *Decisions* is a third home of the record's shape; (4) no
+register of graded rejections exists in atelier, and §11 does not say that is owed; (5) the 18
+decision records on file carry no grade, and §11 does not say whether they are swept. A
+`coldsweep` of the open tree finds no board item for any of these. §11's own grounding note
+warns of this class: "a rule that re-grades past verdicts has to do the sweep, not announce
+it". Whether the barred items carry the owed work is checked in act 2.
+*Counsel:* one board item naming all five, decided after `PH8` and `PH9`, since the template
+should not ask for a grade the table cannot yet give.
+
+### `PH11` — minor — `Forbidden` is terminal in the table and "not-now" in the register bullet
+
+*Class: risk.* The table makes `Forbidden` a terminal rejection. The third practice point,
+headed "A not-now grade is watched", lists `Forbidden` first and asks for its "reopening
+input", which for this grade is the principal changing an invariant, not something a session
+watches for (V5). The source record has the same wrinkle.
+*Counsel:* keep the row (a record of invariants relied on is useful) and reword the heading.
+
+### `PH12` — minor — §11's rank is unstated, and the header's range is stale for §10 as well
+
+*Class: risk.* A6: the section count, §10's opening and the index line agree. The header's
+"what follows resolves collisions among the design principles §1–9" was left as it stood. The
+situation tests already carry a §10 line (*Prevention, or cheap failure?*), so the range was
+stale before this delta and §11 widens the gap. §11 can pull against §2's least-surprise and
+ladder rung 5 ("keep it simple and consistent"), which favour convention where §11 says a
+convention is never a verdict; nothing says which wins. On lens 1's question: §11 is two
+things, a method of evaluation (kin to `EVIDENCE.md` §19, which it cites) and a rule for
+decision records (whose home is `docs/decisions/`). Neither is a design goal that a build is
+measured against, which is what this file's header says its sections are.
+*Counsel:* say in one line that §10 and §11 are not rungs: §11 governs how options are judged
+before the ladder is applied. Placement itself is the principal's; the lighter fix is that line.
+
+### `PH13` — minor — the promise about the child's record is already overdue, and is not the parent's to state
+
+*Class: issue (shown by a command).* "The child's record becomes a pointer here once its pin
+reaches this section." The one child that holds the practice pins a commit of which `de1049b3`
+is an ancestor (exit 0), and its record is still the whole record. The sentence states a
+child's future state from the parent, against this file's header: "the parent never points
+down for truth".
+*Counsel:* drop the sentence here; the re-homing is the child's board item.
+
+### `PH14` — minor — the child §11 describes by class is named one hop away, by §11's own pointer
+
+*Class: risk (the irreversible kind applies to anything new; what is pushed stays pushed).
+Formed from the disclosed exposure.* §11 keeps to "a private child", as the worked-example rule
+requires. It also cites board item `160/150`, which names that child, and §11 then states
+things `RECORD.md` says go "by type only" for a private repo: what its review found, and where
+its pin stands. A reader joins the name to that state in one step. Nothing sensitive in the
+security sense is disclosed, and no person, host or secret is named or inferable from the
+delta (A7 otherwise confirmed; the closed-list test is green).
+*Counsel:* forward only, per the rule. Dropping the pin sentence (`PH13`) removes half the
+join; the review finding is the lesson and may stay.
+
+### `PH15` — note — "as he gave it" sits beside "captured in paraphrase"
+
+*Class: risk.* A5, as far as act 1 can see: the rule paragraph is honest that the principal's
+meaning is held "in paraphrase". The teaching case is introduced as "the principal's own, as
+he gave it", with a figure ("about 2%") and a conclusion ("industry markup rather than
+physics"). If the board holds only a paraphrase, "as he gave it" claims more fidelity than the
+record supports. The child's source record carries one sentence of his, consistent with the
+rule. To check against item `160/150` in act 2.
+
+### `PH16` — note — "a scanner would fire on every exemption above" is not shown
+
+*Class: risk.* The probe grep is such a scanner in miniature: four hits across the whole tool
+tree, none an emission, each dismissed in a line. The house's scanners already carry
+allow-markers for this. So the stated reason for leaving mechanisation "a separate, later
+question" is weaker than it reads, and the open tree shows no board item holding that question.
+
+## Per-lens answers
+
+1. **Approach and assumptions.** The §1 bullet belongs under the undo rule: the principal made
+   that connection himself in the 340 README, and the bullet extends the rule without changing
+   it (claim 3 confirmed). Its threshold is not the right line as written (`PH1`, `PH2`). "What
+   we emit" is a boundary a reader can apply to code; "what we verify against" is not purely the
+   vendor's (`PH4`). §5's placement outside `CONVENTIONS.md` is sound (claim 6 confirmed). §11
+   is a method and a record rule, not a design goal (`PH12`). Grounding in one private child's
+   record, by class, is real: the reviewer read the source and it matches (claim 9 confirmed in
+   its dates and four parts); what it does not support is the stretch from research rejections
+   to every rejected option (`PH9`).
+2. **Correctness and quality.** Claims 1, 2: `PH1`. Claim 4, 5: `PH4`, `PH5`, `PH6`. Claim 7:
+   `PH7`. Claim 8: `PH15`. Claim 9: the licences do not all follow from the barriers (`PH8`,
+   `PH11`); the grade-versus-spend line agrees with `AUTONOMY.md`'s floor, which lists spend.
+   Claim 10: `PH10`, `PH13`. Claim 11: confirmed as a description; `PH12` on what was left.
+3. **Completeness.** The method index line is right. No skill, template or sibling doc restates
+   the §1 or §5 rules, so those have one home. §11's record rule has four other homes that were
+   not swept (`PH10`). The census file is barred until act 2.
+4. **Security and privacy.** Design altitude: the house's tools obey §5 at HEAD; the exemptions
+   leave one tamper-relevant choice allowed (`PH4`) and the rule is silent on truncation and
+   keyed use (`PH5`). Privacy: `PH14`; no entry of the closed list is breached, and the company
+   named in the teaching case is not personal data. Code altitude: `/security-review` discharged
+   (markdown only).
+
+## The standing checklist
+
+- **V1** claims against evidence: `PH2`, `PH9`, `PH15`, `PH16`.
+- **V2** re-runs: the ledger above; every recorded result reproduced.
+- **V3** mirror sites: `PH10`.
+- **V4** one home: `PH3`; §5 and §1 have no second statement.
+- **V5** contradiction: `PH1` (closing sentence against limb 2), `PH4`, `PH6` (d), `PH10` (1),
+  `PH11`, `PH12`. Cross-references read for the rule reached: `EVIDENCE.md` §1 and §19,
+  `AUTONOMY.md`'s floor (spend), §8 ("never re-solve a solved problem"), `DATA-PROTECTION.md`
+  and `CONVENTIONS.md` by link: each holds the rule cited.
+- **V6** security and privacy: lens 4.
+- **V7** provenance: stated above and in the brief.
+
+## Assumptions
+
+| | Result | Probe |
+|---|---|---|
+| A1 | damaged | the six-class sort (`PH1`) |
+| A2 | confirmed on emission, damaged on closure | the grep, each hit classed (`PH6`) |
+| A3 | damaged | the verify-against choice (`PH4`) |
+| A4 | damaged on both counts | twelve rejected options graded (`PH8`, `PH9`) |
+| A5 | open until act 2 | `PH15` |
+| A6 | confirmed for count and index; header range left stale | `PH12` |
+| A7 | confirmed for the closed list; one join by pointer | the test, and `PH14` |
+
+The reviewer's own assumptions, named first and tested: that "session" has a usable length
+(it has none, `PH1`); that the exemptions are all non-choices (`PH4`); that a grade's licence
+is independent of its scope (it is written so, `PH8`); that §11's practice is in use where it
+is stated (it is not, `PH10`).
+
+## Follow-up checklist (for the principal's rulings; nothing applied)
+
+- [ ] `PH1`, `PH2`, `PH3`: one rewrite of the §1 threshold sentence and its closing sentence.
+- [ ] `PH4`, `PH5`, `PH6`, `PH7`, `PH16`: one pass over the §5 bullet's scope and exemptions.
+- [ ] `PH8`, `PH9`, `PH11`: the grading table's licences, coverage and register wording.
+- [ ] `PH10`: one board item for the five adoption gaps, after the table is settled.
+- [ ] `PH12`: a line on where §10 and §11 stand against the ladder.
+- [ ] `PH13`, `PH14`: drop the pin sentence.
+- [ ] `PH15`: check against item `160/150` at reconcile.
+
+No finding is a MAJOR, so under `REVIEW.md` no re-check of the fixes is owed by this pass. The
+reviewer's counsel on order: `PH8` and `PH9` before any template change asks for a grade.
