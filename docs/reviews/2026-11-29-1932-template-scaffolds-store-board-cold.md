@@ -1,6 +1,7 @@
 # Cold review — the repo template scaffolds the per-item board (`160/1690`)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: ACT 1 WRITTEN 2026-12-13 UTC — phase-1 findings below the divider; provisional
+FAIL (1 MAJOR, 2 MINOR, 4 LOW); act 2 (the reconcile) has not run.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1690-rule-4-cold-pass-queued-template-scaffolds-the-store-board.md`
@@ -269,3 +270,430 @@ python3 tools/coldsweep.py --root <your-worktree> \
    findings: what you examined, in what order, for which check, each with its exact command or
    file and line and its result, and what you left out and why (`REVIEW.md` § *The lifecycle*).
    The findings are the principal's to decide (rule 3).
+
+---
+
+# Verdict — act 1 (phase 1, written before any deferred reading)
+
+**Provisional verdict: FAIL** — 1 MAJOR, 2 MINOR, 4 LOW. Written 2026-12-13 UTC.
+
+The new-repo half of the delta passed every probe: a repo scaffolded by the skill's own steps
+is green on the board check and on both floor planes with no hand edit, commits through the
+hooks, and the tests pin the mechanical claims. The verdict rests on TS1 alone: the standardise
+text can be followed, as written, into replacing a one-file board with the starter index, and
+nothing mechanical stands in the way. The findings are the principal's to decide (rule 3);
+nothing was applied.
+
+## Provenance (V7)
+
+- **Reviewer:** a fresh session started for this pass alone, running as model id
+  `claude-fable-5-2` (Fable, the principal-named review tier, checked at selection).
+- **Spawned by** headless orchestrator session `a55c596c-7d59-41e5-a2ef-3b6f9223a727`
+  (Opus 5.5), itself started by drain session `88e24f68-e97d-4145-82fa-e8ed10d5d730` (Opus 5.5).
+  Both are rule-4 off-tier orchestrators: they hold the context partition, form no finding and
+  write no severity. The drain session wrote no brief and no delta.
+- **Barred-set choice (the orchestrator's, as told to me):** the brief bars `8a554ca5` and its
+  workers (the brief-writer) and `19378351`, its workers and everything it started or
+  instructed (the author). Neither orchestrator is either, and I was not started or instructed
+  by a barred session. I cannot check that from inside the pass; it is the orchestrator's
+  statement.
+- **Authority:** the principal's drain order of 2026-12-13, as quoted in the spawn prompt
+  below. Board claim: commit `026ed7b2`.
+- **Contact:** none from any author or brief-writer session. The only instruction I received
+  is the spawn prompt.
+- **Review worktree:** `<WORKTREE>`, HEAD `026ed7b2`, read-only to me except this file.
+  Review log: `<REVIEW_LOG>`.
+- **Partition:** the deferred sibling was not in the tree and I did not look for it. I opened
+  no path the brief bars. I read atelier's `docs/roadmap/README.md` (the full legend, which the
+  acceptance test names; a board-store file, not barred) and one hunk of it through
+  `coldsweep --commit 149966bd --path docs/roadmap/README.md`. Titles of board items appeared
+  in two outputs (the file-name list of the brief's sweep, and two summary-table rows of
+  atelier's index in a scratch diff); I opened none of those items.
+- **Scope pin:** the delta `8fcc5ee7`, judged at HEAD `026ed7b2`. Later commits met, by blame
+  on the lines judged: `b68cf410` (session-log retirement; `create.md` 280–283,
+  `REPO-STANDARD.md` 167), `10b32435` and `0c67dc0f` (the skill's move and path renames).
+  The template's board files are byte-for-byte as the delta left them.
+
+**The spawn prompt, verbatim, absolute paths replaced by `<WORKTREE>` and `<REVIEW_LOG>`:**
+
+> You are the cold REVIEWER for one rule-4 review pass in the atelier repo: board item
+> `atelier:160/1690` (the repo template scaffolds the per-item board).
+>
+> WHO AND WHERE
+> - Worktree (your review tree; read-only to you except the brief file): `<WORKTREE>`. Use
+>   absolute paths and `git -C "<WORKTREE>"` everywhere; never `cd` in a persistent way (a
+>   subshell `( cd "<path>/tools" && ... )` for the brief's test lines is fine). Double-quote
+>   every path in every shell command.
+> - Brief: `<WORKTREE>/docs/reviews/2026-11-29-1932-template-scaffolds-store-board-cold.md`.
+>   Read it in full first and follow it: its acceptance test, scope, four lenses, V1–V7,
+>   re-run obligation, house rules, deferred-reading bars and process. Read
+>   `docs/method/REVIEW.md` for the verdict shape and rules. Skip the session-log step of the
+>   repo's read order (`docs/sessions/` is barred until act 2).
+>
+> PROVENANCE (state it in your verdict)
+> - You run on Fable, the principal-named review tier, checked at selection. State in the
+>   verdict the exact model id you run as.
+> - You were spawned by headless orchestrator session a55c596c-7d59-41e5-a2ef-3b6f9223a727
+>   (Opus 5.5), itself started by drain session 88e24f68-e97d-4145-82fa-e8ed10d5d730
+>   (Opus 5.5). Both are rule-4 off-tier orchestrators: they hold the context partition, form
+>   no finding and write no severity. Drain session 88e24f68 wrote no brief and no delta. The
+>   orchestrator's barred-set choice: the brief bars `8a554ca5` and its workers (the
+>   brief-writer) and `19378351`, its workers and everything it started or instructed (the
+>   author); neither the orchestrator nor the drain session is either, and you were not
+>   started or instructed by any barred session.
+> - You run under the principal's drain order of 2026-12-13, verbatim: "If we have a working
+>   and safe path to use API and/or batch API, there are any reviews that are suitable without
+>   reducing the integrity or quality of reviews. You can do those reviews using Batch and API
+>   from now for at least 100 dollars of API credit". The board claim is commit `026ed7b2` on
+>   main.
+>
+> THE PARTITION
+> - The brief's deferred sibling was removed from the tree on purpose and is held elsewhere.
+>   Do not look for it in git history, other checkouts, scratchpads, tmp or `~/.claude`. It is
+>   released to you by message only after your act 1 is committed by the orchestrator.
+>   Everything else the brief bars until phase 2 stays unread until then.
+>
+> WHAT YOU MAY WRITE
+> - Only two files: (1) the brief file above; (2) your review log at `<REVIEW_LOG>`.
+> - In the brief: act 1 below a `---` divider; update the Status line (never "fold-in owed").
+>   Keep the file's own column width (prose wrapped at ≤ 100 columns), absolute ISO 8601 dates
+>   only from `date -u`, NZ English. Verbatim source text that trips a date gate takes a
+>   `datescan:allow` marker. Before finishing each act, run the repo's own gates on the brief
+>   from the worktree, e.g. `/usr/bin/python3 "<WORKTREE>/tools/datescan.py" --help` to find
+>   the form, plus wrapscan/spellscan/linkscan if present in `tools/`, and fix your own text.
+> - Scratch scaffolds and probes go under a scratch directory you create (e.g. `mktemp -d`),
+>   with a fictional identity, deleted when you finish. Leave no captures in scratch.
+>
+> WHAT YOU MUST NOT DO
+> - No commit, no push, no write to GitHub, no write to any other repo or child, no new repo
+>   anywhere but your scratch directory. No GUI apps. Use `/usr/bin/python3` where a plain
+>   interpreter is needed (macOS has no `timeout`); never run an installed tool by bare name
+>   from PATH — use `python3 tools/<x>.py` from the worktree. Never print a secret or personal
+>   data.
+> - LIVE SYSTEMS: read-only reads of live systems are allowed as the review needs them (the
+>   principal, 2026-11-09, verbatim: "reads of live systems is fine as needed, Reviews that
+>   need writes should be de-priortised"). A read means nothing on the target changes; if a
+>   verb's effect is unsure, treat it as a write. NO live writes of any kind; a check that
+>   would need one is marked NOT RUN with the reason. Allowlist fields before printing,
+>   because provider reads can carry credentials; never dump a user, key or certificate object
+>   raw.
+> - LOAD: several passes run at once on a 16 GB laptop; keep it from crashing. Check `uptime`
+>   first. Run any test suite under `nice -n 10`, one suite at a time, single process (no
+>   xdist, `-n auto` or parallel runners), foreground with a long timeout. Prefer the targeted
+>   tests a finding needs over the whole suite, while still running the brief's re-run lines.
+> - PUBLIC REPO: atelier is public. Refer to orchestrators by session id only. Never write a
+>   session name, a private repo's name or path, an estate fact, an email address, or any path
+>   under the user's home that names a private repo. Use path placeholders (e.g. `<worktree>`,
+>   `<scratch>`) in the brief.
+>
+> REFUSED TOOL CALLS: if a tool call is refused by a hook or a settings deny rule, do not
+> stop; rephrase the call or mark that check NOT RUN with the reason, and note every refusal
+> in your review log (the tool, what it was for, what you did instead).
+>
+> REVIEW LOG (the principal, 2026-11-16: a review's work must be open and checkable once it is
+> complete). Keep a running work log at `<REVIEW_LOG>`. Commands, files and evidence only. As
+> you work, append: each step you took (the command run, or the file and line range read) and
+> what it showed; each candidate finding with that evidence and the rule or requirement it
+> breaks; each item you checked and found sound, with that evidence; what you left out and
+> why. Enough detail that someone else could repeat the steps. It is the audit trail of the
+> review and what you read first if you are interrupted; the verdict itself goes only in the
+> brief. No secrets or live captures in it. The partition holds: act 1 entries are written
+> before the sibling is released. It is private while the pass runs and is appended verbatim
+> to the brief at the fold, so the same public-repo rules apply to its text.
+>
+> HOW TO FINISH
+> - Act 1: write your phase-1 findings (`TS1`, `TS2`, …, each with evidence and a counselled
+>   fix), your method, and a provisional verdict (PASS, PASS-WITH-FINDINGS or FAIL) with a
+>   severity tally into the brief below the divider. End your reply with exactly: the verdict,
+>   the tally, the brief path, then the line "ACT 1 SAVED". Then stop and wait; the
+>   orchestrator commits act 1 and messages you the held sibling's path.
+> - Act 2 (only after that message): read the intent records and then that one released file,
+>   reconcile per the brief's Process step 3 (for each seeded question, whether your findings
+>   already answer it; any new finding marked as formed at reconcile), finalise the verdict
+>   and tally in the brief, and end your reply with "ACT 2 SAVED". The orchestrator folds the
+>   sibling itself; do not paste it.
+
+The prompt carries process only: paths, tools, the barred set, the shape of the deliverable
+and the release timing. It asks nothing about the delta and points at no risk.
+
+## My load-bearing assumptions, named first (lens 1)
+
+Named before working the lenses, each then tested:
+
+- **A1.** A board check that is green in a copy of `docs/` (what the test does) is green in a
+  real scaffold: a git repository, with the skill's renames, the hooks and the whole floor.
+  *Held* (probes A, G, H and both floor planes).
+- **A2.** The rebuild command printed in the child is the same whichever copy of the tool
+  builds the index, so the shipped index and a scaffolder's rebuild agree. *Held* (probe D;
+  `rebuild_cmd`, `tools/board.py` 667–728, answers from the tree being written).
+- **A3.** The scaffolder is standing in the new repo when it runs the step-4 commands.
+  *Not guaranteed by the text* (TS5).
+- **A4.** The two standardise cases, "no `docs/roadmap/`" and "a one-file board", are
+  disjoint. *False* (TS1).
+- **A5.** The place a one-file board is sent to tells its reader how to convert it.
+  *False* (TS2).
+- **A6.** A short child-facing legend stays true as atelier's full legend changes.
+  *Already false once* (TS3).
+- **A7.** `hooks.atelierTools` cannot be set by someone who only controls tracked content.
+  *Held* (lens 4 below).
+
+## Findings
+
+Severity is mine; class (issue or risk) is offered for the decision, per `REVIEW.md` § *When a
+finding is fixed before use*.
+
+### TS1 — MAJOR — the two standardise cases overlap; the first replaces a one-file board
+
+**Where.** `skills/repo/create.md` 275–279 and `docs/build/REPO-STANDARD.md` step 3 of
+*Process — standardise an existing repo* (both `8fcc5ee7`).
+
+**What.** The skill says: "If the repo has no `docs/roadmap/`, seed the store form from the
+templates (as in step 4) rather than a one-file `ROADMAP.md`. If it has a **one-file board**
+(a monolithic `ROADMAP.md` of entries), do not rewrite it or re-type its items". The standard
+says the same in one sentence: "a repo with no `docs/roadmap/` gets the store form from the
+template (its `README.md`, one starter section, then `board.py --rebuild`); a repo on the
+retired one-file board … is **not rewritten here**". A repo on the one-file board has, by
+definition, no `docs/roadmap/`. So the first case is literally true of exactly the repo the
+second case protects, and "as in step 4" ends in `board.py --rebuild`, which writes
+`docs/ROADMAP.md`: the one-file board itself.
+
+**Evidence (constructed case, scratch).** A repo with a four-entry one-file `docs/ROADMAP.md`
+and no `docs/roadmap/`:
+
+1. `board.py --check` and `--rebuild`: "not in scope", exit 0, file untouched. Safe so far.
+2. Seed `docs/roadmap/` from the template, leaving `ROADMAP.md` alone (the reading that tries
+   to honour both sentences). `board.py --check` now exits 1, "stale", and the remedy it
+   prints is the rebuild command. The hook plane blocks the commit the same way.
+3. `board.py --rebuild`: exit 0, "rebuilt (24 lines)". `grep -c 'real item' docs/ROADMAP.md`
+   went from 4 to 0. The check is then green, and so is everything else.
+
+The tool has no guard: it overwrites an index that does not carry its own generated marker.
+The sweep's adoption worker is pointed down the same path: `skills/fleet/adopt-prompt.md`
+step 3 says "A repo with no board gets the empty store: `docs/roadmap/` with its `README.md`,
+and the generated index (`board.py --rebuild`)", and says nothing of a one-file board.
+
+**Why MAJOR.** It is the worst failure this brief names, the delta's own sentence ("An
+existing board's items are never overwritten by the template") is the claim it breaks, the
+result reads green, and a worker that commits and pushes it has removed a record store's
+entries from the tree. `RECORD.md` § *The roadmap* says why recoverable bytes are the wrong
+test for that. What limits it: the prohibition stands in the next sentence, so a careful
+reader stops; the entries are in git history; `harvestscan` warns (never blocks) on a
+shedding of 50 lines or more.
+
+**Class.** Risk, of the silent kind: I showed the mechanism on a constructed repo, not a
+session taking the wrong branch. No test covers the text (mutation m7: the standardise
+sentence changed to "Overwrite an existing board", whole `test_templates` still OK).
+
+**Counselled fix.** Make the cases disjoint in both homes: "no board at all (neither
+`docs/roadmap/` nor a `docs/ROADMAP.md`)" for the seeding case, and say outright that on a
+one-file board `board.py --rebuild` is never run and no `docs/roadmap/` is seeded until the
+entries have been moved into item files. Say the same in the adoption prompt's step 3. The
+mechanical net, a rebuild that refuses to overwrite an index lacking the generated marker
+unless told to, belongs to the generator and its own pass (`160/1670`); I counsel it there.
+
+### TS2 — MINOR — "the store conversion (healthy item 6)" reaches a target, not a conversion
+
+**Where.** `skills/repo/create.md` 278–279, `REPO-STANDARD.md` 165–167 and standardise step 3,
+and the changelog entry (all `8fcc5ee7`, path renamed by `10b32435`).
+
+**What.** A one-file board "goes to the store conversion (`skills/fleet/sweep.md`, healthy
+item 6)" and "its items are not re-typed". The rule reached (V5): item 6 of the sweep states
+an end state, "board → per-item files plus the generated index, done items included", and
+"Any other one-file list of entries → one file per entry with an index". It names a tool for
+the frozen archive and for the session log (`archivecut.py`), and none for a live one-file
+board. `ls tools` holds no converter for it, and `tools/README.md` 1432–1433 says only "split
+the roadmap into a file per item". So the reader told "not here, not by re-typing" arrives at
+a line that says what healthy looks like and must then split the board by hand, which is the
+thing it was just told not to do, with TS1's rebuild waiting at the end of it.
+
+**Class.** Risk (a cross-reference that passes a file-exists test and does not hold the rule).
+
+**Counselled fix.** Either write the conversion down once (order of operations: item files
+first, each entry moved verbatim with its state line, the old file's remaining prose kept in
+a section README, the index rebuilt last, a count of entries before and after) and point both
+homes at it, or build the converter beside `archivecut.py` and name it. Until one exists, the
+text should say plainly that the conversion is a hand split and give that order.
+
+### TS3 — MINOR — the child legend is an unstamped second home, already drifted
+
+**Where.** `docs/build/templates/docs/roadmap/README.md` (`8fcc5ee7`), against
+`docs/roadmap/README.md` (V3, V4).
+
+**What.** The template legend restates atelier's legend in its own words, with no stamp
+marker and no test on its meaning. `TemplateBoardTest` checks four tokens and the rebuild
+command: mutation m5 deleted the target-glyph bullet and made the `[x]` line say "claimed by
+a session", and all seven tests passed. Four days after the delta, atelier's legend gained
+the parked status (`dae1786d`, `222aaf8c`, `3386186c`, all 2026-11-24): a line a session must
+skip and not re-ask, written only on the principal's word. The template legend does not
+carry it (`grep -rni parked docs/build/templates`: no board hit), so a child scaffolded today
+is told what five marks mean and not the sixth. Nothing flagged the miss, and nothing would
+flag the next.
+
+Sentence by sentence, what the template legend does say agrees with the full legend and with
+`RECORD.md` 412–443: the tri-state, the claim fragment, what `⏳` means and what takes it
+off, the target glyph as an eye-flag, the index's shape, the flip in the item's own file, the
+inline claim. I found no contradiction, only the omission above and the wording in TS7.
+
+**Class.** Risk, of the kind that grows with use: each new repo takes the copy as it stands.
+
+**Counselled fix.** Decide which it is. Either a stamped copy of a marked region of atelier's
+legend (so `stampscan` reads it, as it reads the doctrine block), or a deliberately minimal
+pointer that carries only what cannot be looked up at the moment of need, with the full
+legend's glyph list pinned by a test that reds when atelier's legend gains a mark the
+template lacks. And add the parked line now.
+
+### TS4 — LOW — two shapes for "no board"; the starter placeholder passes everything
+
+**What.** For the same case, a repo with no board, the delta's standard and skill say "the
+store form from the template (its `README.md`, one starter section…)", while the sweep's
+item 6 and the adoption prompt's step 3 (same day, `bd9f6a9b`) say "the empty store
+(`docs/roadmap/` with its `README.md`, and the generated index)". The adoption prompt cites
+both: step 2 sends its worker to the skill's standardise process, step 3 states the empty
+store. Both shapes pass the check (probes: an empty store rebuilds to a totals-only table,
+exit 0; a section with no item shows as ✅).
+
+The starter section's cost is its placeholder. The scaffold commits green with nothing
+replaced (probe A): the index then lists one open item titled `<the first real task>`, which
+any count of open work reads as real. Step 5's placeholder grep does not list it, or `<name>`
+in the legend's heading (probe L), so nothing asks the scaffolder to notice.
+
+**Class.** Risk. **Counselled fix.** One shape, said once, for "no board": I would ship the
+starter section for a new repo (a first task usually exists) and the empty store for a
+standardised one (stub-don't-fabricate: an invented first item is a fabricated one). Add
+`<the first real task>` to the step-5 grep.
+
+### TS5 — LOW — the step-4 commands name no root
+
+**Where.** `skills/repo/create.md` 133–135 (`8fcc5ee7`).
+
+**What.** `python3 "$SRC/tools/board.py" --rebuild` and `--check` take the root from the
+current directory's git toplevel. Probe K ran both from a different repo while the scaffold's
+index was stale: each printed a ✓ and exit 0, for the other repo, in a line that names no
+root; the scaffold was still stale, and the other repo's index had been rewritten. An agent
+whose shell does not keep its working directory between calls is the ordinary case of this.
+The skill's other commands assume the directory too, but those fail visibly; this one
+confirms.
+
+**Class.** Risk (silent, low odds). **Counselled fix.** `--root "$WS/<name>"` on both.
+
+### TS6 — LOW — the standard's new-repo step 3 names a command that cannot resolve there
+
+**Where.** `docs/build/REPO-STANDARD.md` *Process — a new repo* step 3 (`8fcc5ee7`).
+
+**What.** "regenerate the board index (`board.py --rebuild`, command above)". The command
+above is the `ATELIER_TOOLS` form. At step 3 of that process neither half of it is set: the
+process never bakes `hooks.atelierTools` (the skill does, at its step 6, after its own
+step 4), and nothing has exported the variable. Probe F: the command then runs
+`python3 /board.py` and exits 2. Loud, and the skill itself uses `$SRC`, so only a by-hand
+adopter following the standard meets it.
+
+**Class.** Issue (shown), harmless. **Counselled fix.** Say "from the atelier checkout:
+`python3 <atelier-path>/tools/board.py --rebuild --root .`" at that step, or move the
+sentence after the hook is wired.
+
+### TS7 — LOW — two wordings in the legend
+
+- *"numbered coordination-free (the next free number in that folder…)"*. The next free
+  number is a counter. `tools/board.py`'s `number_collisions` docstring calls it "THE ONE
+  SURVIVING COUNTER" and says two sessions allocating from stale views collide in silence,
+  which is why the check exists. Atelier's own legend makes no such claim. The parenthesis is
+  right and the adjective contradicts it. Counsel: "take the next free number in that folder;
+  two sessions can pick the same one, and the `board` check reports it".
+- *The closing line* names "its `docs/roadmap/README.md` and `docs/method/RECORD.md`" as
+  bare paths. In a child the first is this very file's own path, and the second does not
+  exist: `pathscan` reports it (warn-only) in every scaffold, line 57. The template's other
+  files spell atelier's files `<atelier-path>/docs/method/…`, which step 5 fills and greps.
+  Counsel: the same spelling here.
+
+**Class.** Risk, cosmetic.
+
+## Found sound (non-findings, each with its evidence)
+
+- **Claim 1, born in conformance.** Scratch scaffold by the skill's steps, nothing filled:
+  `board.py --check` exit 0; `floor.py --plane hook` exit 0 and `--plane ci` exit 0, board ✅
+  on both; the first commit passes the hooks (probe A).
+- **Claim 2, a plain copy travels.** The shipped index equals a rebuild in the scaffold (the
+  rebuild printed "already current"), and in a copy of `docs/` (test, and mutation m8).
+- **Claim 3.** Replace, rebuild, check works three ways (probes B–D); a stale index fails the
+  check and the hook blocks the commit (B, H); the index a child writes carries the portable
+  command and no absolute path (D, I). Both of the skill's commands are right for their
+  moment: `$SRC` at scaffold time, when no config is baked yet, and the portable form in what
+  the child commits.
+- **Claim 4**, apart from TS3 and TS7: every sentence checked against atelier's legend and
+  `RECORD.md`; no contradiction. The legend omits the review tier on `⏳`; the template's
+  `docs/reviews/README.md` 19–20 carries it, so I raise nothing.
+- **Claim 6.** No template names the archive file (test; mutation m2 reds).
+- **Claim 7.** Each mechanical test reds on its mutation (m1–m4, m8) and the control is real.
+  The tests run in CI (`.github/workflows/ci.yml` 108). What they do not pin is text (m5, m7),
+  raised in TS1 and TS3.
+- **Lens 1, a committed generated file in a template.** Sound as built: the skill rebuilds at
+  scaffold time anyway, the shipped copy serves a by-hand copy, and the equality test reds
+  the moment the generator's output moves. One route no test sees, noted and not raised: a
+  bundled-mode scaffold builds its index with the plugin's `board.py`, while the child's CI
+  floor runs atelier's current one, so a format change between the two would make a newborn
+  repo's first CI run red. That is the generator's and the floating floor's subject
+  (`160/1670`), and it would be loud.
+- **Mirror sites (V3, V4).** `docs/build/README.md` 27, and under `docs/build/templates/`
+  the README (13 and 26), the architecture stub (21) and `CLAUDE.md` (142), and the
+  changelog entry: each agrees with what ships. The index spells the command `rebuild` and
+  the legend `--rebuild`; both run (probes C, E) and `tools/board.py` 708–717 records why
+  the index keeps the bare word.
+- **Beside `b68cf410`.** The delta's board claims hold at HEAD with the session folder in
+  place; the scaffold's floor is green with `docs/sessions/README.md` and no index file.
+- **V1.** No claim in the delta's text is stronger than what I could reproduce, except the
+  two in TS1 and TS2. **V2.** Every recorded proof re-run (below). **V5.** One dangling rule,
+  TS2. **V7.** Stated above.
+
+## Lens 4 — security and privacy
+
+- **Design altitude.** The three new template files carry no name, address, host, path or
+  account: read whole. "The principal" and "atelier" are role and product names. The index a
+  child commits names no machine path (probe I); the tools path lives in `.git/config`, which
+  git does not transport.
+- **The rebuild command's expansion.** `"${ATELIER_TOOLS:-$(git config hooks.atelierTools)}"`
+  is quoted, so a path with a space holds (probe J) and nothing in the value is re-parsed by
+  the shell. The value comes from the environment or from git config (local, global, system),
+  none of which a contributor can set through tracked content or a pull request. It is the
+  same resolution, and the same trust, as the hook that already runs on every commit
+  (`.githooks/pre-commit`, TRUST NOTE). With both unset it runs `/board.py`, a path only root
+  can plant, and fails loudly (probe F). Against OWASP ASVS V5 (command injection) and V14
+  (configuration) I find no new surface; the catalogue is cited from knowledge, not fetched.
+  The one new thing is that a doc tells sessions to run a command, and the doc itself is
+  tracked: the index's copy is generated and checked, the legend's copy is plain text a
+  contributor could edit. That is the ordinary doc-tampering class, not a new one.
+- **Code altitude.** `tools/test_templates.py`, `TemplateBoardTest`: `subprocess.run` with an
+  argv list and `sys.executable`, no shell; `tempfile.mkdtemp` with `addCleanup`; reads only
+  the template tree. Nothing to raise.
+- **`/security-review`: discharged, not run.** It reads the session's pending diff, and this
+  is a landed delta that is mostly markdown; the code-altitude read above was done by hand.
+
+## Method
+
+Order of work, 2026-12-13 UTC; the review log holds every command and result.
+
+1. `uptime` (load about 16); brief read whole; `REVIEW.md` read whole; session-log step skipped.
+2. `git merge-base --is-ancestor 8fcc5ee7 HEAD` exit 0; HEAD pinned `026ed7b2`; tree clean.
+3. Delta read body-free with the brief's `coldsweep --commit` line (12 files).
+4. Re-run lines, from where the brief says, niced, Python 3.14: `TemplateBoardTest` Ran 7 OK;
+   `test_templates` Ran 58 OK; `board.py --check --root docs/build/templates` exit 0. Also
+   `TemplateBoardTest` under the system Python 3.9: Ran 7 OK.
+5. Read at HEAD: the template board files, the skill whole, the standard's file-set bullet and
+   both processes, atelier's legend, `RECORD.md` § *The roadmap*, `board.py`'s `rebuild_cmd`,
+   `run_check`, `main` and `number_collisions`, the pre-commit hook, the sweep's item 6 and
+   the adoption prompt. Blame on every line judged.
+6. Scratch scaffold by the skill's steps, fictional identity; probes A–L.
+7. Standardise probes: one-file board; store seeded beside it; empty store; empty section.
+8. Mutations m0–m8 on a scratch clone.
+9. Mirror-site and legend sweeps; the brief's `coldsweep` line, reduced to file names.
+10. Scratch deleted; gates run on this file.
+
+**Left out, and why.** The doctrine block's drift check inside the scaffold (it fetches in
+the source: a write, NOT RUN). Creating a remote, pushing, and CI at a pushed head (writes,
+NOT RUN; the CI floor plane was run locally instead). Bundled, plugin-only mode (not driven:
+no plugin install in scratch). The health sweep run end to end against a scratch child (it
+launches sessions; its text was read instead). No child repo was opened. `/security-review`
+as above.
+
+**Outside this delta, for whoever commits.** At `026ed7b2` atelier's own
+`python3 tools/board.py --check` exits 1: the index is stale by one in two summary rows. It
+is not this delta's and I changed nothing; the hook will say so at the next commit.
