@@ -2665,6 +2665,18 @@ text: a seatbelt against the reflex `cat`, not a wall
 (`python -c "print(open(...).read())"` passes). A malformed payload or an
 unreadable config never blocks.
 
+A path held in a shell variable is judged on the values the same command gave
+that variable, as if each had been written out (board `320/1130`). So
+`D=/x/a.env; cat "$D"`, `F=a.env; cat /x/$F` and
+`for f in /x/*.env; do cat "$f"; done` are refused, and a loop that only counts,
+lists, copies or names the files is not. Read: plain assignments (with `export`,
+`local` and kin too), `for` lists with a glob taken as its own text, values that
+hold earlier variables, and the trims `${f%x}`, `${f%%x}`, `${f#x}`, `${f##x}`.
+Not read: `while read`, command substitution, `eval`, arrays, `+=`, a function's
+`$1`, and anything past a fixed amount of expanded text. A loop that tests the
+name and skips the secret one is refused all the same: the hook does not follow
+tests.
+
 Secret paths come from config, never from the script. A small built-in set of
 universally secret shapes (`.env` and `.env.*` but not `.env.example` and kin,
 `*.env`, the four `id_*` private-key names, `*.key`, `privkey*.pem`,

@@ -103,6 +103,73 @@ DEFAULTS = [
 ]
 
 
+# A path held in a variable is judged on the values the same command gave it
+# (board 320/1130). Built-in set alone.
+VARIABLES = [
+    # the five rows of the report
+    (True, "cat /x/a.env"),
+    (True, "for f in a b; do cat /x/$f.env; done"),
+    (True, 'for f in /x/*.env; do cat "$f"; done'),
+    (True, 'D=/x/a.env; cat "$D"'),
+    (True, "F=a.env; cat /x/$F"),
+    # ways to set one
+    (True, "export D=/x/a.env; cat $D"),
+    (True, "show() { local D=/x/a.env; cat $D; }; show"),
+    (True, "D=/x E=b.env; cat $D/$E"),
+    (True, "D=/x/a.env && cat ${D}"),
+    (True, "D='/x/a.env'\ncat \"$D\""),
+    (True, 'D="/x/my dir/a.env"; cat "$D"'),
+    (True, "D=/run/secrets; cat $D/db"),
+    (True, 'D="$(dirname /x/y)/.env"; cat "$D"'),
+    (True, "FILES='a.txt\nb.env'; for f in $FILES; do cat $f; done"),
+    (True, "for f in notes.txt \\\n  b.env; do\n  echo \"== $f\"\n  head -5 \"$f\"\ndone"),
+    (True, "ssh h 'D=/x/a.env; sudo cat \"$D\"'"),
+    (True, 'ssh h "D=/x/a.env; cat \\$D"'),
+    # nesting, in order
+    (True, 'R=/x; D=$R/conf; for f in "$D"/*.env; do tail -3 "$f"; done'),
+    (True, "for d in a b; do for f in x.md y.env; do cat $d/$f; done; done"),
+    (False, "cat $D; D=/x/a.env"),
+    # trims
+    (True, "for f in *.env.example; do cat ${f%.example}; done"),
+    (True, "f=/x/a.env; cat /y/${f##*/}"),
+    (True, "f=/x/a.env; cat ${f:-none}"),
+    (False, "f=/x/a.env; cat ${f%.env}.md"),
+    (False, "f=/x/a.env; cat ${f%%/a*}/README"),
+    # a later plain value replaces; one that may not have run does not
+    (False, "D=/x/a.env; stat $D; D=README.md; cat $D"),
+    (True, "D=/x/a.env; if test -n \"$1\"; then D=README.md; fi; cat $D"),
+    (True, "if test -n \"$1\"; then D=/x/a.env; else D=b.md; fi; cat $D"),
+    (True, "case $1 in a) D=/x/a.env;; *) D=b.md;; esac; cat $D"),
+    (True, "D=/x/a.env; [ -n \"$1\" ] && D=b.md; cat $D"),
+    (True, 'for f in *.env; do case "$f" in a*) cat "$f";; esac; done'),
+    (True, 'for f in *.env; do if [ -s "$f" ]; then cat "$f"; fi; done'),
+    # the contents are not printed
+    (False, 'for f in *.env; do echo "$f"; done'),
+    (False, 'for f in *.env; do grep -c KEY "$f"; grep -q KEY "$f" && echo yes; done'),
+    (False, 'for f in *.env; do stat -f %Lp "$f"; ls -l "$f"; wc -l "$f"; done'),
+    (False, 'for f in *.env; do cp "$f" /y/; chmod 600 "$f"; sha256sum "$f"; done'),
+    (False, 'for f in *.env; do cat "$f" | sha256sum; done'),
+    (False, "D=/x/a.env; sed -i s/a/b/ $D"),
+    (False, "D=/x/a.env"),
+    (False, "D=/x/a.env; cat README.md"),
+    (False, 'D=/x/a.env; cat > "$D" <<EOF\nA=b\nEOF'),
+    (False, 'D=/x/a.env; grep -v x notes.md >> $D'),
+    (False, 'for f in a.env b; do case "$f" in b) cat README.md;; esac; done'),
+    # a read fed to a program, brackets and nesting included
+    (False, 'D=/x/a.env; P=$(cat "$D") psql'),
+    (False, "D=/x/a.env; V=$(grep '(a)' \"$(dirname $D)/notes\" $D | cut -c1) run"),
+    (False, "D=/x/a.env; V=`cat $D` run"),
+    # exempt shapes, and names the command never gave a value
+    (False, "for f in *.env.example; do cat $f; done"),
+    (False, "cat $D"),
+    (False, "awk '{print $1}' a.md"),
+    # out of reach, and said so in the docstring
+    (False, "ls *.env | while read f; do cat $f; done"),
+    (False, "F=$(ls *.env); cat $F"),
+    (False, "F=(a.env b.env); cat ${F[@]}"),
+]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -192,6 +259,45 @@ class BuiltInDefaults(Base):
         reason = json.loads(self.bash("cat .env"))["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("masks credentials", reason)
         self.assertIn("built-in default", reason)
+
+
+class Variables(Base):
+    def test_judged_on_the_values_the_command_gave(self):
+        self.assert_cases(VARIABLES)
+
+    def test_masked_reader_named_by_a_variable(self):
+        self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
+        self.assert_cases([
+            (False, "R=tools/config-read.py; F=/run/secrets/x; python3 $R --key tail $F"),
+            (True, "R=tools/config-read.py; F=/run/secrets/x; python3 $R $F; cat $F"),
+        ])
+
+    def test_reason_names_the_path_and_the_variable(self):
+        out = json.loads(self.bash('D=/x/a.env; cat "$D"'))["hookSpecificOutput"]
+        self.assertIn('/x/a.env, from `"$D"`, matches `*.env`', out["permissionDecisionReason"])
+
+    def test_a_long_command(self):
+        filler = 'X=/x/notes.md; sed -n 1,5p "$X"\n' * 800
+        self.assertEqual(self.bash(filler), "")
+        self.assertIn('"deny"', self.bash(filler + 'D=/x/a.env; cat "$D"'))
+        many = " ".join(f"/x/{i}.md" for i in range(1000))
+        self.assertIn('"deny"', self.bash(f'for f in {many} /x/a.env; do cat "$f"; done'))
+
+    def test_past_the_bound_the_variable_is_not_judged(self):
+        # Each ends quickly and allows, as the hook did before it read variables.
+        doubled = "D=/x/ab" + "; D=$D$D" * 60 + '; F=$D.env; cat "$F"'
+        loops = "".join(f"for {v} in {' '.join(map(str, range(50)))}; do " for v in "abcdef")
+        for cmd in (doubled, loops + "cat $a$b$c$d$e$f; " + "done; " * 6 + "D=a.env; cat $D"):
+            with self.subTest(cmd=cmd[:40]):
+                self.assertEqual(self.bash(cmd), "")
+        # A path written out is still judged.
+        self.assertIn('"deny"', self.bash(doubled + "; cat /x/a.env"))
+
+    def test_broken_shell_never_crashes(self):
+        for cmd in ('D="/x; cat $D', "D='; cat ${D", "for f in; do cat $f; done", "cat ${}$", "$(" * 200 + "cat $F",
+                    "F=a; cat ${F%[}", "for f in \\"):
+            with self.subTest(cmd=cmd[:30]):
+                self.assertEqual(self.bash(cmd), "")
 
 
 class UserLevel(Base):
