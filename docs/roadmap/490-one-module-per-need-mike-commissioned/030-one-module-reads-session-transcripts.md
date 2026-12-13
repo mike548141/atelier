@@ -12,3 +12,10 @@
       cost per turn, and the archive fallback.
       **Done means:** the eight call it, a fixture suite for the format lives
       with it, and `040`'s check holds the line. Waits on `010`.
+
+      **2026-12-13, from the census (`010`):** the module is Node, and the two
+      Python callers (`ccfleet`, `cclimitwatch`) share one small Python path
+      finder and last-record read, held to the same fixtures. `ccopen` already
+      reads through `cclive`, and `ccarchive` copies bytes, so it takes only
+      the paths and the iCloud test. The module also owns the config folder,
+      the folder-name rule and the live-session registry.
