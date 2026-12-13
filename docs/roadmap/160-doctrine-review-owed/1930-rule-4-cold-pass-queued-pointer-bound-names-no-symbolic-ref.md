@@ -55,3 +55,16 @@
       before use, and when fixes earn a re-check*. The principal's ask is owed: one plain
       briefing over the 10, the MAJOR first, with the verdict's counsel as the recommendation;
       the pass does not wait on it.
+
+      💬 **Answered 2026-12-14 (NZDT): the principal accepted Claude's
+      recommendation; this is not a ruling.** `MB1` only: the check warns when it
+      finds no recognised fixed bound, in place of knowing seven spellings of a
+      moving one. The words, verbatim: *"yes to all but please be clear that this is
+      the princiapl accepting your recommendation, not a ruling I've made. And as
+      far as informed consent goes you have given me very little information (I've
+      only see the 7 numbered bullet points above under the heading "Decisions for
+      you", I don't have any other context or information in my head to better
+      understand these)"*. The reservation stands beside the yes: the principal had
+      seen one line on this, not the findings. Every other finding here was not put
+      to the principal and is still owed. The fix goes to a build session that wrote
+      none of this, and earns its own re-check.
