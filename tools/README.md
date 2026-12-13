@@ -2659,11 +2659,30 @@ runs a printing verb (`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq`
 and kin) and names a secret path, because reading a whole config file for one
 value puts every credential in it into the transcript. It lets through a read
 inside `$( )` (a value fed to a program), output piped into `sha256sum` or `wc`,
-`grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, heredoc bodies, and a
-stage that runs a configured masked reader. It is a pattern match on command
+`grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, a heredoc body that is
+data (one a shell reads, `bash <<EOF`, is judged as commands), and a stage that
+runs a configured masked reader. It is a pattern match on command
 text: a seatbelt against the reflex `cat`, not a wall
 (`python -c "print(open(...).read())"` passes). A malformed payload or an
 unreadable config never blocks.
+
+A path held in a shell variable is judged on the values the same command gave
+that variable, as if each had been written out (board `320/1130`). So
+`D=/x/a.env; cat "$D"`, `F=a.env; cat /x/$F` and
+`for f in /x/*.env; do cat "$f"; done` are refused, and a loop that only counts,
+lists, copies or names the files is not. Read: plain assignments (with `export`,
+`local` and kin too), `for` lists with a glob taken as its own text, values that
+hold earlier variables, and the trims `${f%x}`, `${f%%x}`, `${f#x}`, `${f##x}`.
+Not read: `while read`, command substitution, `eval`, arrays, `+=`, a function's
+`$1`, and anything past a fixed amount of expanded text. A loop that tests the
+name and skips the secret one is refused all the same: the hook does not follow
+tests.
+
+A `|`, `;` or `&` inside quotes does not end a stage (board `320/1180`), so
+`grep -E 'A|B' /x/a.env` is refused. The text of `ssh h '...'` and
+`bash -c "..."` is judged as commands of its own. The plain split at every
+separator is judged too, and the command is refused if either refuses. A quote
+with no partner, such as an apostrophe in prose, leaves only the plain split.
 
 Secret paths come from config, never from the script. A small built-in set of
 universally secret shapes (`.env` and `.env.*` but not `.env.example` and kin,

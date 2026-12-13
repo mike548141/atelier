@@ -103,6 +103,145 @@ DEFAULTS = [
 ]
 
 
+# A path held in a variable is judged on the values the same command gave it
+# (board 320/1130). Built-in set alone.
+VARIABLES = [
+    # the five rows of the report
+    (True, "cat /x/a.env"),
+    (True, "for f in a b; do cat /x/$f.env; done"),
+    (True, 'for f in /x/*.env; do cat "$f"; done'),
+    (True, 'D=/x/a.env; cat "$D"'),
+    (True, "F=a.env; cat /x/$F"),
+    # ways to set one
+    (True, "export D=/x/a.env; cat $D"),
+    (True, "show() { local D=/x/a.env; cat $D; }; show"),
+    (True, "D=/x E=b.env; cat $D/$E"),
+    (True, "D=/x/a.env && cat ${D}"),
+    (True, "D='/x/a.env'\ncat \"$D\""),
+    (True, 'D="/x/my dir/a.env"; cat "$D"'),
+    (True, "D=/run/secrets; cat $D/db"),
+    (True, 'D="$(dirname /x/y)/.env"; cat "$D"'),
+    (True, "FILES='a.txt\nb.env'; for f in $FILES; do cat $f; done"),
+    (True, "for f in notes.txt \\\n  b.env; do\n  echo \"== $f\"\n  head -5 \"$f\"\ndone"),
+    (True, "ssh h 'D=/x/a.env; sudo cat \"$D\"'"),
+    (True, 'ssh h "D=/x/a.env; cat \\$D"'),
+    # nesting, in order
+    (True, 'R=/x; D=$R/conf; for f in "$D"/*.env; do tail -3 "$f"; done'),
+    (True, "for d in a b; do for f in x.md y.env; do cat $d/$f; done; done"),
+    (False, "cat $D; D=/x/a.env"),
+    # trims
+    (True, "for f in *.env.example; do cat ${f%.example}; done"),
+    (True, "f=/x/a.env; cat /y/${f##*/}"),
+    (True, "f=/x/a.env; cat ${f:-none}"),
+    (False, "f=/x/a.env; cat ${f%.env}.md"),
+    (False, "f=/x/a.env; cat ${f%%/a*}/README"),
+    # a later plain value replaces; one that may not have run does not
+    (False, "D=/x/a.env; stat $D; D=README.md; cat $D"),
+    (True, "D=/x/a.env; if test -n \"$1\"; then D=README.md; fi; cat $D"),
+    (True, "if test -n \"$1\"; then D=/x/a.env; else D=b.md; fi; cat $D"),
+    (True, "case $1 in a) D=/x/a.env;; *) D=b.md;; esac; cat $D"),
+    (True, "D=/x/a.env; [ -n \"$1\" ] && D=b.md; cat $D"),
+    (True, 'for f in *.env; do case "$f" in a*) cat "$f";; esac; done'),
+    (True, 'for f in *.env; do if [ -s "$f" ]; then cat "$f"; fi; done'),
+    # the contents are not printed
+    (False, 'for f in *.env; do echo "$f"; done'),
+    (False, 'for f in *.env; do grep -c KEY "$f"; grep -q KEY "$f" && echo yes; done'),
+    (False, 'for f in *.env; do stat -f %Lp "$f"; ls -l "$f"; wc -l "$f"; done'),
+    (False, 'for f in *.env; do cp "$f" /y/; chmod 600 "$f"; sha256sum "$f"; done'),
+    (False, 'for f in *.env; do cat "$f" | sha256sum; done'),
+    (False, "D=/x/a.env; sed -i s/a/b/ $D"),
+    (False, "D=/x/a.env"),
+    (False, "D=/x/a.env; cat README.md"),
+    (False, 'D=/x/a.env; cat > "$D" <<EOF\nA=b\nEOF'),
+    (False, 'D=/x/a.env; grep -v x notes.md >> $D'),
+    (False, 'for f in a.env b; do case "$f" in b) cat README.md;; esac; done'),
+    # a read fed to a program, brackets and nesting included
+    (False, 'D=/x/a.env; P=$(cat "$D") psql'),
+    (False, "D=/x/a.env; V=$(grep '(a)' \"$(dirname $D)/notes\" $D | cut -c1) run"),
+    (False, "D=/x/a.env; V=`cat $D` run"),
+    # exempt shapes, and names the command never gave a value
+    (False, "for f in *.env.example; do cat $f; done"),
+    (False, "cat $D"),
+    (False, "awk '{print $1}' a.md"),
+    # out of reach, and said so in the docstring
+    (False, "ls *.env | while read f; do cat $f; done"),
+    (False, "F=$(ls *.env); cat $F"),
+    (False, "F=(a.env b.env); cat ${F[@]}"),
+]
+
+
+# A separator inside quotes does not end a stage (board 320/1180). Built-in set alone.
+# A heredoc a shell reads is commands; any other is data (490/010's census).
+FED = [
+    (True, "bash <<EOF\ncat /x/a.env\nEOF"),
+    (True, "bash -s one <<'EOF'\ncat /x/a.env\nEOF"),
+    (True, "sudo /bin/sh -eu <<-EOF\n\tF=/x/a.env\n\tcat \"$F\"\nEOF"),
+    (True, "ssh h 'bash -s' <<'EOF'\ncat /x/a.env\nEOF"),
+    (True, "cat <<EOF | sh\ncat /x/a.env\nEOF"),
+    (True, "cat <<EOF | sudo -n bash -s\nhead /x/a.env\nEOF"),
+    (False, "bash <<EOF\nsha256sum /x/a.env\nEOF"),
+    (False, "bash <<EOF\ncat > /x/note <<IN\ncat /x/a.env\nIN\nEOF"),
+    (False, "cat > /x/run.sh <<EOF\ncat /x/a.env\nEOF"),
+    (False, "git commit -F - <<EOF\nbash and sh: cat /x/a.env\nEOF"),
+    (False, "bash /x/a.sh <<EOF\ncat /x/a.env\nEOF"),
+    (False, "cat <<EOF | sha256sum\ncat /x/a.env\nEOF"),
+    (False, "cat <<EOF\ncat /x/a.env\nEOF\nbash /x/b.sh"),
+]
+
+QUOTED = [
+    # a pattern or a script that holds one: written out, in a variable, in a loop
+    (True, "grep -E 'A|B' /x/a.env"),
+    (True, 'grep -E "A|B" /x/a.env'),
+    (True, "D=/x/a.env; grep -nE 'A|B' \"$D\""),
+    (True, "K=/x; for f in a.env b.env; do echo \"== $f\"; grep -E '^(export )?(A|B)=' $K/$f; done"),
+    (True, "sed -n '1p;2p' /x/a.env"),
+    (True, "awk '/A/ {print; next}\n/B/ {print}' /x/a.env"),
+    (True, "jq '.a | .b' /run/secrets/x"),
+    (True, "grep a\\|b /x/a.env"),
+    (True, "grep KEY \\\n  /x/a.env"),
+    (True, "grep $'it\\'s|B' /x/a.env"),
+    # the same inside a remote command or an inline shell
+    (True, "ssh h \"grep -E 'A|B' /x/a.env\""),
+    (True, "ssh h 'cd /x; sudo grep -E \"A|B\" a.env'"),
+    (True, 'ssh h "cd /x; grep -E \\"A|B\\" a.env"'),
+    (True, "D=/x/a.env; ssh h \"cd /x; grep -E 'A|B' $D\""),
+    # a quoted command is judged as it was: its separators are the inner shell's
+    (True, 'bash -c "cat /x/a.env | head"'),
+    (True, "ssh h 'sudo cat /x/a.env; ls'"),
+    (True, "ssh h 'ls; sudo cat /x/a.env'"),
+    (True, "ssh h 'D=/x/a.env; ls | head; cat $D'"),
+    (False, "ssh h 'cat /etc/hosts; ls -l /x/a.env'"),
+    (False, "D=/x/a.env; ssh h \"cat /etc/hosts; ls -l $D\""),
+    (False, "bash -c 'head README.md && stat /x/a.env'"),
+    # a list of paths in a quoted value is still read
+    (True, "L='/x/a.env\n/x/b.env'; for f in $L; do grep -E 'A|B' $f; done"),
+    (True, 'D=/run/secrets; cat "$D"/db'),
+    # a value, a message or a pattern that names one is not a read of it
+    (False, "M='head of the list; see .env'; echo \"$M\""),
+    (False, "git commit -m 'docs: the head of it; and .env too'"),
+    (False, "grep -nE 'KEY|\\.env' README.md"),
+    (False, "grep -nE 'a|b' README.md; ls /x/a.env"),
+    (False, "grep -nE 'a|b' .env.example"),
+    (False, "grep -E 'a|b' README.md # not /x/a.env"),
+    # the flags and the sinks that print no contents
+    (False, "grep -cE 'A|B' /x/a.env"),
+    (False, "grep -E 'A|B' -q /x/a.env"),
+    (False, "sed -i 's|a|b|;s|c|d|' /x/a.env"),
+    (False, "grep -E 'A|B' /x/a.env | wc -l"),
+    (False, "ssh h 'grep -E \"A|B\" /x/a.env | sha256sum'"),
+    (False, "cat /x/a.env | ssh h 'cat | wc -l'"),
+    (False, "V=$(grep -E 'A|B' /x/a.env) run"),
+    (True, "grep -E 'x|wc' /x/a.env"),            # a pattern is not a sink
+    # an unbalanced quote falls back to the plain split; a comment is no quote
+    (True, "echo it's; cat /x/a.env"),
+    (True, "ls # don't\ncat /x/a.env"),
+    (True, "ls # don't\ngrep -E 'A|B' /x/a.env"),
+    (True, "D=/x/a.env; echo it's; cat $D"),
+    (False, "echo it's; cat README.md; ls /x/a.env"),
+    (False, "cat README.md # don't\nls /x/a.env # can't"),
+]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -192,6 +331,65 @@ class BuiltInDefaults(Base):
         reason = json.loads(self.bash("cat .env"))["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("masks credentials", reason)
         self.assertIn("built-in default", reason)
+
+
+class Variables(Base):
+    def test_judged_on_the_values_the_command_gave(self):
+        self.assert_cases(VARIABLES)
+
+    def test_a_quoted_separator_does_not_end_a_stage(self):
+        self.assert_cases(QUOTED)
+
+    def test_a_heredoc_a_shell_reads_is_judged(self):
+        self.assert_cases(FED)
+
+    def test_masked_readers_and_reveal_under_quotes(self):
+        self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
+        self.assert_cases([
+            (False, "python3 tools/config-read.py --key 'a|b' /run/secrets/x"),
+            (False, "python3 tools/config-read.py --key 'a|b' --reveal f | sha256sum"),
+            (False, "python3 tools/config-read.py --key k --reveal f | ssh h 'cat >> x; ls'"),
+            (False, "tools/gamectl.py config show mc 'a;b' /data/x.yml --reveal | sha256sum"),
+            (True, "python3 tools/config-read.py --key 'a|b' --reveal f | cat"),
+            (True, "ssh h 'cd /x; config-read.py --key k --reveal f' | cat"),
+            (True, "tools/gamectl.py rcon mc 'a;b' cat /server/forwarding.secret"),
+            (True, "python3 tools/config-read.py --key 'a|b' f; grep -E 'a|b' /run/secrets/x"),
+        ])
+
+    def test_masked_reader_named_by_a_variable(self):
+        self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
+        self.assert_cases([
+            (False, "R=tools/config-read.py; F=/run/secrets/x; python3 $R --key tail $F"),
+            (True, "R=tools/config-read.py; F=/run/secrets/x; python3 $R $F; cat $F"),
+        ])
+
+    def test_reason_names_the_path_and_the_variable(self):
+        out = json.loads(self.bash('D=/x/a.env; cat "$D"'))["hookSpecificOutput"]
+        self.assertIn('/x/a.env, from `"$D"`, matches `*.env`', out["permissionDecisionReason"])
+
+    def test_a_long_command(self):
+        filler = 'X=/x/notes.md; sed -n 1,5p "$X"\n' * 800
+        self.assertEqual(self.bash(filler), "")
+        self.assertIn('"deny"', self.bash(filler + 'D=/x/a.env; cat "$D"'))
+        many = " ".join(f"/x/{i}.md" for i in range(1000))
+        self.assertIn('"deny"', self.bash(f'for f in {many} /x/a.env; do cat "$f"; done'))
+
+    def test_past_the_bound_the_variable_is_not_judged(self):
+        # Each ends quickly and allows, as the hook did before it read variables.
+        doubled = "D=/x/ab" + "; D=$D$D" * 60 + '; F=$D.env; cat "$F"'
+        loops = "".join(f"for {v} in {' '.join(map(str, range(50)))}; do " for v in "abcdef")
+        for cmd in (doubled, loops + "cat $a$b$c$d$e$f; " + "done; " * 6 + "D=a.env; cat $D"):
+            with self.subTest(cmd=cmd[:40]):
+                self.assertEqual(self.bash(cmd), "")
+        # A path written out is still judged.
+        self.assertIn('"deny"', self.bash(doubled + "; cat /x/a.env"))
+
+    def test_broken_shell_never_crashes(self):
+        for cmd in ('D="/x; cat $D', "D='; cat ${D", "for f in; do cat $f; done", "cat ${}$", "$(" * 200 + "cat $F",
+                    "F=a; cat ${F%[}", "for f in \\",
+                    "grep 'a|b", "ssh h \"a; b 'c|d\" e", "'\"" * 99, "\\", "#'", "$'\\'"):
+            with self.subTest(cmd=cmd[:30]):
+                self.assertEqual(self.bash(cmd), "")
 
 
 class UserLevel(Base):

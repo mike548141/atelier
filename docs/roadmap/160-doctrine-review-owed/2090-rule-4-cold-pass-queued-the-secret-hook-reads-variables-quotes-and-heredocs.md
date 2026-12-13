@@ -1,0 +1,25 @@
+- [ ] ⏳ **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
+      `tools/secretguard.py` judges every Bash command a session runs on a
+      machine that wires it. Authored 2026-12-13 by queue run 7191800f (Opus 5.5
+      orchestrating an Opus 5.5 worker), which queues this and does not take it.
+      Owed reviews run in the next drain.
+      *The review bar:* **what rests on it:** sessions and the principal rely on
+      a plain read of a credentials file being refused. **Worst failure:** a
+      shape it misses prints credentials into a transcript, which is kept and
+      copied; next worst, a false refusal stops ordinary work in every session.
+      **Why nothing else would surface it:** a miss is silent, the tests hold
+      only the shapes its author thought of, and the replay (two weeks, one
+      machine) holds few commands that name a secret file at all.
+      *Tier:* Fable, the principal-named review tier, checked at selection.
+      *Pass type:* code cold pass, per `method/REVIEW.md` rule 4.
+      *Delta, scoped to paths:* `tools/secretguard.py`,
+      `tools/test_secretguard.py`, the secretguard section of `tools/README.md`.
+      *Intent records:*
+      [`../320-child-filed-findings-via-pointing-up/1130-hand-up-the-secret-hook-misses-a-path-held-in-a-variable.md`](../320-child-filed-findings-via-pointing-up/1130-hand-up-the-secret-hook-misses-a-path-held-in-a-variable.md),
+      [`../320-child-filed-findings-via-pointing-up/1180-the-secret-hook-splits-a-stage-at-a-quoted-pipe.md`](../320-child-filed-findings-via-pointing-up/1180-the-secret-hook-splits-a-stage-at-a-quoted-pipe.md).
+      *Questions for the pass:* which everyday shape of a secret read still
+      passes; can any command make the hook slow enough to be killed at its time
+      limit, and what happens then; can the quote-aware split hide a stage the
+      plain split showed (it is meant to add refusals only).
+      *Test evidence at authoring:* 27 tests pass under Python 3.9 and 3.14; the
+      replays are in the two items.
