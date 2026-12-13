@@ -2251,7 +2251,8 @@ pre-flip sizing tool `320/550` asks for: a hit in an existing message cannot be
 fixed without rewriting history, so this says how big the job is before a repo
 goes public. A marker in a message exempts nothing, and authorship trailers
 (`Co-Authored-By:` and the like) are skipped. It is not on the
-commit-message plane; that is `320/550`'s part (b), not built.
+commit-message plane: there `namescan` reads the message being written, body
+included.
 
 ## `namescan.py` — in a public repo, no private name in a branch name or commit title (warning until 2027-05-03)
 
@@ -2279,7 +2280,12 @@ until then, read from the constant. On the CI plane it only reports. A line
 `namescan:allow: <reason>` in
 the message body exempts it; a bare marker exempts nothing, and a subject cannot
 exempt itself. Measured over atelier: 0 of 2,285 commit titles and 0 of 41 refs
-carry a hit. Exit codes: `0` nothing blocking · `1` a finding on the message
+carry a hit. **The message body** (`320/550`) is read on the message plane too,
+through `leakscan`'s rules and `secretscan`'s, less the authorship trailers, and
+each hit is reported by its line and never blocks, on any date: the commit is
+still local, so `git commit --amend` fixes it. Over atelier's 3,427 messages, 8
+carry a hit, none of them a leak (session ids that look like phone numbers, and
+quoted fixtures). Exit codes: `0` nothing blocking · `1` a finding on the message
 plane on or after the date · `2` the scan is broken, including `--require-terms`
 with no list on this machine.
 

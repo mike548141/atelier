@@ -127,6 +127,49 @@ class MessagePlaneTest(Base):
                                      "--root", str(self.root)]), 2)
 
 
+class BodyTest(Base):
+    """320/550 part (b): the body is read and reported, and never blocks."""
+
+    LATE = n.NAME_WARN_UNTIL + datetime.timedelta(days=400)
+
+    def body(self, text, **kw):
+        return self.run_main("--message-file", self._msg(f"tools: a fix\n\n{text}\n"), **kw)
+
+    def test_a_term_in_the_body_is_reported_by_line_and_never_printed_or_blocked(self):
+        for today in (None, self.LATE):
+            rc, out = self.body(f"First line.\nSeen at {FAKE_TERM} today.", today=today)
+            self.assertEqual(rc, 0, out)
+            self.assertIn("body line 4:", out)
+            self.assertIn("git commit --amend", out)
+            self.assertNotIn(FAKE_TERM, out)
+            import floor
+            self.assertEqual(floor._read_advisory_count(out, "namescan"), 1)
+
+    def test_a_credential_in_the_body_is_reported_and_never_printed(self):
+        key = "AKIA" + "QWERTYUIOPASDFGH"
+        rc, out = self.body(f"It ran with {key} set.")
+        self.assertEqual(rc, 0)
+        self.assertIn("body line 3:", out)
+        self.assertNotIn(key, out)
+
+    def test_authorship_trailers_and_a_reasoned_marker_are_not_findings(self):
+        _, out = self.body("Clean.\n\nCo-Authored-By: A <a@example.invalid>")  # leakscan:allow: RFC-2606 fixture identity
+        self.assertNotIn("body line", out)
+        _, out = self.body(f"About {FAKE_TERM}.\n\nnamescan:allow: a public talk named it")
+        self.assertNotIn("body line", out)
+
+    def test_a_title_finding_still_blocks_on_its_date_beside_a_body_one(self):
+        rc, out = self.run_main("--message-file", self._msg(f"{FAKE_TERM}: fix\n\nand {FAKE_TERM}\n"),
+                                today=n.NAME_WARN_UNTIL)
+        self.assertEqual(rc, 1)
+        self.assertIn("body line 3:", out)
+
+    def test_json_carries_the_body_apart(self):
+        _, out = self.run_main("--message-file", self._msg(f"x\n\n{FAKE_TERM}\n"), "--json")
+        got = json.loads(out)
+        self.assertEqual((len(got["findings"]), len(got["body_findings"]), got["blocking"]), (0, 1, False))
+
+
 class RangePlaneTest(Base):
     def _commit(self, msg):
         (self.root / "f").write_text(msg, encoding="utf-8")

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""namescan — in a public repo, no private name in a branch name or a commit title.
+"""namescan — in a public repo, no private name in a branch name or a commit
+title, and a warning for one, or a credential, in the message body.
 
 WHY (board `160/360` finding NP2, the fifth slice of `320/810`; the principal,
 2026-11-09: "all six, warnings at first and then move to blocking action").
@@ -21,8 +22,16 @@ THE PLANES. `--message-file` is the `msg` plane: this commit's title and the
 current branch. `--range` is the `ci` plane, over a pushed range: titles
 already pushed cannot be fixed without rewriting history, so it only reports,
 and the floor's CI template carries `--warn` to say so on the board. A branch
-exists only on the `msg` plane and as the pushed ref name in CI. Bodies are not
-read here; `leakscan --messages` is the sweep for those.
+exists only on the `msg` plane and as the pushed ref name in CI.
+
+THE BODY (`320/550` part (b)). It publishes with the title, and it is where a
+why-dense message puts the narrative, so it is where a name is likeliest to land.
+The message plane reads it whole, through leakscan's rules and secretscan's,
+less the authorship trailers, and REPORTS ONLY, with no date: the order above was
+for titles and branches, and whether a body should block is not decided. The
+commit is still local when the line prints, so `git commit --amend` is the fix.
+The CI plane does not read bodies: `leakscan --messages` is the sweep for what is
+already pushed.
 
 THE DATE. Before `NAME_WARN_UNTIL` a finding on the message plane is reported
 and exits 0; on and after it, it exits 1, unless `--warn`. The constant is
@@ -56,6 +65,7 @@ import commitmsg  # noqa: E402
 import leakscan  # noqa: E402
 import pdlistscan  # noqa: E402
 import report  # noqa: E402
+import secretscan  # noqa: E402
 
 NAME = "namescan"
 
@@ -108,6 +118,23 @@ def scan_message(message: str, branch: str,
     return findings
 
 
+def scan_body(message: str, terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
+    """What the message says below its title: private names and shapes, and
+    credentials. Each is named by its line in the message, never printed."""
+    if allowmarker.present(ALLOW_RX, message):
+        return []
+    title, numbered = commitmsg.subject(message), []
+    for i, line in enumerate(message.splitlines(), 1):
+        if title and line.strip() == title:
+            title = ""  # the title itself, read above; a later repeat is body
+        elif not leakscan.AUTHOR_TRAILER_RX.match(line):
+            numbered.append((i, line))
+    found = [f for f in leakscan.scan_lines("body", numbered, terms, honour_markers=False)
+             if f.response == leakscan.RESPONSE_BLOCK]
+    found += [f for f in secretscan.scan_lines("body", numbered) if f.blocks]
+    return [Finding(f"body line {f.line}", f.rule, report.safe_text(f.excerpt)[:60]) for f in found]
+
+
 def scan_range(root: Path, spec: str, branch: str,
                terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
     findings: list[Finding] = []
@@ -144,7 +171,8 @@ def _main(argv: list[str] | None) -> int:
     ap = argparse.ArgumentParser(
         prog=NAME,
         description="In a repo that declares itself public, no private name "
-                    "in a branch name or a commit title.")
+                    "in a branch name or a commit title; one in the body is "
+                    "reported.")
     ap.add_argument("--message-file", default="", metavar="PATH",
                     help="the msg plane: this commit's message, as git hands it to commit-msg")
     ap.add_argument("--range", default="", metavar="SPEC",
@@ -181,12 +209,13 @@ def _main(argv: list[str] | None) -> int:
         mode = "message"
         message = commitmsg.read_message(Path(args.message_file), root)
         findings = scan_message(message, commitmsg.branch(root, {}), terms)
+        body = scan_body(message, terms)
         note = ""
     else:
         mode = "range"
         spec, note = (commitmsg.pushed_range(root) if args.range == "pushed"
                       else (args.range, ""))
-        findings = scan_range(root, spec, commitmsg.branch(root), terms)
+        findings, body = scan_range(root, spec, commitmsg.branch(root), terms), []
 
     gating = mode == "message"
     blocks = gating and bool(findings) and not args.warn and not warn_only_today()
@@ -195,11 +224,16 @@ def _main(argv: list[str] | None) -> int:
             "clean": not blocks, "mode": mode, "blocking": blocks, "warn": args.warn,
             "cover": cover or "full", "note": note,
             "findings": [asdict(f) for f in findings],
+            "body_findings": [asdict(f) for f in body],
             "until": NAME_WARN_UNTIL.isoformat(),
         }, indent=2))
     else:
         print(render(findings, blocks, mode, note, cover))
-        print(report.advisory_count_line(NAME, 0 if blocks else len(findings)))
+        if body:
+            print(f"⚠ {NAME}: {len(body)} private name(s) or credential(s) in this commit's message body. "
+                  "Once pushed it is public and stays: reword it now (git commit --amend). Warning only.")
+            print("\n".join(f"  {f.where}: [{f.rule}] {f.excerpt}" for f in body[:40]))
+        print(report.advisory_count_line(NAME, (0 if blocks else len(findings)) + len(body)))
         if args.warn and findings and gating:
             print(report.WARN_NOTICE)
     return report.exit_code(blocks)
@@ -245,6 +279,8 @@ def _selftest() -> int:
           scan_message("tools: zephyrcorp thing\n\nnamescan:allow: fixture\n", "", terms), [])
     check("a bare marker does not",
           len(scan_message("tools: zephyrcorp thing\n\nnamescan:allow\n", "", terms)), 1)
+    check("term in the body", len(scan_body("x\n\nfor zephyrcorp\n", terms)), 1)
+    check("the title is not the body", scan_body("zephyrcorp\n\nclean\n", terms), [])
     for f in fails:
         print(f"{NAME} selftest FAIL: {f}", file=sys.stderr)
     print(f"{NAME} selftest: {'FAILED' if fails else 'ok'} ({len(fails)} failure(s))")
