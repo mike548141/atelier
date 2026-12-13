@@ -1,4 +1,4 @@
-- [ ] **Rule-4 cold pass queued: `conflictscan`'s tool-markup rule blocks
+- [ ] ⏳ **Rule-4 cold pass queued: `conflictscan`'s tool-markup rule blocks
       (`320/780`).** `conflictscan` is a floor scanner every child runs on its
       hook and in CI, so turning a shape from advisory to blocking can red a
       child's next commit. The authoring session (session a8aa51a3,
@@ -27,3 +27,6 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-2106-conflictscan-markup-blocks-cold.md`](../../reviews/2026-11-29-2106-conflictscan-markup-blocks-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by an Opus subagent of headless work-run session ae8b85f3-fb57-4f98-9d34-2f3b979e2179 for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      🔀 2026-12-13 (queue run 7191800f): `⏳` put on the state line. The pass is
+      briefed and has not run, so the index owed it in the review count and left
+      it out. No other word changed.
