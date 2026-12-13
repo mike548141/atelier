@@ -1,4 +1,4 @@
-- [ ] **A standard close-out layout for every session, ruled element by
+- [~] (claimed 2026-12-13-1143, wt: atelier-qr-7191-closeout) **A standard close-out layout for every session, ruled element by
       element.** The principal, 2026-11-29, verbatim, with five screenshots
       of recent closes from two child repos: *"I would like to take the
       valuable parts of these in a standard close out for any session. The
