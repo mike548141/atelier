@@ -579,7 +579,7 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         the same prompt told the orchestrator to pass on the approval word for
         word; a drain's approval is usually about a budget and a deadline."""
         flat = self.flat("skills/review/orchestrator-prompt.md")
-        self.assertIn("leave out any words of the approval about budget, "
+        self.assertIn("leaving out any words of the approval about budget, "
                       "cost or a deadline", flat)
         self.assertNotIn("the approval above); and the review log", flat)
 
