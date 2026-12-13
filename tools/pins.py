@@ -762,12 +762,34 @@ def _log(repo: Path, rng: str) -> list[str]:
     return out.stdout.splitlines() if out.returncode == 0 else []
 
 
-def _pinned_child(d: Path, found: dict[str, Path]) -> bool:
+def has_floor_stamp(text: str | None) -> bool:
+    """Does this CLAUDE.md text carry a stamp naming atelier's safety floor?
+    stampscan's own reading (code spans and fences do not count), so a repo that
+    inlined the floor without ever writing a pin is still seen as a child."""
+    if not text:
+        return False
+    blocks, _ = stampscan.find_stamp_blocks("CLAUDE.md", text)
+    return any(stampscan._is_floor_block(b) for b in blocks)
+
+
+def adoption_marks(text: str | None) -> list[str]:
+    """What in a CLAUDE.md says its repo adopted atelier: `pin` (an
+    `atelier@<sha>`), `floor stamp` (the stamped floor copy), both, or neither."""
+    return (["pin"] if pin_in(text) is not None else []) + \
+           (["floor stamp"] if has_floor_stamp(text) else [])
+
+
+def _pinned_child(d: Path, found: dict[str, Path], stamped: bool = False) -> bool:
     claude = d / "CLAUDE.md"
-    if claude.is_file() and read_pin(claude) is not None:
+    if not claude.is_file():
+        return False
+    if not stamped:
+        qualifies = read_pin(claude) is not None
+    else:
+        qualifies = bool(adoption_marks(read_claude_text(claude)))
+    if qualifies:
         found[str(d.resolve())] = d
-        return True
-    return False
+    return qualifies
 
 
 def _names(items: list[str], limit: int = 12) -> str:
@@ -777,7 +799,7 @@ def _names(items: list[str], limit: int = 12) -> str:
 
 
 def discover(roots: list[Path], atelier: Path, quiet: bool = False,
-             grouped: bool | None = None) -> list[Path]:
+             grouped: bool | None = None, stamped: bool = False) -> list[Path]:
     """One level under each search root, the git repos that carry an atelier pin.
     A directory qualifies if it has a .git entry and a CLAUDE.md that names a pin.
     atelier itself is excluded — it is the parent, not a child. Unreadable roots
@@ -795,7 +817,11 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
     its (small, plausible-looking) count as the fleet with no hint anything was
     off. Printing the search root and the funnel (entries seen -> git repos ->
     pinned children) alongside the answer means a reader can judge for
-    themselves whether "1 of 1" is a clean fleet or a fleet nobody found."""
+    themselves whether "1 of 1" is a clean fleet or a fleet nobody found.
+
+    `stamped` (`320/1060`): a directory also qualifies when its CLAUDE.md carries
+    only the stamped floor copy, with no pin. Off by default: the fleet view's
+    own set of children does not change."""
     if grouped is None:
         grouped = estate.root_setting(atelier) is not None
     found: dict[str, Path] = {}
@@ -816,7 +842,7 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
                 continue
             if (d / ".git").exists():
                 git_repos += 1
-                pinned += _pinned_child(d, found)
+                pinned += _pinned_child(d, found, stamped)
                 continue
             if not grouped:
                 continue
@@ -838,7 +864,7 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
                     not_repos += 1
                     continue
                 repos_here += 1
-                pinned += _pinned_child(c, found)
+                pinned += _pinned_child(c, found, stamped)
             git_repos += repos_here
             walked.append(f"{d.name} ({repos_here})")
         if not quiet:
@@ -854,6 +880,56 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
                       "inside a group are not repos and were not descended",
                       file=sys.stderr)
     return list(found.values())
+
+
+def is_linked_worktree(d: Path) -> bool:
+    """Is `d` a linked worktree of another checkout? Its `.git` is a file that
+    names a `worktrees/` folder of the main repo, not a folder of its own."""
+    g = d / ".git"
+    if not g.is_file():
+        return False
+    try:
+        return "/worktrees/" in g.read_text(encoding="utf-8", errors="replace").replace("\\", "/")
+    except OSError:
+        return False
+
+
+def looks_like_atelier(d: Path) -> bool:
+    """Is `d` a checkout of atelier itself (the parent, never a child)? It
+    carries the instrument that reads pins and the doctrine that defines them.
+    Another clone of atelier, or a fork of it, reads the same way."""
+    return (d / "tools" / "pins.py").is_file() and (d / "docs" / "method" / "PROPAGATION.md").is_file()
+
+
+def origin_slug(d: Path) -> tuple[str, str] | None:
+    """(owner, repo) of `d`'s `origin` when it is on GitHub, else None."""
+    r = git(["-C", str(d), "remote", "get-url", "origin"], check=False)
+    m = GITHUB_REMOTE_RX.search(r.stdout.strip()) if r.returncode == 0 else None
+    return (m.group(1), m.group(2)) if m else None
+
+
+def adopters(roots: list[Path], atelier: Path, grouped: bool | None = None) -> dict:
+    """Every git repo under the search roots that shows it adopted atelier: a
+    pin or the stamped floor copy in its CLAUDE.md (`320/1060`). The one finder
+    behind "which repos does a sweep's config leave out": it reuses `discover`'s
+    walk and its exclusion of atelier itself, and adds what a name on such a list
+    must not be: a linked worktree (a second view of one repo), or another
+    checkout of atelier. Each repo: `name`, `path`, `marks`, `slug` (`owner/repo`
+    or None) and `remote` (whether it has an origin). `skipped` names the
+    directories left out and why, so the omission is itself visible. Read-only."""
+    repos = []
+    skipped: dict[str, list[str]] = {"worktree": [], "atelier": []}
+    for d in sorted(discover(roots, atelier, quiet=True, grouped=grouped, stamped=True),
+                    key=lambda p: p.name.lower()):
+        if is_linked_worktree(d):
+            skipped["worktree"].append(d.name)
+        elif looks_like_atelier(d):
+            skipped["atelier"].append(d.name)
+        else:
+            sl = origin_slug(d)
+            repos.append({"name": d.name, "path": str(d), "slug": f"{sl[0]}/{sl[1]}" if sl else None,
+                          "marks": adoption_marks(read_claude_text(d / "CLAUDE.md"))})
+    return {"repos": repos, "skipped": skipped}
 
 
 def resolve_atelier(explicit: str | None) -> Path:

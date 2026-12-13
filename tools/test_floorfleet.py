@@ -1060,6 +1060,52 @@ class RemoteDiscoveryTest(unittest.TestCase):
         self.assertIn("2 archived repo(s) skipped", out)
 
 
+class ForgeUnlistedTest(unittest.TestCase):
+    """`forge_unlisted` (`320/1060`): the account's repos a sweep's config leaves
+    out. One listing; a CLAUDE.md read only for a repo that is unknown, unarchived
+    and not a fork; an answer it could not read is unknown, never none."""
+
+    def run_it(self, repos, reads, known=()):
+        asked = []
+
+        def fake(slug, rel):
+            asked.append(slug)
+            return reads.get(slug, (floorfleet.READ_MISSING, None))
+
+        with mock.patch.object(floorfleet, "_gh_list", return_value=repos), \
+             mock.patch.object(floorfleet, "_read_remote_slug_result", side_effect=fake):
+            return floorfleet.forge_unlisted("o", set(known)), asked
+
+    def test_only_an_unknown_live_repo_costs_a_read(self):
+        repos = [{"full_name": "o/mine"}, {"full_name": "o/gone", "archived": True},
+                 {"full_name": "o/copy", "fork": True}, {"full_name": "o/new"}, {"full_name": "o/atelier"}]
+        reads = {"o/new": (floorfleet.READ_OK, "atelier@abcdef1")}
+        got, asked = self.run_it(repos, reads, known={"o/mine"})
+        self.assertEqual(asked, ["o/new"])
+        self.assertEqual(got["repos"], [{"slug": "o/new", "marks": ["pin"]}])
+        self.assertEqual(got["flags"]["o/gone"], {"archived": True, "fork": False})
+        self.assertEqual(got["flags"]["o/copy"], {"archived": False, "fork": True})
+
+    def test_a_stamp_only_repo_counts_and_a_missing_file_does_not(self):
+        stamp = ("<!-- stamp:begin source=docs/method/PROPAGATION.md region=floor -->\nx\n"
+                 "<!-- stamp:end -->\n")
+        reads = {"o/a": (floorfleet.READ_OK, stamp), "o/b": (floorfleet.READ_MISSING, None),
+                 "o/c": (floorfleet.READ_OK, "# plain\n")}
+        got, _ = self.run_it([{"full_name": f"o/{n}"} for n in "abc"], reads)
+        self.assertEqual(got["repos"], [{"slug": "o/a", "marks": ["floor stamp"]}])
+        self.assertEqual(got["unread"], [])
+
+    def test_a_read_that_failed_is_unread_not_clean(self):
+        got, _ = self.run_it([{"full_name": "o/a"}], {"o/a": (floorfleet.READ_FAILED, None)})
+        self.assertEqual((got["repos"], got["unread"], got["state"]), ([], ["o/a"], "checked"))
+
+    def test_an_empty_listing_is_unknown(self):
+        got, _ = self.run_it([], {})
+        self.assertEqual(got["state"], "unknown")
+        self.assertEqual(got["repos"], [])
+        self.assertTrue(got["why"])
+
+
 class DiscoveryAuthorityTest(unittest.TestCase):
     """FS1(a): discovery declares WHICH listings answered and with how many.
 

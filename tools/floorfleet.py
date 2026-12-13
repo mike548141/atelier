@@ -1363,6 +1363,31 @@ ACCOUNT_LISTINGS = (
 )
 
 
+def account_repos(owner: str) -> tuple[Discovery, dict[str, dict]]:
+    """Every repo of `owner` the credential can see, by `full_name`, and the
+    listings that answered (a `Discovery` with only `listings` filled). The one
+    enumeration `discover_github` and `forge_unlisted` share: BOTH account
+    endpoints, unioned, each counted, so a partial answer shows."""
+    # BOTH endpoints, unioned. `users/{owner}/repos` returns PUBLIC repos only —
+    # on this estate that is 4 of 20 — while `user/repos` sees private ones but
+    # only for the authenticated account. Taking either alone silently
+    # under-enumerates, and under-enumeration is this tool's cardinal failure:
+    # the repos it cannot see are reported as nothing at all, not as a red.
+    found = Discovery()
+    seen: dict[str, dict] = {}
+    for path, query, sees, private_capable in ACCOUNT_LISTINGS:
+        endpoint = path.format(owner=owner)
+        mine = [r for r in _gh_list(endpoint + query)
+                if str(r.get("full_name", "")).split("/")[0].lower()
+                == owner.lower()]
+        found.listings.append(Listing(endpoint=endpoint, sees=sees,
+                                      count=len(mine),
+                                      private_capable=private_capable))
+        for repo in mine:
+            seen[repo["full_name"]] = repo
+    return found, seen
+
+
 def discover_github(owner: str) -> Discovery:
     """Enumerate the estate from GITHUB rather than from a directory listing.
 
@@ -1394,23 +1419,7 @@ def discover_github(owner: str) -> Discovery:
     prevent, reintroduced through its credential. The footer declares what the
     listings actually returned so a narrowed token shows up as a caveat instead
     of as a tidier board."""
-    # BOTH endpoints, unioned. `users/{owner}/repos` returns PUBLIC repos only —
-    # on this estate that is 4 of 20 — while `user/repos` sees private ones but
-    # only for the authenticated account. Taking either alone silently
-    # under-enumerates, and under-enumeration is this tool's cardinal failure:
-    # the repos it cannot see are reported as nothing at all, not as a red.
-    found = Discovery()
-    seen: dict[str, dict] = {}
-    for path, query, sees, private_capable in ACCOUNT_LISTINGS:
-        endpoint = path.format(owner=owner)
-        mine = [r for r in _gh_list(endpoint + query)
-                if str(r.get("full_name", "")).split("/")[0].lower()
-                == owner.lower()]
-        found.listings.append(Listing(endpoint=endpoint, sees=sees,
-                                      count=len(mine),
-                                      private_capable=private_capable))
-        for repo in mine:
-            seen[repo["full_name"]] = repo
+    found, seen = account_repos(owner)
     if not seen:
         return found
 
@@ -1435,6 +1444,42 @@ def discover_github(owner: str) -> Discovery:
         else:
             found.outsiders.append(slug)
     return found
+
+
+def forge_unlisted(owner: str, known: set[str]) -> dict:
+    """What the forge says about the repos a sweep's config leaves out
+    (`320/1060`): the account's listing read once, each repo not in `known`
+    (lower-case `owner/repo` slugs the caller already holds: the listed repos,
+    and every checkout on disk) read for a pin or a stamped floor.
+
+    Returns `state` (`checked`, or `unknown` with `why`: no listing came back, so
+    nothing is claimed either way), `repos` (`slug` and `marks` of an unarchived
+    non-fork repo that carries one), `unread` (slugs whose CLAUDE.md could not be
+    read: neither in nor out), `flags` (`archived` and `fork` by lower-case slug
+    for every repo listed, which lets a caller exempt an archived or forked
+    checkout it found on disk), and `blind` (a private-capable listing came back
+    empty, so private repos may be missing). Only a repo that is on the forge, not
+    in `known`, unarchived and not a fork costs a read. Read-only."""
+    found, seen = account_repos(owner)
+    out: dict = {"owner": owner, "state": "checked", "why": "", "repos": [], "unread": [], "flags": {},
+                 "blind": found.private_blind}
+    if not seen:
+        out["state"] = "unknown"
+        out["why"] = (f"the forge listing for {owner} came back empty (no `gh`, not signed in, no network, "
+                      "or no access)")
+        return out
+    for slug, repo in sorted(seen.items(), key=lambda kv: kv[0].lower()):
+        out["flags"][slug.lower()] = {"archived": bool(repo.get("archived")), "fork": bool(repo.get("fork"))}
+        if repo.get("archived") or repo.get("fork") or slug.lower() in known or slug.split("/")[-1] == "atelier":
+            continue
+        outcome, text = _read_remote_slug_result(slug, "CLAUDE.md")
+        if outcome == READ_FAILED:
+            out["unread"].append(slug)
+            continue
+        marks = pins.adoption_marks(text) if outcome == READ_OK else []
+        if marks:
+            out["repos"].append({"slug": slug, "marks": marks})
+    return out
 
 
 def stub_checkout(root: Path, slug: str, claude_md: str) -> Path:

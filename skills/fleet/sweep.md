@@ -88,9 +88,13 @@ words the one question to put first (board `210/750`).
    item 7: `cclive`, `ps` for orphaned session and tool processes, the
    worktree and temporary directories, temporary configuration). The
    orchestrator's own repo counts too.
-   **In scope: the repos the config lists**, and no others; a repo found on
-   disk or on the forge that the config does not list is reported to the
-   principal, never touched. Exempt even when listed, and left as they are:
+   **In scope: the repos the config lists**, and no others. Read the
+   repos it leaves out from `ccfleet plan --fetch`, which lists them in its
+   *not in the config* sections: each repo under `repos_root`, and each repo on
+   the forge with no checkout, that carries an atelier pin or a floor stamp.
+   Report every name on those lists to the principal, and touch none. A section
+   that says `unknown` or `not checked` is not an empty list: say so, and say
+   why. Exempt even when listed, and left as they are:
    an archived repo, a fork, and a repo whose owner is not in the profile's
    `remote.account` (`/atelier:repo create`'s own check: another owner's repo is not
    yours to standardise). Read all three from the forge (`gh repo view
