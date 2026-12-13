@@ -1,9 +1,11 @@
 """Stdlib-only tests for stampscan (no pytest needed): `python3 -m unittest`."""
 
+import os
 import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 try:
@@ -1399,6 +1401,14 @@ class ChildPinResolution(unittest.TestCase):
         drift; against its own pin it is clean."""
         self._claude(self.FLOOR_V1, self.old)
         rc, doc = self._run()
+        self.assertEqual((0, ["identical"]), (rc, self._kinds(doc)))
+
+    def test_a_hooks_git_dir_does_not_redirect_the_atelier_reads(self):
+        """320/1110: with the child's GIT_DIR exported, atelier read as the
+        child itself, and the stamp became a source that does not exist."""
+        self._claude(self.FLOOR_V1, self.old)
+        with unittest.mock.patch.dict(os.environ, {"GIT_DIR": str(self.child / ".git")}):
+            rc, doc = self._run()
         self.assertEqual((0, ["identical"]), (rc, self._kinds(doc)))
 
     def test_stale_pin_with_heads_text_is_drift(self):

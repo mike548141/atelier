@@ -1203,9 +1203,15 @@ def _selftest() -> int:
     (blockscan's --staged mode needs real git plumbing) with a stripped-down
     map, region, template, and source doc, and exercises the co-change
     rule end to end."""
+    import os
     import shutil
     import tempfile
+    import filewalk
 
+    # The fixture is another repository: under a hook's GIT_DIR these commands,
+    # and the scanner runs that inherit them, would act on the one being committed.
+    for name in filewalk.REPO_ENV:
+        os.environ.pop(name, None)
     tmp = Path(tempfile.mkdtemp(prefix="blockscan-self-"))
     run = lambda *a: subprocess.run(  # noqa: E731 - local test helper
         ["git", "-C", str(tmp), *a], check=True,

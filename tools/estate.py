@@ -64,7 +64,7 @@ def _git(repo: Path, *args: str) -> "str | None":
         out = subprocess.run(
             ["git", *filewalk._GIT_SAFE, "-C", str(repo), *args],
             capture_output=True, text=True, check=False,
-            env=filewalk._git_env())
+            env=filewalk.other_repo_env())
     except (OSError, ValueError):
         return None
     return out.stdout if out.returncode == 0 else None

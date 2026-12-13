@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import signfleet as sf
 import memprobe
@@ -151,6 +152,18 @@ class Detects(unittest.TestCase):
                          f"expected FAIL on unsigned commits, got {info.status}: {info.reason}")
         self.assertGreater(info.bad, 0)
         self.assertTrue(info.bad_shas, "a failing child must name the offending commits")
+
+    def test_a_hooks_git_dir_does_not_redirect_the_reads(self):
+        """320/1110: neither the trust list nor the child's commits may be read
+        from the repository a hook is committing."""
+        atelier, head = make_atelier()
+        child = make_child(head, boundary="")
+        other = TempRepo()
+        other.commit("the repo being committed")
+        with tempfile.TemporaryDirectory() as td, \
+                mock.patch.dict(os.environ, {"GIT_DIR": os.path.join(other.dir, ".git")}):
+            info = sf.evaluate(Path(atelier.dir), Path(child.dir), Path(td))
+        self.assertEqual((info.status, info.commits), (sf.STATUS_FAIL, 3), info.reason)
 
     def test_boundary_excludes_earlier_commits(self):
         # Moving the boundary past the bad commits is the real-world fix; the probe

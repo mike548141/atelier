@@ -1017,21 +1017,23 @@ def default_atelier() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
-def _git_out(repo: Path, *args: str) -> "str | None":
-    """stdout of `git -C repo <args>`, or None on any failure."""
+def _git_out(repo: Path, *args: str, env: "dict | None" = None) -> "str | None":
+    """stdout of `git -C repo <args>`, or None on any failure. A call at the
+    atelier checkout passes `filewalk.other_repo_env()` (320/1110); one at the
+    scanned root passes nothing and keeps a hook's own environment."""
     import subprocess
     try:
         out = subprocess.run(["git", "-C", str(repo), *args],
                              capture_output=True, text=True, check=False,
-                             timeout=60)
+                             timeout=60, env=env)
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout if out.returncode == 0 else None
 
 
-def _common_dir(path: Path) -> "Path | None":
+def _common_dir(path: Path, env: "dict | None" = None) -> "Path | None":
     out = _git_out(path, "rev-parse", "--path-format=absolute",
-                   "--git-common-dir")
+                   "--git-common-dir", env=env)
     return Path(out.strip()).resolve() if out and out.strip() else None
 
 
@@ -1053,7 +1055,7 @@ def pin_context(root: Path, atelier: "Path | None") -> "PinContext | None":
     root_dir = _common_dir(root)
     if root_dir is None:
         return None
-    atelier_dir = _common_dir(atelier)
+    atelier_dir = _common_dir(atelier, filewalk.other_repo_env())
     if atelier_dir is None:
         return PinContext(atelier, None,
                           f"{atelier} is not a git checkout of atelier, so "
@@ -1068,7 +1070,8 @@ def pin_context(root: Path, atelier: "Path | None") -> "PinContext | None":
                           "is no atelier commit to read the source at (a "
                           "bundled-mode child pins a plugin version, which has "
                           "no history)")
-    if _git_out(atelier, "cat-file", "-e", f"{pin}^{{commit}}") is None:
+    if _git_out(atelier, "cat-file", "-e", f"{pin}^{{commit}}",
+                env=filewalk.other_repo_env()) is None:
         return PinContext(atelier, pin,
                           f"the pin {pin} is not in the atelier checkout at "
                           f"{atelier} (fetch it; in CI, check atelier out with "
@@ -1093,7 +1096,8 @@ def resolve_at_pin(ctx: PinContext, rel: str,
     "missing-source" (absent from atelier at a pin this checkout holds)."""
     if ctx.reason is not None:
         return UNVERIFIED, None, ctx.reason
-    text = _git_out(ctx.atelier, "show", f"{ctx.pin}:{rel}")
+    text = _git_out(ctx.atelier, "show", f"{ctx.pin}:{rel}",
+                    env=filewalk.other_repo_env())
     if text is None:
         return ("missing-source", None,
                 f"canonical source does not resolve: {rel} is neither in this "

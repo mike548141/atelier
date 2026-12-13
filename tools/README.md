@@ -3271,6 +3271,16 @@ What the walk guarantees, and what it does not (cold pass `160/600`):
   line and records `os.walk:git-failed` in `LAST_MODE`, because the wide walk
   reads the ignored files again and the result would otherwise change with the
   machine.
+- **It holds the one answer for a git call at another repository** (`320/1110`).
+  Git exports `GIT_DIR`, `GIT_INDEX_FILE` and their like to a hook, and they win
+  over `git -C <dir>`, so from a linked worktree's commit a read of atelier would
+  read the child. `filewalk.other_repo_env()` is the environment without them
+  (`REPO_ENV`, held to git's own `rev-parse --local-env-vars` by a test). A tool
+  that reads any repository but the one being committed passes it: `pins`,
+  `estate`, `stampscan`'s reads at the pin, `floorfleet`, `signfleet` and the
+  tools half of the tree line. A check that reads the commit itself must not:
+  `git commit -- <path>` names a temporary index in `GIT_INDEX_FILE`, and without
+  it the check judges the wrong content.
 - **No git call has a timeout** (GW8). A hung git hangs the guard; it stops, it
   does not pass.
 - **It answers "which paths", not "which content"** (GW10). At the hook a

@@ -478,6 +478,131 @@ class PinBumpRecopyTest(Base):
         self.assertReports(self._bump(f"# child atelier@{self.v2}\n\nnotes\n"))
 
 
+def _hook_env():
+    """No inherited `GIT_*` or `ATELIER_*`: git sets its own for the hook, and
+    those are what the tests below are about."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ATELIER_"))}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return env
+
+
+class LinkedWorktreeHookTest(unittest.TestCase):
+    """320/1110: a real `git commit` in a child's linked worktree, where git
+    exports `GIT_DIR` and `GIT_INDEX_FILE` to the hook. Calls aimed at atelier
+    must not follow them there; calls about the commit must. The temp atelier
+    carries a copy of these tools, so its checkout is resolved as a child's hook
+    resolves it, with nothing patched."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="quotescan-hook-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.atelier = self.tmp / "atelier"
+        (self.atelier / "tools").mkdir(parents=True)
+        for f in TOOLS.glob("*.py"):
+            if not f.name.startswith("test_"):
+                shutil.copy(f, self.atelier / "tools" / f.name)
+        self._init(self.atelier)
+        prop = self.atelier / q.FLOOR_SOURCE
+        prop.parent.mkdir(parents=True)
+        prop.write_text(_propagation(REGION_V1), encoding="utf-8")
+        self.v1 = self._commit_all(self.atelier, "floor")
+        (self.atelier / "later.txt").write_text("the floor does not move\n", encoding="utf-8")
+        self.v2 = self._commit_all(self.atelier, "later")
+
+        self.child = self.tmp / "child"
+        self.child.mkdir()
+        self._init(self.child)
+        (self.child / "CLAUDE.md").write_text(_copy(REGION_V1, self.v1), encoding="utf-8")
+        (self.child / "other.txt").write_text("1\n", encoding="utf-8")
+        self._commit_all(self.child, "adopt")
+        self.wt = self.tmp / "elsewhere" / "wt"
+        self.git(self.child, "worktree", "add", "-q", "-b", "side", str(self.wt))
+
+        hooks = self.tmp / "hooks"
+        hooks.mkdir()
+        tools = self.atelier / "tools"
+        self._hook(hooks / "commit-msg",
+                   f'env > "{self.tmp}/hook-env"\n'
+                   f'"{sys.executable}" "{tools}/floor.py" --plane msg --tools "{tools}" '
+                   '--root "$(git rev-parse --show-toplevel)" --message-file "$1" >&2\n')
+        self._hook(hooks / "pre-commit",
+                   f'"{sys.executable}" "{tools}/conflictscan.py" --staged '
+                   '--root "$(git rev-parse --show-toplevel)" >&2\n')
+        self.git(self.child, "config", "core.hooksPath", str(hooks))
+
+    def git(self, root, *args, check=True):
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                           text=True, env=_hook_env(), check=False)
+        if check:
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r
+
+    def _init(self, root):
+        for args in (["init", "-q", "-b", "main"], ["config", "user.name", "t"],
+                     ["config", "user.email", "t@example.invalid"],  # leakscan:allow: RFC-2606 fixture identity
+                     ["config", "commit.gpgsign", "false"]):
+            self.git(root, *args)
+
+    def _commit_all(self, root, message):
+        self.git(root, "add", "-A")
+        self.git(root, "commit", "-q", "-m", message)
+        return self.git(root, "rev-parse", "--short=7", "HEAD").stdout.strip()
+
+    @staticmethod
+    def _hook(path, body):
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        path.chmod(0o755)
+
+    def write(self, text, rel="CLAUDE.md"):
+        (self.wt / rel).write_text(text, encoding="utf-8")
+
+    def hook_env(self):
+        lines = (self.tmp / "hook-env").read_text(encoding="utf-8").splitlines()
+        return dict(ln.split("=", 1) for ln in lines if ln.startswith("GIT_") and "=" in ln)
+
+    FLAGGED = "🟡 quotescan: CLAUDE.md changes the always-confirm floor"
+
+    def test_a_pin_only_recopy_is_clean(self):
+        self.write(_copy(REGION_V1, self.v2))
+        self.git(self.wt, "add", "CLAUDE.md")
+        r = self.git(self.wt, "commit", "-m", "deps: bump the atelier pin")
+        # The control: git did point the hook at the child.
+        self.assertIn(str(self.child / ".git"), self.hook_env().get("GIT_DIR", ""))
+        self.assertIn("quotescan clean", r.stderr)
+        self.assertNotIn("🟡 quotescan", r.stderr)
+
+    def test_the_floors_tree_line_names_ateliers_commit(self):
+        self.write("2\n", "other.txt")
+        r = self.git(self.wt, "commit", "-m", "docs: other", "--", "other.txt")
+        self.assertIn(f"tools {self.atelier / 'tools'} · main@", r.stderr)
+
+    def test_a_real_edit_to_the_floor_is_still_flagged(self):
+        self.write(_copy(REGION_V1, self.v2).replace("making a private", "making a"))
+        self.git(self.wt, "add", "CLAUDE.md")
+        r = self.git(self.wt, "commit", "-m", "deps: bump the atelier pin")
+        self.assertIn(self.FLAGGED, r.stderr)
+
+    def test_a_partial_commit_is_judged_on_the_temporary_index(self):
+        """Nothing is staged, so the worktree's own index holds the old floor and
+        only the index git built for this commit holds the edit."""
+        self.write(_copy(REGION_V1, self.v1).replace("making a private", "making a"))
+        r = self.git(self.wt, "commit", "-m", "docs: tidy", "--", "CLAUDE.md")
+        self.assertIn("next-index-", self.hook_env().get("GIT_INDEX_FILE", ""))
+        self.assertIn(self.FLAGGED, r.stderr)
+
+    def test_a_partial_commit_carrying_a_violation_is_refused(self):
+        """The same through a check that blocks, both ways: the named path's
+        violation is seen, and one staged in a path not named is not."""
+        self.write("<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n", "other.txt")
+        r = self.git(self.wt, "commit", "-m", "docs: x", "--", "other.txt", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("other.txt", r.stderr)
+        self.git(self.wt, "add", "other.txt")
+        self.write(_copy(REGION_V1, self.v2))
+        r = self.git(self.wt, "commit", "-m", "deps: bump the atelier pin", "--", "CLAUDE.md")
+        self.assertIn("quotescan clean", r.stderr)
+
+
 class RealCheckoutTest(unittest.TestCase):
     def test_the_checkout_is_the_one_pins_resolves(self):
         """Read-only: it resolves a path, the one `pins --floor` would read."""

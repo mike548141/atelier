@@ -212,6 +212,24 @@ class TestWalkContract(GitTreeCase):
             self.assertEqual(walk(self.tmp), ["here.txt"])
         self.assertEqual(filewalk.LAST_MODE, "git")
 
+    def test_the_variable_list_covers_what_git_prints(self):
+        """A git that adds a repository variable turns this red, so the fixed
+        list is extended on purpose rather than found short in a hook."""
+        out = subprocess.run(["git", "rev-parse", "--local-env-vars"],
+                             capture_output=True, text=True, check=True).stdout.split()
+        self.assertIn("GIT_DIR", out)
+        known = set(filewalk.REPO_ENV) | set(filewalk.REPO_ENV_KEPT)
+        self.assertEqual(set(out) - known, set())
+        self.assertEqual(set(filewalk.REPO_ENV) & set(filewalk.REPO_ENV_KEPT), set())
+
+    def test_other_repo_env_drops_the_repository_and_keeps_the_rest(self):
+        kept = {"GIT_CONFIG_COUNT": "0", "GIT_TERMINAL_PROMPT": "0", "X_OTHER": "1"}
+        with mock.patch.dict(os.environ, {**{k: "/x" for k in filewalk.REPO_ENV}, **kept}):
+            env = filewalk.other_repo_env()
+            self.assertIn("GIT_DIR", os.environ)
+        self.assertEqual(set(filewalk.REPO_ENV) & set(env), set())
+        self.assertEqual({k: env.get(k) for k in kept}, kept)
+
     def test_unmerged_paths_are_yielded_once(self):
         self.put("c.txt", "base\n"); git(self.tmp, "add", "."); git(self.tmp, "commit", "-qm", "b")
         git(self.tmp, "checkout", "-qb", "side")

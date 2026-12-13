@@ -45,15 +45,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import filewalk  # noqa: E402
+
 ENV_OFF = "ATELIER_NO_TREE_LINE"
 GIT_TIMEOUT_S = 2      # a wedged index must not hold a verdict hostage
 
 
-def _git(root, *args):
-    """Stripped stdout of a read-only git call in `root`, or None."""
+def _git(root, *args, env=None):
+    """Stripped stdout of a read-only git call in `root`, or None. `env` is None
+    for the tree the check read, and `filewalk.other_repo_env()` for any other."""
     try:
         r = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
-                           text=True, timeout=GIT_TIMEOUT_S)
+                           text=True, timeout=GIT_TIMEOUT_S, env=env)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return r.stdout.strip() if r.returncode == 0 else None
@@ -66,9 +70,9 @@ def _real(p) -> str:
         return str(p)
 
 
-def _head(root) -> str:
-    branch = (_git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").split("\n")[0]
-    sha = (_git(root, "rev-parse", "--short", "HEAD") or "").split("\n")[0]
+def _head(root, env=None) -> str:
+    branch = (_git(root, "rev-parse", "--abbrev-ref", "HEAD", env=env) or "").split("\n")[0]
+    sha = (_git(root, "rev-parse", "--short", "HEAD", env=env) or "").split("\n")[0]
     if not branch and not sha:
         return "no commits yet"
     if branch in ("", "HEAD"):
@@ -76,17 +80,17 @@ def _head(root) -> str:
     return f"{branch}@{sha}" if sha else branch
 
 
-def identity(root) -> list[str]:
+def identity(root, env=None) -> list[str]:
     """The git parts of the line for `root`. Never raises."""
     paths = _git(root, "rev-parse", "--show-toplevel", "--absolute-git-dir",
-                 "--git-common-dir")
+                 "--git-common-dir", env=env)
     if not paths:
         return ["not a git checkout"]
     rows = paths.split("\n") + ["", "", ""]
     top, git_dir, common = rows[0], rows[1], rows[2]
     if common and not os.path.isabs(common):      # relative to the -C dir
         common = os.path.join(str(root), common)
-    parts = [_head(root)]
+    parts = [_head(root, env)]
     if git_dir and common and _real(git_dir) != _real(common):
         parts.append("worktree")
     if git_dir and any(os.path.exists(os.path.join(git_dir, m))
@@ -113,7 +117,8 @@ def line(root, tools=None) -> str | None:
         if t == r or t.startswith(r.rstrip(os.sep) + os.sep):
             parts.append("tools in-tree")
         else:
-            tool_id = identity(Path(tools))
+            # Another checkout: a hook's GIT_DIR would name this tree's branch.
+            tool_id = identity(Path(tools), filewalk.other_repo_env())
             parts.append(f"tools {tools}")
             if tool_id and tool_id[0] != "not a git checkout":
                 parts.append(tool_id[0])
