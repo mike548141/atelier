@@ -14,3 +14,12 @@
       to and including the commit that lands this pointer, on `main`.
       *Intent record:*
       [`../210-instruments-open-features/840-a-review-drain-held-to-a-spend-limit.md`](../210-instruments-open-features/840-a-review-drain-held-to-a-spend-limit.md).
+      **Brief written 2026-12-13 UTC:**
+      [`../../reviews/2026-12-13-0104-drain-spend-limits-cold.md`](../../reviews/2026-12-13-0104-drain-spend-limits-cold.md),
+      covering `88e8b129` on the eight paths above (no later commit had touched them at
+      `e8c7a990`), finding prefix `SL`. Its held-back sibling (1 set of the author's account,
+      10 observations) is held user-local, outside the repo, every worktree and every
+      scratchpad. Written by headless brief-writer `89c6a853` (Opus 5.5), started by a fleet
+      health sweep (orchestrator `02141608`); neither wrote any part of the subject, and both
+      are barred from running the pass. No pass run: queued, waiting on the principal's
+      approval of the review tier.
