@@ -5,6 +5,40 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-13 — long runs say where they are, live sessions are all seen, and repeated code folds into one place, `320/1150`, `490/*`)
+- **`ccfleet status`** (`320/1150`) gives one reading of a long run: what is done, running and queued,
+  the budgets, the computer's load, heat, memory and disk, and whether the processes are healthy. It
+  starts nothing and works with no config. `status --machine` is the computer alone.
+- **`cclive` reads Claude Code's own registry of running sessions first** (`490/080`), so a session
+  that is open and waiting for its person is listed as quiet. File times alone had left out three of
+  seven. If the registry cannot be used the output says so. `ccopen` and `ccclose` take the same list.
+- **`ccopen`** says whether the published CI is green (`320/520`) and takes its machine line from
+  `ccfleet status --machine`, so low memory holds a start too (`490/120`).
+- **`ccclose`** will not say a session is ready while its scratch files are left (`320/1170`), and the
+  close has one fixed layout (`180/260`).
+- **`ccfleet plan`** lists repos the sweep config leaves out (`320/1060`).
+- **`instruments/ccstore.js`** and **`tools/fence.py`** (`490/070`, `490/110`): one home each for where
+  session logs live and for what counts as inside a code fence, loaded by every tool that needs it. All
+  six log readers now follow `CLAUDE_CONFIG_DIR`. `ccrepo --from-archive` went from 35 seconds to 3.
+- **`skills/fleet/ground-rules.md`** (`490/100`): the fleet prompts' shared rules, once. A prompt of
+  your own can take them with `{GROUND_RULES}`.
+### Changed (2026-12-13 — the floor is faster, two guards read more, and one reads made-up data rightly)
+- **The floor checks each commit's signature once a run, not twice** (`320/1190`): `signscan
+  --json-out` keeps the first step's report and the second reads it. Children get it with
+  `floor.yml@main`.
+- **`secretguard`** reads a secret that reaches a command through a variable, a quoted pipe or a shell
+  heredoc (`320/1130`, `320/1180`). Its cold pass is queued (`160/2090`).
+- **`pdlistscan`** (`320/1020`): in a test or fixture file, a marker whose reason begins with the word
+  `invented` is counted and printed, not a finding. A public child needs this before 2027-03-08.
+- **`pins.py`** reads a child's mainline whatever it is called, and a sweep's prompts stop at a content
+  refusal (`320/1090`, `320/1100`).
+- **A cost or time limit is never passed to a reviewer** (`320/1160`), and the verdict words are
+  defined where they are used (`320/1140`).
+- **`floorfleet` compares each child's pre-commit hook with the sample at that child's pin**
+  (`320/1120`). It had called any hook that named `floor.py` current; 19 of 26 had drifted.
+- **Adopter action.** Run `./instruments/install` again for the new man pages. Re-copy
+  `tools/pre-commit.sample` where `floorfleet` says `drifted`; a fleet sweep does it for you. A public
+  child with made-up addresses or phones in its tests starts each marker's reason with `invented`.
 ### Added (2026-12-12 — a review drain can be held to a spend limit, `210/840`)
 - **`ccfleet drain --limit`**: `weekly=20%` (of the weekly budget, from now), `weekly-to=85%`
   (never past that meter reading) or `usd=50` (what its sessions cost at list price). `--at-limit
