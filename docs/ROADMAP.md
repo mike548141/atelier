@@ -63,9 +63,9 @@ line, so they overlap Open and Claimed.
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
-| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 3 | 0 | 0 |
+| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 4 | 2 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 303 | 3 | 126 | 30 |
+| **All sections** | 303 | 2 | 126 | 30 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -540,5 +540,4 @@ line, so they overlap Open and Claimed.
 - [ ] [💡 A rule and a check, so one module per need stays true after this…](roadmap/490-one-module-per-need-mike-commissioned/040-a-check-that-keeps-one-module-per-need.md)
 - [ ] 🔎 [cctranscript guesses the wrong log folder for a repo under a dotted…](roadmap/490-one-module-per-need-mike-commissioned/070-cctranscript-takes-ccrepos-folder-and-label-rules.md)
 - [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-registry) [cclive cannot see an open…](roadmap/490-one-module-per-need-mike-commissioned/080-cclive-reads-the-session-registry-first.md)
-- [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-rules) [The four fleet prompts each carry…](roadmap/490-one-module-per-need-mike-commissioned/100-one-ground-rules-file-for-the-fleet-prompts.md)
 - [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-registry) [ccopen and ccfleet disagree…](roadmap/490-one-module-per-need-mike-commissioned/120-ccopen-takes-its-machine-reading-from-ccfleet.md)

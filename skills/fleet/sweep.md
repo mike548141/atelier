@@ -225,13 +225,16 @@ ccfleet fills `{REPO}` `{GH}` `{BR}` `{VIS}` `{WT}` `{PRIMARY}` `{LANDING}`
 when a prompt uses it. The rest are the adopter's, in the config's `vars` or
 as a job's `KEY=VALUE`. ccfleet refuses to launch a prompt with a placeholder
 left unfilled, so a missing one fails closed; `ccfleet check --prompt <file>`
-names any first, and this list says which to set.
+names any first, and this list says which to set. `{GROUND_RULES}` is
+[`ground-rules.md`](ground-rules.md): the rules every one of these prompts
+carries, kept once. A rule for all of them goes there; a prompt holds only what
+is its own.
 
 | Prompt | The adopter sets |
 |---|---|
 | [`worker-prompt.md`](worker-prompt.md) | `ASK` (the principal's request, verbatim); `ATELIER` (the atelier checkout); `REVIEW_APPROVAL` (what review-tier work is approved, usually none); `DIGEST` (the step-2 digest's path) |
 | [`adopt-prompt.md`](adopt-prompt.md) | `ASK`; `ATELIER`; `REVIEW_APPROVAL` |
-| [`task-prompt.md`](task-prompt.md) | `ASK`; `REVIEW_APPROVAL`; `TASK` (`@file:<path>`) |
+| [`task-prompt.md`](task-prompt.md) | `ASK`; `ATELIER`; `REVIEW_APPROVAL`; `TASK` (`@file:<path>`) |
 | [`brief-prompt.md`](brief-prompt.md) | `ASK`; `ATELIER`; `HELD_DIR` (held siblings: outside the repo, every worktree and any scratchpad); per job `ITEM`, `SUBJECT`, `SOURCE`, `QUOTE`, `NOTE` |
 
 ## Limits paid for
@@ -243,7 +246,7 @@ names any first, and this list says which to set.
   systems, never touch secrets, history, visibility, Actions switches, branch
   protection, deploy keys, webhooks or app grants, never bulk-remove from a
   record store, never spend money or install tools. Each is a stop-and-report.
-  The prompts carry the list in full, and one text (`test_subject_skills.py`).
+  The list is in `ground-rules.md`, which every prompt is given.
 - The workers run unattended in every listed repo, hold the user's git and
   forge credentials, and read text others can write (a repo's instruction
   file, a pull request, a CI log). Give them the narrowest permission mode

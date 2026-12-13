@@ -396,6 +396,8 @@ the reviewer's private log; the same path for its resume and fold; a log an
 earlier pass left there is moved, dated, to review-logs/withdrawn/ first); a
 resume adds {ITEM} and, with --item, {REVIEW_LOG}; run --in WT --item ITEM (a
 fold) adds {ITEM} and {REVIEW_LOG} too.
+{GROUND_RULES} is the text of ground-rules.md beside the template, its own
+placeholders filled too.
 A {UPPER_CASE} placeholder left unfilled is a refusal, not a silent gap.
 
 Exit codes: 0 ran (the session's own verdict is in its END line and result
@@ -2021,8 +2023,19 @@ def base_values(cfg, repo, facts, wt, by, extra, template_text, branch_name=None
 
 
 def read_template(path):
-    with open(expand(path), encoding="utf-8") as f:
-        return f.read()
+    """A prompt's text. {GROUND_RULES} in it is the file `ground-rules.md` beside
+    it, put in here, before any blank is filled, so the prompts that share those
+    rules hold no copy and the blanks inside them are filled and checked like the
+    prompt's own (490/100). With no such file it stays a blank, which refuses the
+    launch and fails `check --prompt`."""
+    path = expand(path)
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    rules = os.path.join(os.path.dirname(path), "ground-rules.md")
+    if "{GROUND_RULES}" in text and os.path.isfile(rules):
+        with open(rules, encoding="utf-8") as f:
+            text = text.replace("{GROUND_RULES}", f.read().strip("\n"))
+    return text
 
 
 def unlanded_work(wt, facts, branch_name=None):
