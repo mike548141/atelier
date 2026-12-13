@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: two `PRINCIPLES.md` bullets — say what
+- [ ] 🎯 **Rule-4 cold pass queued: two `PRINCIPLES.md` bullets — say what
       being interrupted looks like before a long operation starts (§1,
       `340/010`), and SHA-2 or stronger for every hash we emit (§5,
       `330/010`).** The authoring session (queue run 78ca9153, Opus 5.5,
@@ -39,7 +39,21 @@
       0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5), which wrote no brief and no delta. Reviewer:
       one Fable subagent, the newest version (exact model id in the verdict, as it reports it).
       Held sibling: already outside the tree, as the brief says; released after act 1 is committed.
-      - [~] **Review:** brief [`2026-11-29-1925-principles-interruption-hashes-first-principles-cold.md`](../../reviews/2026-11-29-1925-principles-interruption-hashes-first-principles-cold.md) — BRIEF ONLY, not yet run.
-        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
-        2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1580`
-        scope (§11) too.
+      - [x] **Review:** brief [`2026-11-29-1925-principles-interruption-hashes-first-principles-cold.md`](../../reviews/2026-11-29-1925-principles-interruption-hashes-first-principles-cold.md) — PASS RAN.
+        Folded 2026-12-13T00:33Z. Fable reviewer (exact model id in the verdict), orchestrated by
+        headless session 760bd378, started by drain session 0c4e71bc; act 1 committed before the
+        sibling opened.
+        Covers the folded `160/1580` scope (§11) too.
+      🎯 **Owed: the principal's rulings on `PH1`–`PH19`** (rule 3: self-authored doctrine, so
+      every finding is his; nothing applied). **Verdict: PASS-WITH-FINDINGS, 0 MAJOR, 5 MODERATE,
+      10 minor, 4 notes.** No MAJOR stands, so no re-check is owed. The MODERATEs first:
+      `PH1` §1's threshold cannot be applied by a reader at the start of an operation; `PH4` §5's
+      "what we verify against" exemption covers relying on a vendor's MD5 when a stronger digest
+      is offered; `PH8` a scoped `Impossible` grade is a terminal, unwatched "no" on a state of the
+      world; `PH9` the five grades fit few rejections in atelier's own decision records; `PH10` §11
+      names one owed adoption gap of four, and none is on an open board item. Privacy, his to
+      rule: `PH14` (the child §11 describes by class is named one hop away) and `PH19` (an older
+      record holds a public figure's name not on the closed list). The rest (minors and notes,
+      `PH17` formed at reconcile) are in the verdict's follow-up checklist. Routing: bring the
+      findings to him as one grouped ask; fixes, once ruled, go to a build session that is not
+      the author (78ca9153).

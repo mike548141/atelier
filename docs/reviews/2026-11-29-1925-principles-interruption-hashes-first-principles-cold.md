@@ -1,6 +1,6 @@
 # Cold review — `PRINCIPLES.md` §1 interruption, §5 hashes and §11 first-principles evaluation (`160/1500`)
 
-**Status: ACT 1 WRITTEN 2026-12-13 UTC — PASS-WITH-FINDINGS (0 MAJOR, 5 MODERATE, 9 minor, 2 notes); act 2 (reconcile) pending; every finding awaits the principal's ruling.**
+**Status: REVIEWED 2026-12-13 UTC, both acts — PASS-WITH-FINDINGS (0 MAJOR, 5 MODERATE, 10 minor, 4 notes; `PH1`–`PH19`); every finding awaits the principal's ruling; nothing applied.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1500-rule-4-cold-pass-queued-principles-interruption-and-hashes.md`
@@ -725,3 +725,385 @@ is stated (it is not, `PH10`).
 
 No finding is a MAJOR, so under `REVIEW.md` no re-check of the fixes is owed by this pass. The
 reviewer's counsel on order: `PH8` and `PH9` before any template change asks for a grade.
+
+### Reconcile
+
+Act 2, written 2026-12-13 UTC, after act 1 was committed unrevised as `e8abb076` and the
+orchestrator released the held sibling (9 questions, 3 facts). Opened now for the first time:
+the sibling; both delta commits' message bodies; items `160/150`, `160/1500` and `160/1580`
+whole; intent records `330/010` and `340/010` whole; the census rows for these rules (`PRI7`,
+`PRI25`, `PRI26`, `PRI49`–`PRI55`); and, by grep only, earlier verdicts for the header range.
+Act-1 text above is untouched. Three findings were formed at reconcile and are marked so.
+
+**Overall, restated: PASS-WITH-FINDINGS — 0 MAJOR, 5 MODERATE, 10 minor, 4 notes (19 findings,
+`PH1`–`PH19`).** No act-1 severity changes. No finding is withdrawn.
+
+#### Against the sibling's facts
+
+- **F1 (the ccfleet legacy SHA-1 name).** Same fact as the act-1 probe; `PH6` (a). The census row
+  `PRI25` called the earlier SHA-1 name a defect before it was fixed; at HEAD the written name is
+  SHA-256, so the row is stale on that point and the `330/010` note ("no break") is true at HEAD.
+- **F2 (the `shasum` sink in `tools/secretguard.py`).** Act 1 read these hits as lists of command
+  names and stopped there. That was too quick: see `PH17`, formed here.
+- **F3 (header line 14 and the ladder).** `PH12`. One more fact from the earlier verdicts, by
+  grep: when §9 was added the same header range was moved from §1–8 to §1–9 in the same change.
+  The house's own precedent is to move the range with the section; §10 and §11 did not.
+
+#### Against the sibling's questions
+
+1. **Does the secretguard sink break §5?** Formed at reconcile as `PH17`.
+2. **Is the legacy SHA-1 name "what we emit"?** `PH6` (a): it is a read of our own earlier
+   output, sound, and covered by no named clause. The bullet gives no test for a permitted
+   non-security use; "out by default elsewhere" leaves it to a stated reason, and the code
+   states one in its comment. `PH6` stands as written.
+3. **The second arm and a one-minute delete.** `PH1` (its last point) and `PH2`: the arm pulls in
+   short operations that the undo rule already owns. The sibling's example is a cleaner one than
+   the act-1 archive row and sorts the same way.
+4. **Can a reader decide which side of "a session" an operation is on?** No: `PH1`.
+5. **Does "verification must not carry the whole load" duplicate or contradict a sibling doc?**
+   Checked at reconcile. `DATA-PROTECTION.md` § *A verified way back* asks for the restore path
+   to be verified *before* a destructive act; the §1 bullet asks for completion to be verified
+   *after* a long one. They complement each other. `EVIDENCE.md` §17 (a check in the same
+   invocation as the act is not a check) is kin and is not cited. No finding; a pointer would
+   help (`PH3`'s counsel covers it).
+6. **Is the owed template change, or the child's pointer, on any board item?** No. A grep of the
+   whole board, barred items included, finds the template debt only in the closing note of item
+   `160/150`, a ticked item ("said owed in the section"), and the census row `PRI55` cites that
+   note as where the debt is recorded. A closed item's note is not an owed item. `PH10` is
+   confirmed in full as the announce-not-sweep pattern, and `PH13` likewise.
+7. **Is §11 a principle in this file's sense?** `PH12`. The sibling adds a point act 1 touched
+   only in `PH9`: the header says each principle carries a generalised case, and §11's cases are
+   one external illustration and one private child by class, with none from atelier's own
+   practice. The A4 probe is the nearest thing to one, and it shows the misfit.
+8. **Is "as he gave it" stronger than the record?** `PH15`. Item `160/150` holds the case as the
+   principal's ("Aligned meaning + teaching example", dated to him) in a session's paraphrase,
+   and §11 follows that paraphrase closely, figure and conclusion included. So §11 is faithful to
+   the record, and A5 is confirmed to that extent. "As he gave it" still reads as his wording,
+   which the record does not hold. `PH15` stays a note.
+9. **Does `Forbidden` conflict with the apex or with §10?** Not considered in act 1. Formed at
+   reconcile as `PH18`.
+
+#### Against the authors' account
+
+- **`PH1`, `PH2`.** Item `340/010` proposed the threshold as "plausibly 'longer than a session,
+  or touching data whose loss is not recoverable from elsewhere'" and added "the threshold is
+  the part to get right". Its landing note says it landed "as this item proposed it", and item
+  `160/1500` flags the same thing. So a tentative wording became the rule with no test between.
+  That is the authors' own account agreeing with the finding. Severity unchanged.
+- **`PH4`, `PH6`.** The `330/010` child sweep had to class things the bullet does not name. It
+  filed a third party's signing scheme and a network handshake under "exempt by format", and
+  it called four protocol uses "exempt only if the device offers nothing stronger". The second
+  is the strongest-on-offer test that `PH4`'s counsel proposes, already applied by a sweeper
+  and absent from the text. The first is `PH6` (b). Both findings are confirmed by use.
+- **`PH7`.** The class line is carried from item `330/010` ("carry the class, not just the
+  instance"), an agent's proposal, tidied on 2026-11-16 as "agent work". Confirms the
+  attribution point in `PH2`.
+- **`PH10`.** The census rows agree on two parts: `PRI54` ("no register exists in this repo …
+  the rule cannot be walked here yet") and `PRI55` (the template has no grade slot).
+- **`PH12`.** The `160/150` closing note gives the authors' reason for the placement: "it is a
+  standard designs are measured against". Act 1's answer differs (a method and a record rule,
+  not a design goal) and is left standing for the principal to weigh; the note does not address
+  the ladder.
+- **`PH14`.** Confirmed with the item open: item `160/150` names the child and describes its
+  stage. The two commission READMEs and item `340/010`, all outside the delta, also name a child
+  beside an account of what one of its sessions did. Those are records, kept as written.
+- **`PH16`, amended.** The mechanisation question was answered after the bullet landed: item
+  `330/010` closed it on 2026-11-20 with a measurement (6 true lines in 1,600 hits across the
+  children) and "no scanner". So the decision rests on evidence, which act 1 could not see. What
+  remains is smaller: the bullet still calls it "a separate, later question" and gives a reason
+  ("would fire on every exemption") that the census row `PRI25` also disputes. Stays a note.
+- **The commit bodies** add nothing against any finding. `0b6e6133`'s body says "a long or
+  irreversible operation", a third wording of the §1 trigger beside the two in the bullet.
+
+#### Findings formed at reconcile
+
+##### `PH17` — minor — a house guard names bare `shasum` as a safe sink, and §5 gives no clause to place it (formed at reconcile)
+
+*Class: issue (shown by a file read and by the house's own classing).* `tools/secretguard.py`
+lines 19 and 105 let a secret's output through when it is piped into `sha256sum`, `sha512sum`,
+`shasum` or `wc`, "which is how a secret is compared without being shown". A bare `shasum`
+computes SHA-1. The `330/010` child sweep counted "a bare `shasum`, which defaults to SHA-1" in
+a how-to as a break of this rule. By that same reading the guard blesses a command that emits
+a SHA-1 fingerprint, and the atelier sweep's "no break found" passed over it. Whether it *is*
+a break is not findable from the bullet: the digest is a fingerprint we write (in scope by the
+first sentence), it resists no tampering (so "out by default"), and nothing says whether a
+guard's allowlist counts as emitting. The practical harm is small: SHA-1's weakness is
+collisions, not the comparison this serves.
+*Counsel:* either drop bare `shasum` from the sink list or require `-a 256`; and let the §5
+rewrite (`PH6`) say that a command we recommend or permit counts as one we emit.
+
+##### `PH18` — note — `Forbidden` does not ask §10's question (formed at reconcile)
+
+*Class: risk.* No conflict with the apex: the grade leaves the invariant the principal's to
+change, which is how adaptation is meant to reach a line he set. Against §10 there is a mild
+pull. §10 and its situation test ask of every prevention whether the failure could be made
+cheap instead, and say an undeclared choice is the defect. A `Forbidden` grade is a prevention
+that is recorded as terminal without that question being put.
+*Counsel:* one clause in the `Forbidden` row: cite the invariant and say that it is a
+prevention chosen on purpose.
+
+##### `PH19` — note — the record §11 points to holds a real person's name that is not on the closed list (formed at reconcile)
+
+*Class: risk (already published; forward only).* Item `160/150`, written 2026-07-25 and cited by
+§11, names the founder of the company in the teaching case. Its own closing note says "the
+person's name is not on the closed personal-data list", which is why §11 names the company
+only. `docs/PERSONAL-DATA.md` counts "real people's names" and lists none but the author's. The
+delta itself is clean; the gap is in a record that predates it, and the closed-list test cannot
+see an unlisted string. It is the principal's to say whether a public figure's name in a
+record needs an entry or the list's "what counts" needs a line for public figures.
+
+#### Assumptions, restated
+
+A5 moves from open to **confirmed against the record, with `PH15`'s wording point left**. A2 is
+amended by `PH17`: no weak hash is *computed* by the house's tools at HEAD, and one guard
+permits a weak default. The rest stand as in act 1.
+
+#### Follow-up checklist, additions
+
+- [ ] `PH17`: with the §5 pass; a one-line change to the sink list if he rules it a break.
+- [ ] `PH18`: with the grading-table pass.
+- [ ] `PH19`: his ruling on public figures and the closed list.
+
+No MAJOR was found in either act, so no re-check of the fixes is owed by this pass.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer held this file outside the tree from the day the brief was written; it was
+never committed. Headless orchestrator 760bd378-0825-4a99-885f-dbdad03daaca (Opus 5.5, off-tier,
+forms no finding), started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b, released it to
+the reviewer only after act 1 was committed and pushed as `e8abb076`, and folds it here verbatim
+after act 2. Release message, as sent: act 1 committed unrevised; the sibling and the brief's
+barred records now open; append `### Reconcile` beneath the verdict, never revising act 1; same
+write, load and public-repo rules as act 1. Refused tool calls: none, the orchestrator's or the
+reviewer's (its log records none in either act).
+
+# Deferred sibling — `2026-11-29-1925-principles-interruption-hashes-first-principles-cold` (`160/1500`)
+
+Held by the orchestrator. Open only after act 1 is committed. Written 2026-11-29 UTC by an Opus
+5.5 subagent worker of headless brief-writer session 8a554ca5; it wrote none of the delta and
+forms no finding. These are the worker's own attack angles: a floor, never a fence. By count: 9 questions, 3 facts.
+
+## Facts the brief-writer observed (at HEAD `78bf586e`)
+
+- **F1.** The brief's §5 grep returned 4 lines. The one constructor call is
+  `instruments/ccfleet` `review_log` (about line 2938): the current name is SHA-256 (since
+  `b95db160`, 2026-11-24, which cites §5), and SHA-1 survives only in a `legacy=True` branch that
+  re-derives an earlier SHA-1 name so a pass cut off before the change still finds its log. A
+  census row (`PRI25`, 2026-11-23, written before that fix) calls it a defect; the `330/010` DONE
+  note of 2026-11-16 says the atelier sweep found "no break". Whether re-deriving an old weak name
+  to read it back is "emitting" is question 2.
+- **F2.** `tools/secretguard.py` (lines 19 and 105) treats output piped into a bare `shasum` as a
+  safe sink. A bare `shasum` defaults to SHA-1; the `330/010` child sweep counted "a bare `shasum`"
+  as a break of the rule when it met one in a child's how-to. `tools/modelguard.py:203` lists
+  `shasum` and `md5` as command names only.
+- **F3.** `PRINCIPLES.md` line 14 still says the ladder resolves collisions among "design
+  principles §1–9", and the precedence ladder has six rungs that name no section numbers; §10's
+  first line was changed to "Principles §1–9", so §10 and §11 sit outside the header's count. The
+  folded item `160/1580` flagged this and left it for this pass.
+
+## Questions
+
+1. Does the secretguard `shasum` sink (F2) break §5? It hashes a secret's output to hide it, so it
+   is arguably tamper-relevant or confidentiality-relevant, not a convenience key. Which clause of
+   §5 governs it, and is the answer findable from the text?
+2. Is the ccfleet legacy SHA-1 name (F1) "what we emit", or "what we verify against"?
+   `usedforsecurity=False` declares that it is not security use; §5 says weak hashes are "out by default elsewhere too". Does the
+   bullet give a reader a way to tell a permitted non-security use from a break?
+3. §1's threshold has two arms joined by "or". A one-minute `rm -rf` of unrecoverable data is over
+   the threshold by the second arm, but it is not interrupted in any useful sense. Does the rule
+   fit it, or does the second arm belong to the undo rule above?
+4. "Longer than a session": a session's length is not a fixed quantity (headless runs, resumed
+   sessions, compaction). Can a reader decide in advance which side an operation is on?
+5. Does §1's "verification must not be asked to carry the whole load" duplicate or contradict
+   anything in `DATA-PROTECTION.md` or `EVIDENCE.md` on verification after a destructive act?
+6. §11 says the child's record "becomes a pointer here once its pin reaches this section", and
+   that atelier's decision template's grade question "is owed". Is either on any board item, or is
+   this the announce-not-sweep pattern §11's own grounding note names?
+7. Is §11's table a principle in `PRINCIPLES.md`'s sense (with a generalised case from atelier's
+   own practice), or a decision-record rule whose home is `docs/decisions/` or `EVIDENCE.md`? It
+   carries no atelier-grounded case: its grounding is a private child described by class only.
+8. The teaching case names a company and attributes the case to the principal "as he gave it", but
+   the board holds his meaning only in paraphrase. Is "as he gave it" stronger than the record?
+9. `Forbidden` says reopening it "means the principal changes the invariant, never a cost or
+   technology input". Does that conflict with `00-APEX.md`'s adaptation half, or with the posture
+   section §10 (strength is what you are free to do)?
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log — atelier 160/1500 (cold pass, PRINCIPLES.md §1/§5/§11 + method index)
+
+Reviewer: Fable subagent, model id claude-fable-5-2. Worktree:
+/Users/mike/worktrees/fable/atelier-160-1500-0018/atelier. HEAD f278cb98 (claim commit).
+Started 2026-12-13T00:21Z. Load at start: uptime load averages 9.10 10.02 7.40.
+
+## Act 1 steps
+
+1. `uptime`; read the brief whole (324 lines). Barred set noted (sessions, prior verdicts, commit
+   bodies, 160-section items beyond title, three intent records beyond line 1, the census file,
+   the held sibling).
+2. `git merge-base --is-ancestor de1049b3 HEAD` exit 0; same for 0b6e6133 exit 0.
+3. `python3 tools/coldsweep.py --root W --commit 0b6e6133 --path docs/method/PRINCIPLES.md`:
+   41 insertions, two bullets (§1 interruption, §5 hashes). Body not printed.
+4. `coldsweep --commit de1049b3 --path docs/method/PRINCIPLES.md --path docs/method/README.md`:
+   §11 added (87 lines), §10 opening reworded to "Principles §1–9", index line edited.
+5. `git log --oneline de1049b3..HEAD -- <2 paths>`: 10b32435, dae1786d, c78781d7 (same three the
+   brief lists).
+6. `git show --format= -U0 <c> -- docs/method/PRINCIPLES.md` for the three later commits (format
+   empty, so no body): only 10b32435 touches PRINCIPLES.md, one line at 284 (`commands/` dropped
+   from a §6 surface list), not a delta line. README.md drift since de1049b3 (`git diff de1049b3
+   HEAD -- docs/method/README.md`): STORAGE line, signing line, a skill rename; none on the
+   PRINCIPLES index line. Brief's "none touches a delta line" re-driven: holds.
+7. Read PRINCIPLES.md 1-84, 192-264, 321-345, 496-570, 571-759 (header, §1, §5, §8 head, §10,
+   §11, ladder, situation tests). Read REVIEW.md 445-640 and 774-862 (checklist, lifecycle,
+   fix-before-use classes). Read both section READMEs (330, 340) whole; first line only of
+   160/150.
+8. Floor re-run, each `nice -n 10 python3 tools/<s>.py --root W docs/method/PRINCIPLES.md
+   docs/method/README.md`, exit read directly: linkscan 0 (25 internal links), pathscan 0 (5 path
+   refs), spellscan 0 (885 lines), leakscan 0 (885 lines, 0 advisory). Matches the brief.
+9. §5 probe, the brief's grep over instruments tools skills .githooks .github: 4 hits.
+   - instruments/ccfleet:3519 `hashlib.new('sha1', key, usedforsecurity=False).hexdigest()[:8]`:
+     inside `review_log(..., legacy=True)`; read lines 3506-3521 and 3574-3584: it only rebuilds
+     the name an EARLIER version wrote so `pass_log` can find an old log; the current name is
+     `hashlib.sha256(key).hexdigest()[:8]` and its docstring cites PRINCIPLES §5. Not an emission.
+     No exemption clause names "reading our own earlier weak-hash output".
+   - tools/modelguard.py:208 and tools/secretguard.py:19,105: command-name allowlists (`shasum`,
+     `md5` as words a shell command may contain), not a hash computed. Not an emission.
+   Wider grep (crc32|adler32|xxhash|md5|sha1|hashlib.|createHash): one more class,
+   tools/leakscan.py:4152 `zlib.crc32` building a synthetic PNG chunk in a self-test: exempt by
+   the "format that mandates its checksum (PNG's CRC-32)" clause.
+   Truncation grep (`hexdigest()[:N]`, `.digest('hex').slice`): instruments/ccfleet:3520 (8 hex =
+   32 bits of SHA-256, a file-name disambiguator) and instruments/ccarchive:797 (`keyId`, 12 hex
+   = 48 bits of SHA-256). Both compliant by the bullet's letter; the bullet is silent on
+   truncation.
+   RESULT for A2: no weak-hash emission in the house's tools at HEAD.
+10. Greps of docs/method, docs/build, skills, README.md, CLAUDE.md for md5/sha1: no mirror or
+   contradicting statement outside PRINCIPLES.md §5. No `checksum` statement in a sibling doc.
+11. EXPOSURE (disclosed): a hand-written `grep -rn` for section-count phrases and "first
+   principles" was meant to exclude the barred stores and did not (the `grep -v` prefix was
+   wrong). It printed single matching lines from barred files: item 160/150 lines 2, 5, 11, 26;
+   item 160/1500 lines 16, 42; item 160/1580 line 17 (a fragment saying the header's §1-9 range
+   omits §10 and §11 and is left for this pass); three session-file heading lines; and one-line
+   fragments of two prior verdicts on other subjects (a posture pass, lines 59 and 325: the
+   "other nine" wording and that no "nine principles" total existed). Nothing further was opened.
+   The header/ladder question was already raised by the brief (claim 11, lens 1, A6) and noted by
+   me at step 7 before this grep. One fact was learned that I would not otherwise hold before act
+   2: line 2 of item 160/150 names the child repo that §11 describes by class only. From here on
+   every sweep goes through tools/coldsweep.py with the brief's exclusions.
+12. Rules on naming private repos read: PROPAGATION.md 320-350, 694-704, 893-902; RECORD.md
+   531-568; PERSONAL-DATA.md 1-60. Result: a worked example in doctrine prose says "a private
+   child" (§11 does); a private repo's state (findings, pin lag) goes by type only in a public
+   record; naming in other contexts is allowed.
+13. `python3 -m unittest discover -s tools -p test_personal_data.py`: exit 0, 11 tests OK. (A
+   first run as `-m unittest tools/test_personal_data.py` errored on an import path, my
+   invocation, not the tree.)
+14. Cross-reference targets read for the rule reached (V5): EVIDENCE.md 489-500 (§19 heading is
+   the sentence §11 quotes; its first line says an impossibility claim is a claim, §1);
+   AUTONOMY.md 130-140 (the floor lists Spend); PRINCIPLES.md 356 (§8 "never re-solve a solved
+   problem"). All three reach the rule cited.
+15. coldsweep with the brief's four exclusions for
+   "decisions/template|Done-but-elsewhere|Not-yet-known-how|grade a rejection|rejected
+   options|reopening input": 10 hits over 875 files, all in PRINCIPLES.md §11 except an
+   unrelated board README and a pathscan test. No open-tree board item carries the owed
+   template change; no register of graded rejections exists; no decision record uses a grade.
+16. `diff docs/decisions/template.md docs/build/templates/docs/decisions/template.md`: differ
+   only by the child scaffold's Review line; both have `## Rejected` as "<alternative>: <why it
+   lost>", no grade. docs/decisions/README.md 14-19 specifies Rejected as "each alternative +
+   why it lost". `grep -l "^## Rejected" docs/decisions/*.md | wc -l` = 19 (includes template:
+   18 records + template; counted as "19 files").
+17. A4 probe: read the Rejected sections of ADRs 0004, 0007, 2026-08-15-0610 (12 rejected
+   options) and 0006 (3 more, read, not tabled). Graded each by §11's table text alone; table
+   in the verdict. Clean single fit: 1-2 of 12.
+18. A1 probe: sorted six operation classes by the bullet's text alone; table in the verdict.
+   Sibling homes for interruption found by grep: CONCURRENCY.md § Surviving an interrupted
+   session (867 on), AUTONOMY.md 206 "Keep the work resumable". GLOSSARY.md has no entry
+   giving "session" a length.
+19. Grounding re-drive (read-only, one private child, reported by count): `grep -rlE
+   "Done-but-elsewhere|Not-yet-known-how"` over the sibling checkouts found the vocabulary in 1
+   child. Read that child's source decision record (149 lines). It confirms: dated 2026-07-25;
+   cold-reviewed 2026-07-27; addendum 2026-09-27 on the principal's rulings adding the fifth
+   grade (Forbidden), the scope field, the register and the grade/spend line. Its template asks
+   for the grade. Its scope is ideas rejected in research (feasibility), and its register
+   sentence also names Forbidden. NOT re-driven: the "two earlier never verdicts not re-graded"
+   sentence (that sits in the child's verdict; not opened).
+   Child's atelier pin read from its onramp; `git merge-base --is-ancestor de1049b3 <pin>` exit
+   0: the pin already includes §11. The child's record is still the whole record, not a
+   pointer.
+20. First lines only of 330/010, 340/010, 160/1500, 160/1580 read (titles).
+21. /security-review NOT RUN: the delta is two markdown files, which that command's own
+   exclusions bar; discharged on those grounds (brief lens 4).
+22. Left out, and why: the census file and every prior verdict (barred until act 2); the delta
+   commits' bodies (barred); children's own copies and boards (non-goal), bar the one source
+   record in step 19; full test suite (load; no test pins these bullets).
+
+## Candidate findings (act 1) — evidence pointers
+
+PH1 threshold (steps 7, 18). PH2 "or" vs "especially if" (340 README vs line 56-57). PH3 no
+pointer to sibling homes; reversible test (step 18; ladder lines 683-688). PH4 verify-against
+choice (lines 252-253). PH5 truncation and purpose (step 9). PH6 exemption list not closed
+(step 9; heading vs body). PH7 class line has no home (grep step 10 + CONVENTIONS line 60).
+PH8 scoped Impossible is terminal and unwatched (lines 616, 624-630, 637-638). PH9 grades not
+exhaustive (step 17). PH10 adoption gaps (steps 15, 16). PH11 Forbidden under "not-now"
+(616-617 vs 637). PH12 header range and rank (line 14, 500, 716). PH13 pointer promise (step
+19). PH14 name one hop away (step 11, 12). PH15 "as he gave it" (line 583 vs 581-582). PH16
+"a scanner would fire on every exemption" (step 9: 4 hits, 0 emissions).
+
+## Sound (act 1)
+
+Delta in tree; later commits touch no delta line; floor scanners exit 0; no weak-hash emission
+in house tools; cross-references reach their rules; closed personal-data list test green;
+§10 opening and the index line count correctly; placement of the §1 bullet under the undo rule
+matches the principal's own words in the 340 README; §11's dated grounding matches the source
+record.
+
+## Act 1 close (2026-12-13T00:3xZ)
+
+23. Correction to step 16: 18 decision records carry `## Rejected` (19 files less the template).
+24. Verdict appended to the brief below a `---` divider; Status line updated. Gate scanners on
+   the brief, each `nice -n 10 python3 tools/<s>.py --root W <brief>`: datescan 0, spellscan 0,
+   wrapscan 0, reviewscan 0, linkscan 0, leakscan 0. pathscan exit 1 with 2 findings, both at
+   brief line 272 (the brief-writer's own mention of two retired record files in the barred
+   list), not in the verdict text; left untouched as not mine to edit.
+25. No tool call was refused by a hook or a deny rule in act 1.
+26. Verdict: PASS-WITH-FINDINGS, 0 MAJOR, 5 MODERATE (PH1, PH4, PH8, PH9, PH10), 9 minor (PH2,
+   PH3, PH5, PH6, PH7, PH11, PH12, PH13, PH14), 2 notes (PH15, PH16). Sibling not opened.
+
+## Act 2 (reconcile), 2026-12-13 UTC
+
+27. Orchestrator released act 2; `git log --oneline -2` shows act 1 committed as e8abb076 on
+   top of f278cb98. Read the held sibling (the one released path): 3 facts, 9 questions.
+28. `git log -1 --format=%B` for 0b6e6133 and de1049b3 (bodies). 0b6e6133's body words the §1
+   trigger as "a long or irreversible operation". Nothing else bears on a finding.
+29. Read items 160/150, 160/1500, 160/1580 whole. 160/150: the principal's meaning and the
+   teaching case are held in a session's paraphrase dated to him; §11 follows it closely. Its
+   closing note says the template debt is "said owed in the section" and that the person's name
+   is not on the closed list; the item text above names that person and the child.
+30. Read 340/010 and 330/010 whole. 340/010 proposes the threshold as "plausibly ..." and "the
+   threshold is the part to get right"; landing note says it landed as proposed. 330/010: the
+   class line and exemptions are the item's proposals; the child sweep (30 repos, 1,600 hits, 6
+   true) classed protocol uses "exempt by format" or "exempt only if the device offers nothing
+   stronger", counted a bare `shasum` as a break, and closed the scanner question with "no
+   scanner" on 2026-11-20.
+31. Census rows by grep (PRI7, PRI25, PRI26, PRI49-PRI55): PRI54 says no register exists here;
+   PRI55 says the template has no grade slot and cites 160/150 for the debt; PRI25's defect
+   note predates the ccfleet fix.
+32. `sed -n 14,24p; 100,106p tools/secretguard.py`: SAFE_SINKS includes bare `shasum`; the
+   docstring says a digest is how a secret is compared without being shown. -> PH17.
+33. `grep -rn -i "decisions/template|grade slot|ask(s) for the grade" docs/roadmap
+   docs/ROADMAP.md`: one hit, the closing note of ticked item 160/150. No open item. -> PH10
+   and PH13 confirmed.
+34. `grep -n -i verif docs/method/DATA-PROTECTION.md`: § A verified way back (verify the restore
+   path before the act). Complements §1's verify-after; no finding (sibling Q5).
+35. `grep -rn "§1–9" docs/reviews`: one earlier verdict records that the header range moved
+   §1-8 -> §1-9 when §9 was added. Precedent for PH12.
+36. `grep -n -i adaptation docs/method/00-APEX.md` (headings): no conflict with Forbidden; §10
+   pull recorded as PH18.
+37. Reconcile appended beneath the verdict; act-1 text untouched (`git diff e8abb076` on the
+   brief: 141 insertions, 1 deletion, the deletion being the Status line). Three findings formed
+   at reconcile: PH17 minor, PH18 note, PH19 note. PH16 amended in its reconcile note only.
+38. Gate scanners on the brief: datescan 0, spellscan 0, wrapscan 0, reviewscan 0, linkscan 0,
+   leakscan 0. pathscan not re-run: its two act-1 findings are in the brief-writer's text.
+39. No tool call was refused by a hook or deny rule in act 2. Sibling not folded (the
+   orchestrator's job). No commit, no push.
+40. Final: PASS-WITH-FINDINGS, 0 MAJOR, 5 MODERATE, 10 minor, 4 notes (PH1-PH19).
