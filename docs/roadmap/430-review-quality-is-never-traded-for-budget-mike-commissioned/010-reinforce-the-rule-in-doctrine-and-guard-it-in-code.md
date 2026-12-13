@@ -115,3 +115,14 @@
       orchestrator told its reviewer *"Budget is tight"*. It cannot see a
       reviewer that trims in silence. The prompt itself now bars the words
       (`skills/review/orchestrator-prompt.md`).
+      🔎 2026-12-13 (queue run 7191800f): **the candidate above does not work as
+      put.** A drain's approval is usually a sentence about a budget and a
+      deadline, and the pass prompt told the orchestrator to hand it to the
+      reviewer, so nearly every quoted spawn prompt would carry the words.
+      That hand-over was itself the leak: the prompt now says only that the
+      principal approved the pass, and when. **Better place for the guard:**
+      `ccfleet`, as a pass ends. It already reads the pass's own transcript for
+      `models=`, so it can read what was really sent (the `Agent` and
+      `SendMessage` inputs) and not a later quotation of it, and name a pass
+      whose messages carry cost, budget or time-left words on its `END` line,
+      as a thing to look at, never a verdict.

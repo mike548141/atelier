@@ -574,6 +574,15 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         close = flat[flat.index("## Close"):]
         self.assertIn("`models=`", close)
 
+    def test_the_reviewer_is_not_handed_the_approvals_budget_words(self):
+        """The no-trim rule bars telling a reviewer about cost or time, while
+        the same prompt told the orchestrator to pass on the approval word for
+        word; a drain's approval is usually about a budget and a deadline."""
+        flat = self.flat("skills/review/orchestrator-prompt.md")
+        self.assertIn("leave out any words of the approval about budget, "
+                      "cost or a deadline", flat)
+        self.assertNotIn("the approval above); and the review log", flat)
+
     def test_run_md_unclaims_the_board_line_too(self):
         """320/1080: two un-claimed passes stayed `[~]` on their board for a
         week, so no later plan offered them. Mode 2 named the queue's claim
