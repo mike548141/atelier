@@ -192,6 +192,16 @@ applied to repo docs: a claim no stronger than its evidence — see
 - **Comments say _why_, not _what_** — platform quirks, non-obvious constraints,
   the reason a thing is the way it is. Restating the code in prose is noise.
   (The general form is `method/RECORD.md`; it lands here as a code-review bar.)
+- **One module per need: code is never repeated.** Mike, 2026-12-05: *"We must
+  not reinvent code like that each time, that particualr need must have one
+  module of code that all the other tool re-use. Then that module can be
+  re-used, strengthened, and we get a maximum return from it."* Before writing
+  code for a need, search for what already meets it, and extend that. A second
+  copy found later is a defect for the board, like any other. A copy can be
+  right (a hook that must run when a shared file is broken): then it says why
+  where it stands, and a test holds the two to the same answers. atelier's own
+  check is `tools/test_one_module.py`: the needs, their homes and each allowed
+  copy with its reason.
 - **Personal data is held only for a purpose, and every exception is
   recorded.** Asked whether this rule covered only repos bound for sharing or
   every repo, Mike rejected both boundaries (2026-10-03). His words, which

@@ -17,6 +17,9 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **`ccclose`** will not say a session is ready while its scratch files are left (`320/1170`), and the
   close has one fixed layout (`180/260`).
 - **`ccfleet plan`** lists repos the sweep config leaves out (`320/1060`).
+- **One module per need** (`490/040`): the rule is in `REPO-STANDARD.md`, and
+  `tools/test_one_module.py` fails when a tool meets a listed need itself. The list is atelier's own;
+  an adopter copies the idea, not the entries.
 - **`ccapple --wal`** (`210/810`) reads the newest rows too (the last few messages, today's photos),
   from a private copy of the store that goes when the search ends.
 - **`instruments/ccstore.js`** and **`tools/fence.py`** (`490/070`, `490/110`): one home each for where
