@@ -133,6 +133,7 @@ Usage:
   ccfleet status [--json] [--fresh] [--since UTC] [--jobs FILE] [--run-file FILE]
                                       one reading of a long run, its budgets, the computer and
                                       the processes; works with no config; starts nothing
+  ccfleet status --machine [--json]   only the computer: no meter, queue or run, nothing kept
   ccfleet drain [--max N] [--limit KIND=N ...] [--at-limit within|finish] [--limit-fresh] [--dry-run]
   ccfleet plan [--json] [--fetch]               read the queue, the cost history and the repos the config
                                       leaves out; starts nothing
@@ -319,6 +320,11 @@ calls a model, or writes anything under kit_dir. Its own files, the meter, the
 queue reading and a day of computer readings, are in <Claude config dir>/ccfleet/.
 Each call keeps one computer reading, so the last-hour line is only as full as
 the calls made in it.
+  --machine reads only the computer (read_machine, the one reading the gate
+also takes) and prints it: no meter, queue, run or processes, and nothing
+kept. With --json the object is {"at", "machine"}. It is the call for a tool
+that wants the machine's load, memory, swap, heat and disk and nothing else,
+such as ccopen; it takes no other flag.
   --run-file FILE is the caller's own run, for a session ccfleet did not
 start: {"title", "started" (UTC), "done": [], "running": [], "queued": [],
 "blocked": []}. An entry is a text, or {"label", "note", "pid", "log"}; a
@@ -4728,18 +4734,29 @@ def machine_lines(m, t):
            ("  ⚠️ " if slow else "  ") + "CPU speed limit: " + val("cpu_speed_pct", lambda v: f"{v}%")
            + (" (held back for heat or power)" if slow else " (full speed)" if speed is not None else "")
            + " · CPU in use: " + val("cpu_use_pct", lambda v: f"{v}%") + f" · load {load}"]
-    if t["with_speed"]:
+    if t is None:  # --machine keeps no history, so there is no last hour to say
+        pass
+    elif t["with_speed"]:
         out.append(f"  Last hour: below full speed in {t['below_full_speed']} of {t['with_speed']} reading(s)"
                    + (f", lowest {t['lowest_speed_pct']}%" if t["below_full_speed"] else ""))
     else:
         out.append(f"  Last hour: {t['readings']} reading(s), none with a speed limit")
-    if t["note"]:
+    if t is not None and t["note"]:
         out.append(f"  ⚠️ {t['note']}")
     out.append("  Memory free: " + val("mem_pct", lambda v: f"{v}%") + " · swap used: "
                + val("swap_used_gb", lambda v: f"{v:g} of {m['swap_total_gb']:g} GB")
                + " · disk free: " + val("disk_gb", lambda v: f"{v} GB"))
     out.append("  Power: " + val("power", str) + " · battery: " + val("battery_pct", lambda v: f"{v}%"))
     return out
+
+
+def machine_only(as_json):
+    """`status --machine`: the one computer reading and nothing else. No meter
+    (which may start a Claude call), no queue, no run, and no history written."""
+    m = read_machine()
+    data = {"at": m["at"], "machine": m}
+    print(json.dumps(data, indent=2, ensure_ascii=False) if as_json else "\n".join(machine_lines(m, None)))
+    return 0
 
 
 def process_lines(data):
@@ -4787,7 +4804,12 @@ def status_text(data):
     return out + budget_lines(data) + machine_lines(data["machine"], data["trend"]) + process_lines(data)
 
 
-def status(config, fresh, since, jobs_file, run_file, as_json):
+def status(config, fresh, since, jobs_file, run_file, as_json, machine=False):
+    if machine:
+        if fresh or since or jobs_file or run_file or config:
+            raise Refusal(EXIT_USAGE, "--machine reads the computer only: it takes no --fresh, --since, --jobs, "
+                                      "--run-file or --config")
+        return machine_only(as_json)
     # A session with its own run file is not the run $CCFLEET_CONFIG names.
     cfg = load_config(config) if config or (os.environ.get("CCFLEET_CONFIG") and not run_file) else None
     if cfg is None and (since or jobs_file):
@@ -5001,6 +5023,8 @@ def main(argv=None):
     sub.add_parser("meter", help="print the weekly budget used, from the CLI's /usage; costs nothing")
     p = sub.add_parser("status", help="one reading of a long run, its budgets and the computer; starts nothing")
     p.add_argument("--json", action="store_true", help="print JSON for a tool, not the short text")
+    p.add_argument("--machine", action="store_true",
+                   help="read only the computer (load, memory, swap, heat, disk): no meter, queue or run, nothing kept")
     p.add_argument("--fresh", action="store_true",
                    help="read the weekly meter and the review queue again now (up to 2 minutes), not their caches")
     p.add_argument("--since", metavar="UTC",
@@ -5061,7 +5085,7 @@ def main(argv=None):
         return EXIT_USAGE
     try:
         if a.cmd == "status":
-            return status(a.config, a.fresh, a.since, a.jobs, a.run_file, a.json)
+            return status(a.config, a.fresh, a.since, a.jobs, a.run_file, a.json, a.machine)
         cfg = load_config(a.config)
         common = (["--config", a.config] if a.config else []) + ["--by", a.by]
         sets = parse_sets(getattr(a, "set", []) or [])

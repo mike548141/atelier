@@ -209,8 +209,27 @@ A repo that keeps only the retired one-file index is
 and says to read it by hand.
 .TP
 .B Machine load
-The 1-, 5- and 15-minute load averages against the core count, to decide
-whether to start now.
+The machine's load, memory, swap, CPU speed limit and disk, to decide whether
+to start now.
+They are read by
+.BR "ccfleet status \-\-machine" ,
+the one reading the start gate of
+.BR ccfleet (1)
+also takes, so the two tools read the same machine the same way; the limits stay
+ccopen's own.
+Memory counts too: free memory under
+.B $CCOPEN_MIN_MEM_PCT
+(default 25, the gate's own) is busy, whatever the load.
+Swap, a CPU held back for heat or power, and disk are said on the line and do
+not hold.
+A memory figure that could not be read is said with its reason and asks for a
+look.
+If
+.B ccfleet
+or Python is missing, gives no answer in eight seconds, or prints something
+this cannot read, the line falls back to this tool's own load reading, as
+before, and says why: memory, swap, heat and disk are then unread.
+The load is the 1-, 5- and 15-minute averages against the core count.
 The machine is
 .B busy
 while the 5- or the 15-minute average is at or over the threshold, and quiet
@@ -232,9 +251,19 @@ The JSON always carries
 .IR load15 ,
 .IR cores ,
 .IR threshold ,
-.I threshold_source
+.IR threshold_source ,
+.IR busy ,
+and, from the ccfleet reading (null when it fell back),
+.IR source ,
+.IR busy_by ,
+.IR mem_pct ,
+.IR min_mem_pct ,
+.IR swap_used_gb ,
+.IR swap_total_gb ,
+.IR disk_gb ,
+.I cpu_speed_pct
 and
-.IR busy .
+.IR fallback_why .
 In the verdict line a busy machine reads
 .BR "machine busy" .
 .TP
@@ -345,6 +374,11 @@ The machine-load threshold: a positive number the 5- and 15-minute load
 averages are compared against.
 Default: the core count.
 .TP
+.B CCOPEN_MIN_MEM_PCT
+The free-memory floor, from 0 to 100: under it the machine is busy.
+Default 25, the start gate's own.
+0 turns the memory hold off.
+.TP
 .B CCOPEN_RECHECK_MIN
 How many minutes a session waits before it runs
 .B ccopen
@@ -360,6 +394,16 @@ real load averages.
 .TP
 .B CCOPEN_CORES
 Test seam: a whole number standing in for the core count.
+.TP
+.B CCOPEN_CCFLEET
+Test seam: the
+.B ccfleet
+to ask for the machine reading.
+Default: the one beside this tool.
+.TP
+.B CCOPEN_MACHINE_TIMEOUT_MS
+Test seam: how long to wait for it, in milliseconds.
+Default 8000.
 .TP
 .B CCCLOSE_GH
 The

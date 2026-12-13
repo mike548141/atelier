@@ -164,9 +164,19 @@ with the cut counted, and known zeros are printed.
    session folder at the integration ref, so the session reads them. ➖ with no
    session folder; a repo that only keeps the retired one-file index says so.
 
-9. **Machine load** (board `180/220`: a run waits for a quiet machine). The
-   1-, 5- and 15-minute load averages against the core count
-   (`os.loadavg()`, `os.cpus().length`). Quiet only when **both** the 5- and
+9. **Machine load** (board `180/220`: a run waits for a quiet machine; the
+   reading is `ccfleet`'s, `490/120`). The machine is read by
+   `ccfleet status --machine --json`, the one reading of load, memory, swap,
+   CPU speed limit and disk that the start gate also takes, so the two tools
+   cannot disagree about the same machine. The limits stay ccopen's own: load
+   as below, and free memory under `$CCOPEN_MIN_MEM_PCT` (default 25, the
+   gate's own) is busy too; swap, heat and disk are said, not held on; an
+   unreadable memory figure is said and asks for a look. If `ccfleet` or
+   Python is missing, gives no answer in eight seconds, or prints what this
+   cannot read, the line falls back to the load reading below, as before, and
+   says why. The load is the 1-, 5- and 15-minute load averages against the
+   core count (`ccfleet`'s `load` and `cpus`, else `os.loadavg()`,
+   `os.cpus().length`). Quiet only when **both** the 5- and
    the 15-minute averages are under the threshold, so a momentary dip (the
    5-minute average falling while the 15-minute one is still high) is still
    busy, and a 1-minute burst alone judges nothing. The threshold is

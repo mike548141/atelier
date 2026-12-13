@@ -47,8 +47,30 @@ function world() {
     // A quiet machine unless a test says otherwise: the real load average must
     // never decide whether a fixture reads as ready (180/220).
     CCOPEN_LOADAVG: '0.10,0.10,0.10', CCOPEN_CORES: '4',
+    // The machine reading is ccfleet's (490/120). A stand-in that reports a
+    // quiet machine, so the real memory, swap and heat never decide a fixture.
+    CCOPEN_CCFLEET: path.join(base, 'ccfleet-stand-in'),
   };
-  return { base, home, env };
+  const w = { base, home, env };
+  machineStub(w, {});
+  return w;
+}
+
+// The ccfleet stand-in: prints `{at, machine}` as `ccfleet status --machine --json`
+// does, with the fields overridden, or misbehaves the way `fail` says.
+function machineStub(w, fields, fail = null) {
+  const machine = { at: '2026-12-13T00:00:00Z', cpus: 4, cpu_speed_pct: 100, cpu_use_pct: 5, load: [0.1, 0.1, 0.1], mem_pct: 62,
+    swap_used_gb: 0.5, swap_total_gb: 4, disk_gb: 84, power: 'mains', battery_pct: 100, why: {}, ...fields };
+  const body = fail && fail.text !== undefined ? fail.text : JSON.stringify({ at: machine.at, machine });
+  const file = w.env.CCOPEN_CCFLEET;
+  fs.writeFileSync(file, [
+    fail && fail.shebang ? `#!/usr/bin/env ${fail.shebang}` : '#!/bin/sh',
+    fail && fail.sleep ? `exec sleep ${fail.sleep}` : ':',
+    // The arguments are what ccopen asked for: the stand-in refuses any other call.
+    '[ "$1 $2 $3" = "status --machine --json" ] || { echo "stand-in: unexpected arguments: $*" >&2; exit 64; }',
+    `cat <<'END'`, body, 'END',
+    fail && fail.exit ? `exit ${fail.exit}` : ':', ''].join('\n'));
+  fs.chmodSync(file, 0o755);
 }
 
 function sh(w, cwd, args) {
@@ -951,8 +973,9 @@ test('load: a quiet machine passes and says what it measured against and where t
   const j = json(w, root, ['--no-fetch'], { CCOPEN_LOADAVG: '0.50,1.00,2.00', CCOPEN_CORES: '8' });
   const x = j.by.load;
   assert.equal(x.status, 'pass');
-  assert.match(x.summary, /^quiet: load 1m 0\.50 · 5m 1\.00 · 15m 2\.00 on 8 cores \(threshold 8\.00, from core count\)$/);
-  assert.deepEqual(x.data, { load1: 0.5, load5: 1, load15: 2, cores: 8, threshold: 8, threshold_source: 'core count', busy: false, recheck_min: 30, recheck_source: 'default' });
+  assert.match(x.summary, /^quiet: load 1m 0\.50 · 5m 1\.00 · 15m 2\.00 on 8 cores \(threshold 8\.00, from core count\) · memory 62% free \(holds under 25%\) · swap 0\.5 of 4 GB · CPU full speed · disk 84 GB free · read by ccfleet status$/);
+  assert.deepEqual(x.data, { load1: 0.5, load5: 1, load15: 2, cores: 8, threshold: 8, threshold_source: 'core count', busy: false, recheck_min: 30, recheck_source: 'default',
+    source: 'ccfleet status --machine', busy_by: [], mem_pct: 62, min_mem_pct: 25, swap_used_gb: 0.5, swap_total_gb: 4, disk_gb: 84, cpu_speed_pct: 100, fallback_why: null });
 });
 
 test('load: quiet needs BOTH the 5- and 15-minute averages under the threshold, so a dip is still busy: warn, "machine busy" in the verdict, exit 0', () => {
@@ -960,7 +983,7 @@ test('load: quiet needs BOTH the 5- and 15-minute averages under the threshold, 
   const root = repo(w);
   const busy = ccopen(w, root, ['--no-fetch'], { CCOPEN_LOADAVG: '20.00,12.00,13.50', CCOPEN_CORES: '12' });
   assert.equal(busy.code, 0);
-  assert.match(busy.out, /⚠️ Machine load +busy: load 1m 20\.00 · 5m 12\.00 · 15m 13\.50 on 12 cores \(threshold 12\.00, from core count\): don't start; re-check in 30 min \(from default\)/);
+  assert.match(busy.out, /⚠️ Machine load +busy: load 1m 20\.00 · 5m 12\.00 · 15m 13\.50 on 12 cores \(threshold 12\.00, from core count\) · memory 62% free .*: don't start; re-check in 30 min \(from default\)/);
   assert.match(busy.out, /⚠️ look first: .*machine busy/);
   const j = json(w, root, ['--no-fetch'], { CCOPEN_LOADAVG: '20.00,12.00,13.50', CCOPEN_CORES: '12' });
   assert.equal(j.by.load.status, 'warn');
@@ -1007,13 +1030,104 @@ test('load: with no seam it reads the real averages and core count, every field 
   const w = world();
   const root = repo(w);
   const env = { ...w.env };
-  delete env.CCOPEN_LOADAVG; delete env.CCOPEN_CORES;
+  // No seam and no stand-in: the real ccfleet reads the real machine.
+  delete env.CCOPEN_LOADAVG; delete env.CCOPEN_CORES; delete env.CCOPEN_CCFLEET;
   const r = spawnSync('node', [SCRIPT, '--json', '--no-fetch'], { cwd: root, env, encoding: 'utf8' });
   const d = JSON.parse(r.stdout).reads.find((x) => x.id === 'load').data;
-  assert.deepEqual(Object.keys(d).sort(), ['busy', 'cores', 'load1', 'load15', 'load5', 'recheck_min', 'recheck_source', 'threshold', 'threshold_source']);
+  assert.deepEqual(Object.keys(d).sort(), ['busy', 'busy_by', 'cores', 'cpu_speed_pct', 'disk_gb', 'fallback_why', 'load1', 'load15', 'load5', 'mem_pct', 'min_mem_pct', 'recheck_min', 'recheck_source', 'source', 'swap_total_gb', 'swap_used_gb', 'threshold', 'threshold_source']);
+  assert.equal(d.source, 'ccfleet status --machine', `the real ccfleet answered: ${d.fallback_why}`);
+  assert.ok(Number.isFinite(d.mem_pct) && d.mem_pct >= 0 && d.mem_pct <= 100, 'memory is read');
   assert.equal(d.cores, os.cpus().length);
   assert.equal(d.threshold, d.cores);
   for (const k of ['load1', 'load5', 'load15']) assert.ok(Number.isFinite(d[k]) && d[k] >= 0, k);
+});
+
+// --- read 8, machine reading from ccfleet (490/120) ---------------------------
+
+test('machine (490/120): low free memory holds a start though the load is fine, and the line says so', () => {
+  const w = world();
+  const root = repo(w);
+  machineStub(w, { mem_pct: 8, load: [0.2, 0.2, 0.2] });
+  const j = json(w, root, ['--no-fetch'], { CCOPEN_LOADAVG: '0.20,0.20,0.20' });
+  assert.equal(j.by.load.status, 'warn');
+  assert.equal(j.by.load.data.busy, true);
+  assert.deepEqual(j.by.load.data.busy_by, ['memory']);
+  assert.match(j.by.load.summary, /^busy: load .* · memory 8% free \(holds under 25%\) · .*: don't start; re-check in 30 min/);
+  assert.match(j.by.load.advice.join(' '), /free memory 8% is under 25%/);
+  assert.ok(j.verdict.look.includes('machine busy'));
+  // At the floor is not low; $CCOPEN_MIN_MEM_PCT moves the floor; junk is said and ignored.
+  machineStub(w, { mem_pct: 25 });
+  assert.equal(json(w, root, ['--no-fetch']).by.load.data.busy, false);
+  assert.equal(json(w, root, ['--no-fetch'], { CCOPEN_MIN_MEM_PCT: '30' }).by.load.data.busy, true);
+  assert.equal(json(w, root, ['--no-fetch'], { CCOPEN_MIN_MEM_PCT: '0' }).by.load.data.busy, false);
+  const junk = json(w, root, ['--no-fetch'], { CCOPEN_MIN_MEM_PCT: 'lots' });
+  assert.equal(junk.by.load.data.min_mem_pct, 25);
+  assert.match(junk.by.load.summary, /\$CCOPEN_MIN_MEM_PCT=lots is not a number from 0 to 100: ignored/);
+});
+
+test('machine (490/120): load is judged by ccopen\'s limit, not ccfleet\'s: 18 on 12 cores is busy here though ccfleet\'s gate would start', () => {
+  const w = world();
+  const root = repo(w);
+  machineStub(w, { cpus: 12, load: [18, 18, 18], mem_pct: 60 });
+  const env = { ...w.env };
+  delete env.CCOPEN_LOADAVG; delete env.CCOPEN_CORES;
+  const r = spawnSync('node', [SCRIPT, '--json', '--no-fetch'], { cwd: root, env, encoding: 'utf8' });
+  const x = JSON.parse(r.stdout).reads.find((y) => y.id === 'load');
+  assert.equal(x.status, 'warn');
+  assert.deepEqual([x.data.load5, x.data.cores, x.data.threshold, x.data.busy_by], [18, 12, 12, ['load']]);
+  assert.match(x.summary, /on 12 cores \(threshold 12\.00, from core count\)/);
+});
+
+test('machine (490/120): swap, heat and disk come from the reading; a held-back CPU is said but does not hold', () => {
+  const w = world();
+  const root = repo(w);
+  machineStub(w, { cpu_speed_pct: 53, swap_used_gb: 3.5, swap_total_gb: 4, disk_gb: 6 });
+  const x = json(w, root, ['--no-fetch']).by.load;
+  assert.equal(x.status, 'pass');
+  assert.match(x.summary, /swap 3\.5 of 4 GB · CPU held back to 53% for heat or power · disk 6 GB free/);
+  assert.deepEqual([x.data.cpu_speed_pct, x.data.disk_gb, x.data.swap_used_gb], [53, 6, 3.5]);
+});
+
+test('machine (490/120): a memory figure ccfleet could not read is unknown, said with its reason, and asks for a look', () => {
+  const w = world();
+  const root = repo(w);
+  machineStub(w, { mem_pct: null, why: { mem_pct: 'cannot be read' } });
+  const j = json(w, root, ['--no-fetch']);
+  assert.equal(j.by.load.status, 'warn');
+  assert.match(j.by.load.summary, /^quiet by load, memory unread: .* · memory unknown \(cannot be read\)/);
+  assert.equal(j.by.load.data.mem_pct, null);
+  assert.ok(j.verdict.look.includes('machine memory unread'));
+});
+
+test('machine (490/120): with ccfleet missing, failing, slow or unreadable the load line stands alone and says why', () => {
+  const cases = [
+    ['missing', (w) => { w.env.CCOPEN_CCFLEET = path.join(w.base, 'no-such-ccfleet'); }, /ccfleet could not be run \(ENOENT\)/],
+    ['Python missing', (w) => machineStub(w, {}, { shebang: 'python3-no-such-interpreter' }), /ccfleet exited 127/],
+    ['exits non-zero', (w) => machineStub(w, {}, { exit: 3, text: '' }), /ccfleet exited 3/],
+    ['not JSON', (w) => machineStub(w, {}, { text: 'status: fine' }), /not JSON/],
+    ['no load figures', (w) => machineStub(w, { load: null, why: { load: 'cannot be read (no)' } }), /could not read the load \(cannot be read \(no\)\)/],
+    ['wrong shape', (w) => machineStub(w, {}, { text: '{"machine": 5}' }), /no load figures/],
+    ['slow', (w) => machineStub(w, {}, { sleep: 20 }), /ccfleet gave no answer in 1 s/, '1000'],
+  ];
+  for (const [name, set, why, limit = '5000'] of cases) {
+    const w = world();
+    const root = repo(w);
+    set(w);
+    const t0 = Date.now();
+    const j = json(w, root, ['--no-fetch'], { CCOPEN_MACHINE_TIMEOUT_MS: limit, CCOPEN_LOADAVG: '3,3,3', CCOPEN_CORES: '4' });
+    assert.ok(Date.now() - t0 < 20000, name);
+    const x = j.by.load;
+    assert.equal(x.status, 'pass', name);
+    assert.match(x.summary, /^quiet: load 1m 3\.00 · 5m 3\.00 · 15m 3\.00 on 4 cores \(threshold 4\.00, from core count\) · ccfleet's machine reading was not used \(/, name);
+    assert.match(x.data.fallback_why, why, name);
+    assert.equal(x.data.source, 'own load reading', name);
+    assert.equal(x.data.mem_pct, null, name);
+    assert.match(x.summary, /so memory, swap, heat and disk are unread/, name);
+    // And a busy load still holds, as it did before.
+    const busy = json(w, root, ['--no-fetch'], { CCOPEN_MACHINE_TIMEOUT_MS: limit, CCOPEN_LOADAVG: '9,9,9', CCOPEN_CORES: '4' });
+    assert.equal(busy.by.load.status, 'warn', name);
+    assert.deepEqual(busy.by.load.data.busy_by, ['load'], name);
+  }
 });
 
 // --- read 9: waiting on the principal (180/220) ------------------------------
