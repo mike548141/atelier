@@ -1,4 +1,4 @@
-- [ ] **Hand-up: `run.md` Mode 2's "un-claim" releases the queue claim but says nothing about the board's `[~]` claim line the pass's orchestrator wrote, so an un-claimed pass stays claimed on the board and every later drain skips it.** Reported 2026-12-06 by a private child's drain session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: `run.md` Mode 2's "un-claim" releases the queue claim but says nothing about the board's `[~]` claim line the pass's orchestrator wrote, so an un-claimed pass stays claimed on the board and every later drain skips it.** Reported 2026-12-06 by a private child's drain session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -27,3 +27,14 @@
       not held for Mode 2; (b) ccfleet does it, e.g. a `queue.unclaim_board`
       hook or a close check that lists board `[~]` lines naming a drain
       session whose passes have all ended; (c) both, (a) now and (b) later.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, Opus 5.5, inline): option (a).**
+      `skills/review/run.md` Mode 2 now says an un-claim takes off two claims,
+      and what to land on the board; the drain's close (step 4) checks no item
+      is left `[~]` for a pass of the drain that is not held for Mode 2. A test
+      in `tools/test_subject_skills.py` pins both. Option (b), a ccfleet check,
+      is not built: the close step covers the case found, and a tool that edits
+      another repo's board is more than one report supports. If a claim is left
+      behind again, that is the evidence for it. `review: not warranted`: two
+      sentences in an operator's procedure; a miss leaves a review waiting, and
+      the next plan shows the item as claimed.

@@ -1,4 +1,4 @@
-- [ ] 🔎 **Eight `ccfleet close` tests fail on the operator's Mac and pass in CI** `[S][tool]`.
+- [~] (claimed 2026-12-13-1145, wt: atelier-qr-7191-left) 🔎 **Eight `ccfleet close` tests fail on the operator's Mac and pass in CI** `[S][tool]`.
       Found 2026-12-02 by session 8cb0e068 while running `instruments/` before landing `210/780`.
       All eight are `test_ccfleet.FleetClose` (`test_no_failure_exits_0`, `test_json_output`,
       `test_the_table_the_exit_code_and_the_repos_with_no_record` and five more). Each reports

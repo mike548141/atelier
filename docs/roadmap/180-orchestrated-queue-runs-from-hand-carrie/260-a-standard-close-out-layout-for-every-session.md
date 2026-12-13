@@ -1,4 +1,4 @@
-- [ ] **A standard close-out layout for every session, ruled element by
+- [x] **A standard close-out layout for every session, ruled element by
       element.** The principal, 2026-11-29, verbatim, with five screenshots
       of recent closes from two child repos: *"I would like to take the
       valuable parts of these in a standard close out for any session. The
@@ -61,3 +61,16 @@
       Check that `/atelier:session close` (which runs that text) needs no
       change of its own, and whether `ccclose` can print its findings
       already shaped as rows for item 9.
+      ✅ **Built 2026-12-13 (queue run 7191800f, Opus 5.5, inline).** The layout
+      is now in the prompt's *Ending the session* section, after the three
+      steps, as eleven parts in his order plus the style line (icon-led lines,
+      clickable links, tables, no 🎯). **Nothing of his was cut or reworded:**
+      the steps stand as they were and the layout is added below them, so no
+      trim is owed to him for a look. `/atelier:session close` needs no change:
+      it runs that section from the committed copy, and its 17 tests pass, as do
+      `work run`'s 13 and the template file's 58. `ccclose` prints no
+      ready-made rows: each finding is already one labelled line, and the
+      table's second column, what the session did, is only the session's to
+      write. `review: not warranted`: it sets how a report is laid out, from
+      his own ticked picks; he reads every close, so a wrong part shows at the
+      first one, and no gate or other work rests on it.

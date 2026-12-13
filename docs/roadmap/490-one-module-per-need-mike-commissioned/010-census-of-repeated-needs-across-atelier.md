@@ -1,4 +1,4 @@
-- [ ] 🔎 **Census: every need that more than one atelier tool, instrument,
+- [~] (claimed 2026-12-13-1148, wt: atelier-qr-7191-census) 🔎 **Census: every need that more than one atelier tool, instrument,
       hook or skill meets with its own code, ranked by return** `[M][audit]`.
       Mike commissioned it, 2026-12-05 (his words in this section's README).
       Filed 2026-12-05T22:08Z by session bb956ba7.

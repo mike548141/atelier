@@ -302,8 +302,17 @@ nothing" means all of these: its transcript has no `ACT 1 SAVED`, the brief
 file holds no act 1 (in the worktree, staged or committed), and its review log
 holds no candidate finding, only the opening reads. A pass whose log or brief
 holds a written act 1, or any candidate finding, is never un-claimed and its
-log never withdrawn: it is resumed, or folded. For one that is un-claimed,
-move its review log out of `<kit_dir>/review-logs/` into a dated
+log never withdrawn: it is resumed, or folded.
+
+**Un-claiming takes off two claims, not one** (board `320/1080`). The queue's
+claim is released through the queue. The board item's own claim line, which the
+pass's orchestrator landed at its start, is a second claim, and nothing else
+takes it off: land that too, in the pass's repo. Put the state back to what it
+was before the claim (`[ ]`, with its ⏳), and replace the claim line with a
+dated note of the release and why. Left there, every later plan reads the
+review as running and never offers it.
+
+For one that is un-claimed, move its review log out of `<kit_dir>/review-logs/` into a dated
 `review-logs/withdrawn/` file, kept, never handed to the item's next reviewer (rule 2 bars an earlier
 reviewer's account), and appended to the brief at that next pass's fold under
 its own heading. ccfleet does the same move itself when a new pass of the
@@ -402,6 +411,9 @@ brief, which may sit outside the worktree. This file does not restate it.
    whose fold did not take it in: append it verbatim to its brief under the
    review-log heading, land that, then delete it. A held copy whose pass's
    fold ended `DONE` is deleted.
+   Then check the boards the same way: no item is still `[~]` on a claim line
+   naming a pass of this drain, unless that pass is held for Mode 2. One that
+   is gets the release Mode 2 describes.
 5. Count the verdicts from the rows: the result files (every
    `<kit_dir>/results/<date>/` folder the drain ran across) and the launched
    list, never from memory. A close once reported totals from memory and was
