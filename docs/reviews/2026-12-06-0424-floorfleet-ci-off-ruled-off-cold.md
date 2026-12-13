@@ -1,8 +1,8 @@
 # Cold review — a dated `ci-off` lets `floorfleet` show a child ruled off, not red (`160/2050`)
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/2050-rule-4-cold-pass-queued-floorfleet-ruled-off.md`
-**Status:** QUEUED, 2026-12-06 — briefed, not started; waiting on the principal's approval of
-the review tier. No pass has run.
+**Status:** ACT 1 WRITTEN, 2026-12-13 — PASS-WITH-FINDINGS, 0 MAJOR (2 MODERATE, 5 minor, 4
+notes), verdict below; act 2 (the reconcile against the held sibling) follows its release.
 
 Briefed 2026-12-06 UTC by a headless Opus 5.5 brief-writer (transcript `18565124`), started by a
 fleet health sweep (orchestrator session `5ceec9c9`), writing this brief only. Fable-gated: it
@@ -289,3 +289,273 @@ for the principal deciding whether to keep the change: whether a child whose CI 
 accident can now read non-red on the estate job; whether a child off by a real ruling now reads
 non-red with what the docs tell it to write; and whether anything ties a declaration to an
 actual ruling of his.
+
+---
+
+## Verdict — act 1 (cold, written before the held sibling was released)
+
+**Overall: PASS-WITH-FINDINGS — 0 MAJOR, 2 MODERATE, 5 minor, 4 notes** (`CO1`–`CO11`).
+
+For the principal, plainly:
+
+1. **Can a child whose CI is off by accident now read non-red?** Not without a declaration: every
+   accidental off, and every malformed, future-dated or expired declaration I could construct,
+   stayed exactly as red as before. Once a child holds a valid, in-date declaration, a later
+   accident in one of the states it names is covered until its review date, and that date can be
+   set as far out as the year 9999 (`CO2`).
+2. **Does a child off by a real ruling now read non-red with what the docs tell it to write?**
+   Yes for an Actions-off child, with or without the Administration permission. Yes for a child
+   with no workflow, if it writes `absent` and `unregistered` as the README says; the one example
+   in the CONTRIBUTING template leaves that child red (`CO5`).
+3. **Does anything tie a declaration to an actual ruling of yours?** No. The tool checks the
+   declaration's shape and dates, never the ruling. Whoever can write a child's
+   `.atelier-floor.json` can write one, and the board then says "by the principal's dated ruling"
+   (`CO1`).
+
+### Provenance (V7)
+
+- **Reviewer:** a fresh Fable session started for this pass alone; the model I find myself running
+  as is `claude-fable-5-2`. Tier checked at selection by the orchestrator and again here.
+- **Spawned by** headless orchestrator session `2c149794` (Opus 5.5), itself started by drain
+  session `0c4e71bc` (Opus 5.5). Both are rule-4 off-tier orchestrators: they hold the context
+  partition and commit the records, form no finding and write no severity. Per the spawn prompt,
+  `0c4e71bc` wrote no brief and no delta and started no brief-writer for this pass. I was not
+  started or instructed by `3649656e` or anything it started, by whatever session filed the
+  `320/1010` hand-up, by brief-writer `18565124`, or by `5ceec9c9` or a brief-writer it started.
+  No author session contacted me.
+- **Approval:** the principal's drain order of 2026-12-13, as quoted to me in the spawn prompt:
+  "If we have a working and safe path to use API and/or batch API, there are any reviews that are
+  suitable without reducing the integrity or quality of reviews. You can do those reviews using
+  Batch and API from now for at least 100 dollars of API credit". It lapses at the reset; a pass
+  already running may finish.
+- **Spawn prompt:** its full text is held by the orchestrator. Summary: who I am and the worktree
+  (`<WORKTREE>`); read this brief in full and `REVIEW.md`, skip the session-log step, do not run
+  `ccopen`; the provenance to state; the partition (the held sibling is out of the tree, not to be
+  looked for, released by message after act 1 is committed); what I may write (this file, a review
+  log at `<REVIEW_LOG>`, scratch probes under `/tmp`); no git writes; read-only live reads allowed,
+  no live writes, allowlisted fields only; public-repo naming rules; load limits (one suite at a
+  time under `nice`); refused tool calls logged, not fatal; stop on a usage limit; how each act
+  ends. It carried no question about the delta and no pointer to where risk lives. **Barred-set
+  choice:** the brief's own list. **Release message:** not yet sent; recorded at act 2.
+- **Worktree:** the pass's own review worktree (`<WORKTREE>`), HEAD pinned `2b7d52cd`. UTC day
+  2026-12-13 (03:53–04:30). Interpreter `python3` 3.14.6, as the brief used; the system
+  `/usr/bin/python3` is 3.9.6 and was not used for the suites.
+- **What I read:** this brief; `docs/method/REVIEW.md` whole; the delta through
+  `coldsweep --commit 7e7b2ef6` (subject, stat, diff; no body); `tools/floorfleet.py` at HEAD
+  (classify, the row model, the readers, `classify_run`, `_read_declarations`, `read_run`,
+  `evaluate`, `_ci_off_line`, `render` hunks, `main`); `tools/floor.py` `ISO_DATE_RE` and
+  `strip_controls`; `GUARDS.md` lines 505–580; the README and template sections; `skills/fleet/
+  sweep.md` in part; the intent record `320/1010` lines 1–32, stopping above its Done paragraph.
+- **Exposure, disclosed:** my harness loaded user-level and repo instruction files and a memory
+  index (private context, nothing about this delta); the start-up git snapshot showed five recent
+  commit subjects, all other passes' claims and folds; one `grep -l` listing printed board item
+  file names, including titles under `160`, none opened. No session file, prior verdict, barred
+  commit body or `ROADMAP` text was read. No refused tool call.
+
+### Method
+
+Order: the floor (re-run lines), then the diff, then my own assumptions (below), then three probe
+scripts driving the real functions, then mutations on a scratch copy, then the harvest sweep, then
+one optional live read. The running record, command by command, is the review log
+(`<REVIEW_LOG>`), appended to this file when the pass ends. Left out: `/security-review` (see V6);
+any live write; `--from-github` against the real account (the estate job's own plane), because the
+synthetic `_read_remote` stub covers the same code path and a real run adds nothing a class tally
+does not.
+
+### Load-bearing assumptions, named first, each tested
+
+| # | Assumption | Result | Probe |
+|---|---|---|---|
+| A1 | A file the child writes is a sound carrier for a ruling only the principal can make | **Damaged**: nothing checks the ruling (`CO1`) | `why` of one character -> `holds` True |
+| A2 | "Dated" constrains the lowering | **Damaged**: no ceiling (`CO2`) | `review-by` 9999-12-31 -> exit 0 |
+| A3 | The four coverable states mean only "CI is not running" | **Damaged at the edge**: two of them also absorb reads that failed (`CO3`) | `classify_run(True, "active", None, "h", False)` -> `no-runs`; `classify(None)` -> `absent` |
+| A4 | No "ran and something is wrong" state can be covered | Confirmed | cover-all declaration with `failing`, `behind`, `no-result`, `running`, `unknown`, `vendored` -> `holds` False; mutations red |
+| A5 | A non-red row stays visible | Confirmed in the output, weak in practice: the row, a per-row line and a *RULED OFF* section always print, but on a green job nobody is made to read them; the review date is the only thing that brings a row back (so `CO2` matters) | P4 board text |
+| A6 | With no declaration nothing changes | Confirmed | `ruled_off` returns False first when `ci_off == ""`; live tally of 25 rows with no declaration |
+| A7 | Every plane reads the declaration from the child's default branch | **Damaged for the local plane** (`CO7`); holds for `--remote` and `--from-github` | P1 against P2 |
+| A8 | The docs' `covers` are what a real ruled-off child reads | Confirmed for Actions-off; the template's example misses the no-workflow case (`CO5`) | live read: one off row, runs `total_count` 0; P4 |
+| A9 | `GUARDS.md`'s table is the right home | Confirmed in form (reason, end date, fleet view all filled in truthfully); the rule above the table is about a repo lowering *a check's* response on its own declaration, while this row needs the principal's ruling and the table has no column for who may declare. Folded into `CO1` | read of lines 525–552 |
+
+### Findings
+
+**`CO1` — MODERATE — nothing ties a declaration to a ruling, and the board states the ruling as
+fact.** *Reproduced* (the text); the misuse itself is a *risk*: no unauthorised declaration was
+found (the live tally shows none declared at all).
+`_ci_off` checks that `why` is a non-blank string and the dates are real; `{"why": "x", ...}` and a
+`why` of one zero-width space both return `ruled-off` and `holds(True)` is True. The board then
+prints "⏸️ ci-off: RULED OFF" and, in the section, "CI is not running, by the principal's dated
+ruling; not red until the review date". That sentence is the tool vouching for something it only
+read from the child (V1). The authz surface is write access to the child's default branch (remote
+planes) or its working tree (local plane), which every session working in that child has. The
+template's wording adds a pull: "record that in the same file, or the estate's conformance job reds
+on this repo every day".
+Why MODERATE and not MAJOR: this does not widen who is trusted. The same writer can already quiet
+the floor while the row stays ✅ through `disabled`, whose end date "warns, never blocks"
+(`GUARDS.md` table), and the house rule for lowerings (2026-11-09) is declared, dated and visible,
+not verified. `ci-off` meets that rule and is stricter in form than its neighbours. What is new is
+the size of what one declaration excuses (the whole floor not running) and the label it earns.
+*Class for the decision:* a risk of the "way round a check" kind, so the principal may want it
+weighed as fix-before-use; the overclaiming sentence is an issue as it stands.
+*Counsel (reviewer's, not a ruling):* at the least, word the board as the child's claim
+("declared ruled off; cites: …"). Beyond that it is the principal's choice whether the estate job
+should also check a list he holds of which repos are ruled off, kept where the job runs since this
+repo is public; without one, the control is him reading the *RULED OFF* list.
+
+**`CO2` — MODERATE — `review-by` has no ceiling and `ruled` no floor, so "dated" does not bound
+the lowering.** *Reproduced.* `review-by: 9999-12-31` gives exit 0 and is printed as the review
+date; `ruled: 0001-01-01` is accepted. `GUARDS.md` says "a lowering with no end date is not a
+lowering this model allows"; a date eight thousand years out is an end date in form only. Because
+a ruled-off row turns the job green, the review date is the one mechanism that returns the row to
+anyone's attention (A5). `advisory`'s `review-by` has no ceiling either (no horizon found in
+`floor.py`), so the class predates this change; here it guards more.
+*Class:* risk (silent kind: the row reads non-red indefinitely). *Counsel:* a ceiling measured from
+the run date, its length the principal's to name; or print the days remaining and flag a far date.
+
+**`CO3` — minor — two coverable states also absorb reads the tool could not make.** *Reproduced*
+at the function level. The docstring says `unknown` "is a read this tool could not make" and can
+never be covered. But a runs listing that fails while the workflow listing succeeds classifies as
+`no-runs` ("has NEVER run"), and a `floor.yml` content read that fails for any reason classifies as
+`absent` (`_read_remote_slug` collapses failed and missing, with a comment that the distinction
+"buys nothing there"; it does now). P3: such a row, declaring `absent`, exits 0 with a passing run.
+Both classifications predate the change and were red either way; the change makes them load-bearing.
+Exposure is narrow: only a child already holding a declaration naming that state, on a run where
+the read fails, while its true state is something else. *Class:* risk.
+
+**`CO4` — minor — a 🔴 line with exit 0, and text that is untrue, on a passing row.**
+*Reproduced.* An invalid declaration on a child whose floor is passing prints "🔴 ci-off
+declaration INVALID" and an expired one prints "🔴 ci-off EXPIRED … red again until it is
+re-ruled", while the row is ✅, the summary says all green and `--check` exits 0. The parent with a
+declaration gets a 🔴 line that also changes no exit code. The loud direction, so harmless to the
+verdict, but the board's own red mark and its exit code disagree, and "red again" is false there.
+The in-date case on a passing row is handled well (🟡 "remove the declaration").
+
+**`CO5` — minor — the template's only example leaves a no-workflow child red.** *Reproduced.*
+The CONTRIBUTING template introduces both cases ("Actions switched off, or no workflow on
+purpose") and gives one example, `"covers": ["actions-off", "no-runs"]`. A child with no workflow
+reads `absent` and `unregistered`; with the example it exits 1. The README and CHANGELOG say which
+states that child names; the template, which is the copy a child session reads, does not (V3).
+Too-tight and loud: the 🔴 line names the missing states.
+
+**`CO6` — minor — `ruled` is judged against the UTC date and no text says so.** *Reproduced.*
+A declaration dated 2026-12-14, judged while UTC is still 2026-12-13, is INVALID ("after today").
+A ruling made in the morning in a timezone ahead of UTC and recorded under its local date reds for
+up to half a day. Loud and self-healing. `CONVENTIONS.md` puts dates at rest in UTC, so the code is
+right; the README, template and docstring say only "the ruling's date".
+
+**`CO7` — minor — on the local plane a declaration counts from the working tree, not the default
+branch.** *Risk*, with the behaviour reproduced (P1: an untracked file, `--status --check` exits 0;
+P2: the same child on `--remote` exits 1). With `--status` the row then mixes planes: the run is
+GitHub's default branch, the excuse is whatever is checked out. The scheduled job uses
+`--from-github` and is not affected. The fleet sweep's survey runs a bare `tools/floorfleet.py`,
+and the README at HEAD records the same working-tree-lags-mainline problem for pins (`320/1050`),
+in both directions. The docs' "same plane as the rest of its row" is accurate; nothing says that on
+the local plane this means unpublished text can excuse a published state.
+
+**`CO8` — note — the docs invite quoting the ruling into places that may be public.** *Risk.*
+The README example is `"…the principal's ruling of YYYY-MM-DD: \"<his words>\""` and the template
+says "quote or cite". The `why` sits in the child's tracked config and is printed on every run of
+the board. For a public child, or a job log that is public, the reason CI is off may be private
+context. Nothing private is in the delta itself. *Counsel:* say "cite" where the repo or the log is
+public.
+
+**`CO9` — note — child text is neutralised for C0, C1 and bidi, not for U+2028/U+2029 or
+length.** *Reproduced.* ESC, CR and LF are dropped, so a forged ✅ line cannot start a new terminal
+line; C1 controls are dropped; a bidi override prints as `<U+202E>`. U+2028 and U+2029 pass
+through, and a 100 000-character `why` prints whole, as does a 5 000-character unknown key on the
+INVALID line. The tool's own words come first on each line, so the true part is read first. Same
+class as every other child-written `why` on this board; no new hole.
+
+**`CO10` — note — the fleet sweep has no word for a ruled-off child.** `skills/fleet/sweep.md`
+defines healthy as "CI green at the pushed head"; a ruled-off child can never meet it, and nothing
+tells a sweep to leave it alone or to count it apart (V3). *Risk.*
+
+**`CO11` — note — a malformed declaration gets no feedback where it is written.** *Reproduced.*
+`floor.py --list` and `--declarations` give identical output with a deliberately bogus `ci-off`.
+That is the stated design ("`floor.py` ignores the key"); the cost is that a child learns of a
+mistake only from the next estate run.
+
+### Per-lens answers
+
+1. **Approach & assumptions.** The hand-up asked for a declared, dated exemption the child
+   carries, shown as its own non-red state; that is what was built, and the choice of carrier
+   follows the hand-up's own suggestion and the house's existing lowerings. The approach is sound
+   as a visibility control and is not an authorisation control (`CO1`, `CO2`). The coverable set is
+   the right class with one soft edge (`CO3`).
+2. **Correctness & quality.** Every fail-closed claim held under probe. The exemption reaches the
+   exit code in one place (`holds`), and `--json` `ruled_off` matched the exit code's reading in
+   every case run. Text and exit code disagree only in the loud direction (`CO4`). The tests red in
+   both directions and on each narrowing undone alone (25 mutations, one equivalent survivor).
+3. **Completeness / harvest.** Remote planes read the default branch; the local plane reads the
+   working tree (`CO7`). All seven surfaces the brief lists describe the key consistently; gaps are
+   the template's example (`CO5`), the UTC note (`CO6`) and the sweep skill (`CO10`). Both of the
+   hand-up's cases are closed when the README's `covers` are used.
+4. **Security & privacy.** Authz is write access to the child, with the ruling asserted and never
+   checked (`CO1`). Output injection is closed for control sequences; two residues noted (`CO9`).
+   The diff, docs, template and commit subject name no private repo, host, client or person; the
+   test fixtures are synthetic. One privacy risk in what the docs invite (`CO8`).
+
+### Constructed cases, with whether `holds` returned True
+
+Stayed red (False): no declaration on each of the four states; list, string, boolean, integer and
+empty-object declarations; an extra key; `why` missing, integer, list, spaces, tab and newline,
+NBSP only; `ruled` `2026-02-30`, `2026-1-1`, a datetime string, integer, null, non-ASCII digits, one
+day after the run date; `review-by` the day before the run date, or equal to a past `ruled`; `covers`
+empty, a string, an object, nested, mixed case, padded, holding null, or naming `failing`, `behind`,
+`no-result`, `running`, `unknown`, `vendored`, `pinned`; a valid cover-all declaration on a row
+whose run is any of the five ran-or-unread states; on a `vendored` or `unknown` conformance state;
+on a row red on both questions where one is uncovered; on the parent; the template's example on a
+no-workflow child.
+Held (True): the docs' declaration on `actions-off` and on `no-runs`; `absent` + `unregistered`
+named on a no-workflow child, with and without `--status`; `ruled` equal to the run date;
+`review-by` equal to the run date; duplicate `covers`; `pinned` + `no-runs`; and the cases behind
+`CO1`, `CO2`, `CO3` and `CO7`.
+
+### V1–V7
+
+- **V1** — one claim stronger than its evidence: the board's "by the principal's dated ruling"
+  (`CO1`); and the docstring's "`unknown` is a read this tool could not make" as the whole of that
+  class (`CO3`). The CHANGELOG's and README's behavioural claims all reproduced.
+- **V2** — re-run: every line of the brief's list, counts equal (ledger below).
+- **V3** — mirror sites: template example (`CO5`), sweep skill (`CO10`). No stamped copy involved.
+- **V4** — one home: the manual is the `floorfleet.py` docstring; `floor.py`, the README and the
+  template point at it or carry the example. Four copies of the example, consistent; not stamped.
+  No finding beyond `CO5`.
+- **V5** — no internal contradiction found. Cross-references checked for the rule reached:
+  `GUARDS.md` row -> `320/1010` (the hand-up, which asks for this); README -> `RuledOffTest`
+  (exists, 25 tests); `floor.py` docstring -> "RULED OFF section" (exists in `floorfleet.py`).
+- **V6** — lens 4 run by hand. `/security-review` NOT RUN, discharged: it reads the session's
+  pending diff, the delta is landed and the tree was clean, so it has nothing to read, and its
+  markdown exclusion bars the docs and template.
+- **V7** — stated above; the brief states it too. The off-tier orchestrators are disclosed here,
+  before the findings.
+
+### Re-run ledger
+
+| Line | Result at `2b7d52cd` |
+|---|---|
+| `test_floorfleet test_allowmarker test_report test_templates` | rc 0; alone: 158 OK, 98 OK, 112 OK, 58 OK |
+| `test_floorfleet.RuledOffTest` | 25 OK |
+| `test_floor` | 294 OK (331 s) |
+| `floorfleet.py --selftest` | ok, 0 failures |
+| Lowering undone (`ruled_off` always False) | 7 failures in `RuledOffTest`; selftest 1 |
+| Lowering forced (`ruled_off` always True) | 23 failures across 14 tests; selftest 3 |
+| 23 further single mutations | each reds at least one test, bar one equivalent survivor (the `covers` type check) |
+| Live read (optional, read-only) | 25 rows by class only: 23 passing, 1 failing, 1 `actions-off`; none declares `ci-off`; the off row lists 0 runs |
+
+Live writes: none, NOT RUN and not owed.
+
+### Follow-up checklist (nothing applied; each is the principal's to rule, rule 3)
+
+- [ ] `CO1`: decide whether the board may say "by the principal's ruling" on a child's word, and
+      whether a declaration should be checked against anything he holds.
+- [ ] `CO2`: decide a ceiling for `review-by` (and whether `advisory` takes the same).
+- [ ] `CO3`: failed reads to classify as `unknown`, not `no-runs` / `absent`, at least where a
+      declaration is in play.
+- [ ] `CO4`: board marks on a passing row to match the exit code.
+- [ ] `CO5`: template to show the no-workflow `covers`.
+- [ ] `CO6`: docs to say the date is UTC.
+- [ ] `CO7`: say what the local plane reads, or read the published branch where `--status` is on.
+- [ ] `CO8`–`CO11`: notes; act on any the principal picks.
+
+**Overall, restated: PASS-WITH-FINDINGS — 0 MAJOR, 2 MODERATE, 5 minor, 4 notes.** Act 1 ends
+here; the held sibling and the barred records are unopened.
