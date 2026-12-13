@@ -2659,8 +2659,9 @@ runs a printing verb (`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq`
 and kin) and names a secret path, because reading a whole config file for one
 value puts every credential in it into the transcript. It lets through a read
 inside `$( )` (a value fed to a program), output piped into `sha256sum` or `wc`,
-`grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, heredoc bodies, and a
-stage that runs a configured masked reader. It is a pattern match on command
+`grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, a heredoc body that is
+data (one a shell reads, `bash <<EOF`, is judged as commands), and a stage that
+runs a configured masked reader. It is a pattern match on command
 text: a seatbelt against the reflex `cat`, not a wall
 (`python -c "print(open(...).read())"` passes). A malformed payload or an
 unreadable config never blocks.

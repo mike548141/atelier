@@ -43,7 +43,8 @@ What it lets through, deliberately:
     which is how a secret is compared without being shown;
   - `grep`/`rg` with -c, -l or -q, and `sed -i`, which print no contents;
   - `ls`, `stat` and the like, which show names and modes, never contents;
-  - heredoc bodies, which are data (a commit message, a file), not commands;
+  - heredoc bodies that are data (a commit message, a file). One a shell reads
+    (`bash <<EOF`, `cat <<EOF | sh`) is commands, and is judged;
   - a stage that RUNS a configured masked reader (`reader:` below), judged on
     the stage's own program after `sudo`, `env`, `nice`, `VAR=x` and a Python
     interpreter, never on the reader's name appearing somewhere in the text.
@@ -137,6 +138,12 @@ SEGMENT = re.compile(r"\|\||\|&?|&&|;|\n")
 # Characters that end a path inside a stage's text.
 PATH_SPLIT = re.compile(r"[\s'\"`;|&()<>=,:]+")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+# A heredoc whose reader is a shell: `bash <<EOF`, `ssh h 'bash -s' <<EOF`,
+# `cat <<EOF | sh`. Its body is commands. A script named before it
+# (`bash a.sh <<EOF`) reads the body as data.
+_SHELL = r"(?:ba|z|da|k)?sh"
+FED = re.compile(r"(?:^|[\s/'\"(])" + _SHELL + r"(?:\s+-s(?:\s+[^\s|;&<>'\"]+)*|\s+-\S+)*['\"]?\s*(?<!<)<<(?!<)"
+                 r"|(?<!<)<<(?!<)[^|]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:[^\s|]*/)?" + _SHELL + r"(?=[\s;&|)]|$)")
 
 # --- variables the command itself sets ---
 _QUOTED = r"""'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]"""
@@ -297,15 +304,20 @@ def secret_in(text: str, cfg: Config) -> tuple[str, str, str] | None:
 
 
 def strip_heredocs(cmd: str) -> str:
-    """Drop heredoc bodies: their text is data, not commands."""
+    """Drop heredoc bodies: their text is data, not commands. A body a shell
+    reads (FED) is commands, so it stays, less any data heredocs inside it."""
     lines, out, i = cmd.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
         out.append(line)
         i += 1
+        fed = FED.search(line) is not None
         for _q, tag in HEREDOC.findall(line):
+            start = i
             while i < len(lines) and lines[i].strip() != tag:
                 i += 1
+            if fed:
+                out.append(strip_heredocs("\n".join(lines[start:i])))
             i += 1  # the terminator line
     return "\n".join(out)
 

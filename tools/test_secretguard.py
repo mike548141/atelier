@@ -171,6 +171,23 @@ VARIABLES = [
 
 
 # A separator inside quotes does not end a stage (board 320/1180). Built-in set alone.
+# A heredoc a shell reads is commands; any other is data (490/010's census).
+FED = [
+    (True, "bash <<EOF\ncat /x/a.env\nEOF"),
+    (True, "bash -s one <<'EOF'\ncat /x/a.env\nEOF"),
+    (True, "sudo /bin/sh -eu <<-EOF\n\tF=/x/a.env\n\tcat \"$F\"\nEOF"),
+    (True, "ssh h 'bash -s' <<'EOF'\ncat /x/a.env\nEOF"),
+    (True, "cat <<EOF | sh\ncat /x/a.env\nEOF"),
+    (True, "cat <<EOF | sudo -n bash -s\nhead /x/a.env\nEOF"),
+    (False, "bash <<EOF\nsha256sum /x/a.env\nEOF"),
+    (False, "bash <<EOF\ncat > /x/note <<IN\ncat /x/a.env\nIN\nEOF"),
+    (False, "cat > /x/run.sh <<EOF\ncat /x/a.env\nEOF"),
+    (False, "git commit -F - <<EOF\nbash and sh: cat /x/a.env\nEOF"),
+    (False, "bash /x/a.sh <<EOF\ncat /x/a.env\nEOF"),
+    (False, "cat <<EOF | sha256sum\ncat /x/a.env\nEOF"),
+    (False, "cat <<EOF\ncat /x/a.env\nEOF\nbash /x/b.sh"),
+]
+
 QUOTED = [
     # a pattern or a script that holds one: written out, in a variable, in a loop
     (True, "grep -E 'A|B' /x/a.env"),
@@ -322,6 +339,9 @@ class Variables(Base):
 
     def test_a_quoted_separator_does_not_end_a_stage(self):
         self.assert_cases(QUOTED)
+
+    def test_a_heredoc_a_shell_reads_is_judged(self):
+        self.assert_cases(FED)
 
     def test_masked_readers_and_reveal_under_quotes(self):
         self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
