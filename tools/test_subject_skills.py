@@ -574,6 +574,18 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         close = flat[flat.index("## Close"):]
         self.assertIn("`models=`", close)
 
+    def test_run_md_unclaims_the_board_line_too(self):
+        """320/1080: two un-claimed passes stayed `[~]` on their board for a
+        week, so no later plan offered them. Mode 2 named the queue's claim
+        only; the un-claim and the close now both name the board's."""
+        flat = self.flat("skills/review/run.md")
+        mode2 = flat[flat.index("## Mode 2"):flat.index("## The variables")]
+        self.assertIn("takes off two claims, not one", mode2)
+        self.assertIn("The board item's own claim line", mode2)
+        close = flat[flat.index("## Close"):]
+        self.assertIn("no item is still `[~]` on a claim line naming a pass "
+                      "of this drain, unless that pass is held for Mode 2", close)
+
     def test_run_md_says_ccfleet_does_not_hold_the_principals_word(self):
         """DV2: one home, per call; DV6: the claimant's id."""
         flat = self.flat("skills/review/run.md")
