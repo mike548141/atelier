@@ -433,6 +433,83 @@ class TheActionsTextsAndManifests(unittest.TestCase):
             self.assertEqual(NUMBERS.get(m.group(2)), len(actual), rel)
 
 
+class TheFleetPromptsStopAtAContentRefusal(unittest.TestCase):
+    """320/1090: a worker told to "stop" at a hook's refusal reworded its text
+    past two content refusals. Every fleet prompt whose session commits in a
+    child carries the rule and the report line, so no job depends on a note."""
+
+    COMMITTING = ("worker-prompt", "adopt-prompt", "task-prompt", "brief-prompt")
+
+    def flat(self, name):
+        return re.sub(r"\s+", " ", (SKILLS / "fleet" / f"{name}.md").read_text(encoding="utf-8"))
+
+    def test_every_committing_prompt_ends_the_job_on_a_content_refusal(self):
+        for name in self.COMMITTING:
+            flat = self.flat(name)
+            for phrase in (
+                    "A commit a hook refuses on content ends the job.",
+                    "*Form* is wrap, date wording, spelling, link or index format: "
+                    "fix the text and commit again.",
+                    "*Content* is a secret or token shape, a personal-data or "
+                    "private-name match, a cross-match against a private corpus, or a "
+                    "read that someone other than the writer must attest.",
+                    "you never reword, shorten, split, move or re-spell the text to get "
+                    "past it, never retry it in another form, and never `--no-verify`",
+                    "finish with RESULT: BLOCKED, quoting the refusal verbatim",
+                    "When you cannot tell which it is, it is content.",
+                    "the orchestrator releases it, you do not."):
+                self.assertIn(phrase, flat, f"{name}: {phrase}")
+
+    def test_the_blocked_word_the_rule_names_is_one_each_prompt_allows(self):
+        for name in self.COMMITTING:
+            self.assertRegex(self.flat(name), r"RESULT: DONE \| PARTIAL \| BLOCKED", name)
+
+    def test_every_committing_prompt_reports_its_hook_refusals_inside_the_block(self):
+        for name in self.COMMITTING:
+            lines = (SKILLS / "fleet" / f"{name}.md").read_text(encoding="utf-8").splitlines()
+            at = [i for i, l in enumerate(lines) if l.startswith("HOOK REFUSALS:")]
+            self.assertEqual(len(at), 1, name)
+            last = max(i for i, l in enumerate(lines) if l.startswith("RESULT:"))
+            block = lines[at[0]:last + 1]
+            self.assertTrue(all(l.strip() for l in block), f"{name}: a blank line in the block")
+            self.assertIn("none", lines[at[0]], name)
+            # ccfleet reads RESULT/REPO/ITEM lines only: the new line is none of them.
+            self.assertFalse(re.match(r"[ \t>*`-]*(RESULT|REPO|ITEM)", lines[at[0]]), name)
+
+    def test_the_sweep_and_briefs_collect_the_refusals_per_child(self):
+        sweep, briefs = self.flat("sweep"), self.flat("briefs")
+        self.assertIn("**6d. Hook refusals.**", sweep)
+        self.assertIn("The worker is never told to try again in another wording", sweep)
+        self.assertIn("hook refusals met (each with what the worker then did, from its "
+                      "`HOOK REFUSALS:` line, and `none` stated where there were none: the "
+                      "report never depends on a worker volunteering one)", sweep)
+        self.assertIn("every hook refusal a worker met, per repo", sweep)
+        self.assertIn("from its `HOOK REFUSALS:` line, `none` stated where there were none", briefs)
+        self.assertIn("every hook refusal a writer met", briefs)
+
+    def test_the_launcher_still_reads_the_verdict_from_a_block_that_has_the_line(self):
+        import importlib.machinery, importlib.util
+        loader = importlib.machinery.SourceFileLoader(
+            "ccfleet_for_prompts", str(ROOT / "instruments" / "ccfleet"))
+        spec = importlib.util.spec_from_loader("ccfleet_for_prompts", loader)
+        cf = importlib.util.module_from_spec(spec)
+        loader.exec_module(cf)
+        for name in self.COMMITTING:
+            lines = (SKILLS / "fleet" / f"{name}.md").read_text(encoding="utf-8").splitlines()
+            first = next(i for i, l in enumerate(lines) if l.startswith("REPO:"))
+            last = max(i for i, l in enumerate(lines) if l.startswith("RESULT:"))
+            block = lines[first:last] + ["RESULT: BLOCKED"]
+            self.assertTrue(any(l.startswith("HOOK REFUSALS:") for l in block), name)
+            self.assertEqual(cf.shaped_results("Done.\n" + "\n".join(block)), ["BLOCKED"], name)
+
+    def test_the_prompts_that_check_a_pin_pass_the_worktree(self):
+        """320/1100: a bare name is no directory inside the child's worktree."""
+        for name in ("worker-prompt", "adopt-prompt"):
+            flat = self.flat(name)
+            self.assertIn("--child '{WT}'", flat, name)
+            self.assertNotIn("--child '{REPO}'", flat, name)
+
+
 class TheReviewTextsStayInStep(unittest.TestCase):
     """The pass prompts and run.md rule what an unattended drain does, and the
     two cold passes of 2026-11-25 found most of their sentences pinned by

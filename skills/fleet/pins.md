@@ -36,7 +36,12 @@ so the SHAs compare against real history). Pass `$ARGUMENTS` through:
   never the local value, and the run exits 2. Either way a child whose local pin
   differs from the published one is marked (`pin_differs` in `--json`); do not
   pull a checkout to make it agree.
-- **`--child <repo>`** — report only that child (repeatable; bypasses discovery).
+- **`--child <repo>`** — report only that child (repeatable; bypasses discovery). A
+  path is taken as given. A bare name that is a directory here is that directory. Any
+  other bare name is looked up under `--root`, else under atelier's parent folder (one
+  folder deeper in a grouped estate), and stderr names the path used; a name found
+  nowhere is `not found`, with every place tried. From inside a child's worktree, pass
+  the worktree's path to check the tree you are changing.
 - **`--log`** — also print the commits each stale child would need to inspect.
 - **`--check`** — exit 1 if any child is stale (for CI / hooks).
 

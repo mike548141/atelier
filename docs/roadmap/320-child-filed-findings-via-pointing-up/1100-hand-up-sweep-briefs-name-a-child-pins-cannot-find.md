@@ -22,3 +22,25 @@
       worktree's path); (b) `pins.py --child` takes a bare name and resolves
       it against `--root` or the atelier checkout's parent before saying
       not found. Recommended: (b), with (a) as the immediate fix.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+      orchestrating):** option (b), then (a). `pins.py --child NAME`: a bare
+      name that is no directory here is looked up under `--root`, else
+      atelier's parent folder (one folder deeper in a grouped estate), and
+      stderr names the path used (from a worktree named for the child it is
+      the primary checkout, not the worktree). A name that is a directory
+      here keeps its old result. A name found nowhere is "not found" with
+      every place tried. `--floor` shares the lookup. The worker and adopt
+      prompts pass `--child '{WT}'`, the tree being changed. The second
+      report: the brief's current pin is `{PIN}`, which ccfleet fills in
+      `resolve_pin` by running `pins.py --head --child <primary> --json`
+      with no `--child-ref remote`, so it reads the primary checkout's
+      working tree. `sweep.md` step 1 and the survey already read the
+      remote; the launcher does not. Owed in `instruments/ccfleet`
+      (held by another worker, so not changed here): in `resolve_pin`, add
+      `"--child-ref", "remote"` to the `pins.py` argv, and in its
+      CLAUDE.md fallback read `origin/<default branch>` before the local
+      `defref` after a `git fetch -q origin`. Until then `worker-prompt.md`
+      tells the worker that the pin in its worktree's `CLAUDE.md` is the
+      mainline's and wins over the quoted `{PIN}`. Tests: `test_pins` 61
+      (6 new), `test_subject_skills` (one new class).

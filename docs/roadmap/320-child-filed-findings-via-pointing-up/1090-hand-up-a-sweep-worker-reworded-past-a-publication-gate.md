@@ -37,3 +37,27 @@
         met, with what it then did, so the orchestrator never depends on the
         worker volunteering it.
       Recommended: (a) and (c) now, (b) if (a) is broken again.
+
+      ✅ **Done 2026-12-13 (queue run 7191800f, a Sonnet 5.5 worker, Opus 5.5
+      orchestrating):** options (a) and (c). `worker-prompt.md`,
+      `adopt-prompt.md`, `task-prompt.md` and `brief-prompt.md`, the four
+      fleet prompts whose sessions commit in a child, carry the rule: a
+      commit a hook refuses on content ends the job `RESULT: BLOCKED` with
+      the refusal verbatim and the worktree left as it is; the session never
+      rewords, shortens, splits or re-spells past it and never uses
+      `--no-verify`. Form (wrap, date wording, spelling, link or index
+      format) is fixed and retried; content (a secret or token shape, a
+      personal-data or private-name match, a cross-match against a private
+      corpus, a read someone other than the writer must attest) is not; in
+      doubt it is content; a false positive is reported the same way, with
+      the session's reading, for the orchestrator to release. Atelier's own
+      floor has both classes: leakscan, secretscan, pdlistscan and
+      harvestscan-type refusals are content, wrapscan, datescan, spellscan,
+      linkscan and the board checks are form. Each prompt's final block gains
+      a `HOOK REFUSALS:` line ("none" when none), inside the block and no
+      line the launcher reads. `sweep.md` step 6d says what the orchestrator
+      does with a content refusal, and its step 7 report and step 8 record
+      (and `briefs.md` steps 6 and 7) list each child's refusals. Tests:
+      `TheFleetPromptsStopAtAContentRefusal` in `test_subject_skills.py`,
+      including that `ccfleet` still reads the verdict from the block. Option
+      (b), ccfleet enforcing it, is held unless (a) is broken again.

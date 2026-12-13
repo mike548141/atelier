@@ -19,7 +19,9 @@ claims to be.
   pins                 fetch, then discover children under atelier's parent dir
                        + report against the published mainline (origin/main)
   pins --head          offline: measure against the local checkout's HEAD instead
-  pins --child <path>  report only the named child repo(s)
+  pins --child <path>  report only the named child repo(s); a bare name that
+                       is no directory here is looked up under --root, else
+                       atelier's parent folder (stderr says which path)
   pins --child-ref remote
                        read each child's pin at the child's own published
                        mainline (fetch the child's remote, then `git show` its
@@ -891,6 +893,59 @@ def reference(atelier: Path, use_head: bool) -> tuple[str, str]:
     return ref.stdout.strip(), MAINLINE_REF
 
 
+def resolve_named_children(values: list[str], atelier: Path,
+                           roots: list[Path] | None) -> tuple[list[Path] | None, int]:
+    """`--child` values to directories, or (None, 2) after naming what failed.
+    A value with a path separator is a path, taken as given. A bare name that
+    is a directory here is that directory, as it always was. Any other bare
+    name is looked up where children live: the `--root` folders when given,
+    else the folder holding atelier's main checkout (the estate root when one
+    is set, and then one folder deeper too). A worker runs inside a worktree
+    of the child, where the name is no directory, so the lookup finds the
+    child's primary checkout; the path used is said on stderr, because it is
+    not the tree the worker is standing in."""
+    out: list[Path] = []
+    for value in values:
+        p = Path(value).expanduser()
+        if os.sep in value or "/" in value or p.is_dir():
+            if not p.is_dir():
+                print(f"pins: named child not found: {p}", file=sys.stderr)
+                return None, 2
+            out.append(p)
+            continue
+        search = roots if roots else [estate.parent(atelier)]
+        grouped = estate.root_setting(atelier) is not None
+        found: Path | None = None
+        tried: list[str] = [f"./{value}"]
+        for root in search:
+            tried.append(str(root / value))
+            if (root / value).is_dir():
+                found = root / value
+                break
+            if grouped:
+                try:
+                    inside = sorted(d for d in root.iterdir()
+                                    if d.is_dir() and not d.name.startswith("."))
+                except OSError:
+                    continue
+                for d in inside:
+                    tried.append(str(d / value))
+                    if (d / value).is_dir() and (d / value / ".git").exists():
+                        found = d / value
+                        break
+                if found:
+                    break
+        if found is None:
+            print(f"pins: named child not found: {value} (tried {', '.join(tried)}; "
+                  "pass a path, or --root <folder holding the repo>)", file=sys.stderr)
+            return None, 2
+        found = found.resolve()
+        print(f"pins: --child {value} is not a directory here; using {found}",
+              file=sys.stderr)
+        out.append(found)
+    return out, 0
+
+
 def cmd_report(args) -> int:
     try:
         atelier = resolve_atelier(args.atelier)
@@ -903,13 +958,11 @@ def cmd_report(args) -> int:
 
     roots: list[Path] | None = None
     if args.child:
-        children: list[Path] = []
-        for c in args.child:
-            p = Path(c).expanduser()
-            if not p.is_dir():
-                print(f"pins: named child not found: {p}", file=sys.stderr)
-                return 2
-            children.append(p)
+        found_children, code = resolve_named_children(
+            args.child, atelier, [Path(r).expanduser() for r in args.root or []])
+        if found_children is None:
+            return code
+        children: list[Path] = found_children
     else:
         roots = [Path(r).expanduser() for r in args.root] if args.root \
             else [estate.parent(atelier)]
@@ -1000,13 +1053,11 @@ def cmd_floor(args) -> int:
               file=sys.stderr)
         return 2
     if args.child:
-        children = []
-        for c in args.child:
-            p = Path(c).expanduser().resolve()
-            if not p.is_dir():
-                print(f"pins: named child not found: {p}", file=sys.stderr)
-                return 2
-            children.append(p)
+        found_children, code = resolve_named_children(
+            args.child, atelier, [Path(r).expanduser() for r in args.root or []])
+        if found_children is None:
+            return code
+        children = [p.resolve() for p in found_children]
     else:
         roots = [Path(r).expanduser() for r in args.root] if args.root \
             else [estate.parent(atelier)]
@@ -1209,7 +1260,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="search root for discovery (repeatable; default: "
                          "ATELIER_ESTATE_ROOT, else atelier's parent dir)")
     ap.add_argument("--child", action="append",
-                    help="report only this child repo (repeatable; bypasses discovery)")
+                    help="report only this child repo, a path or a bare name (a name that is "
+                         "no directory here is looked up under --root, else atelier's "
+                         "parent folder; repeatable; bypasses discovery)")
     ap.add_argument("--log", action="store_true",
                     help="also print the commits each stale child would inspect")
     ap.add_argument("--head", action="store_true",

@@ -182,19 +182,30 @@ words the one question to put first (board `210/750`).
      in front of the principal that could not be approved with confidence.
    - **6c. Leftovers** (item 7): the machine's leftovers from step 1, acted
      on or listed by the same rule as the workers'.
+   - **6d. Hook refusals.** Read each result's `HOOK REFUSALS:` line. A job
+     a hook refused on content (a secret or token shape, a personal-data or
+     private-name match, a cross-match against a private corpus, a read that
+     someone other than the writer must attest) ended `BLOCKED`, with its
+     worktree kept and the refusal quoted. The orchestrator reads that refusal
+     and the session's reading of it and decides whether it is a true catch
+     or a false positive. The worker is never told to try again in another
+     wording: rewording past a content check is what the check exists to stop.
 7. **Report to the principal**, outcome first: a table per repo (pin, CI,
    conformance, leftovers cleared and listed, reviews pending, briefs written
-   and still to write, 🎯 decisions owed, actions owed, open work with an
-   hours estimate), then the asks: the account as text, then the question
-   device in the same turn (`COMMUNICATION.md`). Before asking anything,
-   search every repo's records (board items, session logs, decision records,
+   and still to write, 🎯 decisions owed, actions owed, hook refusals met
+   (each with what the worker then did, from its `HOOK REFUSALS:` line, and
+   `none` stated where there were none: the report never depends on a worker
+   volunteering one), open work with an hours estimate), then the asks: the
+   account as text, then the question device in the same turn
+   (`COMMUNICATION.md`). Before asking anything, search every repo's records (board items, session logs, decision records,
    review files) for the principal's earlier answer to the same question; one
    found is cited and marked answered, never asked again. Give each ask its
    evidence up front: what it is, where it came from, what each answer does.
 8. **Close**: the orchestrator's session record names every worker session id
-   and commit; no job worktree is left behind unaccounted: a kept one (a job
-   cut off, uncommitted work, a `PARTIAL` or `BLOCKED` that left unlanded
-   work) is taken by a re-run where it was cut off, or listed for the
+   and commit, and every hook refusal a worker met, per repo (`none` where
+   there were none); no job worktree is left behind unaccounted: a kept one
+   (a job cut off, uncommitted work, a `PARTIAL` or `BLOCKED` that left
+   unlanded work) is taken by a re-run where it was cut off, or listed for the
    principal with its evidence. A settled job is not re-run by the next
    `drive` (step 5 says how to force one), so what its report left goes on
    that list.
