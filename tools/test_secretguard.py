@@ -170,6 +170,61 @@ VARIABLES = [
 ]
 
 
+# A separator inside quotes does not end a stage (board 320/1180). Built-in set alone.
+QUOTED = [
+    # a pattern or a script that holds one: written out, in a variable, in a loop
+    (True, "grep -E 'A|B' /x/a.env"),
+    (True, 'grep -E "A|B" /x/a.env'),
+    (True, "D=/x/a.env; grep -nE 'A|B' \"$D\""),
+    (True, "K=/x; for f in a.env b.env; do echo \"== $f\"; grep -E '^(export )?(A|B)=' $K/$f; done"),
+    (True, "sed -n '1p;2p' /x/a.env"),
+    (True, "awk '/A/ {print; next}\n/B/ {print}' /x/a.env"),
+    (True, "jq '.a | .b' /run/secrets/x"),
+    (True, "grep a\\|b /x/a.env"),
+    (True, "grep KEY \\\n  /x/a.env"),
+    (True, "grep $'it\\'s|B' /x/a.env"),
+    # the same inside a remote command or an inline shell
+    (True, "ssh h \"grep -E 'A|B' /x/a.env\""),
+    (True, "ssh h 'cd /x; sudo grep -E \"A|B\" a.env'"),
+    (True, 'ssh h "cd /x; grep -E \\"A|B\\" a.env"'),
+    (True, "D=/x/a.env; ssh h \"cd /x; grep -E 'A|B' $D\""),
+    # a quoted command is judged as it was: its separators are the inner shell's
+    (True, 'bash -c "cat /x/a.env | head"'),
+    (True, "ssh h 'sudo cat /x/a.env; ls'"),
+    (True, "ssh h 'ls; sudo cat /x/a.env'"),
+    (True, "ssh h 'D=/x/a.env; ls | head; cat $D'"),
+    (False, "ssh h 'cat /etc/hosts; ls -l /x/a.env'"),
+    (False, "D=/x/a.env; ssh h \"cat /etc/hosts; ls -l $D\""),
+    (False, "bash -c 'head README.md && stat /x/a.env'"),
+    # a list of paths in a quoted value is still read
+    (True, "L='/x/a.env\n/x/b.env'; for f in $L; do grep -E 'A|B' $f; done"),
+    (True, 'D=/run/secrets; cat "$D"/db'),
+    # a value, a message or a pattern that names one is not a read of it
+    (False, "M='head of the list; see .env'; echo \"$M\""),
+    (False, "git commit -m 'docs: the head of it; and .env too'"),
+    (False, "grep -nE 'KEY|\\.env' README.md"),
+    (False, "grep -nE 'a|b' README.md; ls /x/a.env"),
+    (False, "grep -nE 'a|b' .env.example"),
+    (False, "grep -E 'a|b' README.md # not /x/a.env"),
+    # the flags and the sinks that print no contents
+    (False, "grep -cE 'A|B' /x/a.env"),
+    (False, "grep -E 'A|B' -q /x/a.env"),
+    (False, "sed -i 's|a|b|;s|c|d|' /x/a.env"),
+    (False, "grep -E 'A|B' /x/a.env | wc -l"),
+    (False, "ssh h 'grep -E \"A|B\" /x/a.env | sha256sum'"),
+    (False, "cat /x/a.env | ssh h 'cat | wc -l'"),
+    (False, "V=$(grep -E 'A|B' /x/a.env) run"),
+    (True, "grep -E 'x|wc' /x/a.env"),            # a pattern is not a sink
+    # an unbalanced quote falls back to the plain split; a comment is no quote
+    (True, "echo it's; cat /x/a.env"),
+    (True, "ls # don't\ncat /x/a.env"),
+    (True, "ls # don't\ngrep -E 'A|B' /x/a.env"),
+    (True, "D=/x/a.env; echo it's; cat $D"),
+    (False, "echo it's; cat README.md; ls /x/a.env"),
+    (False, "cat README.md # don't\nls /x/a.env # can't"),
+]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -265,6 +320,22 @@ class Variables(Base):
     def test_judged_on_the_values_the_command_gave(self):
         self.assert_cases(VARIABLES)
 
+    def test_a_quoted_separator_does_not_end_a_stage(self):
+        self.assert_cases(QUOTED)
+
+    def test_masked_readers_and_reveal_under_quotes(self):
+        self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
+        self.assert_cases([
+            (False, "python3 tools/config-read.py --key 'a|b' /run/secrets/x"),
+            (False, "python3 tools/config-read.py --key 'a|b' --reveal f | sha256sum"),
+            (False, "python3 tools/config-read.py --key k --reveal f | ssh h 'cat >> x; ls'"),
+            (False, "tools/gamectl.py config show mc 'a;b' /data/x.yml --reveal | sha256sum"),
+            (True, "python3 tools/config-read.py --key 'a|b' --reveal f | cat"),
+            (True, "ssh h 'cd /x; config-read.py --key k --reveal f' | cat"),
+            (True, "tools/gamectl.py rcon mc 'a;b' cat /server/forwarding.secret"),
+            (True, "python3 tools/config-read.py --key 'a|b' f; grep -E 'a|b' /run/secrets/x"),
+        ])
+
     def test_masked_reader_named_by_a_variable(self):
         self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
         self.assert_cases([
@@ -295,7 +366,8 @@ class Variables(Base):
 
     def test_broken_shell_never_crashes(self):
         for cmd in ('D="/x; cat $D', "D='; cat ${D", "for f in; do cat $f; done", "cat ${}$", "$(" * 200 + "cat $F",
-                    "F=a; cat ${F%[}", "for f in \\"):
+                    "F=a; cat ${F%[}", "for f in \\",
+                    "grep 'a|b", "ssh h \"a; b 'c|d\" e", "'\"" * 99, "\\", "#'", "$'\\'"):
             with self.subTest(cmd=cmd[:30]):
                 self.assertEqual(self.bash(cmd), "")
 

@@ -29,6 +29,13 @@ earlier ones. A test that steers round the secret (`[ "$f" = .env ] && continue`
 is not followed, so such a loop is refused. EXPAND_CHARS bounds the work; past
 it a variable is not judged. A variable the command never set is not judged.
 
+A separator inside quotes, an escaped `|` or `&`, or a line ending in a backslash
+does not end a stage (board 320/1180), so `grep -E 'A|B' /x/a.env` is one read. A command is judged on two splits and
+refused if either refuses: the plain one, at every separator, and one that knows
+quotes (`unquoted_split`), where a quoted script or pattern is an argument and
+the text of `ssh h '...'` or `bash -c "..."` is commands of its own. Where a
+quote has no partner, only the plain split is used.
+
 What it lets through, deliberately:
   - a read inside command substitution, `$(cat /run/secrets/x)`, which feeds a
     value to a program and does not print it;
@@ -153,6 +160,17 @@ UNKNOWN = "\x01"
 # The most text the variables of one command may expand to. A list of some
 # hundreds of paths fits; a value that doubles itself does not run away.
 EXPAND_CHARS = 50_000
+
+# --- separators inside quotes ---
+# An escape, a comment, a quoted span, a quote with no partner, or a separator.
+TOKEN = re.compile(r"\\[\s\S]|(?<![^\s;&|()])#[^\n]*|\$'(?:[^'\\]|\\[\s\S])*'|'[^']*'"
+                   r"|\"(?:[^\"\\]|\\[\s\S])*\"|['\"]|[;&|\n]")
+SEPARATOR = re.compile(r"[;&|\n]")
+# Holds the place of quoted text, so offsets still fit the text it came from.
+# Taken out again before a stage is read.
+FILL = "\x02"
+# How deep a quoted command inside a quoted command is opened.
+DEEPEST = 3
 
 # Programs that, as the stage after a reveal flag, show or store the raw value.
 # A seatbelt list, not a proof: anything not here is a consumer the reader trusts.
@@ -389,6 +407,41 @@ def blank_substitutions(text: str) -> str:
     return re.sub(r"`[^`]*`", UNKNOWN, "".join(out) + text[pos:])
 
 
+def unquoted_split(text: str, level: int = 0) -> str:
+    """text, length unchanged, with only the separators that end a stage left in.
+
+    A quoted span holding a separator is a value (after `=`) or an argument of
+    a printing verb (a pattern, an awk script), never a path: it is filled in.
+    Any other is taken for a command, `ssh h '...'`, and opened: its own stages,
+    with the quotes inside it treated the same way. A quote with no partner
+    leaves the text as it came."""
+    out, pos, verb = [], 0, False
+    for t in TOKEN.finditer(text):
+        token, gap = t.group(), text[pos:t.start()]
+        out.append(gap)
+        verb = verb or PRINT_VERB.search(gap) is not None
+        pos = t.end()
+        if token in ("'", '"'):
+            return text
+        if token[0] == "#":
+            token = FILL * len(token)
+        elif token[0] == "\\":
+            if token[1:] in ("|", "&", "\n"):     # `\;` stays: it ends a `find -exec`
+                token = "  " if token[1] == "\n" else FILL * 2
+        elif len(token) == 1:
+            verb = False
+        elif SEPARATOR.search(token):
+            if verb or text[t.start() - 1:t.start()] == "=" or level == DEEPEST:
+                token = FILL * len(token)
+            else:
+                body = token[1:-1]
+                if token[0] == '"':
+                    body = re.sub(r'\\(["\\`])', FILL + r"\1", body)
+                token, verb = ";" + unquoted_split(body, level + 1) + ";", False
+        out.append(token)
+    return "".join(out) + text[pos:]
+
+
 def unquote(word: str) -> str:
     def piece(m: re.Match) -> str:
         single, double, escaped = m.groups()
@@ -448,28 +501,26 @@ class Variables:
         self.values[name] = list(dict.fromkeys(old + new))
 
 
-def variable_refusal(cmd: str, cfg: Config) -> tuple[str, str, tuple[str, str, str]] | None:
+def variable_refusal(text: str, split: str, cfg: Config) -> tuple[str, str, tuple[str, str, str]] | None:
     """(verb, word, hit) for the first printing stage whose path is secret once the
-    variables this command set are filled in, else None."""
-    if "$" not in cmd:
-        return None
-    text = blank_substitutions(cmd)
-    if SAFE_SINKS.search(text):
+    variables this command set are filled in, else None. The values are read from
+    text; the stages from split, the same text or its unquoted_split."""
+    if "$" not in split or SAFE_SINKS.search(split.replace(FILL, "")):
         return None
     stages, start, before = [], 0, ""
-    for sep in itertools.chain(SEGMENT.finditer(text), [None]):
-        end = sep.start() if sep else len(text)
-        stages.append((start, end, before, print_stage(text[start:end])))
+    for sep in itertools.chain(SEGMENT.finditer(split), [None]):
+        end = sep.start() if sep else len(split)
+        segment = split[start:end].replace(FILL, "")
+        stages.append((segment, end, before, print_stage(segment)))
         if sep:
             start, before = sep.end(), sep.group()
-    if not any(m and REF.search(text, s + m.start(1), e) for s, e, _, m in stages):
+    if not any(m and REF.search(s, m.start(1)) for s, _, _, m in stages):
         return None
     sets = list(SETS.finditer(text))
     known, depth, seen, i = Variables(), 0, set(), 0
-    for start, end, before, m in stages:
+    for segment, end, before, m in stages:
         if not known.left:
             return None
-        segment = text[start:end]
         k = KEYWORD.match(segment)
         word = k.group(1) if k else ""
         if word in ("fi", "esac", "done"):
@@ -491,11 +542,30 @@ def variable_refusal(cmd: str, cfg: Config) -> tuple[str, str, tuple[str, str, s
             for reading in known.expand(w):
                 if reading == w or reading in seen:
                     continue
-                hit = secret_in(reading, cfg)
+                # `"$D"/b` is one path, so judged with its quotes out as well.
+                hit = secret_in(reading, cfg) or secret_in(re.sub("['\"]", "", reading), cfg)
                 if not hit:
                     seen.add(reading)
                 elif not masked_reader(next(known.expand(segment), segment), cfg):
                     return m.group(1), w, hit
+    return None
+
+
+def written_refusal(text: str, cfg: Config) -> str | None:
+    """A refusal for a path written out in text, split at every separator in it."""
+    segments = SEGMENT.split(text)
+    why = reveal_refusal(segments, cfg)
+    # Piped onward into a digest or a count: judged on the whole command,
+    # since the sink sits in a later segment.
+    if why or not secret_in(text, cfg) or SAFE_SINKS.search(text):
+        return why
+    for segment in segments:
+        if masked_reader(segment, cfg):
+            continue        # the stage RUNS the masked reader; its arguments are paths, not output
+        m = print_stage(segment)
+        hit = secret_in(segment, cfg) if m else None
+        if hit:
+            return refusal(m.group(1), hit, "", cfg)
     return None
 
 
@@ -504,25 +574,22 @@ def verdict(cmd: str, cfg: Config) -> str | None:
     cmd = strip_heredocs(cmd)
     # A read fed to a program inside $( ) does not print; remove those spans
     # before judging what remains.
-    rest = SUBST.sub(" ", cmd)
-    segments = SEGMENT.split(rest)
-    why = reveal_refusal(segments, cfg)
+    why = written_refusal(SUBST.sub(" ", cmd), cfg)
     if why:
         return why
-    # Piped onward into a digest or a count: judged on the whole command,
-    # since the sink sits in a later segment.
-    if secret_in(rest, cfg) and not SAFE_SINKS.search(rest):
-        for segment in segments:
-            if masked_reader(segment, cfg):
-                continue    # the stage RUNS the masked reader; its arguments are paths, not output
-            m = print_stage(segment)
-            hit = secret_in(segment, cfg) if m else None
-            if hit:
-                return refusal(m.group(1), hit, "", cfg)
-    found = variable_refusal(cmd, cfg)
-    if found:
-        verb, word, hit = found
-        return refusal(verb, hit, f", from `{word}`,", cfg)
+    text = blank_substitutions(cmd)
+    split = unquoted_split(text)
+    if split != text:
+        why = written_refusal(split.replace(FILL, ""), cfg)
+        if cfg.reveal and not why:      # `--key 'a|b' --reveal f | cat`: no quoted text opened
+            why = reveal_refusal(SEGMENT.split(unquoted_split(text, DEEPEST).replace(FILL, "")), cfg)
+    if why:
+        return why
+    for s in dict.fromkeys((text, split)):
+        found = variable_refusal(text, s, cfg)
+        if found:
+            verb, word, hit = found
+            return refusal(verb, hit, f", from `{word}`,", cfg)
     return None
 
 

@@ -2677,6 +2677,12 @@ Not read: `while read`, command substitution, `eval`, arrays, `+=`, a function's
 name and skips the secret one is refused all the same: the hook does not follow
 tests.
 
+A `|`, `;` or `&` inside quotes does not end a stage (board `320/1180`), so
+`grep -E 'A|B' /x/a.env` is refused. The text of `ssh h '...'` and
+`bash -c "..."` is judged as commands of its own. The plain split at every
+separator is judged too, and the command is refused if either refuses. A quote
+with no partner, such as an apostrophe in prose, leaves only the plain split.
+
 Secret paths come from config, never from the script. A small built-in set of
 universally secret shapes (`.env` and `.env.*` but not `.env.example` and kin,
 `*.env`, the four `id_*` private-key names, `*.key`, `privkey*.pem`,
