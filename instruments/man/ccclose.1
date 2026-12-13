@@ -300,8 +300,28 @@ environment attachment
 the latest governs), never derived.
 Every file and folder under it is counted, and the files are listed, or the
 folders when no file is left.
-Anything left only warns: the session clears it, or names each as a loose end
-in its close.
+A file left anywhere in it fails, so the close is not ready until it is
+cleared.
+Only empty folders left warn.
+The line prints the one command that clears the folder, to run on its own:
+an
+.B rm \-rf \-\-
+with the folder's whole absolute path in single quotes, and no
+.BR cd ,
+variable or relative path.
+Up to 12 top-level entries are each named by full path; more are cleared by
+.RB ' dir '/*
+plus each top-level dot entry named.
+In
+.BR \-\-json
+it is the check's
+.I command
+field, with
+.I commandNote
+(null when no command is given).
+No command is given, and the line says the folder is unusual, when the
+recorded path is not an absolute plain path, or is the root, the home
+directory or above it, a git repo or worktree root, or a temp root.
 The folder empty, or gone, passes.
 No transcript, or a transcript with no environment record, is not
 applicable.

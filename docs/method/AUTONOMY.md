@@ -185,6 +185,15 @@ worked"*. The block was an over-broad deny rule in the principal's settings,
 narrowed the same evening on his say-so; a parallel session that hit the same
 refusal asked instead, and the rule was fixed at the source.)
 
+A refusal sometimes offers its own rewrite of the same command, for example
+the folder's whole path in place of a `cd`. Running that rewrite is doing what
+the refusal asked, and is no workaround: run it before asking, and before
+reporting the work undone. Anything beyond the rewrite offered is still an ask,
+and a different tool or route to the blocked effect is still barred. (Grounded
+2026-12-13, `320/1170`: a session closed twice with its scratch files listed
+as "disposable; a safety check refused my earlier clean-up". The refusal had
+named the rewrite, and it worked first time once run.)
+
 ## A limit the tooling imposes is managed, never fatal
 
 The model and the harness carry limits that their maker sets and enforces: a

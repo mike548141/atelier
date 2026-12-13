@@ -188,12 +188,15 @@ stopped instead of re-deriving it:
       message says *not ready until you answer*, never "ready". The headline
       claims no more than its evidence: "the scratch folder is clean" over a
       check that found no folders is a claim past it. `ccclose`'s *Scratch
-      folder empty* check counts what the session's agents left there.
-      (Grounded 2026-10-18, `180/170`: a close opened "✅ Ready to close"
+      folder empty* check counts what the session's agents left there: a
+      file left is ❌, so the close is not ready, and the check prints the one
+      command that clears the folder. (Grounded 2026-10-18, `180/170`: a close
+      opened "✅ Ready to close"
       above an open pull request and 50 files left in the scratch folder after
       both deletes were refused, and asked nothing through the device; on
       reopening it said "the scratch folder is clean" with about 98 files
-      still there.)
+      still there. And 2026-12-13, `320/1170`: 132 of 253 sessions in 31
+      days had files left at their last `ccclose`.)
     - **The evidence names every agent the session launched, and anything
       else it launched, and how each ended**: reported back, or stopped on
       purpose and said so. It is read from the agent list and the process
