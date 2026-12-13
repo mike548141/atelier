@@ -1,7 +1,8 @@
 # Cold review — a pointer's upper bound is the commit that lands it, and `pointerscan` flags a symbolic one (`160/1930`)
 
-**Status: ACT 1 WRITTEN 2026-12-13 UTC — PASS-WITH-FINDINGS (1 MAJOR, 7 MINOR, 2 NOTE), below
-the divider. Act 2 (the reconcile against the intent record and the held sibling) has not run.**
+**Status: REVIEWED 2026-12-13 UTC — PASS-WITH-FINDINGS (1 MAJOR, 7 MINOR, 2 NOTE). Acts 1 and 2
+are below the divider; verdict unchanged at reconcile. The ten findings await the principal's
+decision (rule 3); nothing is applied.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1930-rule-4-cold-pass-queued-pointer-bound-names-no-symbolic-ref.md`
@@ -800,3 +801,297 @@ Paths replaced by placeholders and lines re-wrapped; otherwise as sent.
 One change beyond paths and wrapping, made so this file passes the instruction it quotes:
 where the prompt spelled out the two-word phrase the reviewer must never write, the quote
 above describes it ("the two-word phrase that marks a fold as owed") instead of repeating it.
+
+---
+
+# Act 2 — the reconcile (written 2026-12-13 UTC, after act 1 was committed as `732a61b2`)
+
+**Verdict unchanged: PASS-WITH-FINDINGS — 1 MAJOR, 7 MINOR, 2 NOTE.** No finding was formed at
+reconcile. Two act-1 findings are sharpened by the intent record (MB3, MB8), and four of the
+sibling's questions drew a fresh probe, each recorded below. Opened in this act, in this
+order: the intent record whole, then the one released sibling. Nothing else on the barred list
+was opened: no prior verdict, no session log, no commit message body, no other `160` item.
+
+## Release message, as received
+
+The absolute path of the held copy is replaced by `<HELD_COPY>`; the lines are re-wrapped; no
+other word is changed.
+
+> Act 2 is released: your act 1 is committed and on main (commit 732a61b2). You may now open
+> the intent record
+> (docs/roadmap/320-child-filed-findings-via-pointing-up/420-a-queued-review-pointer-may-name-a-moving-bound.md)
+> and this one held file, the brief's deferred sibling: "<HELD_COPY>". The rule-2 bars on the
+> other barred material (prior verdicts, sessions log, delta commit message bodies, other
+> 160-section item bodies) still hold except as the brief's phase 2 lifts them. Reconcile
+> below act 1 in the brief as your prompt said (do not paste the sibling; I fold it verbatim),
+> update the Status line and your review log, delete your /tmp scratch when done, and end with
+> "ACT 2 SAVED". Record this release message in the verdict's provenance (path placeholder for
+> the home path).
+
+It is process only: paths, the bars, the deliverable's shape. It asks nothing about the delta.
+`git log -1 732a61b2` confirms the commit, and the tree was clean when this act began.
+
+## What the intent record adds
+
+- **MB3, sharpened.** The hand-up's option (b) proposed the words "the commit that adds this
+  file" and named its resolver: `git log --diff-filter=A -- <pointer path>`. The delta kept
+  neither: rule 4 says "the commit that lands this pointer" and names no command, while the
+  regex quietly accepts both wordings (and four more). The hand-up's command is the plain one
+  act 1 showed returning nothing, exit 0, for a pointer added in a merge. So the resolver that
+  was proposed is unwritten, and where it would be used on a merge-added pointer it fails
+  silent.
+- **MB8, sharpened.** The hand-up asked that `pointerscan` "red a bound that names a symbolic
+  ref". The record's note of what was built says "Warn-only, as before" and records no
+  decision, by the principal or anyone, to build it weaker than asked. Act 1 left open whether
+  the strength was chosen on purpose; the record shows no such choice.
+- **MB1, confirmed against the author's own statement.** The record's worst-failure answer is
+  "a symbolic form the check misses is called clean". MB1 is that failure, shown.
+- **Claim 7.** The record says "the new check flags 0 open pointers (none names a symbolic
+  bound; the guard is prospective)". The count reproduces; the bracket is stronger than the
+  count (MB5's denominator; MB1's open-ended bound on `160/1780`).
+- The record's three bar answers are present and labelled. Its account of what the check flags
+  matches the code.
+
+## The sibling's re-run results
+
+Its three lines agree with act 1's in kind: 131 tests OK; the selftest clean; the whole-tree
+scan with no moving-bound line (23 findings over 951 files at its HEAD, 33 over 1004 at this
+one; the growth is queue-state findings, outside the delta). Its closing question, whether any
+pointer-writing skill or prompt carries the new sentence: none does, and `CONCURRENCY.md`
+teaches another form. **Answered by MB4.**
+
+## The seeded questions
+
+1. **Which commit "lands this pointer"; is the resolution written; does a tool resolve it.**
+   **Answered by MB3**, which found the same widening shape on the tree (`160/1860`,
+   `160/1680`), and adds the merge-added case the question does not raise.
+2. **The per-sentence, blanket exemption.** **Answered by MB2.** The question's own
+   construction is one of act 1's probes in substance ("`a1cc5f2d..HEAD`: the commit that adds
+   this file is the last of the series": silent). It is a hole.
+3. **`_SENTENCE_END` and a bound wrapped across lines.** **Answered by MB1** (layout bullet).
+   The question guesses that `\s*` probably crosses the break; it does, but the splitter cuts
+   first, after the dots, so the wrapped range is silent. A bound in words wrapped across a
+   line is still flagged.
+4. **Ref vocabulary; is the list stated as the limit.** **Answered by MB1.** `..HEAD@{1}`
+   matches as `HEAD`, as the question expects. The list is not stated as a limit anywhere
+   (MB10).
+5. **The words leg; count false positives over every item, `[x]` included.** **Answered by
+   MB6**, and the count was run for this act: `moving_bound` over all 1288 items matches 12 (9
+   `[x]`, 3 open). None is a delta bound: they are quoted drift commands, a principal's quoted
+   answer, "identical to `origin/main`", "through `main()`", and the intent record itself
+   quoting the forms. None reaches a finding today, because none is an unlanded pointer the
+   scanner reads. The exposure is therefore any such sentence written inside a pointer, which
+   is MB6 as stated.
+6. **A stale "RAN" silencing a re-check's new bound.** **Answered by MB9**: yes, it does, and
+   the queue-state warning that prints instead gives different advice.
+7. **A lapsed `review-by` on an allow-marker (`8888bcc6`).** *Not covered by act 1; probed
+   now.* A `pointerscan:allow:grammar:` marker with `review-by: 2026-01-01` still silences the
+   moving-bound finding, and the scan records the deferment as lapsed. That is the house's
+   stated design for every scanner's line markers (`tools/README.md`: a lapsed date is
+   reported, "warning only"), and the delta's leg inherits it unchanged. **Sound; no
+   finding.**
+8. **Does a hook or floor check surface the warning in the landing commit.** *Probed now.*
+   `.githooks/pre-commit` runs `tools/floor.py --plane hook`, whose registry runs
+   `pointerscan` over `docs` as a warn-only scanner. So the warning is printed at the landing
+   commit without the author asking, among the standing findings. **Answered by MB8**: it is
+   seen, as one advisory line in a list of about thirty.
+9. **This delta's own pointer.** *Checked now.* `git log 3899e84a..880e68c1` lists `639cee87`,
+   `865b430d`, `880e68c1`; on the five delta paths only the last two. The pointer is in the
+   last commit of the series, as the several-commit rule asks, and `639cee87` touches only the
+   board index and one other item, so the path scope leaves it out. **Sound.** (The pointer's
+   own bound resolved to `880e68c1` in act 1.)
+10. **Four homes of the forms list differ.** **Answered by MB10.**
+
+## Standing of the findings after reconcile
+
+MB1 to MB10 stand as written in act 1, with the two sharpenings above. Nothing in the intent
+record or the sibling refutes one. The sibling raised nothing act 1 had not reached except
+questions 7 to 9, and each of those came back sound or already inside MB8.
+
+## Method, act 2
+
+1. `git log -1 732a61b2` and `git status --short` (act 1 committed; tree clean).
+2. Read the intent record whole, then the released sibling whole.
+3. A script over every board item calling `moving_bound` on each body (question 5). Disclosed:
+   it printed the matched fragments of twelve items, one of them the first-line region of
+   `160/1000`, the same fragment act 1 disclosed.
+4. Four synthetic pointers carrying an allow-marker with and without a `review-by` date
+   (question 7).
+5. `git log --format='%h %s' 3899e84a..880e68c1`, the same on the five delta paths, and `git
+   show --stat --format= 639cee87` (question 9).
+6. Read `.githooks/pre-commit` for its floor line and `tools/floor.py` lines 1095–1120 for the
+   scanner's registry entry (question 8).
+7. Scratch directory deleted. The review log holds each command and its result.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer's held sibling, `atelier--2026-11-29-1930-pointer-bound-no-symbolic-ref-cold.deferred.md`,
+follows verbatim. It was kept outside the tree and never committed; the orchestrator (headless
+session 5c06674e-2167-4eb1-8687-4b5b2d6feba8, Opus 5.5, off-tier, forming no finding) released it
+to the reviewer only after act 1 was committed as `732a61b2`, and the reviewer's reconcile against
+it is act 2 above. The orchestrator did not read it before the release and edited none of it. No
+tool call was refused to the orchestrator or, per its log, to the reviewer, in this pass.
+
+# Held sibling — `2026-11-29-1930-pointer-bound-no-symbolic-ref-cold` (`160/1930`)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5.
+Open only after your phase-1 findings are committed. These are the brief-writer's own attack
+angles and observations; they are a floor, never a fence, and carry no severity.
+
+## Re-run results observed at `78bf586e` (2026-11-29 ~19:26–19:40 UTC, load ~10 on 12 cores)
+
+- `cd tools && nice -n 10 python3 -m unittest test_pointerscan` — Ran 131 tests in 344.3 s, OK.
+- `python3 tools/pointerscan.py --selftest` — "pointerscan selftest: ok (0 failure(s))", exit 0.
+- `python3 tools/pointerscan.py` (whole tree) — exit 0; "23 finding(s) … (5 grammar · 0 cycle state
+  · 18 queue state · 0 review bar)"; coverage 951 roadmap files, 1235 items; **0 lines containing
+  "moving bound"**, so the changelog's "flags no open pointer" held at this HEAD.
+- `git merge-base --is-ancestor 880e68c1 HEAD` — exit 0.
+- `grep -rnE '\.\.HEAD|\.\.main\b|up to HEAD' skills docs/method docs/build instruments` hit only
+  `REVIEW.md` itself and `SIGNING.md`'s `git rev-list <boundary>..HEAD` (a command, not a pointer).
+  So no skill or template visibly teaches the old form, but none was seen teaching the new one
+  either: does any pointer-writing skill or prompt (the work-run skill's queuing step, the fleet
+  prompts, the board legend) carry the self-referential sentence, or is `REVIEW.md` its one home?
+
+## Seeded questions
+
+1. **Which commit "lands this pointer"?** Rule 4 now says to write "up to and including the commit
+   that lands this pointer". The hand-up's option (b) proposed "the commit that adds this file",
+   resolvable by `git log --diff-filter=A -- <pointer path>`. These differ whenever a pointer is
+   *widened* later (several `160` items carry "Widened <date> by …" with "up to and including the
+   commit that closes X"): the file-add commit precedes the widening. Is the resolution rule
+   written anywhere? Does any tool resolve it? If not, the taker still interprets, which is the
+   discretion part (a) was meant to remove.
+2. **The exemption is per sentence and blanket.** Any sentence containing `lands|adds|introduces|
+   writes this pointer|file|item` silences every symbolic ref in that sentence. Construct a pointer
+   that names `a1cc..HEAD` and also says, in the same sentence, "the commit that adds this item
+   also widened it" — silent? `test_a_ref_beside_the_self_referential_form_is_silent` pins this
+   behaviour deliberately. Is it a hole?
+3. **`_SENTENCE_END` splitting.** What does it split on? A bound written across a hard-wrapped line
+   (`a1cc5f2d..` at the end of one line, `HEAD` at the start of the next, as pointers are wrapped at
+   ~90 columns) — does `\.\.\.?\s*` cross the newline and indentation? It allows `\s*`, so probably
+   yes; but does the sentence splitter cut there first?
+4. **Ref vocabulary.** `_REF` is HEAD, FETCH_HEAD, main, master, origin/{HEAD,main,master}.
+   Not covered: `upstream/main`, `origin/develop`, `trunk`, `@`, `@{u}`, `HEAD@{n}` (matched as HEAD?
+   the lookahead forbids `[\w/-]` and `\.\w`; `@` is allowed, so `..HEAD@{1}` matches as `HEAD` —
+   fine), a tag name, `ORIG_HEAD`, a branch named for the worktree (`..wt/foo`). The rule says "never
+   as a symbolic ref"; the check covers a fixed list. Is that list stated as the limit anywhere?
+5. **Words leg.** "through main" is flagged ("through" + `_REF` including main) but "to main" is not.
+   "Merged through main" is ordinary prose. "until HEAD moves" — flagged. Count false positives on
+   closed pointers by running `moving_bound` over every item body, `[x]` included.
+6. **`_LANDED` silences a pointer** "whose verdict has landed". A pointer that ran once and was then
+   re-opened for a re-check with a new `..HEAD` bound: does a stale "RAN" word elsewhere in the body
+   silence the new bound?
+7. **Allow-marker interplay with `8888bcc6`** (review-by dates on line markers, landed after the
+   delta): does a `pointerscan:allow:grammar:` marker with a lapsed review-by still silence the
+   moving-bound leg, and is that the intended interaction?
+8. **Warn-only strength.** The rule says the author runs `pointerscan` on the pointer it writes. Is
+   there any hook or floor check that surfaces the warning in the landing commit? If the author's
+   session does not run it, who sees it before a taker does?
+9. **Self-reference of this very delta.** The `160/1930` pointer names "every commit on `main`
+   after `3899e84a` up to and including the commit that lands this pointer", and the content
+   commit `865b430d` precedes the landing commit `880e68c1`. Is the several-commit series rule
+   (pointer in the last commit) honoured, and is `639cee87` (a board-only commit in the range,
+   another session's claim) correctly out of the delta by the path scope?
+10. **`--help` text / README / docstring / changelog** each list the flagged forms; they differ
+    slightly (README omits `...`, `HEAD^`, "through"/"until"). V4.
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log — atelier 160/1930 cold pass (act 1)
+
+Reviewer: claude-fable-5-2. Worktree: <worktrees>/fable/atelier-160-1930-0613/atelier.
+Started 2026-12-13T06:15:54Z. Load at start (uptime): 14.65 18.67 18.35.
+
+## Steps
+
+1. Read the brief whole (docs/reviews/2026-11-29-1930-pointer-bound-no-symbolic-ref-cold.md, 258 lines).
+2. `git rev-parse HEAD` -> 4955f92c44d37b96feff3b1f04d65589b67f0be9; `git merge-base --is-ancestor 880e68c1 HEAD` -> exit 0 (delta in tree).
+3. Read docs/method/REVIEW.md whole (1089 lines) for rule 4, the lenses, V1-V7, the lifecycle.
+4. Read the delta body-free: `python3 tools/coldsweep.py --root . --commit 865b430d --path docs/method/REVIEW.md --path tools/README.md --path tools/pointerscan.py --path tools/test_pointerscan.py` (exit 0; 4 files, +186/-3) and `... --commit 880e68c1 --path CHANGELOG.md` (exit 0; +10). Message bodies not printed; board files left out.
+
+## Load-bearing assumptions, named before probing (lens 1)
+
+A1. "the commit that lands this pointer" resolves to exactly one commit for a later taker, in every case rule 4 allows (widened pointer under "one open pass per subject", several-commit series, a pointer file moved/renumbered, squash/rebase), and something resolves it mechanically.
+A2. The set of moving refs is a short literal list (HEAD, FETCH_HEAD, main, master, origin/{HEAD,main,master}); no other branch, remote, tag, `@`, `@{u}`, `refs/...` spelling is used as a bound.
+A3. One sentence = one bound: the sentence splitter isolates the lawful form, and a sentence holding the self-referential words never also holds a real symbolic bound.
+A4. `_LANDED` matches only a pointer whose own pass returned a verdict; nothing else in an open pointer trips it and silences the leg.
+A5. A warn-only leg run by the author is strong enough for a rule whose breach defeats the spawn criterion.
+A6. The bound is written in a shape either regex sees (range dots or "up to/through/until/to" + ref on one line).
+A7. The self-bound alternates the regex accepts (adds/introduces/writes; file/item) all mean the same resolvable thing as the one form the rule names.
+
+## Steps, continued (all from the worktree root unless said; scratch = /tmp/ps1930-probe, deleted at finish)
+
+5. `git log --oneline 880e68c1..HEAD -- tools/pointerscan.py tools/test_pointerscan.py docs/method/REVIEW.md` -> 29e21532, 7f144324, 8888bcc6. `git blame -L 566,612 tools/pointerscan.py`: 47 lines 865b430d; `git blame -L 232,241 docs/method/REVIEW.md`: 6 lines 865b430d, the rest older. No later commit rewrote a delta line.
+6. Read tools/pointerscan.py lines 296-345, 355-368, 380-500, 520-640, 676-800, 928-998 (allow-marker, `_CLAIM`, `_LANDED`, `strip_code`, `parse_items`, `is_pointer`, the new leg, `scan_text`, `scan`).
+7. Re-run line 1: `cd tools && nice -n 10 python3 -m unittest test_pointerscan` -> Ran 131 tests in 86.9s, OK (load 21).
+8. Re-run line 2: `nice -n 10 python3 tools/pointerscan.py --selftest` -> "selftest: ok (0 failure(s))", exit 0.
+9. Re-run line 3: `nice -n 10 python3 tools/pointerscan.py` -> exit 0; 33 findings (5 grammar, 0 cycle, 28 queue state, 0 bar); `grep -c "moving bound"` -> 0; coverage 1004 roadmap files, 1288 items.
+10. probe1.py (imports the worktree's pointerscan, drives `scan_text` with a synthetic pointer, BOUND swapped). Results:
+    - Flagged as claimed: ..HEAD, ...HEAD, ..main, ..master, ..origin/main, ..origin/master, ..FETCH_HEAD, ..HEAD~N, ..HEAD^, `a`..`HEAD`, a ref in a markdown link, "up to HEAD", "up\n to `origin/main`", "until origin/main", "to origin/main", "to HEAD~2", "up to master".
+    - SILENT (false negatives): ..develop, ..trunk, ..upstream/main, ..origin/develop, ..refs/heads/main, ..refs/remotes/origin/main, ..@, ..@{u}, ..@{upstream}, ..ORIG_HEAD, ..MERGE_HEAD, ..head, ..Main, a tag, `<sha>..` (open right side), `<sha>...`, a named branch; "up to and including HEAD", "up to and including `HEAD`", "up to and including `main`", "up to the tip of `main`", "up to the current HEAD", "after `<sha>`" with no upper end, "since `<sha>`", "from `<sha>` onwards", "to `main`", "till HEAD", "thru HEAD", "up to the latest commit", "(upper bound: HEAD)", "between `<sha>` and HEAD", "up to **HEAD**", "up to the HEAD", `<sha>..` wrapped before HEAD (the sentence splitter cuts after the dots), "`<sha>` .. `HEAD`", `git diff <sha> HEAD`, en-dash and arrow forms.
+    - False positives on prose: "rebased to origin/main", "a diff relative to HEAD", "pushed through main", "red until main was fixed", "brought up to main by a merge", "`HEAD..main` was empty", "(was `<sha>..HEAD`, pinned)", "the bound was `..HEAD` and the taker pinned it to `<sha>`", "moved to HEAD^ once".
+    - Self-bound words in the same sentence silence a real ref: "`<sha>..HEAD`, queued by the commit that lands this pointer"; "... the commit that lands this pointer, and for `tools/gadget.py` `<sha>..HEAD`"; "`<sha>..main` (the session that writes this item took it from the board)"; "`<sha>..HEAD`: the commit that adds this file is the last of the series"; any letter case.
+    - A lawful explanation split by ";" IS flagged: "not `..HEAD`, which moves; up to the commit that lands this pointer".
+    - `_LANDED`: with "Pass RAN <date>", "The first pass ran <date> ... this is the re-check", "cycle stays OPEN", "Earlier passes ran <date> on the parent item", or "The scanner RAN <date> clean" on the pointer, the leg is silent and a `state` finding prints instead.
+    - Scope: `- [ ] 🎯 **Rule-4 cold pass queued: ...**` and `- [ ] **Rule-4 cold pass queued: ...**` with `<sha>..HEAD` -> `is_pointer` False, no grammar finding (a `state` finding only). With the glyph, or "cold pass owed" in bold: read and flagged.
+11. measure.py (counts over the worktree's board; printed counts and bound tokens only): 1288 items; `is_pointer` 36; leg read on 35 (1 skipped on a landed stamp); open review items (pointer, or title says queued/owed) 146; of them 110 are not `is_pointer` (leg unread), 29 of those with no landed stamp; self-bound words on 12 open items; a hash range on 1. DISCLOSED: this printed 4-word fragments that follow "up to/through/until" in open 160-section items (process phrases; none about this delta), which is body text beyond the title.
+12. measure2.py / clause.py (printed bound clauses only, DISCLOSED as body text of barred items): 160/1780 is a pointer, open, and bounds its delta "the commits citing `180/220` and `180/230`, on `main`, since `69dbeb3b`" with no upper end (the moving-bound leg is silent; the citation leg flags it). 160/1860 reads "...up to and including the commit that lands this pointer. Widened 2026-11-27 by `115/560` ...: the same paths plus ..., up to and including the commit that closes `115/560`". 160/1680 is widened three times, each "by the commit closing/for <item>". Older pointers (690-760) write "to the merge that landed them on `main`".
+13. resolve.py: for the 16 item files in the 160 section that hold the self-bound words, `git log --follow --diff-filter=A --format=%H -- <file>` gives exactly one commit each, on `main`'s first-parent line, and the words are in the file at that commit. 160/1930 -> 880e68c1, as the brief says. SOUND for the plain case.
+14. Scratch repo (/tmp/ps1930-probe/repo): a pointer file added in a `--no-ff` merge commit. `git log --diff-filter=A --format='%h %s' -- roadmap/010-p.md` prints nothing, exit 0; `git log --first-parent -m --diff-filter=A ...` prints the merge.
+15. Loop over the 223 item files of the 160 section: plain `git log --diff-filter=A --format=%H -- <file>` is EMPTY for 15 (490, 690-760, 830-850, 870, 880, 989: each added in a merge on the first-parent line), multi for 0.
+16. coldsweep with the brief's two `--also-exclude` and the pattern `\.\.HEAD|\.\.main\b|\.\.origin/|lands this pointer|moving bound|_SELF_BOUND|up to HEAD|symbolic ref` -> exit 0, 118 hits over 877 files. Teaching surfaces: REVIEW.md 234-240 (the delta); tools/README.md 1896-1901 (the delta); docs/roadmap/README.md 75-82 (refs only; no bound form); docs/method/CONCURRENCY.md 1159-1178 (teaches "the commit that closes `NNN/NNN`"); no skill or template teaches a bound form; docs/method/census/2026-11-16-1142-...md row REV16 (a dated census, last touched 2026-11-17).
+17. post.py / post2.py / post3.py: the 15 pointer files added after 865b430d, read at their add commit: 4 use "the commit that lands this pointer" (1930, 2020, 2060, 2070); 10 name a commit by the item it closes, builds or lands; 1 gives one hash (1940). 4 of the 15 (1940, 1950, 1960, 1970) landed as `- [ ] **Rule-4 cold pass queued: ...` with no glyph: `is_pointer` False at the add commit, so the grammar detector did not read them. DISCLOSED: these scripts printed short fragments of those items' first lines and delta clauses.
+18. mutate.py (scratch copy of tools/*.py; 34 single mutations of the new leg; `python3 -m unittest -q test_pointerscan.MovingBoundTest` and `--selftest` on each): 14 killed by the tests, 20 survive; 2 turn the selftest red. Survivors that change behaviour: drop FETCH_HEAD; drop bare master; drop origin/master; drop "until"; "to" alternate loses origin/*; lookahead loses "-"; lookahead loses "/"; the words-form lookahead dropped; self-bound cut to "lands this pointer" only; drop introduces|writes; drop item; self-bound made case-sensitive; self-bound widened to bare "this pointer"; no backtick after the dots; no whitespace after the dots; no backtick in the first words alternate (for main/origin). Equivalent survivors: three-dot, the ~^ suffix (2), landed guard on the raw body.
+19. redos.py / redos2.py: `moving_bound` and `scan_text` on inputs to 704,000 characters (runs of dots, dots then tabs, "..HEAD" + "~1"*80000 + "/", "up to " * 64000, "lands this " * 64000, long whitespace inside each pattern): worst 0.18 s, growth linear. Catalogue: OWASP "Regular expression Denial of Service - ReDoS" page (fetched 2026-12-13): evil-regex criteria "grouping with repetition" with, inside the group, "repetition" or "alternation with overlapping". `_REF`'s `(?:[~^]\d*)*` has the first shape, but each pass must start on `~` or `^`, which `\d*` cannot take, so the parse is unambiguous. SOUND.
+20. `git archive 880e68c1 | tar -x` into scratch, then that tree's own `python3 tools/pointerscan.py --root . .` -> exit 0, 22 findings (5 grammar, 17 state), 0 "moving bound", 946 files, 1230 items (bar check NOT RUN there: not a git tree). The changelog's "flags no open pointer" reproduces at the landing commit and at HEAD.
+21. fp.py: "not checked until `main()` returns", "runs through `main()`", "`..main()`", "valid until HEAD: the header" -> each flagged. The first is the wording of an open item on atelier's board (160/1000, outside the leg's scope today because it has no glyph).
+22. kids.py (sibling checkouts on this machine, read-only, counts only): 30 repos, 25 with a board, 4951 items, 148 pointers, 5 with the self-bound words, 1 moving-bound finding; kids2.py read that one hit: prose ("identical to `origin/main`"), not a bound -> a false positive.
+23. Prefix check, file counts only (no content read): `grep -rlwE "MB[0-9]+" docs/reviews docs/roadmap | wc -l` -> 0. Prefix MB taken.
+24. `python3 tools/pointerscan.py --help`: no list of flagged forms there; the lists live in the docstring, the comment above `_REF`, README lines 1896-1901, the GRAMMAR legend `main()` prints, the changelog and the finding text.
+25. /security-review: NOT RUN. It reads the session's pending diff; the delta is landed and the only dirty file is this brief. Code-altitude read done by hand (step 19); the leg reads repo markdown only, writes nothing, starts no process.
+
+## Candidate findings (evidence above; rule broken)
+
+- MB1 MAJOR: the leg is a deny-list of seven ref spellings; other moving bounds read clean (step 10), one live (step 12, 160/1780). Breaks V1 and the README promise; the brief's named worst failure.
+- MB2 MINOR: self-bound words silence every ref in their sentence (step 10); the widening shape makes it likely (step 12). Tests do not pin the silencer's width (step 18).
+- MB3 MINOR: "the commit that lands this pointer" has no stated resolver; the plain command is empty for a pointer added in a merge (steps 14, 15); a widening has no named form (step 12).
+- MB4 MINOR: two homes teach two forms (step 16, CONCURRENCY.md 1159-1178); 4 of 15 later pointers use rule 4's (step 17). V3/V5.
+- MB5 MINOR: the leg reads `is_pointer` items only: 35 of 146 open review items; 4 of 15 later pointers unread at landing (steps 10, 11, 17). V1 on the changelog's measurement.
+- MB6 MINOR: false positives on prose; the only two hits the leg can produce on text I could read are both false (steps 10, 21, 22).
+- MB7 MINOR: 16 behaviour-changing mutants survive the tests (step 18).
+- MB8 MINOR: warn-only among 33 standing findings; the new-pointer bar gate could carry it (step 9; `--help`).
+- MB9 NOTE: a landed stamp skips the leg, the re-check-on-the-same-pointer shape included (step 10).
+- MB10 NOTE: five example lists of the flagged forms, none complete, none contradictory (step 24).
+
+## Checked and found sound
+
+- Claims 2 (listed forms), 3, 4 (as worded), 5, 6, 7: steps 7-10, 20. Hex never matches; `..main.py` silent; `[x]` not read; scoped marker exempts; kinds stay three; `--json` parses; exit 0.
+- Plain-case resolution of the lawful form: step 13.
+- ReDoS: step 19. Later commits did not alter delta lines: step 5.
+
+## Refused tool calls
+
+None refused. (One WebFetch returned a redirect and was repeated at the new host. One shell line failed on a zsh parse of `echo ======` and was re-run without it. One script crashed on a non-numeric file name and was fixed.)
+
+## Act 1 written (2026-12-13T06:34Z)
+
+26. Read the intent record's first line only (`head -1`): a hand-up title, closed. Nothing further.
+27. Appended act 1 below a `---` divider in the brief; Status line updated. Verdict PASS-WITH-FINDINGS: 1 MAJOR (MB1), 7 MINOR (MB2-MB8), 2 NOTE (MB9, MB10).
+28. Gates on the brief file: `python3 tools/datescan.py <brief>` exit 0 clean; reviewscan exit 0; leakscan exit 0 clean; secretscan exit 0 clean; attribscan exit 0 clean. quotescan and namescan take a commit range or message file, not a path: NOT RUN on the file.
+29. `git status --short`: only the brief is modified. No commit made. Scratch kept for act 2; deleted at finish.
+
+## Act 2 (2026-12-13T06:38Z) — after the release message (act 1 committed as 732a61b2)
+
+30. `git log --oneline -1 732a61b2` -> "reviews: 160/1930 act 1, the cold verdict before the sibling opens"; `git status --short` clean.
+31. Read the intent record whole (docs/roadmap/320-.../420-...md), then the released sibling whole (<HELD_COPY>). Nothing else barred was opened.
+32. act2.py: `moving_bound` over all 1288 item bodies -> 12 items match (9 [x], 3 open); none a delta bound (quoted drift commands, a quoted answer, "identical to origin/main", "through main()", the intent record quoting the forms). DISCLOSED: matched fragments printed.
+33. Allow-marker probes: `pointerscan:allow:grammar: synthetic, review-by: 2026-01-01.` on a pointer with `<sha>..HEAD` -> no finding; deferment recorded lapsed=True. With 2027-06-01 -> no finding, lapsed=False. House design (tools/README.md "warning only"). SOUND.
+34. `git log --format='%h %s' 3899e84a..880e68c1` -> 880e68c1, 865b430d, 639cee87; on the five delta paths -> 880e68c1, 865b430d. `git show --stat --format= 639cee87` -> docs/ROADMAP.md and one other board item only. SOUND (series rule honoured; path scope excludes the board-only commit).
+35. .githooks/pre-commit line 84 runs `tools/floor.py --plane hook`; tools/floor.py 1099-1111 registers pointerscan with hook args over `docs`, warn_only=True. The warning prints at the landing commit, advisory.
+36. Reconcile written below act 1: verdict unchanged (1 MAJOR, 7 MINOR, 2 NOTE); no finding formed at reconcile; MB3 and MB8 sharpened by the intent record (the hand-up named the resolver `git log --diff-filter=A` and asked for a red; the built note says "Warn-only, as before" with no recorded decision). Seeded questions 1-6 and 10 answered by MB1-MB3, MB6, MB9, MB10; 7 and 9 sound; 8 inside MB8.
+37. Gates on the brief: datescan, reviewscan, leakscan, secretscan, attribscan all exit 0. One line over 100 columns: the unbreakable intent-record path inside the quoted release message.
+38. Scratch /tmp/ps1930-probe and /tmp/ps1930-full.txt deleted. No commit made. No tool call was refused in act 2.
