@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: a guard's own-work convention is a shared
+- [ ] 🎯 **Rule-4 cold pass queued: a guard's own-work convention is a shared
       invariant (`GUARDS.md`, `370/020`), and a rule is worded for the moment
       of decision (`DOCUMENTATION.md` principle 6, `020/230`).** The authoring
       session (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC,
@@ -30,6 +30,24 @@
       0c4e71bc-fe98-49a7-969d-5b0d98d7c08b (Opus 5.5), which wrote no brief and no delta. Reviewer:
       one Fable subagent, the newest version (exact model id in the verdict, as it reports it).
       Held sibling: already outside the tree, as the brief says; released after act 1 is committed.
-      - [~] **Review:** brief [`2026-11-29-1932-guard-convention-and-point-of-use-wording-cold.md`](../../reviews/2026-11-29-1932-guard-convention-and-point-of-use-wording-cold.md) — BRIEF ONLY, not yet run.
-        Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
-        2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - [x] **Review:** brief [`2026-11-29-1932-guard-convention-and-point-of-use-wording-cold.md`](../../reviews/2026-11-29-1932-guard-convention-and-point-of-use-wording-cold.md) — PASS RAN.
+        Folded 2026-12-13T00:51Z. Fable reviewer (exact model id in the verdict), orchestrated by
+        headless session 568dba15, started by drain session 0c4e71bc; act 1 committed before the
+        sibling opened.
+      🎯 **Owed: the principal's rulings on `GW1`–`GW13`** (rule 3: self-authored doctrine, so
+      every finding is his; nothing applied). **Verdict: PASS-WITH-FINDINGS, 1 MAJOR, 5 MODERATE,
+      6 minor, 1 note.** The MAJOR: `GW1` the guard subsection says prevention "has to be
+      structural", then prescribes a header comment bound only as a review question, without
+      citing the stronger answers the house already holds (one copy, a replay test, a positive
+      control). The MODERATEs: `GW2` the claim about `EVIDENCE.md` §18 is wrong (§18 already asks
+      for a positive control and lists this guard case); `GW3` `CONCURRENCY.md` § *Beyond the
+      repo* rule 1 and the new subsection bind the two sides of one name and neither points at the
+      other; `GW6` principle 6 restates the `PROPAGATION.md` floor, unstamped, with no pointer
+      back; `GW7` "not keyed to a condition a scanner could evaluate", read literally, forbids the
+      form the repo's own hard constraints take; `GW9` principle 6 fails its own findability test
+      and nothing brings a rule's writer to it (overlaps `115/500`). Privacy, his to rule: `GW12`
+      (the intent record the subsection cites names private repositories; pre-dates the delta).
+      `GW13` (minor) shows the class live: two of atelier's own tools hold different patterns for
+      one claim stamp. The rest are in the verdict's follow-up checklist. Routing: bring the
+      findings to him as one grouped ask; fixes, once ruled, go to a build session that is not
+      the author (78ca9153); a MAJOR stands, so the fix earns its own cold re-check.

@@ -1,7 +1,8 @@
 # Cold review — a guard's own-work convention is a shared invariant, and a rule is worded for the moment of decision (`160/1510`)
 
-**Status: ACT 1 WRITTEN 2026-12-13 UTC — PASS-WITH-FINDINGS (1 MAJOR, 5 MODERATE, 6 minor, 1 note);
-reconcile (act 2) not yet run; every finding is the principal's to decide.**
+**Status: REVIEWED 2026-12-13 UTC, both acts — PASS-WITH-FINDINGS (1 MAJOR, 5 MODERATE, 6 minor,
+1 note; `GW1`–`GW13`); act 1 landed `6a533c2e`; every finding awaits the principal's ruling; nothing
+applied.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1510-rule-4-cold-pass-queued-guard-convention-and-point-of-use-wording.md`
@@ -703,3 +704,297 @@ of this repo).
 - [ ] GW11: one sentence on imitable conventions, tied to the threat-model declaration.
 - [ ] GW12: outside this delta; whether board records may name a private child.
 - [ ] GW13: one claim-stamp pattern for both instruments, stated where it lives.
+
+### Reconcile — act 2, 2026-12-13 UTC
+
+Act 1 was committed as `6a533c2e`, unrevised, before anything below was opened. Nothing above
+this heading has been changed.
+
+**Release message, from orchestrator session `568dba15`, paths replaced by placeholders (done by
+me):** "Act 1 is committed and pushed to main as 6a533c2e, unrevised. Act 2 may now read this one
+held file: `<HELD_COPY>`. You may also now open the records the brief bars until phase 2. Append
+`### Reconcile` beneath your verdict in the brief per the brief's Phase 2; never revise act-1 text;
+do not fold the sibling in yourself (I fold it verbatim). Keep appending to your review log. Run
+the same scanners on the brief before finishing, then end with "ACT 2 SAVED"." Process only: no
+question about the delta and no request about a finding.
+
+**Opened at act 2:** the held sibling (8 questions, 2 facts); the delta commit's message body;
+intent records `370/020` and `020/230` whole; item `160/1510` whole; and one prior verdict,
+`docs/reviews/2026-11-09-0126-ladder-floor-cold.md` (the cold pass on the floor principle 6 rests
+on; its findings LF1–LF7 and its reconcile). A second prior verdict
+(`2026-11-09-0153-session-doctrine-batch-cold.md`, which covers the shared-host rule) was located
+by search and its header and five matching lines seen; I did not read its findings, and no note
+below rests on it. Not opened: the session log, other prior verdicts.
+
+**The authors' account, in short.** The commit body calls the incident "a child's near-miss" and
+both texts "agent-drafted". `370/020`'s close note says the subsection was "stated as a review
+question … no scanner (there is no grep for a convention forked between copies)". `020/230`'s
+close note says the home was chosen in `DOCUMENTATION.md` "because the obligation is about how a
+rule is worded for its reader", and that `PROPAGATION.md` "already holds the floor (`020/240`) and
+is pointed to". `160/1510` names what to test hardest: principle 6 "must not become the preamble
+`020/250` warns against, and must not restate `PROPAGATION.md`'s `020/240` floor".
+
+#### Per finding
+
+- **GW1 (MAJOR) — stands.** The sibling's questions 1, 2 and 3 are this finding from three sides
+  (would the line have prevented it; is a comment structural; why not a fact). The intent record
+  shows where the contradiction came from: `370/020` says "the prevention has to be structural
+  instead" and, in its next bullet, offers "the candidate rule, and it is cheap", then hedges the
+  general form with "if it is worth generalising". The subsection carried both bullets into
+  doctrine and dropped the hedge. One act-1 sentence is narrowed by the record: I wrote that the
+  subsection "does not say why no check is owed". The reason exists, on the board, in the close
+  note ("there is no grep for a convention forked between copies"). It is not in the doctrine
+  text, and it answers a grep only, not a single copy, a replay or a control. So the finding is
+  unchanged and the missing reason is "not in the text", not "not recorded anywhere".
+- **GW2 (MODERATE) — stands.** The close note says "`030` [is] in `EVIDENCE.md` §18, and the
+  section points to both". True of the file. §18 as landed also lists the guard case, which the
+  note does not mention. Nothing in the sibling speaks to it.
+- **GW3 (MODERATE) — stands, and the source record strengthens it.** `370/020` itself says the
+  rule "sits beside `360`, *name what you launch*, which is the same problem approached from the
+  launch side rather than the recognition side". The filer saw the two ends; the subsection left
+  the sentence out.
+- **GW4 (minor) — stands, with one angle added at reconcile** from the sibling's question 8: the
+  heading states an invariant, the body states a duty, and the last paragraph calls it a review
+  question, so a reader cannot tell which of the three they are being given. Same finding, same
+  severity.
+- **GW5 (minor) — half withdrawn, half stands as inherited.** The copy count is explained:
+  `370/020` says the tool "is meant to exist byte-identically in three places" and that "the two
+  copies used different internal names". Three copies, two of which differed; the section README
+  counts the two. The subsection's "three copies that had drifted in both directions, with
+  different internal names" blurs that but is not wrong. On the fix, the subsection repeats its
+  source faithfully ("the instance was fixed by writing … into the header of the file itself").
+  Whether the names were also brought back into line is not in any record in this repo, so the
+  claim is the child's, carried unchecked, which is what the brief said of the figures. One more
+  difference, small: the record says the guard "restarts a live 366 GB transfer" given such a job;
+  the subsection's "would have restarted" and the commit body's "near-miss" agree with the section
+  README. No harm is recorded.
+- **GW6 (MODERATE) — stands, and is the test the authors set.** `160/1510` asks the reviewer to
+  check that principle 6 does "not restate" the floor; the sibling's fact F1 sets the two passages
+  side by side as I did. The close note's "is pointed to" is true and is half the job. The prior
+  verdict adds history: its LF2 (written 2026-11-15, the day before this delta landed) found that
+  the floor "states track (b)'s whole ask as doctrine" while `020/230` stayed open, and that what
+  remained of `020/230` was "only a home for its review-time check". The delta then closed
+  `020/230` by stating the obligation again and still gave the check no home.
+- **GW7 (MODERATE) — stands.** Nothing in the sibling or records speaks to it. `020/230`'s own
+  words are a contrast ("is not the same sentence as"), not a prohibition; the "is not keyed to …
+  ('no X in file Y')" form is the delta's.
+- **GW8 (minor) — stands, sharper.** `020/230` says "A guard fires *after* the act — at commit,
+  at CI", and "Doctrine's other job is to change the reasoning". The source scoped the claim to
+  two planes and said "other job". Principle 6 dropped the scope and wrote "only the wording".
+  The overclaim was introduced in the compression.
+- **GW9 (MODERATE) — stands.** The close note's reason for the home ("principle 5's neighbour")
+  is about what the rule is, not where its reader stands. The prior verdict's LF6 found the same
+  of the floor ("no index or writer-facing surface pointing at it") and suggested a *Writing a
+  rule* surface; so two passes now say a rule's writer has nowhere to be sent. The sibling's
+  question 6 asks whether principles 1–5 meet principle 6 and whether it binds changed rules
+  only: the text does say "new and changed rules", so the older principles are not in breach;
+  they are written the same declarative way, which is consistent with the self-test half of this
+  finding.
+- **GW10 (minor) — stands.** The close note confirms it was meant as a review question only.
+- **GW11 (minor) — stands.** The sibling's question 5 is the same gap.
+- **GW12 (note) — stands, wider than act 1 could see.** With the bar lifted: intent record
+  `370/020`, which the subsection cites by number, names two private repositories, the host
+  platform, an account's home path and the tool's file names. All of it pre-dates this delta. The
+  class and the question for the principal are unchanged; the count of files is as act 1 gave it.
+- **GW13 (minor) — stands.** The sibling's question 4 asked for a sample of two; act 1 took
+  three. It also names `modelguard`'s own-launch checks, which I did not sample: a search of
+  `tools/modelguard.py` for an own-launch match found no such wording, and I looked no further.
+  Left out, said so.
+
+#### The sibling's remaining points
+
+- **F2 (author tier).** My provenance repeats no tier for the authors, so V1 is not engaged. For
+  the record: the commit's trailers name a Sonnet 5.5 and an Opus 5.5 co-author, and both close
+  notes say "a Sonnet worker, to be read by the orchestrator before landing".
+- **Question 7 (has the census run).** `020/220` is still an open item, but two slices exist under
+  `docs/method/census/`, and the 2026-11-23 slice answers principle 6's question: no scanner is
+  worth building. So the line no longer defers to an owner that does not exist; act 1's claim-10
+  row said so.
+
+#### Formed at reconcile
+
+None beyond the angle added to GW4. No finding is new, none changed severity, and one half of GW5
+is withdrawn.
+
+**Overall, restated: PASS-WITH-FINDINGS. 13 findings: 1 MAJOR, 5 MODERATE, 6 minor, 1 note**
+(GW5 narrowed to its inherited half). GW1's class is unchanged: a risk of the silent kind, with
+the class shown live in this repo by GW13 and no failure of the doctrine itself produced. Every
+finding is the principal's to decide; nothing was applied.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-13)
+
+The brief-writer held this file outside the tree from the day the brief was written; it was
+never committed. Headless orchestrator 568dba15-ce93-4ac0-ac07-3ef1a6c92720 (Opus 5.5, off-tier,
+forms no finding), started by drain session 0c4e71bc-fe98-49a7-969d-5b0d98d7c08b, released it to
+the reviewer only after act 1 was committed and pushed as `6a533c2e`, and folds it here verbatim
+after act 2. Release message, as sent: act 1 committed unrevised; the held file and the brief's
+barred records now open; append `### Reconcile` beneath the verdict, never revising act 1, and
+do not fold the sibling; keep the log; run the same scanners. Refused tool calls: none, the
+orchestrator's or the reviewer's (its log records none in either act).
+
+# Deferred sibling — `2026-11-29-1932-guard-convention-and-point-of-use-wording-cold` (`160/1510`)
+
+Held by the orchestrator. Open only after act 1 is committed. Written 2026-11-29 UTC by an Opus
+5.5 subagent worker of headless brief-writer session 8a554ca5; it wrote none of the delta and
+forms no finding. These are the worker's own attack angles: a floor, never a fence. By count:
+8 questions, 2 facts.
+
+## Facts the worker observed (at HEAD `78bf586e`)
+
+- **F1.** `PROPAGATION.md` § *What is owed, and what is earned (2026-11-09)* (about line 1135)
+  already says: "Each rule is written down clearly and keyed to the situation the reader will be
+  standing in when they decide, not to a condition a scanner can evaluate. This is rung 1 made a
+  design obligation, not a remedy held back until the third breakage." Principle 6's second and
+  third sentences say nearly the same thing in nearly the same words. Principle 6 says it is "on
+  the floor `020/240` set"; whether it is a stamped copy, a pointer or a second source is V4's
+  question.
+- **F2.** Both `370/020` and `020/230` DONE notes say the text was applied "by queue run 78ca (a
+  Sonnet worker, to be read by the orchestrator before landing)". The board item calls the author
+  "the worker it dispatched" without naming a model. Not a defect in itself; it bears on V1 only if
+  the verdict's provenance repeats a tier.
+
+## Questions
+
+1. The grounding fix was "one line in the file's own header: *filenames may vary, internal names
+   must not*". Would that line have prevented the incident, given the two copies had *already*
+   drifted in both directions? Or does it only make the next drift visible to a careful reader, which
+   the subsection itself says a guard never has?
+2. "The prevention has to be structural" (claim 4), but the remedy given is a comment. Is a header
+   comment structural in the sense `PROPAGATION.md`'s rung 3 (or the ladder's top rung, *move the
+   bytes*) uses the word? If not, the subsection contradicts itself.
+3. Why not recognise one's own work by a fact (a recorded PID, a job id written at launch, a lock
+   file) rather than a convention? The subsection does not say whether a convention is ever the
+   right choice once the failure is known.
+4. "Unaudited against atelier's own guards": the house has several tools that tell their own
+   sessions, worktrees, stash entries or claims from a peer's (`ccclose`, `cclive`, `stashscan`,
+   `worktree`, `modelguard`'s own-launch checks). Does any recognise its own work by a convention
+   stated nowhere near the code? A sample of two is enough to make the "unaudited" line a finding
+   or retire it.
+5. A convention that another actor can produce (a name prefix) is also a way to be wrongly
+   *excluded* by the guard. Is the security reading of the class missing from the subsection?
+6. Principle 6 tells every rule to open with the situation ("when you are about to X, do Y"), and
+   in the same breath forbids a preamble. Do principles 1–5 above it meet principle 6? If not, does
+   principle 6 bind changed rules only, and does the text say so?
+7. Principle 6 says "where one [scanner] is worth building is `020/220`'s census to say". Has that
+   census run (the item's title calls it "the census nobody has run")? If not, the line defers to
+   an owner that does not exist.
+8. The subsection sits "beside the threat-model section" in `GUARDS.md`. Is it a threat (a guard's
+   blind spot), a design rule, or a review question? Its last paragraph says "a review question";
+   the heading states an invariant. Which does a reader take away?
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+# Review log — atelier 160/1510 cold pass (act 1)
+
+Reviewer model id: claude-fable-5-2. Worktree: <WORKTREE>. All times UTC.
+
+## 2026-12-13 act 1
+
+- 00:40Z `uptime`: load averages 134 / 141 / 74. No existing log for this item (fresh start).
+- Read the brief whole (281 lines). Read `docs/method/REVIEW.md` whole (1089 lines) for the
+  verdict shape. Skipped the session-log step of the read order.
+- `git rev-parse HEAD` -> b82551405a34. `git merge-base --is-ancestor 571cd373 HEAD` -> exit 0.
+- `nice -n 10 python3 tools/coldsweep.py --root . --commit 571cd373 --path docs/method` -> exit 0;
+  subject, stat, diff of 2 files (DOCUMENTATION.md +17, GUARDS.md +33); body not printed; 4
+  board-store files left out; 0 rule-2 barred files touched.
+- `git log --oneline 571cd373..HEAD -- docs/method/GUARDS.md docs/method/DOCUMENTATION.md` ->
+  three commits (7e7b2ef6, fbff936d, ef4972e6); the brief listed two at its HEAD 78bf586e.
+- `git show --format= -U0 <c> -- <two delta files> | grep '^@@'` for the three later commits:
+  hunks at GUARDS.md 548, 605, 645 only; the delta's lines (GUARDS.md 151-182,
+  DOCUMENTATION.md 162-178) are untouched at HEAD. No body printed (`--format=`).
+- Read at HEAD: `docs/method/GUARDS.md` 1-182 and 688-740 (§ A rule with no home), and
+  § What every check declares; `docs/method/DOCUMENTATION.md` 1-200;
+  `docs/method/PROPAGATION.md` 958-975, 1088-1185 (§ When a rule keeps breaking, whole),
+  1186-1222 (§ One statement, stamped copies); `docs/method/EVIDENCE.md` 403-488 (§18 whole);
+  `docs/method/DATA-PROTECTION.md` 1-62; `docs/method/CONCURRENCY.md` 195-250, 1274-1300.
+- Read (open per the brief): `docs/roadmap/370-…/README.md` whole; items `020/240`, `020/250`
+  whole; `020/220` lines 1-14. Read first line ONLY of `370/020` and `020/230` (`head -1`).
+- Read (not barred, disclosed as carrying evaluative text about the delta's rules): the two
+  census files under `docs/method/census/` (rows GRD6, DOC8, DOC9 and the 2026-11-23 file's
+  § Doctrine defects found, lines 364-392); board item `115/500` lines 1-11; section READMEs
+  `360` (lines 44-60) and `020` (lines 422-440), reached through the coldsweep hits.
+- Brief's coldsweep (three `--also-exclude`) -> exit 0, 84 hits over 876 files, 1128 excluded.
+  The delta's phrases appear in docs/method only at GUARDS.md 151-154 and DOCUMENTATION.md 162,
+  plus census rows GRD6 and DOC8. No skill, template, build doc or decision record carries them.
+- `grep -rn -i "what does this guard match\|find this from where they stand\|review question"
+  skills docs/build docs/method/REVIEW.md docs/decisions` -> no hit. Neither review question
+  has a home outside its own paragraph.
+- `grep -n DOCUMENTATION docs/method/PROPAGATION.md` -> no hit: the floor does not point at
+  principle 6.
+- `git log -S"a guard matching a naming convention the other copy" -- docs/method/EVIDENCE.md`
+  -> 23b8570f, 2026-11-09. The delta landed 2026-11-16 UTC. So §18 already listed the guard
+  case in its class a week before the delta said §18 "cover[s] the check".
+- `git log -S"owner marker in its name" -- docs/method/CONCURRENCY.md` -> 2d685d7c, 2026-11-09.
+  CONCURRENCY § Beyond the repo rule 1 (the producer side of the same naming convention, same
+  incident day) pre-dates the delta; the delta does not cite it.
+- `tools/allowmarker.py` 1-45: docstring records a marker convention held in twelve files,
+  changed copy by copy on 2026-08-09, silently voiding nine markers in three children; remedy
+  was one shared module plus `test_allowmarker.py`. In-house precedent for the same class.
+- Sample of atelier's own self-recognising guards (lens 3, A2):
+  1. `tools/stashscan.py` 1-60: declines ownership; uses age (committer date), a fact. States it.
+  2. `tools/worktree.py` 503-515 `_feature_worktree`: `<repo>-<feature>` directory name, a
+     convention, stated in the docstring above the code. Meets the subsection.
+  3. `instruments/ccclose` 1193-1194, 1212-1237 `checkClaims`: attributes a claim to this
+     session by the 8-hex id in the line, else by `CLAIM_TIME` inside the session's window. No
+     comment states the convention. `instruments/cclive` 223-226 holds a wider `CLAIM_STAMP` for
+     the same stamp and its comment says so. Does not meet the subsection; two regexes, one
+     convention.
+  Probe (node, regexes copied from the two files, three stamp forms): lower-case with time ->
+  ccclose true, cclive true; upper-case `CLAIMED … 12:42 UTC` -> ccclose false, cclive true;
+  date only -> ccclose false, cclive true. exit 0. By the code read, an unmatched claim without
+  the session id goes to `others` and the check returns `pass`. Unit-level only: ccclose was
+  not run end to end (load; it reads a live transcript).
+- 00:43Z `uptime` load 12.7 / 74.9 / 59.6. Re-run list, one at a time under `nice -n 10`:
+  linkscan exit 0 (2 files, 2 internal links); pathscan exit 0 (9 path references); spellscan
+  exit 0 (1046 lines); leakscan exit 0 (1046 lines, 0 advisory). The brief saw 1,045 lines;
+  7e7b2ef6 added one.
+- Privacy: `git grep -l` on the delta paths: the child's repository name appears in 0 files
+  under docs/method. The cited section README names it (line 9). Tree-wide: 49 tracked files,
+  27 under docs/roadmap. `gh repo view <owner>/<name> --json visibility -q .visibility` (read
+  only, one field) -> PRIVATE. leakscan on that README -> exit 0. Name not written here.
+- CHANGELOG: no entry for the delta (`grep 370/020` none). Sibling doctrine landings are mixed
+  (§18 has one, the shared-host rule has none), so no finding formed on it.
+- Refused tool calls: none. Two of my own shell lines failed on zsh `=word` expansion in an
+  `echo` separator; re-run with quoted separators, nothing lost.
+- NOT RUN: `/security-review` (delta is markdown, which its exclusions bar; and the worktree is
+  dirty with this brief once the verdict is written). ccclose end to end (see above). The
+  child's own tool and figures (outside this repo).
+
+### Candidate findings (act 1)
+GW1 MAJOR remedy does not meet the subsection's own "structural" test; GW2 MODERATE claim 5
+wrong about §18; GW3 MODERATE producer-side rule in CONCURRENCY not reconciled; GW4 minor
+"guard"/"fact"/"shared invariant" undefined against the file's own definition; GW5 minor
+incident account differs from the section README, and "the fix was one line"; GW6 MODERATE
+principle 6 is a second statement of the floor; GW7 MODERATE "not keyed to a condition a
+scanner could evaluate" read literally; GW8 minor premise overclaim; GW9 MODERATE principle 6
+fails its own question and has no home; GW10 minor the guard question has no home; GW11 minor
+imitable convention unaddressed; GW12 note cited README names a private child; GW13 minor
+ccclose/cclive claim-stamp fork. Sound: claims 2 (in part), 4's sentence, 6, 10; A6.
+- 00:5xZ verdict appended; Status line updated; datescan, spellscan, leakscan, linkscan, wrapscan exit 0 on the brief; pathscan exit 1 on the brief's own line 233 only (two archive paths the brief names that do not exist at HEAD; not my text, left as is). ACT 1 SAVED.
+
+## 2026-12-13 act 2
+
+- Release message received from orchestrator 568dba15: act 1 committed as 6a533c2e; one held
+  path released; barred records opened. `git cat-file -t 6a533c2e` -> commit.
+- Read: the held sibling whole (8 questions, 2 facts); `git log -1 --format=%B 571cd373` (body);
+  `370/020`, `020/230`, `160/1510` whole.
+- `grep -l` over docs/reviews for the floor's wording and the shared-host rule -> two prior
+  verdicts. Read `2026-11-09-0126-ladder-floor-cold.md` lines 1-8, 398-476, 537-546, 564-572
+  (LF1-LF6 and part of its reconcile). Saw the header and five grep lines of
+  `2026-11-09-0153-session-doctrine-batch-cold.md`; its findings not read.
+- `grep -n -i "own launch" tools/modelguard.py instruments/modelguard` -> no hit; modelguard not
+  sampled further (sibling question 4 names it).
+- Reconcile outcomes: GW1 stands (one sentence narrowed: the no-scanner reason is on the board,
+  not in the text); GW2, GW3 (strengthened by 370/020's own "sits beside 360"), GW6 (strengthened
+  by LF2 and by 160/1510's "must not restate"), GW7, GW8 (sharper: source said "at commit, at
+  CI"), GW9 (LF6 same class), GW10, GW11, GW13 stand; GW4 gains one angle; GW5 copy-count half
+  withdrawn (three places, two differed), fix half stands as an inherited, unchecked claim; GW12
+  wider (the intent record names two private repositories and host detail; not repeated).
+- No new finding at reconcile. Overall unchanged: PASS-WITH-FINDINGS, 1 MAJOR, 5 MODERATE,
+  6 minor, 1 note.
+- Scanners on the brief after the append: datescan, spellscan, leakscan, linkscan, wrapscan,
+  reviewscan exit 0; pathscan exit 1 on the brief's own line 233 only (unchanged from act 1).
+- Sibling NOT folded by me (orchestrator folds it verbatim). Refused tool calls: none.
+  ACT 2 SAVED.
