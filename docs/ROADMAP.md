@@ -63,9 +63,9 @@ line, so they overlap Open and Claimed.
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
-| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 11 | 0 | 0 | 0 |
+| [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 8 | 3 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 309 | 3 | 126 | 30 |
+| **All sections** | 306 | 6 | 126 | 30 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -540,11 +540,11 @@ line, so they overlap Open and Claimed.
 - [ ] [💡 One module starts a Claude session in another repo, so the usage…](roadmap/490-one-module-per-need-mike-commissioned/020-one-module-starts-a-claude-session-in-another-repo.md)
 - [ ] [💡 One module reads session transcripts; the eight instruments that read…](roadmap/490-one-module-per-need-mike-commissioned/030-one-module-reads-session-transcripts.md)
 - [ ] [💡 A rule and a check, so one module per need stays true after this…](roadmap/490-one-module-per-need-mike-commissioned/040-a-check-that-keeps-one-module-per-need.md)
-- [ ] 🔎 [ccclose passes a session that still holds a claim when the claim's…](roadmap/490-one-module-per-need-mike-commissioned/050-ccclose-reads-claims-and-asks-its-own-way.md)
-- [ ] 🔎 [worktree.py cuts a branch name at its last slash, so remove…](roadmap/490-one-module-per-need-mike-commissioned/060-worktree-py-cuts-a-branch-name-at-its-last-slash.md)
+- [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-small) [ccclose passes a session that…](roadmap/490-one-module-per-need-mike-commissioned/050-ccclose-reads-claims-and-asks-its-own-way.md)
+- [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-small) [worktree.py cuts a branch name…](roadmap/490-one-module-per-need-mike-commissioned/060-worktree-py-cuts-a-branch-name-at-its-last-slash.md)
 - [ ] 🔎 [cctranscript guesses the wrong log folder for a repo under a dotted…](roadmap/490-one-module-per-need-mike-commissioned/070-cctranscript-takes-ccrepos-folder-and-label-rules.md)
 - [ ] 🔎 [cclive cannot see an open session that is waiting for its principal:…](roadmap/490-one-module-per-need-mike-commissioned/080-cclive-reads-the-session-registry-first.md)
-- [ ] 🔎 [Started inside a git hook, ccfleet, ccclose, cclive and worktree.py…](roadmap/490-one-module-per-need-mike-commissioned/090-a-clean-git-environment-in-the-instruments.md)
+- [~] 🔎 (claimed 2026-12-13, wt: atelier-qr-7191-small) [Started inside a git hook, ccfleet,…](roadmap/490-one-module-per-need-mike-commissioned/090-a-clean-git-environment-in-the-instruments.md)
 - [ ] 🔎 [The four fleet prompts each carry their own copy of the ground rules,…](roadmap/490-one-module-per-need-mike-commissioned/100-one-ground-rules-file-for-the-fleet-prompts.md)
 - [ ] 🔎 [Five tools and ccclose read an example quoted inside a longer code…](roadmap/490-one-module-per-need-mike-commissioned/110-one-code-fence-rule.md)
 - [ ] 🔎 [ccopen and ccfleet disagree about whether the same machine is busy,…](roadmap/490-one-module-per-need-mike-commissioned/120-ccopen-takes-its-machine-reading-from-ccfleet.md)

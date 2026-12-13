@@ -1,4 +1,4 @@
-- [ ] 🔎 **Started inside a git hook, `ccfleet`, `ccclose`, `cclive` and `worktree.py` answer about the wrong repo** `[S][tool]`.
+- [~] (claimed 2026-12-13-1216, wt: atelier-qr-7191-small) 🔎 **Started inside a git hook, `ccfleet`, `ccclose`, `cclive` and `worktree.py` answer about the wrong repo** `[S][tool]`.
       Found 2026-12-13 by the census of repeated code (queue run 7191800f, `490/010`,
       `docs/method/census/2026-12-13-1155-repeated-code.md`, which holds the runs).
       *Need 6.* `320/1110` fixed the tools in `tools/` that read another repo, with
