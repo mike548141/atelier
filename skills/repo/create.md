@@ -24,7 +24,8 @@ The standard, templates, and scanners live in atelier. Find them in one of two
 modes, in this order:
 
 - **Live mode** — a real atelier checkout is present (configured in your profile as
-  `atelier_path`, or a sibling `../atelier` beside the target). Use it. This is the
+  `atelier_path` — step 1 below reads the profile, so on a first run read it there
+  and come back — or a sibling `../atelier` beside the target). Use it. This is the
   path for anyone who *contributes to* atelier: the new repo pins atelier's current
   git SHA and gets the latest templates.
 - **Bundled mode** — only this plugin is present. The source is the plugin's own
@@ -88,7 +89,9 @@ hard-code an identity into this skill.
 ## Process — a new repo
 
 Follow REPO-STANDARD's "new repo" process; the mechanics that are *this skill's*
-job (`WS` = `workspace_root` from the profile):
+job (`WS` = `workspace_root` from the profile; the example profile writes it
+`~/code`, and a quoted `cd "$WS"` does not expand a literal `~`, so expand it
+first):
 
 ```sh
 cd "$WS" && mkdir <name> && cd <name>
@@ -101,7 +104,9 @@ git config user.email "<git_identity.email>"
 # machine fails the very first commit. Only when the profile says the machine
 # signs, stamp the repo-local intent — belt-and-braces so the repo signs even
 # where global config drifted (atelier-style profiles keep signing on):
-[ "<signing>" = "true" ] && git config commit.gpgsign true
+if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
+# (not `[ … ] && git config …`: with signing false that line ends the script
+# with exit 1, which a `set -e` run reads as a failed step)
 ```
 
 1. **Boundary check first** (REPO-BOUNDARY) — if this isn't its own repo, say so
@@ -110,9 +115,13 @@ git config user.email "<git_identity.email>"
    / docs, then seed only the matching set.
 3. **Seed from `$SRC/docs/build/templates/`**, renaming as you copy:
    `gitignore`→`.gitignore`, `claude/`→`.claude/`,
-   `workflows/ci-<type>.yml`→`.github/workflows/ci.yml`, and (for any repo
+   `workflows/ci-<type>.yml`→`.github/workflows/ci.yml` (two exist:
+   `ci-python.yml` for a package/library/CLI and `ci-static.yml` for a static
+   site; an infra or docs repo has none, so write the stated no-gate note
+   REPO-STANDARD asks for rather than copying the nearest), and (for any repo
    inheriting house doctrine) `workflows/floor.yml`→`.github/workflows/floor.yml`
-   — the scanner floor that runs atelier's public tools in CI (step 6). Put the
+   — the scanner floor that runs atelier's public tools in CI (step 6). Seed `SECURITY.md` only when the repo is public or about to be (its own header
+   says so); a private repo does not get one. Put the
    product in its subfolder (`site/`, `src/`, …). Do **not** commit **either**
    `.claude/` settings file — copy both in for the ergonomics, both stay
    gitignored: `settings.local.json` because it is one person's preferences,
@@ -150,10 +159,27 @@ git config user.email "<git_identity.email>"
      improvised (the pin's referent becomes the plugin version; ADR 0002 fork,
      named in the design ADR). Its placeholders are `<plugin-path>` (the
      plugin's install directory — `$SRC`, absolute) and `<VERSION>` (the
-     `version` in `$SRC/.claude-plugin/plugin.json`).
+     `version` in `$SRC/.claude-plugin/plugin.json`). Exercised 2026-12-15: the
+     plugin carries **no** `version` any more (the commit is the version;
+     PROPAGATION.md § *The bundled-mode variant* says so), so there is nothing
+     there to read. Stamp the install directory's own name instead (a GitHub
+     install is laid out one directory per commit) and tell the principal that
+     is what the pin means. The stamped `grep '"version"'` then prints nothing
+     for every version, which the block already reads as *no result*, not
+     *no drift*; the pin cannot be checked by it.
+   - **Bundled mode: `<atelier-path>` in every other stamped file** (CONTRIBUTING,
+     `docs/reviews/README.md`, the onramp below the block) has no sibling
+     checkout to point at. Fill it with the same `<plugin-path>` as the block.
+     That is an absolute path, so it can run past the 85-column wrap limit on
+     lines the templates wrote short (`wrapscan` blocks the first commit):
+     rewrap the prose around it. It also names one version's directory, so it
+     goes stale on a plugin update: `hook.md` says what then.
    - `<visibility check>` → the check that answers it in this repo:
      `` `gh repo view <remote.account>/<name> --json visibility` `` once a
-     GitHub remote exists; with no remote, `` `git remote` prints nothing ``
+     GitHub remote exists *or step 7 is about to create one* (the stamp is
+     written before step 7, and `git remote` stops printing nothing the moment
+     step 7 adds `origin`, leaving the stamped check false from the first
+     push); with no remote and none planned, `` `git remote` prints nothing ``
      (PROPAGATION.md § *The standard child doctrine block*).
    - `<visibility fact>` → e.g. "PRIVATE (a push is not publication; making it
      public is a floor action)". The block's canonical text is atelier's
@@ -192,8 +218,15 @@ git config user.email "<git_identity.email>"
    # live mode, the copy itself; expect exit 0 and `[identical]` (it reads the
    # floor at the stamped pin, so a dropped marker or a reworded line shows here):
    python3 "$ATELIER_TOOLS/stampscan.py" --require-floor-stamp --root . CLAUDE.md
-   # bundled mode; expect exactly the stamped <VERSION>:
-   grep '"version"' "$SRC/.claude-plugin/plugin.json"
+   # bundled mode; the plugin has no "version", so this prints nothing and
+   # exits 1 (observed 2026-12-15): check the heading's <VERSION> against
+   # the install directory's name by eye instead.
+   # stampscan cannot check a bundled stamp: run as above it exits 2 ("no
+   # stamped block was verified … 1 unverified at the pin"), the hook plane
+   # does not run it, and the CI plane (warn-only today) reports the canonical
+   # bundled heading as drift. Read the block against PROPAGATION.md's
+   # variant by eye.
+   basename "$SRC"; grep -n 'atelier@' CLAUDE.md
    ```
 6. **Wire the safety scans** as a pre-commit hook (the repo will hold real
    content). The scanners live in the source — one source; **do not copy them into
@@ -235,6 +268,15 @@ git config user.email "<git_identity.email>"
    **Prove the hook once**: stage a fake secret and confirm the commit is
    blocked — a hook that scans nothing is the exact failure this step exists to
    prevent, and it has happened here for real (2026-07-10).
+
+   **A first commit on a new machine is also blocked until the machine has a
+   `leakscan` term list** (exercised 2026-12-15: `leakscan: --require-terms set
+   but no local term list found`, exit 2, nothing a marker or ignore clears).
+   It is once per machine, not per repo: `cp "$SRC/tools/leakscan-terms.example.txt"
+   ~/.claude/leakscan-terms.txt`, then fill it with the principal's own names,
+   addresses and identifiers (ask; never invent them). The same list is what
+   makes a planted personal detail blocked: without a term in it, only the
+   email shape is caught.
 
    If this repo needs to run a check **advisory** while it re-baselines, or needs
    a check **scoped**/**tuned** to its subject matter, declare that in

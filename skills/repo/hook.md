@@ -63,8 +63,18 @@ until then — every fresh clone or other machine needs `git config core.hooksPa
 .githooks` and the scanner path above, or a re-run of `/atelier:repo hook`;
 (b) after a **plugin update or uninstall**, re-run `/atelier:repo hook` in each
 repo that has the hook (it also refreshes the tracked copies) — the stored scanner
-path is version-pinned to the installed plugin copy, so an update leaves it
-dangling (the hook then **blocks** commits rather than waving them through, by
-design, until re-pointed); and (c) the escape hatches for a genuine false
+path names one installed copy's directory (a GitHub install lays out one
+directory per version, now per commit), so an update that removes the old
+directory leaves it dangling and the hook **blocks** commits rather than waving them through, by
+design, until re-pointed. A person sees, on the next commit:
+`pre-commit: floor.py not found under <old plugin dir>/tools — BLOCKING (fail
+closed).` (exit 1; `deadhook.py --status` shows the same with a ❌). Re-running
+steps 2–3 from the new copy clears it (exercised 2026-12-15). It re-points only
+the hook: a repo scaffolded in bundled mode also has the old directory written
+into its `CLAUDE.md` doctrine block and onramp, CONTRIBUTING and
+`docs/reviews/README.md`, and those keep naming a directory that is gone. Find
+them with `grep -rn '<old plugin dir>' .`, and tell the principal they are left
+as they are, because the pin is bumped deliberately (PROPAGATION.md § *The
+bundled-mode variant*), not by a hook re-run; and (c) the escape hatches for a genuine false
 positive (inline `…:allow:` markers / `.*scanignore` globs), and
 `git commit --no-verify` for a real emergency only.

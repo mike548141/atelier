@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-15 — `/atelier:repo create` and `hook` after a real run, `260/030`)
+- The scaffold was run end to end for the first time, in bundled mode from a stand-in plugin install, then
+  through a plugin update. The skill text now says what the run showed: the plugin carries no `version`
+  for `<VERSION>` to read (stamp the install directory's name; the stamped `grep` prints nothing);
+  `stampscan` cannot check a bundled stamp; `<atelier-path>` elsewhere becomes the plugin path, long
+  enough to need rewrapping; the stamped visibility check is the `gh` form when step 7 creates the
+  remote; a machine with no `leakscan` term list blocks its first commit; `~` in `workspace_root` is
+  expanded; the signing line no longer ends the script with exit 1; the two CI template names and
+  `SECURITY.md` are said plainly. `hook.md` now quotes what the blocked commit prints after an update and
+  says the stamped paths are not re-pointed. `docs/build/templates/gitignore` no longer names the
+  principal in a scaffolded repo's `.gitignore`.
+- **Adopter action.** None; a repo already scaffolded keeps what it has.
+
 ### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
 - The *Estate resources* bullet in the floor (`docs/method/PROPAGATION.md`, and its stamped copy in
   `docs/build/templates/CLAUDE.md`) gains one sentence: before asking the principal to do something at a
