@@ -1,4 +1,4 @@
-- [ ] 🎯 **A stranger's Claude Code session, given only the repo URL, installs
+- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-adopt) 🎯 **A stranger's Claude Code session, given only the repo URL, installs
       atelier with their permission at each step, and their later sessions run
       by it** `[L][build]`. Mike commissioned this, 2026-12-02 (words in this
       section's README). Filed 2026-12-02T09:21Z by session 75ab06e1.

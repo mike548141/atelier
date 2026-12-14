@@ -1,4 +1,4 @@
-- [ ] 🎯 **What the 2026-11-09 ruling round left open.** Queue run 722ac2e2's list,
+- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-tidy) 🎯 **What the 2026-11-09 ruling round left open.** Queue run 722ac2e2's list,
       so the next session need not re-derive it. Check each against his recorded
       answers before asking, and group by underlying decision.
   - [ ] **Builds he ordered:** the six checks (`320/810`); every check states
