@@ -21,6 +21,7 @@ from pathlib import Path
 import secretscan as ss
 import memprobe
 import test_support_regex as rxsupport
+from test_support_verdict import ThreeStateVerdict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -1224,8 +1225,11 @@ class Suppression(unittest.TestCase):
         tally = ss.Tally()
         tally.note_marker("github-token")
         out = ss.render_human([], tally)
-        self.assertIn("clean", out)
+        # 020/040: a run that excused something is not headlined `clean`.
+        self.assertIn("all accepted", out.splitlines()[0])
+        self.assertNotIn("secretscan clean", out)
         self.assertIn("1 by allow-marker", out)
+        self.assertIn("clean", ss.render_human([], ss.Tally()))
 
 
 class Redact(unittest.TestCase):
@@ -1325,6 +1329,42 @@ class WholeTree(unittest.TestCase):
             self.assertEqual(2, self._main(["--root", "repo", "repo"]))
         finally:
             os.chdir(old)
+
+
+class SecretscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = ss
+    NAME = "secretscan"
+    KEY = "key = AKIAJ7Q2XR4TP9WNB5KD"
+    CLEAN = {"a.md": "plain words\n"}
+    EXCUSED = {"b.md": KEY + "  # secretscan:allow: documented example\n"}
+    LIVE = {"c.md": KEY + "\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"d.md": self.KEY + "\n",
+                 ".secretscanignore": "# a reasoned fixture exemption\nd.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .secretscanignore", out.splitlines()[0])
+        rc, doc = self.run_json(files)
+        self.assertEqual(("accepted", 1), (doc["verdict"], doc["accepted"]))
+
+    def test_a_disabled_rule_alone_stays_clean(self):
+        root = self.build({"e.md": self.KEY + "\n"})
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ss.main(["--root", str(root), "--disable", "aws-access-key-id",
+                          "--json", "."])
+        doc = json.loads(buf.getvalue())
+        self.assertEqual((0, "clean", 0), (rc, doc["verdict"], doc["accepted"]))
+
+    def test_the_built_in_public_key_carve_out_is_not_an_excuse(self):
+        # The scanner's own carve-outs are counted on `suppressed:`, but the
+        # repo wrote nothing down, so a run that used one is not `accepted`.
+        t = ss.Tally(fingerprints=3, public_key_spans=2, url_tokens=4,
+                     unknown_scope_markers=1, disabled_rules=("x",))
+        self.assertEqual([], [p for p in t.accepted_parts() if p[0]])
+        self.assertIn("✓ secretscan clean", ss.render_human([], t))
 
 
 class CoverageLine(unittest.TestCase):

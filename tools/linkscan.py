@@ -147,6 +147,13 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.linkscanignore` globs. Not inert
+        markers (they excuse nothing) and not coverage gaps."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def take_finding_slot(self) -> bool:
         """True if a finding may still be fully built and held; False once
         the run-wide cap is reached, in which case it is counted in
@@ -929,7 +936,9 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     # the runs the cap exists for.
     over_cap = tally.findings_over_cap if tally is not None else 0
     if not findings and not over_cap:
-        out = report.clean_head("linkscan", "every internal link resolves.")
+        out = report.pass_head(
+            "linkscan", "every internal link resolves.",
+            tally.accepted_parts() if tally is not None else [])
         return out + ("\n" + tally.summary() + "\n" + tally.deferment_report()
                       + "\n" + tally.coverage()
                       if tally is not None else "")
@@ -998,6 +1007,8 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         payload = {
             "clean": not total,
+            # 020/040: beside `clean`, which keeps its meaning.
+            **report.verdict_fields(total, tally.accepted_parts()),
             "findings": report.finding_dicts("linkscan", findings,
                                              lambda f: f.kind),
             "findings_over_cap": tally.findings_over_cap,

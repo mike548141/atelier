@@ -15,6 +15,7 @@ from pathlib import Path
 
 import linkscan
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -907,6 +908,22 @@ class BoundedMemory(unittest.TestCase):
             f"single-line input (small={small_peak / 1e6:.1f} MB, "
             f"large={large_peak / 1e6:.1f} MB) — the windowed reader is no "
             "longer bounding memory for an overlong physical line (020/380).")
+
+
+class LinkscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = linkscan
+    NAME = "linkscan"
+    CLEAN = {"a.md": "[ok](b.md)\n", "b.md": "# B\n"}
+    EXCUSED = {"c.md": "[gone](gone.md) <!-- linkscan:allow: intentional -->\n"}
+    LIVE = {"d.md": "[gone](gone.md)\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"e.md": "[gone](gone.md)\n",
+                 ".linkscanignore": "# a reasoned exemption\ne.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .linkscanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

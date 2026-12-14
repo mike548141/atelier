@@ -249,6 +249,16 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.secretscanignore` globs. Not the
+        built-in carve-outs (public-key fingerprints and lines, published-URL
+        tokens: the scanner's own rules, counted on `suppressed:`), not rules
+        turned off, not coverage gaps, not inert markers. Feeds the verdict
+        and headline only, never the exit code."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def take_finding_slot(self, response: str) -> bool:
         """True if a finding with this `response` may still be fully
         materialized (built and held); False once the run-wide cap is
@@ -1960,8 +1970,9 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     advisory_over = tally.advisory_over_cap if tally is not None else 0
     lines: list[str] = []
     if not blocking and not blocking_over:
-        lines.append(report.clean_head("secretscan",
-                                       "no credentials in the scanned lines."))
+        lines.append(report.pass_head(
+            "secretscan", "no credentials in the scanned lines.",
+            tally.accepted_parts() if tally is not None else []))
         if tally is not None:
             lines.append(tally.summary())
             lines.extend(_fingerprint_locations_line(tally))
@@ -2104,6 +2115,9 @@ def _main(argv: list[str] | None = None) -> int:
             # run that has advisory findings in it.
             "clean": not findings and not blocking_total and not advisory_total,
             "blocked": bool(blocking_total),
+            # 020/040: `verdict` (clean | accepted | blocked) and `accepted`
+            # (markers + ignore globs) beside `clean`, which keeps its meaning.
+            **report.verdict_fields(blocking_total, tally.accepted_parts()),
             "counts": {"blocking": blocking_total,
                        "advisory": advisory_total},
             "findings": report.finding_dicts("secretscan", findings,

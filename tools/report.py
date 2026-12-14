@@ -573,6 +573,46 @@ def accepted_head(name: str, detail: str) -> str:
             f"{detail}.")
 
 
+def accepted_detail(parts: Iterable[tuple[int, str]]) -> str:
+    """`35 by allow-marker, 7 file(s) by .leakscanignore`: the non-zero
+    `(count, label)` pairs a scanner excused, joined for `accepted_head`. A
+    zero is left out here because the headline names what was excused; the
+    `suppressed:` line beneath it keeps every known zero."""
+    return ", ".join(f"{n} {label}" for n, label in parts if n)
+
+
+def pass_head(name: str, clean_detail: str,
+              accepted: Sequence[tuple[int, str]]) -> str:
+    """The headline of a run that blocks nothing (020/040): `accepted_head` if
+    any `(count, label)` in `accepted` is above zero, else `clean_head`. A
+    scanner passes only what its repo wrote down to excuse (markers, ignore-file
+    globs, header hatches); rules switched off, a scanner's own built-in
+    exclusions and coverage gaps are not in it, they have their own lines."""
+    if any(n for n, _ in accepted):
+        return accepted_head(name, accepted_detail(accepted))
+    return clean_head(name, clean_detail)
+
+
+def verdict_fields(blocking: "int | bool",
+                   accepted: "int | Sequence[tuple[int, str]]") -> dict:
+    """The two `--json` fields every adopting scanner adds beside `clean`:
+    `verdict` (`clean` | `accepted` | `blocked`) and `accepted` (the count).
+    `accepted` is the count itself or the same `(count, label)` pairs the
+    headline took, summed here so the two cannot disagree. `clean` keeps its
+    own meaning in each scanner; a consumer that gates on it or on the exit
+    code sees no change."""
+    n = accepted if isinstance(accepted, int) else sum(c for c, _ in accepted)
+    return {"verdict": verdict(blocking, n), "accepted": n}
+
+
+def marker_glob_parts(markers: int, files_by_glob: int,
+                      ignore_file: str) -> list[tuple[int, str]]:
+    """The excuses most scanners share, as `pass_head` / `verdict_fields`
+    take them: allow-markers and ignore-file globs."""
+    return [(markers, "by allow-marker"),
+            (files_by_glob, f"file(s) by {ignore_file}")]
+
+
 def findings_head(name: str, count: int, noun: str = "finding(s)",
                   tail: str = ".") -> str:
     """`✗ <name>: <count> <noun><tail>` — the tail carries each guard's own

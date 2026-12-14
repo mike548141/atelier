@@ -216,6 +216,14 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.spellscanignore` globs. Not the
+        scanner's own `ALLOWLIST_PHRASES` (built in, not the repo's word),
+        not inert markers, not coverage gaps."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def note_marker(self, rule: str) -> None:
         self.by_marker[rule] = self.by_marker.get(rule, 0) + 1
 
@@ -782,7 +790,9 @@ def scan_staged(added: dict[str, set[int]], root: Path,
 
 def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     if not findings:
-        out = report.clean_head("spellscan", "no US spellings found.")
+        out = report.pass_head(
+            "spellscan", "no US spellings found.",
+            tally.accepted_parts() if tally is not None else [])
         return out + ("\n" + tally.summary() + "\n" + tally.deferment_report()
                       + "\n" + tally.coverage()
                       if tally is not None else "")
@@ -882,6 +892,9 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "clean": not findings,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # live finding is `blocked` here though the exit stays 0.
+            **report.verdict_fields(len(findings), tally.accepted_parts()),
             "warn": args.warn,
             "findings": report.finding_dicts("spellscan", findings,
                                              lambda f: f.match.lower()),

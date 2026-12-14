@@ -14,6 +14,7 @@ from pathlib import Path
 
 import licenscan as lc
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -797,6 +798,29 @@ class ScopedMarker(unittest.TestCase):
     def test_every_kind_a_finding_can_have_is_a_known_scope(self):
         rep = lc.scan_repo(lc.Path("."), [("pyproject.toml", 'license = "x"\n')], "MIT")
         self.assertLessEqual(kinds(rep), lc.FINDING_KINDS)
+
+
+class LicenscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = lc
+    NAME = "licenscan"
+    _SPDX = "# SPDX-License-" + "Identifier: "
+    CLEAN = {"LICENSE": APACHE}
+    EXCUSED = {"LICENSE": APACHE,
+               "vendor/v.py": _SPDX + f"GPL-3.0  # {_MARK}: dual-licensed\n"}
+    LIVE = {"LICENSE": APACHE, "vendor/x.py": _SPDX + "AGPL-3.0\n"}
+
+    def argv(self, root):
+        return [str(root)]
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {**self.LIVE,
+                 ".licenscanignore": "# a reasoned exemption\nvendor/x.py\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        # The count is the scan's own (it walks the tree twice and counts the
+        # glob's hit each time), so the wording is pinned, not the number.
+        self.assertIn("file(s) by .licenscanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -946,6 +947,22 @@ class StagedPlane(StagedPlaneBase):
         rc, out = self._run("docs")
         self.assertEqual(1, rc, out)
         self.assertIn("docs/big.md:20001", out)
+
+
+class DatescanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = ds
+    NAME = "datescan"
+    CLEAN = {"docs/a.md": "Stamped 2026-07-23.\n"}
+    EXCUSED = {"docs/b.md": "filed yesterday  <!-- datescan:allow: quoted -->\n"}
+    LIVE = {"docs/c.md": "filed yesterday\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"docs/d.md": "filed yesterday\n",
+                 ".datescanignore": "# a reasoned exemption\ndocs/d.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .datescanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

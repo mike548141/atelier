@@ -259,6 +259,14 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.datescanignore` globs. Not the
+        report-only blockquote class (it has its own advisory line), not inert
+        markers, not coverage gaps."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def note_marker(self, kind: str) -> None:
         self.by_marker[kind] = self.by_marker.get(kind, 0) + 1
 
@@ -930,8 +938,9 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     findings = [f for f in findings if f.blocks]
     tail = [advisory_count_line(len(advisory)), *render_advisory(advisory)]
     if not findings:
-        out = [report.clean_head("datescan",
-                                 "no relative-time words or non-ISO dates found.")]
+        out = [report.pass_head(
+            "datescan", "no relative-time words or non-ISO dates found.",
+            tally.accepted_parts() if tally is not None else [])]
         if tally is not None:
             out.append(tally.summary())
             out.append(tally.deferment_report())
@@ -1037,6 +1046,9 @@ def _main(argv: list[str] | None = None) -> int:
             # on exactly what it did.
             "clean": not blocking,
             "blocked": bool(blocking) and not args.warn,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # live finding is `blocked` here though the exit stays 0.
+            **report.verdict_fields(len(blocking), tally.accepted_parts()),
             "counts": {"blocking": len(blocking), "advisory": len(advisory)},
             "warn": args.warn,
             "findings": report.finding_dicts("datescan", blocking,

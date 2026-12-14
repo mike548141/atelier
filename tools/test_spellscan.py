@@ -9,6 +9,7 @@ from pathlib import Path
 
 import spellscan as ss
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -750,6 +751,22 @@ class CoverageLine(unittest.TestCase):
         self.assertEqual({"files_opened": 1, "lines_read": 1,
                           "scanned_nothing": False},
                          json.loads(out)["coverage"])
+
+
+class SpellscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = ss
+    NAME = "spellscan"
+    CLEAN = {"a.md": "the colour choice\n"}
+    EXCUSED = {"b.md": "the color choice <!-- spellscan:allow: quoting an API field -->\n"}
+    LIVE = {"c.md": "the color choice\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"d.md": "the color choice\n",
+                 ".spellscanignore": "# a reasoned exemption\nd.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .spellscanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

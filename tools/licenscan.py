@@ -495,6 +495,14 @@ class Report:
     def coverage(self) -> str:
         return report.coverage_line(self.files_opened, self.lines_read)
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.licenscanignore` globs. Not the
+        files read truncated past the size cap (a coverage gap, on its own
+        count)."""
+        return [(self.suppressed_declarations, "declaration(s) by allow-marker"),
+                (self.files_by_glob, f"file(s) by {IGNORE_FILE}")]
+
     def deferment_report(self) -> str:
         return allowmarker.deferment_report(
             IGNORE_FILE, self.deferments + self.marker_deferments)
@@ -808,12 +816,14 @@ def render_human(rep: Report) -> str:
     lines: list[str] = []
     if not blocking:
         if not advisory:
-            lines.append(report.clean_head(
-                "licenscan", f"repo licence {lic}, all declarations agree."))
+            lines.append(report.pass_head(
+                "licenscan", f"repo licence {lic}, all declarations agree.",
+                rep.accepted_parts()))
         else:
-            lines.append(report.clean_head(
+            lines.append(report.pass_head(
                 "licenscan", f"nothing blocks a publish — repo licence {lic}; "
-                             "see the advisory findings below."))
+                             "see the advisory findings below.",
+                rep.accepted_parts()))
         lines.append(_suppression_line(rep))
         lines.append(rep.deferment_report())
         lines.append(rep.coverage())
@@ -884,6 +894,8 @@ def _main(argv: list[str] | None = None) -> int:
             # green tick off a run that has advisory findings in it.
             "clean": rep.clean,
             "blocked": bool(blocking),
+            # 020/040: beside `clean`, which keeps its meaning.
+            **report.verdict_fields(len(blocking), rep.accepted_parts()),
             "counts": {"blocking": len(blocking), "advisory": len(advisory)},
             "repo_license": rep.repo_license,
             "repo_license_declared": rep.repo_license_declared,

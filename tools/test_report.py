@@ -428,6 +428,32 @@ class TestReportLines(unittest.TestCase):
                          report.accepted_head("d", "2 by marker"))
         self.assertNotIn("clean", report.accepted_head("d", "2 by marker"))
 
+    def test_pass_head_and_verdict_fields_for_the_adopting_scanners(self):
+        """020/040: the one place a scanner turns its tally into a headline and
+        its two --json fields. Zeros are left out of the detail, a single
+        excused thing is enough, and a live finding wins."""
+        self.assertEqual("✓ d clean \u2014 nothing.",
+                         report.pass_head("d", "nothing.", [(0, "a"), (0, "b")]))
+        self.assertEqual("✓ d clean \u2014 nothing.",
+                         report.pass_head("d", "nothing.", []))
+        self.assertEqual(
+            "✓ d all accepted \u2014 nothing live; excused, not absent: "
+            "3 by marker, 1 file(s) by .dignore.",
+            report.pass_head("d", "nothing.", [(3, "by marker"), (0, "x"),
+                                               (1, "file(s) by .dignore")]))
+        self.assertEqual("2 a", report.accepted_detail([(2, "a"), (0, "b")]))
+        self.assertEqual({"verdict": "clean", "accepted": 0},
+                         report.verdict_fields(0, 0))
+        self.assertEqual({"verdict": "accepted", "accepted": 4},
+                         report.verdict_fields(0, 4))
+        self.assertEqual({"verdict": "accepted", "accepted": 5},
+                         report.verdict_fields(0, [(3, "a"), (2, "b")]))
+        self.assertEqual([(2, "by allow-marker"), (0, "file(s) by .x")],
+                         report.marker_glob_parts(2, 0, ".x"))
+        # A live finding wins over any amount excused.
+        self.assertEqual({"verdict": "blocked", "accepted": 4},
+                         report.verdict_fields(1, 4))
+
     def test_cap_part_and_over_cap_line(self):
         self.assertEqual(report.cap_part(0, 7),
                          "0 beyond the 7-finding cap (counted, not listed)")
@@ -611,7 +637,12 @@ class TestScannerLinePins(unittest.TestCase):
                                       ".datescanignore · 0 over-long line(s) scanned "
                                       "truncated · 0 marker(s) naming no rule"
                                       "\n    allow-marker breakdown: a×1, b×1")
+        # 020/040: a tally that excused something heads `all accepted`; the
+        # `clean` line is for a run that excused nothing.
         self.assertEqual(m.render_human([], t).splitlines()[0],
+                         "✓ datescan all accepted — nothing live; excused, not "
+                         "absent: 2 by allow-marker.")
+        self.assertEqual(m.render_human([], m.Tally()).splitlines()[0],
                          "✓ datescan clean — no relative-time words or non-ISO "
                          "dates found.")
         out = m.render_human([m.Finding("a.md", 1, "k", "w", "d")], t)

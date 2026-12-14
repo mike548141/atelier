@@ -1,5 +1,8 @@
 """Stdlib-only tests for pathscan (no pytest needed): `python3 -m unittest`."""
 
+import contextlib
+import io
+import json
 import shutil
 import sys
 import tempfile
@@ -18,6 +21,7 @@ except ImportError:
     import pathscan as ps
 
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -1701,6 +1705,40 @@ class SelftestExercisesBothBehaviours(unittest.TestCase):
         body = src[src.index("def _selftest"):]
         self.assertIn("{ghost,real}", body)
         self.assertIn("./nosuch/same.sh", body)
+
+
+class PathscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = ps
+    NAME = "pathscan"
+    CLEAN = {"README.md": "see `tools/real.py`\n", "tools/real.py": "x\n"}
+    EXCUSED = {"README.md": "see `tools/ghost.py` <!-- pathscan:allow: a stub -->\n"}
+    LIVE = {"LIVE.md": "see `tools/ghost.py`\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"d.md": "see `tools/ghost.py`\n",
+                 ".pathscanignore": "# a reasoned exemption\nd.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .pathscanignore", out.splitlines()[0])
+
+    def test_a_record_file_left_out_by_default_is_not_an_excuse(self):
+        # The scan's own default exclusion, said on `suppressed:`, is not
+        # something the repo wrote down: a run that used it stays clean.
+        files = {"docs/sessions/2026-01-01-0000-x.md": "see `tools/ghost.py`\n",
+                 "README.md": "plain\n"}
+        rc, doc = self.run_json(files)
+        self.assertEqual((0, "clean", 0), (rc, doc["verdict"], doc["accepted"]))
+
+    def test_under_warn_a_live_finding_is_still_blocked_in_the_verdict(self):
+        rc, doc = self.run_json({**self.LIVE})
+        self.assertEqual((1, "blocked"), (rc, doc["verdict"]))
+        root = self.build(self.LIVE)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ps.main(["--root", str(root), "--warn", "--json", "."])
+        doc = json.loads(buf.getvalue())
+        self.assertEqual((0, "blocked"), (rc, doc["verdict"]))
 
 
 if __name__ == "__main__":

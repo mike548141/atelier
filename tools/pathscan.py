@@ -544,6 +544,15 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.pathscanignore` globs. Not the record
+        files the scan leaves out by default (its own rule, counted on
+        `suppressed:` and lifted by `--include-records`), and not the over-cap
+        or brace-cap counts (coverage gaps, said on their own lines)."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def take_finding_slot(self) -> bool:
         """True if a finding may still be fully built and held; False once
         the run-wide cap is reached, in which case it is counted in
@@ -1553,8 +1562,9 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     # the runs the cap exists for.
     over_cap = tally.findings_over_cap if tally is not None else 0
     if not findings and not over_cap:
-        out = report.clean_head(
-            "pathscan", "every candidate repo-path reference resolves.")
+        out = report.pass_head(
+            "pathscan", "every candidate repo-path reference resolves.",
+            tally.accepted_parts() if tally is not None else [])
         return out + ("\n" + tally.summary() + "\n" + tally.deferment_report()
                       + "\n" + tally.coverage()
                       if tally is not None else "")
@@ -1663,6 +1673,9 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         payload = {
             "clean": not total,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # live finding is `blocked` here though the exit stays 0.
+            **report.verdict_fields(total, tally.accepted_parts()),
             "warn": args.warn,
             "findings": report.finding_dicts("pathscan", findings,
                                              lambda f: f.kind),

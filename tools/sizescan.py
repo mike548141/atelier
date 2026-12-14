@@ -1033,6 +1033,17 @@ def _suppression_line(files_allowed: int, files_by_glob: int,
          report.cap_part(cold_over_cap, MAX_MATERIALIZED_FINDINGS)])
 
 
+def accepted_parts(files_allowed: int,
+                   files_by_glob: int) -> list[tuple[int, str]]:
+    """What the scan excused by a mechanism the repo wrote down (020/040): an
+    archive store's `sizescan:allow` header and `.sizescanignore` globs. Not
+    an inert hatch (it exempts nothing), not a roadmap under a store
+    directory (a scope reduction the scan makes itself, on its own line), not
+    an unrecognised scope (already inside the header count), not the cap."""
+    return [(files_allowed, "file(s) by sizescan:allow header"),
+            (files_by_glob, f"file(s) by {IGNORE_FILE}")]
+
+
 def _inert_block(orphans: list[InertHatch]) -> list[str]:
     """The report's section for inert hatches that are not already named under
     a cold-content finding. Empty when there are none. The reason is not one
@@ -1090,9 +1101,10 @@ def render_human(findings: list[Finding], files_allowed: int = 0,
     if coverage is not None:
         tally += "\n" + report.coverage_line(*coverage)
     if not findings:
-        return "\n".join([report.clean_head(
+        return "\n".join([report.pass_head(
             "sizescan", "no relocatable cold content on the hot path; "
-                        "archive stores hold no live markers.")]
+                        "archive stores hold no live markers.",
+            accepted_parts(files_allowed, files_by_glob))]
                          + _inert_block(orphans) + _loose_block(loose)
                          + [tally])
     n_cold = sum(1 for f in findings if f.cold_items)
@@ -1234,6 +1246,10 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "clean": not findings,
+            # 020/040: beside `clean`, which keeps its meaning. A flagged file
+            # is `blocked` here even without --check, which only sets the exit.
+            **report.verdict_fields(len(findings), accepted_parts(
+                counts["files_allowed"], counts["files_by_glob"])),
             # Completed items counted but not listed (past the run-wide cap):
             # known zero printed, so two runs compare (rule b).
             "cold_items_over_cap": counts["cold_over_cap"],

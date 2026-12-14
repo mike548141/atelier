@@ -27,6 +27,7 @@ from pathlib import Path
 
 import sizescan
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -1320,6 +1321,44 @@ class StagedPlane(StagedPlaneBase):
         rc, out = self._check("--json")
         self.assertEqual(1, rc)
         self.assertEqual("docs/ROADMAP.md", json.loads(out)["findings"][0]["path"])
+
+
+class SizescanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    `--check` is what gives sizescan an exit 1; the verdict does not need it."""
+    module = sizescan
+    NAME = "sizescan"
+    BLOCKED_HEAD = "⚠ sizescan"
+    CLEAN = {"docs/ROADMAP.md": "- [ ] open\n"}
+    EXCUSED = {"docs/ROADMAP-DONE.md":
+               "<!-- sizescan:allow: an index, no live work -->\n- [ ] open\n"}
+    LIVE = {"docs/ROADMAP.md": "- [ ] open\n- [x] done\n"}
+
+    def argv(self, root):
+        return ["--check", "--root", str(root), str(root)]
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"docs/ROADMAP-DONE.md": "- [ ] open\n",
+                 ".sizescanignore":
+                     "# a reasoned exemption\ndocs/ROADMAP-DONE.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .sizescanignore", out.splitlines()[0])
+
+    def test_a_flagged_file_is_blocked_in_the_verdict_without_check(self):
+        root = self.build(self.LIVE)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = sizescan.main(["--root", str(root), "--json", str(root)])
+        doc = json.loads(buf.getvalue())
+        self.assertEqual((0, "blocked", False),
+                         (rc, doc["verdict"], doc["clean"]))
+
+    def test_an_inert_hatch_alone_is_not_an_excuse(self):
+        # A hatch that exempts nothing is named elsewhere; it is not accepted.
+        files = {"docs/ROADMAP.md": "<!-- sizescan:allow: nothing -->\n- [ ] open\n"}
+        rc, doc = self.run_json(files)
+        self.assertEqual((0, "clean", 0), (rc, doc["verdict"], doc["accepted"]))
 
 
 if __name__ == "__main__":
