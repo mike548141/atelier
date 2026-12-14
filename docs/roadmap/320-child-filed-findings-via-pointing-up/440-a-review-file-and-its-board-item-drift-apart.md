@@ -1,4 +1,4 @@
-- [ ] 🔎 **A review file's follow-up list and the board item that points at it
+- [x] **A review file's follow-up list and the board item that points at it
       drift apart — and one time in five, measured, they disagree about the
       live state** `[M][tooling]` — filed by a private child 2026-09-26 via
       § *Pointing up*, on its principal's instruction to file. A tooling
@@ -117,3 +117,8 @@
         files dated on or after the boundary that lack the lines, per child,
         and read what the warning has caught by then. If the warning is not
         read, or catches nothing, close this item as warn-only and file nothing.
+      - **Closed warn-only, 2026-12-14 (queue run 4817868d).** The probe this item asked for,
+        over every child checked out on the machine that has a floor config: 160 review files
+        dated on or after the boundary, 2 without the two header lines, in two repos. The
+        warning is being read. A block would put a red on every child's next CI run to catch
+        1 file in 80, so none is built. Run's choice, reversible by one constant.

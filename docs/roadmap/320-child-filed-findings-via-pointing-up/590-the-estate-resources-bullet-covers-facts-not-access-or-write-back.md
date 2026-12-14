@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: the floor's *Estate resources* bullet covers facts —
+- [x] **Hand-up: the floor's *Estate resources* bullet covers facts —
       don't re-derive, don't copy down — and says nothing about the two
       behaviours the principal keeps having to ask for: drawing on the
       estate root's access before asking him to act at a provider, and
@@ -49,3 +49,21 @@
       forbids re-deriving, with no check-the-root-before-asking and no
       write-back duty; `ACCESS.md` and `REACH.md:116` do not supply them.
       Same bullet as `320/410`, `320/380`(ii) and `320/540`: sequence them.
+
+      **Both halves are in the floor now (2026-12-14, queue run 4817868d).** (b), writing a
+      fact up to the root, was already in the bullet when this run read it. (a) is added:
+      look in the root for a credential or a way to mint one before asking the principal to
+      act by hand, and record the asking as an exception. The wording is the run's, on the
+      evidence of his words above; the floor bullet was chosen over `REACH.md` because the
+      child that needed the reminder had read only the floor. "Within this repo's grants"
+      keeps `AUTONOMY.md`'s always-confirm list and `REACH.md`'s boundary in force. Children
+      take it at their next pin bump. His acceptance test stands: count the reminders in his
+      own turns before and after. Its cold pass is queued as `160/2210`.
+
+      Commitment: every session in every repo reads this bullet and acts on it.
+
+      Worst failure: a session reads "look in the root" as leave to use any credential it
+      finds there, and acts at a provider past its grant.
+
+      Why the floor misses it: `stampscan` proves the copies match, never that the words are
+      safe, and a session that overreached would look like one that obeyed.

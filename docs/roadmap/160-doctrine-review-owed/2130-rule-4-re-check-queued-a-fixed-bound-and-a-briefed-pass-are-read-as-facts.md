@@ -9,5 +9,6 @@
       *Delta, scoped to paths:* `tools/pointerscan.py`, `tools/reviewscan.py`,
       `tools/test_pointerscan.py`, `tools/README.md`, `docs/method/REVIEW.md` rule 4: the
       commits that fix `MB1` and `BV1`, up to and including the commit that lands this
-      pointer.
+      pointer. Widened 2026-12-14: also `docs/method/REVIEW.md`'s *One list, assembled*
+      paragraph, in the commit that closes `200/060`; the script it names is `160/2190`.
       *Intent records:* [`1930-rule-4-cold-pass-queued-pointer-bound-names-no-symbolic-ref.md`](1930-rule-4-cold-pass-queued-pointer-bound-names-no-symbolic-ref.md) and [`2080-rule-4-second-full-cold-pass-queued-the-review-bar.md`](2080-rule-4-second-full-cold-pass-queued-the-review-bar.md).

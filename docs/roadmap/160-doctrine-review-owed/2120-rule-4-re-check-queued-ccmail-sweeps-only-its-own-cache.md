@@ -10,7 +10,9 @@
       `instruments/man/ccmail.1`, `instruments/install`, `instruments/install.test.js`,
       `instruments/README.md`, `docs/decisions/0006-instruments-in-atelier.md`,
       `CHANGELOG.md`: the commits that close `160/1200`, up to and including the commit that
-      lands this pointer.
+      lands this pointer. Widened 2026-12-14: also the lines of `instruments/ccmail` that
+      moved into `instruments/ccfiles.js`, in the commit that closes `210/140`; the module
+      itself is `160/2200`.
       *Open sibling:* `160/1610` shares `instruments/install` and is briefed, and a brief pins
       its delta, so this is its own pass.
       *Intent record:*

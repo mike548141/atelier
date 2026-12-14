@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-ccgrab) 🎯 **`ccgrab` — a web-media capture instrument (Mike commissioned 2026-09-09;
+- [x] **`ccgrab` — a web-media capture instrument (Mike commissioned 2026-09-09;
   placement RULED 2026-09-09 — `instruments/`; idea recorded, build NOT started)**
 
   **What grounded it.** A session captured a public vendor webinar end to end —
@@ -121,3 +121,16 @@
       **Left, not built:** still frames (`ffmpeg`), a `yt-dlp` fallback, putting a
       stream together, a second named platform, and any clean-up of the cache.
       `instruments/install` has not been run, so the command is not on `PATH` yet.
+
+      Closed 2026-12-14: his pick was one site first, and that is built. What is left is
+      optional and waits for a page that needs it. Its cold pass is queued as `160/2200`.
+
+      Commitment: a session trusts its "found", "none", "unknown" and "not gated", and
+      opens addresses a stranger's page supplies; `ccmail` and `ccarchive` now rest on the
+      shared guard that keeps mail and transcripts out of a repo.
+
+      Worst failure: a gated page is read as open and its owner's restricted content is
+      taken, or the shared guard lets private data into a public repo.
+
+      Why the floor misses it: the gate rule rests on two real pages and the stub pages share
+      the build's idea of the layout, so a different kind of gate looks like a success.

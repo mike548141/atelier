@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-checklist) **Two-layer acceptance criteria, one verification pass.** (Build item —
+- [x] **Two-layer acceptance criteria, one verification pass.** (Build item —
       waits on the 🎯 rulings above; the mining record's "how the registry
       would be checked" section holds the proposal.) Per-change
       criteria (task-specific) + the invariant catalogue (loaded automatically)
@@ -23,9 +23,14 @@
       **Not done:** atelier declares no line of its own, since no
       repo-specific rule was grounded for one, so no real declaration has run.
 
-      What rests on it: each cold reviewer's checklist, in every repo. Worst
-      failure: a line that should have run is left out, and the review reads as
-      complete. What would show it: the tests hold the parse of `REVIEW.md`, the
-      globs and the refusals, and a line left out is printed with its globs; a
-      wrong glob that its reader does not question, or a local line whose words
-      loosen a shared one, would not show in tests, the floor or normal use.
+      Closed 2026-12-14. Its cold pass, with `080`'s, is queued as `160/2190`.
+
+      Commitment: each cold reviewer's checklist, in every repo, is the one this script
+      prints.
+
+      Worst failure: a line that should have run is left out, and the review reads as
+      complete.
+
+      Why the floor misses it: the tests hold the parse of `REVIEW.md`, the globs and the
+      refusals, and a line left out is printed with its globs; a wrong glob that its reader
+      does not question, or a local line whose words loosen a shared one, shows nowhere.

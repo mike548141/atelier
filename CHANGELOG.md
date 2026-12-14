@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
+- The *Estate resources* bullet in the floor (`docs/method/PROPAGATION.md`, and its stamped copy in
+  `docs/build/templates/CLAUDE.md`) gains one sentence: before asking the principal to do something at a
+  provider by hand, look in the root for a credential or a way to mint one, and record the asking as an
+  exception.
+- **Adopter action.** At the next pin bump, re-copy the floor block.
+
 ### Added (2026-12-14 — `secretscan` can vouch for one value, `320/140`)
 - **`.secretscanvalues`**, a repo-root file for a value in a file that can hold no allow-marker (generated
   JSON). One entry a line: the SHA-256 of the exact token, the path glob it counts in, a reason, and an

@@ -121,10 +121,14 @@ in atelier and is read on demand — never wholesale.
   fact of this kind it learns (an invoice, a mail, a provider's page, the
   principal's word; never a secret's value) up to the root with its source and
   date; where the root cannot be reached, it holds the fact in its own record
-  marked owed to the root. The **expected toolbox** (which tools to expect, and
-  how to find them) is atelier's: `method/TOOLBOX.md`. The root is a private
-  repo like any other: it may be named, and in a public tree what it holds and
-  its condition go by type only (`RECORD.md` § *The record is public*).
+  marked owed to the root. Before asking the principal to do something at a
+  provider by hand, look in the root for a credential that reaches it, or a way
+  to mint one, and use that within this repo's grants; asking him instead is an
+  exception, recorded with its reason. The **expected toolbox** (which tools to
+  expect, and how to find them) is atelier's: `method/TOOLBOX.md`. The root is a
+  private repo like any other: it may be named, and in a public tree what it
+  holds and its condition go by type only (`RECORD.md` § *The record is
+  public*).
 - **This repo's visibility:** <visibility fact>.
   Verify: <visibility check>.
 <!-- stamp:end -->

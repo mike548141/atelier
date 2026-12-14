@@ -1,5 +1,6 @@
-- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-checklist) **Where does the registry live? — the SCANNER half is answered and built
-      (2026-07-26); the CHECKLIST half is still open.** Both layers, as proposed:
+- [x] **Where does the registry live? — the SCANNER half is answered and built
+      (2026-07-26); the CHECKLIST half is built
+      (2026-12-14).** Both layers, as proposed:
       an atelier-shared floor (fleet-wide, the current scanners) plus a
       repo-local append (a child's own conventions), same layering as doctrine —
       shared floor, local append, child may narrow-not-contradict.
@@ -25,3 +26,4 @@
       it. **What no script holds:** a line whose words contradict a shared one.
       The printed list tells the reviewer that it does not bind and is a
       finding. `floorfleet` does not show these lines yet.
+      Closed 2026-12-14; the cold pass it shares with `060` is `160/2190`.
