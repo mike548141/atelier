@@ -38,7 +38,7 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const store = require(path.join(__dirname, 'ccstore.js'));
-const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags } = store;
+const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags, keepRicher } = store;
 
 // Source selection (archive vs live), read straight off argv so the log-reading
 // functions below can consult it. Module-load-inert — no output, no exit. --dest
@@ -809,22 +809,6 @@ function eventFrom(o, ctx) {
   };
 }
 
-// Keep the richest record for a dedup key: the one with the most tokens wins
-// (max-total-wins). Claude Code re-emits the same (message.id, requestId) on more
-// than one JSONL line — a streaming/replay artefact — and the copies can differ:
-// an earlier line carries the complete usage, a trailing line carries partial or
-// zeroed counts. Last-wins takes that trailing line and undercounts; first-wins
-// undercounts the other way (~4% on partial-first streams). The complete line is
-// always the max, so max-total-wins recovers it in both directions — and matches
-// ccusage exactly (measured $0.00 per-model on the static matched set; last-wins
-// left sonnet-5 short by ~1.5% via zero/partial-tail duplicate lines). For the
-// ordinary single-copy or ascending-stream case the final line already *is* the
-// max, so this is identical to last-wins there. Mutates `map`; returns nothing.
-function keepRicher(map, key, e) {
-  const prev = map.get(key);
-  if (!prev || (e.total || 0) > (prev.total || 0)) map.set(key, e);
-}
-
 // Parse one session log's whole text into its list of (pre-dedup) events, each
 // tagged with its encoded-dir and dedup key. Pulled out of the walk so a cached
 // file can skip it entirely — this gunzip+JSON.parse loop is the expensive work
@@ -841,15 +825,14 @@ function parseFileEvents(full, enc, session, sub, covers, pricing) {
     const e = eventFrom(o, { repo: '', session, sub, covers, pricing });
     if (!e) continue;
     e._enc = enc;
-    const mid = (o.message && o.message.id) || '';
-    e._key = mid ? mid + '|' + (o.requestId || '') : null;
+    e._key = store.messageKey(o);
     out.push(e);
   }
   return out;
 }
 
 // Walk every session log, emit one event per priced assistant message. Dedups on
-// (message.id, requestId) via keepRicher (max-total-wins, see above). A message
+// (message.id, requestId) via keepRicher (max-total-wins, see ccstore.js). A message
 // with no id is always kept. Returns events + encoded→label map + unpriced tally.
 //
 // `rollup` (archive mode only; null disables) is the speed layer: { path, sig }.

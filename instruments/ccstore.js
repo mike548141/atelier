@@ -73,6 +73,30 @@ function extractText(content) {
   return content.filter((b) => b && b.type === 'text').map((b) => (typeof b.text === 'string' ? b.text : '')).join('\n');
 }
 
+function messageKey(o) {
+  const mid = o && o.message && o.message.id;
+  return mid ? mid + '|' + (o.requestId || '') : null;
+}
+// One message, several lines. Claude Code writes the same message (the same
+// message.id and requestId) on more than one line of a log, and a tool that adds
+// up tokens or cost must count it once. messageKey is that identity, null for a
+// record with no message id (kept as it is). keepRicher keeps, for one key, the
+// copy with the most tokens: the one with the most tokens wins
+// (max-total-wins). Claude Code re-emits the same (message.id, requestId) on more
+// than one JSONL line — a streaming/replay artefact — and the copies can differ:
+// an earlier line carries the complete usage, a trailing line carries partial or
+// zeroed counts. Last-wins takes that trailing line and undercounts; first-wins
+// undercounts the other way (~4% on partial-first streams). The complete line is
+// always the max, so max-total-wins recovers it in both directions — and matches
+// ccusage exactly (measured $0.00 per-model on the static matched set; last-wins
+// left sonnet-5 short by ~1.5% via zero/partial-tail duplicate lines). For the
+// ordinary single-copy or ascending-stream case the final line already *is* the
+// max, so this is identical to last-wins there. Mutates `map`; returns nothing.
+function keepRicher(map, key, e) {
+  const prev = map.get(key);
+  if (!prev || (e.total || 0) > (prev.total || 0)) map.set(key, e);
+}
+
 // A log's full text, an archived .gz gunzipped.
 function readLogText(file) {
   const raw = fs.readFileSync(file);
@@ -166,6 +190,6 @@ function datalessPaths(paths) {
 
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
-  parseRecord, extractText,
+  parseRecord, extractText, messageKey, keepRicher,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,
 };

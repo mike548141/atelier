@@ -89,5 +89,19 @@
    ],
    "text": "ok"
   }
- ]
+ ],
+ "duplicates": {
+  "file": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+  "keys": [
+   "m1|r1",
+   "m1|r1",
+   "m1|r1",
+   "m2|r2"
+  ],
+  "kept": {
+   "m1|r1": 60,
+   "m2|r2": 14
+  },
+  "unkeyed": 1
+ }
 }

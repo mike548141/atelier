@@ -124,3 +124,21 @@ test('a log is read as records: unknown kinds kept, torn or non-object lines dro
 test('a message text is its text blocks, whatever shape the content takes', () => {
   for (const c of cases.text) assert.equal(store.extractText(c.content), c.text, JSON.stringify(c.content));
 });
+
+test('one message written on several lines is kept once, as its fullest copy', () => {
+  const total = (o) => ((o.message.usage || {}).input_tokens || 0) + ((o.message.usage || {}).output_tokens || 0);
+  const keys = [], byKey = new Map();
+  let unkeyed = 0;
+  for (const o of fixtureText(cases.duplicates.file).split('\n').map(store.parseRecord).filter((r) => r && r.type === 'assistant')) {
+    const k = store.messageKey(o);
+    if (!k) { unkeyed++; continue; }
+    keys.push(k);
+    store.keepRicher(byKey, k, { total: total(o) });
+  }
+  assert.deepEqual(keys, cases.duplicates.keys);
+  assert.deepEqual(Object.fromEntries([...byKey].map(([k, e]) => [k, e.total])), cases.duplicates.kept);
+  assert.equal(unkeyed, cases.duplicates.unkeyed);
+  assert.equal(store.messageKey({ message: { id: 'a' } }), 'a|');
+  assert.equal(store.messageKey({ message: {} }), null);
+  assert.equal(store.messageKey(null), null);
+});
