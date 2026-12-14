@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-01-02T03:04:01.000Z","message":{"role":"user","content":"no working directory is recorded here"}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:02.000Z","requestId":"r3","message":{"id":"m3","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":1,"output_tokens":1},"content":[{"type":"text","text":"ok"}]}}

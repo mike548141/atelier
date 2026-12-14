@@ -230,7 +230,7 @@ function deleteRoutes(command) {
 // approval nobody gave. Each arrives with is_error set. A failed command
 // (a non-zero exit) is not a refusal and does not match.
 const REFUSAL = /^\s*(?:Permission to use \S+[\s\S]*? has been denied|Permission for this action was denied|The user doesn't want to proceed with this tool use|Auto mode could not evaluate this action and is blocking it|This \S+ command [\s\S]*?require approval)/;
-const isRefusal = (b) => !!(b && b.is_error) && REFUSAL.test(typeof b.content === 'string' ? b.content : cct.extractText(b.content));
+const isRefusal = (b) => !!(b && b.is_error) && REFUSAL.test(typeof b.content === 'string' ? b.content : store.extractText(b.content));
 
 // The ends of background agents, as the parent transcript records them: a
 // <task-notification> block with a <task-id> (the agent's id) and a <status>.
@@ -243,10 +243,10 @@ const isRefusal = (b) => !!(b && b.is_error) && REFUSAL.test(typeof b.content ==
 const NOTE_BLOCK = /<task-notification>([\s\S]*?)<\/task-notification>/g;
 function notificationText(o) {
   if (o.type === 'attachment' && o.attachment && o.attachment.type === 'queued_command') {
-    return cct.extractText(o.attachment.prompt);
+    return store.extractText(o.attachment.prompt);
   }
-  if (o.type === 'queue-operation' && o.operation === 'enqueue') return cct.extractText(o.content);
-  if (o.type === 'user' && !o.toolUseResult && o.message) return cct.extractText(o.message.content);
+  if (o.type === 'queue-operation' && o.operation === 'enqueue') return store.extractText(o.content);
+  if (o.type === 'user' && !o.toolUseResult && o.message) return store.extractText(o.message.content);
   return '';
 }
 function taskNotifications(text) {
@@ -752,7 +752,7 @@ function notePending(t, id, command, cwd, vars) {
 
 const resultText = (b, o) => {
   const c = b.content;
-  const own = typeof c === 'string' ? c : cct.extractText(c);
+  const own = typeof c === 'string' ? c : store.extractText(c);
   const tur = o && o.toolUseResult && typeof o.toolUseResult === 'object' ? o.toolUseResult : null;
   return [own, tur && typeof tur.stdout === 'string' ? tur.stdout : ''].join('\n');
 };
@@ -819,7 +819,7 @@ async function readTranscript(file) {
   const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
   for await (const ln of rl) {
     if (!ln.trim()) continue;
-    let o; try { o = JSON.parse(ln); } catch { continue; }
+    let o = store.parseRecord(ln); if (!o) continue;
     const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
     if (Number.isFinite(ms)) {
       if (t.first === null || ms < t.first) t.first = ms;
@@ -866,7 +866,7 @@ async function readTranscript(file) {
       text = stripWrappers(c.text);
       principal = c.kind === 'prompt' && text.length > 0;
     } else if (o.type === 'attachment' && cct.isHumanQueuedCommand(o.attachment)) {
-      const raw = cct.extractText(o.attachment.prompt).trim();
+      const raw = store.extractText(o.attachment.prompt).trim();
       if (!raw) continue;
       k++;
       ref = `${n}+${k}`; channel = 'mid-turn';
@@ -1624,7 +1624,7 @@ async function readAgent(file) {
   const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
   for await (const ln of rl) {
     if (!ln.trim()) continue;
-    let o; try { o = JSON.parse(ln); } catch { continue; }
+    let o = store.parseRecord(ln); if (!o) continue;
     const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
     if (Number.isFinite(ms) && (a.lastTs === null || ms > a.lastTs)) a.lastTs = ms;
     if (o.type !== 'assistant' || !o.message) continue;
@@ -2403,7 +2403,7 @@ async function readSubagentShells(file, t) {
         const wantNote = ln.includes('<task-notification>');
         const wantResult = (m.launchById.size || m.stopById.size) && ln.includes('tool_result');
         if (!wantUse && !wantNote && !wantResult) continue;
-        let o; try { o = JSON.parse(ln); } catch { continue; }
+        let o = store.parseRecord(ln); if (!o) continue;
         const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
         if (wantNote) {
           for (const x of taskNotifications(notificationText(o))) notes.set(x.id, { status: x.status, ts: Number.isFinite(ms) ? ms : null });
@@ -3024,7 +3024,7 @@ async function commitEvidence(file, t) {
       for await (const ln of rl) {
         const hasUse = ln.includes('"Bash"') || ln.includes('"Write"');
         if (!hasUse && !ln.includes('tool_result')) continue;
-        let o; try { o = JSON.parse(ln); } catch { continue; }
+        let o = store.parseRecord(ln); if (!o) continue;
         const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
         if (!o.message || !Array.isArray(o.message.content)) continue;
         for (const b of o.message.content) {
@@ -3414,7 +3414,7 @@ const ANSWER_PAIR = /"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"/g;
 function noteQuestionResult(t, id, b, o) {
   const q = t.questionById.get(id);
   if (!q) return;
-  const text = typeof b.content === 'string' ? b.content : cct.extractText(b.content);
+  const text = typeof b.content === 'string' ? b.content : store.extractText(b.content);
   const tur = o && o.toolUseResult;
   let answers = {};
   if (tur && typeof tur === 'object' && tur.answers && typeof tur.answers === 'object') answers = { ...tur.answers };

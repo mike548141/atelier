@@ -26,6 +26,9 @@ function log(projects, folder, id, cwd) {
   fs.writeFileSync(path.join(projects, folder, `${id}.jsonl`), rec(id, cwd));
 }
 const tool = (w, name, args, opts = {}) => spawnSync('node', [path.join(__dirname, name), ...args], { encoding: 'utf8', env: { ...w.env, ...opts.env }, cwd: opts.cwd || w.base });
+const FIXTURES = path.join(__dirname, 'fixtures', 'store');
+const cases = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'cases.json'), 'utf8'));
+const fixtureText = (rel) => fs.readFileSync(path.join(FIXTURES, 'projects', rel), 'utf8');
 const ID = '11111111-2222-4333-8444-555555555555', OTHER = '99999999-2222-4333-8444-555555555555';
 
 test('a folder name is one dash for each odd character, never one for a run', () => {
@@ -108,4 +111,16 @@ test('an archive-wide ccrepo run asks about iCloud once, not once per file', { s
   const r = tool(w, 'ccrepo', ['--from-archive', '--dest', mirror, '--json', '--no-rollup', '--fx', 'usd'], { env: { PATH: `${bin}:${process.env.PATH}` } });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(fs.readFileSync(seen, 'utf8').trim().split('\n').length, 1);
+});
+
+// --- what is read from inside a log (490/030), held to the fixtures ccstore.py reads too
+
+test('a log is read as records: unknown kinds kept, torn or non-object lines dropped', () => {
+  const got = fixtureText(cases.records.file).split('\n').map(store.parseRecord).filter(Boolean).map((o) => o.type);
+  assert.deepEqual(got, cases.records.types);
+  for (const bad of ['', 'null', '[1,2]', '12', '"s"', '{"type":"assistant","timest']) assert.equal(store.parseRecord(bad), null, bad);
+});
+
+test('a message text is its text blocks, whatever shape the content takes', () => {
+  for (const c of cases.text) assert.equal(store.extractText(c.content), c.text, JSON.stringify(c.content));
 });

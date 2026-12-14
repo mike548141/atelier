@@ -1,0 +1,93 @@
+{
+ "_about": "Synthetic. ccstore.test.js and test_ccstore.py both read this file and the tree beside it, so the Node module and the Python reader are held to the same facts about the format (board 490/030).",
+ "records": {
+  "file": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+  "types": [
+   "file-history-snapshot",
+   "user",
+   "assistant",
+   "assistant",
+   "assistant",
+   "future-kind-2027",
+   "assistant",
+   "assistant",
+   "user"
+  ]
+ },
+ "text": [
+  {
+   "content": "plain",
+   "text": "plain"
+  },
+  {
+   "content": [
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "tool_use",
+     "name": "x"
+    },
+    {
+     "type": "text",
+     "text": "b"
+    }
+   ],
+   "text": "a\nb"
+  },
+  {
+   "content": null,
+   "text": ""
+  },
+  {
+   "content": {
+    "type": "text",
+    "text": "x"
+   },
+   "text": ""
+  },
+  {
+   "content": [
+    {
+     "type": "text"
+    }
+   ],
+   "text": ""
+  },
+  {
+   "content": [
+    {
+     "type": "text",
+     "text": null
+    },
+    {
+     "type": "text",
+     "text": "z"
+    }
+   ],
+   "text": "\nz"
+  },
+  {
+   "content": [
+    {
+     "type": "text",
+     "text": 5
+    }
+   ],
+   "text": ""
+  },
+  {
+   "content": [
+    "str",
+    5,
+    null,
+    {
+     "type": "text",
+     "text": "ok"
+    }
+   ],
+   "text": "ok"
+  }
+ ]
+}

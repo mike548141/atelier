@@ -115,14 +115,6 @@ test('numberTurns: prompts get N, text replies N.M resetting per prompt; think/t
     ['0.1', '1', undefined, '1.1', undefined, '1.2', '2', '2.1']);
 });
 
-test('extractText concatenates text blocks and passes strings through', () => {
-  assert.equal(cc.extractText('plain string'), 'plain string');
-  assert.equal(cc.extractText([
-    { type: 'text', text: 'a' }, { type: 'tool_use', name: 'x' }, { type: 'text', text: 'b' },
-  ]), 'a\nb');
-  assert.equal(cc.extractText(undefined), '');
-});
-
 // isHumanQueuedCommand classifies a "queued_command" attachment (a message
 // typed while a turn was already in flight) by commandMode + origin.kind — see
 // the function's own comment for the live-store census this is grounded in.

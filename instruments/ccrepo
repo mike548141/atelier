@@ -836,9 +836,8 @@ function parseFileEvents(full, enc, session, sub, covers, pricing) {
   try { content = readLogText(full); } catch { return out; }
   for (const line of content.split('\n')) {
     if (!line) continue;
-    let o;
-    try { o = JSON.parse(line); } catch { continue; }
-    if (o.type !== 'assistant') continue;
+    const o = store.parseRecord(line);
+    if (!o || o.type !== 'assistant') continue;
     const e = eventFrom(o, { repo: '', session, sub, covers, pricing });
     if (!e) continue;
     e._enc = enc;

@@ -1,0 +1,4 @@
+{"type":"user","timestamp":"2026-01-02T03:04:01.000Z","cwd":"/w/gamma","message":{"role":"user","content":"start"}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:02.000Z","requestId":"r4","message":{"id":"m4","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":3,"output_tokens":3},"content":[{"type":"text","text":"ok"}]}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:03.000Z","cwd":"/w/gamma","isApiErrorMessage":true,"error":"rate_limit","message":{"role":"assistant","content":[{"type":"text","text":"You've hit your limit"}]}}
+{"type":"summary","summary":"after the stop"}

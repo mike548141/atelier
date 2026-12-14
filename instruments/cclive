@@ -500,9 +500,8 @@ function tailInfo(file) {
   for (let i = lines.length - 1; i >= 0 && !(info.cwd && info.title); i--) {
     const l = lines[i];
     if (!l || (!l.includes('"cwd"') && !l.includes('"aiTitle"'))) continue;
-    let o;
-    try { o = JSON.parse(l); } catch { continue; }
-    if (!o || typeof o !== 'object') continue;
+    const o = store.parseRecord(l);
+    if (!o) continue;
     if (!info.cwd && typeof o.cwd === 'string' && o.cwd) {
       info.cwd = o.cwd;
       info.branch = typeof o.gitBranch === 'string' ? o.gitBranch : null;
@@ -514,8 +513,7 @@ function tailInfo(file) {
     try { head = readChunk(file, 0, Math.min(size, HEAD_BYTES)).split('\n').slice(0, -1); } catch { return info; }
     for (const l of head) {
       if (!l.includes('"cwd"')) continue;
-      let o;
-      try { o = JSON.parse(l); } catch { continue; }
+      const o = store.parseRecord(l);
       if (o && typeof o.cwd === 'string' && o.cwd) { info.cwd = o.cwd; info.branch = typeof o.gitBranch === 'string' ? o.gitBranch : null; break; }
     }
   }

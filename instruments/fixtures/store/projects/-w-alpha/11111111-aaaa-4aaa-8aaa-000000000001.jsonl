@@ -1,0 +1,14 @@
+{"type":"file-history-snapshot","messageId":"s1","snapshot":{}}
+{"type":"user","timestamp":"2026-01-02T03:04:01.000Z","cwd":"/w/alpha","gitBranch":"main","sessionId":"11111111-aaaa-4aaa-8aaa-000000000001","message":{"role":"user","content":"Add a null check"}}
+this line is not json at all
+{"type":"assistant","timestamp":"2026-01-02T03:04:02.000Z","requestId":"r1","message":{"id":"m1","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":10,"output_tokens":1},"content":[{"type":"text","text":"first copy, partial"}]}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:03.000Z","requestId":"r1","message":{"id":"m1","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":10,"output_tokens":50},"content":[{"type":"text","text":"complete copy"}]}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:04.000Z","requestId":"r1","message":{"id":"m1","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":10,"output_tokens":0},"content":[{"type":"text","text":"zeroed trailing copy"}]}}
+{"type":"future-kind-2027","cwd":"/w/other","timestamp":"2026-01-02T03:04:05.000Z"}
+null
+[1,2]
+12
+{"type":"assistant","timestamp":"2026-01-02T03:04:06.000Z","message":{"role":"assistant","content":[{"type":"text","text":"no id, no usage"}]}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:07.000Z","requestId":"r2","message":{"id":"m2","role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":7,"output_tokens":7},"content":[{"type":"text","text":"ok"}]}}
+{"type":"user","timestamp":"2026-01-02T03:04:08.000Z","cwd":"/w/alpha","message":{"role":"user","content":"the last whole record"}}
+{"type":"assistant","timestamp":"2026-01-02T03:04:09.0

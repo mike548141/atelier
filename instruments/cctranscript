@@ -82,7 +82,7 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const store = require(path.join(__dirname, 'ccstore.js'));
-const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags, statFlagsBatch, isDataless } = store;
+const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, extractText, isDatalessFlags, statFlagsBatch, isDataless } = store;
 
 const argv = process.argv.slice(2);
 
@@ -441,7 +441,7 @@ function firstUserPromptText(file) {
 function firstPromptInLines(lines) {
   for (const ln of lines) {
     if (!ln.trim()) continue;
-    let o; try { o = JSON.parse(ln); } catch { continue; }
+    let o = store.parseRecord(ln); if (!o) continue;
     if (o.type === 'user' && !o.toolUseResult) {
       // Harness text (a task notification, a meta record) is not a prompt, so a
       // session that opens with one is listed by its first real prompt.
@@ -453,14 +453,6 @@ function firstPromptInLines(lines) {
     }
   }
   return '';
-}
-
-// Pull concatenated text from a message.content that may be a string or an
-// array of typed blocks.
-function extractText(content) {
-  if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  return content.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n');
 }
 
 // Text the harness writes into a type:"user" record that the principal did not
@@ -749,7 +741,7 @@ function readTurns(file, opts = {}) {
   const lines = (opts.text !== undefined ? opts.text : readLogText(file)).split('\n');
   for (const ln of lines) {
     if (!ln.trim()) continue;
-    let o; try { o = JSON.parse(ln); } catch { continue; }
+    let o = store.parseRecord(ln); if (!o) continue;
     const ts = o.timestamp;
 
     // Session-level tallies, taken before the view gating below: what the
@@ -1657,7 +1649,7 @@ if (require.main === module) {
 
 module.exports = {
   friendlyModel, modelColor, humanDelta, fmtTokens, contextOf, wrap, visLen, padLeftTo,
-  styleInline, fmtTime, dateOf, toolSummary, toolSearchText, extractText, encodeProjectDir, nameByFolder,
+  styleInline, fmtTime, dateOf, toolSummary, toolSearchText, encodeProjectDir, nameByFolder,
   readTurns, numberTurns, defaultArchiveDest, readLogText, isDatalessFlags, sessionRecord, statFlagsBatch, gunzipHead, gunzipHeadEx,
   firstUserPromptText, FIRST_PROMPT_PREFIX, HEAD_BYTES,
   subagentDir, finishedAgents, escapeRegex, rawForms, scanText, excerptAround,

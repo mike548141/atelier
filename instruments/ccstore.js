@@ -3,11 +3,15 @@
  * ccstore: where Claude Code keeps its session logs, and whether a file there
  * can be read without a download. Not a tool: the Node instruments load it.
  *
- * It holds one copy of rules that five tools each had, two of them wrong
- * (board 490/070): the config folder, the name of a project's folder, whether a
- * logged directory may name that folder, where the ccarchive mirror is, and the
- * iCloud "not on this disk" test. Reading the records inside a log is 490/030's,
- * and comes here too.
+ * It holds one copy of each rule the tools that read the logs used to hold
+ * apiece (boards 490/070 and 490/030): the config folder, the name of a project's
+ * folder, whether a logged directory may name that folder, where the ccarchive
+ * mirror is, the iCloud "not on this disk" test, and what is read from inside a
+ * log: its records, a record's text, its first working directory, a session's
+ * subagent logs, the one copy of a message written on several lines, and the
+ * archive as the place a pruned session is found. A format change in Claude
+ * Code's logs is fixed here, once. The two Python callers read the same facts
+ * through ccstore.py, held to the same fixtures (fixtures/store/).
  */
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -46,6 +50,28 @@ function defaultArchiveDest(home) {
   return path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', 'cc-transcripts');
 }
 function archiveRoot(flag) { return flag || process.env.CCARCHIVE_DEST || defaultArchiveDest(os.homedir()); }
+
+// --- records ---------------------------------------------------------------
+// A log is JSON lines, one record each. Claude Code adds record kinds without
+// notice, a live session's last line may be torn, and a line that is not an
+// object is no record. Every reader takes records through this one tolerant read
+// and ignores what it does not know.
+function parseRecord(line) {
+  if (!line) return null;
+  try {
+    const o = JSON.parse(line);
+    return o !== null && typeof o === 'object' && !Array.isArray(o) ? o : null;
+  } catch { return null; }
+}
+
+// The text of a message.content, which is a string or an array of typed blocks:
+// the text blocks, joined by newlines. A block without a string `text` adds an
+// empty one, so the same bytes read the same in ccstore.py.
+function extractText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.filter((b) => b && b.type === 'text').map((b) => (typeof b.text === 'string' ? b.text : '')).join('\n');
+}
 
 // A log's full text, an archived .gz gunzipped.
 function readLogText(file) {
@@ -140,5 +166,6 @@ function datalessPaths(paths) {
 
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
+  parseRecord, extractText,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,
 };
