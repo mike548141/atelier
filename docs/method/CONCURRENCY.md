@@ -1275,7 +1275,13 @@ on the box runs in one process table, so a kill by name pattern (`pkill -f`)
 reaches other sessions' processes as well as yours. A kill is scoped by the PID
 the session launched, or by the worktree cwd it owns (`lsof -p <pid> -d cwd`),
 never by a pattern, and the dispatch prompt says so: naming the scope is what
-binds a worker, as naming the scratch path does. A wave is judged by CPU load
+binds a worker, as naming the scratch path does. `pgrep` is for listing, and the
+kill then takes the PID it showed. Trying to narrow a pattern kill makes it
+worse on macOS: its `pkill` and `pgrep` stop reading options at the first
+pattern, so in `pkill -f 'pytest' -U 501` the `-U` and the `501` are two more
+patterns and match nearly everything running. (2026-11-28, `320/970`: that
+command, from a worker whose prompt did not carry the rule, ended the editor and
+every session in it.) A wave is judged by CPU load
 as well as memory: read the 15-minute load average before adding one, not only
 free memory. This sets no ceiling; one run's figures show memory misjudging
 the box, not where the line is. (2026-11-03, `320/700`: a worker's

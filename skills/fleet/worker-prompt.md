@@ -5,6 +5,7 @@ Repo-specific notes from the orchestrator: {NOTES}
 ## Ground rules (binding)
 {GROUND_RULES}
 - Review-tier work approved for this run: {REVIEW_APPROVAL}.
+- Stop only processes you launched, by their PID. Never by name (`pkill`, `killall`, `kill $(pgrep …)`): it reaches every other session on the machine.
 
 ## Task
 1. **Pin bump.** Read the fleet-wide digest of the doctrine delta: `{DIGEST}`. Then read in full yourself the diff of the canonical floor region between this repo's pin and atelier origin/main (`git -C {ATELIER} diff {PIN} origin/main -- docs/method/PROPAGATION.md`), plus anything this repo's CLAUDE.md requires before a bump. The `{PIN}` above is the pin read when this job was built; the pin in your worktree's `CLAUDE.md` is the mainline's, so where they differ use the worktree's. Re-copy the floor block verbatim from atelier origin/main's `floor` region inside the stamp markers (keeping the child's sanctioned fill-ins as the digest describes), set the pin to atelier origin/main's short SHA (`git -C {ATELIER} fetch -q` first), update the drift-check command's SHA if the block carries one, and record the bump where this repo records bumps, stating honestly what you read in full and what came from the digest. Verify: `tools/pins.py --atelier {ATELIER} --child '{WT}'` (the tree you are changing) must show `current` AND the floor copy `identical`. Check that nothing below the block in CLAUDE.md is made false by the delta (grep for the restatements the digest flags as stale; fix the repo's own text, never the floor copy).

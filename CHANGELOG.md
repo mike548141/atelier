@@ -36,6 +36,9 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `320/640`).
 - `floor.py --declarations` no longer says six checks wait on an open question about allow-markers: the
   principal answered it on 2026-11-12 (`160/1430` CD2, `160/1440` AN4). No check behaves differently.
+- **A prompt that never reached the principal is recorded as unreached, not as a refusal**
+  (`AUTONOMY.md`), and **`CONCURRENCY.md` names the macOS trap in a pattern kill**: options after the
+  pattern are read as more patterns. The fleet's worker prompt carries the kill rule too (`320/970`).
 - A test now holds the board's printed rebuild command to the hook's own way of finding the tools
   (`290/060`).
 

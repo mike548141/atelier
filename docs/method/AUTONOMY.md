@@ -194,6 +194,16 @@ and a different tool or route to the blocked effect is still barred. (Grounded
 as "disposable; a safety check refused my earlier clean-up". The refusal had
 named the rewrite, and it worked first time once run.)
 
+**A prompt that never reached the principal is not a refusal.** After the editor
+or its host crashes, or while the principal is known to be away, a permission
+prompt or a question box can fail by itself, and the harness words that as if
+the principal had spoken: "user doesn't want to take this action", "you
+declined", "stream closed". The act stays undone all the same, since silence is
+no yes either. Record it as *unreached*, put it to the principal again when they
+are back, and never cite it as their answer. (Grounded 2026-11-28, `320/970`:
+after one crash four sessions did. One put a "refusal" on its close list, and
+one stopped a run it had been told to do.)
+
 ## A limit the tooling imposes is managed, never fatal
 
 The model and the harness carry limits that their maker sets and enforces: a

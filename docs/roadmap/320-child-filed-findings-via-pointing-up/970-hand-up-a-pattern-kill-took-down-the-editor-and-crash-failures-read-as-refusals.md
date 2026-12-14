@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up: a pattern kill took down the editor and every session in it, though `CONCURRENCY.md` already forbids it; and after the crash, sessions read failed prompts as the principal's refusals.** Reported 2026-11-28 by a private child's orchestrating session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: a pattern kill took down the editor and every session in it, though `CONCURRENCY.md` already forbids it; and after the crash, sessions read failed prompts as the principal's refusals.** Reported 2026-11-28 by a private child's orchestrating session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       Two findings, one incident. Measured; one instance each.
@@ -48,3 +48,11 @@
       principal is known to be away, or after the host has crashed, is
       *unreached*, not his answer; it is recorded as unreached and put to him
       again, never cited as his refusal.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** 1 (a): `CONCURRENCY.md` § *The machine
+      is shared too* names the option-order trap. 1 (b): the dispatch brief every run uses
+      already carries "never kill by name pattern", and the fleet's worker prompt carries it
+      now. 1 (c): answered yes by the principal, and tracked as `320/990`. 2: `AUTONOMY.md`
+      § *A refused call is an ask* says a prompt that never reached the principal is
+      recorded as unreached and put to them again. review: not warranted — both lines tell
+      a session to stop and ask, and the failure each guards against is loud.
