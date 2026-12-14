@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: a pointer spells its upper bound as the commit that
+- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-pointer) 🎯 **Rule-4 cold pass queued: a pointer spells its upper bound as the commit that
       lands it, and `pointerscan` flags a symbolic one (`320/420` part (b)).** The
       authoring session (4c77ea94, `atelier-73`, Opus 5.5, principal-opened by
       `/atelier:work run`, whose Sonnet worker wrote it) queues this and neither briefs nor

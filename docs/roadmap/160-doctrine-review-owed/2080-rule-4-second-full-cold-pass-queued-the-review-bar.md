@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
+- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-pointer) 🎯 **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
       and the brief-writer's re-run lines (the delta of `160/1880`).** The principal ordered it
       2026-12-13, verbatim: *"do this, I dont like anything that hurts the integrity and trust in
       the review work"*. That is also his approval of the review tier for this one pass; it

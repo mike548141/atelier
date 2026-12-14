@@ -1,4 +1,4 @@
-- [ ] 💡 **One module reads session transcripts; the eight instruments that
+- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-transcripts) 💡 **One module reads session transcripts; the eight instruments that
       read them call it** `[M][build]`. Mike commissioned the class, 2026-12-05
       (words in this section's README). Filed 2026-12-05 by session bb956ba7.
 
