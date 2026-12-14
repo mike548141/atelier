@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1138, wt: atelier-qr-4817-guard) 🎯 **Hand-up: the principal ruled that the session safety guard is the house's to build, the engine and the general rules here, with only truly instance-specific rules kept in a private child; this answers `320/970` (c) with yes.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] 🎯 **Hand-up: the principal ruled that the session safety guard is the house's to build, the engine and the general rules here, with only truly instance-specific rules kept in a private child; this answers `320/970` (c) with yes.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       It carries a ruling, not a finding.
@@ -147,3 +147,15 @@
       🎯 **For the principal, to switch it on:** whether to install it, now or
       after its cold review. It needs two entries in his user settings, and
       one real dialog tried first by him, because no test has ever opened one.
+
+      *Landed 2026-12-14 (queue run 4817868d), claim released.* The one live file it
+      changes is `modelguard.py`, which now imports the shared tokeniser: every moved
+      function is the same code but three, whose new behaviour is switched by a new
+      argument, and 12 probe commands gave identical answers from the old and new file
+      under both Pythons.
+      **The bar** (its pass is `160/2160`). **Commitment:** `modelguard` from this landing,
+      and every session's shell calls once it is installed. **Worst failure:** a kill it
+      misreads goes through while everyone believes they are protected, or a false block
+      stops ordinary work in every session. **Why the floor misses it:** the tests and the
+      replay hold shapes already seen, a missed kill looks like any other call, and no test
+      opens the real dialog.
