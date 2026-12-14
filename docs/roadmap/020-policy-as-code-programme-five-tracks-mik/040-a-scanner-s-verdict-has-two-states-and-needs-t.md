@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1115, wt: atelier-qr-4817-verdicts) **A scanner's verdict has two states and needs three — "found,
+- [x] **A scanner's verdict has two states and needs three — "found,
       and all properly accepted" reads as "found nothing".** (Mike,
       2026-08-09, stating the model the guards are meant to follow: find
       everything · report them all · subtract the ones that are
@@ -146,3 +146,7 @@
       (21 of them "not in scope" in words). Tests: `PointerscanVerdict`, `ReviewscanVerdict`.
       **Nothing is left of the scanner list** except the other worker's (`leakscan`'s `--messages`
       JSON, `pdlistscan`, `allowmarker`, `attribscan`). The state mark is the coordinator's.
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** Every scanner on the list prints the third verdict.
+      review: not warranted — it changes a headline word and two new `--json` fields, no exit code and no
+      finding (identical in every before-and-after run); a miscounted excuse misleads a reader and is put
+      right by one edit.
