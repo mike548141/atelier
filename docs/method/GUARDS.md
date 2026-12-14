@@ -152,11 +152,24 @@ revert) are the same finding at guard-design level is likewise open.
 
 A guard that must tell *its own work* from everyone else's often does it by a
 **convention, not a fact**: a name prefix, a path, a marker string. Where it
-does, **state the convention where the guard lives**, above the code that
-depends on it, and say which parts of a copy may differ and which may not. A
-rule that lives only in a playbook beside the guard is one the next copy does
-not carry: duplicating a file duplicates its data and silently forks its
-conventions.
+does, hold the convention by the strongest of these it can have:
+
+1. **One copy, loaded by everything that needs it**, so there is no second copy
+   to drift: `REPO-STANDARD.md` § *Repo-craft conventions*, *One module per
+   need*. `tools/allowmarker.py` is the worked case, a marker convention that
+   was once applied copy by copy.
+2. **A replay test** that fails when the guard stops firing on its incident:
+   § *What every check declares*, *Grounding and replay*.
+3. **A positive control in the run itself**, so "nothing of mine here" counts
+   only after the guard has matched something known to be its own:
+   `EVIDENCE.md` §18.
+
+Whichever holds it, **state the convention where the guard lives**, above the
+code that depends on it, and say which parts of a copy may differ and which may
+not. That line is the least a guard owes and stops nothing by itself: it tells
+whoever reads that file. A rule that lives only in a playbook beside the guard
+is one the next copy does not carry: duplicating a file duplicates its data and
+silently forks its conventions.
 
 Grounded in `370/020` (a child repo, 2026-08-23). One tool existed as three
 copies that had drifted in both directions, with different internal names: a
@@ -172,14 +185,15 @@ The sentence is `370`'s own with one noun changed: **a guard that cannot
 recognise the state it exists to detect is not a guard.** It is worse than the
 report cases there in one way: a report has a reader who can corroborate it
 against the artefacts, and a guard's whole purpose is to fire when nobody is
-looking, so the prevention has to be structural. The neighbouring answers are
-`EVIDENCE.md` §18 (a check shown once to display its failing state) and
-`DATA-PROTECTION.md` (corroborate from artefacts), which cover the check and
-the report. This covers the guard.
+looking, so the prevention has to be structural. The neighbouring answer for
+the report is `DATA-PROTECTION.md` (corroborate from artefacts). This covers
+the guard.
 
 It binds new guard work as a review question: *what does this guard match to
-know a thing is its own, and where is that written?* Agent-drafted from
-`370/020`, not a ruling of Mike's, and unaudited against atelier's own guards.
+know a thing is its own, which of the three holds that, and where is it
+written?* Agent-drafted from `370/020`, with the three answers added from a
+cold review's finding (`160/1510`, `GW1`); not a ruling of Mike's, and
+unaudited against atelier's own guards.
 
 ## Before building a check: the evidence window
 

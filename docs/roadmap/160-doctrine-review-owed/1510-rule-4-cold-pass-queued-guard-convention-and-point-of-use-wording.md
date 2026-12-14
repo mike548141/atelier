@@ -65,3 +65,19 @@
       not the findings. Every other finding here was not put to the principal and is
       still owed. The fix goes to a build session that wrote none of this, and earns
       its own re-check.
+
+      **Done 2026-12-14 (UTC), `GW1` only, the accepted recommendation above, by a
+      build worker that wrote none of the delta.** `docs/method/GUARDS.md` § *Where a
+      guard recognises its own work by a convention*: the subsection now ranks three
+      answers above the header comment, strongest first, and points at each one's home
+      (one copy: `REPO-STANDARD.md`, *One module per need*, with `tools/allowmarker.py`
+      as the case; a replay: § *What every check declares*; a positive control:
+      `EVIDENCE.md` §18). The comment stays as the least a guard owes, and the review
+      question asks which of the three holds the convention. *Checked:* each pointer
+      read at its target; no heading changed; `blockscan` clean. *One sentence of `GW2`
+      was touched, because it could not stand beside the new pointer:* the line calling
+      `EVIDENCE.md` §18 "a check shown once to display its failing state" that does not
+      cover the guard. §18 came out of that sentence; nothing else of `GW2` was applied.
+      *Left:* the verdict's counsel also puts "recognise by a fact where one exists"
+      first; it is not in the recommendation the principal saw, so it is not in the
+      list. `GW2`–`GW13` are still owed, and this fix earns its own re-check.
