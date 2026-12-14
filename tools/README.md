@@ -312,8 +312,29 @@ reading gates on `verdict`; one that gates on `clean` or the exit code sees no c
 `accepted` counts what a repo wrote down to excuse (markers, `.leakscanignore` globs,
 `.leakscanbinaries` entries). Rules turned off report as advisory, and files a walk
 did not open say so on the coverage line; neither makes a run `accepted`. The wording
-and the `verdict()` helper live in `report.py` (`accepted_head`, `verdict`) for the
-other scanners to adopt; none has yet.
+and the `verdict()` helper live in `report.py` (`accepted_head`, `verdict`,
+and the one-call forms `pass_head` and `verdict_fields`).
+
+Adopted by leakscan and by `secretscan`, `pathscan`, `datescan`, `linkscan`, `spellscan`, `sizescan`,
+`licenscan`, `conflictscan`, `wrapscan`, `indexscan`, `publishscan`, `stampscan` and `blockscan`; not yet
+by `pointerscan` and `reviewscan` (left for a later change) or by the scanners in other hands. What each
+counts as accepted, always something the repo wrote down:
+
+| Scanner | Counted as accepted |
+|---|---|
+| secretscan, pathscan, datescan, linkscan, spellscan, conflictscan, wrapscan | allow-markers, ignore-file globs |
+| licenscan | declarations excused by a marker, ignore-file globs |
+| sizescan | `sizescan:allow` headers on archive stores, ignore-file globs |
+| indexscan | allow-markers, ignore-file globs, an index's own `exclude=` and `before=` |
+| publishscan | tracked never-publish paths a `.publishscanignore` glob exempts (it has no line marker) |
+| stampscan, blockscan | blocks or comparisons an allow-marker skipped (stampscan also ignore-file globs) |
+
+Never counted: a scanner's own built-in exclusions (`pathscan`'s record files, `secretscan`'s public-key
+fingerprint, public-key-line and published-URL carve-outs, `spellscan`'s allowlist, `sizescan`'s
+store-directory roadmaps), rules switched off, inert markers, and coverage gaps (pruned or truncated
+files). Where a scan runs `--warn` (or `sizescan` without `--check`), a live finding is `blocked` in the
+verdict while the exit stays 0. `licenscan`'s glob count is the scan's own and counts a hit once per
+walk of the tree (it walks twice), so it reads high; the verdict does not depend on the number.
 
 ### Rules that are off report, and never block (115/090)
 

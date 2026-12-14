@@ -31,7 +31,9 @@ real failure, never as "clean"):
 4. **linkscan** — internal Markdown links (paths + anchors) resolve, whole tree:
    `python3 "${CLAUDE_PLUGIN_ROOT}/tools/linkscan.py" --root . .`
 
-Then report: for each scanner, clean or the specific findings (file · line · why).
+Then report: for each scanner, clean, **all accepted** (nothing live, but the repo
+excused something: say how much, it is not the same as clean) or the specific findings
+(file · line · why).
 If anything is a **false positive**, tell the user the two hatches that travel with
 their repo — an inline allow-marker on the flagged line
 (`secretscan:allow: <reason>` / `leakscan:allow:` / `licenscan:allow:` /

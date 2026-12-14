@@ -53,6 +53,26 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   names only `x:xmpmeta`; the reviewer's recollection did not check out. Such a packet still reads as
   `xmp:unknown`, which fails closed.
 
+### Added (2026-12-14 — thirteen more scanners say "all accepted" apart from "clean", `020/040`)
+- **The third verdict reaches `secretscan`, `pathscan`, `datescan`, `linkscan`, `spellscan`,
+  `sizescan`, `licenscan`, `conflictscan`, `wrapscan`, `indexscan`, `publishscan`, `stampscan` and
+  `blockscan`.** When nothing is live but the repo excused something (an allow-marker, an ignore-file
+  glob, or a header hatch: `sizescan:allow`, an index's `exclude=` and `before=`), the headline reads
+  `✓ <scanner> all accepted — nothing live; excused, not absent: …` instead of `✓ <scanner> clean`.
+  `--json` gains `"verdict"` and `"accepted"` beside the existing keys (`publishscan`, which never had
+  `clean`, gets just those two). Exit codes and findings are unchanged. A scanner's own built-in
+  exclusions (`pathscan`'s record files, `secretscan`'s public-key carve-outs, `spellscan`'s allowlist),
+  rules switched off and files a walk did not open do not make a run `accepted`; they have their own lines.
+- **Under `--warn`, and in `sizescan` without `--check`, a live finding is `blocked` in the verdict
+  though the exit stays 0**: the verdict says whether something is live, the exit says whether it stops you.
+- **Shared helpers** in `tools/report.py`: `pass_head`, `verdict_fields`, `marker_glob_parts`, and
+  `accepted_detail`, so each scanner states only what it excuses. One shared test mixin
+  (`tools/test_support_verdict.py`) pins the same four cases for every scanner.
+- **Adopter action.** None for exit codes or `clean`. A step that matches a human line of the form
+  `<scanner> clean` on a repo that excuses findings should also match `<scanner> all accepted`, or read
+  `verdict` from `--json`. The floor's own readers (`floor.py`, `floorfleet.py`, the instruments, the hooks
+  and CI) were checked: none keys on the headline word. `pointerscan` and `reviewscan` have not adopted it yet.
+
 ### Fixed (2026-12-14 — standardising a repo no longer risks its one-file board, `160/1690`)
 - **`/atelier:repo create` on an existing repo, and the fleet sweep's adoption**, now tell three board
   cases apart by what is on disk: a one-file board, the store form, or no board. The old wording took a

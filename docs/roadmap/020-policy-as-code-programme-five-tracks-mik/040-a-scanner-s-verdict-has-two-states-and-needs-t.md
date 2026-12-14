@@ -73,3 +73,58 @@
       *Claim released 2026-11-27 at the close of session 9c5fa72c (`atelier-fa`): the
       leakscan slice is landed (`365d1782`); the other scanners' adoption, in the order
       recorded above, is open for any session.*
+
+      **Thirteen siblings adopted it (2026-12-14-1150 UTC, worker `qr-4817-verdicts`).**
+      In the item's order: `secretscan`, `pathscan`, `datescan`, `linkscan`,
+      `spellscan`, `sizescan`, `licenscan`, then `conflictscan`, `wrapscan`,
+      `indexscan`, `publishscan`, `stampscan`, `blockscan`. Each prints
+      `✓ <scanner> all accepted — nothing live; excused, not absent: …` when
+      nothing is live and the repo wrote something down to excuse, and its
+      `--json` gains `verdict` and `accepted` beside the old keys (`publishscan`,
+      which never had `clean`, gets only those two). Shared lines live once in
+      `tools/report.py` (`pass_head`, `verdict_fields`, `marker_glob_parts`,
+      `accepted_detail`); one mixin, `tools/test_support_verdict.py`, pins the
+      same four cases per scanner (clean, all accepted, a live finding, a live
+      finding beside excused ones, which wins). `tools/README.md` § *Three
+      verdicts, two exit codes* now lists what each scanner counts, and
+      `GUARDS.md` § *Fail noisy, then subtract* states the honest final verdict.
+      **What counts as accepted, decided from leakscan's rule (only what the repo
+      wrote down to excuse):** allow-markers and ignore-file globs everywhere;
+      `sizescan:allow` headers on archive stores; indexscan's own `exclude=` and
+      `before=` (header hatches, each subtracts entries `match=` took; a call a
+      reviewer may overturn); publishscan's glob-exempted paths (no line marker
+      exists, on purpose); stampscan and blockscan comparisons an allow-marker
+      skipped. **Not accepted, by the same rule:** a scanner's built-in
+      exclusions (pathscan's record files, secretscan's public-key fingerprint,
+      public-key-line and published-URL carve-outs, spellscan's allowlist,
+      sizescan's store-directory roadmaps), rules switched off, inert and
+      no-scope markers, and coverage gaps (pruned or truncated files).
+      Under `--warn`, and in sizescan without `--check`, a live finding is
+      `blocked` in the verdict while the exit stays 0: the verdict says whether
+      something is live, the exit whether it stops you.
+      **Consumers checked:** `floor.py` reads only the advisory-count line
+      (`advisory_count_rx`); `floorfleet.py`, `pins.py`, the instruments, `.githooks`,
+      `.github/workflows` and the skills match no headline word (`skills/repo/scan.md`
+      told the reader to report "clean or findings", now it names the third state);
+      tests that pinned `clean` over an excusing run were two (secretscan's
+      suppression render, test_report's datescan line), both updated. Records that
+      quote old `clean` lines are history and stay.
+      **Measured:** over this repo and 31 local repositories (32 trees, 13 scanners,
+      416 runs each side, human and `--json`), exit codes and `clean` are identical
+      before and after in all of them; 55 runs moved from a `clean` headline to
+      `all accepted` (secretscan 20, linkscan 6, datescan 4, wrapscan 4, spellscan 4,
+      licenscan 3, conflictscan 3, indexscan 3, pathscan 3, stampscan 3, publishscan 2),
+      and nothing else moved. Counts only; no repo is named. This repo's own run
+      reads `all accepted` for secretscan (21 markers), conflictscan, indexscan,
+      licenscan, linkscan and stampscan.
+      **Noticed, not changed:** `licenscan` walks the tree twice and counts a
+      glob-skipped file once per walk, so `file(s) by .licenscanignore` reads about
+      double (the verdict does not depend on the number); `blockscan` exits 2 in the
+      30 local trees that have no map, as it always has. `secretscan`'s `clean`
+      key is false when only advisory findings exist, so `clean: false` with
+      `verdict: "accepted"` or `"clean"` is possible there; `verdict` is about what
+      blocks and what was excused, advisories keep their own line.
+      **Left, and why:** `pointerscan` and `reviewscan` landed an hour earlier and are
+      left for a later change, as briefed. `leakscan`, `pdlistscan`, `allowmarker` and
+      `attribscan` are another worker's. `--messages` JSON in leakscan is theirs too.
+      The item stays `[~]`: those two scanners are still owed.

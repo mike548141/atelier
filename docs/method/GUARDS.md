@@ -598,6 +598,13 @@ Every guard therefore:
 
 - emits its clean result with a **count of what was suppressed and by which
   mechanism** — line markers, path globs, disabled rules — never a bare tick;
+- **gives an honest final verdict**: a run that found things and excused every
+  one is not the run that found nothing, so the headline names the excused state
+  (`all accepted — nothing live; excused, not absent`) apart from `clean`, and
+  `--json` carries `verdict` (`clean`, `accepted` or `blocked`) beside the older
+  `clean`. Both exit 0; only the words differ. `accepted` counts only what the
+  repo wrote down to excuse, never a rule switched off or a file the scan did not
+  open, and a live finding always wins (`report.verdict`, `report.pass_head`);
 - names any **scope reduction taken at invocation** (a disabled rule, a narrowed
   path set) in its own output, because a reduction nobody can see is a reduction
   nobody reviewed;
