@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-valueallow) **REPORT — secretscan's suppression units cannot reach a finding inside
+- [x] **REPORT — secretscan's suppression units cannot reach a finding inside
       generated JSON, so a child's derived artefact blocks on a value its
       source file already carries a marker for** `[S][tools]` — filed from a
       private child, 2026-09-04, via § *Pointing up*. Evidence available.
@@ -115,3 +115,18 @@
       resource name with a hex suffix. Left for the reporting child: whether to
       drop its write-site workaround. Not built: the `path + JSON-pointer`
       form, which the value form makes unnecessary for the two cases seen.
+
+      ## Closed (2026-12-14, queue run 4817868d)
+
+      Read in full before landing, and the two scanners' own tests, the floor's
+      and the board's run on the landed tree. Its cold pass is queued as
+      `160/2170`.
+
+      Commitment: every child's credential gate rests on it, since a child's
+      scanner is read from this repo's `main`.
+      Worst failure: a real credential with no telling key name or format is
+      vouched for by digest, and goes into a public history behind an opaque hex
+      line that says nothing about what it excuses.
+      Why the floor misses it: a vouched run is green by design, the tests use
+      synthetic values, and a reader of the file sees only a digest unless they
+      open the line the entry's `first at` names.
