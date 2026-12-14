@@ -742,6 +742,24 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         plan = self.flat("skills/review/plan.md")
         self.assertIn("an unsealed dry drain rehearses no launch", plan)
 
+    def test_the_fleet_survey_reads_every_ci_run_at_one_commit(self):
+        """350/020 item 4: CI at a repo's head was judged from `gh run list -L 3`,
+        the newest three runs of anything, so a red run could fall outside them.
+        The survey reads every run at the head with `ccci`."""
+        sweep = self.flat("skills/fleet/sweep.md")
+        plan = self.flat("skills/fleet/plan.md")
+        for name, flat in (("sweep", sweep), ("plan", plan)):
+            with self.subTest(name):
+                # the old reading may be named only as the thing not to do
+                for m in re.finditer(r"gh run list -L", flat):
+                    self.assertRegex(flat[max(0, m.start() - 8):m.start()],
+                                     r"[Nn]ever `$")
+                self.assertIn("ccci wait", flat)
+        self.assertIn("every run at that one commit", sweep)
+        self.assertIn("--timeout 1", sweep)
+        # control: the verify step after a push keeps its own `ccci wait`
+        self.assertIn("`ccci wait` at each pushed head", sweep)
+
     def test_sweep_says_a_settled_end_is_not_rerun_and_how_to_force_it(self):
         """PK14."""
         flat = self.flat("skills/fleet/sweep.md")

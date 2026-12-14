@@ -492,6 +492,7 @@ class Tally:
     # 160/980 GM5: manifest lines that record no who/when, as warnings that
     # never block. Kept out of the findings for the same reason.
     provenance_warnings: list = field(default_factory=list, compare=False)
+    short_digest_warnings: list = field(default_factory=list, compare=False)
     _materialized: int = field(default=0, repr=False, compare=False)
 
     @property
@@ -583,6 +584,8 @@ class Tally:
                  f"{self.binaries_untracked} untracked binary file(s) not gated",
                  f"{len(self.provenance_warnings)} manifest line(s) with no who/when "
                  "warned, not blocking",
+                 f"{len(self.short_digest_warnings)} manifest line(s) with a short "
+                 "digest warned, not blocking",
                  report.cap_part(self.findings_over_cap, MAX_MATERIALIZED_FINDINGS),
                  f"{self.unknown_scope_markers} marker(s) naming no rule",
                  report.pruned_part(self.pruned.as_json())]
@@ -1154,7 +1157,7 @@ def _ignored(rel: str, globs: list[str]) -> bool:
 # of that ruling:
 #
 #   * THE MARKER is an entry in `.leakscanbinaries` at the scan root —
-#     `<sha256 hex, ≥16 chars>  <path>` accepts the file, and
+#     `<sha256 hex, 64 chars>  <path>` accepts the file, and
 #     `<same digest>:<set>  <path>` keeps ONE named metadata set — each line
 #     reasoned with the SAME grammar as `.leakscanignore`
 #     (`allowmarker.read_reasoned_parts`: a trailing `# reason` or a comment
@@ -1178,12 +1181,13 @@ def _ignored(rel: str, globs: list[str]) -> bool:
 #     path-scoped or "generated, digest may change" entry, by design: a
 #     generated binary is made reproducible at its source or is not tracked
 #     (320/860; Mike's pick 2026-11-12, "No; fix at source", an answer).
-#   * THE DIGEST is a hex PREFIX of SHA-256, at least 16 characters (64
-#     bits). Full 64 also parses. The printed form is 16 because secretscan's
-#     context-free entropy net reports every 32+ character run as an advisory
-#     finding; a manifest of full digests would buy one advisory per binary on
-#     every scan for no gain: the threat is an unnoticed change, not a forged
-#     64-bit second preimage by someone who can edit the manifest anyway.
+#   * THE DIGEST is the whole SHA-256, 64 hex characters, listed and compared
+#     in full (350/020 item 1). It was a prefix of 16 or more, with 16 the
+#     printed form, so that secretscan's context-free entropy net would not
+#     report every 32+ character run as an advisory; the cost of the whole
+#     digest is that advisory (report-only, exit 0) once per listed binary.
+#     An old short entry is still read, with a warning and an end date
+#     (`SHORT_DIGEST_UNTIL`).
 #   * METADATA is walked, not guessed, for the three web image formats
 #     (PNG, JPEG, WebP), stdlib only, every read bounded, and sorted into the
 #     NAMED SETS of `METADATA_SETS` — the sets the walker can tell apart.
@@ -1280,8 +1284,10 @@ METADATA_SETS = {
                "unrecognised APP1, a segment past the cap or undecodable, a "
                "structure that cannot be walked",
 }
-MIN_DIGEST_HEX = 16
-PRINTED_DIGEST_HEX = 16
+FULL_DIGEST_HEX = 64                 # a whole SHA-256, which is what is listed and compared
+MIN_DIGEST_HEX = 16                  # the shortest OLD entry still read (see SHORT_DIGEST_UNTIL)
+PRINTED_DIGEST_HEX = FULL_DIGEST_HEX
+SHORT_DIGEST_RULE = "binary-short-digest"
 META_SEGMENT_CAP = 1 * 1024 * 1024   # bytes of ONE metadata segment read or
                                      # inflated; past it the segment is opaque
 _ENTRY_RX = re.compile(r"^(?P<digest>[0-9A-Fa-f]{%d,64})(?::(?P<scope>[A-Za-z0-9_,:.%%-]+))?"
@@ -1315,6 +1321,18 @@ _ENTRY_RX = re.compile(r"^(?P<digest>[0-9A-Fa-f]{%d,64})(?::(?P<scope>[A-Za-z0-9
 # the constant stays because the refusal below names the date.
 TYPE_LEVEL_UNTIL = datetime.date(2026, 11, 20)
 
+# THE SHORT-DIGEST END DATE (350/020 item 1). An entry used to be accepted on a
+# PREFIX of the file's SHA-256, 16 characters or more, and 16 was all the tool
+# printed. A different file sharing the prefix would have been accepted: 2^64
+# work on purpose, but the whole digest is free to list and compare, so it is
+# what is listed and compared now. An old short entry is still read, with a
+# warning that names the full digest of the bytes it accepted, strictly BEFORE
+# this date (UTC). From it a short entry accepts nothing: the file blocks as
+# `binary-changed` and the finding gives the full digest to write. This date is
+# a run's choice (queue run qr-4817, 2026-12-15, about three months out), not
+# the principal's.
+SHORT_DIGEST_UNTIL = datetime.date(2027, 3, 15)
+
 # THE DOCUMENT READER (115/390) had a third, warn-first date, 2026-11-20, moved
 # by the same answer (`115/480`); it too is past and its warning path is
 # removed (`115/490`): its findings block like any other.
@@ -1322,6 +1340,11 @@ TYPE_LEVEL_UNTIL = datetime.date(2026, 11, 20)
 
 def _utc_today() -> datetime.date:
     return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def short_digest_read(today: datetime.date | None = None) -> bool:
+    """True strictly before `SHORT_DIGEST_UNTIL` (UTC)."""
+    return (today or _utc_today()) < SHORT_DIGEST_UNTIL
 
 
 class BinaryManifestError(ValueError):
@@ -1358,8 +1381,24 @@ class BinaryEntry:
     sets: dict = field(default_factory=dict, compare=False)   # name -> KeptSet
     prov: "Provenance | None" = field(default=None, compare=False)
 
-    def matches(self, sha256_hex: str) -> bool:
-        return sha256_hex.startswith(self.digest)
+    @property
+    def is_short(self) -> bool:
+        return len(self.digest) < FULL_DIGEST_HEX
+
+    def matches(self, sha256_hex: str, today: datetime.date | None = None) -> bool:
+        """The whole digest, or (an old entry, before `SHORT_DIGEST_UNTIL`)
+        its prefix. A short entry never matches on or after that date."""
+        if not self.is_short:
+            return sha256_hex == self.digest
+        return (sha256_hex.startswith(self.digest)
+                and short_digest_read(today))
+
+    def short_digest_ended(self, sha256_hex: str,
+                           today: datetime.date | None = None) -> bool:
+        """A short entry whose prefix these bytes carry, but which no longer
+        accepts them because `SHORT_DIGEST_UNTIL` has passed."""
+        return (self.is_short and sha256_hex.startswith(self.digest)
+                and not short_digest_read(today))
 
 
 # WHO and WHEN, in the exception register's vocabulary (ADR 2026-10-03-0641):
@@ -1449,6 +1488,17 @@ def parse_scope(scope: str) -> tuple[list[str], str | None]:
         elif sep:
             return [], (f"'{head}' has no fields to name — fields are read for "
                         f"{', '.join(FIELD_SETS)}")
+        elif tok == "unknown" and cur is not None and field_valid(cur, "unknown"):
+            # `unknown` is a set AND a field of most read sets, so after a
+            # `set:Field` it could mean either. Read as the set it would end
+            # the continuation; read as the field it would continue it. The
+            # guard does not guess (GF2). Where the set has no such field
+            # (gps) there is one reading, and it falls through to the set.
+            return [], (f"'unknown' after {cur}:... is ambiguous (the set of "
+                        f"everything unidentified, or a field of {cur}) — "
+                        f"write {cur}:unknown for the field, or name the "
+                        f"unknown set before the fields, "
+                        f"'unknown,{cur}:<Field>'")
         elif tok in METADATA_SETS and tok not in _FIELDS_ONLY:
             keys.append(tok)
             cur = None
@@ -1488,17 +1538,6 @@ def _line_reason(trailing: str, stanza: str | None
     prov, t_rest, bad = split_provenance(trailing)
     s_prov, s_rest = None, stanza
     if bad is None and stanza is not None:
-        elif tok == "unknown" and cur is not None and field_valid(cur, "unknown"):
-            # `unknown` is a set AND a field of most read sets, so after a
-            # `set:Field` it could mean either. Read as the set it would end
-            # the continuation; read as the field it would continue it. The
-            # guard does not guess (GF2). Where the set has no such field
-            # (gps) there is one reading, and it falls through to the set.
-            return [], (f"'unknown' after {cur}:... is ambiguous (the set of "
-                        f"everything unidentified, or a field of {cur}) — "
-                        f"write {cur}:unknown for the field, or name the "
-                        f"unknown set before the fields, "
-                        f"'unknown,{cur}:<Field>'")
         s_prov, s_rest, bad = split_provenance(stanza)
     if bad:
         return None, None, bad
@@ -1541,7 +1580,7 @@ def load_binary_manifest(root: Path, source: Path | None = None
             continue
         m = _ENTRY_RX.match(body)
         if not m:
-            problems.append(f"line {n}: not '<sha256 hex, ≥{MIN_DIGEST_HEX} chars>"
+            problems.append(f"line {n}: not '<sha256 hex, {FULL_DIGEST_HEX} chars>"
                             f"[:<metadata set>]  <path>'")
             continue
         scope = m.group("scope")
@@ -3128,13 +3167,20 @@ def check_binary(path: Path, rel: str, entry: BinaryEntry | None,
                  f"{name}: {', '.join(unkept)} ({'; '.join(labels)}) — no line "
                  f"keeps {'it' if len(unkept) == 1 else 'them'}")
     if entry is None:
-        twin = (by_digest or {}).get(digest[:MIN_DIGEST_HEX])
+        twin = _digest_twin(by_digest, digest)
         hint = f" — same bytes as the entry for {twin}" if twin else ""
-        gate("binary-unlisted", f"sha256 {digest[:PRINTED_DIGEST_HEX]}{hint}")
+        gate("binary-unlisted", f"sha256 {digest}{hint}")
+    elif not accepted and entry.short_digest_ended(digest):
+        gate("binary-changed",
+             f"line {entry.lineno} lists {len(entry.digest)} of {FULL_DIGEST_HEX} "
+             f"characters of the digest, which stopped being accepted on "
+             f"{SHORT_DIGEST_UNTIL.isoformat()} — write the whole digest {digest}")
     elif not accepted:
-        gate("binary-changed", f"listed {entry.digest[:PRINTED_DIGEST_HEX]}, "
-                               f"now {digest[:PRINTED_DIGEST_HEX]} (line {entry.lineno})")
+        gate("binary-changed", f"listed {entry.digest}, now {digest} "
+                               f"(line {entry.lineno})")
     else:
+        if entry.is_short and tally is not None:
+            _record_short_digest(tally, entry, digest)
         every_field = {k for ks in keys_by_set.values() for k in ks}
         for name, kept in entry.sets.items():
             if name not in (every_field if ":" in name else present):
@@ -3147,7 +3193,29 @@ def check_binary(path: Path, rel: str, entry: BinaryEntry | None,
 
 
 def _digest_index(manifest: dict[str, BinaryEntry]) -> dict[str, str]:
-    return {e.digest[:MIN_DIGEST_HEX]: e.path for e in manifest.values()}
+    """digest as listed (whole, or an old prefix) -> the listed path."""
+    return {e.digest: e.path for e in manifest.values()}
+
+
+def _digest_twin(by_digest: dict[str, str] | None, digest: str) -> str | None:
+    """The listed path whose entry these bytes would have met: the same whole
+    digest, or an old prefix of it (so a rename still says what it was)."""
+    if not by_digest:
+        return None
+    if digest in by_digest:
+        return by_digest[digest]
+    return next((p for d, p in by_digest.items()
+                 if len(d) < FULL_DIGEST_HEX and digest.startswith(d)), None)
+
+
+def _record_short_digest(tally: "Tally", entry: BinaryEntry, digest: str) -> None:
+    """One warning for a short entry that accepted these bytes: the line, its
+    length, and the whole digest to write in its place. Never a block before
+    `SHORT_DIGEST_UNTIL`."""
+    tally.short_digest_warnings.append(Finding(
+        BINARY_MANIFEST, entry.lineno, SHORT_DIGEST_RULE, "binary", "high",
+        f"{entry.path}: {len(entry.digest)} of {FULL_DIGEST_HEX} characters — "
+        f"write {digest}"))
 
 
 def _stale(entry: BinaryEntry, why: str, lineno: int | None = None) -> Finding:
@@ -3651,6 +3719,30 @@ def render_provenance(warns: list[Finding]) -> list[str]:
     return lines
 
 
+def render_short_digests(warns: list[Finding]) -> list[str]:
+    """350/020 item 1: manifest lines that accept a binary on a PREFIX of its
+    digest. A warning with an end date; each line names the whole digest to
+    write in its place, so the fix is a paste. Capped like the provenance
+    list."""
+    if not warns:
+        return []
+    n = len(warns)
+    lines = [f"⚠ leakscan: {n} {BINARY_MANIFEST} line(s) accept a binary on part of "
+             f"its SHA-256, not the whole {FULL_DIGEST_HEX} characters — WARNING ONLY "
+             f"until {SHORT_DIGEST_UNTIL.isoformat()}, when a short line accepts "
+             "nothing and its file blocks:"]
+    for f in warns[:PROVENANCE_LIST_CAP]:
+        lines.append(report.with_id(
+            f"  {BINARY_MANIFEST}:{f.line}  [warn] {f.rule} → {f.excerpt}",
+            "leakscan", f.rule))
+    if n > PROVENANCE_LIST_CAP:
+        lines.append(f"  …and {n - PROVENANCE_LIST_CAP} more, counted but not listed.")
+    lines.append("  Replace each digest with the whole one shown, on the file line "
+                 "and on every set line under it.")
+    lines.append("")
+    return lines
+
+
 def advisory_count_line(n: int) -> str:
     """The one line that always says how many findings this run reported
     without blocking (115/090). ALWAYS printed, zero included, for the reason
@@ -3710,6 +3802,8 @@ def render_human(findings: list[Finding], warning: str | None,
     if warning:
         lines.append(f"⚠ {warning}")
     lines.extend(render_provenance(provwarn or []))
+    if tally is not None:
+        lines.extend(render_short_digests(tally.short_digest_warnings))
     if not findings and not over_cap:
         cover = "structural + local" if scanned_local else "structural only"
         if tally is not None and tally.accepted_total:
@@ -4044,6 +4138,11 @@ def _main(argv: list[str] | None = None) -> int:
                 "form": PROVENANCE_FORM,
                 "warnings": report.finding_dicts("leakscan", provwarn,
                                                  lambda f: f.rule),
+            },
+            "binary_short_digests": {
+                "until": SHORT_DIGEST_UNTIL.isoformat(),
+                "warnings": report.finding_dicts(
+                    "leakscan", tally.short_digest_warnings, lambda f: f.rule),
             },
             "suppressed": {
                 "by_allow_marker": tally.marker_total,

@@ -94,7 +94,11 @@ MECHANISM_PREFIXES = ("tools/", "instruments/")
 INVENTED_RX = re.compile(r"[ \t]*[\"'“‘]?invented\b", re.IGNORECASE)
 FIXTURE_DIRS = frozenset({"test", "tests", "__tests__", "testdata", "fixtures", "__fixtures__"})
 FIXTURE_FILE_RX = re.compile(r"(?:test_.*|.*_test\.[^.]+|.*\.(?:test|spec)\.[^.]+|conftest\.py)\Z")
-MAX_FILE_BYTES = 4 * 1024 * 1024  # a tracked file over this is not read whole
+# A tracked file over this is not read: a blocking guard that reads whatever a
+# repo tracks, whole, has no bound on time or memory. It is NAMED, never skipped
+# in silence (350/020 item 3): the result says how many files it left unread and
+# which, and "every listed place and marker checked" is said only when none was.
+MAX_FILE_BYTES = 4 * 1024 * 1024
 MAX_LISTED = 40
 
 
@@ -205,6 +209,14 @@ def read(root: Path, rel: str) -> str | None:
     return data.decode("utf-8", "replace")
 
 
+def oversized(root: Path, rel: str) -> bool:
+    """A tracked file `read` leaves unread for its size alone."""
+    try:
+        return (root / rel).stat().st_size > MAX_FILE_BYTES
+    except OSError:
+        return False
+
+
 def is_fixture(rel: str) -> bool:
     """True for a path that holds tests or their data, by its name alone."""
     *dirs, name = rel.split("/")
@@ -236,6 +248,8 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
             continue
         text = read(root, rel)
         if not text:
+            if text is None and cov is not None and oversized(root, rel):
+                cov["not_read"].append(rel)
             continue
         if cov is not None:  # 115/130: files opened and lines evaluated
             cov["files"] += 1
@@ -263,11 +277,26 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
     return findings
 
 
-def render(findings: list[Finding], *, blocking: bool, scope_note: str) -> str:
+def not_read_line(not_read: list[str]) -> str:
+    """The one line that says which tracked files were left unread, and why."""
+    shown = ", ".join(not_read[:MAX_LISTED])
+    more = (f", and {len(not_read) - MAX_LISTED} more" if len(not_read) > MAX_LISTED
+            else "")
+    return (f"  {len(not_read)} tracked file(s) over {MAX_FILE_BYTES // (1024 * 1024)} "
+            f"MiB were NOT read, so a marker or listed string in them is unchecked: "
+            f"{shown}{more}.")
+
+
+def render(findings: list[Finding], *, blocking: bool, scope_note: str,
+           not_read: list[str] | None = None) -> str:
     until = PERSONAL_DATA_WARN_UNTIL.isoformat()
     lines: list[str] = []
     if scope_note:
         lines.append(report.clean_head(NAME, scope_note))
+    elif not findings and not_read:
+        lines.append(report.clean_head(
+            NAME, "no finding in the files read, and no more than that: "
+                  f"{len(not_read)} file(s) were too large to read (below)."))
     elif not findings:
         lines.append(report.clean_head(NAME, "every listed place and marker checked."))
     elif blocking:
@@ -310,7 +339,7 @@ def _main(argv: list[str] | None) -> int:
     if rc is not None:
         return rc
 
-    cov: dict = {"files": 0, "lines": 0, "invented": 0}
+    cov: dict = {"files": 0, "lines": 0, "invented": 0, "not_read": []}
     if declared_public(root):
         findings = scan(root, cov)
         scope_note = ""
@@ -331,11 +360,15 @@ def _main(argv: list[str] | None) -> int:
             "until": PERSONAL_DATA_WARN_UNTIL.isoformat(),
             "findings": [asdict(f) for f in findings],
             "invented_markers": cov["invented"],
+            "not_read": {"over_bytes": MAX_FILE_BYTES, "files": cov["not_read"]},
             "coverage": report.coverage_dict(cov["files"], cov["lines"],
                                              in_scope=not scope_note),
         }, indent=2))
     else:
-        print(render(findings, blocking=blocks, scope_note=scope_note))
+        print(render(findings, blocking=blocks, scope_note=scope_note,
+                     not_read=cov["not_read"]))
+        if cov["not_read"]:
+            print(not_read_line(cov["not_read"]))
         if cov["invented"]:
             print(f"  {cov['invented']} marker(s) in test or fixture files say their "
                   "data is invented: not counted, and not checked.")

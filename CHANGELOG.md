@@ -15,6 +15,32 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   hits real (was about 31%), about 74% of the old scanner's real hits still found; counts in the item.
 - **Adopter action.** None. A repo that put an `attribscan:allow` marker on a false hit may now delete it.
 
+### Fixed (2026-12-14 — six checks that compared or read less than they said, `350/020`)
+- **`leakscan` lists and compares a binary's whole SHA-256** (item 1). `--binary-entries` and the findings
+  print all 64 characters. An old entry of 16 to 63 characters is still read, with a warning per line that
+  names its line and prints the whole digest to paste; it ends on **2027-03-15** (UTC, `SHORT_DIGEST_UNTIL`),
+  a date this run chose, not the principal. From then a short line accepts nothing and its file blocks as
+  `binary-changed`, with the whole digest in the finding. Nothing that was green is red today. Cost: each
+  64-character line draws one report-only `secretscan` advisory (`low-variety-entropy`, exit 0). New in the
+  summary line and the JSON (`binary_short_digests`): a count of short lines warned, zero printed.
+- **The floor workflow resolves the signature trust list's pin as a commit** (item 2). It lists the commits
+  whose id starts with the pin (7 to 40 characters), refuses an ambiguous one, refuses a tag or branch of the
+  same name in atelier, and reads the trust list at the full id. Before, such a tag won over the commit and an
+  ambiguous prefix read as "pin predates signing". A full-length pin and every length that worked before
+  behave as they did. The refusals fail the step (`::error::`); an unknown pin still warns and skips.
+- **`pdlistscan` names the files it did not read** (item 3). A tracked file over 4 MiB was skipped and the
+  line still read "every listed place and marker checked". It now says how many and which, in the text and
+  under `not_read` in the JSON, and drops that claim when any file went unread. The cap and the exit status are
+  unchanged: reading a file whole, unbounded, in a blocking guard is not safe for time or memory.
+- **The fleet survey reads every CI run at a repo's head** (item 4): `skills/fleet/sweep.md` and `plan.md`
+  use `ccci wait --timeout 1` at the published head, not `gh run list -L 3`, which sees only the newest three
+  runs and could miss a red one in a repo with several workflows.
+- **`ccarchive`'s summary line says what "unchanged" means** (item 5): `N unchanged by modification time (not
+  content; --audit compares the bytes)`. The man page says so too. The count and the behaviour are the same.
+- **`allowmarker --census` says how many files it did not read** (item 7), over 3 MB or unreadable, and
+  names them; a census that skipped nothing prints `0 file(s) not read`.
+- **Not done:** item 6 (`ccclose` and `ccopen`) belongs to another worker.
+
 ### Fixed (2026-12-14 — `leakscan` field lists: a bare `unknown`, and a docstring, `160/990` GF2 and GF4)
 - **A bare `unknown` after a `set:Field` in a `.leakscanbinaries` line is refused as ambiguous** (GF2).
   It is both the set of everything unidentified and a field of most sets, and it was read as the

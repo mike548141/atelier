@@ -925,6 +925,61 @@ class TestCensus(unittest.TestCase):
             self.assertIn("1 malformed scoped marker", r.stdout)
 
 
+class TestCensusSaysWhatItDidNotRead(unittest.TestCase):
+    """350/020 item 7: a file the census skips for its size is counted and
+    named, and a census that skipped nothing says so."""
+
+    BAD = "x leakscan" + ":allow:ipv4:\n"       # spelled in two parts: the file is scanned too
+
+    def _tree(self, td, big_size):
+        root = Path(td)
+        (root / "small.md").write_text(self.BAD, encoding="utf-8")
+        (root / "big.md").write_text(self.BAD + "y" * big_size + "\n", encoding="utf-8")
+        return root
+
+    def test_an_oversized_file_is_listed_not_silently_skipped(self):
+        with tempfile.TemporaryDirectory() as td, \
+                mock.patch.object(am, "CENSUS_MAX_BYTES", 100):
+            root = self._tree(td, 500)
+            skipped = []
+            rows = am.census(root, skipped)
+            self.assertEqual([("small.md", 1, "leakscan:allow:ipv4:")], rows)
+            self.assertEqual([("big.md", "over 3 MB")], skipped)
+
+    def test_the_cli_prints_the_count_and_the_name(self):
+        with tempfile.TemporaryDirectory() as td, \
+                mock.patch.object(am, "CENSUS_MAX_BYTES", 100):
+            root = self._tree(td, 500)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(0, am.main(["--census", "--root", str(root)]))
+            text = out.getvalue()
+            self.assertIn("allowmarker: 1 file(s) not read", text)
+            self.assertIn("big.md (over 3 MB)", text)
+            self.assertIn("1 malformed scoped marker", text)
+
+    def test_a_file_at_the_limit_is_read_and_a_run_that_skipped_nothing_says_zero(self):
+        with tempfile.TemporaryDirectory() as td, \
+                mock.patch.object(am, "CENSUS_MAX_BYTES", 100):
+            root = Path(td)
+            body = self.BAD + "y" * (100 - len(self.BAD) - 1) + "\n"
+            self.assertEqual(100, len(body.encode()))
+            (root / "edge.md").write_text(body, encoding="utf-8")
+            skipped = []
+            self.assertEqual([("edge.md", 1, "leakscan:allow:ipv4:")],
+                             am.census(root, skipped))
+            self.assertEqual([], skipped)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                am.main(["--census", "--root", str(root)])
+            self.assertIn("allowmarker: 0 file(s) not read", out.getvalue())
+
+    def test_the_old_one_argument_call_still_works(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "a.md").write_text(self.BAD, encoding="utf-8")
+            self.assertEqual(1, len(am.census(Path(td))))
+
+
 class TestCovers(unittest.TestCase):
     """115/080's additive scope rule for the scanners that used to read a
     scope and ignore it (licenscan, sizescan, pointerscan)."""

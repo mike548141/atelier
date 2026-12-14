@@ -182,6 +182,23 @@ test('contract: a changed source is re-archived; an unchanged sibling is not', (
   assert.match(back.toString(), /appended/);
 });
 
+test('350/020: the summary line says "unchanged" is by modification time, and a content edit that kept the time shows as exactly that', () => {
+  const { src, dest } = makeTree();
+  runJson(src, dest);
+  const edited = path.join(src, '-repo-b', 'uuid2.jsonl');
+  const before = fs.statSync(edited);
+  fs.writeFileSync(edited, '{"edited":"same length not needed"}\n');
+  fs.utimesSync(edited, before.atime, before.mtime);          // the time did not move
+  const r = runCli('--source', src, '--dest', dest);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /0 archived, 3 unchanged by modification time \(not content; --audit compares the bytes\)/);
+  // The claim is honest: the edit was not archived, and --audit is the check that sees it.
+  const back = zlib.gunzipSync(fs.readFileSync(path.join(dest, '-repo-b', 'uuid2.jsonl.gz')));
+  assert.doesNotMatch(back.toString(), /edited/);
+  const a = runCli('--audit', '--source', src, '--dest', dest);
+  assert.match(a.stdout, /REWRITTEN -repo-b\/uuid2\.jsonl/);
+});
+
 test('contract: append-only — a source deleted after archival stays kept', () => {
   const { src, dest } = makeTree();
   runJson(src, dest);
@@ -3385,7 +3402,7 @@ test('contract: the run report carries sessions, subagent transcripts and a per-
   assert.equal(j.inArchive.sessions, 1);
   assert.equal(j.inArchive.subagentTranscripts, 1);
   const human = runCli('--source', src, '--dest', dest).stdout;
-  assert.match(human, /8 files \(1 session, 1 subagent transcript\) · 0 archived, 8 unchanged/);
+  assert.match(human, /8 files \(1 session, 1 subagent transcript\) · 0 archived, 8 unchanged by modification time \(not content; --audit compares the bytes\)/);
   assert.match(human, /by kind: 1 session, 1 subagent transcript, 1 prompt history, 2 tool results, 1 subagent metadata file, 2 memory notes/);
   assert.match(human, /the archive holds 8 files: 1 session, 1 subagent transcript/);
 });

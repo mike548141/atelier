@@ -57,7 +57,8 @@ and then the gap is as of the last fetch).
    failed or its default branch is unknown): show it as unknown, never as the
    local pin. A repo with no pin is one the sweep would adopt.
 3. **The rest of the survey the job list depends on**, read-only, from
-   `sweep.md` step 1: CI at each repo's head (`gh run list -L 3`), whether a
+   `sweep.md` step 1: CI at each repo's published head, every run at that commit (the `ccci wait
+   --timeout 1` reading `sweep.md` step 1 gives, never `gh run list -L 3`), whether a
    digest exists for origin/main's short SHA (the config's `DIGEST`), and the
    owed reviews with no brief (the `owed` list of `ccfleet plan --json`, the
    reading `/atelier:review plan` step 1 takes; that file defines *owed*).

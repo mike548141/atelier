@@ -245,6 +245,69 @@ class PublicRepoTest(Fixture):
         self.assertEqual(d["findings"][0]["kind"], "unlisted-marker")
 
 
+class UnreadFileTest(Fixture):
+    """350/020 item 3: a tracked file over the size cap is named as not read,
+    and the clean line stops claiming every place was checked."""
+
+    CAP = 200
+
+    def setUp(self):
+        super().setUp()
+        self.config("public")
+        self.write("docs/PERSONAL-DATA.md", LIST)
+        self.write("README.md", "hello\n")
+        patch = unittest.mock.patch.object(p, "MAX_FILE_BYTES", self.CAP)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def big(self, rel, size):
+        self.write(rel, MARKER_LINE + "x" * (size - len(MARKER_LINE) - 1) + "\n")
+
+    def test_an_oversized_file_is_named_and_the_claim_is_dropped(self):
+        self.big("docs/huge.md", self.CAP + 1)
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(0, code, out)           # it never blocked, and still does not
+        self.assertNotIn("every listed place and marker checked", out)
+        self.assertIn("1 tracked file(s) over", out)
+        self.assertIn("NOT read", out)
+        self.assertIn("docs/huge.md", out)
+
+    def test_the_json_names_the_files_not_read(self):
+        self.big("docs/huge.md", self.CAP + 1)
+        self.commit_all()
+        code, out = self.run_main("--json", on=p.PERSONAL_DATA_WARN_UNTIL)
+        d = json.loads(out)
+        self.assertEqual({"over_bytes": self.CAP, "files": ["docs/huge.md"]}, d["not_read"])
+
+    def test_a_file_exactly_at_the_cap_is_read_and_its_marker_found(self):
+        # the control: the boundary file is still read, so nothing is named
+        self.big("docs/edge.md", self.CAP)
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(1, code, out)
+        self.assertIn("unlisted-marker", out)
+        self.assertNotIn("NOT read", out)
+
+    def test_nothing_oversized_keeps_the_original_claim(self):
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(0, code, out)
+        self.assertIn("every listed place and marker checked", out)
+        self.assertNotIn("NOT read", out)
+        code, out = self.run_main("--json", on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual([], json.loads(out)["not_read"]["files"])
+
+    def test_findings_in_other_files_are_still_reported_beside_the_unread_note(self):
+        self.big("docs/huge.md", self.CAP + 1)
+        self.write("docs/other.md", MARKER_LINE)
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(1, code, out)
+        self.assertIn("unlisted-marker", out)
+        self.assertIn("docs/huge.md", out)
+
+
 class CoverageLineTest(Fixture):
     """115/130: the run says what it opened, on the findings path as on the
     clean one; a repo that is not public says it is out of scope instead."""

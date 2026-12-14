@@ -2351,6 +2351,10 @@ DATED_CONSTANTS_NOT_A_CHECK_STATE = {
         "reading, 130/040); the board check blocks every other staleness today",
     ("leakscan", "TYPE_LEVEL_UNTIL"):
         "past; its warning path is removed and the refusal names the date",
+    ("leakscan", "SHORT_DIGEST_UNTIL"):
+        "one entry form only (a binary listed on part of its digest, 350/020); "
+        "every other leakscan rule blocks today, so the check is not in a warning "
+        "period",
     ("allowmarker", "MALFORMED_GRACE_UNTIL"):
         "a grace on what a malformed marker exempts, in a shared library; no "
         "check's state",

@@ -2375,7 +2375,7 @@ def _bare(text):
     return "\n".join(_STUB_RX.sub("", ln) for ln in text.splitlines())
 
 
-def _sha(data, n=16):
+def _sha(data, n=64):
     return _hashlib.sha256(data).hexdigest()[:n]
 
 
@@ -2501,6 +2501,113 @@ class BinaryGate(_TreeCase):
         rc = ls.main(["--root", str(self.tmp), str(self.tmp), "--terms", str(self.terms),
                       "--disable", "binary-unlisted"])
         self.assertEqual(2, rc)
+
+
+class BinaryWholeDigest(_TreeCase):
+    """350/020 item 1: an entry is the whole SHA-256. An old short one is
+    still read, with a warning and an end date, and accepts nothing after it."""
+
+    BLOB = b"\x00\x01\x02 whole digest body"
+    BEFORE = ls.SHORT_DIGEST_UNTIL - datetime.timedelta(days=1)
+    ON = ls.SHORT_DIGEST_UNTIL
+
+    def _scan_on(self, day, tally=None):
+        with unittest.mock.patch.object(ls, "_utc_today", return_value=day):
+            return self.scan(tally=tally)
+
+    def test_the_listing_prints_and_compares_the_whole_digest(self):
+        self.put("a.bin", self.BLOB)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, ls.main(["--root", str(self.tmp), "--binary-entries"]))
+        full = _hashlib.sha256(self.BLOB).hexdigest()
+        self.assertEqual(64, len(full))
+        self.assertIn(f"{full}  a.bin", _bare(out.getvalue()))
+
+    def test_a_finding_names_the_whole_digest(self):
+        self.put("a.bin", self.BLOB)
+        fs = self.scan()
+        self.assertEqual(["binary-unlisted"], [f.rule for f in fs])
+        self.assertIn(_hashlib.sha256(self.BLOB).hexdigest(), fs[0].excerpt)
+
+    def test_a_whole_digest_entry_accepts_only_those_bytes(self):
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"{d}  a.bin  # reviewed fixture\n")
+        tally = ls.Tally()
+        self.assertEqual([], self._scan_on(self.ON, tally))
+        self.assertEqual([], tally.short_digest_warnings)
+        # a digest that shares only the first 16 characters is another file
+        forged = d[:16] + "0" * 48
+        self.assertFalse(ls.BinaryEntry("a.bin", d, "r", 1).matches(forged))
+        self.assertTrue(ls.BinaryEntry("a.bin", d, "r", 1).matches(d))
+
+    def test_a_short_entry_still_accepts_before_the_end_date_and_warns(self):
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"# fixture\n{d[:16]}  a.bin\n")
+        tally = ls.Tally()
+        self.assertEqual([], self._scan_on(self.BEFORE, tally))
+        self.assertEqual([ls.SHORT_DIGEST_RULE],
+                         [f.rule for f in tally.short_digest_warnings])
+        w = tally.short_digest_warnings[0]
+        self.assertEqual(2, w.line)
+        self.assertIn(d, w.excerpt)           # the whole digest to paste
+        self.assertIn("1 manifest line(s) with a short digest warned", tally.summary())
+        text = "\n".join(ls.render_short_digests(tally.short_digest_warnings))
+        self.assertIn(ls.SHORT_DIGEST_UNTIL.isoformat(), text)
+        self.assertIn(f"{ls.BINARY_MANIFEST}:2", text)
+
+    def test_a_short_entry_accepts_nothing_on_the_end_date(self):
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"# fixture\n{d[:16]}  a.bin\n")
+        fs = self._scan_on(self.ON)
+        self.assertEqual(["binary-changed"], [f.rule for f in fs])
+        self.assertIn(d, fs[0].excerpt)
+        self.assertIn(ls.SHORT_DIGEST_UNTIL.isoformat(), fs[0].excerpt)
+        self.assertIn("line 2", fs[0].excerpt)
+
+    def test_a_whole_digest_entry_still_passes_after_the_end_date(self):
+        # the control: only the short form ends
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"# fixture\n{d}  a.bin\n")
+        self.assertEqual([], self._scan_on(self.ON + datetime.timedelta(days=400)))
+
+    def test_a_changed_file_under_a_short_entry_is_still_plain_changed(self):
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"# fixture\n{d[:16]}  a.bin\n")
+        self.put("a.bin", self.BLOB + b" edited")
+        fs = self._scan_on(self.BEFORE)
+        self.assertEqual(["binary-changed"], [f.rule for f in fs])
+        self.assertNotIn("stopped being accepted", fs[0].excerpt)
+
+    def test_the_rename_hint_works_for_a_short_and_a_whole_entry(self):
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        for listed in (d, d[:16]):
+            with self.subTest(len(listed)):
+                self.manifest(f"# fixture\n{listed}  old.bin\n")
+                self.put("new.bin", self.BLOB)
+                (self.tmp / "old.bin").unlink(missing_ok=True)
+                fs = [f for f in self._scan_on(self.BEFORE) if f.path == "new.bin"]
+                self.assertEqual(["binary-unlisted"], [f.rule for f in fs])
+                self.assertIn("same bytes as the entry for old.bin", fs[0].excerpt)
+
+    def test_json_reports_the_short_digest_warning_and_its_date(self):
+        self.put("a.bin", self.BLOB)
+        d = _hashlib.sha256(self.BLOB).hexdigest()
+        self.manifest(f"# fixture\n{d[:16]}  a.bin\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), \
+                unittest.mock.patch.object(ls, "_utc_today", return_value=self.BEFORE):
+            rc = ls.main(["--root", str(self.tmp), "--json", str(self.tmp)])
+        self.assertEqual(0, rc)
+        data = json.loads(out.getvalue())
+        self.assertEqual(ls.SHORT_DIGEST_UNTIL.isoformat(),
+                         data["binary_short_digests"]["until"])
+        self.assertEqual(1, len(data["binary_short_digests"]["warnings"]))
 
 
 class BinaryStaleEntries(_TreeCase):
@@ -2915,6 +3022,42 @@ class BinaryFieldLevel(_TreeCase):
             with self.subTest(scope):
                 self.assertEqual((want, None), ls.parse_scope(scope))
 
+    def test_a_bare_unknown_after_a_field_is_refused_as_ambiguous(self):
+        # GF2: `unknown` is the set of everything unidentified AND a field of
+        # most read sets. After `exif:Model` it used to be read as the whole
+        # set, against the README's "bare names continue the same set".
+        for scope in ("exif:Model,unknown", "iptc:City,unknown",
+                      "xmp:dc:title,unknown", "png-text:Author,unknown",
+                      "pdf-info:Author,unknown"):
+            with self.subTest(scope):
+                self._refused(scope, "'unknown' after ")
+                self._refused(scope, "is ambiguous")
+        # The remedy names only a spelling that the grammar accepts.
+        self._refused("exif:Model,unknown", "write exif:unknown")
+        self._refused("exif:Model,unknown", "'unknown,exif:<Field>'")
+
+    def test_inspect_media_fields_docstring_does_not_claim_exif_and_gps_only(self):
+        # GF4: the docstring said "Exif and GPS so far" after IPTC, XMP, PNG
+        # text and the document sets were read. It must name what is read.
+        doc = ls.inspect_media_fields.__doc__
+        self.assertNotIn("so far", doc)
+        for word in ("IPTC", "XMP", "PNG text"):
+            self.assertIn(word, doc)
+
+    def test_the_spellings_the_ambiguity_message_offers_are_accepted(self):
+        # Control for GF2: neighbouring good shapes still parse as before.
+        for scope, want in (
+                ("exif:Model,exif:unknown", ["exif:Model", "exif:unknown"]),
+                ("unknown,exif:Model", ["unknown", "exif:Model"]),
+                ("unknown", ["unknown"]),
+                ("exif:Model,xmp", ["exif:Model", "xmp"]),
+                # gps has no `unknown` field, so the bare word has one reading
+                ("gps:GPSLatitude,unknown", ["gps:GPSLatitude", "unknown"]),
+                ("iptc:City,exif:unknown", ["iptc:City", "exif:unknown"]),
+                ("xmp:dc:title,xmp:unknown", ["xmp:dc:title", "xmp:unknown"])):
+            with self.subTest(scope):
+                self.assertEqual((want, None), ls.parse_scope(scope))
+
     def test_a_field_and_its_whole_set_on_two_lines_are_refused(self):
         d = _sha(b"x")
         self.manifest(f"{d}  a.png  # ok\n{d}:exif:Model  a.png  # model\n"
@@ -3022,42 +3165,6 @@ class IptcFieldParsing(unittest.TestCase):
     def test_another_photoshop_resource_is_named_by_its_id(self):
         got = ls.iptc_fields(_app13(self.IIM, (0x03ED, b"abcd"), (0x0425, b"x" * 16)))
         self.assertIn("iptc:8BIM-0x03ED", got)
-    def test_a_bare_unknown_after_a_field_is_refused_as_ambiguous(self):
-        # GF2: `unknown` is the set of everything unidentified AND a field of
-        # most read sets. After `exif:Model` it used to be read as the whole
-        # set, against the README's "bare names continue the same set".
-        for scope in ("exif:Model,unknown", "iptc:City,unknown",
-                      "xmp:dc:title,unknown", "png-text:Author,unknown",
-                      "pdf-info:Author,unknown"):
-            with self.subTest(scope):
-                self._refused(scope, "'unknown' after ")
-                self._refused(scope, "is ambiguous")
-        # The remedy names only a spelling that the grammar accepts.
-        self._refused("exif:Model,unknown", "write exif:unknown")
-        self._refused("exif:Model,unknown", "'unknown,exif:<Field>'")
-
-    def test_inspect_media_fields_docstring_does_not_claim_exif_and_gps_only(self):
-        # GF4: the docstring said "Exif and GPS so far" after IPTC, XMP, PNG
-        # text and the document sets were read. It must name what is read.
-        doc = ls.inspect_media_fields.__doc__
-        self.assertNotIn("so far", doc)
-        for word in ("IPTC", "XMP", "PNG text"):
-            self.assertIn(word, doc)
-
-    def test_the_spellings_the_ambiguity_message_offers_are_accepted(self):
-        # Control for GF2: neighbouring good shapes still parse as before.
-        for scope, want in (
-                ("exif:Model,exif:unknown", ["exif:Model", "exif:unknown"]),
-                ("unknown,exif:Model", ["unknown", "exif:Model"]),
-                ("unknown", ["unknown"]),
-                ("exif:Model,xmp", ["exif:Model", "xmp"]),
-                # gps has no `unknown` field, so the bare word has one reading
-                ("gps:GPSLatitude,unknown", ["gps:GPSLatitude", "unknown"]),
-                ("iptc:City,exif:unknown", ["iptc:City", "exif:unknown"]),
-                ("xmp:dc:title,xmp:unknown", ["xmp:dc:title", "xmp:unknown"])):
-            with self.subTest(scope):
-                self.assertEqual((want, None), ls.parse_scope(scope))
-
         self.assertIn("iptc:8BIM-0x0425", got)
         self.assertNotIn("iptc:unknown", got)
 

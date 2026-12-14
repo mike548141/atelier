@@ -82,8 +82,15 @@ words the one question to put first (board `210/750`).
 1. **Survey** (inline, cheap): `cclive`; `tools/pins.py --atelier <atelier>
    --child-ref remote` (pin and floor copy per child, each read at the child's
    own published mainline, not its working tree, which a worker's push from a
-   worktree leaves behind; a child marked `remote-unread` has no answer); `tools/floorfleet.py`; per repo
-   `gh run list -L 3`; per repo, whether the hook plane carries
+   worktree leaves behind; a child marked `remote-unread` has no answer); `tools/floorfleet.py`; per repo,
+   CI at the head of its published default branch, every run at that one
+   commit: `git fetch origin <branch>`, then `ccci wait -C <checkout> --json
+   --timeout 1 --grace 5 origin/<branch>`, which reads without waiting (exit 0
+   every run passed, 1 one failed or was cancelled, 2 no run exists, 124 runs
+   still going; a re-run replaces the run it redid). Never `gh run list -L 3`:
+   it shows the newest three runs of any branch or workflow, so a red run
+   falls outside them in a repo with several workflows or a busy branch;
+   per repo, whether the hook plane carries
    `.githooks/commit-msg` (a repo without it skips commit-message checks
    silently; the fix is a copy of `tools/commit-msg.sample`, and the same
    for a `pre-commit` hook `floorfleet` calls `drifted`: a fresh copy of

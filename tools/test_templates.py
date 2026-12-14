@@ -273,6 +273,146 @@ class ReusableFloorWorkflowTest(unittest.TestCase):
             self.assertEqual(text.count('"$RUNNER_TEMP/signscan.json")'), 1, wf.name)
 
 
+class TrustListPinResolutionTest(unittest.TestCase):
+    """350/020 item 2. The step that reads the signature trust list at the
+    caller's atelier pin runs here for real, as bash, against a scratch atelier.
+    The pin may be 7 characters; a tag named like it must not win over the
+    commit, an ambiguous prefix must be refused, and a full-length pin behaves
+    as it always did."""
+
+    STEP = "Resolve the trust list at this repo's atelier pin"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.at = self.tmp / "atelier"
+        self.at.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.invalid")  # leakscan:allow:email: invented, a reserved .invalid test identity
+        self.git("config", "user.name", "t")
+        self.git("config", "commit.gpgsign", "false")
+        self.git("config", "tag.gpgsign", "false")
+        (self.at / "a.txt").write_text("1")
+        self.git("add", "a.txt")
+        self.git("commit", "-q", "-m", "before signing")
+        self.old = self.git("rev-parse", "HEAD")
+        (self.at / "allowed_signers").write_text("signer@example.invalid ssh-ed25519 AAAA\n")  # leakscan:allow:email: invented, a reserved .invalid test identity
+        self.git("add", "allowed_signers")
+        self.git("commit", "-q", "-m", "signing")
+        self.new = self.git("rev-parse", "HEAD")
+        (self.tmp / "repo").mkdir()
+        self.temp = self.tmp / "runner"
+        self.temp.mkdir()
+        self.env_file = self.tmp / "github_env"
+        self.env_file.write_text("")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.at), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def script(self):
+        text = REUSABLE_FLOOR.read_text()
+        i = text.index(f"- name: {self.STEP}")
+        j = text.index("run: |\n", i) + len("run: |\n")
+        k = text.index("\n      - name:", j)
+        body = text[j:k]
+        return "\n".join(ln[10:] if ln.startswith(" " * 10) else ln
+                         for ln in body.splitlines()) + "\n"
+
+    def run_step(self, pin, path_prefix=None):
+        # The runner's default `run:` shell is `bash -e {0}`.
+        (self.tmp / "repo" / "CLAUDE.md").write_text(
+            f"inherited from atelier@{pin} here\n" if pin else "no pin\n")
+        import os
+        env = dict(os.environ, RUNNER_TEMP=str(self.temp), GITHUB_ENV=str(self.env_file))
+        if path_prefix:
+            env["PATH"] = f"{path_prefix}:{env['PATH']}"
+        r = subprocess.run(["bash", "--noprofile", "--norc", "-e", "-c",
+                            self.script()], cwd=self.tmp, env=env,
+                           capture_output=True, text=True)
+        return r, self.env_file.read_text()
+
+    def test_the_step_text_is_found(self):
+        self.assertIn("rev-parse --disambiguate", self.script())
+
+    def test_a_short_pin_resolves_and_reads_the_list_at_that_commit(self):
+        r, env = self.run_step(self.new[:7])
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn(f"TRUST={self.temp}/allowed_signers", env)
+        self.assertIn("signer@example.invalid", (self.temp / "allowed_signers").read_text())  # leakscan:allow:email: invented, a reserved .invalid test identity
+
+    def test_every_pin_length_that_worked_still_works(self):
+        for n in (7, 8, 12, 40):
+            with self.subTest(n):
+                self.env_file.write_text("")
+                r, env = self.run_step(self.new[:n])
+                self.assertEqual(0, r.returncode, r.stderr)
+                self.assertIn("TRUST=", env)
+
+    def test_a_full_length_pin_behaves_as_before(self):
+        r, env = self.run_step(self.new)
+        self.assertEqual((0, True), (r.returncode, "TRUST=" in env))
+        self.assertNotIn("::error::", r.stdout)
+
+    def test_a_pin_that_predates_signing_warns_and_skips(self):
+        r, env = self.run_step(self.old[:7])
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("pin predates signing", r.stdout)
+        self.assertEqual("", env)
+
+    def test_an_unknown_pin_warns_and_skips(self):
+        r, env = self.run_step("0123456")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("not a commit in atelier", r.stdout)
+        self.assertEqual("", env)
+
+    def test_no_pin_warns_and_skips(self):
+        r, env = self.run_step(None)
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("no atelier pin", r.stdout)
+        self.assertEqual("", env)
+
+    def test_a_tag_named_like_the_pin_is_refused_not_obeyed(self):
+        # The tag points at the commit BEFORE signing. Read by name, the step
+        # used it and said the pin predates signing: the wrong trust list.
+        short = self.new[:7]
+        self.git("tag", short, self.old)
+        r, env = self.run_step(short)
+        self.assertEqual(1, r.returncode)
+        self.assertIn("::error::", r.stdout)
+        self.assertIn(f"refs/tags/{short}", r.stdout)
+        self.assertEqual("", env)
+
+    def test_a_branch_named_like_the_pin_is_refused(self):
+        short = self.new[:7]
+        self.git("branch", short, self.old)
+        r, env = self.run_step(short)
+        self.assertEqual(1, r.returncode)
+        self.assertIn(f"refs/heads/{short}", r.stdout)
+
+    def test_a_tag_of_another_name_does_not_get_in_the_way(self):
+        self.git("tag", "v1.0", self.old)
+        r, env = self.run_step(self.new[:7])
+        self.assertEqual((0, True), (r.returncode, "TRUST=" in env))
+
+    def test_an_ambiguous_prefix_is_refused(self):
+        # Two commits cannot share seven characters by chance, so a `git` that
+        # reports two for the prefix stands in; everything else is real git.
+        shim = self.tmp / "shim"
+        shim.mkdir()
+        real = subprocess.run(["which", "git"], capture_output=True, text=True).stdout.strip()
+        (shim / "git").write_text(
+            "#!/bin/bash\n"
+            'case "$*" in *--disambiguate=*) echo %s; echo %s; exit 0;; esac\n'
+            'exec %s "$@"\n' % (self.new, self.old, real))
+        (shim / "git").chmod(0o755)
+        r, env = self.run_step(self.new[:7], path_prefix=str(shim))
+        self.assertEqual(1, r.returncode)
+        self.assertIn("::error::", r.stdout)
+        self.assertIn("ambiguous", r.stdout)
+        self.assertEqual("", env)
+
+
 REVIEWS_TEMPLATE = ROOT / "docs" / "build" / "templates" / "docs" / "reviews" / "README.md"
 REVIEW_SKILL = ROOT / "skills" / "review" / "brief.md"
 

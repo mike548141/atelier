@@ -658,7 +658,10 @@ The mirror image \(em a source restored from backup with an
 modification time \(em is silently left un-archived, since the archived copy is
 newer;
 .B \-\-audit
-shows it.
+shows it. For the same reason the run's own summary line says
+.B unchanged by modification time :
+that count is the files whose time is not newer than their mirror's, and it
+reads no content, so a live file edited without moving its time is in it.
 .PP
 A sibling check is the
 .B layout-drift alarm :

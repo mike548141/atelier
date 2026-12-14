@@ -2817,7 +2817,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
     `cc-transcripts archive${dryRun ? ' (dry run)' : ''} → ${destRoot}`,
     `  ${report.total} file${report.total === 1 ? '' : 's'} (${plural(report.sessions, 'session', 'sessions')}, ` +
       `${plural(report.subagentTranscripts, 'subagent transcript', 'subagent transcripts')}) · ` +
-      `${report.archived} ${verb}, ${report.skipped} unchanged`,
+      `${report.archived} ${verb}, ${report.skipped} unchanged by modification time (not content; --audit compares the bytes)`,
     `  by kind: ${plural(report.kinds.session.files, 'session', 'sessions')}, ` +
       `${plural(report.kinds.subagentTranscript.files, 'subagent transcript', 'subagent transcripts')}, ` +
       `${plural(report.kinds.history.files, 'prompt history', 'prompt histories')}, ` +

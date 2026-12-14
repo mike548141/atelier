@@ -723,6 +723,8 @@ class TestScannerLinePins(unittest.TestCase):
                                       "0 untracked binary file(s) not gated · "
                                       "0 manifest line(s) with no who/when warned, "
                                       "not blocking · "
+                                      "0 manifest line(s) with a short digest warned, "
+                                      "not blocking · "
                                       f"0 beyond {CAP} · "
                                       "0 marker(s) naming no rule · "
                                       "0 file(s) under a pruned directory")

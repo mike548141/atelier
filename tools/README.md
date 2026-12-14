@@ -387,8 +387,12 @@ c81d07a2e4f9b613  docs/img/site.jpg  # our own photo of the product; looked at
 c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-gamut screens
 ```
 
-- **Format.** A file line is the first 16 or more hex characters of the
-  file's SHA-256, then the repo-relative path. A set line is the same digest,
+- **Format.** A file line is the file's whole SHA-256 (64 hex characters),
+  then the repo-relative path. An older line with only the first 16 or more
+  characters is still read **before 2027-03-15 (UTC)**, with a warning that
+  names its line and prints the whole digest to write in its place; from that
+  date a short line accepts nothing and its file blocks as `binary-changed`.
+  The date is a run's choice (350/020), not the principal's. A set line is the same digest,
   `:<scope>`, then the path; the scope names the sets and fields it keeps
   (below). The reason uses the same grammar
   as `.leakscanignore` (`allowmarker.read_reasoned_parts`): a comment stanza
@@ -420,10 +424,11 @@ c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-
   carry the same three fields as `file` entries.
 - **One-time, because the entry is tied to the hash.** If the file changes it
   blocks again as `binary-changed`, and whoever re-lists it is looking at the
-  new bytes. 16 hex characters (64 bits) is the printed form because
-  secretscan's entropy net reports every 32+ character run as advisory, which
-  would add one advisory per listed binary. A full 64-character digest also
-  parses (sha256sum's ` *path` binary-mode form too).
+  new bytes. The whole digest is listed and compared, and printed whole by
+  `--binary-entries`, because a prefix would let a different file that shares
+  it pass. The cost is a report-only secretscan advisory (`low-variety-entropy`,
+  exit 0) on each 64-character line, which a 16-character prefix avoided
+  (sha256sum's ` *path` binary-mode form parses too).
 - **Metadata, set by set.** Read for PNG, JPEG and WebP using only the
   standard library, with every read size-capped. Each segment found belongs to
   one named set:
@@ -2439,6 +2444,12 @@ unless `--warn` was given; the floor board prints it `⏳ warns until 2027-03-08
 until then, read from the constant. No child declares itself public with a list
 yet, so today it reads only atelier: 21 children are out of scope, and atelier is clean.
 
+A tracked file over 4 MiB is **not read**, and the run says so: a line names how
+many and which, the JSON carries them under `not_read`, and the clean line
+drops "every listed place and marker checked" for a file it left unread. The
+cap stays because a blocking guard that reads whatever a repo tracks, whole,
+has no bound on time or memory. It never changes the exit status.
+
 **Invented test data** (`320/1020`): the leak scanner cannot tell a made-up
 address from a real one, so a test that holds one carries an allow-marker with no
 person behind it. In a test or fixture file (a `test`, `tests`, `testdata` or
@@ -3524,7 +3535,8 @@ period"*):
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers
 in a tree (file, line, marker head) and exits 0, so a repo can find its own
-before the date.
+before the date. Its last line always says how many files it did not read (over
+3 MB, or unreadable) and names them, so a count of none is a measurement.
 
 **Ignore files** (`.<scanner>ignore`, `.leakscanignore` and its siblings) hold
 one glob per line, each with a reason: a trailing `# reason`, or a comment block

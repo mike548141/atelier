@@ -1054,20 +1054,32 @@ def census_line(line: str) -> list[str]:
     return out
 
 
-def census(root: Path) -> list[tuple[str, int, str]]:
+CENSUS_LISTED_CAP = 20
+CENSUS_MAX_BYTES = 3_000_000   # a file over this is not read by the census (350/020 item 7)
+
+
+def census(root: Path, not_read: list[tuple[str, str]] | None = None
+           ) -> list[tuple[str, int, str]]:
+    """The malformed scoped markers in a tree. A file the census does not read
+    (over `CENSUS_MAX_BYTES`, or unreadable) is appended to `not_read`, when
+    given, as `(path, why)`: it was skipped, and the caller says so."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import filewalk
     found: list[tuple[str, int, str]] = []
     for f in filewalk.walk_files(root, {".git", "node_modules", "__pycache__"}):
+        rel = f.relative_to(root).as_posix()
         try:
-            if f.stat().st_size > 3_000_000:
+            if f.stat().st_size > CENSUS_MAX_BYTES:
+                if not_read is not None:
+                    not_read.append((rel, "over 3 MB"))
                 continue
             raw = f.read_bytes()
         except OSError:
+            if not_read is not None:
+                not_read.append((rel, "unreadable"))
             continue
         if b"\0" in raw[:4096] or b":allow" not in raw:
             continue
-        rel = f.relative_to(root).as_posix()
         for n, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
             if ":allow" in line:
                 for head in census_line(line):
@@ -1084,9 +1096,18 @@ def main(argv: list[str] | None = None) -> int:
                     help="list malformed scoped markers")
     ap.add_argument("--root", default=".")
     args = ap.parse_args(argv)
-    rows = census(Path(args.root).resolve())
+    skipped: list[tuple[str, str]] = []
+    rows = census(Path(args.root).resolve(), skipped)
     for rel, n, head in rows:
         print(f"{rel}:{n}: {head}")
+    # Always printed, zero included: a census that skipped nothing says so, and
+    # one that skipped files names them, so a count of none is never a guess.
+    shown = "; ".join(f"{rel} ({why})" for rel, why in skipped[:CENSUS_LISTED_CAP])
+    more = (f"; and {len(skipped) - CENSUS_LISTED_CAP} more"
+            if len(skipped) > CENSUS_LISTED_CAP else "")
+    print(f"allowmarker: {len(skipped)} file(s) not read (over "
+          f"{CENSUS_MAX_BYTES // 1_000_000} MB or unreadable)"
+          + (f": {shown}{more}" if skipped else ""))
     if in_malformed_grace():
         print(f"allowmarker: {len(rows)} malformed scoped marker(s); each "
               f"exempts its whole line until {MALFORMED_GRACE_UNTIL.isoformat()} "

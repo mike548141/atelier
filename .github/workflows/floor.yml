@@ -151,13 +151,40 @@ jobs:
       # trust for every child. A new signing key therefore takes effect only after
       # a visible, reviewed pin bump. (Contrast the scanners, which deliberately
       # float: newest scanner = safest; a trust root is the opposite call.)
+      # THE PIN IS RESOLVED AS A COMMIT, never as a name (350/020 item 2). The
+      # stamp may be 7 characters (`skills/repo/create.md`), and `git show
+      # <short>:path` lets a tag or branch in atelier named like it win over the
+      # commit, and fails on an ambiguous prefix, which then read as "pin
+      # predates signing". Now: the commits whose id starts with the pin are
+      # listed, exactly one must exist, a ref named like the pin is refused, and
+      # the trust list is read at the full id. A full-length pin takes the same
+      # path.
       - name: Resolve the trust list at this repo's atelier pin
         run: |
           PIN=$(grep -oE 'atelier@[0-9a-f]{7,40}' repo/CLAUDE.md | head -1 | cut -d@ -f2)
           if [ -z "$PIN" ]; then
             echo "::warning::no atelier pin in CLAUDE.md — skipping signature verification"; exit 0
           fi
-          if ! git -C atelier show "$PIN:allowed_signers" > "$RUNNER_TEMP/allowed_signers" 2>/dev/null; then
+          COMMITS=""
+          for ID in $(git -C atelier rev-parse --disambiguate="$PIN" 2>/dev/null); do
+            if [ "$(git -C atelier cat-file -t "$ID" 2>/dev/null)" = commit ]; then
+              COMMITS="$COMMITS $ID"
+            fi
+          done
+          set -- $COMMITS
+          if [ "$#" -eq 0 ]; then
+            echo "::warning::atelier@$PIN is not a commit in atelier — skipping signature verification (re-stamp the pin)"; exit 0
+          fi
+          if [ "$#" -gt 1 ]; then
+            echo "::error::atelier@$PIN is ambiguous: it starts $# commits ($COMMITS). Re-stamp the pin with more characters."; exit 1
+          fi
+          FULL=$1
+          for REF in "refs/tags/$PIN" "refs/heads/$PIN" "refs/remotes/origin/$PIN"; do
+            if git -C atelier show-ref --verify --quiet "$REF"; then
+              echo "::error::atelier has a ref named $REF, the same as the pin atelier@$PIN. A name is not a commit: re-stamp the pin as the full commit id $FULL."; exit 1
+            fi
+          done
+          if ! git -C atelier show "$FULL:allowed_signers" > "$RUNNER_TEMP/allowed_signers" 2>/dev/null; then
             echo "::warning::atelier@$PIN has no allowed_signers (pin predates signing) — bump the pin to verify signatures"; exit 0
           fi
           echo "TRUST=$RUNNER_TEMP/allowed_signers" >> "$GITHUB_ENV"
