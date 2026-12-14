@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the `DV` and `PK` fixes to `ccfleet`, the reference
+- [x] **Rule-4 cold pass queued: the `DV` and `PK` fixes to `ccfleet`, the reference
       queue, `modelguard`, `pointerscan` and the review and close skills (`210/620`).** The
       one Fable re-check the principal approved on `210/620`, step C of `450/010` row 2.
       The authoring session (b04df0da, `atelier-f9`, Opus 5.5, principal-opened by
@@ -56,3 +56,7 @@
       to fix the findings: *"Fix all now, before Monday"*; then his ruling, verbatim, quoted in
       full on `210/630`: *"This code is ready to use for the drain so we can continue to switch
       over to it"*. Queued as `210/630`; step D of `450/010` row 2 goes ahead on this code.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** The pass is spent and its findings
+      were applied on his answer, recorded with the departures on `210/630`. The one left
+      open on purpose, `DP18`, is tracked by `210/660`.

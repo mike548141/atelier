@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 144 | 2 | 90 | 33 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 141 | 2 | 88 | 33 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -49,7 +49,7 @@ line, so they overlap Open and Claimed.
 | [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 28 | 0 | 8 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
-| [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 1 | 1 | 0 |
+| [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [🔀 Concurrency doctrine stops at the repo edge — Mike-commissioned, 2026-08-23](roadmap/360-concurrency-beyond-the-repo-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🎭 The report can lie while the work is fine — 2026-08-23](roadmap/370-the-report-can-lie-while-the-work-is-fine/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔇 Silence read as an answer — 2026-08-24](roadmap/380-silence-read-as-an-answer/README.md) | 0 | 0 | 0 | 0 |
@@ -59,13 +59,13 @@ line, so they overlap Open and Claimed.
 | [When to ask — keeping work flowing (Mike commissioned, 2026-10-01)](roadmap/420-when-to-ask-mike-commissioned/README.md) | 2 | 0 | 2 | 0 |
 | [Review quality is never traded for budget (Mike commissioned, 2026-10-04)](roadmap/430-review-quality-is-never-traded-for-budget-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
-| [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
+| [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 0 | 0 |
 | [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 1 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 283 | 4 | 118 | 33 |
+| **All sections** | 280 | 3 | 114 | 33 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -177,7 +177,6 @@ line, so they overlap Open and Claimed.
 
 - [ ] 🎯 [Glossary ratify pass (Mike)](roadmap/160-doctrine-review-owed/120-glossary-ratify-pass-mike.md)
 - [ ] [Define complex vs complicated in the glossary](roadmap/160-doctrine-review-owed/130-define-complex-vs-complicated-in-the-glossary.md)
-- [ ] [Propagate the widened apex floor to the fleet children](roadmap/160-doctrine-review-owed/140-propagate-the-widened-apex-floor-to-the-fleet.md)
 - [ ] [Cross-repo learning: atelier distils domain-diverse children (Mike,…](roadmap/160-doctrine-review-owed/160-cross-repo-learning-atelier-distils-domain-div.md)
 - [ ] 🎯 [The ruling-round-application cycle CLOSED 2026-08-17 (0 MAJOR);…](roadmap/160-doctrine-review-owed/230-rule-4-cold-pass-queued-the-0817-ruling-round.md)
 - [ ] 🛑 [The coldsweep pass RAN 2026-08-17 and the cycle stays OPEN — three…](roadmap/160-doctrine-review-owed/240-rule-4-cold-pass-queued-coldsweep.md)
@@ -201,7 +200,6 @@ line, so they overlap Open and Claimed.
 - [ ] 🛑 [Rule-4 cold pass queued: the template reviews README's trigger list…](roadmap/160-doctrine-review-owed/610-rule-4-cold-pass-queued-template-review-triggers.md)
 - [ ] 🛑 [Rule-4 cold pass queued: the always-confirm list's copies match…](roadmap/160-doctrine-review-owed/620-rule-4-cold-pass-queued-floor-list-membership.md)
 - [ ] 🎯 [Rule-4 cold pass queued: pathscan and linkscan stream and cap…](roadmap/160-doctrine-review-owed/640-rule-4-cold-pass-queued-bounded-pathscan-linkscan.md)
-- [ ] 🎯 [Rule-4 cold pass queued: the exception-register design, before it is…](roadmap/160-doctrine-review-owed/650-rule-4-cold-pass-queued-exception-register-design.md)
 - [ ] 🎯 [Rule-4 cold pass queued: the linear line reader in three guards…](roadmap/160-doctrine-review-owed/660-rule-4-cold-pass-queued-linear-reader.md)
 - [ ] 🎯 [Rule-4 cold pass queued: ccarchive hardening (210/210).](roadmap/160-doctrine-review-owed/670-rule-4-cold-pass-queued-ccarchive-hardening.md)
 - [ ] 🛑 [Rule-4 cold pass queued: one unambiguous review-pointer state…](roadmap/160-doctrine-review-owed/690-rule-4-cold-pass-queued-the-pointer-state.md)
@@ -295,7 +293,6 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: least-privilege permissions in the CI…](roadmap/160-doctrine-review-owed/1760-rule-4-cold-pass-queued-slice-6-corrections-and-template-permissions.md)
 - [ ] ⏳ [Rule-4 cold pass queued: decision-record statuses and review lines,…](roadmap/160-doctrine-review-owed/1770-rule-4-cold-pass-queued-decision-statuses-scan-wording-skill-lists.md)
 - [ ] ⏳ [Rule-4 cold pass queued: a run's start gates, the parked mark, the…](roadmap/160-doctrine-review-owed/1780-rule-4-cold-pass-queued-run-start-gates-parked-asks-work-run.md)
-- [ ] 🎯 [Rule-4 cold pass queued: the DV and PK fixes to ccfleet, the…](roadmap/160-doctrine-review-owed/1820-rule-4-cold-pass-queued-dv-and-pk-fixes.md)
 - [ ] 🎯 [Rule-4 cold pass queued: publishscan's ignore loader folded into…](roadmap/160-doctrine-review-owed/1850-rule-4-cold-pass-queued-publishscan-loader-fold.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the plain-tree walk counts what it prunes,…](roadmap/160-doctrine-review-owed/1860-rule-4-cold-pass-queued-pruned-directory-count.md)
 - [ ] [Rule-4 cold pass queued: the bar before a pass is queued, and when a…](roadmap/160-doctrine-review-owed/1880-rule-4-cold-pass-queued-the-review-bar-and-fix-before-use.md)
@@ -463,7 +460,6 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md)*
 
-- [~] 🎯 (claimed 2026-12-14-1027, wt: atelier-qr-4817-econ) [Decide whether this becomes…](roadmap/350-verification-must-be-exact-not-probable-mike-comm/010-decide-the-rule-then-sweep-for-discounted-checks.md)
 - [ ] 🔎 [Fix the checks that compare less than they say they do](roadmap/350-verification-must-be-exact-not-probable-mike-comm/020-fix-the-checks-that-compare-less-than-they-claim.md)
 
 ## Repo relationships beyond the parent/child tree (Mike commissioned, 2026-09-12)
@@ -496,7 +492,7 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md)*
 
-- [ ] 🎯 [Every slash command under /atelier:, and every collaboration tool…](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/010-one-command-prefix-and-the-homing-sweep.md)
+- [ ] [Every slash command under /atelier:, and every collaboration tool…](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/010-one-command-prefix-and-the-homing-sweep.md)
 - [ ] [A shorter prefix (/a: for /atelier:), and whether /atelier:worktree…](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/040-a-shorter-prefix-and-a-home-for-worktree.md)
 
 ## The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)

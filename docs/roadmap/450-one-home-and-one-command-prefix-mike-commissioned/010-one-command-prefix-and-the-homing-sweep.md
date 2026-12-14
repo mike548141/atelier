@@ -1,4 +1,4 @@
-- [ ] 🎯 **Every slash command under `/atelier:`, and every
+- [ ] **Every slash command under `/atelier:`, and every
       collaboration tool homed in atelier** `[L][instruments][skills]`.
       Mike commissioned this, 2026-11-18 (his words in this section's
       README). Assessed 2026-11-18 by session 84b7932e (Opus 5.5,

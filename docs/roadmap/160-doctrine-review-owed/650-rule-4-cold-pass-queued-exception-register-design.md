@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the exception-register design, before it is
+- [x] **Rule-4 cold pass queued: the exception-register design, before it is
       accepted or built (`110/100` part 2).** The run authored this itself.
       It was queued at drafting, and the run neither takes it nor spawns a
       reviewer for it. *Tier:* Fable, the principal-named review tier,
@@ -77,3 +77,7 @@
       (`160/1130`), then accept the design. Two readings of the writer's, both
       stated in the ADR: `.leakscanbinaries` moves in; floor softening stays
       in `.atelier-floor.json`.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** The pass is spent and all sixteen
+      findings were applied in the two redrafts on his answers. What is left, the
+      re-review and then his acceptance, is `160/1130` and `110/100`.
