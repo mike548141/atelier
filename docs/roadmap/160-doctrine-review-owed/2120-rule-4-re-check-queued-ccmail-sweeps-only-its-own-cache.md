@@ -12,7 +12,8 @@
       `CHANGELOG.md`: the commits that close `160/1200`, up to and including the commit that
       lands this pointer. Widened 2026-12-14: also the lines of `instruments/ccmail` that
       moved out to a shared module, in the commit that closes `210/140`; the module itself
-      is `160/2200`.
+      is `160/2200`. Also `instruments/install` taking names and `--remove`, in the
+      commits that build `480/010`, whose item holds the answers for that part.
       *Open sibling:* `160/1610` shares `instruments/install` and is briefed, and a brief pins
       its delta, so this is its own pass.
       *Intent record:*

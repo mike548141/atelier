@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-adopt) 🎯 **A stranger's Claude Code session, given only the repo URL, installs
+- [ ] 🎯 **A stranger's Claude Code session, given only the repo URL, installs
       atelier with their permission at each step, and their later sessions run
       by it** `[L][build]`. Mike commissioned this, 2026-12-02 (words in this
       section's README). Filed 2026-12-02T09:21Z by session 75ab06e1.
@@ -82,7 +82,8 @@
       - [ ] **The interactive half is unproven.** No live session has been given
             the address, so nobody has seen one ask before each step, or a new
             session load the onramp unprompted. It needs a signed-in Claude Code
-            account with none of the author's setup, after this is on `main`.
+            account with none of the author's setup, after this is on `main`. Arranging
+            that account is the principal's.
       - [ ] **Linux is unproven** beyond the tests CI runs there, the new one
             included once pushed. Windows under WSL is untried.
       - [ ] **An adopter has no session-open prompt of their own.**
