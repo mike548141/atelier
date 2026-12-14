@@ -234,11 +234,11 @@ function sessionRecord(full, repoDir, flagMap) {
   // An evicted archive mirror is never read just to label a listing — that
   // would fault its bytes back from iCloud. The label falls back to the last
   // dash-segment of the folder name (lossy, but honest about what's local).
-  const evicted = full.endsWith('.gz') && isDataless(full, flagMap);
+  const evicted = store.isMirror(full) && isDataless(full, flagMap);
   const cwd = evicted ? null : cwdFromLog(full);
   return {
     file: full,
-    id: path.basename(full).replace(/\.jsonl(\.gz)?$/, ''),
+    id: store.sessionStem(full),
     repoDir,
     cwd,
     label: cwd ? path.basename(cwd)
@@ -280,8 +280,8 @@ function liveSessions() {
   return out;
 }
 
-// Sessions in a ccarchive mirror: <dest>/<repoDir>/<uuid>.jsonl.gz — the same
-// one-level shape as the live store (nested subagent logs and tool-result
+// Sessions in a ccarchive mirror: <dest>/<repoDir>/<uuid>.jsonl.gz (.jsonl.gz.age
+// when encrypted) — the same one-level shape as the live store (nested subagent logs and tool-result
 // sidecars aren't sessions in either). _external/ is ccarchive's reserved home
 // for the archived history.jsonl, not a repo folder — skipped; so are _untrusted/,
 // where ccarchive sets aside files that are not part of the archive, and
@@ -296,8 +296,8 @@ function archiveSessions() {
     if (store.ARCHIVE_RESERVED.includes(repoDir)) continue;
     const dir = path.join(root, repoDir);
     if (!isDir(dir)) continue;
-    for (const file of fs.readdirSync(dir)) {
-      if (!file.endsWith('.jsonl.gz')) continue;
+    for (const file of store.oneMirrorEach(dir, fs.readdirSync(dir))) {
+      if (!store.isMirror(file) || !store.stripMirror(file).endsWith('.jsonl')) continue;
       found.push([path.join(dir, file), repoDir]);
     }
   }
@@ -366,7 +366,7 @@ function firstPromptFromPrefix(file) {
 // record: the session you pick still renders through the strict whole-file
 // read, which refuses. Integrity is `ccarchive --verify`'s job.
 function firstUserPromptText(file) {
-  if (file.endsWith('.gz')) {
+  if (store.isMirror(file)) {
     const hit = firstPromptFromPrefix(file);
     if (hit !== null) return hit;
   }
@@ -949,7 +949,7 @@ function turnHeader(role, model, time, deltaMs, side, ref) {
 
 function pickSessions() {
   // Explicit path? A .jsonl.gz (an archive mirror) routes here with no flag.
-  if (positional && (positional.includes('/') || positional.endsWith('.jsonl') || positional.endsWith('.jsonl.gz'))) {
+  if (positional && (positional.includes('/') || store.stripMirror(positional).endsWith('.jsonl'))) {
     const p = path.resolve(positional);
     if (!fs.existsSync(p)) { console.error(`No such file: ${p}`); process.exit(1); }
     // Same constructor as the walked routes — recovers cwd/label from the log
@@ -1425,7 +1425,7 @@ function runList() {
         // Evicted mirrors are listed but never read: no first prompt to show.
         // An unreadable one is marked the same way, with `unreadable: true`.
         firstPrompt: p.error ? null : p.text,
-        ...(s.file.endsWith('.gz') ? { evicted: !!s.evicted } : {}),
+        ...(store.isMirror(s.file) ? { evicted: !!s.evicted } : {}),
         ...(p.error ? { unreadable: true } : {}),
       };
     }), null, 2));
@@ -1461,8 +1461,15 @@ function runTranscript() {
   const chosen = pool[lastK - 1];
   // Judged by the file, not the flag, so an explicit .jsonl.gz path is tagged
   // as archive-sourced too.
-  const fromArchive = chosen.file.endsWith('.gz');
-  const { turns: read, context, agents } = readTurns(chosen.file);
+  const fromArchive = store.isMirror(chosen.file);
+  let got;
+  try { got = readTurns(chosen.file); }
+  catch (e) {                                  // encrypted, and no key here or damaged: one clean line
+    if (!store.isEncrypted(chosen.file)) throw e;
+    console.error(`Cannot read ${chosen.file}: ${e.message}`);
+    process.exit(1);
+  }
+  const { turns: read, context, agents } = got;
   const turns = numberTurns(read);
 
   if (asJson) {
@@ -1577,6 +1584,9 @@ if (require.main === module) {
   if (doSearch) runSearch();
   else if (doList) runList();
   else runTranscript();
+  // Encrypted mirrors it met and could not open: said once, on stderr, so a machine
+  // format's stdout stays what it is and no list or search reads as complete.
+  if (store.encryptedGap()) console.error(`cctranscript: ${store.encryptedGap()}`);
 }
 
 module.exports = {

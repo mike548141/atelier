@@ -9,7 +9,8 @@
  * mirror is, the iCloud "not on this disk" test, and what is read from inside a
  * log: its records, a record's text, its first working directory, a session's
  * subagent logs, the one copy of a message written on several lines, and the
- * archive as the place a pruned session is found. A format change in Claude
+ * archive as the place a pruned session is found, and how an archived file is
+ * opened, encrypted or not (ccage.js has the decrypting). A format change in Claude
  * Code's logs is fixed here, once. The two Python callers read the same facts
  * through ccstore.py, held to the same fixtures (fixtures/store/).
  */
@@ -19,6 +20,7 @@ const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const zlib = require('node:zlib');
+const age = require(path.join(__dirname, 'ccage.js'));
 
 // Claude Code's own folder: $CLAUDE_CONFIG_DIR, else ~/.claude. A store moved by
 // that variable is the store, so every reader follows it. The instruments' own
@@ -51,6 +53,69 @@ function defaultArchiveDest(home) {
   return path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', 'cc-transcripts');
 }
 function archiveRoot(flag) { return flag || process.env.CCARCHIVE_DEST || defaultArchiveDest(os.homedir()); }
+
+// --- an archived file: <name>.gz, or <name>.gz.age when the archive is encrypted ------
+// The one place the two spellings are known. An archive may hold both at once: turning
+// encryption on changes what is written from then on, and older files stay as they are
+// until `ccarchive --encrypt-archive` is run.
+const MIRROR = { plain: '.gz', encrypted: '.gz.age' };
+function mirrorSuffix(name) {
+  return name.endsWith(MIRROR.encrypted) ? MIRROR.encrypted : name.endsWith(MIRROR.plain) ? MIRROR.plain : '';
+}
+const isMirror = (name) => mirrorSuffix(name) !== '';
+const isEncrypted = (name) => mirrorSuffix(name) === MIRROR.encrypted;
+const stripMirror = (name) => name.slice(0, name.length - mirrorSuffix(name).length);
+
+// Names from one folder, with a file present in both spellings listed once. That is the
+// moment between writing one and removing the other; the newer is the current one, and
+// with equal times the bytes are the same, so the one that needs no key is kept.
+function oneMirrorEach(dir, names) {
+  const have = new Set(names);
+  const time = (n) => { try { return fs.statSync(path.join(dir, n)).mtimeMs; } catch { return -1; } };
+  return names.filter((n) => {
+    const s = mirrorSuffix(n);
+    const other = s && stripMirror(n) + (s === MIRROR.plain ? MIRROR.encrypted : MIRROR.plain);
+    if (!other || !have.has(other)) return true;
+    const a = time(n), b = time(other);
+    return a === b ? s === MIRROR.plain : a > b;
+  });
+}
+
+// Encrypted files this process tried to open and could not, by why. A reader that swallows
+// the failure (most do: one bad file must not end a sweep) would otherwise report fewer
+// sessions and say nothing, so every reader of the archive prints encryptedGap() at its end.
+const unopened = new Map();
+function openAge(file, read) {
+  try {
+    const out = read(age.loadIdentities());
+    unopened.delete(file);
+    return out;
+  } catch (e) {
+    if (e instanceof age.AgeError) unopened.set(file, e);
+    throw e;
+  }
+}
+// { locked, damaged, why } for this process so far: locked is no identity, or not this one.
+function encryptedUnread() {
+  const errors = [...unopened.values()];
+  const locked = errors.filter(age.isLocked);
+  return { locked: locked.length, damaged: errors.length - locked.length, why: (locked[0] || errors[0] || { message: null }).message };
+}
+// One line saying so, or null when every encrypted file met was read.
+function encryptedGap() {
+  const { locked, damaged, why } = encryptedUnread();
+  if (!locked && !damaged) return null;
+  const files = (n) => `${n} encrypted archive file${n === 1 ? '' : 's'}`;
+  return [locked && `${files(locked)} could not be read: ${why}`,
+    damaged && `${files(damaged)} would not decrypt (damaged; ccarchive --verify names ${damaged === 1 ? 'it' : 'them'})`]
+    .filter(Boolean).join('; ') + '. What they hold is NOT in this output.';
+}
+
+// An archived file's gzip bytes, decrypted when it is encrypted. Whole or not at all.
+function mirrorGzip(file) {
+  const raw = fs.readFileSync(file);
+  return isEncrypted(file) ? openAge(file, (ids) => age.decrypt(raw, ids)) : raw;
+}
 
 // --- records ---------------------------------------------------------------
 // A log is JSON lines, one record each. Claude Code adds record kinds without
@@ -98,10 +163,9 @@ function keepRicher(map, key, e) {
   if (!prev || (e.total || 0) > (prev.total || 0)) map.set(key, e);
 }
 
-// A log's full text, an archived .gz gunzipped.
+// A log's full text, an archived one decrypted and gunzipped.
 function readLogText(file) {
-  const raw = fs.readFileSync(file);
-  return file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8');
+  return (isMirror(file) ? zlib.gunzipSync(mirrorGzip(file)) : fs.readFileSync(file)).toString('utf8');
 }
 
 // --- the head and the tail of a log -----------------------------------------
@@ -110,6 +174,7 @@ function readLogText(file) {
 // would not make the read cheaper, so the three are the same number by
 // construction rather than by a comment saying they agree).
 const HEAD_BYTES = 65536;
+const SEALED_HEAD = 4096;      // room for an encrypted file's own header, before its first part
 
 // The first `want` bytes of a .gz's decompressed text (fewer if the log is
 // shorter), without gunzipping the whole mirror: read a prefix of the
@@ -124,23 +189,31 @@ const HEAD_BYTES = 65536;
 // yields wrong or partial text here where the whole-file read refuses. Integrity
 // is `ccarchive --verify`'s job, not this read's.
 //
+// An encrypted mirror is read the same way: the prefix's whole 64 KiB parts are decrypted,
+// each authenticated in its place, so a byte changed there is refused; that the rest of the
+// file is there is what only the whole read shows.
+//
 // Returns { buf, whole }: `whole` is true when `buf` is the strict, verified
 // inflate of the entire file, so a caller holding it has no reason to read the
 // file a second time.
 function gunzipHeadEx(file, want) {
+  const sealed = isEncrypted(file);
+  const plainOf = (bytes, whole) => (sealed
+    ? openAge(file, (ids) => (whole ? age.decrypt : age.decryptPrefix)(bytes, ids)) : bytes);
   const fd = fs.openSync(file, 'r');
   try {
     const size = fs.fstatSync(fd).size;
-    let take = Math.max(want, HEAD_BYTES);
+    // An encrypted prefix is of use only once it holds a whole part, past its header.
+    let take = Math.max(want, HEAD_BYTES) + (sealed ? SEALED_HEAD : 0);
     for (;;) {
       if (take >= size) {
         const all = Buffer.alloc(size);
         fs.readSync(fd, all, 0, size, 0);
-        return { buf: zlib.gunzipSync(all), whole: true };
+        return { buf: zlib.gunzipSync(plainOf(all, true)), whole: true };
       }
       const buf = Buffer.alloc(take);
       const n = fs.readSync(fd, buf, 0, take, 0);
-      const part = zlib.gunzipSync(buf.subarray(0, n), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+      const part = zlib.gunzipSync(plainOf(buf.subarray(0, n), false), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
       if (part.length >= want) return { buf: part, whole: false };
       take *= 2;
     }
@@ -148,13 +221,13 @@ function gunzipHeadEx(file, want) {
 }
 function gunzipHead(file, want) { return gunzipHeadEx(file, want).buf; }
 
-// The whole lines of a log's first `bytes` (a .gz mirror through gunzipHead),
+// The whole lines of a log's first `bytes` (an archived one through gunzipHead),
 // or null when it cannot be read. When the log is longer than that the last
 // line is cut and is dropped, so every line returned is whole.
 function headLines(file, bytes = HEAD_BYTES) {
   let buf, whole;
   try {
-    if (file.endsWith('.gz')) {
+    if (isMirror(file)) {
       ({ buf, whole } = gunzipHeadEx(file, bytes));
     } else {
       const fd = fs.openSync(file, 'r');
@@ -221,7 +294,7 @@ const ARCHIVE_RESERVED = Object.values(ARCHIVE_FOLDERS);
 // A session's log by id, or by an id's first characters with { prefix: true }:
 // the live store first (a session that moved into a worktree still logs under the
 // folder it began in, so every folder is looked in), then the ccarchive mirror
-// (<archive>/<folder>/<id>.jsonl.gz) when Claude Code has pruned it. { live: false }
+// (<archive>/<folder>/<id>.jsonl.gz, or .jsonl.gz.age) when Claude Code has pruned it. { live: false }
 // or { archive: false } leaves one out; { dest } names the archive. With several
 // matches the newest by mtime wins. Metadata only: a mirror iCloud has evicted is
 // found but not fetched; reading it does that, which is for the caller to choose.
@@ -230,17 +303,19 @@ function findSessionLog(id, opts = {}) {
   const want = String(id || '');
   if (!want || /[\\/]/.test(want) || want.startsWith('.')) return null;
   const places = [];
-  if (opts.live !== false) places.push({ root: projectsDir(), ext: '.jsonl', archived: false });
-  if (opts.archive !== false) places.push({ root: archiveRoot(opts.dest), ext: '.jsonl.gz', archived: true });
-  for (const { root, ext, archived } of places) {
+  if (opts.live !== false) places.push({ root: projectsDir(), exts: ['.jsonl'], archived: false });
+  if (opts.archive !== false) {
+    places.push({ root: archiveRoot(opts.dest), exts: Object.values(MIRROR).map((x) => '.jsonl' + x), archived: true });
+  }
+  for (const { root, exts, archived } of places) {
     let folders;
     try { folders = fs.readdirSync(root); } catch { continue; }
     let best = null;
     for (const folder of folders) {
       if (archived && ARCHIVE_RESERVED.includes(folder)) continue;
-      let names = [want + ext];
+      let names = exts.map((x) => want + x);
       if (opts.prefix) {
-        try { names = fs.readdirSync(path.join(root, folder)).filter((n) => n.startsWith(want) && n.endsWith(ext)); } catch { continue; }
+        try { names = fs.readdirSync(path.join(root, folder)).filter((n) => n.startsWith(want) && exts.some((x) => n.endsWith(x))); } catch { continue; }
       }
       for (const name of names) {
         const file = path.join(root, folder, name);
@@ -256,10 +331,16 @@ function findSessionLog(id, opts = {}) {
 
 // A log's lines as a readline interface, an archived .gz gunzipped as it streams.
 // A log that cannot be read, or a mirror that is damaged, ends the iteration with
-// an error rather than hanging.
+// an error rather than hanging. An encrypted mirror is decrypted whole first: none of
+// its lines is handed on until every part of it has authenticated.
 function lineReader(file) {
+  if (isEncrypted(file)) {
+    const gunzip = zlib.createGunzip();
+    try { gunzip.end(mirrorGzip(file)); } catch (e) { process.nextTick(() => gunzip.destroy(e)); }
+    return readline.createInterface({ input: gunzip, crlfDelay: Infinity });
+  }
   const raw = fs.createReadStream(file);
-  if (!file.endsWith('.gz')) return readline.createInterface({ input: raw, crlfDelay: Infinity });
+  if (!isMirror(file)) return readline.createInterface({ input: raw, crlfDelay: Infinity });
   const gz = zlib.createGunzip();
   raw.on('error', (e) => gz.destroy(e));
   raw.pipe(gz);
@@ -271,10 +352,10 @@ function lineReader(file) {
 // <session-uuid>/subagents/agent-<id>.jsonl next to <session-uuid>.jsonl, with an
 // agent-<id>.meta.json sidecar (description, model). ccarchive mirrors every .jsonl
 // at the same relative path, gzipped, so this reads a mirror as it reads the live
-// store (the sidecar is mirrored as .meta.json.gz). Other entries (a model-calls/
+// store (the sidecar is mirrored as .meta.json.gz; encrypted, each has .age after it). Other entries (a model-calls/
 // folder, a stray file) are not logs.
-const AGENT_LOG = /^agent-(.+)\.jsonl(\.gz)?$/;
-function sessionStem(file) { return path.basename(file).replace(/\.jsonl(\.gz)?$/, ''); }
+const AGENT_LOG = /^agent-(.+)\.jsonl$/;
+function sessionStem(file) { return stripMirror(path.basename(file)).replace(/\.jsonl$/, ''); }
 function subagentDir(file) { return path.join(path.dirname(file), sessionStem(file), 'subagents'); }
 
 // The agent logs of the session whose own log is `file`, sorted by name:
@@ -288,17 +369,21 @@ function subagentLogs(file) {
     return e && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? null : { dir, logs: [], unreadable: true };
   }
   const logs = [];
-  for (const name of names.sort()) {
-    const m = AGENT_LOG.exec(name);
+  for (const name of oneMirrorEach(dir, names.sort())) {
+    const m = AGENT_LOG.exec(stripMirror(name));
     if (m) logs.push({ id: m[1], name, file: path.join(dir, name) });
   }
   return { dir, logs, unreadable: false };
 }
 
-// One agent's sidecar, or {} when it is missing or unreadable.
+// One agent's sidecar, or {} when it is missing or unreadable. An archive that is part
+// encrypted can hold a log in one spelling and its sidecar in the other.
 function subagentMeta(log) {
-  const gz = log.file.endsWith('.gz');
-  try { return JSON.parse(readLogText(log.file.replace(/\.jsonl(\.gz)?$/, '.meta.json') + (gz ? '.gz' : ''))) || {}; } catch { return {}; }
+  const base = stripMirror(log.file).replace(/\.jsonl$/, '.meta.json');
+  for (const ext of isMirror(log.file) ? Object.values(MIRROR) : ['']) {
+    try { return JSON.parse(readLogText(base + ext)) || {}; } catch {}
+  }
+  return {};
 }
 
 // --- iCloud dataless-file awareness --------------------------------------
@@ -389,6 +474,7 @@ function datalessPaths(paths) {
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
   parseRecord, extractText, messageKey, keepRicher, sessionStem, subagentDir, subagentLogs, subagentMeta,
+  MIRROR, mirrorSuffix, isMirror, isEncrypted, stripMirror, oneMirrorEach, mirrorGzip, encryptedUnread, encryptedGap,
   ARCHIVE_FOLDERS, ARCHIVE_RESERVED, findSessionLog, lineReader,
   HEAD_BYTES, gunzipHead, gunzipHeadEx, headLines, firstCwdRecord, cwdFromLog, tailLines,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,

@@ -4158,7 +4158,7 @@ async function collect(opts, gathered) {
   return {
     tool: 'ccclose',
     session: {
-      id: sessionId, source, transcript: file, found: !!file, archived: !!file && file.endsWith('.gz'),
+      id: sessionId, source, transcript: file, found: !!file, archived: !!file && store.isMirror(file),
       why: file ? (readErr ? `transcript unreadable: ${readErr}` : null)
         : (sid ? `no transcript found for ${sid}` : 'no session id: pass --session or set $CLAUDE_CODE_SESSION_ID'),
     },
@@ -4300,6 +4300,7 @@ async function main() {
   if (opts.identifiers) {
     const id = await collectIdentifiers(await gather(opts));
     console.log(opts.json ? JSON.stringify(id, null, 2) : renderIdentifiers(id));
+    if (store.encryptedGap()) console.error(`ccclose: ${store.encryptedGap()}`);
     process.exit(0);
   }
   // The plain run ends with the identifiers block too (210/300), so a session
@@ -4309,6 +4310,7 @@ async function main() {
   const r = await collect(opts, g);
   if (opts.json) console.log(JSON.stringify(r, null, 2));
   else console.log(render(r) + '\n\n' + renderIdentifiers(await collectIdentifiers(g)));
+  if (store.encryptedGap()) console.error(`ccclose: ${store.encryptedGap()}`);
   process.exit(r.verdict.fail ? 1 : 0);
 }
 

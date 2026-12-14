@@ -616,11 +616,16 @@ function buildDimFilter(specs) {
 
 // --- reading the raw logs ------------------------------------------------
 
-// The live-vs-archive source root the walk reads. LOG_EXT is the on-disk suffix in
-// each store (.jsonl live, .jsonl.gz in the mirror).
+// The live-vs-archive source root the walk reads. logStem is a log's name without its
+// on-disk suffix in each store (.jsonl live; .jsonl.gz, or .jsonl.gz.age when the archive
+// is encrypted, in the mirror), or null for a file that is not a log there.
 const archiveRoot = () => store.archiveRoot(destArg);
 function sourceRoot() { return fromArchive ? archiveRoot() : store.projectsDir(); }
-const LOG_EXT = fromArchive ? '.jsonl.gz' : '.jsonl';
+function logStem(name) {
+  if (fromArchive !== store.isMirror(name)) return null;
+  const n = store.stripMirror(name);
+  return n.endsWith('.jsonl') ? n.slice(0, -'.jsonl'.length) : null;
+}
 
 function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
 
@@ -731,17 +736,17 @@ function label(encoded, labels) {
 function* walkSessionFiles(dir, session) {
   let entries;
   try { entries = fs.readdirSync(dir); } catch { return; }
-  for (const entry of entries) {
+  for (const entry of fromArchive ? store.oneMirrorEach(dir, entries) : entries) {
     const p = path.join(dir, entry);
+    const stem = logStem(entry);
     if (isDir(p)) {
       // At the repo root, a subdir is named for its parent session UUID; anything
       // below that (session != null) is a subagent log owned by that session.
       yield* walkSessionFiles(p, session || entry);
-    } else if (entry.endsWith(LOG_EXT)) {
-      // LOG_EXT is .jsonl live, .jsonl.gz in the archive; strip whichever for the
-      // session id. Archived tool-result sidecars mirror to <name>.gz (not
-      // .jsonl.gz), so they fall through here just as they do live.
-      yield { full: p, session: session || entry.slice(0, -LOG_EXT.length), sub: session != null };
+    } else if (stem !== null) {
+      // The stem is the session id. Archived tool-result sidecars mirror to <name>.gz
+      // (not .jsonl.gz), so they fall through here just as they do live.
+      yield { full: p, session: session || stem, sub: session != null };
     }
   }
 }
@@ -797,12 +802,14 @@ function eventFrom(o, ctx) {
 // tagged with its encoded-dir and dedup key. Pulled out of the walk so a cached
 // file can skip it entirely — this gunzip+JSON.parse loop is the expensive work
 // the rollup ledger exists to avoid re-running. Repo is left unresolved ('') and
-// filled in after the walk from the dir labels, exactly as before.
+// filled in after the walk from the dir labels, exactly as before. null when the log
+// could not be read: that is not "no events", and is never cached as if it were (an
+// encrypted mirror read before its identity was here would otherwise stay at zero).
 function parseFileEvents(full, enc, session, sub, covers, pricing) {
   const out = [];
   const routes = new Set();     // credentials the log's api-request-route records name
   let content;
-  try { content = readLogText(full); } catch { return out; }
+  try { content = readLogText(full); } catch { return null; }
   for (const line of content.split('\n')) {
     if (!line) continue;
     const o = store.parseRecord(line);
@@ -845,6 +852,7 @@ function readAllEvents(covers, pricing, rollup) {
   const noKey = [];            // events with no message.id
   const repoLabels = new Map();
   let evicted = 0;             // archive mirrors skipped (dataless); a stated gap
+  let encrypted = 0;           // encrypted mirrors met, read or not
   const root = sourceRoot();
 
   // Ledger: per archive-root, a recipe signature + per-file {fp, events} and the
@@ -892,6 +900,7 @@ function readAllEvents(covers, pricing, rollup) {
       // --materialise opts into reading (and thus re-downloading) them. Checked
       // before the cache so eviction handling is byte-identical with the ledger
       // on or off (a dataless file is a gap either way, never served from cache).
+      if (store.isEncrypted(full)) encrypted++;
       if (gone.has(full)) { evicted++; continue; }
 
       // Repo label from a main (non-subagent) file's cwd — a subagent may run in
@@ -910,15 +919,20 @@ function readAllEvents(covers, pricing, rollup) {
           hits++;
         } else {
           fileEvents = parseFileEvents(full, enc, session, sub, covers, pricing);
-          rootEntry.files[path.relative(root, full)] = { fp, events: fileEvents };
-          dirty = true;
+          const key = path.relative(root, full);
+          if (fileEvents) {
+            rootEntry.files[key] = { fp, events: fileEvents };
+            // Its other spelling, from before the archive was encrypted (or after), is gone.
+            for (const x of Object.values(store.MIRROR)) if (key !== store.stripMirror(key) + x) delete rootEntry.files[store.stripMirror(key) + x];
+            dirty = true;
+          }
           misses++;
         }
       } else {
         fileEvents = parseFileEvents(full, enc, session, sub, covers, pricing);
       }
 
-      for (const e of fileEvents) {
+      for (const e of fileEvents || []) {
         if (e._key) keepRicher(byKey, e._key, e); else noKey.push(e);
       }
     }
@@ -955,7 +969,7 @@ function readAllEvents(covers, pricing, rollup) {
       }
     }
   }
-  return { events, repoLabels, unpriced, viaPrefix, evicted, rollup: rollup ? { path: rollup.path, hits, misses } : null };
+  return { events, repoLabels, unpriced, viaPrefix, evicted, encrypted, rollup: rollup ? { path: rollup.path, hits, misses } : null };
 }
 
 // --- reconciliation against ccusage --------------------------------------
@@ -1663,6 +1677,7 @@ function renderHuman(root, ctx) {
       console.log(`  ⚠ ${ctx.evicted} archived session file(s) skipped (evicted — bytes in iCloud, not local); ` +
         `their spend is NOT counted. Re-run with --materialise to read them (re-downloads).`);
     }
+    if (store.encryptedGap()) console.log(`  ⚠ ${store.encryptedGap()}`);
     if (ctx.rollupStats) {
       const rs = ctx.rollupStats, total = rs.hits + rs.misses;
       console.log(`  Rollup ledger: ${rs.hits}/${total} archive file(s) from cache` +
@@ -1768,6 +1783,8 @@ function buildMeta(ctx) {
     source: ctx.source,
     archiveRoot: ctx.archiveRoot || null,
     evicted: ctx.source === 'archive' ? ctx.evicted : null,
+    // Present whenever the archive holds an encrypted mirror, at zero too.
+    ...(ctx.encrypted ? { encryptedUnread: store.encryptedUnread() } : {}),
     rollup: ctx.rollupStats ? { hits: ctx.rollupStats.hits, misses: ctx.rollupStats.misses } : null,
     group: ctx.keys,
     top: ctx.top || null,     // per-level row cap after sorting; TOTAL always covers everything
@@ -1881,7 +1898,7 @@ async function main() {
   const rollup = (fromArchive && !noRollup)
     ? { path: rollupFile(), sig: recipeSig(pricing, billing ? { covers: billing.plan.covers, perTokenModels: billing.perTokenModels } : null) }
     : null;
-  const { events, unpriced, viaPrefix, evicted, rollup: rollupStats } = readAllEvents(covers, pricing, rollup);
+  const { events, unpriced, viaPrefix, evicted, encrypted, rollup: rollupStats } = readAllEvents(covers, pricing, rollup);
   // Sessions the config bills to API credit stop being plan-covered before
   // anything is summed. Done on the read events, not baked into the rollup ledger,
   // so naming a session never invalidates the cache.
@@ -2005,9 +2022,11 @@ async function main() {
     keys, sortSpecs, top: topN, currency, rate, converted, rateSource,
     billing: billingView, actualUSD, actualBasis, unpriced, viaPrefix, recon, spendRecon, filterSpecs, contextArg, since, until, range,
     source: fromArchive ? 'archive' : 'live', archiveRoot: fromArchive ? archiveRoot() : null,
-    evicted, materialise, rollupStats, rollupOff: fromArchive && noRollup,
+    evicted, encrypted, materialise, rollupStats, rollupOff: fromArchive && noRollup,
   };
 
+  // Said on stderr as well for the machine formats: a CSV has nowhere else to say it.
+  if ((asJson || asCsv) && store.encryptedGap()) console.error(`ccrepo: ${store.encryptedGap()}`);
   if (asJson) return outputJson(root, ctx);
   if (asCsv) return outputCsv(root, ctx);
   renderHuman(root, ctx);
