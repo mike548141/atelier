@@ -46,7 +46,6 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const readline = require('node:readline');
 const { spawnSync } = require('node:child_process');
 
 // What git sets for the repo a hook is committing. Nothing here reads that: every
@@ -139,22 +138,17 @@ const short = (sha) => (sha ? sha.slice(0, 12) : 'unknown');
 
 // --- the transcript ------------------------------------------------------
 
-// Find <id>.jsonl in any project folder: a session that moved into a worktree
-// still logs under the folder it started in, so the cwd encoding is not enough.
+// Find <id>.jsonl in any project folder (a session that moved into a worktree
+// still logs under the folder it started in, so the cwd encoding is not enough),
+// else its ccarchive mirror when Claude Code has pruned it.
 function locateTranscript(spec) {
   if (!spec) return null;
   if (spec.includes('/') || spec.endsWith('.jsonl')) {
     const p = path.resolve(spec);
     return isFile(p) ? p : null;
   }
-  const projects = store.projectsDir();
-  let dirs;
-  try { dirs = fs.readdirSync(projects); } catch { return null; }
-  for (const d of dirs) {
-    const p = path.join(projects, d, `${spec}.jsonl`);
-    if (isFile(p)) return p;
-  }
-  return null;
+  const hit = store.findSessionLog(spec);
+  return hit ? hit.file : null;
 }
 
 // Harness wrappers that ride in a type:"user" record but are not the principal
@@ -816,7 +810,7 @@ async function readTranscript(file) {
     dirs: new Set(),
   };
   let n = 0, k = 0;
-  const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  const rl = store.lineReader(file);
   for await (const ln of rl) {
     if (!ln.trim()) continue;
     let o = store.parseRecord(ln); if (!o) continue;
@@ -1621,7 +1615,7 @@ const FRESH_MS = 600000;
 // resume appends to the same file, so the LAST assistant record is the final turn.
 async function readAgent(file) {
   const a = { stop: null, blocks: [], lastTs: null, assistants: 0 };
-  const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  const rl = store.lineReader(file);
   for await (const ln of rl) {
     if (!ln.trim()) continue;
     let o = store.parseRecord(ln); if (!o) continue;
@@ -2393,7 +2387,7 @@ async function readSubagentShells(file, t) {
     const m = { launched: [], launchById: new Map(), stopOps: [], stopById: new Map(), seq: 0, shell: [], shellById: new Map() };
     const notes = new Map();
     try {
-      const rl = readline.createInterface({ input: fs.createReadStream(al.file), crlfDelay: Infinity });
+      const rl = store.lineReader(al.file);
       for await (const ln of rl) {
         const wantUse = ln.includes('run_in_background') || ln.includes('TaskStop') || ln.includes('KillShell');
         const wantNote = ln.includes('<task-notification>');
@@ -3012,7 +3006,7 @@ async function commitEvidence(file, t) {
   const sub = file ? store.subagentLogs(file) : null;
   if (sub && sub.unreadable) unreadable++;
   for (const al of sub ? sub.logs : []) {
-    const rl = readline.createInterface({ input: fs.createReadStream(al.file), crlfDelay: Infinity });
+    const rl = store.lineReader(al.file);
     const ev = MsgEvidence(), log = CmdLog();
     evs.push(ev); logs.push(log);
     try {
@@ -3682,7 +3676,7 @@ async function collect(opts, gathered) {
   return {
     tool: 'ccclose',
     session: {
-      id: sessionId, source, transcript: file, found: !!file,
+      id: sessionId, source, transcript: file, found: !!file, archived: !!file && file.endsWith('.gz'),
       why: file ? (readErr ? `transcript unreadable: ${readErr}` : null)
         : (sid ? `no transcript found for ${sid}` : 'no session id: pass --session or set $CLAUDE_CODE_SESSION_ID'),
     },
@@ -3723,7 +3717,7 @@ function render(r) {
   out.push(`ccclose · close-out check · ${name}`);
   const row = (k, v) => out.push(`  ${k.padEnd(11)} ${v}`);
   row('Session', r.session.id ? `${r.session.id}${r.session.source ? ` (from ${r.session.source})` : ''}` : 'unknown');
-  row('Transcript', r.session.transcript && !r.session.why ? r.session.transcript : `unknown — ${r.session.why}`);
+  row('Transcript', r.session.transcript && !r.session.why ? r.session.transcript + (r.session.archived ? '  (the archive mirror: pruned from the live store)' : '') : `unknown — ${r.session.why}`);
   if (r.window.known) {
     const span = Date.parse(r.window.last) - Date.parse(r.window.first);
     row('Window', `${utc(Date.parse(r.window.first))} to ${utc(Date.parse(r.window.last))} UTC · ${cct.humanDelta(Math.max(0, span), false)}`

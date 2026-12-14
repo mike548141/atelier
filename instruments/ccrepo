@@ -848,7 +848,7 @@ function readAllEvents(covers, pricing, rollup) {
     // set aside as not part of the archive, and _anomalies and _versions the copies it
     // keeps beside a mirror (a changed live version, a previous version) — never
     // counted either.
-    if (fromArchive && ['_external', '_untrusted', '_anomalies', '_versions'].includes(enc)) continue;
+    if (fromArchive && store.ARCHIVE_RESERVED.includes(enc)) continue;
     const dir = path.join(root, enc);
     if (!isDir(dir)) continue;
     walk.push([enc, [...walkSessionFiles(dir, null)]]);

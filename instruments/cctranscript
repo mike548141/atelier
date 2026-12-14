@@ -293,7 +293,7 @@ function archiveSessions() {
   let repos;
   try { repos = fs.readdirSync(root); } catch { return out; }
   for (const repoDir of repos) {
-    if (['_external', '_untrusted', '_anomalies', '_versions'].includes(repoDir)) continue;
+    if (store.ARCHIVE_RESERVED.includes(repoDir)) continue;
     const dir = path.join(root, repoDir);
     if (!isDir(dir)) continue;
     for (const file of fs.readdirSync(dir)) {
@@ -960,7 +960,13 @@ function pickSessions() {
   // Explicit UUID (or prefix)?
   if (positional) {
     const hits = sessions.filter((s) => s.id === positional || s.id.startsWith(positional));
-    if (!hits.length) { console.error(`No session matching '${positional}'.`); process.exit(1); }
+    if (!hits.length) {
+      // Claude Code prunes old logs; the ccarchive mirror still holds the session.
+      const kept = archiveMode ? null : store.findSessionLog(positional, { live: false, prefix: true, dest: destArg });
+      if (!kept) { console.error(`No session matching '${positional}'.`); process.exit(1); }
+      console.error(`Not in the live store; reading the archive mirror ${kept.file}`);
+      return [sessionRecord(kept.file, kept.folder)];
+    }
     hits.sort((a, b) => b.mtime - a.mtime);
     return [hits[0]];
   }

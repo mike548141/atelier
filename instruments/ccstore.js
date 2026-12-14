@@ -17,6 +17,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const readline = require('node:readline');
 const zlib = require('node:zlib');
 
 // Claude Code's own folder: $CLAUDE_CONFIG_DIR, else ~/.claude. A store moved by
@@ -209,6 +210,62 @@ function tailLines(file, bytes) {
   return lines;
 }
 
+// The folders ccarchive keeps at the archive's root that are not a project's:
+// its history, files it set aside, and the copies it keeps beside a mirror. A
+// project's folder always begins with '-', so none can collide with one. Every
+// reader of the mirror skips them, and ccarchive takes its own names from here.
+const ARCHIVE_FOLDERS = { external: '_external', untrusted: '_untrusted', anomalies: '_anomalies', versions: '_versions' };
+const ARCHIVE_RESERVED = Object.values(ARCHIVE_FOLDERS);
+
+// --- finding a session's own log --------------------------------------------
+// A session's log by id, or by an id's first characters with { prefix: true }:
+// the live store first (a session that moved into a worktree still logs under the
+// folder it began in, so every folder is looked in), then the ccarchive mirror
+// (<archive>/<folder>/<id>.jsonl.gz) when Claude Code has pruned it. { live: false }
+// or { archive: false } leaves one out; { dest } names the archive. With several
+// matches the newest by mtime wins. Metadata only: a mirror iCloud has evicted is
+// found but not fetched; reading it does that, which is for the caller to choose.
+//   { file, folder, archived } or null
+function findSessionLog(id, opts = {}) {
+  const want = String(id || '');
+  if (!want || /[\\/]/.test(want) || want.startsWith('.')) return null;
+  const places = [];
+  if (opts.live !== false) places.push({ root: projectsDir(), ext: '.jsonl', archived: false });
+  if (opts.archive !== false) places.push({ root: archiveRoot(opts.dest), ext: '.jsonl.gz', archived: true });
+  for (const { root, ext, archived } of places) {
+    let folders;
+    try { folders = fs.readdirSync(root); } catch { continue; }
+    let best = null;
+    for (const folder of folders) {
+      if (archived && ARCHIVE_RESERVED.includes(folder)) continue;
+      let names = [want + ext];
+      if (opts.prefix) {
+        try { names = fs.readdirSync(path.join(root, folder)).filter((n) => n.startsWith(want) && n.endsWith(ext)); } catch { continue; }
+      }
+      for (const name of names) {
+        const file = path.join(root, folder, name);
+        let st;
+        try { st = fs.statSync(file); } catch { continue; }
+        if (st.isFile() && (!best || st.mtimeMs > best.mtimeMs)) best = { file, folder, archived, mtimeMs: st.mtimeMs };
+      }
+    }
+    if (best) return { file: best.file, folder: best.folder, archived };
+  }
+  return null;
+}
+
+// A log's lines as a readline interface, an archived .gz gunzipped as it streams.
+// A log that cannot be read, or a mirror that is damaged, ends the iteration with
+// an error rather than hanging.
+function lineReader(file) {
+  const raw = fs.createReadStream(file);
+  if (!file.endsWith('.gz')) return readline.createInterface({ input: raw, crlfDelay: Infinity });
+  const gz = zlib.createGunzip();
+  raw.on('error', (e) => gz.destroy(e));
+  raw.pipe(gz);
+  return readline.createInterface({ input: gz, crlfDelay: Infinity });
+}
+
 // --- a session's subagent logs -------------------------------------------------
 // The harness writes one log per agent that actually RAN, beside the session's own:
 // <session-uuid>/subagents/agent-<id>.jsonl next to <session-uuid>.jsonl, with an
@@ -332,6 +389,7 @@ function datalessPaths(paths) {
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
   parseRecord, extractText, messageKey, keepRicher, sessionStem, subagentDir, subagentLogs, subagentMeta,
+  ARCHIVE_FOLDERS, ARCHIVE_RESERVED, findSessionLog, lineReader,
   HEAD_BYTES, gunzipHead, gunzipHeadEx, headLines, firstCwdRecord, cwdFromLog, tailLines,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,
 };

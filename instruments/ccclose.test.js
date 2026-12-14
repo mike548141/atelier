@@ -721,6 +721,46 @@ test('readTranscript records a notification from each of its three carrier shape
   assert.equal(t.notes.get('bbb2').status, 'killed');
 });
 
+test('490/030 a session Claude Code pruned is read from its archive mirror, and reads as the live one did', () => {
+  const w = world();
+  const root = repo(w);
+  const sid = 'sess-pruned';
+  agent(w, sid, 'a1111111', { turns: finishedTurns, description: 'via attachment' });
+  agent(w, sid, 'b2222222', { turns: cutTurns, description: 'cut by a closed tab' });
+  const live = path.join(w.home, '.claude', 'projects', 'proj');
+  transcript(w, sid, [viaAttachment('a1111111', 'completed')]);
+  const before = json(w, root, ['--session', sid]);
+  assert.equal(before.session.found, true);
+  assert.equal(before.session.archived, false);
+  // Mirror every file as ccarchive does (the same relative path, gzipped), then prune the live copy.
+  const mirror = path.join(w.base, 'mirror');
+  const zlib = require('node:zlib');
+  (function copy(dir, rel) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) { copy(path.join(dir, e.name), path.join(rel, e.name)); continue; }
+      fs.mkdirSync(path.join(mirror, 'proj', rel), { recursive: true });
+      fs.writeFileSync(path.join(mirror, 'proj', rel, e.name + '.gz'), zlib.gzipSync(fs.readFileSync(path.join(dir, e.name))));
+    }
+  })(live, '');
+  fs.rmSync(live, { recursive: true });
+  fs.mkdirSync(live);
+  const gone = json(w, root, ['--session', sid]);
+  assert.equal(gone.session.found, false, 'without the mirror a pruned session is not found');
+  const after = json(w, root, ['--session', sid], { CCARCHIVE_DEST: mirror });
+  assert.equal(after.session.found, true);
+  assert.equal(after.session.archived, true);
+  assert.match(after.session.transcript, /sess-pruned\.jsonl\.gz$/);
+  assert.equal(after.session.why, null);
+  for (const k of ['subagents', 'bypasses']) assert.deepEqual(after.by[k], before.by[k], k);
+  assert.deepEqual(after.by.subagents.counts, { agents: 2, reported: 1, stopped: 0, unconsumed: 0, running: 0, cut: 1, failed: 0 });
+  assert.match(ccclose(w, root, ['--session', sid], { CCARCHIVE_DEST: mirror }).out, /Transcript .*sess-pruned\.jsonl\.gz {2}\(the archive mirror: pruned from the live store\)/);
+  // A damaged mirror is said, not hung on.
+  fs.writeFileSync(path.join(mirror, 'proj', `${sid}.jsonl.gz`), 'not gzip at all');
+  const bad = json(w, root, ['--session', sid], { CCARCHIVE_DEST: mirror });
+  assert.equal(bad.session.found, true);
+  assert.match(bad.session.why, /transcript unreadable/);
+});
+
 test('check 12 sorts every agent into its state, with each carrier and the foreground tool_result', () => {
   const w = world();
   const root = repo(w);

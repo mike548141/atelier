@@ -223,3 +223,62 @@ test('a log\'s tail is whole lines: a cut tail drops its torn first line, a shor
   assert.equal(cut[cut.length - 1], all[all.length - 1]);
   assert.equal(store.tailLines(path.join(FIXTURES, 'nothing-here'), 100), null);
 });
+
+test('a session is found in the live store first, then in the archive mirror, and never in its reserved folders', () => {
+  const zlib = require('node:zlib'), w = world();
+  const live = path.join(w.base, 'live'), dest = path.join(w.base, 'mirror');
+  const was = { c: process.env.CLAUDE_CONFIG_DIR, d: process.env.CCARCHIVE_DEST };
+  const sid = (n) => `${n}1111111-2222-4333-8444-555555555555`;
+  fs.mkdirSync(path.join(live, 'projects', '-w-here'), { recursive: true });
+  fs.writeFileSync(path.join(live, 'projects', '-w-here', `${sid(1)}.jsonl`), '{}\n');
+  for (const [folder, n] of [['-w-there', 1], ['-w-there', 2], ['_untrusted', 3], ['_versions', 4]]) {
+    fs.mkdirSync(path.join(dest, folder), { recursive: true });
+    fs.writeFileSync(path.join(dest, folder, `${sid(n)}.jsonl.gz`), zlib.gzipSync('{}\n'));
+  }
+  try {
+    process.env.CLAUDE_CONFIG_DIR = live; process.env.CCARCHIVE_DEST = dest;
+    assert.deepEqual(store.findSessionLog(sid(1)), { file: path.join(live, 'projects', '-w-here', `${sid(1)}.jsonl`), folder: '-w-here', archived: false });
+    assert.deepEqual(store.findSessionLog(sid(2)), { file: path.join(dest, '-w-there', `${sid(2)}.jsonl.gz`), folder: '-w-there', archived: true });
+    assert.equal(store.findSessionLog(sid(2), { archive: false }), null);
+    assert.equal(store.findSessionLog(sid(1), { live: false }).folder, '-w-there');
+    assert.equal(store.findSessionLog(sid(3)), null, 'a reserved folder holds no session');
+    assert.equal(store.findSessionLog(sid(4)), null);
+    assert.equal(store.findSessionLog(sid(2).slice(0, 8)), null, 'a prefix is not an id');
+    assert.equal(store.findSessionLog(sid(2).slice(0, 8), { prefix: true }).archived, true);
+    for (const bad of ['', '../x', 'a/b', '.hidden', null]) assert.equal(store.findSessionLog(bad), null, String(bad));
+    assert.equal(store.findSessionLog(sid(9)), null);
+  } finally {
+    for (const [k, v] of [['CLAUDE_CONFIG_DIR', was.c], ['CCARCHIVE_DEST', was.d]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+  assert.deepEqual(store.ARCHIVE_RESERVED, ['_external', '_untrusted', '_anomalies', '_versions']);
+});
+
+test('lineReader streams a log\'s lines, an archived one gunzipped, and a bad one fails rather than hangs', async () => {
+  const zlib = require('node:zlib'), w = world();
+  const plain = path.join(w.base, 'a.jsonl'), gz = path.join(w.base, 'a.jsonl.gz'), bad = path.join(w.base, 'b.jsonl.gz'), cut = path.join(w.base, 'c.jsonl.gz');
+  const body = '{"n":1}\n{"n":2}\r\n{"n":3}';
+  fs.writeFileSync(plain, body); fs.writeFileSync(gz, zlib.gzipSync(body)); fs.writeFileSync(bad, 'not gzip');
+  fs.writeFileSync(cut, zlib.gzipSync(Buffer.from('{"n":1}\n'.repeat(5000))).subarray(0, 40));
+  const read = async (f) => { const out = []; for await (const l of store.lineReader(f)) out.push(l); return out; };
+  assert.deepEqual(await read(plain), ['{"n":1}', '{"n":2}', '{"n":3}']);
+  assert.deepEqual(await read(gz), ['{"n":1}', '{"n":2}', '{"n":3}']);
+  for (const f of [bad, cut, path.join(w.base, 'missing.jsonl'), path.join(w.base, 'missing.jsonl.gz')]) {
+    await assert.rejects(read(f), undefined, path.basename(f));
+  }
+});
+
+test('cctranscript reads a session from the archive mirror when the live store has pruned it, and says so', () => {
+  const zlib = require('node:zlib'), w = world();
+  const mirror = path.join(w.base, 'mirror');
+  fs.mkdirSync(path.join(mirror, '-w-pruned'), { recursive: true });
+  fs.writeFileSync(path.join(mirror, '-w-pruned', `${ID}.jsonl.gz`), zlib.gzipSync(rec(ID, '/w/pruned')));
+  const env = { CCARCHIVE_DEST: mirror };
+  const r = tool(w, 'cctranscript', [ID.slice(0, 8), '--json'], { env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /Not in the live store; reading the archive mirror .*11111111-2222-4333-8444-555555555555\.jsonl\.gz/);
+  assert.ok(r.stdout.includes(ID));
+  assert.match(r.stdout, /hello there/);
+  const none = tool(w, 'cctranscript', [OTHER.slice(0, 8), '--json'], { env });
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /No session matching/);
+});
