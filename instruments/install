@@ -5,29 +5,107 @@
 #   * atelier-menu/ → ~/.claude/skills/atelier (the bare /atelier menu)
 #   * an already-installed ccpdf renderer (pdftoppm) is rebuilt if its source is newer
 #
+#   install                    link everything
+#   install NAME...            link only these, each with its man page
+#   install --remove [NAME...] take the links out again: all, or only these
+#   install --help             print this and change nothing
+#
 # Idempotent: safe to re-run after adding a tool or on a fresh machine. Only
 # touches symlinks it owns (ones pointing back into this dir); never clobbers
-# a real file of the same name.
+# a real file of the same name, nor a working link to somewhere else. A link
+# whose target is gone is replaced: that is what a moved clone leaves behind.
 set -euo pipefail
 
 BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BIN_PHYS="$(cd "$BIN_DIR" && pwd -P)"
 DEST="${XDG_BIN_HOME:-$HOME/.local/bin}"
+MAN_DEST="${XDG_DATA_HOME:-$HOME/.local/share}/man/man1"
+SKILL_DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+
+usage() { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; }
+
+# tool NAME: is this an instrument that installs as a link on PATH? Not one:
+# this script, docs, directories (man/, fixtures/, MCP-server dirs like
+# browser-fetch that install via their own setup), non-executables.
+tool() {
+  case "$1" in install|*.md|*/*) return 1 ;; esac
+  [ -f "$BIN_DIR/$1" ] && [ -x "$BIN_DIR/$1" ]
+}
+
+# ours LINK: does this symlink point into this dir? Judged on the target as it is
+# written, then on its real folder, so a clone reached through a linked path counts.
+ours() {
+  local t d
+  [ -L "$1" ] || return 1
+  t="$(readlink "$1")"
+  case "$t" in "$BIN_DIR"/*|"$BIN_PHYS"/*) return 0 ;; /*) ;; *) return 1 ;; esac
+  d="$(cd "$(dirname "$t")" 2>/dev/null && pwd -P)" || return 1
+  case "$d/" in "$BIN_PHYS"/*) return 0 ;; esac
+  return 1
+}
+
+# place TARGET LINK LABEL: make the link, unless something not ours is there.
+place() {
+  if [ -e "$2" ] && [ ! -L "$2" ]; then
+    echo "skip  $3 — a real file or folder already exists at $2" >&2
+    return 1
+  fi
+  if [ -L "$2" ] && [ -e "$2" ] && ! ours "$2"; then
+    echo "skip  $3 — $2 already links to $(readlink "$2"); remove that link first if you want this one" >&2
+    return 1
+  fi
+  ln -sfn "$1" "$2"
+}
+
+REMOVE=
+WANTED=" "
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --remove) REMOVE=1 ;;
+    -*) echo "install: unknown option $1 — nothing was changed (--help lists them)" >&2; exit 64 ;;
+    *)
+      # A removal may name a tool this version no longer ships; an install may not.
+      if [ -z "$REMOVE" ] && ! tool "$1" && [ "$1" != atelier-menu ]; then
+        echo "install: no instrument here installs as \"$1\" — nothing was changed" >&2
+        case "$1" in browser-fetch|ccpdf) echo "         it has its own: instruments/$1/setup" >&2 ;; esac
+        exit 64
+      fi
+      WANTED="$WANTED$1 " ;;
+  esac
+  shift
+done
+wanted() { [ "$WANTED" = " " ] && return 0; case "$WANTED" in *" $1 "*) return 0 ;; esac; return 1; }
+
+if [ -n "$REMOVE" ]; then
+  gone=0
+  for link in "$DEST"/* "$MAN_DEST"/* "$SKILL_DEST/atelier"; do
+    ours "$link" || continue
+    name="$(basename "$link")"
+    case "$link" in
+      "$MAN_DEST"/*) wanted "${name%.1}" || continue ;;
+      "$SKILL_DEST"/*) wanted atelier-menu || continue ;;
+      *) wanted "$name" || continue ;;
+    esac
+    rm "$link"
+    gone=$((gone + 1))
+    echo "gone  $link"
+  done
+  echo "install: $gone link(s) removed; the files they pointed at are untouched"
+  if [ "$WANTED" = " " ] && [ -f "$DEST/pdftoppm" ] && [ ! -L "$DEST/pdftoppm" ] \
+      && grep -aq 'PDFKit.framework' "$DEST/pdftoppm"; then
+    echo "note  the ccpdf renderer is a built program, not a link, so it is still there: rm \"$DEST/pdftoppm\"" >&2
+  fi
+  exit 0
+fi
+
 mkdir -p "$DEST"
 
 for src in "$BIN_DIR"/*; do
   name="$(basename "$src")"
-  # Skip non-tools: this script, docs, directories (man/, fixtures/, MCP-server
-  # dirs like browser-fetch that install via their own setup), non-executables.
-  case "$name" in install|README.md|*.md) continue ;; esac
-  [ -f "$src" ] && [ -x "$src" ] || continue
-
-  link="$DEST/$name"
-  if [ -e "$link" ] && [ ! -L "$link" ]; then
-    echo "skip  $name — a real file already exists at $link" >&2
-    continue
-  fi
-  ln -sfn "$src" "$link"
-  echo "link  $name -> $link"
+  tool "$name" && wanted "$name" || continue
+  place "$src" "$DEST/$name" "$name" || continue
+  echo "link  $name -> $DEST/$name"
 done
 
 # Clean up stale owned links: anything in DEST that points back into this dir
@@ -35,32 +113,24 @@ done
 # directory symlinks an earlier install bug leaked). Ownership = the same test
 # the loop above uses — the link targets this dir.
 for link in "$DEST"/*; do
-  [ -L "$link" ] || continue
-  target="$(readlink "$link")"
-  case "$target" in "$BIN_DIR"/*) ;; *) continue ;; esac
+  ours "$link" || continue
   name="$(basename "$link")"
-  case "$name" in install|README.md|*.md) ;; *)
-    [ -f "$BIN_DIR/$name" ] && [ -x "$BIN_DIR/$name" ] && continue ;;
-  esac
+  tool "$name" && continue
+  target="$(readlink "$link")"
   rm "$link"
   echo "clean $name — stale link removed ($target)"
 done
 
 # Man pages. macOS/BSD `man` auto-maps a PATH entry <X>/bin to <X>/share/man,
 # so a page in ~/.local/share/man/man1 is found because ~/.local/bin is on PATH.
-MAN_DEST="${XDG_DATA_HOME:-$HOME/.local/share}/man/man1"
 if [ -d "$BIN_DIR/man" ]; then
   mkdir -p "$MAN_DEST"
   for page in "$BIN_DIR"/man/*.1; do
     [ -e "$page" ] || continue
     pname="$(basename "$page")"
-    plink="$MAN_DEST/$pname"
-    if [ -e "$plink" ] && [ ! -L "$plink" ]; then
-      echo "skip  $pname — a real file already exists at $plink" >&2
-      continue
-    fi
-    ln -sfn "$page" "$plink"
-    echo "man   $pname -> $plink"
+    wanted "${pname%.1}" || continue
+    place "$page" "$MAN_DEST/$pname" "$pname" || continue
+    echo "man   $pname -> $MAN_DEST/$pname"
   done
 fi
 
@@ -68,10 +138,9 @@ fi
 # whole man/ dir must not strand stale owned man links behind the dir guard.
 if [ -d "$MAN_DEST" ]; then
   for plink in "$MAN_DEST"/*; do
-    [ -L "$plink" ] || continue
-    ptarget="$(readlink "$plink")"
-    case "$ptarget" in "$BIN_DIR"/man/*) ;; *) continue ;; esac
+    ours "$plink" || continue
     [ -f "$BIN_DIR/man/$(basename "$plink")" ] && continue
+    ptarget="$(readlink "$plink")"
     rm "$plink"
     echo "clean $(basename "$plink") — stale man link removed ($ptarget)"
   done
@@ -86,11 +155,11 @@ fi
 # binary under another tool's name and stays a deliberate `ccpdf/setup`.
 PDF_SRC="$BIN_DIR/ccpdf/pdfrender.swift"
 PDF_BIN="$DEST/pdftoppm"
-if [ -f "$PDF_SRC" ] && [ -x "$BIN_DIR/ccpdf/setup" ]; then
+if [ "$WANTED" = " " ] && [ -f "$PDF_SRC" ] && [ -x "$BIN_DIR/ccpdf/setup" ]; then
   if [ -L "$PDF_BIN" ]; then
     echo "skip  ccpdf — $PDF_BIN is a link, so it is not ours to rebuild" >&2
   elif [ ! -f "$PDF_BIN" ]; then
-    echo "note  ccpdf is not installed — run instruments/ccpdf/setup to read PDF files" >&2
+    echo "note  ccpdf is not installed — on a Mac, run instruments/ccpdf/setup to read PDF files" >&2
   elif ! grep -aq 'PDFKit.framework' "$PDF_BIN"; then
     echo "skip  ccpdf — $PDF_BIN is not the PDFKit renderer, so it is left alone" >&2
   elif [ "$PDF_SRC" -nt "$PDF_BIN" ]; then
@@ -105,20 +174,15 @@ fi
 # plugin's own skills are always /atelier:<name>. Linked as a directory so the
 # skill and its menu.py stay one versioned unit here. Same ownership rule as
 # above: never clobber a real directory of the same name.
-SKILL_DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
-if [ -d "$BIN_DIR/atelier-menu" ]; then
+if [ -d "$BIN_DIR/atelier-menu" ] && wanted atelier-menu; then
   mkdir -p "$SKILL_DEST"
-  slink="$SKILL_DEST/atelier"
-  if [ -e "$slink" ] && [ ! -L "$slink" ]; then
-    echo "skip  atelier skill — a real directory already exists at $slink" >&2
-  else
-    ln -sfn "$BIN_DIR/atelier-menu" "$slink"
-    echo "skill atelier -> $slink"
+  if place "$BIN_DIR/atelier-menu" "$SKILL_DEST/atelier" "atelier skill"; then
+    echo "skill atelier -> $SKILL_DEST/atelier"
   fi
 fi
 
 case ":$PATH:" in
   *":$DEST:"*) ;;
-  *) echo "note  $DEST is not on your PATH — add it in ~/.zshrc:" >&2
+  *) echo "note  $DEST is not on your PATH — add it in your shell's start-up file (~/.zshrc, ~/.bashrc):" >&2
      echo "        export PATH=\"$DEST:\$PATH\"" >&2 ;;
 esac
