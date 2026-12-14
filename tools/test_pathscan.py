@@ -702,6 +702,39 @@ class DualResolution(unittest.TestCase):
         self.assertEqual("docs/decisions", findings[0].target)
 
 
+class RecordedMissingPaths(unittest.TestCase):
+    """Two of the three occurrences the S2 rule was drawn from, replayed with
+    synthetic text: foundation H2 (a README names a decisions directory
+    before it exists) and post-method B14 (a pointer at a map the repo does
+    not hold). Both are bare prose or a single backtick span, none a Markdown
+    link, which is the gap `linkscan` cannot see. Each fails if pathscan
+    stops reporting the named path. The third, post-method B11 ("seed from
+    `templates/`"), is NOT replayed because pathscan cannot see it: a bare
+    top-level directory outside `KNOWN_TOP_DIRS` is never a candidate."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        self.tmp = ps.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def _scan(self, text):
+        p = self.tmp / "docs" / "note.md"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        return [f.target for f in ps.scan_paths([self.tmp / "docs"], self.tmp)]
+
+    def test_h2_a_listed_directory_that_does_not_exist_is_flagged(self):
+        self.assertEqual(
+            ["docs/decisions"],
+            self._scan("Layout:\n\n- `docs/decisions/` holds the records\n"))
+
+    def test_b14_a_pointer_at_a_map_the_repo_does_not_hold_is_flagged(self):
+        self.assertEqual(
+            ["docs/estate/ACCESS-MAP.md"],
+            self._scan("The consolidated map is `docs/estate/ACCESS-MAP.md`.\n"))
+
+
 class Ignore(unittest.TestCase):
     def test_exact_glob(self):
         self.assertTrue(ps._ignored("docs/fixture.md", ["docs/fixture.md"]))

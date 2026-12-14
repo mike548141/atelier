@@ -434,6 +434,52 @@ class SplitBoardTest(GitBackedTest):
                              "prose narration must not count as survival")
 
 
+class RemovedSectionsIncident(GitBackedTest):
+    """The 2026-07-25 incident (commit dd7fcb74, HV1's motivating case,
+    `docs/reviews/2026-07-29-1306-b4-harvestscan-cold.md`), replayed with
+    synthetic items: a session removed a large block of roadmap sections it
+    had called duplicates without diffing a body, added a smaller block in the
+    same commit, and one removed item was a genuine loss. Net line loss, not
+    delete-only, is what puts it in scope, so the replay keeps the shape: the
+    removals outnumber the additions by far, and the additions are not
+    survivors. Fails if the guard stops reporting the one lost item, or stops
+    counting the commit as in scope."""
+
+    @staticmethod
+    def _block(seed: int, title: str, lines: int = 20) -> str:
+        rng = random.Random(seed)
+        def words(n):
+            return " ".join(
+                "".join(rng.choice("bdfgklmprstvz") + rng.choice("aeiou")
+                        for _ in range(3)) for _ in range(n))
+        out = [f"- [x] **{title}.** {words(10)}"]
+        out += [f"      {words(8)}" for _ in range(lines - 1)]
+        return "\n".join(out) + "\n"
+
+    def test_the_one_lost_item_is_reported_and_the_commit_is_in_scope(self):
+        kept = [self._block(i, f"Kept {i}") for i in range(8)]
+        lost = self._block(99, "Lost for good")
+        old = ("# Roadmap\n\n## Alpha\n\n" + "".join(kept)
+               + "\n## Alpha again\n\n" + "".join(kept) + lost)
+        new = ("# Roadmap\n\n## Alpha\n\n" + "".join(kept) + "\n## New\n\n"
+               + "".join(self._block(200 + i, f"New {i}", 12)
+                         for i in range(4)))
+        with tempfile.TemporaryDirectory() as td:
+            root, g = self._repo(td)
+            (root / "docs" / "ROADMAP.md").write_text(old)
+            g("add", "-A")
+            g("commit", "-qm", "start")
+            (root / "docs" / "ROADMAP.md").write_text(new)
+            g("add", "docs/ROADMAP.md")
+            loss = harvestscan.net_line_loss(
+                root, harvestscan.GATE_RECORDS, "HEAD", harvestscan.INDEX)
+            self.assertGreaterEqual(loss, harvestscan.NET_BULK_DELETE_LINES)
+            findings = harvestscan.scan(
+                root, "HEAD", source=harvestscan.INDEX)
+            self.assertEqual(1, len(findings), findings)
+            self.assertIn("Lost for good", findings[0]["excerpt"])
+
+
 class QuotedPathTest(GitBackedTest):
     """115/260 — `git ls-files` and `git ls-tree` C-quote a path holding a
     non-ASCII byte, tab, double quote or backslash when they write lines. The

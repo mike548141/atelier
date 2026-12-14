@@ -1329,10 +1329,20 @@ SCANNERS: tuple[Scanner, ...] = (
         # no blocking form at all, so the flag was never needed.
         warn_only=True,
         declares=Declares(
-            rule=Unmet("names HV1, a finding, no passage of a rule", _OWED),
-            grounding=Unmet("--replay measures real history by hand; it is "
-                            "not in the suite", _OWED),
-            purpose_gap=Unmet("technique limits only", _OWED),
+            rule=("docs/method/RECORD.md § The roadmap — one file per item, a "
+                  "generated index",
+                  "docs/method/AUTONOMY.md § Before you destroy or overwrite"),
+            grounding=(Grounding(
+                "docs/reviews/2026-07-29-1306-b4-harvestscan-cold.md",
+                "tools/test_harvestscan.py::RemovedSectionsIncident."
+                "test_the_one_lost_item_is_reported_and_the_commit_is_in_"
+                "scope"),),
+            purpose_gap="the rule wants the principal shown what goes before "
+                        "a block leaves a record store, in the roadmap, "
+                        "session files, ADRs and reviews alike; the check "
+                        "reads only the roadmap, and sees that a removed "
+                        "item has no similar survivor, never whether anyone "
+                        "was shown the deletion",
             window=Window(
                 hook="the index against HEAD, on a net-bulk-delete roadmap "
                      "commit",
@@ -1341,7 +1351,11 @@ SCANNERS: tuple[Scanner, ...] = (
                                   "read by a similarity threshold that is "
                                   "honestly ungrounded",
                 fits="outside-warn-only"),
-            posture=_POSTURE_UNDECLARED,
+            posture="cheap-failure",
+            posture_cost="warn-only: a lost item is reported at the commit "
+                         "and never blocked, and git keeps the text, so the "
+                         "recovery is a revert; a retitled or re-homed item "
+                         "can raise a false alarm",
         ),
     ),
     Scanner(
@@ -1363,7 +1377,12 @@ SCANNERS: tuple[Scanner, ...] = (
                 "question",
                 "tools/test_pointerscan.py::GrammarTest."
                 "test_the_live_specimen_is_flagged"),),
-            purpose_gap=Unmet("technique limits only", _OWED),
+            purpose_gap="the rule wants a pointer to steer nothing; the check "
+                        "reads wording (a question mark, a list of steering "
+                        "phrases, an unbounded delta), so a pointer that "
+                        "steers in plain statements passes, and the truth of "
+                        "its cycle and queue state rests on the board legend, "
+                        "not on the cited text",
             window=Window(
                 hook="the working tree's roadmap files",
                 ci="the same files in the CI checkout",
@@ -1371,7 +1390,10 @@ SCANNERS: tuple[Scanner, ...] = (
                                   "pass, judgement-adjacent text the check "
                                   "cannot rule on",
                 fits="outside-warn-only"),
-            posture=_POSTURE_UNDECLARED,
+            posture="cheap-failure",
+            posture_cost="warn-only: a steering pointer still lands, and "
+                         "the author is the one reader who can fix it for "
+                         "free in the commit that writes it",
         ),
     ),
     Scanner(
@@ -1412,14 +1434,45 @@ SCANNERS: tuple[Scanner, ...] = (
         # for wrapscan and spellscan; `--include-records` widens per run.
         default_scope="docs",
         declares=Declares(
-            rule=Unmet("names seam S2, no passage of the rule", _OWED),
-            grounding=Unmet("cited occurrences are named; no replay names "
-                            "one", _OWED),
+            rule=Unmet("no doctrine text states that a named path must "
+                       "resolve: the rule is written only in pathscan's "
+                       "docstring and in S2 of docs/sessions/2026-07-22-1036-"
+                       "invariant-candidates.md, and the one doctrine "
+                       "mention (REVIEW.md, the V5 check) names pathscan as "
+                       "the file-exists floor under a stricter rule. S2 also "
+                       "exempts inline-code examples, while the check reads "
+                       "single backtick spans as live claims", _OWED),
+            grounding=(
+                Grounding(
+                    "docs/reviews/2026-07-10-atelier-foundation.md",
+                    "tools/test_pathscan.py::RecordedMissingPaths."
+                    "test_h2_a_listed_directory_that_does_not_exist_is_"
+                    "flagged"),
+                Grounding(
+                    "docs/reviews/2026-07-10-post-method-review-batch.md",
+                    "tools/test_pathscan.py::RecordedMissingPaths."
+                    "test_b14_a_pointer_at_a_map_the_repo_does_not_hold_is_"
+                    "flagged"),
+            ),
             purpose_gap="the rule wants a named path to be the one meant; the "
                         "check proves it exists somewhere, so a wrong "
-                        "reference masked by a same-named file passes",
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+                        "reference masked by a same-named file passes, and "
+                        "a bare top-level directory outside its known list "
+                        "(post-method B11, `templates/`) is never read as a "
+                        "path at all",
+            window=Window(
+                hook="every Markdown file in scope on disk, the working "
+                     "tree and not the index",
+                ci="the same files in the CI checkout",
+                licensing_context="a reasoned pathscan:allow marker on the "
+                                  "line (a path in an external repo, a path "
+                                  "gitignored by design), and a declared "
+                                  "resolution root, both in the file or the "
+                                  "repo's own config",
+                fits="inside"),
+            posture="cheap-failure",
+            posture_cost="warn-only: a dangling named path still commits "
+                         "and the fix is one edit to the line",
         ),
     ),
     Scanner(
@@ -1501,13 +1554,31 @@ SCANNERS: tuple[Scanner, ...] = (
         # THE FAILURE CHEAP. An unlisted file still commits; the guard names
         # the drift when the fix is one line.
         declares=Declares(
-            rule=Unmet("names board 200/010, no passage of a rule", _OWED),
-            grounding=Unmet("320/430's residuals are tested; none is tied to "
-                            "a named incident", _OWED),
+            rule=("board 200/010",),
+            grounding=(
+                Grounding(
+                    "board 200/010",
+                    "tools/test_indexscan.py::Unlisted."
+                    "test_an_unlisted_file_is_a_finding_and_a_linked_one_is_"
+                    "not"),
+                Grounding(
+                    "board 320/430",
+                    "tools/test_indexscan.py::DateRule."
+                    "test_a_line_dated_before_its_file_is_flagged"),
+            ),
             purpose_gap="whether a file belongs in the index is the "
                         "index-keeper's call; the check sees presence and "
                         "date only",
-            window=_WINDOW_UNSTATED,
+            window=Window(
+                hook="every Markdown file in scope on disk, the working "
+                     "tree and not the index, for the indexes that declare "
+                     "a mapped directory",
+                ci="the same files in the CI checkout",
+                licensing_context="a reasoned indexscan:allow marker in the "
+                                  "index, naming one entry and giving the "
+                                  "reason it is left out, and the "
+                                  "declaration's own exclude= and before=",
+                fits="inside"),
             posture="cheap-failure",
             posture_cost="an unlisted file still commits; the fix is one line",
         ),
