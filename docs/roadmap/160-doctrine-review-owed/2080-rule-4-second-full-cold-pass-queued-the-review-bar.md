@@ -79,3 +79,24 @@
       line on this, not the findings. Every other finding here was not put to the
       principal and is still owed. The fix goes to a build session that wrote none
       of this, and earns its own re-check.
+
+      🔧 **Fix built 2026-12-14 (queue run 4817, worker `qr-4817-pointer`; Sonnet-tier
+      worker that wrote none of the pass or the delta; no re-check run, none started).**
+      `BV1` (and `RB1`) only, the one accepted on the recommendation. The second-pass
+      check now finds a briefed pass by the fact: a linked `docs/reviews/` file whose
+      `Board:` line names the item (`reviewscan.board_values_of`, the header reading
+      reused, not copied), with the marks in use as fallback ("Brief written", "Briefed
+      <date>", "*Brief:* written", "Review: brief [..]"); "No brief written", a claim
+      to write one and "briefed by the next session" are not marks. A bare link to a
+      verdict does not count (36 board states cited a prior verdict). Census and
+      measure: of the 866 non-landed pointer states in the history, the old reading was
+      wrong on 102 (68 briefed read as unbriefed, 34 "No brief written" read as
+      briefed); the new one on none found. On today's 30 queued pointers the old reading
+      called 21 unbriefed and the new calls 0, each shown by its brief file. Replayed at
+      the 131 commits since the check landed: 15 flags became 5; the 10 dropped named a
+      briefed sibling, the 5 kept are true. Side fix, same label defect: `delta_paths`
+      read the first use of the word "delta" (15 of 917 states, 9 items today), now the
+      shared label reading. Left: the rest of the merged list (`BV2`–`BV27`, `RB2`–) is
+      untouched; `skills/fleet/brief-prompt.md` step 4 still describes the briefing
+      stamp as a description, no single wording is fixed (`BV1`'s first counsel); the
+      re-check this fix earns is still owed.

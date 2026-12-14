@@ -68,3 +68,22 @@
       seen one line on this, not the findings. Every other finding here was not put
       to the principal and is still owed. The fix goes to a build session that wrote
       none of this, and earns its own re-check.
+
+      🔧 **Fix built 2026-12-14 (queue run 4817, worker `qr-4817-pointer`; Sonnet-tier
+      worker that wrote none of the pass or the delta; no re-check run, none started).**
+      `MB1` only, the one accepted on the recommendation. `tools/pointerscan.py` now warns
+      when a pointer's delta clause carries no recognised fixed bound (`fixed_bound`:
+      a hash range; a commit or merge hash that is not only a start; "the commit that
+      lands this pointer" / "the commit that closes `NNN/NNN`" and the other board events;
+      a dated landing), and names no list of moving spellings. Every counter-example the
+      verdict named is a test and warns; a delta of paths alone warns; a pointer with no
+      delta line is not read (a wait that names no delta is not a review pointer, per
+      `skills/review/plan.md`). Measured on the board's 917 distinct pointer texts: the
+      old leg flagged 0; the new one flags 113 (73 on the split board, 40 in the one-file
+      era), each read: all true (a delta of paths only, "the commits citing X", a branch
+      or worktree name, an open end); 4 of today's 30 queued pointers (`160/1760`,
+      `1770`, `1780` by citation, `2090` paths only), and two historic items in the section README (paths only). Four false flags met while
+      iterating were fixed (a verb the form list lacked, the title's "delta" taken for
+      the label, a bold run cutting the clause, an emphasis run read across two). Left: `MB2` (a moving ref beside a
+      fixed form reads as bounded), `MB3`–`MB10` untouched; `160/1930`'s own re-check
+      under `REVIEW.md` § *When a finding is fixed before use* is still owed.
