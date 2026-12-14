@@ -96,3 +96,28 @@
       anything it can't identify rather than guessing. Starts with one proven
       site."*). So this is no longer idea-only: it is selectable, one proven
       platform first, under the posture and scoping above.
+
+      🔧 **Built 2026-12-14 UTC (queue run 4817): the first slice.**
+      `instruments/ccgrab` with its man page, tests, README section and the ADR 0006
+      addendum. The membership test was re-run before building and shaped it: the
+      transcript, chapters and slides are the output, and the video needs `--video`.
+
+      **What the build found.** The method in this item gets past a registration
+      gate by accident. Of two public pages of the first platform, one had its
+      owner's gate switched on and still carried every file address in its HTML. So
+      the gate is judged before anything is looked for, a gated page stops the run
+      (exit 3), and a gate setting that cannot be found stops it too.
+
+      **Measured live, class-level only.** Four requests in all: two pages, one
+      slide list read for its shape alone, and one `--list` run. The ungated page
+      gave a transcript in three formats, eleven chapters, one deck with pictures and
+      one video, with nothing unidentified. The gated page was judged from its saved
+      copy, not by a live run. **Unproven live:** a full fetch of any file; the
+      fetching is tested only against a stub server with invented pages.
+
+      **The guard is one module now.** `ccarchive` and `ccmail` each had a copy;
+      both load `instruments/ccfiles.js`, and `tools/test_one_module.py` holds it.
+
+      **Left, not built:** still frames (`ffmpeg`), a `yt-dlp` fallback, putting a
+      stream together, a second named platform, and any clean-up of the cache.
+      `instruments/install` has not been run, so the command is not on `PATH` yet.

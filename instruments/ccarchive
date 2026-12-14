@@ -88,6 +88,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 const store = require(path.join(__dirname, 'ccstore.js'));
+const files = require(path.join(__dirname, 'ccfiles.js'));
 const { isDatalessFlags, statFlags, isDataless, datalessPaths } = store;
 
 const argv = process.argv.slice(2);
@@ -281,34 +282,11 @@ function kindCounts(rels) {
 // The write target must never sit inside a git work tree: the archive holds
 // personal transcripts, and a repo dest is one commit away from publishing
 // them. This makes the ADR's second guard a refusal in code, not just a safe
-// default (--allow-repo-dest overrides, consciously).
-function insideGitWorkTree(dir) {
-  let d = realpathNearest(dir);
-  for (;;) {
-    if (fs.existsSync(path.join(d, '.git'))) return true;
-    const parent = path.dirname(d);
-    if (parent === d) return false;
-    d = parent;
-  }
-}
-
-// The real path of `dir`, even when it does not exist yet: resolve the nearest
-// existing ancestor through realpathSync and re-append the missing tail. A dest
-// that is (or sits under) a symlink into a work tree therefore cannot slip past
-// the guard above (MC6) — a lexical path.resolve never sees the .git it points at.
-function realpathNearest(dir) {
-  let d = path.resolve(dir);
-  const tail = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(d), ...tail.reverse()); }
-    catch (e) {
-      const parent = path.dirname(d);
-      if (parent === d || !['ENOENT', 'ENOTDIR'].includes(e.code)) return path.resolve(dir);
-      tail.push(path.basename(d));
-      d = parent;
-    }
-  }
-}
+// default (--allow-repo-dest overrides, consciously). ccfiles.js resolves the
+// real path first, so a dest that is (or sits under) a symlink into a work tree
+// cannot slip past (MC6).
+function insideGitWorkTree(dir) { return files.insideGitWorkTree(dir) !== null; }
+const { realpathNearest } = files;
 
 // --- failure model: one bad file never aborts the run ---------------------
 // A CcError is a failure the tool understands and can say in one line. The

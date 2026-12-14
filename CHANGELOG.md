@@ -87,6 +87,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   under a `##` heading that says so.
 - **Adopter action.** None. A repo with no block sees no change.
 
+### Added (2026-12-14 — `ccgrab`, which makes a public recorded webinar readable, `210/140`)
+- **`instruments/ccgrab`**: reads the page a recording plays on, says what it found and what it could not
+  identify, and saves the transcript, chapters and slides. The video comes only with `--video`, speaker notes
+  only with `--notes`. One platform by name (Goldcast on-demand pages) and a generic read for any other page.
+  Public, ungated pages only: a gated page ends the run with exit 3 and none of its addresses printed. Node,
+  no other package. `man ccgrab`; ADR 0006 has the 2026-12-14 addendum.
+- **`instruments/ccfiles.js`**: the git work-tree guard, the private write, safe printing and the Office text
+  reader, moved out of `ccmail` and `ccarchive` so there is one copy. `tools/test_one_module.py` holds two of
+  them there. What the two tools do is unchanged, but for one thing: reading an Office file is now bounded at
+  60 seconds a part, so an encrypted one cannot hang on a password prompt.
+- **Adopter action.** Re-run `./instruments/install` to link `ccgrab`. Anyone who copies `ccmail` or
+  `ccarchive` out of `instruments/` now needs `ccfiles.js` beside it.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:

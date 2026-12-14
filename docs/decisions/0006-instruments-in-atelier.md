@@ -376,3 +376,62 @@ and was not part of the answer given, so it is not built and stays available.
 The standing-credential entry for the delegation identity and the cloud login
 belongs in the estate's private registry, outside this repository, and is owed
 there.
+
+## Addendum (2026-12-14) — `ccgrab`: an instrument that reads other people's published pages
+
+**Decision (the principal):** admit **`ccgrab`**, which makes a public recorded
+webinar readable to a session. He commissioned it and placed it in `instruments/`
+on 2026-09-09. On 2026-11-20, asked whether it was an idea to keep or work to
+build, his pick was *"Build it, one site first (Recommended)"*: an answer to an
+option put to him, not a ruling in his own words.
+
+It exists because a recording is opaque to a session. A session cannot watch a
+video; it can read a transcript, a chapter list and a slide deck, and the page
+that plays the video often names all three in its own HTML.
+
+What it stretches, in the layer's practice of naming each stretch:
+
+- **It is the closest yet to a general utility, and its output order is what
+  keeps it here.** The operator has no use for `ccmail` or `ccpdf`. He could have
+  a use for a tool that downloads a video, and by this ADR's boundary such a tool
+  belongs with the estate. So the transcript, chapters and slides are the output,
+  and the video is fetched only when `--video` asks. A test pins that no run asks
+  for the video without it. Built the other way round, it should be moved out.
+- **It is the first instrument whose subject is a stranger's server and a
+  stranger's content, with nobody's account behind it.** `ccmail` reads the
+  operator's own mailbox and `browser-fetch` drives a browser he can see. `ccgrab`
+  opens whatever address it is given and then addresses that page supplies. So its
+  posture is narrower than `ccmail`'s: public, ungated content only, with no
+  credential, cookie, login, form or DRM work-around.
+- **The posture had to become code, because the method defeats a gate by
+  accident.** Of two public pages of the first platform read during the build,
+  one had its owner's registration gate on, and its HTML still carried every file
+  address. Reading the page and looking for addresses, which is the whole method,
+  would have walked round that wall without noticing it. So the gate is judged
+  before anything is looked for; a gated page ends the run with none of its
+  addresses printed; and on the named platform a gate setting that cannot be found
+  stops the run too. A later handler for another platform owes the same: find how
+  that platform says "gated", and stop when it cannot be told.
+
+**Threats considered** (an instrument that opens bytes a stranger supplies lists
+them, as the 2026-11-09 addendum asks):
+
+| Threat | Answer |
+| --- | --- |
+| A page, or a redirect, pointing the tool at this machine, the local network or a cloud metadata address | Only public addresses are dialled, checked on the address the socket is given, on every hop. No flag or variable turns it off |
+| A credential leaking to a page | There is none. An address with a login in it is refused, and a test pins the five headers sent |
+| A name from the page becoming a path, or lying to a terminal | Every file is named by the tool; text that is printed is scrubbed |
+| A body without end, a slow trickle, a compressed bomb, a deck of endless parts | Caps on size, time, redirects, parts and the whole run |
+| A login page or a cut-off file saved as the transcript | First bytes must match the type; the size must match the server's, and no size given is said |
+| Speaker notes, with private asides and staff addresses, reaching disk or a transcript | Counted and withheld by default, with the deck file that holds them. A notes part that cannot be read counts as notes. A PDF deck is not inspected |
+| What a transcript says steering the session that reads it | Not prevented. The readable files open by saying the text is data, not instructions |
+| Someone else's content landing in a repository | The shared work-tree guard, before the first request |
+
+**One module, not a third copy.** The work-tree guard `ccarchive` and `ccmail`
+each carried is now one function in `instruments/ccfiles.js`, with the private
+write, the safe printing and the Office reading `ccgrab` also needed.
+`tools/test_one_module.py` holds the guard and the Office reading there.
+
+**Not built:** still frames, which need `ffmpeg`; a `yt-dlp` fallback for pages
+that only stream; a second named platform. Each is an optional edge that must
+degrade loudly, not a precondition.

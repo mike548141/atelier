@@ -95,3 +95,20 @@ test('a failing rebuild is a warning, not a failed install', () => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /rebuild failed/);
 });
+
+test('install links an instrument and its page, and never the modules it loads', () => {
+  const s = scratch();
+  fs.mkdirSync(path.join(s.tree, 'man'));
+  for (const f of ['ccgrab', 'ccfiles.js', path.join('man', 'ccgrab.1')]) {
+    fs.copyFileSync(path.join(__dirname, f), path.join(s.tree, f));      // keeps the mode, which is what decides
+  }
+  const r = run(s);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.lstatSync(path.join(s.bin, 'ccgrab')).isSymbolicLink());
+  assert.ok(fs.lstatSync(path.join(s.root, 'data', 'man', 'man1', 'ccgrab.1')).isSymbolicLink());
+  assert.ok(!fs.existsSync(path.join(s.bin, 'ccfiles.js')));
+  // Through the link, it still finds the module beside the real file.
+  const help = spawnSync(path.join(s.bin, 'ccgrab'), ['--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /ccgrab <url>/);
+});

@@ -20,7 +20,11 @@ written on several lines, a pruned session found in the archive), and the CLIs l
 tolerantly, a log's last record), held to the same fixtures in `fixtures/store/`: `ccfleet`
 and `cclimitwatch` load it. `claudecall.py` is
 its Python counterpart for starting a headless Claude session: `ccfleet` and `cclimitwatch`
-load it, and a tool that needs one calls it. The capability tools are the honest
+load it, and a tool that needs one calls it.
+`ccfiles.js` is not a tool either: it holds the one copy of how a file someone else made is
+put on this disk safely (never inside a git work tree, never through a planted link, never over
+another file, with no character that can lie to a terminal) and how an Office file's words are
+read. `ccmail`, `ccgrab` and `ccarchive` load it. The capability tools are the honest
 exception — they act on the world and may carry pinned dependencies (browser-fetch
 drives Chrome via Playwright) or another runtime (`ccpdf` is Swift, `ccapple` is
 standard-library Python); each documents its own runtime.
@@ -34,6 +38,7 @@ standard-library Python); each documents its own runtime.
 | `ccopen`        | observe   | The session-open twin of `ccclose`, run by the session-open prompt and never by a hook. From a fresh read of the repo, GitHub and `cclive`, says what a session is opening onto and whether anything is owing: the kind of session (atelier, a child with its pin, or a repo without doctrine), sync (dirty files, ahead/behind, after one `git fetch`), live work, an interrupted predecessor's leavings (claims, worktrees, branches, stashes no live session explains), open hand-up PRs, whether the default branch's last finished CI was green, pin currency, the newest session files and the machine (load, memory, swap, heat and disk, read by `ccfleet status --machine`, falling back to its own load reading and saying why if that cannot answer). Ends with one verdict: ready to start, look first, or recover first. Read-only apart from the fetch (`--no-fetch` skips it). |
 | `ccarchive`     | preserve  | Durably mirror every raw `.jsonl` transcript into a compressed, append-only archive that outlives Claude Code's cleanup. |
 | `ccmail`        | extend    | Open the Gmail attachments the mailbox connector can only *name* — it lists filenames and attachment ids but has no call that returns bytes. Fetches them to disk with its own read-only grant so the ordinary Read tool can open them. `--headers` writes a message's transport headers alone (no body, no subject), to measure a mail route without reading the mail. |
+| `ccgrab`        | extend    | Make a public recorded webinar readable. A session cannot watch a video, so it reads the page that plays one, says what it found and what it could not identify, and saves the transcript, chapters and slides. The video only with `--video`. One platform by name (Goldcast on-demand), a generic read for the rest. Public, ungated pages only: a gated page ends the run. |
 | `ccpdf`         | extend    | A PDF page renderer built on macOS's own PDFKit, installed as `pdftoppm` — the binary Claude Code's file reader shells out to. Without it, a PDF on disk is still unreadable. |
 | `ccapple`       | extend    | Read-only search of the Apple apps' local stores on a Mac — Contacts, Messages, Calendar, Reminders, Notes, Photos and the Home layout, and the WhatsApp desktop app's messages (`ccapple whatsapp`, chat first, with the store's newest message time because the app syncs only while it runs) — which a session otherwise cannot reach, because the apps are GUI-only. Opens each SQLite store read-only and immutable, refuses to run without a filter, caps every search and says when it cut one, reports a pending write-ahead log on every store it opens (`--wal` reads it, from a temporary copy that goes when the search ends), never decrypts a locked note and never selects a credential or key column. Standard-library Python. |
 | `ccstatusline`  | observe   | A Claude Code status line that shows a bright badge whenever the session is not on the build model (red when it is on the review model), then hands the same payload to ccusage's own status line. Build and review model are set by `ATELIER_BUILD_MODEL` / `ATELIER_REVIEW_MODEL` (default `opus` / `fable`). Wire it as `statusLine.command` in `settings.json`. POSIX shell and `jq`. |
@@ -71,6 +76,8 @@ repo, `-C` is `git`'s for the directory), so it takes no column; its wait is bou
 `--timeout <seconds>`, which no other tool has.
 `cclimitwatch` (2026-12-01) shares only `--json` and `-h`, so it takes no column; its window is
 `--since-days <n>`, a span back from now, not a `--since` date, so it does not borrow that word.
+`ccgrab` (2026-12-14) takes no column: it shares `--json` and `-h`, and `--dest` and
+`--allow-repo-dest` with the meaning `ccmail` gives them (where the files land).
 
 | Flag | Meaning | `ccarchive` | `cctranscript` | `ccrepo` | `ccclose` | `ccapple` | `cclive` | `ccopen` |
 |------|---------|:-----------:|:---------------:|:--------:|:---------:|:---------:|:--------:|:--------:|
@@ -858,6 +865,38 @@ operator never hits, since the operator just opens their own mail.
   connector is still self-sufficient. Where the connector *is* available its
   search is the richer surface and `ccmail --search` is not the one to reach for
   — the README says so rather than implying parity.
+
+## ccgrab — reading a webinar a session cannot watch
+
+A recording is opaque to a session. The page that plays it usually is not: its HTML
+often names the transcript, the chapter list and the slide deck. The step a session
+skips is reading that raw page before reaching for a screen recorder, and `ccgrab` is
+that step.
+
+```sh
+ccgrab <url> --list      # one request: found, none or unknown for each kind
+ccgrab <url>             # save the transcript, chapters and slides; print the paths
+```
+
+- **The video is a by-product.** It comes only with `--video`. That order is what makes
+  this an instrument and not a downloader (ADR 0006, 2026-12-14 addendum).
+- **The gate is judged first.** A Goldcast page whose owner asks people to register
+  still carries every file address in its HTML, so reading the addresses would walk
+  round the wall. `ccgrab` reads the owner's gate setting before anything else, stops
+  with exit 3 if it is on or cannot be found, and prints none of the addresses. It
+  holds no credential, sends no cookie and fills in no form.
+- **"Unknown" is an answer.** Any other page gets a generic read that reports each kind
+  as found, none or unknown and lists the references it could not place. It does not run
+  the page's scripts, and says so.
+- **Speaker notes are held back.** A deck carries asides and staff addresses its audience
+  never saw. They are counted, not saved, and a deck file that holds them is not saved
+  either: its slides' words and pictures are. `--notes` saves them.
+- **A page is untrusted.** File names are `ccgrab`'s own; only http(s) to a public address,
+  checked on the address dialled and again after every redirect; size and time caps; a
+  download shorter than the server promised is not kept.
+
+Left for later: still frames (`ffmpeg`), a fallback for pages that only stream (`yt-dlp`),
+and any second named platform.
 
 ## ccpdf — why a PDF on disk was still unreadable
 

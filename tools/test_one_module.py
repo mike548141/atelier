@@ -61,6 +61,12 @@ NEEDS = (
     {"need": "tell a file iCloud has taken off this disk",
      "shape": r"0x40000000",
      "home": "instruments/ccstore.js", "allowed": {}},
+    {"need": "refuse a destination inside a git work tree",
+     "shape": r"""['"]\.git['"]\)\)\) return (?:d|true)\b""",
+     "home": "instruments/ccfiles.js", "allowed": {}},
+    {"need": "read the words of an Office file",
+     "shape": r"word/document\.xml",
+     "home": "instruments/ccfiles.js", "allowed": {}},
     {"need": "know whether a line is inside a code fence",
      "shape": r"`\{3,\}\|~\{3,\}",
      "home": "tools/fence.py",
@@ -129,6 +135,8 @@ class OneModulePerNeed(unittest.TestCase):
             "count one message once, though a log writes it on several lines": "const k = o.message.id + o.requestId;",
             "name the archive's own folders (history, set aside, kept copies)": "if (d === '_untrusted') continue;",
             "tell a file iCloud has taken off this disk": "if (flags & 0x40000000) skip();",
+            "refuse a destination inside a git work tree": "if (fs.existsSync(path.join(d, '.git'))) return true;",
+            "read the words of an Office file": "const xml = unzipEntry(file, 'word/document.xml');",
             "know whether a line is inside a code fence": 'FENCE = re.compile(r"^(`{3,}|~{3,})")',
         }
         self.assertEqual(sorted(planted), sorted(n["need"] for n in NEEDS))
