@@ -1,0 +1,15 @@
+- [ ] ⏳ **Rule-4 cold re-check queued: `ccmail` cleans up only a cache it made itself, and
+      the rest of `CCR1` to `CCR8`.** Authored 2026-12-14 by queue run 4817868d (Opus 5.5
+      orchestrating a Sonnet 5.5 worker), which queues this and neither briefs nor takes it.
+      Owed reviews run in the next drain.
+      *Scope:* one pass, scoped to the fixes (`method/REVIEW.md` § *When a finding is fixed
+      before use, and when fixes earn a re-check*).
+      *Tier:* Fable, the principal-named review tier, checked at selection.
+      *Pass type:* code cold pass, per `method/REVIEW.md` rule 4.
+      *Delta, scoped to paths:* `instruments/ccmail`, `instruments/ccmail.test.js`,
+      `instruments/man/ccmail.1`, `instruments/install`, `instruments/install.test.js`,
+      `instruments/README.md`, `docs/decisions/0006-instruments-in-atelier.md`,
+      `CHANGELOG.md`: the commits that close `160/1200`, up to and including the commit that
+      lands this pointer.
+      *Intent record:*
+      [`1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md`](1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md).

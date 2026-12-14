@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1027, wt: atelier-qr-4817-ccmail) 🎯 **Rule-4 cold pass queued: `ccmail`'s cache is private and expires,
+- [x] **Rule-4 cold pass queued: `ccmail`'s cache is private and expires,
       and its domain-wide reach is written down (`210/130`).** A tool holding a
       credential now deletes files on a sweep. The authoring session (a
       principal-opened Opus 5.5 queue run, session 722ac2e2, 2026-11-09, in its
@@ -114,3 +114,11 @@
       pass (his routing note above); (3) the standing-credential entry owed in the
       private registry outside this repository; (4) no live mailbox call, no
       `--auth` and no real `ccpdf` build were run here.
+      ✅ **Closed 2026-12-14 (queue run 4817868d):** all eight findings applied as answered.
+      The review bar, for the fixes (their re-check is `160/2120`):
+      - **Commitment:** a clean-up that deletes files on every working run, and the claim
+        that the tool never changes the mailbox.
+      - **Worst failure:** it deletes an operator's own files, through a marker or an
+        adoption rule that is too generous.
+      - **Why the floor misses it:** the tests run in scratch folders their author thought of,
+        and normal use never points the tool at old folders with names shaped like message ids.
