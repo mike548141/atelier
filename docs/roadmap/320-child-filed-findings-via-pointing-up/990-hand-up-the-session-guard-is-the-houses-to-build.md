@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up: the principal ruled that the session safety guard is the house's to build, the engine and the general rules here, with only truly instance-specific rules kept in a private child; this answers `320/970` (c) with yes.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-14-1138, wt: atelier-qr-4817-guard) 🎯 **Hand-up: the principal ruled that the session safety guard is the house's to build, the engine and the general rules here, with only truly instance-specific rules kept in a private child; this answers `320/970` (c) with yes.** Reported 2026-11-28 by a private child's queue run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       It carries a ruling, not a finding.
