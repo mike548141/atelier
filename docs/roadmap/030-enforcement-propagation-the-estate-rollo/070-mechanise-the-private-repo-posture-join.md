@@ -16,3 +16,4 @@
       with an allow-marker for the deliberate worked examples. Needs a review
       before wiring — the false-positive surface is prose, and this repo's own
       doctrine names sibling repos legitimately.
+      → The design on `320/950` covers this join check: [design](../../decisions/2026-12-14-1339-repo-name-guard-design.md) § 4.

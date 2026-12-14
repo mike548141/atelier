@@ -47,3 +47,20 @@
       (b) was offered as an addition to `namescan`, not a change to
       `leakscan`; that is recorded here because the ask read it as a
       weakening.
+      📐 **Design review done 2026-12-14 (queue run 4817, worker); nothing is
+      wired.** The design, the audit table and the ask are in
+      [the design](../../decisions/2026-12-14-1339-repo-name-guard-design.md).
+      - **Audit** (job 1): 1,257 lines hold a repo name. 33 are ordinary
+        words, 282 name only public repos, 629 name a private repo neutrally,
+        313 put one beside its state, security or client. All 975
+        private-name lines were read singly; a blind second reader agreed on
+        129 of 130 as to whether it is a reference, 117 of 130 on the class.
+      - **Guard** (job 2): one `leakscan` rule with a machine-local list that
+        knows visibility. Prototype on the held-out half: precision 0.995,
+        recall 0.931. The join check (`030/070`) reaches only 0.52 and 0.67,
+        so it may warn and never block.
+      - **Policy** (job 3): put as a question to the principal, § 10, three
+        options, one recommended. Not decided here.
+      - **Left:** his answer; then the build (about one session, warn first),
+        the live-surface clean-up (108 lines at most), a cold review before it
+        blocks, and the pull-request-body check as its own slice.
