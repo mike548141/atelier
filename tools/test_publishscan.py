@@ -17,6 +17,7 @@ from pathlib import Path
 
 import publishscan
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS = Path(__file__).resolve().parent
 
@@ -897,6 +898,48 @@ class BoundedMemory(unittest.TestCase):
             f"peak RSS was {peak / 1e6:.1f} MB for 5,000 tiny tracked "
             "files — the per-tracked-path cost may have stopped being "
             "linear (020/380).")
+
+
+class PublishscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    The scanner's unit is git's tracked set, so each tree is a real repo."""
+    module = publishscan
+    NAME = "publishscan"
+    BLOCKED_HEAD = "✗ "
+    HAS_CLEAN = False        # its --json never had a `clean` key
+    CLEAN = {"README.md": "x\n"}
+    EXCUSED = {"b/.env": "x\n", ".publishscanignore": "b/.env  # a kept fixture\n"}
+    LIVE = {"c/.env": "x\n"}
+
+    def argv(self, root):
+        return ["--root", str(root)]
+
+    def build(self, files):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        git_repo(root)
+        for rel, text in files.items():
+            add(root, rel, text)
+        return root
+
+    def test_the_history_plane_says_the_same(self):
+        root = self.build({**self.EXCUSED})
+        subprocess.run(["git", "-C", str(root), "commit", "-qm", "x"],
+                       check=True, capture_output=True)
+        r = subprocess.run([sys.executable, str(TOOLS / "publishscan.py"),
+                            "--root", str(root), "--history", "--json"],
+                           capture_output=True, text=True)
+        doc = json.loads(r.stdout)
+        self.assertEqual((0, "accepted", 1),
+                         (r.returncode, doc["verdict"], doc["accepted"]))
+        live = self.build({**self.LIVE})
+        subprocess.run(["git", "-C", str(live), "commit", "-qm", "x"],
+                       check=True, capture_output=True)
+        r = subprocess.run([sys.executable, str(TOOLS / "publishscan.py"),
+                            "--root", str(live), "--history"],
+                           capture_output=True, text=True)
+        self.assertEqual(1, r.returncode)
+        self.assertNotIn("all accepted", r.stdout)
 
 
 if __name__ == "__main__":

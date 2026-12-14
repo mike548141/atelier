@@ -8,6 +8,7 @@ from pathlib import Path
 
 import wrapscan as ws
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -717,6 +718,23 @@ class CoverageLine(unittest.TestCase):
         self.assertEqual({"files_opened": 1, "lines_read": 1,
                           "scanned_nothing": False},
                          json.loads(out)["coverage"])
+
+
+class WrapscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = ws
+    NAME = "wrapscan"
+    LONG = "word " * 40
+    CLEAN = {"a.md": "short line\n"}
+    EXCUSED = {"b.md": LONG + " <!-- wrapscan:allow: an unbreakable row -->\n"}
+    LIVE = {"c.md": LONG + "\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"d.md": self.LONG + "\n",
+                 ".wrapscanignore": "# a reasoned exemption\nd.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .wrapscanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

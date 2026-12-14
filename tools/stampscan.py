@@ -1282,6 +1282,17 @@ def _suppression_line(findings: list[Finding], files_by_glob: int,
             f"{lines_truncated} over-long line(s) scanned truncated")
 
 
+def _accepted_parts(findings: list[Finding],
+                    files_by_glob: int) -> list[tuple[int, str]]:
+    """What the scan excused by a mechanism the repo wrote down (020/040): a
+    block an allow-marker skipped, and a file a `.stampscanignore` glob
+    skipped. Not the over-long lines scanned truncated (a coverage gap, on its
+    own count), and never a floor stamp, which a marker cannot skip."""
+    return [(sum(1 for f in findings if f.kind == "skipped"),
+             "block(s) by allow-marker"),
+            (files_by_glob, f"file(s) by {IGNORE_FILE}")]
+
+
 def _coverage_tail(cov: dict | None) -> str:
     """115/130: the coverage line, on its own line after the tally, or nothing
     when the caller supplied no counts (the in-memory test paths)."""
@@ -1308,7 +1319,9 @@ def render_human(findings: list[Finding], files_by_glob: int = 0,
     notes = [f for f in findings if f.kind in _CLEAN_KINDS]
 
     if not findings:
-        return ("✓ stampscan clean — no stamped blocks found.\n"
+        return (report.pass_head("stampscan", "no stamped blocks found.",
+                                 _accepted_parts(findings, files_by_glob))
+                + "\n"
                 + _suppression_line(findings, files_by_glob, lines_truncated)
                 + _deferment_tail(deferments)
                 + _coverage_tail(cov))
@@ -1333,7 +1346,9 @@ def render_human(findings: list[Finding], files_by_glob: int = 0,
                 f"  {f.path}:{f.line}  source={f.source} region={f.region}  "
                 f"{f.detail}")
     if not errors and not drifts and not unverified:
-        lines.append(f"✓ stampscan clean — {len(notes)} stamped block(s) verified.")
+        lines.append(report.pass_head(
+            "stampscan", f"{len(notes)} stamped block(s) verified.",
+            _accepted_parts(findings, files_by_glob)))
     if notes:
         # De-duplicated kinds (ST6c): the summary names WHICH dispositions
         # occurred, not one repeat per block — "identical, identical, …" for
@@ -1499,6 +1514,12 @@ def _main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             "clean": (not errors and not drifts and not unverified
                       and unmet is None),
+            # 020/040: beside `clean`, which keeps its meaning. Anything that
+            # is not a pass (a config error, drift, an unverified stamp, an
+            # unmet --require-*) is `blocked`, whatever --warn does to the exit.
+            **report.verdict_fields(
+                bool(errors or drifts or unverified or unmet is not None),
+                _accepted_parts(findings, len(_skipped))),
             "warn": args.warn,
             "unverified": len(unverified),
             "require_stamps_unmet": unmet,

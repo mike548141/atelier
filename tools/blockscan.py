@@ -901,6 +901,16 @@ _VIOLATION_KINDS = {"violation"}
 _CLEAN_KINDS = {"moved", "skipped"}
 
 
+def _accepted_parts(findings: list[Finding]) -> list[tuple[int, str]]:
+    """What the scan excused by a mechanism the repo wrote down (020/040): a
+    `blockscan:allow` marker that skipped a comparison. This scanner has no
+    ignore file; the unmapped-heading advisory and a subsection finding still
+    inside its warn window are findings, not excuses, and keep their own
+    lines."""
+    return [(sum(1 for f in findings if f.kind == "skipped"),
+             "finding(s) by allow-marker")]
+
+
 def _suppression_line(findings: list[Finding]) -> str:
     skipped = sum(1 for f in findings if f.kind == "skipped")
     return f"  suppressed: {skipped} finding(s) by allow-marker"
@@ -1006,7 +1016,10 @@ def _render_base(findings: list[Finding]) -> str:
     notes = [f for f in findings if f.kind in _CLEAN_KINDS]
 
     if not findings:
-        return "✓ blockscan clean — nothing to check moved without its block bullet."
+        return report.pass_head(
+            "blockscan",
+            "nothing to check moved without its block bullet.",
+            _accepted_parts(findings))
 
     lines: list[str] = []
     if errors:
@@ -1021,7 +1034,9 @@ def _render_base(findings: list[Finding]) -> str:
             lines.append(f"  {_safe(f.source_path)}:{f.line}  "
                          f"bullet={f.bullet}  {_safe(f.detail)}")
     if not errors and not violations:
-        lines.append(f"✓ blockscan clean — {len(notes)} mapped section(s) checked.")
+        lines.append(report.pass_head(
+            "blockscan", f"{len(notes)} mapped section(s) checked.",
+            _accepted_parts(findings)))
     if notes:
         lines.append(f"  ({len(notes)} note(s): "
                      + ", ".join(sorted({f.kind for f in notes})) + ")")
@@ -1169,6 +1184,11 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "clean": not errors and not violations and not subsection_blocks,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # violation is `blocked` here though the exit stays 0.
+            **report.verdict_fields(
+                bool(errors or violations or subsection_blocks),
+                _accepted_parts(findings)),
             "warn": args.warn,
             "subsection": {"count": len(subsections),
                            "blocking": subsection_blocks,

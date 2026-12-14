@@ -25,6 +25,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 import floor  # noqa: E402
 import indexscan  # noqa: E402
 import linkscan  # noqa: E402
+from test_support_verdict import ThreeStateVerdict  # noqa: E402
 
 
 def run(argv):
@@ -585,6 +586,40 @@ class AtelierAdoption(unittest.TestCase):
             with self.subTest(index=rel):
                 decls, _, _ = indexscan.discover(repo / rel, rel)
                 self.assertTrue(decls, f"{rel} carries no indexscan:maps line")
+
+
+class IndexscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = indexscan
+    NAME = "indexscan"
+    DECL_X = "# i\n<!-- indexscan:maps dir=x match=*.md -->\n"
+    CLEAN = {"d/x/a.md": "x\n", "d/I.md": DECL_X + "[a](x/a.md)\n"}
+    EXCUSED = {"d/x/a.md": "x\n", "d/x/b.md": "x\n",
+               "d/I.md": DECL_X + "<!-- indexscan:allow: b.md owed by a fixture -->\n"
+                                  "[a](x/a.md)\n"}
+    LIVE = {"e/y/c.md": "x\n",
+            "e/I.md": "# i\n<!-- indexscan:maps dir=y match=*.md -->\n"}
+
+    def test_the_two_header_hatches_make_the_run_accepted(self):
+        for hatch in ("exclude=b.md", "before=2026-02-01"):
+            with self.subTest(hatch=hatch):
+                files = {"d/x/a.md": "x\n",
+                         "d/x/2026-01-01-b.md" if "before" in hatch else "d/x/b.md": "x\n",
+                         "d/I.md": "# i\n<!-- indexscan:maps dir=x match=*.md "
+                                   f"{hatch} -->\n[a](x/a.md)\n"}
+                rc, doc = self.run_json(files)
+                self.assertEqual((0, "accepted", 1),
+                                 (rc, doc["verdict"], doc["accepted"]))
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {**self.LIVE, ".indexscanignore": "# a reasoned exemption\ne/I.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .indexscanignore", out.splitlines()[0])
+
+    def test_no_declaration_at_all_stays_clean(self):
+        rc, doc = self.run_json({"a.md": "plain\n"})
+        self.assertEqual((0, "clean", 0), (rc, doc["verdict"], doc["accepted"]))
 
 
 if __name__ == "__main__":

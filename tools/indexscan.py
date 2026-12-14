@@ -312,6 +312,18 @@ class Tally:
                                     unit_key="declarations_checked",
                                     in_scope=not self.out_of_scope)
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers, `.indexscanignore` globs, and the two
+        hatches an index declares in its own header, `exclude=` (an entry it
+        deliberately does not answer for) and `before=` (a frozen-record
+        cut-off). Each subtracts something the `match=` glob matched. Not the
+        findings past the cap (counted, not excused)."""
+        return [(self.by_marker, "by allow-marker"),
+                (self.by_exclude, "by exclude="),
+                (self.by_before, "by before="),
+                (self.files_by_glob, f"file(s) by {IGNORE_FILE}")]
+
     def note_marker(self, kind: str) -> None:
         """One exemption by an allow-marker, counted in the total and by what
         it exempted (`unlisted` or `date-mismatch`, 160/810 DM12): the total
@@ -805,12 +817,13 @@ def scan_paths(paths: list[Path], root: Path, tally: Tally) -> list[Finding]:
 def render_human(findings: list[Finding], tally: Tally) -> str:
     total = len(findings) + tally.findings_over_cap
     if not total:
-        head = report.clean_head(
+        head = report.pass_head(
             "indexscan",
             "every mapped entry is named by its index and no dated line "
             "predates its file." if tally.declarations
             else "no index declares a mapped directory "
-                 "(nothing to check; adoption is opt-in per index).")
+                 "(nothing to check; adoption is opt-in per index).",
+            tally.accepted_parts())
         return head + "\n" + tally.summary()
     lines = [report.findings_head("indexscan", total)]
     for f in sorted(findings, key=lambda x: (x.path, x.line, x.entry)):
@@ -869,6 +882,9 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "clean": not total,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # live finding is `blocked` here though the exit stays 0.
+            **report.verdict_fields(total, tally.accepted_parts()),
             "warn": args.warn,
             "findings": [asdict(f) for f in findings],
             "findings_over_cap": tally.findings_over_cap,

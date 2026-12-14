@@ -783,5 +783,83 @@ class SubsectionMappedElsewhere(BlockscanFixture):
         self.assertNotIn("bullet=apex", out)
 
 
+class ThreeStateVerdict(BlockscanFixture):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    Two bullets are mapped, so a run can excuse one and still have a live one."""
+
+    def setUp(self):
+        super().setUp()
+        cfg = json.loads((self.root / "tools" / "blockscan_map.json").read_text())
+        cfg["bullets"]["other"] = {"anchor": "**Other:**",
+                                   "sources": [{"path": "docs/method/APEX.md",
+                                                "heading": "### Mapped sub"}]}
+        (self.root / "tools" / "blockscan_map.json").write_text(json.dumps(cfg))
+        self.write_region("- **The apex:** Original block wording.\n"
+                          "- **Other:** other bullet text.\n")
+        self.write_template("- **The apex:** Original block wording.\n"
+                            "- **Other:** other bullet text.\n")
+        self.write_source("Original honesty text.\n\n### Mapped sub\n\nM.\n\n")
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "mapped sub")
+
+    EXCUSED_TEXT = ("Reworded honesty text. "
+                    "<!-- blockscan:allow: deliberate, template pending -->")
+
+    def staged_json(self):
+        r = subprocess.run(
+            [sys.executable, bs.__file__, "--staged", "--json",
+             "--root", str(self.root)], capture_output=True, text=True)
+        return r.returncode, json.loads(r.stdout)
+
+    def test_nothing_moved_is_clean(self):
+        r = self.run_staged()
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("✓ blockscan clean"), r.stdout)
+        rc, doc = self.staged_json()
+        self.assertEqual((0, "clean", 0, True),
+                         (rc, doc["verdict"], doc["accepted"], doc["clean"]))
+
+    def test_everything_excused_is_all_accepted_and_still_exits_0(self):
+        self.write_source(self.EXCUSED_TEXT + "\n\n### Mapped sub\n\nM.\n\n")
+        self.stage_all()
+        r = self.run_staged()
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("✓ blockscan all accepted", r.stdout.splitlines()[0])
+        self.assertNotIn("blockscan clean", r.stdout)
+        rc, doc = self.staged_json()
+        self.assertEqual((0, "accepted", 1, True),
+                         (rc, doc["verdict"], doc["accepted"], doc["clean"]))
+
+    def test_a_live_violation_is_blocked_and_exits_1(self):
+        self.write_source("Original honesty text.\n\n### Mapped sub\n\nM2.\n\n")
+        self.stage_all()
+        r = self.run_staged()
+        self.assertEqual(1, r.returncode, r.stdout + r.stderr)
+        self.assertIn("✗ blockscan", r.stdout.splitlines()[0])
+        self.assertNotIn("all accepted", r.stdout)
+        rc, doc = self.staged_json()
+        self.assertEqual((1, "blocked", False),
+                         (rc, doc["verdict"], doc["clean"]))
+
+    def test_a_live_violation_beside_an_excused_one_wins(self):
+        self.write_source(self.EXCUSED_TEXT + "\n\n### Mapped sub\n\nM2.\n\n")
+        self.stage_all()
+        r = self.run_staged()
+        self.assertEqual(1, r.returncode, r.stdout + r.stderr)
+        self.assertNotIn("all accepted", r.stdout)
+        rc, doc = self.staged_json()
+        self.assertEqual((1, "blocked", 1),
+                         (rc, doc["verdict"], doc["accepted"]))
+
+    def test_under_warn_a_violation_is_still_blocked_in_the_verdict(self):
+        self.write_source("Original honesty text.\n\n### Mapped sub\n\nM2.\n\n")
+        self.stage_all()
+        r = subprocess.run(
+            [sys.executable, bs.__file__, "--staged", "--warn", "--json",
+             "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual((0, "blocked"),
+                         (r.returncode, json.loads(r.stdout)["verdict"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -263,6 +263,13 @@ class Tally:
     def marker_total(self) -> int:
         return self.by_marker
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.wrapscanignore` globs. Not the
+        over-long lines scanned truncated (a coverage gap, on its own count)."""
+        return report.marker_glob_parts(self.by_marker, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def note_line_truncated(self) -> None:
         self.lines_truncated += 1
 
@@ -665,7 +672,9 @@ def scan_staged(added: dict[str, set[int]], root: Path, limit: int = LINE_LIMIT,
 def render_human(findings: list[Finding], limit: int,
                  tally: "Tally | None" = None) -> str:
     if not findings:
-        out = report.clean_head("wrapscan", f"no prose lines over {limit} columns.")
+        out = report.pass_head(
+            "wrapscan", f"no prose lines over {limit} columns.",
+            tally.accepted_parts() if tally is not None else [])
         return out + ("\n" + tally.summary() + "\n" + tally.deferment_report()
                       + "\n" + tally.coverage()
                       if tally is not None else "")
@@ -762,6 +771,9 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "clean": not findings,
+            # 020/040: beside `clean`, which keeps its meaning. Under --warn a
+            # live finding is `blocked` here though the exit stays 0.
+            **report.verdict_fields(len(findings), tally.accepted_parts()),
             "warn": args.warn,
             "limit": args.limit,
             "findings": [asdict(f) for f in findings],

@@ -398,6 +398,15 @@ def _coverage_line(n_paths: int, noun: str) -> str:
                                 unit="never-publish rule(s) applied", noun=noun)
 
 
+def _accepted_parts(exempted: list[tuple[str, str]]) -> list[tuple[int, str]]:
+    """What the scan excused by a mechanism the repo wrote down (020/040): a
+    tracked never-publish path a `.publishscanignore` glob exempts. This
+    scanner has no line marker on purpose (a reason inside an unpublishable
+    file is an exemption nobody reviewing the tree would see), so the glob
+    is the only excuse there is."""
+    return [(len(exempted), f"never-publish path(s) by {IGNORE_FILE}")]
+
+
 def _suppressed_json(exempted: list[tuple[str, str]]) -> dict:
     return {"by_publishscanignore": len(exempted),
             "paths": [{"path": p, "why": w} for p, w in exempted]}
@@ -496,6 +505,9 @@ def run(root: Path, staged: bool, warn: bool, as_json: bool) -> int:
             "scanned": len(paths),
             "staged": staged,
             "rebased_to": str(top) if rebased else None,
+            # 020/040: `verdict` and `accepted` (this scanner has no `clean`
+            # key, so these are new fields beside the existing ones).
+            **report.verdict_fields(len(findings), _accepted_parts(exempted)),
             "findings": [{"path": p, "why": w} for p, w in findings],
             "suppressed": _suppressed_json(exempted),
             "coverage": report.coverage_dict(len(paths), len(NEVER_PUBLISH),
@@ -527,12 +539,12 @@ def run(root: Path, staged: bool, warn: bool, as_json: bool) -> int:
     else:
         where = "staged path(s)" if staged else "tracked path(s)"
         # Not "none in the class" when the hatch hid some: that sentence is
-        # literally false then (PL2).
-        beyond = (f" beyond the {len(exempted)} exempted by {IGNORE_FILE}"
-                  if exempted else "")
-        print(report.clean_head(
+        # literally false then (PL2), so a run the hatch touched prints the
+        # `accepted` headline instead (020/040).
+        print(report.pass_head(
             "publishscan",
-            f"{len(paths)} {where}, none in the never-publish class{beyond}."))
+            f"{len(paths)} {where}, none in the never-publish class.",
+            _accepted_parts(exempted)))
         print("\n".join(_suppressed_lines(exempted)))
         print(_coverage_line(len(paths), "path(s) checked"))
     return report.exit_code(len(findings), warn=warn)
@@ -675,6 +687,7 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
             "history": True,
             "commits": commits,
             "rebased_to": str(top) if rebased else None,
+            **report.verdict_fields(len(findings), _accepted_parts(exempted)),
             "findings": [{"path": p, "why": why, "first_commit": sha,
                           "first_date": _utc_day(when),
                           "tracked_at_tip": p in tracked}
@@ -702,12 +715,10 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
         if warn:
             print(report.WARN_NOTICE)
     else:
-        print(report.clean_head(
+        print(report.pass_head(
             "publishscan", f"{additions} path addition(s) across {commits} "
                            "commit(s) of history, none in the never-publish "
-                           "class" + (f" beyond the {len(exempted)} exempted "
-                                      f"by {IGNORE_FILE}" if exempted else "")
-                           + "."))
+                           "class.", _accepted_parts(exempted)))
         print("\n".join(_suppressed_lines(exempted)))
         print(_coverage_line(additions, "path addition(s) checked"))
     return report.exit_code(len(findings), warn=warn)

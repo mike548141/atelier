@@ -244,6 +244,13 @@ class Tally:
     def marker_total(self) -> int:
         return sum(self.by_marker.values())
 
+    def accepted_parts(self) -> list[tuple[int, str]]:
+        """What the scan met and then excused by a mechanism the repo wrote
+        down (020/040): allow-markers and `.conflictscanignore` globs. Not the
+        files under a pruned directory (a coverage gap, on its own count)."""
+        return report.marker_glob_parts(self.marker_total, self.files_by_glob,
+                                        IGNORE_FILE)
+
     def coverage(self) -> str:
         return report.coverage_line(self.files_opened, self.lines_read,
                                     pruned=self.pruned.files)
@@ -699,7 +706,9 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     advisory_over = tally.advisory_over_cap if tally is not None else 0
     count_line = advisory_count_line(len(advisory) + advisory_over)
     if not blocking and not over_cap:
-        out = report.clean_head("conflictscan", "no conflict markers found.")
+        out = report.pass_head(
+            "conflictscan", "no conflict markers found.",
+            tally.accepted_parts() if tally is not None else [])
         out += ("\n" + tally.summary() + "\n" + tally.deferment_report()
                 + "\n" + tally.coverage()
                 if tally is not None else "")
@@ -815,6 +824,8 @@ def _main(argv: list[str] | None = None) -> int:
             # `blocked` tracks the exit code, as in `secretscan`'s output.
             "clean": not findings and not blocking_total and not advisory_total,
             "blocked": bool(blocking_total),
+            # 020/040: beside `clean`, which keeps its meaning.
+            **report.verdict_fields(blocking_total, tally.accepted_parts()),
             "counts": {"blocking": blocking_total, "advisory": advisory_total},
             "findings": [asdict(f) for f in findings],
             "findings_over_cap": tally.findings_over_cap,

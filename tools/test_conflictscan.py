@@ -14,6 +14,7 @@ from pathlib import Path
 
 import conflictscan as cs
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -1136,6 +1137,22 @@ class PrunedDirectoryCount(unittest.TestCase):
         rc, out = self._main("--root", str(d), str(d))
         self.assertEqual(rc, 0, out)
         self.assertIn("1 file(s) under a pruned directory were not read", out)
+
+
+class ConflictscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes."""
+    module = cs
+    NAME = "conflictscan"
+    CLEAN = {"a.md": "plain words\n"}
+    EXCUSED = {"b.md": "<<<<<<< HEAD  <!-- conflictscan:allow: doc example -->\n"}
+    LIVE = {"c.md": "<<<<<<< HEAD\n"}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {"d.md": "<<<<<<< HEAD\n",
+                 ".conflictscanignore": "# a reasoned exemption\nd.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .conflictscanignore", out.splitlines()[0])
 
 
 if __name__ == "__main__":

@@ -24,6 +24,8 @@ except ImportError:
     # the plain top-level import.
     import stampscan as ss
 
+from test_support_verdict import ThreeStateVerdict
+
 
 def _parent_text(region_lines, region="floor"):
     return ("# Parent\n\nSome prose above.\n\n"
@@ -1501,6 +1503,32 @@ class ChildPinResolution(unittest.TestCase):
         text = ss.render_human(found)
         self.assertIn("could not be verified", text)
         self.assertNotIn("stampscan clean", text)
+
+
+class StampscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    Anything that is not a pass (drift, config error, unverified) is `blocked`."""
+    module = ss
+    NAME = "stampscan"
+    PARENT = {"docs/PARENT.md": _parent_text(["a", "b", "c"], region="part")}
+    CLEAN = {**PARENT, "docs/ok.md": _child_text(["a", "b", "c"], region="part")}
+    EXCUSED = {**PARENT, "docs/skip.md": _child_text(["x", "y"], region="part")
+               .replace(" -->\n", " --> <!-- stampscan:allow: migrating -->\n", 1)}
+    LIVE = {**PARENT, "docs/drift.md": _child_text(["x", "y"], region="part")}
+
+    def test_an_ignored_file_makes_the_run_accepted(self):
+        files = {**self.LIVE,
+                 ".stampscanignore": "# a reasoned exemption\ndocs/drift.md\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("1 file(s) by .stampscanignore", out.splitlines()[0])
+
+    def test_a_config_error_is_blocked_whatever_the_exit(self):
+        files = {**self.PARENT, "docs/bad.md": _child_text(
+            ["a"], source="docs/NOPE.md", region="part")}
+        rc, doc = self.run_json(files)
+        self.assertEqual((2, "blocked", False),
+                         (rc, doc["verdict"], doc["clean"]))
 
 
 if __name__ == "__main__":
