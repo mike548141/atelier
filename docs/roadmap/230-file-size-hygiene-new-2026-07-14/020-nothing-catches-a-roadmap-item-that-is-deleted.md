@@ -1,4 +1,4 @@
-- [ ] 🎯 **Nothing catches a roadmap item that is deleted rather than harvested**
+- [x] **Nothing catches a roadmap item that is deleted rather than harvested**
       — Mike's standing worry ("losing the queue of ideas"), audited in full
       2026-07-26 and found **clean in atelier** (362 commits, 540 items ever,
       zero confirmed losses →
@@ -26,3 +26,8 @@
       blocks, or **(c)** decline the mechanism and accept the manual audit as
       the control, now that one exists and is cheap to repeat against this
       record. *review: WARRANTED if built — a first-of-kind gate.*
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), option (b) is what was built.**
+      `tools/harvestscan.py` matches on content, not titles, and the floor runs it on bulk
+      deletions, reporting and never blocking (`ff8080b1`, `fe4cb650`). Same guard as
+      `020/020`.

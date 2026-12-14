@@ -1,4 +1,4 @@
-- [ ] 🎯 **The one decision, and it gates the build: where does the crypto come
+- [x] **The one decision, and it gates the build: where does the crypto come
       from?** Every option yields a confidential archive; what differs is what
       you owe. **A** shell out to `age` everywhere — simplest, standard format
       forever, but `age` must be installed on every *reading* machine and a full
@@ -22,3 +22,6 @@
             started; the design's build-time sub-decisions (recipient set,
             shared crypto module, identity file or keychain, migration timing,
             doctrine placement) stay open until it is.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), the question was answered on 2026-10-05
+      (above).** The build it gated is `210/020`.

@@ -1,4 +1,4 @@
-- [ ] 🎯 **PROPOSAL — `quotescan`: check quotations attributed to the principal
+- [x] **PROPOSAL — `quotescan`: check quotations attributed to the principal
       against the transcript corpus** `[M][tools][docs]` — filed from `cbom`
       2026-08-19/21 via § *Pointing up* (its board `120/080`), on Mike's
       direction: *"Suggest it to atelier repo for doctrine + guards"*.
@@ -58,3 +58,6 @@
       that repo is **36.1%** (estate-wide 24.3%). Different method, same answer.
       **Not verified here:** the 51-finding and 115-finding counts are the
       child's measurements of its own repo, recorded as reported.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), built as `tools/quotescan.py`.** Its
+      review ran and its findings are on `160/1420`.

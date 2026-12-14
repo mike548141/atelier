@@ -1,4 +1,4 @@
-- [ ] 🚩 **Two board markers mean different things in a child than they do
+- [x] 🚩 **Two board markers mean different things in a child than they do
       here, and the child is acting on its meanings** `[S][docs]` — filed from
       faves 2026-08-18 by § *Pointing up*. Reported, **not repaired there**,
       because repairing it in either direction is a standard change and the
@@ -36,3 +36,7 @@
       sessions to read a `[~]`/`⏳` item's own text before acting on the marker,
       naming this item. It removes itself at the pin bump that carries the
       answer.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), folded into `310/160`.** Both reused
+      markers are in that design as cases it has to cover, so one answer settles them. The
+      child keeps its own self-removing line until then.

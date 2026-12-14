@@ -1,4 +1,4 @@
-- [ ] 🎯 🔥 **Fix `ccfleet`, `fleet-sweep`, `review-drain` and `modelguard`: findings FL1–FL25 of
+- [x] 🔥 **Fix `ccfleet`, `fleet-sweep`, `review-drain` and `modelguard`: findings FL1–FL25 of
       the `160/1450` cold pass.** The principal's answer, 2026-11-22 UTC, verbatim: *"Fix all as
       advised (Recommended)"* (the option text is quoted on `160/1450`). Apply every finding as
       the verdict counsels:
@@ -72,3 +72,6 @@
       space, action. Note for the brief: the skills named in this item's
       title now live at `skills/review/run.md` and `skills/fleet/sweep.md`.
       atelier-e8 built them, so it neither briefs nor runs the pass.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), the fixes landed, the canary ran, and
+      the re-check this waited for has run (`160/1450`, `160/1790`, both closed).**

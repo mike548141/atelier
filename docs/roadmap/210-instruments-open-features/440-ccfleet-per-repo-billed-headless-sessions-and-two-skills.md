@@ -1,4 +1,4 @@
-- [ ] 🛠️ **`ccfleet`, the `fleet-sweep` and `review-drain` skills, and the
+- [x] 🛠️ **`ccfleet`, the `fleet-sweep` and `review-drain` skills, and the
       `modelguard` hook: the fleet kits versioned in atelier.** Built
       2026-11-14 by session 559edaec (Opus 5.5, headless, started by an
       estate health sweep, orchestrator session 58027096).
@@ -51,3 +51,7 @@
       the docstring wants a ruling, left for the cold pass.
       🔒 CLAIMED 2026-11-16T11:31Z (claimed 2026-11-16-1131, wt: qr-78ca-ccfleet) by queue-run
       session 78ca9153 (Opus 5.5, principal-opened).
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), built, and its cold pass has run
+      (`160/1450`, closed).** The claim above is a dead one, from a session long finished.
+      The exit code 4 question is settled in the code: `ccfleet` returns it.

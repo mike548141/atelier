@@ -1,4 +1,4 @@
-- [ ] **B4 — the roadmap-deletion guard: BUILT, MEASURED, and deliberately
+- [x] **B4 — the roadmap-deletion guard: BUILT, MEASURED, and deliberately
       NOT WIRED (2026-07-28).** `tools/harvestscan.py` exists, is tested (16
       tests) and runs clean on the live tree. It fingerprints *content* as the
       item required — never titles — and the measurement is why it stops short
@@ -42,3 +42,7 @@
       50 net lines) and the floor runs it warn-only. The 🎯 was left behind;
       it is removed so the oldest-asks round stops putting a settled question.
       What, if anything, is still owed here is a session's to judge.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), checked against the tree: nothing is
+      owed.** The delete-only scope this named is built (`fe4cb650`, `--only-bulk-deletes`
+      in `tools/harvestscan.py`) and the floor runs it, reporting.

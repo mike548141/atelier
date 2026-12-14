@@ -1,4 +1,4 @@
-- [ ] **A run waits for a quiet machine, skips what waits on him, asks
+- [x] **A run waits for a quiet machine, skips what waits on him, asks
       at its start or end, and chips at the asks backlog.** Commissioned
       2026-11-24 ~01:25Z, session b95c0d98, his words, verbatim: *"In the
       sessions last night I was using /atelier:queue-run and then adding a
@@ -151,3 +151,8 @@
       peer sessions; the round's second run re-asked `160/010` minutes after
       he had answered it in the parallel session, verbatim: *"I'm pretty sure
       I just answered this in the parallel session"*.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), everything here is built.** The machine
+      wait, the skip rule, the ask timing and the parked mark stand as described above;
+      the last owed line, sorting an old ask before putting it, went to `180/250`. The
+      cold pass on all of it is `160/1780`, still queued there.

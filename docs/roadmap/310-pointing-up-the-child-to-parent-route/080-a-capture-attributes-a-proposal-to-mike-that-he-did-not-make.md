@@ -1,4 +1,4 @@
-- [ ] 🔎 **`2cd4730` attributes a proposal to Mike that he did not make, and it
+- [x] 🔎 **`2cd4730` attributes a proposal to Mike that he did not make, and it
       has been quoted forward ever since** `[XS][docs]` — filed from faves
       2026-08-18 by § *Pointing up*. One line to fix in two places; the reason
       it is worth an item is the class, not the edit.
@@ -89,3 +89,7 @@
       scanner behind it, if a mechanical form exists (attribution to a named
       person without an adjacent quote is greppable, at some false-positive
       cost).
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d), fixed.** The legend dates the ruling to
+      2026-07-23, and the class now has two checks behind it: `quotescan` for quoted words
+      and `attribscan` for an attribution with no quote.
