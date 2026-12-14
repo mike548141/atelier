@@ -1,4 +1,4 @@
-- [ ] 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
+- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-closechecks) 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
       usage-limit stop left idle and, once the budget is back, tells each to resume its
       planned work.** A child built a working prototype in the estate root on 2026-11-27 (shed
       `fleet/limit-watch/`: `limit-watch.py` and its README; first installed as a LaunchAgent,

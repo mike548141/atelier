@@ -1,4 +1,4 @@
-- [ ] **REPORT — secretscan's suppression units cannot reach a finding inside
+- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-valueallow) **REPORT — secretscan's suppression units cannot reach a finding inside
       generated JSON, so a child's derived artefact blocks on a value its
       source file already carries a marker for** `[S][tools]` — filed from a
       private child, 2026-09-04, via § *Pointing up*. Evidence available.

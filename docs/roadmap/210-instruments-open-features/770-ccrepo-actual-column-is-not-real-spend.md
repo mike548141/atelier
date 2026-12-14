@@ -1,4 +1,4 @@
-- [ ] 🔎 **`ccrepo`'s Actual column does not show real spend** `[M][tool]`. Found
+- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-actual) 🔎 **`ccrepo`'s Actual column does not show real spend** `[M][tool]`. Found
       2026-12-01 by the principal on a whole-range run (session 3ab245fa). His words,
       verbatim: *"We need to find a way that the real costs (Actual (NZD) column)
       reported in ccrepo represents reality"*, then *"Put that on the board"*.
