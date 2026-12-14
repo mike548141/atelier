@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CODE_DIRS = ("tools", "instruments", ".githooks")
 HOOK = "a hook: it must run when any other file is broken, so it imports nothing"
-PY_READER = "the one small Python reader beside the Node module, until `490/030`"
+PY_HALF = "the Python half of the same module, held to the same fixtures as the Node one (`fixtures/store/`)"
 OWN_FENCE = ("reads its lines by its own rule, which a census found different on purpose "
              "(`115/220`); new code loads `tools/fence.py`")
 
@@ -36,11 +36,28 @@ NEEDS = (
     {"need": "find Claude Code's session logs",
      "shape": r"""["']projects["']""",
      "home": "instruments/ccstore.js",
-     "allowed": {"instruments/ccfleet": PY_READER, "instruments/cclimitwatch": PY_READER}},
+     "allowed": {"instruments/ccstore.py": PY_HALF}},
     {"need": "read Claude Code's registry of running sessions",
      "shape": r"""["']sessions["']\s*(?:,\s*["']\*\.json["']|\)\s*;\s*\})""",
      "home": "instruments/ccstore.js",
-     "allowed": {"instruments/cclimitwatch": PY_READER, "tools/idhook.py": HOOK, "tools/titlehook.py": HOOK}},
+     "allowed": {"tools/idhook.py": HOOK, "tools/titlehook.py": HOOK}},
+    {"need": "find a session's subagent logs",
+     "shape": r"""["']subagents["']\)""",
+     "home": "instruments/ccstore.js",
+     "allowed": {"instruments/ccstore.py": PY_HALF,
+                 "instruments/ccarchive": "it copies files by class and names the folder to know a sidecar there; "
+                                          "it never reads a log's records"}},
+    {"need": "read the first record of a log for its working directory",
+     "shape": r"""includes\('"cwd"'\)""",
+     "home": "instruments/ccstore.js",
+     "allowed": {"instruments/cclive": "its tail read wants the LAST directory and title a live session reported, "
+                                       "which the first-record read does not give"}},
+    {"need": "count one message once, though a log writes it on several lines",
+     "shape": r"""\.requestId\b""",
+     "home": "instruments/ccstore.js", "allowed": {}},
+    {"need": "name the archive's own folders (history, set aside, kept copies)",
+     "shape": r"""["']_untrusted["']""",
+     "home": "instruments/ccstore.js", "allowed": {}},
     {"need": "tell a file iCloud has taken off this disk",
      "shape": r"0x40000000",
      "home": "instruments/ccstore.js", "allowed": {}},
@@ -107,6 +124,10 @@ class OneModulePerNeed(unittest.TestCase):
             "start a Claude session": 'subprocess.run([claude, "-p", prompt])',
             "find Claude Code's session logs": "const d = path.join(home, '.claude', 'projects');",
             "read Claude Code's registry of running sessions": 'glob.glob(os.path.join(cfg, "sessions", "*.json"))',
+            "find a session's subagent logs": "const d = path.join(dir, session, 'subagents');",
+            "read the first record of a log for its working directory": "if (!l.includes('\"cwd\"')) continue;",
+            "count one message once, though a log writes it on several lines": "const k = o.message.id + o.requestId;",
+            "name the archive's own folders (history, set aside, kept copies)": "if (d === '_untrusted') continue;",
             "tell a file iCloud has taken off this disk": "if (flags & 0x40000000) skip();",
             "know whether a line is inside a code fence": 'FENCE = re.compile(r"^(`{3,}|~{3,})")',
         }
@@ -121,7 +142,7 @@ class OneModulePerNeed(unittest.TestCase):
     def test_a_comment_is_not_a_copy_and_a_stale_entry_is_named(self):
         need = NEEDS[1]
         self.assertEqual(judge(need, {**self.texts, "tools/x.py": "# the folder is 'projects'\n"}), [])
-        got = judge(need, {**self.texts, "instruments/cclimitwatch": "pass\n"})
+        got = judge(need, {**self.texts, "instruments/ccstore.py": "pass\n"})
         self.assertEqual(len(got), 1, got)
         self.assertIn("take the entry out", got[0])
 

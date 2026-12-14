@@ -117,7 +117,11 @@
    },
    "b2": {}
   },
-  "none": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl"
+  "none": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl",
+  "python": [
+   "agent-a1.jsonl",
+   "agent-b2.jsonl"
+  ]
  },
  "cwd": [
   {
@@ -140,5 +144,51 @@
    "cwd": "/w/old-name",
    "gitBranch": null
   }
+ ],
+ "find": {
+  "present": {
+   "11111111-aaaa-4aaa-8aaa-000000000001": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+   "22222222-bbbb-4bbb-8bbb-000000000002": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl",
+   "33333333-cccc-4ccc-8ccc-000000000003": "-w-gamma/33333333-cccc-4ccc-8ccc-000000000003.jsonl",
+   "44444444-dddd-4ddd-8ddd-000000000004": "-w-copy/44444444-dddd-4ddd-8ddd-000000000004.jsonl"
+  },
+  "absent": [
+   "nope",
+   "",
+   "../x"
+  ],
+  "top_level": [
+   "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+   "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl",
+   "-w-copy/44444444-dddd-4ddd-8ddd-000000000004.jsonl",
+   "-w-gamma/33333333-cccc-4ccc-8ccc-000000000003.jsonl"
+  ]
+ },
+ "last": [
+  {
+   "file": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+   "type": "user",
+   "timestamp": "2026-01-02T03:04:08.000Z"
+  },
+  {
+   "file": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl",
+   "type": "assistant",
+   "timestamp": "2026-01-02T03:04:02.000Z"
+  },
+  {
+   "file": "-w-gamma/33333333-cccc-4ccc-8ccc-000000000003.jsonl",
+   "type": "assistant",
+   "timestamp": "2026-01-02T03:04:03.000Z",
+   "error": "rate_limit"
+  },
+  {
+   "file": "-w-copy/44444444-dddd-4ddd-8ddd-000000000004.jsonl",
+   "type": "user",
+   "timestamp": "2026-01-02T03:04:01.000Z"
+  }
+ ],
+ "registry": [
+  "101.json",
+  "202.json"
  ]
 }

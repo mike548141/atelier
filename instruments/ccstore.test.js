@@ -282,3 +282,37 @@ test('cctranscript reads a session from the archive mirror when the live store h
   assert.equal(none.status, 1);
   assert.match(none.stderr, /No session matching/);
 });
+
+test('the same fixtures the Python reader is held to give the same answers here', () => {
+  const was = process.env.CLAUDE_CONFIG_DIR;
+  try {
+    process.env.CLAUDE_CONFIG_DIR = FIXTURES;
+    for (const [sid, want] of Object.entries(cases.find.present)) {
+      assert.equal(path.relative(path.join(FIXTURES, 'projects'), store.findSessionLog(sid, { archive: false }).file), want, sid);
+    }
+    for (const sid of cases.find.absent) assert.equal(store.findSessionLog(sid, { archive: false }), null, JSON.stringify(sid));
+    assert.deepEqual(fs.readdirSync(store.sessionsDir()).filter((n) => n.endsWith('.json')).sort(), cases.registry);
+  } finally { if (was === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = was; }
+  // The last user or assistant record, read from the tail as ccstore.py reads it.
+  const lastOf = (rel) => {
+    const lines = store.tailLines(path.join(FIXTURES, 'projects', rel), 262144);
+    for (const l of lines.reverse()) { const o = store.parseRecord(l); if (o && ['user', 'assistant'].includes(o.type)) return o; }
+    return null;
+  };
+  for (const c of cases.last) {
+    const o = lastOf(c.file);
+    assert.deepEqual([o.type, o.timestamp, o.error], [c.type, c.timestamp, c.error], c.file);
+  }
+  // Agent logs: the Python reader lists the same files.
+  assert.deepEqual(store.subagentLogs(path.join(FIXTURES, 'projects', cases.subagents.session)).logs.map((l) => l.name), cases.subagents.python);
+});
+
+test('every Node tool that loads ccstore.js finds it when run through a symlink from another folder', () => {
+  const w = world();
+  for (const name of ['ccrepo', 'cctranscript', 'cclive', 'ccclose', 'ccopen', 'ccarchive']) {
+    const link = path.join(w.base, name);
+    fs.symlinkSync(path.join(__dirname, name), link);
+    const r = spawnSync('node', [link, '--help'], { encoding: 'utf8', env: w.env, cwd: w.base });
+    assert.equal(r.status, 0, `${name}: ${r.stderr.slice(0, 300)}`);
+  }
+});

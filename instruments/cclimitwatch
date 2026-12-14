@@ -35,7 +35,6 @@ import argparse
 import contextlib
 import datetime as dt
 import fcntl
-import glob
 import json
 import os
 import re
@@ -45,6 +44,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # beside this file, through any symlink to it
 import claudecall  # noqa: E402  (the one place a Claude session is started)
+import ccstore  # noqa: E402  (the one place the session logs are found and read)
 
 PROG = "cclimitwatch"
 TAIL_BYTES = 262144          # the last message sits in a transcript's tail
@@ -78,7 +78,7 @@ EXIT_OK, EXIT_FAIL, EXIT_BUSY, EXIT_USAGE = 0, 1, 2, 64
 
 def config_dir() -> str:
     """Claude Code's own directory: $CLAUDE_CONFIG_DIR, else ~/.claude."""
-    return os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude")
+    return ccstore.config_dir()
 
 
 def default_state_dir() -> str:
@@ -132,18 +132,7 @@ def write_json(path: str, data) -> None:
 
 def last_message(path: str) -> dict | None:
     """The last user or assistant entry in a transcript, read from its tail."""
-    size = os.path.getsize(path)
-    with open(path, "rb") as f:
-        f.seek(max(0, size - TAIL_BYTES))
-        lines = f.read().decode("utf-8", "ignore").splitlines()
-    for line in reversed(lines):
-        try:
-            d = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(d, dict) and d.get("type") in ("user", "assistant"):
-            return d
-    return None
+    return ccstore.last_record(path, nbytes=TAIL_BYTES)
 
 
 def is_limit_stop(d: dict | None) -> bool:
@@ -152,9 +141,7 @@ def is_limit_stop(d: dict | None) -> bool:
 
 
 def name_in_transcript(path: str) -> str | None:
-    with open(path, "rb") as f:
-        head = f.read(HEAD_BYTES).decode("utf-8", "ignore")
-    m = NAME_IN_TRANSCRIPT.search(head)
+    m = NAME_IN_TRANSCRIPT.search(ccstore.head_text(path, HEAD_BYTES))
     return m.group(1) if m and NAME_OK.match(m.group(1)) else None
 
 
@@ -176,7 +163,7 @@ def registry(cfg: str) -> dict:
     """Claude Code's live-session registry, <config>/sessions/<pid>.json,
     keyed by session id: {sid: {"name", "pid", "alive"}}."""
     out = {}
-    for p in glob.glob(os.path.join(glob.escape(cfg), "sessions", "*.json")):
+    for p in ccstore.registry_files(cfg):
         rec = read_json(p, None)
         if not isinstance(rec, dict) or not isinstance(rec.get("sessionId"), str):
             continue
@@ -198,7 +185,7 @@ def find_stopped(cfg: str, since_days: float, now: float | None = None) -> list[
     reg = registry(cfg)
     out = []
     # Top level only: a subagent's log sits a level deeper and is not a session.
-    for path in sorted(glob.glob(os.path.join(glob.escape(cfg), "projects", "*", "*.jsonl"))):
+    for path in ccstore.top_level_logs(cfg):
         try:
             if os.path.getmtime(path) < cutoff:
                 continue
