@@ -66,3 +66,4 @@
         checkout at all, is not solved either: `estate.py` has nothing to land
         on there, so the fallback (fetch the pinned parent, or say plainly the
         local planes are off) is floor work too.
+      - 2026-12-14: the group model is designed in [repo groups](../../decisions/2026-12-14-1331-repo-groups-design.md); it finds a primary through this item's setting and adds nothing to the folder layout.

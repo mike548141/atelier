@@ -68,3 +68,19 @@
         barred list.
     - **Same root as `320/660`** (grouping children into folders): both assume a
       flat set of equal, self-contained children. Worth designing together.
+    - 📐 **2026-12-14: the design is written, nothing is built**
+      ([repo groups](../../decisions/2026-12-14-1331-repo-groups-design.md)). One
+      key in the satellite's floor config says who holds its record, a marker on
+      the primary's board section answers it, and a local git setting finds a
+      primary that may not be named. Both shapes above are covered; the
+      keeps-its-own shape needs no declaration.
+      - **Corrected by a dry run on throwaway repos with the real tools:** a
+        satellite with no board is not red today. Every machine check passes it,
+        and passes a repo that lost its board in the same words; `ccclose` calls
+        a session that recorded nothing ready to close. Only the fleet sweep acts
+        on a missing board, by seeding an empty one.
+      - **Corrected:** cold reviews are affected. `coldsweep` bars the record of
+        the repo it is pointed at, so a primary's record needs barring by name.
+      - **Left:** the design's cold pass; the principal's answers to its four
+        asks; then its slices 1 to 7. Moving any satellite's record in bulk needs
+        his word for that satellite.

@@ -44,3 +44,14 @@
         history; the one generic `PROPAGATION.md` line stays until the model replaces it.
         The record-location part is `320/960`; same root as `320/660`. Owed: a design,
         then its cold pass. Applied by session a2097e54 (`atelier-b2`) on landing `320/960`.
+  - [ ] 📐 **2026-12-14: the owed design is written, nothing is built**
+        ([repo groups](../../decisions/2026-12-14-1331-repo-groups-design.md)).
+        It judges each relation by what would read it. Record location: build.
+        Membership: the group folder already declares it (`320/660`).
+        Dependencies and subject groups: not built, because nothing would read
+        them. That is less than the general model he picked, so it is the
+        design's first ask to him, with what he would lose, and not a decision.
+        **Corrected:** the first bullet's *"nothing enumerates who else that
+        touches"* does not hold for the estate root read for this design: its
+        register records a credential's consumer, and its rotation tool prints
+        it. Left: the cold pass, then his answers.
