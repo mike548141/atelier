@@ -11,5 +11,7 @@
       `instruments/README.md`, `docs/decisions/0006-instruments-in-atelier.md`,
       `CHANGELOG.md`: the commits that close `160/1200`, up to and including the commit that
       lands this pointer.
+      *Open sibling:* `160/1610` shares `instruments/install` and is briefed, and a brief pins
+      its delta, so this is its own pass.
       *Intent record:*
       [`1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md`](1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md).
