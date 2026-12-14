@@ -51,12 +51,17 @@ class FindingLogs(unittest.TestCase):
     def test_the_top_level_logs_are_every_sessions_own_and_none_of_a_subagents(self):
         self.assertEqual(rel_all(ccstore.top_level_logs(self.cfg)), CASES["find"]["top_level"])
 
-    def test_a_sessions_subagent_logs_are_its_agent_logs_and_nothing_else_in_that_folder(self):
+    def test_a_sessions_subagent_logs_are_found_at_any_depth_and_no_stray_file_is(self):
         c = CASES["subagents"]
         got = ccstore.subagent_logs(projects(c["session"]))
         self.assertEqual([os.path.basename(p) for p in got], c["python"])
         self.assertEqual(ccstore.subagent_logs(projects(c["none"])), [])
         self.assertEqual(ccstore.subagent_logs(projects("-w-nowhere/x.jsonl")), [])
+        with tempfile.TemporaryDirectory() as d:  # a log a level deeper is work too
+            deep = os.path.join(d, "s", "subagents", "workflows", "w1")
+            os.makedirs(deep)
+            open(os.path.join(deep, "agent-c3.jsonl"), "w").close()
+            self.assertEqual(ccstore.subagent_logs(os.path.join(d, "s.jsonl")), [os.path.join(deep, "agent-c3.jsonl")])
 
     def test_the_registry_of_running_sessions_is_its_json_files(self):
         self.assertEqual([os.path.basename(p) for p in ccstore.registry_files(self.cfg)], CASES["registry"])

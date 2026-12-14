@@ -55,20 +55,12 @@ def registry_files(cfg=None):
     return sorted(glob.glob(os.path.join(glob.escape(sessions_dir(cfg)), "*.json")))
 
 
-AGENT_LOG = re.compile(r"^agent-(.+)\.jsonl(\.gz)?$")
-
-
 def subagent_logs(path):
-    """The agent logs of the session whose own log is `path`, sorted: <session>/subagents/agent-<id>.jsonl
-    beside <session>.jsonl. Other entries (a model-calls folder, a stray file) are not logs. [] when the
-    session ran none, or its folder cannot be read."""
-    stem = re.sub(r"\.jsonl(\.gz)?$", "", os.path.basename(path))
-    d = os.path.join(os.path.dirname(path), stem, "subagents")
-    try:
-        names = sorted(os.listdir(d))
-    except OSError:
-        return []
-    return [os.path.join(d, n) for n in names if AGENT_LOG.match(n)]
+    """The logs under the subagents folder of the session whose own log is `path`, sorted, at any
+    depth. Asked only to learn when a session last wrote, so a log in a folder this module does not
+    know still counts as work: reading it too narrowly would call a working session quiet."""
+    stem = re.sub(r"\.jsonl(\.gz)?$", "", path)
+    return sorted(glob.glob(os.path.join(glob.escape(stem), "subagents", "**", "*.jsonl"), recursive=True))
 
 
 def parse_record(line):
