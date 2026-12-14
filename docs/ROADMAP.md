@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 151 | 0 | 87 | 42 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 152 | 0 | 87 | 43 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -46,14 +46,14 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 1 | 0 | 1 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 2 | 0 | 1 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 21 | 2 | 7 | 0 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 22 | 1 | 8 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔀 Concurrency doctrine stops at the repo edge — Mike-commissioned, 2026-08-23](roadmap/360-concurrency-beyond-the-repo-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🎭 The report can lie while the work is fine — 2026-08-23](roadmap/370-the-report-can-lie-while-the-work-is-fine/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔇 Silence read as an answer — 2026-08-24](roadmap/380-silence-read-as-an-answer/README.md) | 0 | 0 | 0 | 0 |
-| [Repo relationships beyond the parent/child tree (Mike commissioned, 2026-09-12)](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/README.md) | 1 | 1 | 1 | 0 |
+| [Repo relationships beyond the parent/child tree (Mike commissioned, 2026-09-12)](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/README.md) | 2 | 0 | 2 | 0 |
 | ✅ [Choosing among implementation mechanisms (Mike commissioned, 2026-09-16)](roadmap/400-choosing-among-implementation-mechanisms-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Sessions without a repo (Mike commissioned, 2026-09-29)](roadmap/410-sessions-without-a-repo-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | [When to ask — keeping work flowing (Mike commissioned, 2026-10-01)](roadmap/420-when-to-ask-mike-commissioned/README.md) | 2 | 0 | 2 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 275 | 4 | 110 | 42 |
+| **All sections** | 278 | 2 | 112 | 43 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -325,6 +325,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the one list a reviewer works through, and…](roadmap/160-doctrine-review-owed/2190-one-review-checklist-and-a-repos-own-lines.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccgrab, which reads a public recorded…](roadmap/160-doctrine-review-owed/2200-ccgrab-and-the-shared-file-guard.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the floor's estate bullet now says to look…](roadmap/160-doctrine-review-owed/2210-the-floor-says-look-in-the-root-before-asking.md)
+- [ ] ⏳ [Rule-4 cold pass queued: the design that lets one primary repo hold…](roadmap/160-doctrine-review-owed/2220-rule-4-cold-pass-queued-repo-groups-design.md)
 
 ## build/ layer — open strands
 
@@ -444,7 +445,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🔎 [Hand-up: pathscan cannot tell a historical record from a live page,…](roadmap/320-child-filed-findings-via-pointing-up/880-hand-up-pathscan-cannot-tell-a-historical-record-from-a-live-page.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯 [Hand-up: where a queued brief's held sibling lives is read two ways,…](roadmap/320-child-filed-findings-via-pointing-up/920-hand-up-held-sibling-placement-vs-held-material-outside-the-repo.md)
 - [~] 🔎 (claimed 2026-12-14, wt: atelier-qr-4817-repoguard) [A hand-up from a private…](roadmap/320-child-filed-findings-via-pointing-up/950-a-hand-up-named-its-private-filer.md)
-- [~] 🔎 (claimed 2026-12-14, wt: atelier-qr-4817-groups) [Hand-up: the house assumes every…](roadmap/320-child-filed-findings-via-pointing-up/960-a-primary-repo-cannot-hold-the-record-for-satellite-repos.md)
+- [ ] 🎯 [Hand-up: the house assumes every repo keeps its own record, so one…](roadmap/320-child-filed-findings-via-pointing-up/960-a-primary-repo-cannot-hold-the-record-for-satellite-repos.md)
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯 [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: is used for a review waiting to run, a watch, and a plain…](roadmap/320-child-filed-findings-via-pointing-up/1120-hand-up-the-review-wait-mark-also-means-watch-and-wait.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
@@ -453,7 +454,7 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/README.md)*
 
-- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-groups) [No doctrine models a repo-to-repo…](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/010-consumer-and-subject-cluster-relationships-have-no-model.md)
+- [ ] 🎯 [No doctrine models a repo-to-repo relationship other than…](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/010-consumer-and-subject-cluster-relationships-have-no-model.md)
 - [ ] 🎯 [shed and client-data repos rely on an "always confirm" floor rule,…](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/020-shed-and-client-data-repos-rely-on-a-confirm-rule-not-a-control.md)
 
 ## When to ask — keeping work flowing (Mike commissioned, 2026-10-01)

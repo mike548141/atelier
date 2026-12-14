@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-groups) 🔎 **Hand-up: the house assumes every repo keeps its own record, so one primary
+- [ ] 🎯 **Hand-up: the house assumes every repo keeps its own record, so one primary
       repo cannot hold the board, session log and changelog for a group of satellite
       repos** `[M][doctrine][tools]`. Handed up by a private child on 2026-11-28, under
       `PROPAGATION.md` § *Pointing up*. The principal asked for it, verbatim: *"this is
@@ -81,6 +81,12 @@
         on a missing board, by seeding an empty one.
       - **Corrected:** cold reviews are affected. `coldsweep` bars the record of
         the repo it is pointed at, so a primary's record needs barring by name.
-      - **Left:** the design's cold pass; the principal's answers to its four
-        asks; then its slices 1 to 7. Moving any satellite's record in bulk needs
-        his word for that satellite.
+      - **Left:** the principal's answers to the design's four asks; its cold pass
+        (`160/2220`); then its slices 1 to 7. Moving any satellite's record in bulk
+        needs his word for that satellite.
+      - Commitment: the key and its values, which every satellite's committed config
+        would carry, and the rule that work and record land in two different repos.
+      - Worst failure: a public satellite publishes the name of its private primary,
+        or a session's record lands in neither repo while the close says ready.
+      - Why the floor misses it: nothing is built, so no check reads the design; its
+        faults would first show in a live group, after records had moved.
