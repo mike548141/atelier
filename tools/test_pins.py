@@ -227,7 +227,7 @@ class RealRepos(unittest.TestCase):
         self._child("ros", self.head)
         self._child("faves", self.c1)
         # a sibling git repo with no pin must not be discovered
-        plain = self.parent / "docker-heap"
+        plain = self.parent / "some-stacks"
         plain.mkdir()
         self._init(plain)
         (plain / "README.md").write_text("no claude md\n")

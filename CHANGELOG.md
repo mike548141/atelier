@@ -1713,6 +1713,17 @@ Doctrine wording only; no scanner or tool changes.
   lines. Blocking, and the "follow-ups all landed" sub-shape, stay unbuilt.
 
 ### Added (2026-11-10 — `blockscan` reads edits inside mapped sub-sections, `320/340`, slice 1 of `320/810`)
+- **An edit inside an unmapped subsection of a mapped section is now a finding
+  (`blockscan`).** The rule read only the lines between a mapped heading and the
+  next heading, so a change to a `###` beneath a mapped `##` changed nothing it
+  could see. `--staged` and `--against` now compare every unmapped subsection
+  whose nearest mapped ancestor is the mapped heading, with the same remedies as
+  a violation. It warns and exits 0 until 2027-01-11, a date in code that no flag
+  moves (the date is the run's choice, not the principal's), and from then it
+  exits 1 and `--warn` does not soften it. Atelier-only as blockscan always was,
+  so a child's exit is unchanged. Probed: 21 of 21 child checkouts exit 2 before
+  and after (no map, never wired there); replayed over atelier's own doctrine
+  history, 14 of 124 commits would have warned, all real subsection edits.
 
 ### Added (2026-11-09 — `pdlistscan`: the closed personal-data list in the floor, `160/630`, slice 3 of `320/810`)
 - **New scanner `pdlistscan`.** For a repo declaring `"visibility": "public"`,

@@ -150,17 +150,17 @@ across the live logs (419 sessions, 107,902 assistant messages) before choosing:
 | Repo | Sessions | Mean | Median | Max |
 |---|---:|---:|---:|---:|
 | ros | 239 | 191k | 179k | 528k |
-| shed | 11 | 238k | **108k** | **578k** |
-| hitchbots_guide | 5 | 470k | 283k | 934k |
+| repo-b | 11 | 238k | **108k** | **578k** |
+| repo-c | 5 | 470k | 283k | 934k |
 
 - **Sum is meaningless** and was rightly doubted: every message carries the whole
   cached prefix, so summing message context sizes counts one window repeatedly.
   Context is the only metric here that must not go through `addTo`.
-- **Median and max are both needed.** `shed` is the case that settled it: max 578k
+- **Median and max are both needed.** `repo-b` is the case that settled it: max 578k
   reads as the scariest repo on the board, median 108k reads as the calmest. One
   blow-out against a light habit — a fact neither figure states alone. So the
   column carries `median/max` in one cell, spending one column rather than two.
-- **Mean is out** of the table (dragged by exactly those outliers: `shed` 238k vs
+- **Mean is out** of the table (dragged by exactly those outliers: `repo-b` 238k vs
   a 108k median) but ships in `--json`.
 - **Grain is per-session peak, not per-message.** Sessions ramp from near-empty,
   so a message-grain median understates what sessions actually reach: 122k
@@ -188,7 +188,7 @@ Mike's follow-on: the machine-readable form should carry everything useful, sinc
 it isn't width-bound like the terminal. So `--json`/`--csv` carry the **full**
 context distribution (`contextSessions/Min/P25/Median/P75/P90/Max/Mean`) where the
 table shows two of the seven — `p90` is what separates a lone outlier from a fat
-tail, and mean-vs-median is the skew tell. `shed` again proves it earns its place:
+tail, and mean-vs-median is the skew tell. `repo-b` again proves it earns its place:
 min 32k, median 110k, **p90 526k**, max 578k — a genuinely bimodal repo, which the
 two-figure column alone would read as one freak session.
 

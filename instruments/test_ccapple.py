@@ -1527,7 +1527,7 @@ class HelpAndManual(unittest.TestCase):
             self.assertIn("\n.SS " + sub + "\n", page, sub)
 
 
-# ------------------------------------------------ the shed port: cold-pass code fixes ----
+# ------------------------------------------------ the port: cold-pass code fixes ---------
 # Each class below pins one code-class finding of a cold pass on the reader this
 # instrument was ported from (F1-F9, F17, F18). Fixtures are synthetic, like everything above.
 
