@@ -1,4 +1,4 @@
-- [ ] 🔎 **A hand-up from a private child carried the filer's messaging name, which spells
+- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-repoguard) 🔎 **A hand-up from a private child carried the filer's messaging name, which spells
       the private repo's name, into this public repo, and no floor scanner flagged it**
       `[S][guard]`. Found 2026-11-27 by session 9c5fa72c (`atelier-fa`) landing the
       `210/670` filing, which landed with the name replaced by "a child queue run".

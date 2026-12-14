@@ -1,4 +1,4 @@
-- [ ] **ccarchive: encryption at rest — BUILD not started; one decision open (🎯 Mike)**
+- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-encrypt) **ccarchive: encryption at rest — BUILD not started; one decision open (🎯 Mike)**
   The **design pass is done** (2026-07-26, `d913698`/`7701a62`) →
   [`instruments/ccarchive.encryption.design.md`](../../../instruments/ccarchive.encryption.design.md),
   completed detail in [`../990-done-before-the-split/README.md`](../990-done-before-the-split/README.md). Direction, shape,

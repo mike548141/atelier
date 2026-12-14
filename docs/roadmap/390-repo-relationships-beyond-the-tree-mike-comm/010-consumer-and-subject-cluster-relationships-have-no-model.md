@@ -1,4 +1,4 @@
-- [ ] **No doctrine models a repo-to-repo relationship other than
+- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-groups) **No doctrine models a repo-to-repo relationship other than
       doctrine-parent/child.**
   - [ ] 🔑 **Consumer-of-asset.** `REACH.md` § *The credential boundary*
         already distinguishes a "provisioning registry" and "per-consumer

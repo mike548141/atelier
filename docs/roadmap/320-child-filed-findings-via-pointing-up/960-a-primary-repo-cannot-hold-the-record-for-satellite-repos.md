@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: the house assumes every repo keeps its own record, so one primary
+- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-groups) 🔎 **Hand-up: the house assumes every repo keeps its own record, so one primary
       repo cannot hold the board, session log and changelog for a group of satellite
       repos** `[M][doctrine][tools]`. Handed up by a private child on 2026-11-28, under
       `PROPAGATION.md` § *Pointing up*. The principal asked for it, verbatim: *"this is
