@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1053, wt: atelier-qr-4817-leakscan) 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
+- [ ] 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
       2026-12-14 by the sweep in [`010`](010-decide-the-rule-then-sweep-for-discounted-checks.md)
       (queue run 4817868d), which holds each one with its file and line, what could go wrong
       and how likely. In the order worth fixing:
@@ -54,3 +54,10 @@
         counting it unchanged while `--audit` reports it `REWRITTEN`.
       - **7, `allowmarker --census`:** the last line always says how many files were not read (over 3 MB or
         unreadable) and names them, `0` printed when none.
+      - **Left:** number 6, in `ccclose` and `ccopen`.
+      - **The bar for 1 and 2** (their pass is `160/2150`). **Commitment:** every child's
+        leak gate and its signature check rest on these two comparisons. **Worst failure:** a
+        changed binary is accepted, or a trust list is read at a commit other than the pinned
+        one, and both print green. **Why the floor misses it:** both fire only on a digest or
+        a pin shape that no child holds today, so ordinary runs never reach the new code.
+        3, 4, 5 and 7: review not warranted — each changes what a line says, not what passes.

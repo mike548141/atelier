@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1053, wt: atelier-qr-4817-leakscan) 🎯 **Rule-4 cold pass queued: G3 keeps image metadata (Exif, GPS,
+- [x] **Rule-4 cold pass queued: G3 keeps image metadata (Exif, GPS,
       IPTC, XMP, PNG text) field by field, with a dated migration for
       type-level lines, and `nz-phone` skips digit runs inside hex digests
       (`020/450` parts 1 and 2, `320/470`).**
@@ -99,3 +99,8 @@
         would rest on Adobe's code, not on the specification.
       - **Measured:** `leakscan --root . .` over this repo before and after: exit 0 and byte-identical
         output. `test_leakscan`: 493 tests OK (exit 0).
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** `GF1` was applied as `115/480`; `GF2` and
+      `GF4` are fixed; `GF3` was approved on the condition that the format's specification
+      supports it, and it does not, so it is not made. `GF5` to `GF9` asked for nothing.
+      review: not warranted for `GF2` and `GF4` — one refuses a line it used to misread, and
+      says so; the other is a docstring. The digest change beside them is `160/2150`.
