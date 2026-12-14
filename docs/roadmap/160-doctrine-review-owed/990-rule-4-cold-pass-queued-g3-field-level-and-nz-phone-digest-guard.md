@@ -72,3 +72,30 @@
       the format's spec first."*). So GF2–GF4 are approved and owed, unclaimed;
       GF3 verifies the XMP spec before it changes anything. Answers to asks,
       not rulings in his own words.
+      🔧 **GF2 and GF4 applied, GF3 not made, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-leakscan).**
+      Not yet landed or closed; the orchestrator closes the item.
+      - **GF2:** `parse_scope` now refuses a bare `unknown` after a `set:Field` as ambiguous, where the
+        set also has an `unknown` field (exif, iptc, xmp, png-text, office-props, office-custom,
+        pdf-info), and says the two spellings: `exif:unknown` for the field, or `unknown,exif:Model` to
+        name the set first. Refused, not guessed: either reading would change what a manifest line keeps.
+        Where the set has no such field (`gps`) the word has one reading and still parses as the set.
+        README says so in one sentence. Test: `BinaryFieldLevel.test_a_bare_unknown_after_a_field_is_refused_as_ambiguous`
+        (five sets; fails on the old code) with a control that the neighbouring good spellings parse as before.
+      - **GF4:** the `inspect_media_fields` docstring names the sets it reads now. One test pins that it
+        no longer says "so far".
+      - **GF3, not made, because the specification does not say it.** Checked 2026-12-14: Adobe's XMP
+        Specification Part 1 (April 2012, the copy shipped in Adobe's XMP-Toolkit-SDK repository,
+        `docs/XMPSpecificationPart1.pdf`), section 7.3.3 *x:xmpmeta element*: "An optional x:xmpmeta
+        element may be placed around the rdf:RDF element. The element's namespace URI shall be
+        "adobe:ns:meta/"", and a processor "should tolerate an x:xmpmeta element in any input". The
+        name `xapmeta` appears nowhere in Part 1; Part 3 (storage in files) names only `x:xmpmeta`. The
+        ISO text (16684-1:2019) is paywalled; its public preview shows the same section number and
+        title and does not mention `xapmeta`. So the reviewer's recollection that the specification asks
+        readers to accept `x:xapmeta` is not borne out by the published text. What does exist: Adobe's
+        reference toolkit (`XMPCore/source/XMPMeta-Parse.cpp`, `PickBestRoot`) also looks for an element
+        named `x:xapmeta` beside `x:xmpmeta`, as a leniency in code, not a rule in the specification.
+        Left as it is: such a packet reads as `xmp:unknown`, which fails closed. Open for the principal
+        only if a child holds a real `x:xapmeta` file; the fix would then be one line and one test, and
+        would rest on Adobe's code, not on the specification.
+      - **Measured:** `leakscan --root . .` over this repo before and after: exit 0 and byte-identical
+        output. `test_leakscan`: 493 tests OK (exit 0).

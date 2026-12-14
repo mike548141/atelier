@@ -3022,6 +3022,42 @@ class IptcFieldParsing(unittest.TestCase):
     def test_another_photoshop_resource_is_named_by_its_id(self):
         got = ls.iptc_fields(_app13(self.IIM, (0x03ED, b"abcd"), (0x0425, b"x" * 16)))
         self.assertIn("iptc:8BIM-0x03ED", got)
+    def test_a_bare_unknown_after_a_field_is_refused_as_ambiguous(self):
+        # GF2: `unknown` is the set of everything unidentified AND a field of
+        # most read sets. After `exif:Model` it used to be read as the whole
+        # set, against the README's "bare names continue the same set".
+        for scope in ("exif:Model,unknown", "iptc:City,unknown",
+                      "xmp:dc:title,unknown", "png-text:Author,unknown",
+                      "pdf-info:Author,unknown"):
+            with self.subTest(scope):
+                self._refused(scope, "'unknown' after ")
+                self._refused(scope, "is ambiguous")
+        # The remedy names only a spelling that the grammar accepts.
+        self._refused("exif:Model,unknown", "write exif:unknown")
+        self._refused("exif:Model,unknown", "'unknown,exif:<Field>'")
+
+    def test_inspect_media_fields_docstring_does_not_claim_exif_and_gps_only(self):
+        # GF4: the docstring said "Exif and GPS so far" after IPTC, XMP, PNG
+        # text and the document sets were read. It must name what is read.
+        doc = ls.inspect_media_fields.__doc__
+        self.assertNotIn("so far", doc)
+        for word in ("IPTC", "XMP", "PNG text"):
+            self.assertIn(word, doc)
+
+    def test_the_spellings_the_ambiguity_message_offers_are_accepted(self):
+        # Control for GF2: neighbouring good shapes still parse as before.
+        for scope, want in (
+                ("exif:Model,exif:unknown", ["exif:Model", "exif:unknown"]),
+                ("unknown,exif:Model", ["unknown", "exif:Model"]),
+                ("unknown", ["unknown"]),
+                ("exif:Model,xmp", ["exif:Model", "xmp"]),
+                # gps has no `unknown` field, so the bare word has one reading
+                ("gps:GPSLatitude,unknown", ["gps:GPSLatitude", "unknown"]),
+                ("iptc:City,exif:unknown", ["iptc:City", "exif:unknown"]),
+                ("xmp:dc:title,xmp:unknown", ["xmp:dc:title", "xmp:unknown"])):
+            with self.subTest(scope):
+                self.assertEqual((want, None), ls.parse_scope(scope))
+
         self.assertIn("iptc:8BIM-0x0425", got)
         self.assertNotIn("iptc:unknown", got)
 

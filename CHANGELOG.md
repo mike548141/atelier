@@ -15,6 +15,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   hits real (was about 31%), about 74% of the old scanner's real hits still found; counts in the item.
 - **Adopter action.** None. A repo that put an `attribscan:allow` marker on a false hit may now delete it.
 
+### Fixed (2026-12-14 — `leakscan` field lists: a bare `unknown`, and a docstring, `160/990` GF2 and GF4)
+- **A bare `unknown` after a `set:Field` in a `.leakscanbinaries` line is refused as ambiguous** (GF2).
+  It is both the set of everything unidentified and a field of most sets, and it was read as the
+  set, against the README's "bare names continue the same set". The message names both spellings,
+  `exif:unknown` and `unknown,exif:Model`. A line that used it now fails to load with that message
+  (exit 2) where it used to load and then block on a stale line. `gps` has no such field, so the word
+  still parses as the set there.
+- **The `inspect_media_fields` docstring** no longer says only Exif and GPS are read (GF4).
+- **Not changed: the older `x:xapmeta` XMP root (GF3).** Adobe's specification Part 1, section 7.3.3,
+  names only `x:xmpmeta`; the reviewer's recollection did not check out. Such a packet still reads as
+  `xmp:unknown`, which fails closed.
+
 ### Fixed (2026-12-14 — standardising a repo no longer risks its one-file board, `160/1690`)
 - **`/atelier:repo create` on an existing repo, and the fleet sweep's adoption**, now tell three board
   cases apart by what is on disk: a one-file board, the store form, or no board. The old wording took a

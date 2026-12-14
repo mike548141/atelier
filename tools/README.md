@@ -468,7 +468,10 @@ c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-
   A field is `exif:<TagName>` or `gps:<TagName>`, with the tag names of the
   Exif / TIFF / GPS specifications (`exif:Model`, `exif:DateTimeOriginal`,
   `gps:GPSLatitude`). After one `set:Field`, bare names continue the same
-  set, so `exif:Make,Model` keeps two fields. One reason may cover several
+  set, so `exif:Make,Model` keeps two fields, except the word `unknown`,
+  which is both a set and a field of most sets: after a field it is refused
+  as ambiguous (write `exif:unknown` for the field, or `unknown,exif:Model`
+  to name the set first). One reason may cover several
   fields, so long as the line lists each. Rules: no wildcard; `gps` alone is
   refused, because it would keep every GPS tag under a reason that names none
   (list them); a name that is not a real tag is refused as a typo; a tag the

@@ -1429,7 +1429,8 @@ def parse_scope(scope: str) -> tuple[list[str], str | None]:
     as `(keys, problem)`. A key is a whole set (`icc`) or one field
     (`exif:Model`); a bare name after a `set:Field` is another field of the
     same set (an XMP field is always written in full, `xmp:dc:creator`, as its
-    own prefix could be a set's name). No wildcard, and no group name alone:
+    own prefix could be a set's name), except `unknown`, which is both a set
+    and a field of most sets and so is refused there as ambiguous. No wildcard, and no group name alone:
     `gps` would keep every GPS tag under a reason that names none of them
     (020/450: "it should be specific"), so the fields are listed."""
     keys: list[str] = []
@@ -1487,6 +1488,17 @@ def _line_reason(trailing: str, stanza: str | None
     prov, t_rest, bad = split_provenance(trailing)
     s_prov, s_rest = None, stanza
     if bad is None and stanza is not None:
+        elif tok == "unknown" and cur is not None and field_valid(cur, "unknown"):
+            # `unknown` is a set AND a field of most read sets, so after a
+            # `set:Field` it could mean either. Read as the set it would end
+            # the continuation; read as the field it would continue it. The
+            # guard does not guess (GF2). Where the set has no such field
+            # (gps) there is one reading, and it falls through to the set.
+            return [], (f"'unknown' after {cur}:... is ambiguous (the set of "
+                        f"everything unidentified, or a field of {cur}) — "
+                        f"write {cur}:unknown for the field, or name the "
+                        f"unknown set before the fields, "
+                        f"'unknown,{cur}:<Field>'")
         s_prov, s_rest, bad = split_provenance(stanza)
     if bad:
         return None, None, bad
@@ -2998,7 +3010,8 @@ def inspect_media_fields(fh) -> tuple[str | None, list, list, list]:
     Every read is bounded (`META_SEGMENT_CAP`, or the format's own 64 KiB
     segment limit for JPEG), so peak memory is independent of the file's
     size. `fields` is `(set, label, keys)` per segment of a set whose fields are
-    read (Exif and GPS so far, 020/450), `keys` like `exif:Model`."""
+    read (Exif, GPS, IPTC, XMP, PNG text and the document sets, 020/450 and
+    115/390), `keys` like `exif:Model`."""
     fh.seek(0, os.SEEK_END)
     size = fh.tell()
     fh.seek(0)
