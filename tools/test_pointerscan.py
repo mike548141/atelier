@@ -661,6 +661,58 @@ class QueueStateTest(unittest.TestCase):
         self.assertEqual(dets("- [ ] **Build the widget.** Then test it.\n"), [])
 
 
+class CountsByRuleTest(unittest.TestCase):
+    """The per-rule count a fleet sweep reports for each child: `state` split
+    by fault (only the done-still-queued one has a single right fix), every
+    rule present, zeros included, so two children's counts compare."""
+
+    DONE = f"- [x] {Q} **Build the widget.** Done.\n"
+
+    def _counts(self, text):
+        return pointerscan.counts_by_rule(pointerscan.scan_text(text))
+
+    def test_every_rule_is_present_when_the_tree_is_clean(self):
+        self.assertEqual(
+            self._counts("- [ ] **Build the widget.**\n"),
+            {r: 0 for r in pointerscan.RULES})
+
+    def test_each_state_fault_is_counted_under_its_own_name(self):
+        landed = self._counts(QueueStateTest.LANDED)
+        self.assertEqual((landed["state:landed"], landed["state:done"]), (1, 0))
+        done = self._counts(self.DONE)
+        self.assertEqual((done["state:done"], done["state:landed"]), (1, 0))
+        unglyphed = self._counts(
+            "- [ ] 🎯 **Rule-4 cold pass queued: the hardening.** Tier: the\n"
+            "      review tier. Delta: the tool, the commit that closes `999/001`.\n")
+        self.assertEqual(unglyphed["state:unglyphed"], 1)
+
+    def test_a_state_reason_the_map_does_not_know_is_counted_not_lost(self):
+        f = pointerscan.Finding("p.md", 1, "state", "a new fault", "x")
+        counts = pointerscan.counts_by_rule([f])
+        self.assertEqual(counts["state:other"], 1)
+
+    def test_the_bar_finding_is_its_own_rule(self):
+        f = pointerscan.Finding("p.md", 1, "grammar", "no grounds", "x", True)
+        self.assertEqual(pointerscan.counts_by_rule([f])["bar"], 1)
+        self.assertEqual(pointerscan.counts_by_rule([f])["grammar"], 0)
+
+    def test_the_printed_line_and_the_json_carry_the_same_counts(self):
+        import json
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td) / "docs" / "roadmap" / "10-a"
+            d.mkdir(parents=True)
+            (d / "10-x.md").write_text(self.DONE, encoding="utf-8")
+            def run(*a):
+                return subprocess.run(
+                    [sys.executable, str(TOOLS_DIR / "pointerscan.py"), "--root",
+                     td, *a, "docs"], capture_output=True, text=True)
+            printed = run().stdout
+            self.assertIn("by rule: state:unglyphed 0 · state:landed 0 · "
+                          "state:done 1 · grammar 0 · cycle 0 · bar 0", printed)
+            self.assertEqual(json.loads(run("--json").stdout)["counts"]
+                             ["state:done"], 1)
+
+
 class StateGlyphTest(unittest.TestCase):
     """130/040: one reading of what a state line is, shared with `board.py`.
     A glyph counts in the STATE position only: the marker, or the run of

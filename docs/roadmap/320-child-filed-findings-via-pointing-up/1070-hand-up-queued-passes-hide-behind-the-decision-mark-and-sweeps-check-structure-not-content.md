@@ -53,3 +53,29 @@
 
       **Not fixed in passing:** reported first. No child or atelier state
       line was changed.
+
+      **Finding 2 built 2026-12-14 (`CHANGELOG.md`; finding 1 untouched, no
+      mark changed).** The sweep's worker now runs `pointerscan` and
+      `board.py --check` read-only (`skills/fleet/worker-prompt.md` step 2a,
+      `skills/fleet/sweep.md` step 6e), reports counts by rule, fixes only
+      `state:done`, lists the rest, and the report ends in `Not checked:`.
+      `pointerscan` gained a `by rule:` line and `--json` `counts`
+      (`state:unglyphed`, `state:landed`, `state:done`, `grammar`, `cycle`,
+      `bar`). **The checkbox check already existed:** `board.py --check`
+      fails an item file with no state line, so none was built; the
+      child with seven checkbox-less items was therefore either red already
+      or outside that check's reach (not found; the five checked below had
+      none). Neither tool is wired to turn a child red.
+      Measured read-only on 2026-12-14, counts only: atelier 22
+      `state:unglyphed`, 11 `grammar`; five other children: one clean, one
+      clean, one clean, one 2 `state:landed`, 15 `grammar`, 14 `cycle`, one
+      2 `state:done`, 5 `grammar`, 1 `cycle`; no child had an item with no
+      state line; `bar` 0 everywhere.
+      **Not checked, named in the sweep text:** that each session wrote its
+      record (no existing tool proves it: `ccclose` reads one live session,
+      `archivecut` proves a cut, `reviewscan` and `board.py` do not read
+      sessions); that a mark is true; item files nested below a section
+      folder, which `board.py` skips (one child holds one, a deliberate
+      frozen archive). **Left:** finding 1 (may a queued review wear 🎯);
+      a tool that can prove session records, if the principal wants it;
+      the 22 here are the principal's to settle with finding 1.

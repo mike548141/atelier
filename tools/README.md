@@ -2063,10 +2063,18 @@ self-identifying item type instead, which is a different rung.
 
 ```sh
 python3 tools/pointerscan.py --root . docs   # explicit — the floor's invocation
-python3 tools/pointerscan.py --json          # machine-readable
+python3 tools/pointerscan.py --json          # machine-readable; adds `counts` by rule
 python3 tools/pointerscan.py --staged --block docs   # the commit gate, not yet wired
 python3 tools/pointerscan.py --selftest      # prove the rules on the specimens
 ```
+
+**Count by rule.** A run with findings prints a `by rule:` line, and `--json` carries
+the same as `counts`: `state:unglyphed` (title says queued, state line not the
+queued glyph), `state:landed` (verdict recorded, glyph still on), `state:done` (a
+done item still wearing it), `grammar`, `cycle` and `bar`. Every rule is always
+named, zero included, so two repos' counts compare. The fleet sweep reports this
+per child (`skills/fleet/sweep.md` step 6e); `state:done` is the one with a single
+right fix. A reason the count does not know lands in `state:other`, never lost.
 
 Exit codes: `0` always for findings — **warn-only**; a pointer is fixable in the
 commit that writes it, which is the one moment the fix costs nothing · `1` only

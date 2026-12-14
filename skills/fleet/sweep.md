@@ -23,6 +23,8 @@ list in the rulings file; that file wins.
    worker's account.
 3. **Conformance**: every mandatory item and dated obligation in the doctrine
    delta since the repo's old pin is applied.
+   The board's state lines are counted per child by rule (step 6e), and what
+   no tool reads is named as not checked, never left out.
 4. **Every owed review has a brief**: `/atelier:review plan`'s *owed, not
    yet briefed* list is empty. The plan is the one finder of owed reviews and
    holds the definition of *owed* ([`../review/plan.md`](../review/plan.md),
@@ -209,9 +211,24 @@ words the one question to put first (board `210/750`).
      and the session's reading of it and decides whether it is a true catch
      or a false positive. The worker is never told to try again in another
      wording: rewording past a content check is what the check exists to stop.
+   - **6e. State lines, and what was not checked.** From each result's
+     `STATE_LINES:` line: pointerscan's count by rule (`state:unglyphed`,
+     `state:landed`, `state:done`, `grammar`, `cycle`, `bar`) and the items
+     with no checkbox (`board.py --check` already fails on one), per child.
+     Warn-only: no child's CI goes red for it, and a worker fixes only
+     `state:done`. The rest is listed for the principal, and a queued-mark
+     question (`⏳` or `🎯`) is his, never settled by a sweep. A clean child
+     says `0` per rule, not nothing. The report's last line is `Not checked:`
+     with every convention no tool here reads, plus each worker's
+     `NOT_CHECKED:`. Known now: that each session wrote its record (no tool
+     ties a session to a file: `ccclose` reads one live session,
+     `archivecut` proves a cut, neither proves coverage); that a mark is true
+     (pointerscan reads the titles of queued reviews only); item files
+     nested below a section folder (`board.py` does not read them). A
+     convention the principal names that no tool reads joins the list.
 7. **Report to the principal**, outcome first: a table per repo (pin, CI,
-   conformance, leftovers cleared and listed, reviews pending, briefs written
-   and still to write, 🎯 decisions owed, actions owed, hook refusals met
+   conformance, state-line counts by rule, leftovers cleared and listed,
+   reviews pending, briefs written and still to write, 🎯 decisions owed, actions owed, hook refusals met
    (each with what the worker then did, from its `HOOK REFUSALS:` line, and
    `none` stated where there were none: the report never depends on a worker
    volunteering one), open work with an hours estimate), then the asks: the

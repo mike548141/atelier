@@ -895,6 +895,47 @@ def queued_state(marker: str, body: str) -> bool:
     return QUEUED in state_flags(marker, body)
 
 
+# The three `state` reasons, named once so the per-rule count (`counts_by_rule`)
+# and the finding read the same words. `state` is three different faults and
+# a fleet sweep's worker needs them apart: only the third has one right fix.
+_R_UNGLYPHED = ("its title says a review is queued and nothing records the pass "
+                "as run, but the state line is not the queued glyph — a session "
+                "counting the queue misses it")
+_R_LANDED = ("records its own pass as run while its state line still says "
+             "queued — the verdict has landed, so the glyph comes off: `[ ]` "
+             "with what is owed named (🎯 when it is the principal's ruling), "
+             "or `[x]` when nothing is")
+_R_DONE = ("a done item still carries the queued glyph in its state line — "
+           "the verdict has landed, so take the glyph off the state line "
+           "(`board.py` still counts it as a queued review until you do)")
+
+# Rule names, in print order; every one is always reported, zero included.
+RULES = ("state:unglyphed", "state:landed", "state:done", "grammar", "cycle",
+         "bar")
+_STATE_RULE = {_R_UNGLYPHED: "state:unglyphed", _R_LANDED: "state:landed",
+               _R_DONE: "state:done"}
+
+
+def rule_of(f: "Finding") -> str:
+    """The finding's rule name: its detector, with `state` split by fault."""
+    if f.bar:
+        return "bar"
+    if f.detector == "state":
+        return _STATE_RULE.get(f.reason, "state:other")
+    return f.detector
+
+
+def counts_by_rule(findings: list["Finding"]) -> dict[str, int]:
+    """Findings per rule, every rule present (a known zero is printed, so two
+    children's counts compare field for field). An unrecognised `state`
+    reason lands in `state:other` rather than vanishing."""
+    out = {r: 0 for r in RULES}
+    for f in findings:
+        k = rule_of(f)
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
 def landed_findings(marker: str, body: str) -> list[str]:
     """A pointer whose own pass has run, still wearing the queued glyph.
 
@@ -912,10 +953,7 @@ def landed_findings(marker: str, body: str) -> list[str]:
         return []
     if not _LANDED.search(strip_code(body)):
         return []
-    return ["records its own pass as run while its state line still says "
-            "queued — the verdict has landed, so the glyph comes off: `[ ]` "
-            "with what is owed named (🎯 when it is the principal's ruling), "
-            "or `[x]` when nothing is"]
+    return [_R_LANDED]
 
 
 def done_queued_findings(marker: str, body: str, path: str = "") -> list[str]:
@@ -931,9 +969,7 @@ def done_queued_findings(marker: str, body: str, path: str = "") -> list[str]:
         return []
     if ARCHIVE_SECTION in re.split(r"[\\/]", path):
         return []
-    return ["a done item still carries the queued glyph in its state line — "
-            "the verdict has landed, so take the glyph off the state line "
-            "(`board.py` still counts it as a queued review until you do)"]
+    return [_R_DONE]
 
 
 def unmarked_findings(marker: str, body: str) -> list[str]:
@@ -954,9 +990,7 @@ def unmarked_findings(marker: str, body: str) -> list[str]:
         return []
     if _LANDED.search(strip_code(body)):
         return []
-    return ["its title says a review is queued and nothing records the pass "
-            "as run, but the state line is not the queued glyph — a session "
-            "counting the queue misses it"]
+    return [_R_UNGLYPHED]
 
 
 def scan_text(text: str, path: str = "",
@@ -1994,6 +2028,7 @@ def main(argv: list[str] | None = None) -> int:
             "bar": {"ran": bar.ran, "note": bar.note, "base": bar.base,
                     "plane": bar.plane, "new_pointers": bar.new_pointers,
                     "blocking": args.block},
+            "counts": counts_by_rule(findings),
             "deferments": allowmarker.deferments_dict(marker_deferments)},
             indent=2))
         return rc
@@ -2022,6 +2057,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"⚠ pointerscan: {len(findings)} finding(s) in queued-review "
           f"pointers ({len(grammar)} grammar · {len(cycle)} cycle state · "
           f"{len(state)} queue state · {len(barf)} review bar).")
+    print("  by rule: " + " · ".join(
+        f"{k} {n}" for k, n in counts_by_rule(findings).items()))
     print()
     for f in findings:
         tag = "bar" if f.bar else f.detector

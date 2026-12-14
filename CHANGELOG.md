@@ -50,6 +50,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. A close that leaves such an item behind now exits 1 until it is removed or the
   principal has been asked. `--json` gains a check, `startup`, last in the list.
 
+### Added (2026-12-14 — the fleet sweep reports each child's state lines and what it did not check, `320/1070`)
+- **`tools/pointerscan.py`** prints a `by rule:` line and `--json` gains `counts`: `state` split into
+  `state:unglyphed`, `state:landed` and `state:done`, then `grammar`, `cycle` and `bar`, every rule
+  present at zero. Findings and exit codes are unchanged: still warn-only, so no child's CI turns red.
+- **`skills/fleet/worker-prompt.md` and `sweep.md`** (step 6e): a child's worker runs `pointerscan` and
+  `board.py --check` read-only, reports the counts, fixes only `state:done` and lists the rest, and
+  the sweep's report ends with a `Not checked:` line (each session's record, whether a mark is true,
+  item files nested below a section). A missing checkbox was already caught by `board.py --check`;
+  no second check was built.
+- **Adopter action.** None. A child floats on `tools/` at `main`; nothing in its CI changes.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:
