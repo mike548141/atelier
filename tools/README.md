@@ -2068,7 +2068,7 @@ python3 tools/pointerscan.py --staged --block docs   # the commit gate, not yet 
 python3 tools/pointerscan.py --selftest      # prove the rules on the specimens
 ```
 
-**Count by rule.** A run with findings prints a `by rule:` line, and `--json` carries
+**Count by rule.** Every run prints a `by rule:` line, and `--json` carries
 the same as `counts`: `state:unglyphed` (title says queued, state line not the
 queued glyph), `state:landed` (verdict recorded, glyph still on), `state:done` (a
 done item still wearing it), `grammar`, `cycle` and `bar`. Every rule is always

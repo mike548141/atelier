@@ -711,6 +711,10 @@ class CountsByRuleTest(unittest.TestCase):
                           "state:done 1 · grammar 0 · cycle 0 · bar 0", printed)
             self.assertEqual(json.loads(run("--json").stdout)["counts"]
                              ["state:done"], 1)
+            (d / "10-x.md").write_text("- [ ] **Build it.**\n", encoding="utf-8")
+            clean = run()
+            self.assertIn("by rule: state:unglyphed 0 ·", clean.stdout)
+            self.assertEqual(clean.returncode, 0)
 
 
 class StateGlyphTest(unittest.TestCase):

@@ -936,6 +936,12 @@ def counts_by_rule(findings: list["Finding"]) -> dict[str, int]:
     return out
 
 
+def by_rule_line(findings: list["Finding"]) -> str:
+    """The count as one printed line, on a clean run as on any other."""
+    return "  by rule: " + " · ".join(
+        f"{k} {n}" for k, n in counts_by_rule(findings).items())
+
+
 def landed_findings(marker: str, body: str) -> list[str]:
     """A pointer whose own pass has run, still wearing the queued glyph.
 
@@ -2042,6 +2048,7 @@ def main(argv: list[str] | None = None) -> int:
         print(report.coverage_line(cov["files"], cov["items"],
                                    unit="item(s) checked",
                                    noun="roadmap file(s) opened"))
+        print(by_rule_line(findings))
         print(bar.line())
         for ln in allowmarker.marker_deferment_lines(marker_deferments):
             print(ln)
@@ -2057,8 +2064,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"⚠ pointerscan: {len(findings)} finding(s) in queued-review "
           f"pointers ({len(grammar)} grammar · {len(cycle)} cycle state · "
           f"{len(state)} queue state · {len(barf)} review bar).")
-    print("  by rule: " + " · ".join(
-        f"{k} {n}" for k, n in counts_by_rule(findings).items()))
+    print(by_rule_line(findings))
     print()
     for f in findings:
         tag = "bar" if f.bar else f.detector

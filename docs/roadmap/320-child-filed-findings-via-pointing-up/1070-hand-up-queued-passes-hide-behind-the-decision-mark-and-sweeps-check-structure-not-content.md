@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-sweep) 🎯 **Hand-up: 79 of atelier's 134 open "cold pass queued" items carry 🎯, not ⏳, on their state line, and 21 carry neither, so a count of the queue by its glyph reads 34. A fleet sweep proves each child's board and session-log *structure* but not that items follow the board's state-line conventions, which is less than the principal expects a sweep to guarantee.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] 🎯 **Hand-up: 79 of atelier's 134 open "cold pass queued" items carry 🎯, not ⏳, on their state line, and 21 carry neither, so a count of the queue by its glyph reads 34. A fleet sweep proves each child's board and session-log *structure* but not that items follow the board's state-line conventions, which is less than the principal expects a sweep to guarantee.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       The principal asked for it, his words verbatim on 2026-12-06, about the
@@ -67,8 +67,8 @@
       or outside that check's reach (not found; the five checked below had
       none). Neither tool is wired to turn a child red.
       Measured read-only on 2026-12-14, counts only: atelier 22
-      `state:unglyphed`, 11 `grammar`; five other children: one clean, one
-      clean, one clean, one 2 `state:landed`, 15 `grammar`, 14 `cycle`, one
+      `state:unglyphed`, 11 `grammar`; five other children: three
+      clean, one 2 `state:landed`, 15 `grammar`, 14 `cycle`, one
       2 `state:done`, 5 `grammar`, 1 `cycle`; no child had an item with no
       state line; `bar` 0 everywhere.
       **Not checked, named in the sweep text:** that each session wrote its
@@ -79,3 +79,5 @@
       frozen archive). **Left:** finding 1 (may a queued review wear 🎯);
       a tool that can prove session records, if the principal wants it;
       the 22 here are the principal's to settle with finding 1.
+      review: not warranted — a count in a report and a prompt step; no exit code moves, and
+      the one edit it allows a worker needs a recorded verdict first.
