@@ -1213,6 +1213,83 @@ class SelftestNeedsNoHomeDirectory(unittest.TestCase):
                 0, board.selftest(), "selftest depends on the home directory")
 
 
+class EmittedCommandAgreesWithTheHook(unittest.TestCase):
+    """290/060, BG2 — the rebuild command written into a child's index and the
+    hook's own resolution of the tools directory are two copies of one order,
+    and they drifted once (`python3 /board.py`). This reads the hook's lines
+    from `.githooks/pre-commit`, so neither copy is restated here, and runs both
+    under every mix of the environment variable and the git config."""
+
+    HOOK = Path(__file__).resolve().parent.parent / ".githooks" / "pre-commit"
+
+    def hook_lines(self) -> str:
+        lines = [ln for ln in self.HOOK.read_text(encoding="utf-8").splitlines()
+                 if ln.startswith(("repo_root=", "tools_dir="))]
+        self.assertEqual(3, len(lines), "the hook's resolution moved: " + repr(lines))
+        return "\n".join(lines)
+
+    def resolve(self, root: Path, script: str, env_dir: "str | None") -> str:
+        import os
+        env = {k: v for k, v in os.environ.items()
+               if k != "ATELIER_TOOLS" and not k.startswith("GIT_")}
+        # The operator's own global config may set hooks.atelierTools.
+        env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+        if env_dir is not None:
+            env["ATELIER_TOOLS"] = env_dir
+        out = subprocess.run(["bash", "-c", script], cwd=root, env=env,
+                             capture_output=True, text=True, timeout=60)
+        return out.stdout.strip()
+
+    def repo(self, *, config: "str | None", vendored: bool) -> Path:
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        root = Path(td.name).resolve()
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        if config is not None:
+            subprocess.run(["git", "-C", str(root), "config",
+                            "hooks.atelierTools", config], check=True)
+        if vendored:
+            (root / "tools").mkdir()
+            (root / "tools" / "board.py").write_text(
+                f'MARK = "{board.GENERATED_MARK}"\n', encoding="utf-8")
+        return root
+
+    def emitted_dir(self, root: Path, env_dir: "str | None") -> str:
+        """The directory the emitted command would run `board.py` from, by
+        letting the shell expand it with `python3` swapped for `echo`."""
+        cmd = board.rebuild_cmd(root)
+        self.assertTrue(cmd.startswith("python3 "), cmd)
+        said = self.resolve(root, "echo " + cmd[len("python3 "):], env_dir)
+        path = said.split("/board.py")[0]
+        return str(root / path) if not path.startswith("/") else path
+
+    def test_a_child_agrees_under_every_env_and_config(self):
+        for env_dir in (None, "", "/env/tools"):
+            for config in (None, "/config/tools"):
+                if not env_dir and config is None:
+                    continue  # nothing points at atelier: the next test
+                with self.subTest(env=env_dir, config=config):
+                    root = self.repo(config=config, vendored=False)
+                    hook = self.resolve(
+                        root, self.hook_lines() + '\necho "$tools_dir"', env_dir)
+                    self.assertEqual(hook, self.emitted_dir(root, env_dir))
+                    self.assertEqual(env_dir or config, hook)
+
+    def test_atelier_with_nothing_set_agrees_on_its_own_tools(self):
+        root = self.repo(config=None, vendored=True)
+        hook = self.resolve(root, self.hook_lines() + '\necho "$tools_dir"', None)
+        self.assertEqual(str(root / "tools"), hook)
+        self.assertEqual(hook, self.emitted_dir(root, None))
+
+    def test_a_half_chain_is_caught(self):
+        """The control: the spelling that shipped broken, with only the git
+        config set, must not agree with the hook."""
+        root = self.repo(config="/config/tools", vendored=False)
+        with mock.patch.object(board, "rebuild_cmd",
+                               return_value='python3 "$ATELIER_TOOLS"/board.py rebuild'):
+            self.assertNotEqual("/config/tools", self.emitted_dir(root, None))
+
+
 class DefaultRootIsTheGitToplevel(unittest.TestCase):
     """160/220, BG8 — run from a subdirectory with no `--root`, the check looked
     for `docs/roadmap/` under the subdirectory, found none, and printed "not in

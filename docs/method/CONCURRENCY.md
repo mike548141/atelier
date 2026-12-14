@@ -364,6 +364,16 @@ enough.
   comparing the two numbers rather than reading a checker's summary word. The
   same applies to a shared allocator: allocate, push, then check (§ The channel,
   law 2).
+- **Cite a commit hash only once it is pushed.** The sync above gives every
+  commit it replays a new hash, and drops local merge commits (`--rebase=merges`
+  keeps the merges, not the hashes); an amend does the same to one commit. A
+  record written before the push then cites commits that exist nowhere on the
+  integration branch, and it still reads as evidence. So name the item or the
+  path while the work is local, and write or re-check each hash after the push
+  with `git merge-base --is-ancestor <hash> origin/<branch>`.
+  *Bearing:* a private child, 2026-10-02: two worker merges were flattened by
+  the next sync and the board notes already citing them had to be corrected
+  (`320/480`).
 - Rebase/merge small and often; a worktree that diverges for days is a merge
   hazard.
 - Delete a worktree when its branch lands (`git worktree remove`) and the

@@ -14,6 +14,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   standardise an existing repo*, step 3. `board.py` itself is unchanged and still overwrites an index
   with no marker (`160/1670`).
 
+### Added (2026-12-14 — five short rules children have been asking for)
+- **A review pass the allowance cuts off is recorded as paused** (`REVIEW.md`, `430/010`): the claim,
+  the worktree and the log stay, no verdict is written, and the same reviewer carries on when the
+  principal says so. It is what the drain already did, now written down.
+- **Cite a commit hash only once it is pushed** (`CONCURRENCY.md`, `320/480`). A sync gives replayed
+  commits new hashes, so a record written before the push can cite commits that exist nowhere.
+- **Correct a repeated figure everywhere or nowhere** (`EVIDENCE.md` § 9, `320/400`), and **"it does not
+  exist" states where you looked** (§ 18, `320/640`).
+- **An issue the principal states in passing goes onto a board before the turn ends** (`RECORD.md`,
+  `320/640`).
+- A test now holds the board's printed rebuild command to the hook's own way of finding the tools
+  (`290/060`).
+
 ### Changed (2026-12-14 — doctrine: the right model is effective then efficient, and a check compares in full, `440/010`, `350/010`)
 - **`ECONOMICS.md` § *Match the model to the job*** now asks two questions in order: can the model do
   this kind of job to the quality it needs, then which of those costs least for the whole job, with

@@ -154,3 +154,9 @@
       review: not warranted for the guard (it reports and changes no result; a missed
       phrase leaves the review rules as they stood). Still owed on this item: (d), a
       paused pass recorded as paused, and the rule-4 passes `160/1490` and `160/1630`.
+      🧩 2026-12-14 (queue run 4817868d): (d) is written. `docs/method/REVIEW.md`, after
+      the budget paragraph, says how a pass the allowance cuts off is recorded as paused and
+      who may pick it up. It states what the drain's Mode 2 already does and adds no
+      requirement. review: not warranted — a restatement of practice already in the skill,
+      which is the surface a resume follows. Still owed here: the rule-4 passes `160/1490`
+      and `160/1630`.

@@ -1,4 +1,4 @@
-- [ ] 🎯 **RULED 2026-08-17 (second sitting, 1045 UTC) — BG1/BG2: "Apply as
+- [x] **RULED 2026-08-17 (second sitting, 1045 UTC) — BG1/BG2: "Apply as
       counselled."** Mike chose the recommended option as offered: *one code
       change + a resolution-matrix test; lands with a queued cold pass. Fixes
       the flip-flop and the `python3 /board.py` failure.* The counsel (BG
@@ -17,3 +17,10 @@
             with the next BG ruling — BG3 re-opens the generated-file
             exemption question the author withdrew, and needs Mike's own
             answer.
+      ✅ **Closed 2026-12-14 (queue run 4817868d).** The last part owed, the
+      resolution-matrix test, is `EmittedCommandAgreesWithTheHook` in
+      `tools/test_board.py`: it reads the resolution lines out of
+      `.githooks/pre-commit`, so neither copy is restated, and runs them and the emitted
+      command under each mix of the variable and the config, with the spelling that broke
+      as its control. The code half was already in, and BG3 and BG4 closed with the cycle
+      in `160/220`. review: not warranted — a test only; no behaviour changes.

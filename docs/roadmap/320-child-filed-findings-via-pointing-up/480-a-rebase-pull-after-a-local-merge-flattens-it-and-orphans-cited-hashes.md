@@ -60,3 +60,10 @@
       same: a hash in a record that a reader cannot reach. Any remedy here
       should check reachability from the pushed branch, whatever produced
       the orphan.
+      🧩 2026-12-14 (queue run 4817868d): the rule is written, in `docs/method/CONCURRENCY.md`
+      § *Integration hygiene*: cite a hash only once it is pushed, with the check to run. It
+      covers the amend shape too. review: not warranted — one line of hygiene whose failure
+      is a citation that a reader finds dead. **Left, and why:** the mechanical check. A
+      staged record is by nature written before its own push, so a hook would fire on
+      every hash of the same run; a check belongs after the push, and its value rests on how
+      often this happens, which nobody has measured.

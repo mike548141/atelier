@@ -1,4 +1,4 @@
-- [ ] 🔎 **CANDIDATE HOUSE RULE — verify a figure correction in the RENDERED
+- [x] 🔎 **CANDIDATE HOUSE RULE — verify a figure correction in the RENDERED
       artefact, not in the source you edited: a partially applied correction
       reads worse than an unapplied one** `[S][doctrine]` — offered by a
       private child 2026-09-20 over the peer channel, as possibly relevant to
@@ -64,3 +64,9 @@
       The class is known and recorded; the *rate* is not, and (b)'s value
       depends on it. One live instance was created by this very session and
       nobody has swept the records for others.
+
+      ✅ **Closed 2026-12-14 (queue run 4817868d): (a), in `docs/method/EVIDENCE.md` § 9.**
+      A figure standing in several places is corrected in all of them, read where the
+      reader reads it, and the search is stated. (b) is not built: it pays only if
+      half-corrections are frequent, and that rate is still unmeasured. review: not
+      warranted — guidance for a reader; a miss leaves a wrong figure where one was before.

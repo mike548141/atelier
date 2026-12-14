@@ -1002,7 +1002,7 @@ was his answer.
 
 **Budget decides how many reviews run and when, never how a review is run**
 (the principal's commission, 2026-10-04, `430/010`: the wording and the
-definition below; the guards in code and the resume record are not built).
+definition and the pause below; of the guards in code, only `ccfleet`'s is built).
 Several sessions were
 offering to thin brief and review work to save money, and he said, verbatim:
 
@@ -1022,8 +1022,27 @@ reviewer shared across several queued passes, a leaner brief or a skipped
 re-run, is a downgrade, and the session facing an empty allowance stops at a
 safe point and records the pause rather than closing the pass; it resumes when
 the budget replenishes. What counts as the whole process at each scale is
-defined next; how a paused pass is recorded and picked up, and what a guard can
-enforce, remain owed (`430/010`).
+defined next, after how a pause is recorded; what a guard can enforce remains
+partly owed (`430/010`).
+
+**A pass the allowance cuts off is recorded as paused, not failed and not
+finished.** Stopping has to be the easy route, or the thin review becomes it.
+Four things make a pause safe to pick up, and each is done at the time, since
+the limit gives no warning:
+
+- **The reviewer writes as it goes**, into its own log and then the brief, so
+  what it had found survives the cut.
+- **The claim, the worktree and the log stay.** The item gets one dated line:
+  paused, at which act, and which reviewer holds it. No verdict is written, and
+  nothing found so far is reported as the pass's result.
+- **The same reviewer carries on**, from its own transcript and log, once the
+  allowance is back and the principal has said to finish what was started. A
+  fresh reviewer, or a lesser model, is a new pass and not a resume.
+- **A pass that had formed nothing is released instead**: both its claims come
+  off, the board line says why, and it goes back in the queue whole.
+
+This is what the review drain already does; `skills/review/run.md` § *Mode 2*
+holds the commands and the edge cases.
 
 **The whole process, at both scales: what a downgrade is measured against.**
 The same commission asked for the rule to reach "how to write a brief and the

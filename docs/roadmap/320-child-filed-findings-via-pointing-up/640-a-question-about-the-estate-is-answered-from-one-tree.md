@@ -35,3 +35,11 @@
       negative, no capture-at-speaking rule; `cctranscript --search` exists
       but is transcripts only. The "doctrine covers never generalise a
       negative" aside is not in atelier's docs. Overlaps `320/230`, `320/220`.
+      🧩 2026-12-14 (queue run 4817868d): parts 2 and 3 are written. `EVIDENCE.md` § 18 says
+      a "does not exist" answer is never wider than its search and states where it looked;
+      `RECORD.md` § *What the principal said arrives three ways* now covers an issue or a
+      correction he states in passing, not only a rule. review: not warranted — both bind
+      a session's wording and filing, and a miss is seen the next time he asks.
+      **Left:** part 1, finding an item from the wrong repo. `cctranscript --search` reads
+      every repo's transcripts; nothing reads every repo's board, and that helper is a
+      build of its own.

@@ -127,6 +127,14 @@ lands in one and the reader trusts the other. This is the same one-source rule
 identifier is referenced from elsewhere, renaming it means grepping first —
 other things point at that string.
 
+Where a figure does stand in several places (an item, a session record, a
+built page), **correct it everywhere or nowhere**: search for the old value in
+every one of them, in what the reader gets and not only in the source edited,
+and say where you looked. A figure corrected in half its places is worse than
+one left wrong, because the page now contradicts itself and the reader cannot
+tell which to trust. (Grounded: a private child, 2026-09-20, whose built pack
+stated the old figure and the new one together; `320/400`.)
+
 ## 10. Refresh on a trigger, not just a calendar
 
 Every non-static fact names the **event** that should force re-verification (a
@@ -450,6 +458,16 @@ built reporting on itself) and not §3 or §13 (which rank the strength of a
 open: whether a signal that *is* emitted but where no one observes is the same
 class as no signal at all, and whether a positive action silently no-opped is
 a neighbouring class rather than this one.
+
+**"It does not exist" is never wider than the search behind it.** Say where you
+looked in the same sentence: "not in this repo's `docs/`" and "nowhere" are
+different claims, and only the first one was checked. A question about the whole
+estate is not answered from one repo: read the other repos' boards and the
+transcripts (`cctranscript --search`) first, or say that you have not. And a
+record filed where nobody will look is lost to the person asking, so say that
+and not that it is safe. (Grounded: a private child, 2026-10-17, told the
+principal an issue of his was recorded nowhere and asked for it again; a sibling
+repo's board held it. `320/640`.)
 
 **A client's signal is evidence about the client, not about the server.** A
 timeout says the answer did not arrive. It says nothing about whether the work

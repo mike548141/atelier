@@ -387,6 +387,9 @@ both rules"; an answer to a question asked, not a ruling in his own words —
   `GUARDS.md` § *A rule with no home is not a rule* applied to an arrival mode
   rather than a rule type: an instruction that arrived as steering and was
   homed nowhere governs nothing after the session closes.
+  The same goes for an issue, a requirement or a correction he states in
+  passing: it goes onto a board before the turn ends, in the repo that owns it,
+  because a transcript is not a place anyone looks (`320/640`).
 - **An audit of what the principal asked for says which of the three channels
   it read.** Without that, its negatives are artefacts of its filter. "He never
   asked for that" is a claim about the corpus the audit read, and it states
