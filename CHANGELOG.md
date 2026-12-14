@@ -14,6 +14,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   standardise an existing repo*, step 3. `board.py` itself is unchanged and still overwrites an index
   with no marker (`160/1670`).
 
+### Changed (2026-12-14 — doctrine: the right model is effective then efficient, and a check compares in full, `440/010`, `350/010`)
+- **`ECONOMICS.md` § *Match the model to the job*** now asks two questions in order: can the model do
+  this kind of job to the quality it needs, then which of those costs least for the whole job, with
+  retries, rework, review, API spend and CI minutes counted, not least per token.
+- **`PRINCIPLES.md` §5, *Compare in full***: a check that decides something never compares a cut digest,
+  a sample, or size and time standing for content. Where the failure cannot be undone the check is
+  exact, and any residual is printed in its output.
+- **Adopter action.** Copy the new paragraph under *Who does what* from the `ECONOMICS.md` template if
+  your repo carries that file. Look at your own checks for a shortened value that reaches a comparison,
+  starting with any that authorises a deletion.
+
 ### Added (2026-12-13 — long runs say where they are, live sessions are all seen, and repeated code folds into one place, `320/1150`, `490/*`)
 - **`ccfleet status`** (`320/1150`) gives one reading of a long run: what is done, running and queued,
   the budgets, the computer's load, heat, memory and disk, and whether the processes are healthy. It

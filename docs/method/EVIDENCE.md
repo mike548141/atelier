@@ -257,7 +257,9 @@ agent's prose: **never stronger than its evidence.**
   for what it actually confirmed — not "the command returned 0", not "no
   exception was raised". "I ran it and observed it work" is the bar (the apex's
   own distinction). A verb that reports *applied* without reading the result back
-  is asserting a `primary` fact (§2) it never obtained.
+  is asserting a `primary` fact (§2) it never obtained. A
+  check that compared less than the whole says so (`PRINCIPLES.md` §5, *Compare
+  in full*).
 - **Silent success is a defect equal to silent failure** (`PRINCIPLES.md` §6).
   The **phantom-success** bug class — a tool that rounds a partial or failed run
   up to "ok" — is precisely a claim emitted stronger than its evidence, now baked

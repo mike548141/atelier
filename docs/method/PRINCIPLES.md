@@ -261,6 +261,25 @@ watchdog poll.
   suite, RNG source), do not pick one silently on adequacy grounds; take the
   stated one, or ask. (Mike's commission, 2026-08-22, *"sha2 or better that
   is"*: roadmap 330/010.)
+- **Compare in full: never weaken the primitive you chose.** When you write a
+  check that decides something, compare the whole value, never a digest cut to
+  a prefix, a sample standing for the set, or size and time standing for
+  content. Shorten for display only, and after the comparison. **Where the
+  failure would be irreversible (a deletion, an overwrite, a publication), the
+  check is exact**, and long odds are not an answer: a probability is a model,
+  and the check owes evidence. A residual that cannot be removed is printed in
+  the check's own output, where the person deciding reads it, never reasoned
+  about privately; so a check that must be cheaper names what it compared
+  ("size and time match", not "unchanged"). *The scope is self-inflicted
+  weakening:* SHA-256 is itself probabilistic, and using all of it is enough.
+  No scanner: whether a shortened value reaches a comparison takes a reader.
+  (Mike, 2026-08-23, on a data-integrity check that compared the first 16 hex
+  characters of a SHA-256 and was then defended by odds: *"assumptions like '64
+  bits is still far past accidental collision on manifests this size' are not
+  acceptable when we are talking about potential for data loss… I need you to
+  understand that I consider that unacceptable in all future endeavours."* His
+  words are about data loss; the wider rule is the repo's reading: roadmap
+  350/010.)
 
 ## 6. Legibility — observable, provenanced
 

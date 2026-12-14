@@ -77,3 +77,14 @@
       **Review.** Doctrine about spend and model choice, written by
       sessions that spend it: its wording earns a rule-4 pass before it
       binds.
+      - 2026-12-14 (worker qr-4817-econ): (a), (b), (c) and (e) are written in
+        `docs/method/ECONOMICS.md` § *Match the model to the job*: two
+        questions in order, his words quoted, and what a session does in the
+        moment. His 2026-09-19 ruling is unchanged and tied to the two
+        questions, labelled the repo's reading. § *The compute pool* counts
+        minutes in the same choice. § *One doctrine, tiered authority* had
+        said a dearer model "is often the cheaper way", unmeasured; it now
+        points up instead. The `ECONOMICS.md` template carries one paragraph.
+        `skills/session/onramp.md` is unchanged: no session picks a model there.
+        **Left:** (d), the measured comparison (one job, two models, cost and
+        quality), which the text marks as not done; and the review line above.

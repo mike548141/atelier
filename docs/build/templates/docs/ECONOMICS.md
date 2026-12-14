@@ -4,6 +4,11 @@ The short version of the house policy this repo runs by.
 
 ## Who does what
 
+**The right model is effective first, then efficient**: it can do this kind of
+work to the quality the job needs, and of those that can, it costs least for the
+whole job (retries, rework, review, API spend and CI minutes included), not least
+per token.
+
 Seats are **roles assigned by risk**; billing facts are **read off the current
 plan at session open, never off this file** — a hard-coded model↔billing
 mapping here went stale once already when the provider moved the plan

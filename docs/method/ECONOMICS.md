@@ -7,9 +7,47 @@ session-overhead figures — stay person-local (see the pointer at the foot).*
 
 ## Match the model to the job
 
-Billing state belongs to the **marginal token**, not the model. A plan can move
-the same model between states over time (it has — 2026-07), so read the state
-off the current plan, never off habit. Three states:
+**When you are about to pick a model, for yourself or for an agent, the right
+one is effective first, then efficient.** The principal, 2026-11-12: *"we use
+the right model for the job and to be right the model must be effective which
+means capable of understanding and delivering the quality required that the
+specific job requires"*, and *"Secondly to be right it must be the most
+efficient model for the job, and that does not always mean the cheapest per
+token"*. Ask in that order:
+
+1. **Effective: can it understand this kind of job, and deliver the quality
+   this job needs?** Kinds of work differ: *"There is a big difference between
+   capabilities to do research, to develop code, to test code, to provide
+   insights, and to write great papers (advice, reports, presentations etc)."*
+   So doing one kind well is not evidence for another. A model that fails here
+   is out, whatever it costs.
+2. **Efficient: of those that pass, which costs least for the whole job?**
+   Count to the accepted result, retries, rework and review included, across
+   everything that costs real money: *"are we using Claude's weekly budget,
+   platform API and other things that cost real money over and above my Claude
+   plan at the time. That includes costs outside Claude like GitHub actions
+   minutes etc."*
+
+He adds: *"Sometimes a "more expensive" model like fable will deliver a job
+cheaper and to the same or better quality than "cheaper" models like opus,
+sonnet, and haiku."* **Unmeasured here:** this repo has not run one job on two
+models and compared cost and quality. It is a reason to ask question 2 of the
+whole job, not evidence for picking the dearer model.
+
+**In the moment:** name the kind of work; keep the models with evidence that
+they do that kind well, or whose failure a gate would catch (*One doctrine,
+tiered authority*, below); read what each would draw on now; take the least for
+the whole job; say which tier you took, and go. Record a hand-up or a redo: it
+is the evidence the next pick needs. The choice is the principal's where he has
+named the tier, as for review; where the pick would spend beyond the plan
+(`AUTONOMY.md` § *Always confirm*, Spend); or where a guard in the self-check
+below trips. (His words are quoted; the whole-job count and this paragraph are
+the repo's reading, `440/010`.)
+
+**What the model draws on.** Billing state belongs to the **marginal token**,
+not the model. A plan can move the same model between states over time (it has
+— 2026-07), so read the state off the current plan, never off habit. Three
+states:
 
 - **Plan-included** — draws down a usage allowance; no marginal dollars.
 - **Plan-included, capped** — included only up to a share of the allowance;
@@ -35,17 +73,19 @@ Two refinements the states force:
   findings, not rewrites — apply fixes back on the building model); builds are
   the bulk.
 
-**The rule, in the principal's own words (2026-09-19): "the cheapest model
-that can do a good job is the one that should be used for every job including
+**The rule, in the principal's own words (2026-09-19): "the cheapest model that
+can do a good job is the one that should be used for every job including
 orchestration."** *Every* job — building, orchestrating a queue run, fan-out,
 and the judgement calls in between. No seat is reserved for the top model by
 its name; a seat is filled by the cheapest model that does *that seat's work
 well*, which is why review still lands where it does — a cold review pass runs
 on the tier the principal names, currently Fable (`REVIEW.md`; confirmed
 2026-09-19: "fable reviews remain fable reviews"), because that is his
-judgement of what doing that job well takes, not because capability is owed
-the seat. Read "most capable available" anywhere in this house as shorthand
-for *the cheapest that does this job well at this job's stakes*.
+judgement of what doing that job well takes, not because capability is owed the
+seat. It is the same rule as the two questions above (the repo's reading): "can
+do a good job" is the first, and "cheapest" is the second, for the whole job
+and never per token. Read "most capable available" anywhere in this house as
+shorthand for *the cheapest that does this job well at this job's stakes*.
 
 **This is a standing default, not a question.** A session picks its own tier
 and any sub-agents' tiers from the rule above — cheapest-drawing tier that
@@ -144,10 +184,12 @@ with the principal's words of 2026-10-04 and the whole process it protects.
 
 ## The compute pool — CI minutes
 
-**CI compute** sits beside the model spend above, metered by the forge
-(GitHub Actions) in **minutes**. Same know-the-marginal-cost
-discipline, but its meter is coupled to something the model billing states are
-not — **repository visibility**:
+**CI compute** is metered by the forge (GitHub Actions) in **minutes**, and it
+is part of the same choice as the model: the minutes a job burns count in its
+whole cost (§ *Match the model to the job*), so on a metered repo a cheaper
+model that takes more pushes to go green has spent those runs too. Same
+know-the-marginal-cost discipline, but its meter is coupled to something the
+model billing states are not — **repository visibility**:
 
 - **Public repo → runs are free** — on standard hosted runners; larger/GPU
   runners bill even when public. A safety gate can fire on every push at no
@@ -252,11 +294,9 @@ optimism: cheap-model work is safe where failure is *catchable* — a validator,
 a test suite, a gate — because the floor converts a capability gap into a
 caught failure instead of a shipped one. Where failure would be silent or the
 work is judgement-heavy — doctrine text, review verdicts, structural design —
-capability *is* the safety property; pay for it. Above all, price the *job*,
-not the token: a dearer model that completes the work in fewer turns, retries
-and re-reviews is often the cheaper way to get it done — per-token rates
-compare models, but only cost-to-done compares outcomes. The rework rule is
-the same truth seen from the failure side: a cheap attempt that fails and is
+capability *is* the safety property; pay for it. Price the *job*, not the
+token (§ *Match the model to the job*). The rework rule is that seen from the
+failure side: a cheap attempt that fails and is
 redone on the capable model costs more than starting capable, so when a
 hand-up looks likely, escalate up front.
 

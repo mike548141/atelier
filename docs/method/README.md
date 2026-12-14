@@ -54,11 +54,12 @@ Read in this order:
    gets one free from git, data does not.
    **Canonical here**; `ros` keeps its tiki bearings + review case-law and
    points up.
-12. **`ECONOMICS.md`** — match the model to the job by risk (workhorse builds,
-   capable tier reviews), the billing states of the marginal token, the
-   marginal-cost self-check, tiered authority, and
-   session hygiene. **Canonical here**; the estate-specific numbers (prices,
-   model roster, session-overhead figure) stay person-local in `ros`.
+12. **`ECONOMICS.md`** — match the model to the job: effective first, then
+   efficient for the whole job (workhorse builds, capable tier reviews), the
+   billing states of the marginal token, the marginal-cost self-check, tiered
+   authority, and session hygiene. **Canonical here**; the estate-specific
+   numbers (prices, model roster, session-overhead figure) stay person-local in
+   `ros`.
 13. **`COMMUNICATION.md`** — calibrate replies to the person reading them: each
    principal keeps a person-local "working with me" calibration (ordering,
    density, visual structure, tone, locale), maintained from dated evidence.

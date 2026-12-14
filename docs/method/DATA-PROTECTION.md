@@ -31,9 +31,10 @@ before a risky op is cheap; it is the difference between "undo" and "gone".
 ## Where the act is irreversible, a report is not evidence
 
 **Where an action cannot be undone, a tool's own report is not sufficient
-evidence for it: corroborate from the artefacts.** Narrow on purpose. "Distrust
-your tools" would be ignored within a day, and should be; this binds only at
-the irreversible act, where the cost of a wrong report is the data.
+evidence for it: corroborate from the artefacts**, comparing them in full
+(`PRINCIPLES.md` §5, *Compare in full*). Narrow on purpose. "Distrust your
+tools" would be ignored within a day, and should be; this binds only at the
+irreversible act, where the cost of a wrong report is the data.
 
 A tool's report can be corrupted independently of its work (`EVIDENCE.md` §14
 makes the same point from the side of the tool you built). The case that earned
