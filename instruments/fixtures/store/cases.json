@@ -103,5 +103,20 @@
    "m2|r2": 14
   },
   "unkeyed": 1
+ },
+ "subagents": {
+  "session": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+  "ids": [
+   "a1",
+   "b2"
+  ],
+  "meta": {
+   "a1": {
+    "description": "Find the parsers",
+    "model": "opus"
+   },
+   "b2": {}
+  },
+  "none": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl"
  }
 }

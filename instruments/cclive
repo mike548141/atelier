@@ -549,16 +549,13 @@ function collectTranscripts(projects, now, freshMs) {
       if (!had || m > had.mtimeMs) files.set(session, { file, mtimeMs: m });
       if (now - m <= freshMs) fresh.push({ file, session, agent: null, mtimeMs: m });
       if (now - m > horizon) continue;
-      const sub = path.join(dir, session, 'subagents');
-      let names;
-      try { names = fs.readdirSync(sub); } catch { continue; }
-      for (const n of names) {
-        if (!/^agent-.+\.jsonl$/.test(n)) continue;
-        const af = path.join(sub, n);
+      const subs = store.subagentLogs(file);
+      if (!subs) continue;
+      for (const al of subs.logs) {
         let am;
-        try { am = fs.statSync(af).mtimeMs; } catch { continue; }
+        try { am = fs.statSync(al.file).mtimeMs; } catch { continue; }
         stats.agentLogsWalked++;
-        if (now - am <= freshMs) fresh.push({ file: af, session, agent: n.slice('agent-'.length, -'.jsonl'.length), mtimeMs: am });
+        if (now - am <= freshMs) fresh.push({ file: al.file, session, agent: al.id, mtimeMs: am });
       }
     }
   }

@@ -300,11 +300,6 @@ test('agents: the two chips hold their place in every case (stable field set)', 
   }
 });
 
-test('subagentDir resolves the store from a live log and an archive mirror alike', () => {
-  assert.equal(cc.subagentDir('/p/-repo/abc.jsonl'), path.join('/p/-repo/abc', 'subagents'));
-  assert.equal(cc.subagentDir('/p/-repo/abc.jsonl.gz'), path.join('/p/-repo/abc', 'subagents'));
-});
-
 test('the summary line reports the context peak; a log without usage omits it', () => {
   assert.match(head(FIXTURE), /12k context/);
 

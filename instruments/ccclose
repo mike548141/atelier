@@ -1699,18 +1699,15 @@ async function checkSubagents(file, t, all = false) {
   const L = 'Subagents finished';
   const zero = { reported: 0, stopped: 0, unconsumed: 0, running: 0, cut: 0, failed: 0 };
   if (!file) return { ...check('subagents', L, 'na', 'not applicable — no transcript, so no subagents/ directory to read'), counts: null, agents: [] };
-  const dir = path.join(path.dirname(file), path.basename(file, '.jsonl'), 'subagents');
-  if (!isDir(dir)) return { ...check('subagents', L, 'na', 'not applicable — no subagents/ directory beside the transcript'), counts: { agents: 0, ...zero }, agents: [] };
+  const sub = store.subagentLogs(file);
+  if (!sub) return { ...check('subagents', L, 'na', 'not applicable — no subagents/ directory beside the transcript'), counts: { agents: 0, ...zero }, agents: [] };
   if (!t) return { ...check('subagents', L, 'warn', 'unknown — the transcript could not be read, so no agent\'s end can be matched to a notification'), counts: null, agents: [] };
-  let names = [];
-  try { names = fs.readdirSync(dir).filter((n) => /^agent-.+\.jsonl$/.test(n)).sort(); } catch {}
   const agents = [];
-  for (const n of names) {
-    const id = n.slice('agent-'.length, -'.jsonl'.length);
-    let meta = {};
-    try { meta = JSON.parse(fs.readFileSync(path.join(dir, `agent-${id}.meta.json`), 'utf8')) || {}; } catch {}
+  for (const al of sub.logs) {
+    const id = al.id;
+    const meta = store.subagentMeta(al);
     let own;
-    try { own = await readAgent(path.join(dir, n)); } catch { own = { stop: null, blocks: [], lastTs: null, assistants: 0 }; }
+    try { own = await readAgent(al.file); } catch { own = { stop: null, blocks: [], lastTs: null, assistants: 0 }; }
     const a = { id, meta, ...own };
     const j = judgeAgent(a, t);
     agents.push({
@@ -2390,14 +2387,13 @@ function noteLaunchResult(t, id, b, o) {
 async function readSubagentShells(file, t) {
   t.subShells = [];
   t.subUnreadable = 0;
-  const dir = path.join(path.dirname(file), path.basename(file, '.jsonl'), 'subagents');
-  let names = [];
-  try { names = isDir(dir) ? fs.readdirSync(dir).filter((n) => /^agent-.+\.jsonl$/.test(n)).sort() : []; } catch { t.subUnreadable++; return; }
-  for (const n of names) {
+  const sub = store.subagentLogs(file);
+  if (sub && sub.unreadable) { t.subUnreadable++; return; }
+  for (const al of sub ? sub.logs : []) {
     const m = { launched: [], launchById: new Map(), stopOps: [], stopById: new Map(), seq: 0, shell: [], shellById: new Map() };
     const notes = new Map();
     try {
-      const rl = readline.createInterface({ input: fs.createReadStream(path.join(dir, n)), crlfDelay: Infinity });
+      const rl = readline.createInterface({ input: fs.createReadStream(al.file), crlfDelay: Infinity });
       for await (const ln of rl) {
         const wantUse = ln.includes('run_in_background') || ln.includes('TaskStop') || ln.includes('KillShell');
         const wantNote = ln.includes('<task-notification>');
@@ -2422,7 +2418,7 @@ async function readSubagentShells(file, t) {
       }
     } catch { t.subUnreadable++; continue; }
     const launched = m.launched.filter((e) => e.leg === 'background');
-    if (launched.length) t.subShells.push({ agent: n.replace(/^agent-/, '').replace(/\.jsonl$/, ''), launched, notes, stopOps: m.stopOps });
+    if (launched.length) t.subShells.push({ agent: al.id, launched, notes, stopOps: m.stopOps });
   }
 }
 
@@ -3013,11 +3009,10 @@ async function commitEvidence(file, t) {
   const evs = t ? [t.msg] : [];
   const paths = new Set(t ? t.worktrees.map((x) => x.path) : []);
   let unreadable = 0;
-  const dir = file ? path.join(path.dirname(file), path.basename(file, '.jsonl'), 'subagents') : null;
-  let names = [];
-  try { names = dir && isDir(dir) ? fs.readdirSync(dir).filter((n) => /^agent-.+\.jsonl$/.test(n)).sort() : []; } catch { unreadable++; }
-  for (const n of names) {
-    const rl = readline.createInterface({ input: fs.createReadStream(path.join(dir, n)), crlfDelay: Infinity });
+  const sub = file ? store.subagentLogs(file) : null;
+  if (sub && sub.unreadable) unreadable++;
+  for (const al of sub ? sub.logs : []) {
+    const rl = readline.createInterface({ input: fs.createReadStream(al.file), crlfDelay: Infinity });
     const ev = MsgEvidence(), log = CmdLog();
     evs.push(ev); logs.push(log);
     try {

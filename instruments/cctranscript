@@ -670,17 +670,6 @@ function contextOf(usage) {
 // harness of the day used (Agent now, Task in older logs).
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 
-// The sibling store the harness writes one log into per agent that actually RAN:
-// <session-uuid>/subagents/agent-<id>.jsonl, beside <session-uuid>.jsonl.
-// ccarchive(1) captures every .jsonl at any depth and mirrors it at the same
-// relative path, so this resolves in archive mode too — just gzipped. The
-// .meta.json sidecar beside each log is NOT captured (it isn't a .jsonl), which
-// is why the count keys on the logs alone and never on the directory's size.
-function subagentDir(file) {
-  const stem = path.basename(file).replace(/\.jsonl(\.gz)?$/, '');
-  return path.join(path.dirname(file), stem, 'subagents');
-}
-
 // How many subagents finished, or null for "this store never said".
 //
 // Known two ways. Either the directory reads (count its per-agent logs — a
@@ -698,10 +687,9 @@ function subagentDir(file) {
 // agent logs into this same directory, while `started` only sees the principal's
 // own spawn calls, so finished legitimately runs ahead on a nested run.
 function finishedAgents(file, started) {
-  let names;
-  try { names = fs.readdirSync(subagentDir(file)); }
-  catch { return started === 0 ? 0 : null; }
-  return names.filter((n) => n.endsWith('.jsonl') || n.endsWith('.jsonl.gz')).length;
+  const sub = store.subagentLogs(file);
+  if (!sub || sub.unreadable) return started === 0 ? 0 : null;
+  return sub.logs.length;
 }
 
 // Build the ordered list of turns from a session log, plus how big the context
@@ -1652,7 +1640,7 @@ module.exports = {
   styleInline, fmtTime, dateOf, toolSummary, toolSearchText, encodeProjectDir, nameByFolder,
   readTurns, numberTurns, defaultArchiveDest, readLogText, isDatalessFlags, sessionRecord, statFlagsBatch, gunzipHead, gunzipHeadEx,
   firstUserPromptText, FIRST_PROMPT_PREFIX, HEAD_BYTES,
-  subagentDir, finishedAgents, escapeRegex, rawForms, scanText, excerptAround,
+  finishedAgents, escapeRegex, rawForms, scanText, excerptAround,
   valueFlagError, regexGateSafe,
   isHumanQueuedCommand, isNotificationQueuedCommand, classifyUserRecord, renderCommand, stripElements, HARNESS_TAGS, COMMAND_TAGS, COMMAND_WRAPPER_TAGS,
 };

@@ -103,6 +103,41 @@ function readLogText(file) {
   return file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8');
 }
 
+// --- a session's subagent logs -------------------------------------------------
+// The harness writes one log per agent that actually RAN, beside the session's own:
+// <session-uuid>/subagents/agent-<id>.jsonl next to <session-uuid>.jsonl, with an
+// agent-<id>.meta.json sidecar (description, model). ccarchive mirrors every .jsonl
+// at the same relative path, gzipped, so this reads a mirror as it reads the live
+// store (the sidecar is mirrored as .meta.json.gz). Other entries (a model-calls/
+// folder, a stray file) are not logs.
+const AGENT_LOG = /^agent-(.+)\.jsonl(\.gz)?$/;
+function sessionStem(file) { return path.basename(file).replace(/\.jsonl(\.gz)?$/, ''); }
+function subagentDir(file) { return path.join(path.dirname(file), sessionStem(file), 'subagents'); }
+
+// The agent logs of the session whose own log is `file`, sorted by name:
+//   null                                 no subagents folder (the session ran none, or the store never kept them)
+//   { dir, logs: [{ id, name, file }], unreadable }   unreadable: the folder is there and cannot be read
+// Names only: no log is opened, so an iCloud-evicted mirror is not fetched back.
+function subagentLogs(file) {
+  const dir = subagentDir(file);
+  let names;
+  try { names = fs.readdirSync(dir); } catch (e) {
+    return e && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? null : { dir, logs: [], unreadable: true };
+  }
+  const logs = [];
+  for (const name of names.sort()) {
+    const m = AGENT_LOG.exec(name);
+    if (m) logs.push({ id: m[1], name, file: path.join(dir, name) });
+  }
+  return { dir, logs, unreadable: false };
+}
+
+// One agent's sidecar, or {} when it is missing or unreadable.
+function subagentMeta(log) {
+  const gz = log.file.endsWith('.gz');
+  try { return JSON.parse(readLogText(log.file.replace(/\.jsonl(\.gz)?$/, '.meta.json') + (gz ? '.gz' : ''))) || {}; } catch { return {}; }
+}
+
 // --- iCloud dataless-file awareness --------------------------------------
 // iCloud Drive's "Optimise Mac Storage" evicts the local bytes of files it
 // judges unused, leaving a *dataless* placeholder: the content still lives in
@@ -190,6 +225,6 @@ function datalessPaths(paths) {
 
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
-  parseRecord, extractText, messageKey, keepRicher,
+  parseRecord, extractText, messageKey, keepRicher, sessionStem, subagentDir, subagentLogs, subagentMeta,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,
 };

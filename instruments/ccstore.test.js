@@ -142,3 +142,25 @@ test('one message written on several lines is kept once, as its fullest copy', (
   assert.equal(store.messageKey({ message: {} }), null);
   assert.equal(store.messageKey(null), null);
 });
+
+test('a session\'s subagent logs are its agent-<id> logs, live or mirrored, and nothing else in that folder', () => {
+  const dir = (rel) => path.join(FIXTURES, 'projects', rel);
+  const got = store.subagentLogs(dir(cases.subagents.session));
+  assert.equal(got.unreadable, false);
+  assert.deepEqual(got.logs.map((l) => l.id), cases.subagents.ids);
+  assert.deepEqual(got.logs.map((l) => l.name), cases.subagents.ids.map((i) => `agent-${i}.jsonl`));
+  for (const l of got.logs) assert.deepEqual(store.subagentMeta(l), cases.subagents.meta[l.id]);
+  assert.equal(store.subagentLogs(dir(cases.subagents.none)), null);
+  assert.equal(store.subagentDir('/p/-repo/abc.jsonl'), path.join('/p/-repo/abc', 'subagents'));
+  assert.equal(store.subagentDir('/p/-repo/abc.jsonl.gz'), path.join('/p/-repo/abc', 'subagents'));
+  // A mirror: the same folder, every file gzipped, the sidecar as .meta.json.gz.
+  const w = world(), zlib = require('node:zlib');
+  const mirror = path.join(w.base, 'mirror', '-w-alpha');
+  fs.mkdirSync(path.join(mirror, 'abc', 'subagents'), { recursive: true });
+  fs.writeFileSync(path.join(mirror, 'abc.jsonl.gz'), zlib.gzipSync('{}\n'));
+  fs.writeFileSync(path.join(mirror, 'abc', 'subagents', 'agent-q9.jsonl.gz'), zlib.gzipSync('{}\n'));
+  fs.writeFileSync(path.join(mirror, 'abc', 'subagents', 'agent-q9.meta.json.gz'), zlib.gzipSync('{"description":"mirrored"}'));
+  const m = store.subagentLogs(path.join(mirror, 'abc.jsonl.gz'));
+  assert.deepEqual(m.logs.map((l) => l.id), ['q9']);
+  assert.deepEqual(store.subagentMeta(m.logs[0]), { description: 'mirrored' });
+});
