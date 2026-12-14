@@ -93,3 +93,12 @@
     exact one), `ccrepo`'s cache, and the line cap in `datescan`, `spellscan`,
     `wrapscan` and `stampscan`. Every other cut value is display.
     **Left:** filing the ones worth a fix. The child repos were not swept.
+  - ✅ **Closed 2026-12-14 (queue run 4817868d).** The rule is in doctrine and the sweep
+    has run; its hits are filed as [`020`](020-fix-the-checks-that-compare-less-than-they-claim.md).
+    The review bar, for the rule (its pass is `160/2110`):
+    - **Commitment:** every check that authorises a deletion, an overwrite or a publication
+      is judged by this paragraph, here and in the child repos.
+    - **Worst failure:** a check is trusted as exact when it is not, or the rule reads as so
+      strict that it is ignored.
+    - **Why the floor misses it:** no scanner reads it, and a weak check prints the same
+      tick as an exact one.

@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1027, wt: atelier-qr-4817-econ) 🎯 **Update the doctrine's economics so "the right model for the job"
+- [ ] **Update the doctrine's economics so "the right model for the job"
       means effective first, then efficient, with every real-money cost
       counted, not only the plan's** `[M][doctrine]`. Mike commissioned this,
       2026-11-12. Verbatim:
@@ -88,3 +88,10 @@
         `skills/session/onramp.md` is unchanged: no session picks a model there.
         **Left:** (d), the measured comparison (one job, two models, cost and
         quality), which the text marks as not done; and the review line above.
+      - The review bar, for the rewording (its pass is `160/2110`):
+        - **Commitment:** every model pick, here and in every child repo, is made by these
+          two questions.
+        - **Worst failure:** a dearer model is justified by a whole-job saving nobody
+          measured, or a weak one is passed as effective.
+        - **Why the floor misses it:** no guard judges whether a model fits a job, and
+          overspend looks like ordinary use.
