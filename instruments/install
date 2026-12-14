@@ -3,6 +3,7 @@
 #   * each CLI  → a symlink in ~/.local/bin (on PATH)
 #   * each man page (man/*.1) → a symlink in ~/.local/share/man/man1 (on MANPATH)
 #   * atelier-menu/ → ~/.claude/skills/atelier (the bare /atelier menu)
+#   * an already-installed ccpdf renderer (pdftoppm) is rebuilt if its source is newer
 #
 # Idempotent: safe to re-run after adding a tool or on a fresh machine. Only
 # touches symlinks it owns (ones pointing back into this dir); never clobbers
@@ -74,6 +75,30 @@ if [ -d "$MAN_DEST" ]; then
     rm "$plink"
     echo "clean $(basename "$plink") — stale man link removed ($ptarget)"
   done
+fi
+
+# ccpdf: keep an installed renderer current. `ccpdf/setup` puts a compiled build
+# on PATH as `pdftoppm`, and a compiled binary does not follow a git pull: the
+# one installed here once predated the pixel-budget fix by two months and nothing
+# said so (review CCR3). So when the renderer under DEST is OURS (a regular file
+# that links PDFKit, never a symlink and never a real poppler) and its source is
+# newer than it, rebuild it through setup. Never the first install: that puts a
+# binary under another tool's name and stays a deliberate `ccpdf/setup`.
+PDF_SRC="$BIN_DIR/ccpdf/pdfrender.swift"
+PDF_BIN="$DEST/pdftoppm"
+if [ -f "$PDF_SRC" ] && [ -x "$BIN_DIR/ccpdf/setup" ]; then
+  if [ -L "$PDF_BIN" ]; then
+    echo "skip  ccpdf — $PDF_BIN is a link, so it is not ours to rebuild" >&2
+  elif [ ! -f "$PDF_BIN" ]; then
+    echo "note  ccpdf is not installed — run instruments/ccpdf/setup to read PDF files" >&2
+  elif ! grep -aq 'PDFKit.framework' "$PDF_BIN"; then
+    echo "skip  ccpdf — $PDF_BIN is not the PDFKit renderer, so it is left alone" >&2
+  elif [ "$PDF_SRC" -nt "$PDF_BIN" ]; then
+    echo "ccpdf  renderer is older than its source — rebuilding with ccpdf/setup"
+    "$BIN_DIR/ccpdf/setup" || echo "warn  ccpdf rebuild failed; the old renderer is still in place" >&2
+  else
+    echo "ccpdf  renderer is current"
+  fi
 fi
 
 # The bare /atelier menu (board 450/010 row 14): a user-level skill, because a

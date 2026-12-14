@@ -1,4 +1,4 @@
-.TH CCMAIL 1 "2026-11-09" "atelier instruments" "User Commands"
+.TH CCMAIL 1 "2026-12-14" "atelier instruments" "User Commands"
 .SH NAME
 ccmail \- open the Gmail attachments the mailbox connector can only name
 .SH SYNOPSIS
@@ -184,6 +184,15 @@ Both routes are read\-only
 .RI ( gmail.readonly ):
 neither can send, reply, label or delete. Neither is a limit on
 .BR reading .
+.PP
+.B ccmail never deletes, trashes, labels or otherwise changes mail in the
+.B mailbox.
+The only scope it asks for is
+.IR gmail.readonly ,
+and the only Gmail calls it makes are reads of the profile, a message list, one
+message and one attachment. The one thing it deletes is its own cache of
+downloaded files on this machine, described under
+.BR "WHERE FILES LAND" .
 .SH CREDENTIAL STORAGE
 Route 1 adds
 .B no stored secret of its own
@@ -347,24 +356,40 @@ By default each message's attachments go to
 .RI ( $XDG_CACHE_HOME
 is honoured;
 .B CCMAIL_DEST
-overrides the base outright).
+replaces it outright, and then there is no cache: see below).
 .PP
 .B The cache is private and short\-lived.
 Attachments are other people's mail at rest, so
 .B ccmail
 creates its directories 0700 and its files 0600, whatever the umask. On every
 run (except \-\-auth) it also makes any cache path looser than that private,
-and deletes each message folder in which nothing has been written for 30 days,
-then prints one line to standard error saying what it did. It prints nothing
-when there was nothing to do, so
+and deletes each message folder in which nothing has been written or re\-fetched
+for 30 days (a re\-fetch that reuses an identical file renews it; merely reading
+a file does not), then prints one line to standard error saying what it did. It
+prints nothing when there was nothing to do, so
 .B \-\-json
-output on standard output is never disturbed. The sweep deletes only real
-directories directly under the cache root whose names are message ids, never
-follows a symlink, and refuses to run at all if the cache root is a symlink, the
-home directory, the filesystem root or inside a git work tree. A
+output on standard output is never disturbed.
+.PP
+.B The sweep runs only in the cache ccmail made itself.
+That is the built\-in directory (\fI~/.cache/ccmail\fP, or
+\fI$XDG_CACHE_HOME/ccmail\fP when that is an absolute path), and only where it
+finds the marker file
+.I .ccmail\-cache
+that the run which created the directory wrote. A directory made before the
+marker existed is adopted, and marked, only if everything in it is a message
+folder (a real directory named by a sixteen\-character message id); one stray
+file or folder and it is left exactly as found, with a line saying so. A
+directory named by
+.B CCMAIL_DEST
+or by
 .B \-\-dest
-you choose is not part of the cache: it is never swept, and an existing one
-keeps its own permissions (new files in it are still 0600).
+is never swept, never marked and never has its permissions changed, even if it
+holds a marker or message\-id\-like names; an existing one keeps its own
+permissions (new files in it are still 0600). Inside its own cache the sweep
+deletes only real directories directly under the root whose names are
+sixteen\-character message ids (lowercase hex), never follows a symlink, and
+refuses to run at all if the root is a symlink, the home directory, the
+filesystem root or inside a git work tree. Where it is unsure it does nothing.
 .PP
 To clear the cache by hand:
 .BR "rm \-rf ~/.cache/ccmail" .
@@ -431,8 +456,13 @@ Route 2's refresh token. There is no file form.
 .TP
 .IR ~/.cache/ccmail/ <message\-id>/
 Default download destination. Private (0700 and 0600), and emptied of message
-folders untouched for 30 days. See
+folders not written or re\-fetched for 30 days. See
 .BR "WHERE FILES LAND" .
+.TP
+.I ~/.cache/ccmail/.ccmail\-cache
+The marker the run that creates the cache writes. The sweep works only where it
+finds it. Delete it and ccmail stops tidying that directory (it is not re\-made
+unless the directory holds nothing but message folders).
 .SH ENVIRONMENT
 .TP
 .B CCMAIL_CONFIG
@@ -443,12 +473,18 @@ Path to the cloud CLI used by route 1, when it is not in the usual places. An
 agent shell is not a login shell and may not see it on PATH.
 .TP
 .B CCMAIL_DEST
-Base directory for downloads, replacing the cache default.
+Base directory for downloads, replacing the cache default. A directory named
+here is
+.B never swept,
+never marked and never has its permissions changed: the clean\-up runs only in
+the cache ccmail created itself, so this can safely be an existing folder.
 .TP
 .B XDG_CACHE_HOME
 Honoured when
 .B CCMAIL_DEST
-is unset.
+is unset: the cache is
+.IR $XDG_CACHE_HOME/ccmail .
+A relative path is ignored by the sweep.
 .SH EXAMPLES
 Set up once on this machine:
 .PP

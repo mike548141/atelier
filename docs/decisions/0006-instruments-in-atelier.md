@@ -161,7 +161,9 @@ did not have. That is recorded here rather than left implicit, with the controls
 that make it acceptable:
 
 - **One scope, read-only** — `gmail.readonly`, on the operator's own mailbox. It
-  cannot send, reply, label, delete, or reach another mailbox. The tempting
+  cannot send, reply, label, delete, or reach another mailbox (*true of the
+  personal grant; route 1, added by the amendment below, reaches every mailbox
+  in the domain: see the 2026-11-09 addendum*). The tempting
   alternative for a Workspace **administrator** — a service account with
   domain-wide delegation — was considered and **rejected**: it needs no browser
   consent and never expires, but it can be pointed at any mailbox in the domain
@@ -178,11 +180,20 @@ that make it acceptable:
 - **Nothing personal in the shipped code** — the account, the client and every
   path are resolved at runtime, so the file publishes safely, as ADR 0005
   requires of everything here.
+- **Its reach is stated per route** (*added 2026-11-22; see the 2026-11-09
+  addendum*) — the instrument's ADR entry carries a line saying what a
+  compromised session on the machine can read with the credential, route by
+  route, so a ruling on the credential is never a ruling on an incomplete
+  picture. The principal chose, on 2026-11-22, the option *"Yes, make it
+  standing (Recommended)"* to a question whether this should bind every future
+  credential-holding instrument: an answer to an option put to him, not a ruling
+  in his own words.
 
 **Consequences:** the layer's charter is unchanged (value is the teammateship,
 observing or extending it), but the *review surface* widens — a future instrument
-holding a credential inherits these four controls as the precedent to meet or to
-argue against explicitly. `ccmail` also carries the layer's first
+holding a credential inherits these controls (the four above, and the fifth
+added 2026-11-22) as the precedent to meet or to argue against explicitly.
+`ccmail` also carries the layer's first
 **human-in-the-loop install step**: `./instruments/install` puts it on `PATH`, but
 `ccmail --auth` needs a terminal and a browser once per machine, and no agent
 session can perform it. That is a stated limit, not a defect — a credential an
@@ -199,7 +210,9 @@ never loose in a file.*
 
 Three things follow, and they sharpen the addendum rather than replace it:
 
-- **The preferred route stores nothing at all.** Where the delegation is
+- **The preferred route stores nothing at all** (*of its own: the route runs on
+  the cloud CLI's login file and reaches every mailbox the identity delegates
+  over; see the 2026-11-09 addendum*). Where the delegation is
   available it adds no credential, so the "first instrument to hold a
   credential" framing is now conditional: it holds one only when it falls back.
 - **The plaintext-file fallback is removed, not deprioritised.** A fallback that
@@ -207,7 +220,7 @@ Three things follow, and they sharpen the addendum rather than replace it:
   Off macOS `ccmail` refuses to store and names the estate's real stores.
 - **A fallback is still owed.** The delegation depends on a cloud login that
   lapses, and an instrument promising "any session, any repo" cannot be dark for
-  a day. Preferring the route that stores nothing is not the same as pretending
+  a day. Preferring the route that stores nothing of its own is not the same as pretending
   the other is unnecessary.
 
 **A correction worth keeping as method, not just as a fact:** the wrong option
@@ -327,7 +340,11 @@ ban on loose secrets applies to that file in spirit, though not to anything
 **Required of every future credential-holding instrument:** its ADR entry
 carries a line stating *what a compromised session on this machine can read
 with it, per route*. Without it a ruling on the credential is a ruling on an
-incomplete picture, which is how this one came to be challenged.
+incomplete picture, which is how this one came to be challenged. This was first
+written by the session that applied the review, not by the principal; on
+2026-11-22 he chose the option *"Yes, make it standing (Recommended)"* when it
+was put to him, and it now sits in the controls list of the 2026-09-09 addendum,
+which is where the precedent clause points.
 
 **Threats considered for `ccmail`** (review CC3: an instrument that holds a
 credential or opens attacker-supplied bytes lists its threats, and an absent
@@ -339,13 +356,16 @@ list is itself a finding), each with where it is answered:
 | A planted symlink in the destination, redirecting a write | Files are created with `wx`, which refuses an existing path, a link included |
 | A `--dest` that reaches a repository through a symlink | The repo guard resolves real paths before comparing |
 | A message id spliced into a URL or a path | Refused unless lowercase hex |
-| The cache holding other people's mail at rest | Directories 0700, files 0600, tightened on every run, message folders deleted after 30 days (mtime) |
-| The expiry sweep deleting something it should not | It touches only real directories named as message ids directly under the cache root, never follows a symlink, and refuses a root that is a symlink, the home directory, `/` or inside a work tree; pinned by tests |
+| The cache holding other people's mail at rest | Directories 0700, files 0600, tightened on every run: this keeps other local accounts, and backup or sync tooling that honours the modes, out. It does not bind a process running as the operator, which is the adversary above; against that, only the expiry bounds the exposure (message folders deleted after 30 days with nothing written or re-fetched) |
+| The expiry sweep deleting something it should not | It runs only in the cache `ccmail` made itself: the built-in location, and only where the marker file the creating run wrote is found; a directory `CCMAIL_DEST` or `--dest` names is never swept, marked or re-permissioned. Inside the cache it touches only real directories named by a sixteen-character message id directly under the root, never follows a symlink, and refuses a root that is a symlink, the home directory, `/` or inside a work tree; where it is unsure it does nothing. Pinned by tests, the `/` refusal as a pure function |
+| The sweep's root being supplied from the environment (`CCMAIL_DEST` pointed at an operator's own folder) | The sweep never runs there; the probe that deleted four folders is a test |
+| The tool, or its credential, changing mail in the mailbox | Only `gmail.readonly` is asked for; every Gmail call `ccmail` makes is a read of the profile, a message list, a message or an attachment, and the one thing it deletes is its own local cache. Tests pin the scope, the HTTP method of the Gmail helper and the endpoints named in the source |
 | A hostile PDF exhausting memory in `ccpdf` | A pixel budget (default 64 million) refuses a page over it, before allocating; the JavaScript and launch actions of a PDF were probed and did nothing in PDFKit |
 | A hostile Office container | `--text` reads it with `unzip -p` into a bounded buffer and never executes it |
 | A local process answering the loopback consent | `state` and a PKCE challenge; a request without the state is ignored |
 | A compromised session using the credential | Not prevented: stated above, per route |
-| A stalled connection hanging a session | A 60-second idle timeout on every request |
+| A stalled connection hanging a session | A 60-second idle timeout on every request (a response that keeps trickling is not bounded) |
+| A sender's Subject, From or Date carrying a terminal escape or a bidirectional override into a listing | Scrubbed before they are printed by `--search` and the message listing, as the headers file already was |
 
 **Not built, with the reason.** A sandbox profile for the PDF renderer was
 considered: Apple deprecates the facility and a profile is a maintenance

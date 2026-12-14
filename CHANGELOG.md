@@ -25,6 +25,53 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   your repo carries that file. Look at your own checks for a shortened value that reaches a comparison,
   starting with any that authorises a deletion.
 
+### Changed (2026-12-14 — `ccmail`'s second cold pass applied, `160/1200`)
+The principal answered every finding of the review on 2026-11-22 and none had
+been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-reach-cold.md`.
+- **The cache clean-up runs only in the cache `ccmail` made itself (CCR1).** It
+  deleted under whatever `CCMAIL_DEST` named: pointed at an operator's folder,
+  `--status` removed four old subfolders (`2024`, `1`, `cafe`, `deadbeef`) and
+  made the folder 0700. Now a directory `CCMAIL_DEST` or `--dest` names is never
+  swept, marked or re-permissioned. The sweep works only in the built-in cache
+  (`~/.cache/ccmail`, or `$XDG_CACHE_HOME/ccmail` when absolute) and only where
+  the `.ccmail-cache` marker the creating run wrote is found. A cache from before
+  the marker is adopted only if it holds nothing but message folders; anything
+  else in it and it is left as found, with a line saying so. A folder name must be
+  the sixteen-character message id to be deleted or tightened. The reviewer's
+  probe is a test, with the sweep still working in its own cache as the control.
+  `man ccmail` (ENVIRONMENT, WHERE FILES LAND) and the README say what is true.
+- **It never changes the mailbox.** Stated in the man page, the README and the
+  ADR, and pinned by tests: the only scope is `gmail.readonly`, the Gmail helper
+  can send only GET, and the endpoints the source names are reads.
+- **`instruments/install` keeps `ccpdf` current (CCR3).** If the installed
+  `pdftoppm` is this renderer (a regular file linking PDFKit, not a link and not
+  a real poppler) and `pdfrender.swift` is newer, install rebuilds it through
+  `ccpdf/setup`. It never makes a first install. The machine's own renderer
+  predated the pixel-budget fix and needs one run of `instruments/install`.
+- **Wording that contradicted the reach statement (CCR2).** The tool's header,
+  its `--help` notes ("your own mailbox and nothing else") and two code comments,
+  and ADR 0006's controls list and 2026-09-09 amendment, said "stores nothing" or
+  "cannot reach another mailbox" of a route that reaches the whole domain; each now
+  says what is true, in the form the withdrawn fallback line already used.
+- **A re-fetch renews a folder, and the words say "written or re-fetched" (CCR4).**
+  An identical re-fetch used to write nothing, so a folder aged 29 days was swept
+  two days later.
+- **Listings are scrubbed (CCR5).** `--search` and the message listing print the
+  sender's Subject, From and Date with control and bidirectional characters
+  replaced, as filenames and the headers file already were.
+- **ADR 0006 (CCR6, CCR7).** The cache row of the threat table says the 0700/0600
+  modes keep other local accounts out and do not bind a process running as the
+  operator; only the expiry does. The per-route reach statement is now a fifth
+  control in the list the precedent clause points at, after the principal chose
+  *"Yes, make it standing (Recommended)"* on 2026-11-22 (an answer to an option,
+  not a ruling in his own words). The code comment calling 30 days "the
+  operator's ruling" now says it is an answer he gave to an option.
+- **Tests (CCR8).** Every spawned test uses a scratch `HOME` with neither
+  `XDG_CACHE_HOME` nor `CCMAIL_DEST` (a developer's real cache was reachable);
+  the `/` and home-directory refusal is a pure function with its own test.
+- **Adopter action.** Run `./instruments/install` again: it rebuilds an installed
+  `pdftoppm` older than its source.
+
 ### Added (2026-12-13 — long runs say where they are, live sessions are all seen, and repeated code folds into one place, `320/1150`, `490/*`)
 - **`ccfleet status`** (`320/1150`) gives one reading of a long run: what is done, running and queued,
   the budgets, the computer's load, heat, memory and disk, and whether the processes are healthy. It
@@ -1772,8 +1819,11 @@ applied as written. Review: `docs/reviews/2026-09-25-0715-ccmail-build-cold.md`.
   hex, same or colliding names are suffixed instead of overwritten, name caps
   count bytes and cap the extension, one failing attachment no longer aborts the
   batch (exit 1, each named), a part with no id and no data is skipped, bidi and
-  control characters are removed from names and listings, requests time out
-  after 60 seconds, `&#x..;` references decode, and an unreadable Keychain is an
+  control characters are removed from names and listings (*listings: only
+  filenames at first; the sender's Subject, From and Date lines were scrubbed on
+  2026-12-14, `210/130`'s second round*), requests time out after 60 seconds of
+  silence (an idle timeout, not a limit on a response that keeps trickling),
+  `&#x..;` references decode, and an unreadable Keychain is an
   error rather than "nothing stored".
 - **Docs against behaviour (CC7) and consent (CC8).** `--get` with no value, or
   followed by an option, is refused (the man page no longer says a bare `--get`

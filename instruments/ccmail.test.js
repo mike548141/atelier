@@ -432,10 +432,27 @@ function seedFolder(root, id, { days = 0, dirMode = 0o755, fileMode = 0o644, nam
 
 const mode = (p) => fs.lstatSync(p).mode & 0o777;
 
-function cacheRoot() {
+// A real Gmail message id is sixteen hex characters, and so is the only folder
+// name the sweep will touch (review CCR1). Pads a short tag to that shape.
+const id16 = (tag) => tag.padStart(16, '0');
+
+// An environment for spawning the tool with nothing of the developer's own in
+// it: a scratch HOME, and neither XDG_CACHE_HOME nor CCMAIL_DEST (review CCR8:
+// inheriting either could point a test's sweep at a real cache).
+function cleanEnv(home, extra = {}) {
+  const env = { ...process.env, HOME: home, PATH: '/nonexistent', CCMAIL_CONFIG: path.join(home, 'none.json'), ...extra };
+  delete env.XDG_CACHE_HOME;
+  delete env.CCMAIL_DEST;
+  return { ...env, ...extra };
+}
+
+// A cache root as ccmail itself leaves one: made by it, so it carries the marker
+// the sweep looks for. `marked: false` is a directory ccmail did not make.
+function cacheRoot({ marked = true } = {}) {
   const root = path.join(fs.realpathSync(tmpdir()), 'ccmail');
   fs.mkdirSync(root, { mode: 0o755 });
   fs.chmodSync(root, 0o755);
+  if (marked) fs.writeFileSync(path.join(root, cc.CACHE_MARKER), 'ccmail cache: test\n');
   return root;
 }
 
@@ -443,7 +460,7 @@ function cacheRoot() {
 
 test('cacheHygiene makes a world-readable cache private, root and contents', () => {
   const root = cacheRoot();
-  const a = seedFolder(root, 'aaaa1111');
+  const a = seedFolder(root, id16('aaaa1111'));
   const rep = cc.cacheHygiene(root);
   assert.equal(mode(root), 0o700);
   assert.equal(mode(a.dir), 0o700);
@@ -456,24 +473,24 @@ test('cacheHygiene makes a world-readable cache private, root and contents', () 
 
 test('cacheHygiene deletes message folders older than 30 days and keeps the rest', () => {
   const root = cacheRoot();
-  const old = seedFolder(root, 'dead0001', { days: 31 });
-  const fresh = seedFolder(root, 'f00d0002', { days: 29 });
+  const old = seedFolder(root, id16('dead0001'), { days: 31 });
+  const fresh = seedFolder(root, id16('f00d0002'), { days: 29 });
   // A folder whose directory is old but which holds a recently written file is
   // live: a re-fetch renews it.
-  const renewed = seedFolder(root, 'cafe0003', { days: 40 });
+  const renewed = seedFolder(root, id16('cafe0003'), { days: 40 });
   fs.writeFileSync(path.join(renewed.dir, 'new.pdf'), 'x');
   const rep = cc.cacheHygiene(root);
-  assert.deepEqual(rep.removed, ['dead0001']);
+  assert.deepEqual(rep.removed, [id16('dead0001')]);
   assert.ok(!fs.existsSync(old.dir));
   assert.ok(fs.existsSync(fresh.dir));
   assert.ok(fs.existsSync(renewed.dir));
-  assert.match(cc.hygieneLine(rep), /removed 1 message folder\(s\) not touched for 30\+ days/);
+  assert.match(cc.hygieneLine(rep), /removed 1 message folder\(s\) not written or re-fetched for 30\+ days/);
 });
 
 test('cacheHygiene honours an injected clock and window', () => {
   const root = cacheRoot();
-  const f = seedFolder(root, 'beef0004', { days: 2 });
-  assert.deepEqual(cc.cacheHygiene(root, { days: 1 }).removed, ['beef0004']);
+  const f = seedFolder(root, id16('beef0004'), { days: 2 });
+  assert.deepEqual(cc.cacheHygiene(root, { days: 1 }).removed, [id16('beef0004')]);
   assert.ok(!fs.existsSync(f.dir));
 });
 
@@ -483,27 +500,27 @@ test('the sweep never follows a symlink entry out of the cache', () => {
   const root = cacheRoot();
   const outside = tmpdir();
   fs.writeFileSync(path.join(outside, 'precious.txt'), 'keep');
-  const link = path.join(root, 'dead0005');           // a hex name, old, a link
+  const link = path.join(root, id16('dead0005'));           // a hex name, old, a link
   fs.symlinkSync(outside, link);
   age(link, 90);
   const rep = cc.cacheHygiene(root);
   assert.ok(fs.existsSync(path.join(outside, 'precious.txt')), 'the target was deleted');
   assert.ok(fs.lstatSync(link).isSymbolicLink(), 'the link itself was removed');
   assert.deepEqual(rep.removed, []);
-  assert.match(cc.hygieneLine(rep), /left alone: dead0005 \(a symlink\)/);
+  assert.match(cc.hygieneLine(rep), new RegExp(`left alone: ${id16('dead0005')} \\(a symlink\\)`));
 });
 
 test('deleting an expired folder removes a symlink inside it, not what it points at', () => {
   const root = cacheRoot();
   const outside = tmpdir();
   fs.writeFileSync(path.join(outside, 'precious.txt'), 'keep');
-  const old = seedFolder(root, 'dead0006', { days: 60 });
+  const old = seedFolder(root, id16('dead0006'), { days: 60 });
   const inner = path.join(old.dir, 'looks-like-an-attachment');
   fs.symlinkSync(outside, inner);
   age(inner, 60);
   age(old.dir, 60);              // adding the link touched the directory
   const rep = cc.cacheHygiene(root);
-  assert.deepEqual(rep.removed, ['dead0006']);
+  assert.deepEqual(rep.removed, [id16('dead0006')]);
   assert.ok(!fs.existsSync(old.dir));
   assert.equal(fs.readFileSync(path.join(outside, 'precious.txt'), 'utf8'), 'keep');
 });
@@ -514,7 +531,7 @@ test('tightening never chmods through a symlink to something outside the cache',
   const victim = path.join(outside, 'victim.txt');
   fs.writeFileSync(victim, 'x');
   fs.chmodSync(victim, 0o644);
-  const a = seedFolder(root, 'aaaa0007');
+  const a = seedFolder(root, id16('aaaa0007'));
   fs.symlinkSync(victim, path.join(a.dir, 'link'));
   cc.cacheHygiene(root);
   assert.equal(mode(victim), 0o644);
@@ -523,20 +540,26 @@ test('tightening never chmods through a symlink to something outside the cache',
 test('the sweep only touches message-id folders, never a stray name or a loose file', () => {
   const root = cacheRoot();
   const stray = seedFolder(root, 'Documents', { days: 400 });     // not hex: not ours
-  const loose = path.join(root, 'dead0008');                      // hex but a file
+  const loose = path.join(root, id16('dead0008'));                      // hex but a file
   fs.writeFileSync(loose, 'x');
   age(loose, 400);
   const traversal = seedFolder(root, 'dead00-09', { days: 400 }); // hex-ish, not hex
+  // Hex, but not a sixteen-character Gmail id: an operator's own `2024` or `cafe`
+  // is not ours to delete (review CCR1).
+  const shortHex = ['2024', '1', 'cafe', 'deadbeef', '0123456789abcde', '0123456789abcdef0'].map(
+    (n) => seedFolder(root, n, { days: 400 }));
   const rep = cc.cacheHygiene(root);
   assert.deepEqual(rep.removed, []);
   assert.ok(fs.existsSync(stray.dir) && fs.existsSync(loose) && fs.existsSync(traversal.dir));
+  for (const f of shortHex) assert.ok(fs.existsSync(f.dir), `${f.dir} was deleted`);
+  assert.equal(mode(shortHex[0].dir), 0o755, 'a name that is not a message id was chmodded');
   // ... and a stray folder keeps its modes: only ccmail's own are tightened.
   assert.equal(mode(stray.dir), 0o755);
 });
 
 test('the sweep refuses a cache root that is a symlink, and deletes nothing through it', () => {
   const real = cacheRoot();
-  const old = seedFolder(real, 'dead000a', { days: 90 });
+  const old = seedFolder(real, id16('dead000a'), { days: 90 });
   const link = path.join(fs.realpathSync(tmpdir()), 'ccmail-link');
   fs.symlinkSync(real, link);
   const rep = cc.cacheHygiene(link);
@@ -550,7 +573,7 @@ test('the sweep refuses the home directory and a git work tree as a cache root',
   const saved = process.env.HOME;
   process.env.HOME = home;
   try {
-    const old = seedFolder(home, 'dead000b', { days: 90 });
+    const old = seedFolder(home, id16('dead000b'), { days: 90 });
     assert.match(cc.cacheHygiene(home).refused, /home directory/);
     assert.ok(fs.existsSync(old.dir));
   } finally {
@@ -560,7 +583,7 @@ test('the sweep refuses the home directory and a git work tree as a cache root',
   fs.mkdirSync(path.join(repo, '.git'));
   const inRepo = path.join(repo, 'cache');
   fs.mkdirSync(inRepo);
-  const old2 = seedFolder(inRepo, 'dead000c', { days: 90 });
+  const old2 = seedFolder(inRepo, id16('dead000c'), { days: 90 });
   assert.match(cc.cacheHygiene(inRepo).refused, /git work tree/);
   assert.ok(fs.existsSync(old2.dir));
 });
@@ -580,18 +603,312 @@ test('every working run tidies the real default cache path, and reports it once'
   const home = fs.realpathSync(tmpdir());
   const root = path.join(home, '.cache', 'ccmail');
   fs.mkdirSync(root, { recursive: true });
-  const old = seedFolder(root, 'dead000d', { days: 45 });
-  const live = seedFolder(root, 'f00d000e', { days: 1 });
-  const env = { ...process.env, HOME: home, PATH: '/nonexistent', CCMAIL_CONFIG: path.join(home, 'none.json') };
-  delete env.XDG_CACHE_HOME;
-  delete env.CCMAIL_DEST;
-  const r = spawnSync(process.execPath, [TOOL, 'f00d000e'], { encoding: 'utf8', env });
+  const old = seedFolder(root, id16('dead000d'), { days: 45 });
+  const live = seedFolder(root, id16('f00d000e'), { days: 1 });
+  const env = cleanEnv(home);
+  const r = spawnSync(process.execPath, [TOOL, id16('f00d000e')], { encoding: 'utf8', env });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /cache {2}made \d+ path\(s\) private; removed 1 message folder/);
   assert.match(r.stderr, /no way in to the mailbox/);
   assert.ok(!fs.existsSync(old.dir));
   assert.equal(mode(live.dir), 0o700);
   assert.equal(mode(live.file), 0o600);
+});
+
+// --- CCR1: the sweep runs only in a cache ccmail made itself ------------------
+
+test('CCR1 probe: a CCMAIL_DEST directory is never swept, tightened or marked', () => {
+  // The reviewer's probe, as a test. An operator's own folder, set as CCMAIL_DEST,
+  // held folders named `2024`, `1`, `cafe`, `deadbeef` and `Invoices`, all 40 days
+  // old; `--status` deleted four and made the directory 0700.
+  const home = fs.realpathSync(tmpdir());
+  const dest = path.join(home, 'operator-downloads');
+  fs.mkdirSync(dest, { mode: 0o755 });
+  fs.chmodSync(dest, 0o755);
+  const names = ['2024', '1', 'cafe', 'deadbeef', 'Invoices', id16('dead0020')];
+  const folders = names.map((n) => seedFolder(dest, n, { days: 40 }));
+  const before = fs.readdirSync(dest).sort();
+  for (const marked of [false, true]) {
+    // Even a directory that carries ccmail's own marker is not swept when the
+    // environment named it: the marker is a second lock, not the first.
+    if (marked) fs.writeFileSync(path.join(dest, cc.CACHE_MARKER), 'ccmail cache: copied in\n');
+    const r = spawnSync(process.execPath, [TOOL, '--status'], {
+      encoding: 'utf8', env: cleanEnv(home, { CCMAIL_DEST: dest }),
+    });
+    assert.equal(r.status, 1, 'no route in the scratch home, so it stops at the door');
+    assert.doesNotMatch(r.stderr, /removed|made \d+ path|not tidied/, r.stderr);
+    for (const f of folders) assert.ok(fs.existsSync(f.dir), `${f.dir} was deleted (marked=${marked})`);
+    assert.equal(mode(dest), 0o755, 'the operator\'s directory was chmodded');
+    assert.equal(mode(folders[0].dir), 0o755, 'a folder in it was chmodded');
+    assert.deepEqual(fs.readdirSync(dest).filter((n) => n !== cc.CACHE_MARKER).sort(), before);
+  }
+  assert.equal(cc.sweepRoot(), cc.sweepRoot());          // pure
+});
+
+test('--status says a CCMAIL_DEST directory is never swept', () => {
+  const home = fs.realpathSync(tmpdir());
+  const dest = path.join(home, 'somewhere');
+  const r = spawnSync(process.execPath, [TOOL, '--status', '--json'], {
+    encoding: 'utf8', env: cleanEnv(home, { CCMAIL_DEST: dest }),
+  });
+  // No route: the JSON is printed before the exit, with the swept flag false.
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.swept, false);
+  assert.equal(j.dest, dest);
+  assert.ok(!fs.existsSync(dest), '--status created the directory');
+});
+
+test('positive control: the same sweep still removes an old folder in ccmail\'s own cache', () => {
+  // XDG_CACHE_HOME/ccmail is the built-in cache. The run made it, so it carries
+  // the marker; an old message folder goes, a new one stays, and a stray name
+  // beside them is left alone.
+  const home = fs.realpathSync(tmpdir());
+  const xdg = path.join(home, 'xdg');
+  const root = path.join(xdg, 'ccmail');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, cc.CACHE_MARKER), 'ccmail cache: made by an earlier run\n');
+  const old = seedFolder(root, id16('dead0021'), { days: 40 });
+  const fresh = seedFolder(root, id16('dead0022'), { days: 2 });
+  const stray = seedFolder(root, '2024', { days: 40 });
+  const r = spawnSync(process.execPath, [TOOL, '--status'], {
+    encoding: 'utf8', env: cleanEnv(home, { XDG_CACHE_HOME: xdg }),
+  });
+  assert.match(r.stderr, /removed 1 message folder/);
+  assert.ok(!fs.existsSync(old.dir), 'the expired folder survived: the control is dead');
+  assert.ok(fs.existsSync(fresh.dir));
+  assert.ok(fs.existsSync(stray.dir));
+});
+
+test('a directory ccmail did not make is left exactly as found, even at the built-in path', () => {
+  const root = cacheRoot({ marked: false });
+  const mine = seedFolder(root, id16('dead0023'), { days: 90 });
+  const theirs = seedFolder(root, 'Invoices', { days: 90 });    // something ccmail never makes
+  for (const adopt of [false, true]) {
+    const rep = cc.cacheHygiene(root, { adopt });
+    assert.match(rep.refused, /did not make this directory/);
+    assert.match(cc.hygieneLine(rep), /not tidied/);
+    assert.ok(fs.existsSync(mine.dir) && fs.existsSync(theirs.dir));
+    assert.equal(mode(root), 0o755, 'an unowned root was chmodded');
+    assert.ok(!fs.existsSync(path.join(root, cc.CACHE_MARKER)), 'an unowned root was marked');
+  }
+});
+
+test('a root made before the marker existed is adopted only when it holds nothing but message folders', () => {
+  const old = cacheRoot({ marked: false });
+  const a = seedFolder(old, id16('dead0024'), { days: 90 });
+  const b = seedFolder(old, id16('dead0025'), { days: 1 });
+  // Without adoption (the library default) it is not ccmail's.
+  assert.match(cc.cacheHygiene(old).refused, /did not make/);
+  assert.ok(fs.existsSync(a.dir));
+  // With it, the marker is written and the sweep proceeds.
+  const rep = cc.cacheHygiene(old, { adopt: true });
+  assert.equal(rep.refused, null);
+  assert.deepEqual(rep.removed, [id16('dead0024')]);
+  assert.ok(fs.existsSync(b.dir));
+  assert.ok(cc.hasCacheMarker(old));
+  // One foreign name anywhere in it and it is never adopted.
+  const mixed = cacheRoot({ marked: false });
+  const c = seedFolder(mixed, id16('dead0026'), { days: 90 });
+  fs.writeFileSync(path.join(mixed, 'notes.txt'), 'mine');
+  assert.match(cc.cacheHygiene(mixed, { adopt: true }).refused, /did not make/);
+  assert.ok(fs.existsSync(c.dir));
+  // A loose file with a message-id name is foreign too.
+  const loose = cacheRoot({ marked: false });
+  fs.writeFileSync(path.join(loose, id16('dead0027')), 'x');
+  assert.match(cc.cacheHygiene(loose, { adopt: true }).refused, /did not make/);
+});
+
+test('the marker only counts as a regular file carrying ccmail\'s own text', () => {
+  const root = cacheRoot({ marked: false });
+  assert.equal(cc.hasCacheMarker(root), false);
+  const elsewhere = path.join(tmpdir(), 'marker');
+  fs.writeFileSync(elsewhere, 'ccmail cache: elsewhere\n');
+  fs.symlinkSync(elsewhere, path.join(root, cc.CACHE_MARKER));      // a link is not a marker
+  assert.equal(cc.hasCacheMarker(root), false);
+  fs.unlinkSync(path.join(root, cc.CACHE_MARKER));
+  fs.writeFileSync(path.join(root, cc.CACHE_MARKER), 'something else');
+  assert.equal(cc.hasCacheMarker(root), false);
+  const old = seedFolder(root, id16('dead0028'), { days: 90 });
+  assert.match(cc.cacheHygiene(root).refused, /did not make/);
+  assert.ok(fs.existsSync(old.dir));
+});
+
+test('the sweep root is the built-in cache only: never CCMAIL_DEST, never a relative path', () => {
+  const keep = { d: process.env.CCMAIL_DEST, x: process.env.XDG_CACHE_HOME, h: process.env.HOME };
+  try {
+    const home = fs.realpathSync(tmpdir());
+    process.env.HOME = home;
+    delete process.env.CCMAIL_DEST;
+    delete process.env.XDG_CACHE_HOME;
+    assert.equal(cc.sweepRoot(), path.join(home, '.cache', 'ccmail'));
+    process.env.XDG_CACHE_HOME = path.join(home, 'xdg');
+    assert.equal(cc.sweepRoot(), path.join(home, 'xdg', 'ccmail'));
+    process.env.XDG_CACHE_HOME = 'relative/cache';
+    assert.equal(cc.sweepRoot(), null, 'a relative root depends on the working directory');
+    process.env.XDG_CACHE_HOME = path.join(home, 'xdg');
+    process.env.CCMAIL_DEST = path.join(home, 'chosen');
+    assert.equal(cc.sweepRoot(), null);
+    assert.equal(cc.defaultDest(), path.join(home, 'chosen'));
+  } finally {
+    for (const [k, v] of [['CCMAIL_DEST', keep.d], ['XDG_CACHE_HOME', keep.x], ['HOME', keep.h]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
+
+test('claimOwnCache makes and marks the built-in cache, and does nothing for a --dest or CCMAIL_DEST', () => {
+  const keep = { d: process.env.CCMAIL_DEST, x: process.env.XDG_CACHE_HOME };
+  try {
+    const home = fs.realpathSync(tmpdir());
+    delete process.env.CCMAIL_DEST;
+    process.env.XDG_CACHE_HOME = path.join(home, 'xdg');
+    cc.claimOwnCache({ dest: path.join(home, 'x') });
+    assert.ok(!fs.existsSync(path.join(home, 'xdg')), 'a --dest still made the built-in cache');
+    cc.claimOwnCache({});
+    const root = path.join(home, 'xdg', 'ccmail');
+    assert.ok(cc.hasCacheMarker(root));
+    assert.equal(mode(root), 0o700);
+    // An existing directory is never marked by this: only the adoption rule can.
+    const other = path.join(home, 'xdg2');
+    fs.mkdirSync(path.join(other, 'ccmail'), { recursive: true });
+    process.env.XDG_CACHE_HOME = other;
+    cc.claimOwnCache({});
+    assert.ok(!cc.hasCacheMarker(path.join(other, 'ccmail')));
+    process.env.CCMAIL_DEST = path.join(home, 'chosen');
+    process.env.XDG_CACHE_HOME = path.join(home, 'xdg3');
+    cc.claimOwnCache({});
+    assert.ok(!fs.existsSync(path.join(home, 'xdg3')));
+  } finally {
+    for (const [k, v] of [['CCMAIL_DEST', keep.d], ['XDG_CACHE_HOME', keep.x]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
+
+test('the filesystem root and the home directory are refused as a cache root, and so is nothing else', () => {
+  // `/` cannot be made a real root in a test, so the decision is a pure function
+  // and is pinned directly (review CCR8c).
+  assert.match(cc.rootRefusal('/', '/Users/someone'), /home directory or the filesystem root/);
+  assert.match(cc.rootRefusal('/Users/someone', '/Users/someone'), /home directory or the filesystem root/);
+  assert.equal(cc.rootRefusal('/Users/someone/.cache/ccmail', '/Users/someone'), null);
+});
+
+test('SWEEP_ID_RE is exactly a sixteen-character lowercase hex name', () => {
+  for (const ok of ['0123456789abcdef', 'ffffffffffffffff']) assert.ok(cc.SWEEP_ID_RE.test(ok), ok);
+  for (const bad of ['2024', '1', 'cafe', 'deadbeef', '0123456789abcde', '0123456789abcdef0',
+    '0123456789ABCDEF', '0123456789abcdeg', '0123456789abcde\n', '../0123456789abc', '']) {
+    assert.ok(!cc.SWEEP_ID_RE.test(bad), JSON.stringify(bad));
+  }
+});
+
+// --- CCR4: a re-fetch renews the folder ---------------------------------------
+
+test('CCR4: a re-fetch that reuses an identical file renews the folder, so the sweep keeps it', () => {
+  const root = cacheRoot();
+  const f = seedFolder(root, id16('dead0030'), { days: 29 });
+  const buf = fs.readFileSync(f.file);
+  // The identical re-fetch: same name, same bytes. It writes nothing new.
+  const got = cc.writePrivate(f.dir, 'a.pdf', buf, new Set());
+  assert.equal(got, f.file);
+  assert.ok(Date.now() - fs.statSync(f.file).mtimeMs < 60 * 1000, 'the reused file was not renewed');
+  // Two days later it is 31 days after the first write, and must still be here.
+  const rep = cc.cacheHygiene(root, { now: Date.now() + 2 * DAY });
+  assert.deepEqual(rep.removed, []);
+  assert.ok(fs.existsSync(f.dir));
+  // ... whereas an untouched sibling of the same age is not.
+  const idle = seedFolder(root, id16('dead0031'), { days: 29 });
+  assert.deepEqual(cc.cacheHygiene(root, { now: Date.now() + 2 * DAY }).removed, [id16('dead0031')]);
+  assert.ok(!fs.existsSync(idle.dir));
+});
+
+// --- CCR5: a sender's strings never reach the terminal raw ---------------------
+
+test('CCR5: subject, from and date are scrubbed of escapes and bidirectional overrides when listed', () => {
+  const hostile = 'Re: \x1b[2J\x1b]0;owned\x07 pay ‮gpj.exe⁩ now\r\nSecond line';
+  const row = { id: '0123456789abcdef', subject: hostile, from: `x\x1b[31m <a@b>`, date: 'Mon\x00, 1 Jan' };
+  const text = cc.searchRowText(row) + cc.listHeadText({ subject: hostile, from: row.from, date: row.date });
+  assert.doesNotMatch(text, /[\x00-\x09\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]/, JSON.stringify(text));
+  assert.match(text, /Re: /);
+  assert.match(text, /\(no subject\)|Second line/);
+  // An empty subject still reads as such.
+  assert.match(cc.searchRowText({ ...row, subject: '' }), /\(no subject\)/);
+  // A slash in a subject is not a path separator here, so it is not mangled.
+  assert.match(cc.searchRowText({ ...row, subject: 'a/b' }), /a\/b/);
+});
+
+// --- the mailbox is only ever read --------------------------------------------
+
+// What the operator reserved (2026-11-22): nothing in ccmail may delete, trash or
+// modify mail in the mailbox. Three independent checks, each one that fails if the
+// code grew a write: the credential's scope, the only HTTP method the Gmail
+// helper can send, and the set of Gmail endpoints the source ever names. The
+// last is a source-level tripwire (it reads the file, as a grep would), and says
+// so; the first two run the code.
+
+test('the only Gmail scope asked for, anywhere, is gmail.readonly', () => {
+  assert.equal(require('node:fs').readFileSync(TOOL, 'utf8').match(/googleapis\.com\/auth\/[\w.]+/g).join('|'),
+    'googleapis.com/auth/gmail.readonly');
+  const u = cc.buildConsentUrl('id', 'http://127.0.0.1:1', 'st', 'ch');
+  assert.equal(u.searchParams.get('scope'), 'https://www.googleapis.com/auth/gmail.readonly');
+});
+
+test('the Gmail helper sends GET and nothing else, to the mailbox read endpoints', async () => {
+  const https = require('node:https');
+  const { EventEmitter } = require('node:events');
+  const seen = [];
+  const real = https.request;
+  https.request = (opts, cb) => {
+    seen.push({ method: opts.method, host: opts.hostname, path: opts.path, hasBody: false });
+    const req = new EventEmitter();
+    req.setTimeout = () => {};
+    req.write = () => { seen[seen.length - 1].hasBody = true; };
+    req.destroy = () => {};
+    req.end = () => {
+      const res = new EventEmitter();
+      res.statusCode = 200;
+      cb(res);
+      res.emit('data', Buffer.from('{}'));
+      res.emit('end');
+    };
+    return req;
+  };
+  try {
+    await cc.api('tok', '/profile');
+    await cc.api('tok', '/messages', { q: 'has:attachment', maxResults: 5 });
+    await cc.api('tok', '/messages/0123456789abcdef', { format: 'full' });
+    await cc.api('tok', '/messages/0123456789abcdef/attachments/abc');
+  } finally {
+    https.request = real;
+  }
+  assert.equal(seen.length, 4);
+  for (const c of seen) {
+    assert.equal(c.method, 'GET');
+    assert.equal(c.hasBody, false);
+    assert.equal(c.host, 'gmail.googleapis.com');
+    assert.match(c.path, /^\/gmail\/v1\/users\/me\/(profile|messages)(\/[0-9a-f]{16}(\/attachments\/\w+)?)?(\?|$)/);
+  }
+});
+
+test('source tripwire: ccmail names no Gmail write endpoint and POSTs only to the two token services', () => {
+  const src = fs.readFileSync(TOOL, 'utf8');
+  // Every call of the Gmail helper names a read endpoint: the profile, a message
+  // list, a message, or one of its attachments.
+  const paths = [...src.matchAll(/\bapi\(\s*token,\s*([`'][^`']*[`'])/g)].map((m) => m[1]);
+  assert.ok(paths.length >= 5, `found only ${paths.length} api() calls: the pattern has drifted`);
+  for (const p of paths) {
+    assert.match(p, /^[`']\/(profile|messages)(\/\$\{[^}]+\}(\/attachments\/\$\{[^}]+\})?)?[`']$/, p);
+  }
+  // The only other requests are the token exchange, the identity's JWT signing
+  // and the profile read made at consent; the only non-GET method is POST, and
+  // only to the first two.
+  const methods = [...src.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1]);
+  assert.ok(methods.length >= 3 && methods.every((m) => m === 'POST'), methods.join(','));
+  const posts = [...src.matchAll(/request\(([^\n]*?),\s*\{\s*\n?\s*method: 'POST'/g)].map((m) => m[1]);
+  assert.equal(posts.length, methods.length);
+  for (const p of posts) assert.match(p, /^(TOKEN_URL|IAM_SIGN_JWT\.replace\()/, p);
+  // No call is made to the endpoints that change mail.
+  assert.doesNotMatch(src, /\/(trash|untrash|modify|batchModify|batchDelete|send|insert|import|drafts|watch)\b['"`/]/);
+  assert.doesNotMatch(src, /method:\s*'(DELETE|PUT|PATCH)'/);
 });
 
 // --- CC2/CC5/CC6: the write path ---------------------------------------------

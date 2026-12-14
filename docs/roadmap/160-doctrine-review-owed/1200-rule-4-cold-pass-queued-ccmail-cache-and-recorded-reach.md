@@ -73,3 +73,44 @@
       `CCR8` and `CCR7` (b) as one application commit.
       *Routing:* an application session in this repo, not eca14b23; its diff
       earns its own cold pass.
+      🛠 **Applied 2026-12-14T10:36Z** (queue run qr-4817, a build worker; the orchestrator closes the
+      item and writes the review pointer). All eight findings, as the principal's
+      2026-11-22 picks and the recommended options counselled; nothing beyond them.
+      `CCR1`: the sweep runs only in the built-in cache (`~/.cache/ccmail` or an
+      absolute `$XDG_CACHE_HOME/ccmail`) and only where the `.ccmail-cache` marker
+      the creating run wrote is found; `CCMAIL_DEST` and `--dest` are never swept,
+      marked or re-permissioned. A root from before the marker is adopted only if it
+      holds nothing but sixteen-hex-character message folders, else left as found
+      with a line; a symlinked root was already refused, and a relative root is
+      ignored. The sweep and the permission change both use the sixteen-character
+      id. The reviewer's probe is a test (four old folders survive), with a
+      positive control (an old folder in the marked built-in cache is removed); the
+      same probe run against the unchanged tool deleted four folders.
+      His reservation, answered from the code: `ccmail` asks for `gmail.readonly`
+      only (the consent URL and the delegated JWT claim both use that one constant;
+      the cloud-login token is used only to call the IAM signing endpoint); every
+      Gmail call goes through one helper that can send only GET, to the profile,
+      message list, a message or an attachment; the only POSTs are to the token
+      service and the signing endpoint; nothing names a trash, modify, delete or
+      send endpoint. The only thing it deletes is the local cache. Tests pin the
+      scope, the helper's method and endpoints (it is run against a stubbed
+      transport), and a source tripwire over the endpoints named (a grep, and
+      labelled as one). `CCR3`: `instruments/install` rebuilds an installed PDFKit
+      `pdftoppm` when its source is newer; tested against a scratch prefix with a
+      stub setup (`instruments/install.test.js`). `CCR7`: the per-route reach
+      statement is the fifth control in ADR 0006's list (the precedent clause says
+      five), recorded as his pick *"Yes, make it standing (Recommended)"*, an
+      answer to an option and not a ruling in his words; the "operator's ruling"
+      about 30 days now reads as the answer he gave. `CCR2`, `CCR4` (a reused
+      file's age is renewed and the words say "written or re-fetched"), `CCR5`
+      (listings scrubbed), `CCR6` (the table row names what the modes do and do not
+      stop), `CCR8` (scratch environment in every spawned test; the `/` refusal
+      is a pure function with a test; the changelog says "idle"). Measured:
+      `instruments/ccmail.test.js` and `instruments/install.test.js` pass (87
+      tests), `mandoc -T lint -W style instruments/man/ccmail.1` clean.
+      **Left:** (1) after landing, run `instruments/install` once on the machine
+      (not run here: the real `~/.local/bin` was off limits), which rebuilds the
+      renderer that predates the pixel budget; (2) this diff earns its own cold
+      pass (his routing note above); (3) the standing-credential entry owed in the
+      private registry outside this repository; (4) no live mailbox call, no
+      `--auth` and no real `ccpdf` build were run here.

@@ -154,7 +154,11 @@ Code's file reader looks up exactly that binary to turn PDF pages into images, s
 a renderer answering to any other name closes nothing. `instruments/ccpdf/setup`
 builds it with `swiftc` against macOS's own PDFKit (no dependency, no package
 manager), **refuses to shadow a real poppler** if one is present, and proves the
-binary renders before installing it. `rm ~/.local/bin/pdftoppm` uninstalls.
+binary renders before installing it. `rm ~/.local/bin/pdftoppm` uninstalls. After
+that first install, `instruments/install` keeps it current: it rebuilds the renderer
+(through `setup`) when `pdfrender.swift` is newer than the installed binary, and only
+then, and only if the file under `~/.local/bin` is this renderer and not a link or a
+real poppler.
 
 `ccapple` needs no build step but one macOS permission: the terminal (or the editor
 hosting it) must hold **Full Disk Access** (System Settings → Privacy & Security),
@@ -760,14 +764,26 @@ operator never hits, since the operator just opens their own mail.
   so a hostile or careless attachment name cannot escape the directory, and a
   repeated name is suffixed (`image-2.png`), never overwritten or written
   through a planted symlink.
-- **The cache is private and expires.** Attachments are other people's mail at
-  rest: directories are created 0700 and files 0600, and on every run `ccmail`
-  tightens anything looser and deletes message folders untouched for 30 days,
-  printing one line on stderr when it did something. The sweep touches only real
-  directories named as message ids directly under the cache, never follows a
-  symlink, and refuses a cache root that is a symlink, the home directory, `/`
-  or inside a git work tree; tests pin each limit. A `--dest` you choose is
-  never swept. Clear it by hand with `rm -rf ~/.cache/ccmail`.
+- **The cache is private and expires, and only the cache ccmail made itself.**
+  Attachments are other people's mail at rest: directories are created 0700 and
+  files 0600, and on every run `ccmail` tightens anything looser and deletes
+  message folders with nothing written or re-fetched for 30 days (a re-fetch
+  that reuses an identical file renews the folder; reading a file does not),
+  printing one line on stderr when it did something. The clean-up runs **only
+  in the built-in cache** (`~/.cache/ccmail`, or `$XDG_CACHE_HOME/ccmail` when
+  absolute) **and only where it finds the `.ccmail-cache` marker** the creating
+  run wrote; an older cache without one is adopted only if it holds nothing but
+  message folders. A directory `CCMAIL_DEST` or `--dest` names is never swept,
+  marked or re-permissioned, even one that holds message-id-like names. Inside
+  its own cache it deletes only real directories named by a sixteen-character
+  message id, never follows a symlink, and refuses a root that is a symlink,
+  the home directory, `/` or inside a git work tree; tests pin each limit, and
+  where it is unsure it does nothing. Clear it by hand with `rm -rf
+  ~/.cache/ccmail`.
+- **It never changes the mailbox.** The only scope asked for is
+  `gmail.readonly`, and the only Gmail calls are reads (the profile, a message
+  list, one message, one attachment). The one thing `ccmail` deletes is its own
+  cache of downloaded files; tests pin the scope, the method and the endpoints.
 - **`--text` extracts, and says that it extracted.** A PDF or image is readable
   the moment it lands; an Open XML file (`.docx`/`.xlsx`/`.pptx`) is a zip of
   XML and is not, so `--text` writes a plain-text sidecar beside it — words, and
@@ -814,8 +830,10 @@ why the fix belongs here rather than being left as a note.
   with a 100,000-point page once ran 104 seconds at 4.4 GB. The default budget
   is 64 million pixels (about 256 MB a page; an A0 sheet at 150 dpi fits), the
   refusal is named and happens before anything is allocated, and
-  `CCPDF_MAX_PIXELS` adjusts it. The selftest asserts the refusal. Re-run
-  `instruments/ccpdf/setup` to put the new build on `PATH`.
+  `CCPDF_MAX_PIXELS` adjusts it. The selftest asserts the refusal. A compiled
+  binary does not follow a `git pull`, so `instruments/install` rebuilds an
+  installed renderer (through `ccpdf/setup`) when `pdfrender.swift` is newer than
+  it; it never makes a first install, and `ccpdf/setup` still does that.
 
 ## Schema caveat
 

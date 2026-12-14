@@ -36,8 +36,9 @@
  *      why it exists: a tool promising "any session, any repo" cannot go dark
  *      for a day because a login lapsed.
  *
- * WHERE THE SECRET LIVES. Route 1 has no secret. Route 2's refresh token goes to
- * the macOS Keychain and NOWHERE ELSE — there is deliberately no plaintext-file
+ * WHERE THE SECRET LIVES. Route 1 has no secret of ccmail's own (it runs on the
+ * cloud CLI's login, which ccmail did not write: see HOW FAR EACH ROUTE
+ * REACHES). Route 2's refresh token goes to the macOS Keychain and NOWHERE ELSE — there is deliberately no plaintext-file
  * fallback, because a fallback that lowers the bar is reached exactly when
  * something has already gone wrong. Off macOS ccmail refuses to store rather
  * than inventing a weaker store. Nothing personal is baked into this file: the
@@ -63,8 +64,11 @@
  * dest is one commit away from publication. ccmail refuses to write inside a git
  * work tree at all — the same guard, for the same reason, that ccarchive puts on
  * its archive dest. The cache is PRIVATE and SHORT-LIVED: directories 0700,
- * files 0600, and on every run ccmail tightens anything older that is looser and
- * deletes each message folder not touched for 30 days (see cacheHygiene).
+ * files 0600, and on every run ccmail tightens anything looser and deletes each
+ * message folder not written or re-fetched for 30 days (see cacheHygiene). That
+ * clean-up runs ONLY in the cache ccmail made itself, never in a directory
+ * CCMAIL_DEST or --dest names: those it neither sweeps nor changes the
+ * permissions of.
  *
  * OFFICE FORMATS. A PDF or an image is readable the moment it is on disk. A
  * .docx/.xlsx/.pptx is a zip of XML and is not, so `--text` unpacks one into a
@@ -90,14 +94,25 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const KEYCHAIN_SERVICE = 'ccmail';
 
 // The cache is other people's mail at rest: private to the operator, and gone
-// after a month. 30 days is the operator's ruling (2026-11-09), not a default.
+// after a month. 30 days is the answer he gave (2026-11-09) to an option put to
+// him: not a default, and not a ruling in his own words.
 const CACHE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_DIR = 0o700;
 const PRIVATE_FILE = 0o600;
-// A Gmail message id is lowercase hex. Anything else is not ours: it is never
-// spliced into a URL or a path, and the cache sweep never deletes it.
+// What an operator may type as a message id: lowercase hex, so nothing else is
+// ever spliced into a URL or a path. Deliberately loose: refusing is all it does.
 const ID_RE = /^[0-9a-f]{1,64}$/;
+// A Gmail message id is sixteen lowercase hex characters. THIS is the shape of a
+// folder name the sweep may delete or tighten: the looser ID_RE admits `2024`,
+// `1` and `cafe`, which an operator's own folders can be called (review CCR1).
+const SWEEP_ID_RE = /^[0-9a-f]{16}$/;
+// Written into a cache root by the run that created it. The sweep deletes only
+// where it finds this: a directory ccmail did not make is not its to clean.
+const CACHE_MARKER = '.ccmail-cache';
+const CACHE_MARKER_TEXT = 'ccmail cache: this directory was created by ccmail, which deletes the ' +
+  'message folders in it (sixteen-character ids) not written or re-fetched for 30 days.\n' +
+  'It never sweeps a directory that lacks this file. Keep nothing else here.\n';
 // Bytes, not characters: a filesystem's limit is 255 bytes, and a name of 180
 // four-byte characters is 720.
 const MAX_NAME_BYTES = 200;
@@ -232,8 +247,11 @@ function saveCreds(creds) {
 // for a short-lived delegated token. Nothing is persisted; the token lives in
 // memory for one run and expires within the hour.
 //
-// This route is preferred because it adds NOTHING: no new grant, no new stored
-// secret, no new console registration. Its one cost is that it works only while
+// This route is preferred because ccmail adds nothing of its own through it: no
+// new grant, no new stored secret, no new console registration. That is a fact
+// about the tool, not the route: it runs on the gcloud login (a plain file
+// ccmail did not write) and reaches every mailbox the identity delegates over
+// (HOW FAR EACH ROUTE REACHES, above). Its one cost is that it works only while
 // the operator's gcloud login is fresh, and that lapses — which is exactly why
 // the Keychain route below exists as the fallback rather than as the only path.
 // ---------------------------------------------------------------------------
@@ -391,11 +409,12 @@ async function personalToken(creds) {
 // The resolver — delegation first, then the stored grant
 //
 // Order is deliberate and is the operator's ruling (2026-09-09): try the route
-// that stores nothing before the route that stores something. The delegation
-// adds no credential to the estate at all, so when it works there is nothing to
-// keep, rotate or lose. The Keychain grant exists because the delegation
-// depends on a gcloud login that lapses, and a tool promising "any session, any
-// repo" cannot be dark for a day whenever that happens.
+// that stores nothing of ccmail's own before the route that stores something.
+// The delegation adds no new credential of ccmail's own, so there is nothing
+// new for ccmail to keep, rotate or lose; the cloud login it runs on, and the
+// reach of the identity, are stated above. The Keychain grant exists because the
+// delegation depends on a gcloud login that lapses, and a tool promising "any
+// session, any repo" cannot be dark for a day whenever that happens.
 //
 // Failure of the FIRST route is never fatal on its own — it falls through. What
 // is fatal is both failing, and then both reasons are reported together, never
@@ -586,11 +605,27 @@ function insideGitWorkTree(dir) {
   }
 }
 
+// The cache ccmail makes for itself: $XDG_CACHE_HOME/ccmail, or ~/.cache/ccmail.
+// CCMAIL_DEST is not consulted here, on purpose: it names a directory the
+// operator chose, and that is not a cache ccmail made.
+function builtinCacheRoot() {
+  const base = process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
+  return path.join(base, 'ccmail');
+}
+
+// Where downloads go when --dest is not given. CCMAIL_DEST replaces the cache
+// outright.
 function defaultDest() {
-  const base = process.env.CCMAIL_DEST
-    || process.env.XDG_CACHE_HOME
-    || path.join(os.homedir(), '.cache');
-  return process.env.CCMAIL_DEST ? base : path.join(base, 'ccmail');
+  return process.env.CCMAIL_DEST || builtinCacheRoot();
+}
+
+// The one directory the sweep may ever work in, or null. Never a directory an
+// environment variable or a flag named as the destination; and never a relative
+// path, which would make the answer depend on where the command was run.
+function sweepRoot() {
+  if (process.env.CCMAIL_DEST) return null;
+  const root = builtinCacheRoot();
+  return path.isAbsolute(root) ? root : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -598,20 +633,25 @@ function defaultDest() {
 //
 // Attachments from arbitrary senders sit under the cache until something removes
 // them. Review CC2 found them world-readable, with no lifetime, in a directory
-// nobody was told to clear. The rule now (operator, 2026-11-09): private on
-// write, private after the fact, and gone after CACHE_DAYS.
+// nobody was told to clear. The rule now (the answer he gave, 2026-11-09):
+// private on write, private after the fact, and gone after CACHE_DAYS.
 //
 // The sweep DELETES FILES, so its reach is drawn narrowly and every limit is
 // pinned by a test:
-//   - only direct children of the cache root whose names are message ids
-//     (lowercase hex) and which are real directories — never a symlink, never a
+//   - it runs only in the cache ccmail made itself (review CCR1): the built-in
+//     location, never a directory CCMAIL_DEST named, and only where it finds the
+//     marker file the creating run wrote. A root it did not create is left
+//     exactly as found: no deletion, no chmod. Unsure means do nothing;
+//   - only direct children of the root named as a sixteen-character Gmail message
+//     id (lowercase hex) that are real directories — never a symlink, never a
 //     loose file, never a name it did not create;
 //   - the entry's real path must still sit inside the root's real path;
 //   - rmSync on a directory unlinks a symlink inside it, it does not follow it;
 //   - it refuses outright if the root is itself a symlink, is the home
 //     directory or `/`, or sits inside a git work tree.
-// "Older" is the newest mtime anywhere inside the message folder, so a re-fetch
-// into a folder renews it.
+// "Older" is the newest mtime anywhere inside the message folder. A write
+// renews it, and so does a re-fetch that reuses an identical file (writePrivate
+// touches it); merely reading a file does not.
 // ---------------------------------------------------------------------------
 
 function newestMtime(p, st) {
@@ -644,7 +684,67 @@ function tightenTree(p, rep) {
   for (const name of names) tightenTree(path.join(p, name), rep);
 }
 
-function cacheHygiene(root, { now = Date.now(), days = CACHE_DAYS } = {}) {
+// The refusals that need no I/O beyond what the caller already resolved: the
+// filesystem root and the home directory are never a cache. A pure function so
+// the `/` case, which no test can make a real root of, is still pinned.
+function rootRefusal(real, homeReal) {
+  if (real === path.parse(real).root || real === homeReal) {
+    return 'the cache directory is the home directory or the filesystem root';
+  }
+  return null;
+}
+
+// Is this root one ccmail made? A regular file (not a link) carrying our text.
+function hasCacheMarker(root) {
+  const f = path.join(root, CACHE_MARKER);
+  try {
+    const st = fs.lstatSync(f);
+    if (!st.isFile() || st.size > 4096) return false;
+    return fs.readFileSync(f, 'utf8').startsWith('ccmail cache:');
+  } catch {
+    return false;
+  }
+}
+
+function writeCacheMarker(root) {
+  try {
+    fs.writeFileSync(path.join(root, CACHE_MARKER), CACHE_MARKER_TEXT, { flag: 'wx', mode: PRIVATE_FILE });
+    return true;
+  } catch (e) {
+    return e.code === 'EEXIST' && hasCacheMarker(root);
+  }
+}
+
+// A root made by an earlier ccmail has no marker. It is taken as ccmail's own
+// only if everything in it is something ccmail makes (a sixteen-character
+// message folder, a real directory): then marking it changes nothing about what
+// the sweep can reach. Anything else in there, and it is not adopted.
+function adoptable(real) {
+  let names;
+  try { names = fs.readdirSync(real); } catch { return false; }
+  for (const name of names) {
+    if (name === CACHE_MARKER) continue;
+    if (!SWEEP_ID_RE.test(name)) return false;
+    try { if (!fs.lstatSync(path.join(real, name)).isDirectory()) return false; } catch { return false; }
+  }
+  return true;
+}
+
+// Make the cache root if it does not exist and mark it ccmail's own. Called by
+// the run that is about to write into the built-in cache, so the marker means
+// "this run made it". An existing root is left to cacheHygiene's adoption rule.
+function claimOwnCache(opts) {
+  if (opts.dest) return;
+  const root = sweepRoot();
+  if (!root) return;
+  try {
+    if (fs.existsSync(root)) return;
+    fs.mkdirSync(root, { recursive: true, mode: PRIVATE_DIR });
+    writeCacheMarker(root);
+  } catch { /* the write that follows reports a real failure; the sweep stays off */ }
+}
+
+function cacheHygiene(root, { now = Date.now(), days = CACHE_DAYS, adopt = false } = {}) {
   const rep = { root, tightened: 0, removed: [], skipped: [], failed: 0, refused: null };
   let st;
   try { st = fs.lstatSync(root); } catch { return rep; }   // no cache yet: nothing to do
@@ -652,17 +752,25 @@ function cacheHygiene(root, { now = Date.now(), days = CACHE_DAYS } = {}) {
   if (!st.isDirectory()) { rep.refused = 'the cache path is not a directory'; return rep; }
   let real;
   try { real = fs.realpathSync(root); } catch { rep.refused = 'the cache path cannot be resolved'; return rep; }
-  if (real === path.parse(real).root || real === fs.realpathSync(os.homedir())) {
-    rep.refused = 'the cache directory is the home directory or the filesystem root';
-    return rep;
-  }
+  rep.refused = rootRefusal(real, fs.realpathSync(os.homedir()));
+  if (rep.refused) return rep;
   if (insideGitWorkTree(real)) { rep.refused = 'the cache directory is inside a git work tree'; return rep; }
+
+  // Ownership, before anything is deleted or changed. No marker means ccmail did
+  // not make this directory, or cannot show it did.
+  if (!hasCacheMarker(real)) {
+    if (!(adopt && adoptable(real) && writeCacheMarker(real))) {
+      rep.refused = 'ccmail did not make this directory (no .ccmail-cache marker in it), ' +
+        'so it is left exactly as found';
+      return rep;
+    }
+  }
 
   const cutoff = now - days * DAY_MS;
   let names = [];
   try { names = fs.readdirSync(real); } catch { rep.failed++; return rep; }
   for (const name of names) {
-    if (!ID_RE.test(name)) continue;
+    if (!SWEEP_ID_RE.test(name)) continue;
     const entry = path.join(real, name);
     let es;
     try { es = fs.lstatSync(entry); } catch { continue; }
@@ -684,7 +792,7 @@ function cacheHygiene(root, { now = Date.now(), days = CACHE_DAYS } = {}) {
     try { fs.chmodSync(real, PRIVATE_DIR); rep.tightened++; } catch { rep.failed++; }
   }
   for (const name of names) {
-    if (ID_RE.test(name)) tightenTree(path.join(real, name), rep);
+    if (SWEEP_ID_RE.test(name)) tightenTree(path.join(real, name), rep);
   }
   return rep;
 }
@@ -693,7 +801,7 @@ function hygieneLine(rep) {
   if (rep.refused) return `cache  not tidied — ${rep.refused} (${rep.root})`;
   const bits = [];
   if (rep.tightened) bits.push(`made ${rep.tightened} path(s) private`);
-  if (rep.removed.length) bits.push(`removed ${rep.removed.length} message folder(s) not touched for ${CACHE_DAYS}+ days`);
+  if (rep.removed.length) bits.push(`removed ${rep.removed.length} message folder(s) not written or re-fetched for ${CACHE_DAYS}+ days`);
   if (rep.skipped.length) bits.push(`left alone: ${rep.skipped.join(', ')}`);
   if (rep.failed) bits.push(`${rep.failed} path(s) could not be changed`);
   return bits.length ? `cache  ${bits.join('; ')} (${rep.root})` : '';
@@ -721,6 +829,9 @@ function writePrivate(dir, name, buf, claimed) {
       let st;
       try { st = fs.lstatSync(file); } catch { continue; }
       if (st.isFile() && st.size === buf.length && fs.readFileSync(file).equals(buf)) {
+        // A re-fetch is a use: renew the file's age so the 30-day sweep counts
+        // from now (review CCR4). lutimes never follows a link.
+        try { const now = new Date(); fs.lutimesSync(file, now, now); } catch { /* best effort */ }
         claimed.add(cand);
         return file;
       }
@@ -1077,7 +1188,8 @@ async function cmdStatus(json) {
   }
 
   if (json) {
-    print({ authorised: Boolean(winner), account, scope: SCOPE, routes, dest: defaultDest(), retentionDays: CACHE_DAYS });
+    print({ authorised: Boolean(winner), account, scope: SCOPE, routes, dest: defaultDest(),
+            swept: sweepRoot() !== null, retentionDays: CACHE_DAYS });
     if (!winner) process.exit(1);
     return;
   }
@@ -1089,8 +1201,27 @@ async function cmdStatus(json) {
   for (const r of routes) {
     process.stdout.write(`   ${r.live ? '✅' : r.optional ? '➖' : '❌'} ${r.route.padEnd(10)} ${r.detail}\n`);
   }
-  process.stdout.write(`   downloads   ${defaultDest()} (private; folders untouched for ${CACHE_DAYS} days are deleted)\n`);
+  process.stdout.write(`   downloads   ${defaultDest()} ` + (sweepRoot() === null
+    ? '(set by CCMAIL_DEST: never swept or changed by ccmail)\n'
+    : `(private; folders not written or re-fetched for ${CACHE_DAYS} days are deleted)\n`));
   if (!winner) process.exit(1);
+}
+
+// Subject, From and Date are the sender's strings: scrubbed of control and
+// bidirectional characters before they reach the operator's terminal (review
+// CCR5), as the headers file already does. --json is data, left as it came.
+function terminalSafe(s) {
+  return String(s || '').replace(UNSAFE_HEADER_CHARS, ' ');
+}
+
+function searchRowText(r) {
+  return `${r.id}  ${terminalSafe(r.subject) || '(no subject)'}\n` +
+         `${' '.repeat(r.id.length)}  ${terminalSafe(r.from)} · ${terminalSafe(r.date)}\n`;
+}
+
+function listHeadText(meta) {
+  return `${terminalSafe(meta.subject) || '(no subject)'}\n` +
+         `${terminalSafe(meta.from)} · ${terminalSafe(meta.date)}\n\n`;
 }
 
 async function cmdSearch(query, limit, json) {
@@ -1114,8 +1245,7 @@ async function cmdSearch(query, limit, json) {
   if (json) { print({ query, count: rows.length, messages: rows }); return; }
   if (!rows.length) { process.stdout.write(`No messages match: ${query}\n`); return; }
   for (const r of rows) {
-    process.stdout.write(`${r.id}  ${r.subject || '(no subject)'}\n`);
-    process.stdout.write(`${' '.repeat(r.id.length)}  ${r.from} · ${r.date}\n`);
+    process.stdout.write(searchRowText(r));
   }
 }
 
@@ -1131,7 +1261,7 @@ async function cmdList(messageId, json) {
     date: header(m, 'Date'),
   };
   if (json) { print({ ...meta, attachments: items.map(publicShape) }); return; }
-  process.stdout.write(`${meta.subject || '(no subject)'}\n${meta.from} · ${meta.date}\n\n`);
+  process.stdout.write(listHeadText(meta));
   if (!items.length) { process.stdout.write('No attachments on this message.\n'); return; }
   items.forEach((a, i) => {
     process.stdout.write(
@@ -1219,6 +1349,7 @@ async function cmdGet(messageId, selector, opts) {
         `Mail attachments are other people's data and a repo is one commit from publication.\n` +
         `Pick a --dest outside it, or pass --allow-repo-dest if you truly mean to.`);
   }
+  claimOwnCache(opts);
   const fetchData = async (a) => {
     if (a.inlineData) return a.inlineData;
     if (!a.attachmentId) return null;
@@ -1306,6 +1437,7 @@ async function cmdHeaders(ids, opts) {
         `Headers name other people's addresses and a repo is one commit from publication.\n` +
         `Pick a --dest outside it, or pass --allow-repo-dest if you truly mean to.`);
   }
+  claimOwnCache(opts);
   const written = [];
   const failed = [];
   for (const id of ids) {
@@ -1419,7 +1551,9 @@ OUTPUT
 
 NOTES
   Attachment bytes are never printed — ccmail writes files and gives you paths.
-  Access is read-only (gmail.readonly) on your own mailbox and nothing else.
+  Access is read-only (gmail.readonly): ccmail never sends, labels, trashes or
+  deletes mail. Route 1 (delegation) reaches every mailbox in the domain the
+  identity is registered over; route 2 reaches one. See man ccmail, AUTHORISATION.
   Writing into a git work tree is refused; --allow-repo-dest overrides.
 
   man ccmail  for the full reference.
@@ -1471,11 +1605,14 @@ async function main(argv) {
   if (mode === 'auth') return cmdAuth(opts.fallback);
 
   // Housekeeping on every working run: tighten what is looser than private and
-  // delete message folders untouched for CACHE_DAYS. One line on stderr, only
+  // delete message folders not written or re-fetched for CACHE_DAYS. One line on stderr, only
   // when it did something, so --json output stays clean. A failure here is a
   // warning, never a reason to refuse the work asked for.
+  // Only the cache ccmail made itself: sweepRoot() is null whenever CCMAIL_DEST
+  // names the destination, and nothing here ever sweeps a --dest.
   try {
-    const line = hygieneLine(cacheHygiene(defaultDest()));
+    const root = sweepRoot();
+    const line = root ? hygieneLine(cacheHygiene(root, { adopt: true })) : '';
     if (line) process.stderr.write(`${line}\n`);
   } catch (e) {
     process.stderr.write(`warn  cache housekeeping failed: ${e.message}\n`);
@@ -1502,6 +1639,8 @@ module.exports = {
   extractOffice, officeKind, human, insideGitWorkTree, header, buildUrl,
   loadConfig, configFile, keychainAvailable, delegationConfigured, keychainAbsentDetail,
   cacheHygiene, hygieneLine, writePrivate, realpathLoose, selectDetailed, printable,
+  rootRefusal, hasCacheMarker, claimOwnCache, builtinCacheRoot, sweepRoot, CACHE_MARKER, SWEEP_ID_RE,
+  terminalSafe, searchRowText, listHeadText, api,
   classifyKeychainRead, buildConsentUrl, consentCallback, writeAttachments, pkcePair, defaultDest, CACHE_DAYS,
   TRANSPORT_HEADERS, transportRequest, transportText,
 };
