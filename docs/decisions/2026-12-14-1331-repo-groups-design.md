@@ -32,7 +32,8 @@ keep its own board.
 
 **The problem is not the one that was filed.** The item says a satellite with
 no board goes red. It does not: every machine check passes it. They also pass a
-repo that has *lost* its board, in the same words, and the close tool tells a
+repo that has *lost* its board, in the same words (one check warns, on the commit
+that deletes it and never again), and the close tool tells a
 session that recorded nothing anywhere that it is ready to close. The work is to
 make two silent cases speak, not to quieten a loud one.
 
@@ -49,7 +50,7 @@ and a repo whose board was deleted.
 | `ccopen` | *"no queue file"*, then ✅ ready to start | the same |
 | `ccclose`, only the satellite touched | record, board, claims and reviews all ➖, then ✅ **ready to close** | the same |
 | `ccclose`, the primary touched too | ❌ for a claim left live or a commit not pushed there | not run |
-| `harvestscan`, 30 items deleted with the folder | not run | Hook: warns, 30 items. **CI: "clean", scanned nothing** |
+| `harvestscan`, 30 items deleted with the folder | not run | Hook and CI: warn, 30 items, never block. CI compares the parent commit only, so the next push is silent |
 | `.atelier-floor.json` with a `record` key | Accepted and ignored, so a mistyped key is silent too | not run |
 
 ### The items' claims, checked

@@ -76,7 +76,8 @@
       keeps-its-own shape needs no declaration.
       - **Corrected by a dry run on throwaway repos with the real tools:** a
         satellite with no board is not red today. Every machine check passes it,
-        and passes a repo that lost its board in the same words; `ccclose` calls
+        and passes a repo that lost its board in the same words, apart from one
+        warning on the commit that deletes it; `ccclose` calls
         a session that recorded nothing ready to close. Only the fleet sweep acts
         on a missing board, by seeding an empty one.
       - **Corrected:** cold reviews are affected. `coldsweep` bars the record of
