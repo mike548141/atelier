@@ -80,6 +80,12 @@
  * it is byte-identical to the live copy, and otherwise moved to <dest>/_untrusted/
  * — never deleted, never adopted. One run at a time per archive, by a lock that
  * can be checked (--lock-status) and, when stuck, cleared (--clear-lock).
+ *
+ * Encryption (off until --encrypt-setup is run; ccarchive.encryption.design.md): an
+ * archive that has been set up is written as <name>.gz.age, encrypted to public
+ * recipients by the `age` binary, so a run needs no secret and cannot read back what
+ * it wrote. Opening a file needs the identity, kept off the archive. The signed index
+ * holds the posture and a hash of each encrypted file, so runs and --verify need no key.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -89,7 +95,8 @@ const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 const store = require(path.join(__dirname, 'ccstore.js'));
 const files = require(path.join(__dirname, 'ccfiles.js'));
-const { isDatalessFlags, statFlags, isDataless, datalessPaths } = store;
+const age = require(path.join(__dirname, 'ccage.js'));
+const { isDatalessFlags, statFlags, isDataless, datalessPaths, MIRROR } = store;
 
 const argv = process.argv.slice(2);
 
@@ -110,6 +117,7 @@ OPTIONS
   --restore [--delta]    Restore from the archive; --delta: only --audit's drift.
   --lock-status | --clear-lock  Is a run holding this archive? Clear a stuck lock.
   --install-schedule [--at HH:MM] | --schedule-status | --uninstall-schedule  A real daily schedule (launchd; systemd timer on Linux), default 03:00.
+  --encrypt-setup (--break-glass <file> | --recipient <age1...> | --no-break-glass) | --encrypt-archive | --decrypt-archive [--apply] | --encrypt-off | --plaintext  Encrypt the archive: turn it on, convert what is there (a preview unless --apply), turn it off. --verify --deep opens each encrypted file too.
   --json                 Machine-readable output (never styled).
   -h, --help             This summary.
 
@@ -119,13 +127,18 @@ function takeValue(flag) {
   const i = argv.indexOf(flag);
   return i !== -1 ? argv[i + 1] : null;
 }
+function takeValues(flag) { return argv.filter((_, i) => i > 0 && argv[i - 1] === flag); }
 
 // Every option the tool knows. Anything else is refused before any work is done,
 // so a typo such as --dry-runn can never fall through to a real archive run.
-const VALUE_FLAGS = new Set(['--dest', '--source', '--at']);
+const VALUE_FLAGS = new Set(['--dest', '--source', '--at', '--recipient', '--break-glass']);
+const VALUE_WANTED = { '--at': 'a time (HH:MM)', '--recipient': 'a public key (age1...)', '--break-glass': 'a file' };
 const BOOL_FLAGS = new Set(['--dry-run', '--force', '--allow-repo-dest', '--verify', '--materialise',
   '--rekey', '--accept-unverified', '--audit', '--restore', '--delta', '--json', '--lock-status', '--clear-lock', '-h', '--help',
-  '--install-schedule', '--schedule-status', '--uninstall-schedule']);
+  '--install-schedule', '--schedule-status', '--uninstall-schedule',
+  '--encrypt-setup', '--encrypt-off', '--encrypt-archive', '--decrypt-archive',
+  '--no-break-glass', '--apply', '--deep', '--plaintext']);
+const ENCRYPTION_MODES = ['--encrypt-setup', '--encrypt-off', '--encrypt-archive', '--decrypt-archive'];
 
 // Validate an argument list: throws a CcError (exit 2) naming the first option it
 // does not know, a value option given no value, a bad --at, or a schedule flag
@@ -135,7 +148,7 @@ function parseArgs(args) {
     const a = args[i];
     if (VALUE_FLAGS.has(a)) {
       if (i + 1 >= args.length || args[i + 1].startsWith('-')) {
-        throw new CcError(`${a} needs ${a === '--at' ? 'a time (HH:MM)' : 'a directory'} after it — refused, nothing was done`, 'EUSAGE');
+        throw new CcError(`${a} needs ${VALUE_WANTED[a] || 'a directory'} after it — refused, nothing was done`, 'EUSAGE');
       }
       i++;
       continue;
@@ -144,6 +157,27 @@ function parseArgs(args) {
     throw new CcError(`unknown option ${JSON.stringify(a)} — refused, nothing was done (ccarchive --help lists the options)`, 'EUSAGE');
   }
   checkScheduleArgs(args);
+  checkEncryptionArgs(args);
+}
+
+// Each encryption option is its own mode and takes only what goes with it: a command that
+// turns encryption on or off, or rewrites the archive, must never be half-read.
+function checkEncryptionArgs(args) {
+  const opts = args.filter((a, i) => a.startsWith('-') && !VALUE_FLAGS.has(args[i - 1]));
+  const modes = ENCRYPTION_MODES.filter((m) => opts.includes(m));
+  if (modes.length > 1) throw new CcError(`${modes.join(' and ')} cannot be combined — refused, nothing was done`, 'EUSAGE');
+  const common = ['--dest', '--json', ...modes];
+  const takes = { '--encrypt-setup': ['--break-glass', '--recipient', '--no-break-glass', '--allow-repo-dest'],
+    '--encrypt-archive': ['--apply', '--materialise'], '--decrypt-archive': ['--apply', '--materialise'] };
+  const stray = modes.length ? opts.find((o) => !common.includes(o) && !(takes[modes[0]] || []).includes(o))
+    : opts.find((o) => ['--break-glass', '--recipient', '--no-break-glass', '--apply'].includes(o));
+  if (stray) {
+    throw new CcError(modes.length ? `${stray} does not go with ${modes[0]} — refused, nothing was done`
+      : `${stray} only goes with ${stray === '--apply' ? '--encrypt-archive or --decrypt-archive' : '--encrypt-setup'} — refused, nothing was done`, 'EUSAGE');
+  }
+  if (opts.includes('--deep') && !opts.includes('--verify')) throw new CcError('--deep only goes with --verify — refused, nothing was done', 'EUSAGE');
+  const other = ['--verify', '--audit', '--restore', '--rekey', '--lock-status', '--clear-lock'].find((o) => opts.includes(o));
+  if (opts.includes('--plaintext') && other) throw new CcError(`--plaintext does not go with ${other} — refused, nothing was done`, 'EUSAGE');
 }
 
 // A schedule flag is its own mode: one of the three, never beside another mode or an
@@ -185,6 +219,21 @@ const defaultDest = store.defaultArchiveDest;
 // root under the dest root, with a .gz suffix.
 function archivePathFor(destRoot, srcRoot, srcAbs) {
   return path.join(destRoot, path.relative(srcRoot, srcAbs) + '.gz');
+}
+
+// An index entry with a cipherSha256 is for an encrypted file, <rel>.gz.age; one without
+// is for a plain <rel>.gz. The entry is the one thing that says which, so an archive can
+// hold both, and every path to an archived file is made here.
+function entrySuffix(entry) { return entry && typeof entry.cipherSha256 === 'string' ? MIRROR.encrypted : MIRROR.plain; }
+function mirrorPathFor(destRoot, rel, entry) { return path.join(destRoot, rel + entrySuffix(entry)); }
+const lexists = (p) => { try { fs.lstatSync(p); return true; } catch { return false; } };
+// Where a file's archived copy is now. With no entry to say, whichever is there, and the
+// plain one when both are (it can be checked without a key).
+function currentMirror(destRoot, rel, entry) {
+  const p = mirrorPathFor(destRoot, rel, entry);
+  if (entry || lexists(p)) return p;
+  const sealed = path.join(destRoot, rel + MIRROR.encrypted);
+  return lexists(sealed) ? sealed : p;
 }
 
 // Archive a source only when the mirror is missing or the source is newer.
@@ -310,15 +359,21 @@ function isOffloadError(e) {
 //   offloaded  — the read hit an evicted iCloud placeholder (not a defect)
 //   corrupt    — it is there but is not valid gzip (bit rot, truncation, wrong file)
 //   unreadable — any other I/O failure (permissions, a device error)
-function readMirror(gzPath) {
-  let gz;
-  try { gz = fs.readFileSync(gzPath); }
+//   locked     — it is encrypted, and there is no identity here that opens it
+// readStored gives the bytes as they lie on the disk, with no key and no unpacking.
+function readStored(p, read = fs.readFileSync) {
+  try { return { ok: true, buf: read(p) }; }
   catch (e) {
+    if (e instanceof age.AgeError) return { ok: false, kind: age.isLocked(e) ? 'locked' : 'corrupt', detail: e.message };
     if (e.code === 'ENOENT') return { ok: false, kind: 'missing', detail: 'absent' };
     if (isOffloadError(e)) return { ok: false, kind: 'offloaded', detail: 'offloaded' };
     return { ok: false, kind: 'unreadable', detail: e.code || e.message };
   }
-  try { return { ok: true, buf: zlib.gunzipSync(gz) }; }
+}
+function readMirror(gzPath) {
+  const gz = readStored(gzPath, store.mirrorGzip);
+  if (!gz.ok) return gz;
+  try { return { ok: true, buf: zlib.gunzipSync(gz.buf) }; }
   catch (e) { return { ok: false, kind: 'corrupt', detail: e.message }; }
 }
 
@@ -342,7 +397,8 @@ function tempPathFor(target) {
     `.${path.basename(target)}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`);
 }
 
-// opts: { atimeSec, mtimeSec } stamp the temp before the rename; { mode } sets it.
+// opts: { atimeSec, mtimeSec } stamp the temp before the rename; { mode } sets it;
+// { check(tmp) } is run on the finished temp, and a throw from it abandons the write.
 function writeFileAtomic(target, data, opts = {}) {
   const tmp = tempPathFor(target);
   let fd;
@@ -355,6 +411,7 @@ function writeFileAtomic(target, data, opts = {}) {
     if (opts.mtimeSec !== undefined) {
       fs.utimesSync(tmp, opts.atimeSec === undefined ? opts.mtimeSec : opts.atimeSec, opts.mtimeSec);
     }
+    if (opts.check) opts.check(tmp);
     fs.renameSync(tmp, target);
   } catch (e) {
     if (fd !== undefined) { try { fs.closeSync(fd); } catch {} }
@@ -527,13 +584,16 @@ function keptInfo(key) {
   return { area, stamp: parts[1], of: parts.slice(2).join(path.sep) };
 }
 // The manifest's mirror entries (one per captured file) and its kept-copy entries.
-function mirrorRels(manifest) { return Object.keys(manifest).filter((k) => !keptInfo(k)); }
+// `policy` is not a file: it is the archive's encryption posture (see ENCRYPTION below).
+const POLICY_KEY = 'policy';
+function entryKeys(manifest) { return Object.keys(manifest).filter((k) => k !== POLICY_KEY); }
+function mirrorRels(manifest) { return entryKeys(manifest).filter((k) => !keptInfo(k)); }
 function keptKeys(manifest) { return Object.keys(manifest).filter((k) => keptInfo(k)); }
 // An unused key for a kept copy: <area>/<stamp>/<rel>, or <stamp>-2, -3 ... on a clash.
 function keptKeyFor(destRoot, manifest, area, stamp, rel) {
   for (let n = 1; ; n++) {
     const key = path.join(area, n === 1 ? stamp : `${stamp}-${n}`, rel);
-    if (!manifest[key] && !fs.existsSync(path.join(destRoot, key + '.gz'))) return key;
+    if (!manifest[key] && !Object.values(MIRROR).some((x) => fs.existsSync(path.join(destRoot, key + x)))) return key;
   }
 }
 
@@ -664,8 +724,10 @@ function saveManifest(destRoot, obj) {
 // manifest.json / .sig sidecars carry no .gz suffix, so they are never picked up.
 // The reserved areas (<dest>/_untrusted/, _anomalies/, _versions/) are skipped: what
 // a run set aside or kept there is not a mirror, and no walk, verify or restore
-// treats it as one.
-function listArchivedRels(destRoot) {
+// treats it as one. listArchivedFiles has one { rel, path } a file, so a file present
+// both plain and encrypted is there twice; listArchivedRels has each rel once.
+function listArchivedRels(destRoot) { return [...new Set(listArchivedFiles(destRoot).map((f) => f.rel))]; }
+function listArchivedFiles(destRoot) {
   const out = [];
   const walk = (dir) => {
     let entries;
@@ -675,7 +737,7 @@ function listArchivedRels(destRoot) {
       const abs = path.join(dir, ent.name);
       if (ent.isDirectory() && dir === destRoot && RESERVED_DIRS.includes(ent.name)) continue;
       if (ent.isDirectory()) walk(abs);
-      else if (ent.isFile() && ent.name.endsWith('.gz')) out.push(path.relative(destRoot, abs).slice(0, -3));
+      else if (ent.isFile() && store.isMirror(ent.name)) out.push({ rel: store.stripMirror(path.relative(destRoot, abs)), path: abs });
     }
   };
   walk(destRoot);
@@ -1153,11 +1215,15 @@ function ensureStateDir(keyPath) {
 // none are). A journal found at the start of a run therefore proves the previous
 // run died part way, and names exactly the mirrors it may have written.
 function journalMacFor(keyBuf, rec) {
-  return computeMac(keyBuf, Buffer.from(JSON.stringify([rec.rel, rec.sha256, rec.rawBytes, rec.run, rec.at])));
+  return computeMac(keyBuf, Buffer.from(JSON.stringify([rec.rel, rec.sha256, rec.rawBytes, rec.run, rec.at,
+    ...(rec.cipherSha256 === undefined ? [] : [rec.cipherSha256])])));
 }
+// A record for an encrypted file also names the hash of the encrypted bytes, so the next
+// run can tell the file is ccarchive's own without a key.
+const cipherOf = (o) => (o && typeof o.cipherSha256 === 'string' ? { cipherSha256: o.cipherSha256 } : {});
 
 function journalLine(keyBuf, rec) {
-  const clean = { rel: rec.rel, sha256: rec.sha256, rawBytes: rec.rawBytes, run: rec.run, at: rec.at };
+  const clean = { rel: rec.rel, sha256: rec.sha256, rawBytes: rec.rawBytes, run: rec.run, at: rec.at, ...cipherOf(rec) };
   return JSON.stringify({ ...clean, mac: journalMacFor(keyBuf, clean) }) + '\n';
 }
 
@@ -1187,7 +1253,7 @@ function readJournal(jp, keyBuf) {
     try { r = JSON.parse(line); } catch { out.rejected++; continue; }
     const ok = r && typeof r.rel === 'string' && typeof r.sha256 === 'string' && Number.isInteger(r.rawBytes)
       && keyBuf && macEqual(r.mac, journalMacFor(keyBuf, r));
-    if (ok) out.records.push({ rel: r.rel, sha256: r.sha256, rawBytes: r.rawBytes, run: r.run, at: r.at });
+    if (ok) out.records.push({ rel: r.rel, sha256: r.sha256, rawBytes: r.rawBytes, run: r.run, at: r.at, ...cipherOf(r) });
     else out.rejected++;
   }
   return out;
@@ -1409,27 +1475,31 @@ function legacyBudgetMs() {
 // relative to dest.
 function moveUntrusted(destRoot, rel, stamp, gzPath) {
   const base = path.join(destRoot, UNTRUSTED_DIR, stamp);
-  let target = path.join(base, rel + '.gz');
-  for (let n = 2; fs.existsSync(target); n++) target = path.join(base, `${rel}~${n}.gz`);
+  const ext = store.mirrorSuffix(gzPath);
+  const taken = (name) => Object.values(MIRROR).some((x) => fs.existsSync(path.join(base, name + x)));
+  let name = rel;
+  for (let n = 2; taken(name); n++) name = `${rel}~${n}`;
+  const target = path.join(base, name + ext);
   ensureMirrorDir(destRoot, path.dirname(target));
   fs.renameSync(gzPath, target);
   return path.relative(destRoot, target);
 }
 
-function verifyArchive(destRoot, asJson, materialise, keyPath) {
+function verifyArchive(destRoot, asJson, materialise, keyPath, deep) {
   const manifest = loadManifest(destRoot);
   // Every manifest entry is checked: the mirrors and the kept copies (versions and
   // anomalies) alike — a kept copy is signed history, so losing or damaging one is
   // as real as losing a mirror. `kept` counts them apart so the report can say so.
-  const rels = Object.keys(manifest);
+  const rels = entryKeys(manifest);
   const keptRels = keptKeys(manifest);
   const result = { dest: destRoot, checked: rels.length, ok: 0, mismatch: [], missing: [],
     corrupt: [], unreadable: [], evicted: [], unmanifested: [],
     kept: { versions: keptRels.filter((k) => keptInfo(k).area === 'version').length,
       anomalies: keptRels.filter((k) => keptInfo(k).area === 'anomaly').length } };
+  const locked = [];
 
   for (const rel of rels) {
-    const gzPath = path.join(destRoot, rel + '.gz');
+    const gzPath = mirrorPathFor(destRoot, rel, manifest[rel]);
     // Eviction check BEFORE any read: an evicted .gz is intact in the cloud, just
     // not local, so re-hashing it would re-download it. Skipping keeps a whole-
     // archive --verify from bulk-faulting the history back onto disk. Reported as
@@ -1439,7 +1509,17 @@ function verifyArchive(destRoot, asJson, materialise, keyPath) {
     // One bad mirror never ends the verify: a file that will not decompress is
     // named as CORRUPT, an I/O failure as UNREADABLE, and the walk carries on. A
     // read that hits an evicted placeholder the flag check missed is `evicted`.
-    const m = readMirror(gzPath);
+    // An encrypted file is checked by the hash of its encrypted bytes, which needs no
+    // key, so a scheduled verify never asks for one. --deep also opens it and checks
+    // what is inside against the hash of the original.
+    const sealed = store.isEncrypted(gzPath);
+    let m = sealed ? readStored(gzPath) : readMirror(gzPath);
+    if (sealed && m.ok) {
+      if (sha256(m.buf) !== manifest[rel].cipherSha256) { result.mismatch.push(rel); continue; }
+      if (!deep) { result.ok++; continue; }
+      m = readMirror(gzPath);
+      if (m.kind === 'locked') { locked.push({ rel, reason: m.detail }); continue; }
+    }
     if (!m.ok) {
       if (m.kind === 'missing') result.missing.push(rel);
       else if (m.kind === 'offloaded') result.evicted.push(rel);
@@ -1450,8 +1530,11 @@ function verifyArchive(destRoot, asJson, materialise, keyPath) {
     if (sha256(m.buf) === manifest[rel].sha256) result.ok++;
     else result.mismatch.push(rel);
   }
-  for (const rel of listArchivedRels(destRoot)) {
-    if (!manifest[rel]) result.unmanifested.push(rel);  // archived but no recorded hash
+  for (const f of listArchivedFiles(destRoot)) {
+    if (!manifest[f.rel]) result.unmanifested.push(f.rel);  // archived but no recorded hash
+    else if (f.path !== mirrorPathFor(destRoot, f.rel, manifest[f.rel])) {
+      result.unmanifested.push(path.relative(destRoot, f.path));   // a second copy, in the other spelling
+    }
   }
   // Entries whose hash was backfilled from the .gz itself — the archive
   // attesting the archive, weaker than a raw-bytes anchor; surfaced, not hidden.
@@ -1460,7 +1543,12 @@ function verifyArchive(destRoot, asJson, materialise, keyPath) {
   // Files earlier runs set aside as not trusted: not part of the archive and not
   // checked, but counted so they are never forgotten. The run that set each one
   // aside already exited 1 and said why; they do not fail a verify.
-  result.untrusted = walkFiles(path.join(destRoot, UNTRUSTED_DIR)).filter((p) => p.endsWith('.gz')).length;
+  result.untrusted = walkFiles(path.join(destRoot, UNTRUSTED_DIR)).filter(store.isMirror).length;
+  // The posture is reported beside the signature. Its JSON fields are there only for an
+  // archive that has been set up (or holds an encrypted file), so one that has not is
+  // reported exactly as it was before encryption existed.
+  const posture = postureCounts(destRoot, manifest);
+  if (posture.policy || posture.encrypted) result.encryption = { ...posture, deep: !!deep, locked };
 
   // Signature: the manifest's own tamper-evidence. Check it only when a manifest
   // file exists (nothing to attest otherwise). A verdict other than `verified`
@@ -1476,12 +1564,17 @@ function verifyArchive(destRoot, asJson, materialise, keyPath) {
   // An unmanifested file fails the verify: it is either injected, or archived
   // history the manifest lost — both need a human eye, not a green tick.
   const failed = result.mismatch.length + result.missing.length + result.unmanifested.length
-    + result.corrupt.length + result.unreadable.length + (sigFailed ? 1 : 0);
+    + result.corrupt.length + result.unreadable.length + locked.length + (sigFailed ? 1 : 0);
   if (asJson) { process.stdout.write(JSON.stringify(result, null, 2) + '\n'); return failed ? 1 : 0; }
 
   const lines = [`cc-transcripts verify → ${destRoot}`];
   const sigLine = signatureLine(result.signature, keyPath);
   if (sigLine) lines.push(sigLine);
+  lines.push(postureLine(posture));
+  if (locked.length) {
+    lines.push(`  ✗ LOCKED ${locked.length} encrypted file${locked.length === 1 ? '' : 's'} could not be opened for --deep: ` +
+      `${locked[0].reason}. ${locked.length === 1 ? 'Its' : 'Their'} encrypted bytes match the record`);
+  }
   lines.push(
     `  ${result.checked} in manifest · ${result.ok} verified, ` +
       `${result.mismatch.length} mismatched, ${result.missing.length} missing` +
@@ -1618,6 +1711,14 @@ function classifyDivergence(archivedBuf, liveBuf) {
   return liveBuf.equals(archivedBuf.subarray(0, liveBuf.length)) ? 'shrunk' : 'rewritten';
 }
 
+// The same, judged from the signed entry alone (classifyChange), for an encrypted copy.
+// It differs in one word: a live file that is shorter is `shrunk` whether or not what is
+// left is the start of the archived text, which only the text itself could say.
+function divergenceFromEntry(entry, liveBuf) {
+  const c = classifyChange(liveBuf, entry);
+  return c === 'append' ? 'grown' : c === 'shrunk' ? 'shrunk' : 'rewritten';
+}
+
 // The live capture set with a raw-byte sha256 for each — the input --audit and
 // --restore both categorise against the manifest. Spans every captured class and
 // the external history file (via listSources), not just .jsonl.
@@ -1665,14 +1766,17 @@ function auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath) {
     let liveBuf;
     try { liveBuf = fs.readFileSync(absByRel.get(rel)); }
     catch (e) { unreadable.push({ rel, reason: e.code || e.message }); continue; }
-    const gzPath = path.join(destRoot, rel + '.gz');
+    const gzPath = mirrorPathFor(destRoot, rel, manifest[rel]);
     // A changed live file whose archived .gz is evicted: we know it differs from
     // the recorded hash, but classifying grown-vs-mutated needs the archived
     // bytes — reading them would fault the archive back. Undetermined, not proven
     // drift; report `evicted` and leave it to --materialise (or the next
     // ccarchive run, which re-archives the change anyway).
     if (!materialise && isDataless(gzPath)) { evicted.push({ rel, liveBytes: liveBuf.length }); continue; }
-    const m = readMirror(gzPath);
+    // An encrypted copy is not opened: the signed entry's length and hash answer the same
+    // question (is the archived text the start of the live one?) with no key.
+    const m = store.isEncrypted(gzPath)
+      ? (lexists(gzPath) ? { ok: true } : { ok: false, kind: 'missing' }) : readMirror(gzPath);
     if (!m.ok) {
       // The archived copy cannot be read for comparison. An evicted placeholder the
       // flag check missed is undetermined, as above; a missing, undecompressable or
@@ -1684,11 +1788,10 @@ function auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath) {
       mutated.push({ rel, reason, liveBytes: liveBuf.length, archivedBytes: null });
       continue;
     }
-    const archivedBuf = m.buf;
-    const kind = classifyDivergence(archivedBuf, liveBuf);
+    const kind = m.buf ? classifyDivergence(m.buf, liveBuf) : divergenceFromEntry(manifest[rel], liveBuf);
     if (kind === 'grown') grown.push(rel);
     else if (dataKind(rel) === 'living') revised++;
-    else mutated.push({ rel, reason: kind, liveBytes: liveBuf.length, archivedBytes: archivedBuf.length });
+    else mutated.push({ rel, reason: kind, liveBytes: liveBuf.length, archivedBytes: m.buf ? m.buf.length : manifest[rel].rawBytes });
   }
 
   const result = {
@@ -1807,7 +1910,12 @@ function restoreTargets(manifest, srcRoot, destRoot, delta) {
   for (const rel of cat.changed) {
     let liveBuf;
     try { liveBuf = fs.readFileSync(absByRel.get(rel)); } catch { continue; }
-    const m = readMirror(path.join(destRoot, rel + '.gz'));
+    const gzPath = mirrorPathFor(destRoot, rel, manifest[rel]);
+    if (store.isEncrypted(gzPath)) {           // judged from the signed entry, as --audit does
+      if (!lexists(gzPath) || (divergenceFromEntry(manifest[rel], liveBuf) !== 'grown' && dataKind(rel) !== 'living')) mutated.push(rel);
+      continue;
+    }
+    const m = readMirror(gzPath);
     // .gz gone, undecompressable or unreadable: still drift (restoreArchive then
     // reports the specific failure by name).
     if (!m.ok) { mutated.push(rel); continue; }
@@ -1828,6 +1936,15 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
     return 1;
   }
   const rels = restoreTargets(manifest, srcRoot, destRoot, delta);
+  // Without the identity an encrypted file cannot be restored: said once, before anything
+  // is written, rather than once a file after half a restore.
+  const sealed = rels.filter((rel) => entrySuffix(manifest[rel]) === MIRROR.encrypted);
+  if (sealed.length) {
+    try { age.loadIdentities(); } catch (e) {
+      throw new CcError(`refused: ${sealed.length} of the ${rels.length} file(s) to restore are encrypted, and ${e.message}. ` +
+        `Nothing was restored`, e.code);
+    }
+  }
   const report = {
     mode: delta ? 'delta' : 'full', live: srcRoot, archive: destRoot, dryRun: !!dryRun,
     considered: rels.length, restored: [], skipped: [], refused: [], errors: [],
@@ -1841,14 +1958,14 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
     const external = externalAbsFor(srcRoot, rel) !== null;
     const liveAbs = liveAbsFor(srcRoot, rel);
     if (!external && !isInsideRoot(srcRoot, liveAbs)) { report.errors.push({ rel, reason: 'escapes-root' }); continue; }
-    const gzPath = path.join(destRoot, rel + '.gz');
+    const gzPath = mirrorPathFor(destRoot, rel, manifest[rel]);
     // One bad mirror never ends the restore: name it, say why, carry on. Restore
     // deliberately reads an evicted copy (faulting it down is the point), so an
     // offload error here means macOS refused the download — reported, not fatal.
     const m = readMirror(gzPath);
     if (!m.ok) {
       const reason = { missing: 'no-archive', corrupt: 'corrupt-archive', offloaded: 'offloaded',
-        unreadable: 'unreadable-archive' }[m.kind];
+        unreadable: 'unreadable-archive', locked: 'locked-archive' }[m.kind];
       report.errors.push(m.kind === 'missing' ? { rel, reason } : { rel, reason, detail: m.detail });
       continue;
     }
@@ -1940,6 +2057,7 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
       'corrupt-archive': `the archived copy will not decompress (${e.detail}) — not restored`,
       'offloaded': 'not checked (offloaded) — iCloud would not download the archived copy; not restored',
       'unreadable-archive': `the archived copy could not be read (${e.detail}) — not restored`,
+      'locked-archive': `the archived copy is encrypted and was not opened: ${e.detail} — not restored`,
       'live-unreadable': `the live file could not be read (${e.detail}) — not restored`,
     }[e.reason] || e.reason;
     lines.push(`  ✗ ERROR ${e.rel} (${why})`);
@@ -1950,6 +2068,423 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
   process.stdout.write(lines.join('\n') + '\n');
   return failed ? 1 : 0;
 }
+
+// --- encryption: the posture, set-up and conversion ------------------------------------
+// Design: ccarchive.encryption.design.md. Off until --encrypt-setup has proved, here,
+// that a file encrypted to the chosen recipients opens with the identity it was given.
+// From then on:
+//   * the signed index says so: policy = { encryption: 'age', recipients, since }. A run
+//     takes the recipients from there and nowhere else, so someone who can write to the
+//     archive cannot add themselves by editing RECIPIENTS, which is only for people;
+//   * a run writes <rel>.gz.age and needs only the recipients and the `age` binary. It
+//     never opens the identity, so it cannot read back what it wrote;
+//   * a machine that set it up also keeps a private note beside the signing key. If the
+//     index and the note disagree, the run is refused: an index started afresh, an old one
+//     put back, or one cleared with --rekey --accept-unverified must not quietly go back
+//     to plain files, or add a key to the ones everything new is encrypted to.
+// Files from before stay as they are until --encrypt-archive, which is its own command.
+function policyOf(manifest) {
+  const p = manifest[POLICY_KEY];
+  if (p === undefined) return null;
+  if (p && ((p.encryption === 'age' && Array.isArray(p.recipients) && p.recipients.length && p.recipients.every(age.isRecipient)) ||
+    (p.encryption === 'none' && Array.isArray(p.recipients)))) return p;
+  throw new CcError('refused: the index\'s record of how this archive is encrypted is not one this version understands. Nothing was changed', 'EPOSTURE');
+}
+function encryptionNotePath(keyPath, destRoot) { return path.join(stateDir(keyPath), `${destId(destRoot)}.encryption`); }
+function readEncryptionNote(keyPath, destRoot) {
+  try { return JSON.parse(fs.readFileSync(encryptionNotePath(keyPath, destRoot), 'utf8')); }
+  catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw new CcError(`this machine's note of the archive's encryption (${encryptionNotePath(keyPath, destRoot)}) could not be read ` +
+      `(${e.code || 'not valid JSON'}) — nothing was changed; run ccarchive --encrypt-setup again to rewrite it`, 'EPOSTURE');
+  }
+}
+function writeEncryptionNote(keyPath, destRoot, policy, ageBin) {
+  ensureStateDir(keyPath);
+  writeFileAtomic(encryptionNotePath(keyPath, destRoot),
+    JSON.stringify({ ...policy, ...(ageBin ? { ageBin } : {}) }, null, 2) + '\n', { mode: 0o600 });
+}
+
+// How many of the archive's files are in each spelling: the index's own (mirrors and kept
+// copies), and the plain ones under _untrusted/, which hold transcript text all the same.
+function postureCounts(destRoot, manifest) {
+  const keys = entryKeys(manifest);
+  const encrypted = keys.filter((k) => entrySuffix(manifest[k]) === MIRROR.encrypted).length;
+  const policy = policyOf(manifest);
+  return { policy: policy ? policy.encryption : null, recipients: policy ? policy.recipients.length : 0, encrypted,
+    plaintext: keys.length - encrypted,
+    untrustedPlaintext: walkFiles(path.join(destRoot, UNTRUSTED_DIR), []).filter((p) => store.mirrorSuffix(p) === MIRROR.plain).length };
+}
+function postureLine(c) {
+  const n = (k) => `${k} file${k === 1 ? '' : 's'}`;
+  const aside = c.untrustedPlaintext ? `, and ${n(c.untrustedPlaintext)} under ${UNTRUSTED_DIR}/` : '';
+  if (c.policy === 'age') {
+    return c.plaintext || c.untrustedPlaintext
+      ? `  ⚠ encryption on (${c.recipients} recipient${c.recipients === 1 ? '' : 's'}): ${n(c.encrypted)} encrypted, ` +
+        `${n(c.plaintext)} still PLAINTEXT${aside} — ccarchive --encrypt-archive converts them`
+      : `  ✓ encryption on (${c.recipients} recipient${c.recipients === 1 ? '' : 's'}): ${n(c.encrypted)} encrypted, 0 plaintext`;
+  }
+  return `  ⚠ encryption ${c.policy ? 'was turned OFF' : 'is not set up'}: ${n(c.plaintext)} in plaintext` +
+    (c.encrypted ? `, ${n(c.encrypted)} encrypted` : '') + ` — ccarchive --encrypt-setup (man ccarchive, ENCRYPTION)`;
+}
+
+// The posture the index and this machine's note agree on: { policy, note }. Either may be
+// absent: no policy is an archive never set up, no note a machine that did not set it up.
+function agreedPolicy({ destRoot, keyPath, manifest }) {
+  const policy = policyOf(manifest);
+  const note = readEncryptionNote(keyPath, destRoot);
+  const said = (p) => (p && p.encryption === 'age' ? `encrypted to ${p.recipients.join(' ')}` : 'not encrypted');
+  if (note && said(policy) !== said(note)) {
+    const added = policy && policy.encryption === 'age' ? policy.recipients.filter((r) => !note.recipients.includes(r)) : [];
+    throw new CcError(`refused: this machine set this archive's encryption on ${String(note.since).slice(0, 10)} and its index now says something ` +
+      `else (${policy ? (policy.encryption === 'age' ? `different keys${added.length ? `, with ${added.join(' and ')} added` : ''}` : 'turned off')
+        : 'nothing: an index started afresh, or an older one put back'}). Nothing was written, in plaintext or otherwise. If you did not make that change, ` +
+      `someone else did. To go on: ccarchive --encrypt-setup again, naming the keys you want, or --encrypt-off to stop encrypting on purpose`, 'EPOSTURE');
+  }
+  return { policy, note };
+}
+
+// What this run writes: { policy, seal }, seal null for plain files. Refuses, before
+// anything is written, every way of being unsure: flags against the posture, a posture
+// this machine did not set, no `age` binary.
+function runPosture({ destRoot, keyPath, manifest, plaintext, dryRun }) {
+  const { policy, note } = agreedPolicy({ destRoot, keyPath, manifest });
+  if (!policy || policy.encryption !== 'age') {
+    process.stderr.write(plaintext
+      ? `ccarchive: WARNING: --plaintext: this run stores transcripts UNENCRYPTED, readable by anyone who can read ${destRoot}.\n`
+      : `ccarchive: this archive is NOT encrypted${policy ? ` (turned off ${String(policy.since).slice(0, 10)})` : ''}; ` +
+        `set it up with: ccarchive --encrypt-setup (man ccarchive, ENCRYPTION)\n`);
+    return { policy, seal: null };
+  }
+  if (plaintext) {
+    throw new CcError('refused: --plaintext against an archive that is set up to be encrypted. Nothing was written. ' +
+      'To stop encrypting on purpose, run ccarchive --encrypt-off first', 'EPOSTURE');
+  }
+  const bin = age.findAge(note && note.ageBin);
+  if (!bin) {
+    throw new CcError('refused: this archive is encrypted, and the age program that encrypts it was not found. Nothing was written, ' +
+      'in plaintext or otherwise. Install age (https://age-encryption.org), or name it with $CCARCHIVE_AGE', 'ENOAGE');
+  }
+  // A machine that has not kept the note (the archive was set up on another) keeps it now.
+  if (!note && !dryRun) writeEncryptionNote(keyPath, destRoot, policy, bin);
+  if (!dryRun) writeArchiveNotes(destRoot, policy, true);
+  return { policy, seal: (gz) => age.seal(bin, policy.recipients, gz) };
+}
+
+// Two plain files in the archive root, for a person who has the archive and not this
+// tool: who it is encrypted to, and the standard commands that open it.
+function writeArchiveNotes(destRoot, policy, onlyMissing) {
+  const files = {
+    RECIPIENTS: `# The public keys this archive is encrypted to. Not secret, and not read by ccarchive:\n` +
+      `# it takes the recipients from its signed index.\n${policy.recipients.join('\n')}\n`,
+    'HOW-TO-DECRYPT.txt': `The files here that end in .gz.age are gzip files encrypted in the standard age format
+(age-encryption.org/v1). They were made by ccarchive, and need nothing of ccarchive's
+to open: only the identity (the private key) for one of the public keys in RECIPIENTS,
+and the age program (https://age-encryption.org) or any other that reads the format.
+
+One file:
+  age -d -i IDENTITY-FILE SOME-FILE.jsonl.gz.age | gunzip > SOME-FILE.jsonl
+
+All of them: copy this folder somewhere private first, because this leaves readable
+files beside the encrypted ones. Then, in the copy:
+  find . -name '*.gz.age' -exec sh -c 'age -d -i "$1" "$2" | gunzip > "\${2%.gz.age}"' _ IDENTITY-FILE {} \;
+
+The identity is NOT in this folder. ccarchive keeps it on the machine that made the
+archive, by default in ~/.claude/ccarchive-identity.txt, and a second one may have been
+kept somewhere safe. Without an identity nothing here can be opened, by anyone.
+`,
+  };
+  for (const [name, text] of Object.entries(files)) {
+    const p = path.join(destRoot, name);
+    if (!(onlyMissing && lexists(p))) writeFileAtomic(p, text);
+  }
+}
+
+// An identity file this command was given, or is to make: refused in the archive (it
+// would travel with what it opens) or in a git work tree. A new one is made by
+// age-keygen, which writes it itself with mode 0600, so the key is never in an
+// argument, a pipe or this tool's output.
+function identityFor(file, destRoot, { what, mayMint, strictMode }) {
+  const real = realpathNearest(file);
+  if (real === realpathNearest(destRoot) || isInsideRoot(realpathNearest(destRoot), real)) {
+    throw new CcError(`refused: ${what} would be inside the archive (${file}), and would travel with the files it opens. Nothing was changed`, 'EIDENTITY');
+  }
+  if (insideGitWorkTree(path.dirname(real))) {
+    throw new CcError(`refused: ${what} would be inside a git work tree (${file}), one commit from being published. Nothing was changed`, 'EIDENTITY');
+  }
+  let minted = false;
+  if (!fs.existsSync(file)) {
+    if (!mayMint) {
+      throw new CcError(`refused: there is no identity at ${file}, yet this archive already holds encrypted files. A new key would not open ` +
+        `them. Point $CCARCHIVE_IDENTITY at the one that does. If it is truly lost, make a new one yourself with age-keygen -o ${file} ` +
+        `and run this again: the files already encrypted stay unreadable without the old key`, 'EIDENTITY');
+    }
+    age.mintIdentity(file);
+    minted = true;
+  }
+  if (strictMode && (fs.statSync(file).mode & 0o077)) {
+    throw new CcError(`refused: ${what} at ${file} can be read by other users. Run: chmod 600 ${shellWord(file)}`, 'EIDENTITY');
+  }
+  return { file, minted, ids: age.loadIdentities(file) };
+}
+
+function encryptSetup({ destRoot, keyPath, asJson, recipients: extra, breakGlass, noBreakGlass }) {
+  const before = authenticateManifest(destRoot, keyPath, { onCorrupt: 'throw' });   // refuse a bad index before making a key
+  if (!breakGlass && !extra.length && !noBreakGlass) {
+    throw new CcError('refused: name a second key first, because losing the only key loses the whole archive. Either ' +
+      '--break-glass <file> (a second identity file, made there if it does not exist, for you to move somewhere safe), or ' +
+      '--recipient <age1...> (the public half of one you already keep elsewhere). To go on with one key only, ' +
+      '--no-break-glass. Nothing was changed', 'EUSAGE');
+  }
+  const bin = age.findAge();
+  if (!bin) throw new CcError('refused: the age program was not found. Install it (https://age-encryption.org), or name it with $CCARCHIVE_AGE. Nothing was changed', 'ENOAGE');
+  const bad = extra.find((r) => !age.isRecipient(r));
+  if (bad !== undefined) throw new CcError(`refused: ${JSON.stringify(bad)} is not an age public key of the usual kind (age1...), or it was mistyped. Nothing was changed`, 'EUSAGE');
+  const holds = entryKeys(before.manifest).some((k) => entrySuffix(before.manifest[k]) === MIRROR.encrypted) ||
+    (fs.existsSync(destRoot) && listArchivedFiles(destRoot).some((f) => store.isEncrypted(f.path)));
+
+  const main = identityFor(age.identityPath(), destRoot, { what: 'the identity', mayMint: !holds, strictMode: true });
+  // A break-glass file may be on a stick whose file system has no modes to check.
+  const spare = breakGlass ? identityFor(path.resolve(breakGlass), destRoot, { what: 'the break-glass identity', mayMint: true, strictMode: false }) : null;
+  const mine = main.ids.map((i) => i.recipient);
+  if (spare && spare.ids.some((i) => mine.includes(i.recipient))) {
+    throw new CcError(`refused: ${spare.file} holds the same key as ${main.file}, so it is a copy and not a second key. Nothing was changed`, 'EIDENTITY');
+  }
+  const recipients = [...new Set([...mine, ...(spare ? spare.ids.map((i) => i.recipient) : []), ...extra])];
+
+  // The proof, before anything is turned on: a sample of more than one part is encrypted
+  // exactly as a run does it, then opened by each identity on its own, with this tool's
+  // reader and with the age program.
+  const sample = crypto.randomBytes(100000);
+  const sealed = age.seal(bin, recipients, sample);
+  for (const id of [main, spare].filter(Boolean)) {
+    const theirs = age.openWithBinary(bin, id.file, sealed);
+    if (!id.ids.every((i) => age.decrypt(sealed, [i]).equals(sample)) || !theirs || !theirs.equals(sample)) {
+      throw new CcError(`refused: a file encrypted to the chosen keys did not open with ${id.file}. Encryption was not turned on`, 'EPROOF');
+    }
+  }
+
+  const auth = authenticateManifest(destRoot, keyPath, { onCorrupt: 'throw', mintIfFresh: true, adopt: true });
+  const was = policyOf(auth.manifest);
+  const same = was && was.encryption === 'age' && was.recipients.join() === recipients.join();
+  const policy = same ? was : { encryption: 'age', recipients, since: new Date().toISOString() };
+  if (!same) {
+    auth.manifest[POLICY_KEY] = policy;
+    saveManifestSigned(destRoot, auth.manifest, auth.keyBuf, auth.chain);
+  }
+  writeEncryptionNote(keyPath, destRoot, policy, bin);
+  writeArchiveNotes(destRoot, policy);
+
+  const unproven = recipients.filter((r) => !mine.includes(r) && !(spare && spare.ids.some((i) => i.recipient === r)));
+  const counts = postureCounts(destRoot, auth.manifest);
+  if (asJson) {
+    process.stdout.write(JSON.stringify({ encryption: 'age', changed: !same, dest: destRoot, recipients, unproven, identityFile: main.file,
+      identityMade: main.minted, breakGlassFile: spare ? spare.file : null, breakGlassMade: !!spare && spare.minted, ageBin: bin, ...counts }, null, 2) + '\n');
+    return 0;
+  }
+  out([`cc-transcripts encryption → ${destRoot}`,
+    `  ✓ ${same ? 'already on, and proved again' : 'turned ON'}: everything written here from now on is encrypted to ${recipients.length} key${recipients.length === 1 ? '' : 's'}`,
+    `  ✓ proved: a test file encrypted to ${recipients.length === 1 ? 'it' : 'them'} opened with ${main.file}${spare ? ` and, separately, with ${spare.file}` : ''}`,
+    `  🔑 THE KEY IS ${main.file}${main.minted ? ' (made just now, readable only by you)' : ''}`,
+    `     Lose ${recipients.length === 1 ? 'it' : 'every key'} and the archive is gone: nobody can open it, and there is no way round that.`,
+    ...(spare ? [`  🔑 THE SPARE KEY IS ${spare.file}${spare.minted ? ' (made just now)' : ''}. Move it somewhere safe that is not this machine and not the archive.`] : []),
+    ...unproven.map((r) => `  ⚠ NOT proved here, because only its public half was given: ${r}`),
+    ...(recipients.length === 1 ? ['  ⚠ there is ONE key and no spare. Run this again with --break-glass <file> to add one; files already encrypted are not re-encrypted to it.'] : []),
+    ...(!same && counts.encrypted ? [`  ⚠ ${counts.encrypted} file(s) were encrypted before this change, to the keys chosen then. They still need one of those keys.`] : []),
+    ...(counts.plaintext ? [`  ${counts.plaintext} file(s) already here are still in plaintext: ccarchive --encrypt-archive previews converting them`] : []),
+  ].join('\n') + '\n');
+  return 0;
+}
+
+function encryptOff({ destRoot, keyPath, asJson }) {
+  const auth = authenticateManifest(destRoot, keyPath, { onCorrupt: 'throw', mintIfFresh: true, adopt: true });
+  const was = policyOf(auth.manifest), note = readEncryptionNote(keyPath, destRoot);
+  const changed = !!((was && was.encryption !== 'none') || (note && note.encryption === 'age'));
+  if (changed) {
+    const policy = { encryption: 'none', recipients: [], since: new Date().toISOString() };
+    auth.manifest[POLICY_KEY] = policy;
+    saveManifestSigned(destRoot, auth.manifest, auth.keyBuf, auth.chain);
+    writeEncryptionNote(keyPath, destRoot, policy, null);
+  }
+  const counts = postureCounts(destRoot, auth.manifest);
+  if (asJson) { out(JSON.stringify({ encryption: 'none', changed, dest: destRoot, ...counts }, null, 2) + '\n'); return 0; }
+  out(`cc-transcripts encryption → ${destRoot}\n` + (changed
+    ? `  ⚠ turned OFF: every transcript archived from now on is stored in PLAINTEXT, and every run says so\n` : `  it was not on; nothing was changed\n`) +
+    (counts.encrypted ? `  ${counts.encrypted} file(s) stay encrypted and still need the key: keep it. ccarchive --decrypt-archive previews converting them back\n` : ''));
+  return 0;
+}
+
+// Remove a file the signed index has replaced by its other spelling. The entry keeps the
+// hash of what it replaced (`replaces`), so a copy left by a run that died between saving
+// the index and removing it is known for exactly that file, and nothing else is removed.
+// The index naming the new file is always on the disk, signed, before this is called.
+function dropReplaced(paths) {
+  for (const p of paths.splice(0)) { try { fs.unlinkSync(p); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
+}
+function replacesOf(entry) { return { sha256: entry.sha256, ...cipherOf(entry) }; }
+function isReplaced(file, entry) {
+  if (!entry || !entry.replaces) return false;
+  if (store.isEncrypted(file)) { const b = readStored(file); return b.ok && sha256(b.buf) === entry.replaces.cipherSha256; }
+  const m = readMirror(file);
+  return m.ok && !entry.replaces.cipherSha256 && sha256(m.buf) === entry.replaces.sha256;
+}
+// Every file present in the spelling its index entry does not name: the replaced ones are
+// removed, the rest are returned for the caller to deal with.
+function sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded }) {
+  const files = listArchivedFiles(destRoot);
+  const seen = new Set(), twice = new Set();
+  for (const f of files) (seen.has(f.rel) ? twice : seen).add(f.rel);
+  const second = files.filter((f) => (manifest[f.rel] || twice.has(f.rel)) && f.path !== currentMirror(destRoot, f.rel, manifest[f.rel]));
+  // With the file its entry names gone, what is left is the only copy there is: never
+  // removed here, whatever it holds.
+  const left = [];
+  for (const f of second) {
+    const entry = manifest[f.rel];
+    if (entry && entry.replaces && lexists(mirrorPathFor(destRoot, f.rel, entry))) {
+      if (isDataless(f.path)) { noteOffloaded(f.rel); continue; }
+      if (isReplaced(f.path, entry)) { if (!dryRun) dropReplaced([f.path]); continue; }
+    }
+    left.push(f);
+  }
+  return left;
+}
+
+// --encrypt-archive and --decrypt-archive: convert what is already in the archive, file
+// by file, to the other spelling. One engine, two directions. A preview unless `apply`.
+// For each file, in this order, so a stop at any point leaves a legal archive and nothing
+// is lost: check it against the signed index; write the new copy to a temp and read it
+// back; prove it opens to the same bytes; journal it; rename it into place; save the
+// signed index; and only then remove the old copy. Run again, it goes on where it stopped.
+function convertArchive({ destRoot, keyPath, asJson, encrypt, apply, materialise, lock }) {
+  const word = encrypt ? { flag: '--encrypt-archive', done: 'encrypted', from: MIRROR.plain, to: MIRROR.encrypted }
+    : { flag: '--decrypt-archive', done: 'decrypted', from: MIRROR.encrypted, to: MIRROR.plain };
+  const auth = authenticateManifest(destRoot, keyPath, { onCorrupt: 'throw', adopt: apply });
+  const manifest = auth.manifest;
+  const { policy, note } = agreedPolicy({ destRoot, keyPath, manifest });
+  if (encrypt !== (!!policy && policy.encryption === 'age')) {
+    throw new CcError(encrypt ? 'refused: encryption is not on for this archive. Run ccarchive --encrypt-setup first. Nothing was changed'
+      : 'refused: encryption is on for this archive, so the next run would encrypt again. Run ccarchive --encrypt-off first. Nothing was changed', 'EPOSTURE');
+  }
+  // Both directions need the key: encrypting proves each file opens before its plain copy goes.
+  let ids;
+  try { ids = age.loadIdentities(); } catch (e) { throw new CcError(`refused: ${word.flag} needs the identity, and ${e.message}. Nothing was changed`, e.code); }
+  const bin = encrypt ? age.findAge(note && note.ageBin) : null;
+  if (encrypt && !bin) throw new CcError('refused: the age program was not found. Install it, or name it with $CCARCHIVE_AGE. Nothing was changed', 'ENOAGE');
+
+  const r = { dest: destRoot, mode: word.flag, applied: apply, toConvert: 0, converted: 0, bytes: 0, offloaded: [], failed: [], journal: null, repaired: [] };
+  const noteOffloaded = (rel) => { if (!r.offloaded.includes(rel)) r.offloaded.push(rel); };
+  const jp = journalPath(keyPath, destRoot);
+  const runId = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+  const at = new Date().toISOString();
+  let pending = [], since = 0;
+  const replaced = [];
+  const persist = () => {
+    saveManifestSigned(destRoot, manifest, auth.keyBuf, auth.chain);
+    dropReplaced(replaced);
+    rewriteJournal(jp, auth.keyBuf, pending);
+    heartbeatLock(lock);
+    since = 0;
+  };
+  if (apply) {
+    if (auth.pendingSignature) completePendingSignature(destRoot);
+    if (fs.existsSync(jp)) {
+      const rec = recoverFromJournal(jp, auth.keyBuf, destRoot, manifest, r, noteOffloaded);
+      pending = rec.pending;
+      if (r.journal.rejected) r.failed.push({ rel: 'intent journal', reason: `${r.journal.rejected} record(s) failed the signature check and were ignored` });
+      if (rec.changed) persist();
+    }
+    sweepStaleTemps(destRoot);
+  }
+  const second = new Set(sweepSecondCopies(destRoot, manifest, { dryRun: !apply, noteOffloaded }).map((f) => f.rel));
+
+  // The index's own files, then what earlier runs set aside under _untrusted/: not part of
+  // the archive, but transcript text all the same, converted byte for byte as it lies.
+  const jobs = entryKeys(manifest).filter((k) => entrySuffix(manifest[k]) === word.from)
+    .map((rel) => ({ rel, entry: manifest[rel] }))
+    .concat(walkFiles(path.join(destRoot, UNTRUSTED_DIR), []).filter((p) => store.mirrorSuffix(p) === word.from)
+      .map((p) => ({ rel: store.stripMirror(path.relative(destRoot, p)), entry: null })))
+    .map((j) => ({ ...j, from: path.join(destRoot, j.rel + word.from), to: path.join(destRoot, j.rel + word.to) }));
+  const off = datalessPaths(jobs.map((j) => j.from));
+  const failAfter = Number(process.env.CCARCHIVE_TEST_FAIL_AFTER) || 0;
+
+  const convert = (j, st) => {
+    const stored = readStored(j.from);
+    if (stored.kind === 'offloaded') { noteOffloaded(j.rel); return; }
+    if (!stored.ok) throw new CcError(stored.detail);
+    if (j.entry && !encrypt && sha256(stored.buf) !== j.entry.cipherSha256) throw new CcError('its encrypted bytes are not the ones the signed index recorded; left as it is');
+    const gz = encrypt ? stored.buf : age.decrypt(stored.buf, ids);
+    let raw = null;
+    if (j.entry) {
+      raw = zlib.gunzipSync(gz);
+      if (sha256(raw) !== j.entry.sha256) throw new CcError('it does not match its signed record; left as it is (ccarchive --verify)');
+    }
+    const opens = (bytes) => (encrypt ? age.decrypt(bytes, ids) : bytes).equals(gz);
+    if (j.entry ? second.has(j.rel) : lexists(j.to)) {
+      // For a file under _untrusted/, a copy already there is this command's own, from a
+      // stop between the two steps, only if it opens to the very same bytes.
+      if (!j.entry && opens(fs.readFileSync(j.to))) { replaced.push(j.from); return; }
+      throw new CcError('there is already a second copy of it; an ordinary ccarchive run sorts that out first');
+    }
+    const bytes = encrypt ? age.seal(bin, policy.recipients, gz) : gz;
+    const cipher = encrypt ? { cipherSha256: sha256(bytes) } : {};
+    writeFileAtomic(j.to, bytes, { atimeSec: st.atimeMs / 1000, mtimeSec: st.mtimeMs / 1000, check: (tmp) => {
+      const back = fs.readFileSync(tmp);
+      if (!back.equals(bytes) || !opens(back)) throw new CcError('the new copy did not read back as the same file; the old one was kept');
+      if (j.entry) appendJournal(jp, auth.keyBuf, { rel: j.rel, sha256: j.entry.sha256, rawBytes: raw.length, run: runId, at, ...cipher });
+    } });
+    if (failAfter && process.env.CCARCHIVE_TEST_FAIL_HOW === 'kill' && r.converted + 1 >= failAfter) process.kill(process.pid, 'SIGKILL');
+    if (j.entry) manifest[j.rel] = respelt(j.entry, fs.lstatSync(j.to), raw.length, cipher);
+    replaced.push(j.from);
+    r.bytes += bytes.length;
+  };
+  let todoBytes = 0, offBytes = 0;
+  try {
+    for (const j of jobs) {
+      let st;
+      try { st = fs.lstatSync(j.from); } catch (e) { r.failed.push({ rel: j.rel, reason: e.code === 'ENOENT' ? 'the recorded copy is missing' : e.code }); continue; }
+      if (off.has(j.from)) { offBytes += st.size; if (!materialise) { noteOffloaded(j.rel); continue; } }
+      r.toConvert++;
+      todoBytes += st.size;
+      if (!apply) continue;
+      const waiting = r.offloaded.length;
+      try { convert(j, st); } catch (e) {
+        if (!(e instanceof CcError || e instanceof age.AgeError || (e.code && String(e.code).startsWith('Z_')))) throw e;
+        if (e.code === 'EAGEWRITE') throw e;              // the age program itself is failing: stop, do not grind through the rest
+        r.failed.push({ rel: j.rel, reason: e.message });
+        continue;
+      }
+      if (r.offloaded.length > waiting) continue;
+      r.converted++;
+      if (++since >= checkpointEvery()) persist();
+    }
+  } finally { if (apply && (since || replaced.length)) persist(); }
+  if (apply) {
+    rewriteJournal(jp, auth.keyBuf, pending);
+    if (encrypt) writeArchiveNotes(destRoot, policy, true);
+  }
+  const counts = postureCounts(destRoot, manifest);
+  // An archive with plaintext left in it is not encrypted, so anything left over exits 1.
+  const left = apply ? r.failed.length + r.offloaded.length : 0;
+  if (asJson) { out(JSON.stringify({ ...r, bytesToRead: todoBytes, offloadedBytes: offBytes, ...counts }, null, 2) + '\n'); return left ? 1 : 0; }
+  const lines = [`cc-transcripts ${word.flag.slice(2)}${apply ? '' : ' (preview: nothing was changed)'} → ${destRoot}`,
+    apply ? `  ${r.converted} file(s) ${word.done}, each proved to open to the same bytes before its old copy was removed`
+      : `  ${r.toConvert} file(s), ${humanBytes(todoBytes)}, would be ${word.done}. Each is replaced, so a synced folder uploads all of it again`];
+  if (off.size) {
+    lines.push(materialise ? `  ${off.size} of them are in iCloud and not on this disk: ${humanBytes(offBytes)} ${apply ? 'was' : 'would be'} downloaded to do it`
+      : `  ⚠ ${r.offloaded.length} more are in iCloud and not on this disk, so they are left as they are. --materialise downloads them (${humanBytes(offBytes)}) and converts them too`);
+  }
+  for (const f of r.failed) lines.push(`  ✗ NOT CONVERTED ${f.rel}: ${f.reason}`);
+  lines.push(postureLine(counts));
+  if (!apply && r.toConvert) lines.push(`  To do it: ccarchive ${word.flag} --apply. It can be stopped and run again.`);
+  out(lines.join('\n') + '\n');
+  return left ? 1 : 0;
+}
+// An index entry for the same content in its other spelling: every other field is kept.
+function respelt(entry, st, rawBytes, cipher) {
+  const { cipherSha256, replaces, ...rest } = entry;
+  return { ...rest, rawBytes, ...(keptKind(rest) ? {} : { gzBytes: st.size, gzMtimeMs: st.mtimeMs }), ...cipher, replaces: replacesOf(entry) };
+}
+const keptKind = (entry) => entry.kind === 'version' || entry.kind === 'anomaly';
 
 // --- run -----------------------------------------------------------------
 
@@ -2310,7 +2845,14 @@ function run() {
     return withLock(keyPath, destRoot, 'rekey',
       () => rekeyManifest(destRoot, keyPath, asJson, { acceptUnverified: argv.includes('--accept-unverified') }));
   }
-  if (argv.includes('--verify')) return verifyArchive(destRoot, asJson, materialise, keyPath);
+  if (argv.includes('--verify')) return verifyArchive(destRoot, asJson, materialise, keyPath, argv.includes('--deep'));
+  const convert = ['--encrypt-archive', '--decrypt-archive'].find((m) => argv.includes(m));
+  if (convert) {
+    const apply = argv.includes('--apply');
+    const go = (lock) => convertArchive({ destRoot, keyPath, asJson, encrypt: convert === '--encrypt-archive', apply, materialise, lock });
+    return apply ? withLock(keyPath, destRoot, convert.slice(2), go) : go(null);
+  }
+  if (argv.includes('--encrypt-off')) return withLock(keyPath, destRoot, 'encrypt-off', () => encryptOff({ destRoot, keyPath, asJson }));
   if (argv.includes('--audit')) return auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath);
   if (argv.includes('--restore')) {
     // Restore writes live files from what the index vouches for, so it
@@ -2330,7 +2872,11 @@ function run() {
       `Pass --allow-repo-dest to override.\n`);
     return 1;
   }
-  const go = (lock) => archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock });
+  if (argv.includes('--encrypt-setup')) {
+    return withLock(keyPath, destRoot, 'encrypt-setup', () => encryptSetup({ destRoot, keyPath, asJson,
+      recipients: takeValues('--recipient'), breakGlass: takeValue('--break-glass'), noBreakGlass: argv.includes('--no-break-glass') }));
+  }
+  const go = (lock) => archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, plaintext: argv.includes('--plaintext') });
   return dryRun ? go(null) : withLock(keyPath, destRoot, 'archive', go);
 }
 
@@ -2343,9 +2889,10 @@ const SET_ASIDE_WHY = {
     'it is not the file the signed index recorded, and it is not identical to the live copy',
   'disagrees-with-entry-no-live-copy':
     'it is not the file the signed index recorded, and there is no live copy to compare it with',
+  'second-copy': 'it is a second archived copy of a file, and not the one the signed index vouches for',
 };
 
-function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock }) {
+function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, plaintext }) {
   // Authenticate the index before reading anything from it (HL3): anything but a
   // verified signature (or a genuinely new archive) stops here, exit 2, nothing
   // changed. A corrupt-but-authenticated manifest (only after a deliberate --rekey)
@@ -2359,6 +2906,32 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   const runId = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
   const stamp = utcStamp();
   const jp = journalPath(keyPath, destRoot);
+  // Encrypted or plain, settled before anything is written (see ENCRYPTION above).
+  const { policy, seal } = runPosture({ destRoot, keyPath, manifest, plaintext, dryRun });
+  const suffix = seal ? MIRROR.encrypted : MIRROR.plain;
+  // Write one archived file (a mirror or a kept copy) from its original bytes. Intent
+  // first: the journal (off the archive, fsynced, signed) names the exact bytes it is
+  // about to hold, so if the run dies before its entry is in the signed index, the next
+  // run can tell it is ccarchive's own. Then temp + fsync + stamp + rename
+  // (writeFileAtomic): the existing mirror is never opened for writing, so an evicted
+  // placeholder is replaced without being read and a kill mid-write cannot leave a
+  // truncated copy that reads as fresh. The stamp is the source's mtime (numeric seconds,
+  // so no Date millisecond truncation) so the next run's freshness check is stable and
+  // the archive reflects each session's real time. Only encrypted bytes reach the disk
+  // when the archive is encrypted: the gzip goes to `age` through a pipe.
+  // The bytes are made first (pack), so a failing `age` stops the run before any file moves.
+  const pack = (raw) => {
+    const gz = zlib.gzipSync(raw);
+    const bytes = seal ? seal(gz) : gz;
+    return { bytes, cipher: seal ? { cipherSha256: sha256(bytes) } : {} };
+  };
+  const put = (key, raw, rawSha, srcStat, { bytes, cipher }) => {
+    appendJournal(jp, keyBuf, { rel: key, sha256: rawSha, rawBytes: raw.length, run: runId, at: nowIso, ...cipher });
+    const target = path.join(destRoot, key + suffix);
+    writeFileAtomic(target, bytes, { atimeSec: srcStat.atimeMs / 1000, mtimeSec: srcStat.mtimeMs / 1000 });
+    return { target, size: bytes.length, cipher };
+  };
+  const replaced = [];                     // old copies in the other spelling, removed once the index is saved
 
   // Everything captured under the source root, plus the external history.jsonl
   // that lives one level above it — a unified { abs, rel } list. The archive path
@@ -2425,6 +2998,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   // refresh the lock's heartbeat.
   const persist = () => {
     saveManifestSigned(destRoot, manifest, keyBuf, auth.chain);
+    dropReplaced(replaced);
     rewriteJournal(jp, keyBuf, pending);
     heartbeatLock(lock);
   };
@@ -2450,18 +3024,26 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
     const entry = manifest[rel];
     if (!deep && metadataAgrees(entry, st)) return { ok: true };
     if (isDataless(gzPath)) { noteOffloaded(rel); return { skip: 'offloaded' }; }
-    const m = readMirror(gzPath);
+    // An encrypted mirror is vouched for by the hash of its encrypted bytes, with no key.
+    // Only when that fails is it opened, and only if this machine can: the same question
+    // as for a plain one, is it the recorded text, or the live text?
+    const sealed = store.isEncrypted(gzPath);
+    const stored = sealed ? readStored(gzPath) : null;
+    const cipher = sealed && stored.ok ? { cipherSha256: sha256(stored.buf) } : {};
+    const known = !!(entry && cipher.cipherSha256 && cipher.cipherSha256 === entry.cipherSha256);
+    const m = known || (sealed && !stored.ok) ? stored : readMirror(gzPath);
     if (!m.ok && m.kind === 'offloaded') { noteOffloaded(rel); return { skip: 'offloaded' }; }
     if (!m.ok && m.kind === 'missing') return { gone: true };
-    if (!m.ok && m.kind === 'unreadable') {
-      report.unreadable.push({ rel, stage: 'mirror', reason: m.detail });
-      return { skip: 'unreadable', detail: m.detail };
+    if (!m.ok && (m.kind === 'unreadable' || (m.kind === 'locked' && !entry))) {
+      report.unreadable.push({ rel, stage: 'mirror', reason: m.detail, ...(sealed ? { encrypted: true } : {}) });
+      return { skip: m.kind, detail: m.detail };
     }
-    const h = m.ok ? sha256(m.buf) : null;
+    const h = known ? entry.sha256 : m.ok ? sha256(m.buf) : null;
     if (entry && h !== null && h === entry.sha256) {
+      Object.assign(entry, cipher);
       entry.gzBytes = st.size;
       entry.gzMtimeMs = st.mtimeMs;
-      if (typeof entry.rawBytes !== 'number') entry.rawBytes = m.buf.length;
+      if (typeof entry.rawBytes !== 'number' && !known) entry.rawBytes = m.buf.length;
       manifestChanged = true;
       if (!legacy) report.metadataRefreshed++;
       return { ok: true };
@@ -2470,13 +3052,13 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
       let live = null;
       try { live = sha256File(liveAbs); } catch { live = null; }
       if (live === h) {
-        manifest[rel] = { sha256: h, rawBytes: m.buf.length, archivedAt: nowIso, gzBytes: st.size, gzMtimeMs: st.mtimeMs };
+        manifest[rel] = { sha256: h, rawBytes: m.buf.length, archivedAt: nowIso, gzBytes: st.size, gzMtimeMs: st.mtimeMs, ...cipher };
         manifestChanged = true;
         report.adopted.push({ rel, reason: entry ? 'stale-entry' : 'no-entry' });
         return { ok: true };
       }
     }
-    const reason = h === null ? 'corrupt'
+    const reason = h === null && m.kind !== 'locked' ? 'corrupt'
       : !entry ? (liveAbs ? 'no-entry-differs-from-live' : 'no-entry-no-live-copy')
         : (liveAbs ? 'disagrees-with-entry-differs-from-live' : 'disagrees-with-entry-no-live-copy');
     const movedTo = dryRun ? null : moveUntrusted(destRoot, rel, stamp, gzPath);
@@ -2531,9 +3113,18 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   // a size taken from any archive: each entry is checked once ever, so any archive
   // converges, and until it does the unchecked entries are trusted as signed, exactly
   // as before, and --verify still reads every one.
+  // A file present both plain and encrypted: a leftover this tool replaced is removed, and
+  // anything else is set aside like any other mirror the index does not vouch for.
+  for (const f of sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded })) {
+    const movedTo = dryRun ? null : moveUntrusted(destRoot, f.rel, stamp, f.path);
+    let hasLive = false;
+    try { hasLive = fs.statSync(liveAbsFor(srcRoot, f.rel)).isFile(); } catch {}
+    report.setAside.push({ rel: f.rel, reason: 'second-copy', movedTo, liveCopy: hasLive });
+  }
+
   const legacyAll = mirrorRels(manifest).filter((rel) => isLegacyEntry(manifest[rel]));
   if (!dryRun && legacyAll.length) {
-    const gzOf = (rel) => path.join(destRoot, rel + '.gz');
+    const gzOf = (rel) => mirrorPathFor(destRoot, rel, manifest[rel]);
     const off = datalessPaths(legacyAll.map(gzOf));
     report.legacyOffloaded = legacyAll.filter((rel) => off.has(gzOf(rel))).length;
     const budget = legacyBudgetMs();
@@ -2562,20 +3153,23 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
     }
     let srcStat;
     try { srcStat = fs.statSync(srcAbs); } catch (e) { noteUnreadable(rel, 'stat', e); continue; }
-    const destAbs = path.join(destRoot, rel + '.gz');
+    // Where its copy is now, and where this run would write it: the same file unless the
+    // archive's encryption was turned on or off since it was last written.
+    const curAbs = currentMirror(destRoot, rel, manifest[rel]);
+    const destAbs = path.join(destRoot, rel + suffix);
     // lstat, not stat: a symlink at the mirror path is not a mirror. It reads as
     // "no archived copy", so the write below replaces the link itself (rename) and
     // never follows it out of the archive.
     let mst = null;
     try {
-      const ds = fs.lstatSync(destAbs);
+      const ds = fs.lstatSync(curAbs);
       if (!ds.isSymbolicLink()) mst = ds;
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
     }
 
     if (mst) {
-      const v = vouch(rel, destAbs, mst, srcAbs, false);
+      const v = vouch(rel, curAbs, mst, srcAbs, false);
       if (v.skip) {
         // Not vouched for and not checkable: never overwritten unchecked. If the live
         // copy has changed since, that change waits for a run that can check it.
@@ -2614,7 +3208,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
     if (!force && mst) {
       const entry = manifest[rel];
       if (entry && typeof entry.rawBytes !== 'number') {
-        const v = vouch(rel, destAbs, mst, srcAbs, true);
+        const v = vouch(rel, curAbs, mst, srcAbs, true);
         if (v.skip) {
           if (kind === 'append-only') {
             report.deferred.push({ rel, reason: `no-size-${v.skip}`, ...(v.detail ? { detail: v.detail } : {}) });
@@ -2654,12 +3248,10 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
           continue;
         }
         const key = keptKeyFor(destRoot, manifest, ANOMALIES_DIR, stamp, rel);
-        const target = path.join(destRoot, key + '.gz');
-        if (!dirOk(rel, path.dirname(target))) continue;
-        appendJournal(jp, keyBuf, { rel: key, sha256: liveSha, rawBytes: raw.length, run: runId, at: nowIso });
-        writeFileAtomic(target, zlib.gzipSync(raw), { atimeSec: srcStat.atimeMs / 1000, mtimeSec: srcStat.mtimeMs / 1000 });
+        if (!dirOk(rel, path.dirname(path.join(destRoot, key)))) continue;
+        const kept = put(key, raw, liveSha, srcStat, pack(raw));
         manifest[key] = { sha256: liveSha, rawBytes: raw.length, archivedAt: nowIso, keptAt: nowIso, of: rel,
-          kind: 'anomaly', reason: change };
+          kind: 'anomaly', reason: change, ...kept.cipher };
         manifestChanged = true;
         if (!anomalyIndex.has(rel)) anomalyIndex.set(rel, []);
         anomalyIndex.get(rel).push({ key, sha256: liveSha, keptAt: nowIso });
@@ -2683,6 +3275,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
     }
 
     if (!dirOk(rel, path.dirname(destAbs))) continue;
+    const packed = pack(raw);
     let versionKey = null;
     if (versionOf) {
       // Rename, never read: an iCloud-offloaded mirror is kept as readily as a local
@@ -2690,43 +3283,36 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
       // index being saved is repaired from the journal), the entry is recorded the
       // instant the rename lands, and only then is the new mirror written.
       versionKey = keptKeyFor(destRoot, manifest, VERSIONS_DIR, stamp, rel);
-      const target = path.join(destRoot, versionKey + '.gz');
+      const target = path.join(destRoot, versionKey + store.mirrorSuffix(curAbs));
       if (!dirOk(rel, path.dirname(target))) continue;
       if (typeof entry.sha256 === 'string') {
         appendJournal(jp, keyBuf, { rel: versionKey, sha256: entry.sha256,
-          rawBytes: Number.isInteger(entry.rawBytes) ? entry.rawBytes : -1, run: runId, at: nowIso });
+          rawBytes: Number.isInteger(entry.rawBytes) ? entry.rawBytes : -1, run: runId, at: nowIso, ...cipherOf(entry) });
       }
-      fs.renameSync(destAbs, target);
+      fs.renameSync(curAbs, target);
       manifest[versionKey] = { sha256: entry.sha256, ...(typeof entry.rawBytes === 'number' ? { rawBytes: entry.rawBytes } : {}),
-        archivedAt: entry.archivedAt, keptAt: nowIso, of: rel, kind: 'version', reason: versionOf };
+        archivedAt: entry.archivedAt, keptAt: nowIso, of: rel, kind: 'version', reason: versionOf, ...cipherOf(entry) };
       manifestChanged = true;
       report.versionsKept.push({ rel, keptAs: versionKey, reason: versionOf });
     }
-    const gz = zlib.gzipSync(raw);
-    // Intent first: the journal (off the archive, fsynced, signed) names the exact
-    // bytes this mirror is about to hold, so if the run dies before its entry is in
-    // the signed index, the next run can tell this mirror is ccarchive's own.
     const rawSha = sha256(raw);
-    appendJournal(jp, keyBuf, { rel, sha256: rawSha, rawBytes: raw.length, run: runId, at: nowIso });
-    // Temp + fsync + stamp + rename (writeFileAtomic): the existing mirror is never
-    // opened for writing, so an evicted placeholder is replaced without being read
-    // and a kill mid-write cannot leave a truncated copy that reads as fresh. The
-    // stamp is the source's mtime (numeric seconds, so no Date millisecond
-    // truncation) so the next run's freshness check is stable and the archive
-    // reflects each session's real time.
-    writeFileAtomic(destAbs, gz, { atimeSec: srcStat.atimeMs / 1000, mtimeSec: srcStat.mtimeMs / 1000 });
+    const w = put(rel, raw, rawSha, srcStat, packed);
     if (failAfter && failHard && report.archived + 1 >= failAfter) process.kill(process.pid, 'SIGKILL');
     // The entry records the mirror's own size and time as written: the cheap check
     // a later run uses to know the signed index still vouches for this file.
     const written = fs.lstatSync(destAbs);
+    // The old copy, when it was in the other spelling, is what an ordinary replacement
+    // would have overwritten. It goes once the index naming the new one is saved.
+    const other = mst && !versionOf && curAbs !== destAbs;
     manifest[rel] = { sha256: rawSha, rawBytes: raw.length, archivedAt: nowIso,
-      gzBytes: written.size, gzMtimeMs: written.mtimeMs };
+      gzBytes: written.size, gzMtimeMs: written.mtimeMs, ...w.cipher, ...(other ? { replaces: replacesOf(entry) } : {}) };
+    if (other) replaced.push(curAbs);
     manifestChanged = true;
 
     wouldWrite();
     report.bytesRaw += raw.length;
-    report.bytesGz += gz.length;
-    report.files.push({ rel, action: 'archived', rawBytes: raw.length, gzBytes: gz.length,
+    report.bytesGz += w.size;
+    report.files.push({ rel, action: 'archived', rawBytes: raw.length, gzBytes: w.size,
       ...(versionKey ? { versionKept: versionKey } : {}) });
 
     checkpointMaybe();
@@ -2742,7 +3328,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   // hashed such a file into the index as "fromArchive" — adopting whatever was there.
   for (const rel of listArchivedRels(destRoot)) {
     if (visited.has(rel)) continue;
-    const gzPath = path.join(destRoot, rel + '.gz');
+    const gzPath = currentMirror(destRoot, rel, manifest[rel]);
     let st;
     try { st = fs.lstatSync(gzPath); } catch { continue; }
     if (metadataAgrees(manifest[rel], st)) continue;
@@ -2763,10 +3349,11 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
 
   if (!dryRun) {
     if (manifestChanged) saveManifestSigned(destRoot, manifest, keyBuf, auth.chain);
+    dropReplaced(replaced);
     // Finished: every mirror this run wrote is in the signed index, so the journal
     // keeps only the records still pending (an offloaded mirror not yet checked).
     rewriteJournal(jp, keyBuf, pending);
-    report.manifestEntries = Object.keys(manifest).length;
+    report.manifestEntries = entryKeys(manifest).length;
     if (fs.existsSync(manifestPath(destRoot))) {
       report.signed = true;
       report.keyId = keyId(keyBuf);
@@ -2777,6 +3364,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   report.inArchive = kindCounts(mirrorRels(manifest));
   report.corrupt = report.setAside.filter((s) => s.reason === 'corrupt').length;
   report.legacyRemaining = mirrorRels(manifest).filter((rel) => isLegacyEntry(manifest[rel])).length;
+  if (policy) report.encryption = postureCounts(destRoot, manifest);   // only once the archive has been set up
 
   // A run that skipped, set aside or found an anomaly in anything fails at the end
   // (never mid-way), so it is not missed. Versions kept are expected and do not fail.
@@ -2840,6 +3428,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
       (report.signed ? `, signed (${SIG_ALGORITHM}, key ${report.keyId})` : '') +
       ` — verify with: ccarchive --verify`);
   }
+  if (report.encryption) lines.push(postureLine(report.encryption));
   if (report.journal && report.journal.present) {
     lines.push(`  a journal from a run that died part way is present — a real run checks it and repairs the index`);
   }
@@ -2879,7 +3468,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock })
   }
   for (const u of report.unreadable) {
     lines.push(u.stage === 'mirror'
-      ? `  ✗ UNREADABLE mirror ${u.rel}.gz (${u.reason}) — left in place, not checked`
+      ? `  ✗ UNREADABLE mirror ${u.rel}${u.encrypted ? MIRROR.encrypted : MIRROR.plain} (${u.reason}) — left in place, not checked`
       : `  ✗ UNREADABLE ${u.rel} (${u.reason}${u.stage === 'walk' ? ', directory' : ''}) — skipped`);
   }
   for (const w of report.unwritable) lines.push(`  ✗ NOT WRITTEN ${w.rel} (${w.reason})`);
@@ -2915,17 +3504,25 @@ function recoverFromJournal(jp, keyBuf, destRoot, manifest, report, noteOffloade
   const summary = { records: j.records.length, rejected: j.rejected, torn: j.torn, notAdopted: [], pending: 0 };
   report.journal = summary;
   const byRel = new Map();
-  for (const r of j.records) (byRel.get(r.rel) || byRel.set(r.rel, []).get(r.rel)).push(r);
+  // One group a file: a rel's plain and encrypted spellings are two files. An encrypted one
+  // is matched by the hash of its encrypted bytes, so this needs no key either.
+  const fileOf = (r) => r.rel + entrySuffix(r);
+  for (const r of j.records) (byRel.get(fileOf(r)) || byRel.set(fileOf(r), []).get(fileOf(r))).push(r);
   const pending = [];
   let changed = false;
-  for (const [rel, recs] of byRel) {
-    const gzPath = path.join(destRoot, rel + '.gz');
+  for (const [name, recs] of byRel) {
+    const rel = recs[0].rel;
+    const gzPath = path.join(destRoot, name);
+    const sealed = store.isEncrypted(gzPath);
+    const hashOf = (o) => (sealed ? o.cipherSha256 : o.sha256);
+    // The index's entry, when it is for this very file and not its other spelling.
+    const own = manifest[rel] && entrySuffix(manifest[rel]) === entrySuffix(recs[0]) ? manifest[rel] : null;
     // A kept copy (a version or an anomaly) the dead run was writing or renaming into
     // place: recorded in the index the same way, once its bytes are shown to be the
     // ones the record names. Never anything else under a reserved area.
     const kept = keptInfo(rel);
     if (kept && isInsideRoot(destRoot, gzPath)) {
-      if (manifest[rel]) continue;                         // already in the index
+      if (own) continue;                                   // already in the index
       let kst;
       try { kst = fs.lstatSync(gzPath); }
       catch (e) {
@@ -2934,17 +3531,18 @@ function recoverFromJournal(jp, keyBuf, destRoot, manifest, report, noteOffloade
       }
       if (!kst.isFile()) { summary.notAdopted.push({ rel, reason: 'not a regular file' }); continue; }
       if (isDataless(gzPath)) { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
-      const km = readMirror(gzPath);
+      const km = sealed ? readStored(gzPath) : readMirror(gzPath);
       if (!km.ok) {
         if (km.kind === 'offloaded') { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
         if (km.kind !== 'missing') summary.notAdopted.push({ rel, reason: km.kind });
         continue;
       }
       const kh = sha256(km.buf);
-      const krec = recs.find((r) => r.sha256 === kh);
+      const krec = recs.find((r) => hashOf(r) === kh);
       if (!krec) { summary.notAdopted.push({ rel, reason: 'its bytes are not the ones the run recorded it was keeping' }); continue; }
-      manifest[rel] = { sha256: kh, rawBytes: km.buf.length, archivedAt: krec.at, keptAt: krec.at, of: kept.of,
-        kind: kept.area, reason: 'recovered' };
+      manifest[rel] = manifest[rel] ? respelt(manifest[rel], kst, krec.rawBytes, cipherOf(krec))
+        : { sha256: krec.sha256, rawBytes: sealed ? krec.rawBytes : km.buf.length, archivedAt: krec.at, keptAt: krec.at, of: kept.of,
+          kind: kept.area, reason: 'recovered', ...cipherOf(krec) };
       report.repaired.push(rel);
       changed = true;
       continue;
@@ -2960,33 +3558,38 @@ function recoverFromJournal(jp, keyBuf, destRoot, manifest, report, noteOffloade
       continue;                                          // ENOENT: the write never landed
     }
     if (!st.isFile()) { summary.notAdopted.push({ rel, reason: 'not a regular file' }); continue; }
-    const entry = manifest[rel];
+    const entry = own;
     // Already in the index exactly as written (a checkpoint or the catch-path save
     // recorded it before the run died): nothing to repair, nothing to read.
     if (entry && typeof entry.gzBytes === 'number' && metadataAgrees(entry, st)) continue;
     if (isDataless(gzPath)) { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
-    const m = readMirror(gzPath);
+    const m = sealed ? readStored(gzPath) : readMirror(gzPath);
     if (!m.ok) {
       if (m.kind === 'offloaded') { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
       if (m.kind !== 'missing') summary.notAdopted.push({ rel, reason: m.kind });
       continue;
     }
     const h = sha256(m.buf);
-    if (entry && entry.sha256 === h) {
+    if (entry && hashOf(entry) === h) {
       // The mirror still holds what the index records: the run's write never landed.
       entry.gzBytes = st.size;
       entry.gzMtimeMs = st.mtimeMs;
-      if (typeof entry.rawBytes !== 'number') entry.rawBytes = m.buf.length;
+      if (typeof entry.rawBytes !== 'number' && !sealed) entry.rawBytes = m.buf.length;
       changed = true;
       continue;
     }
-    const rec = recs.find((r) => r.sha256 === h && r.rawBytes === m.buf.length);
+    const rec = recs.find((r) => hashOf(r) === h && (sealed || r.rawBytes === m.buf.length));
     if (!rec) {
       summary.notAdopted.push({ rel, reason: 'its bytes are not the ones the run recorded it was writing' });
       continue;
     }
-    manifest[rel] = { sha256: rec.sha256, rawBytes: rec.rawBytes, archivedAt: rec.at,
-      gzBytes: st.size, gzMtimeMs: st.mtimeMs };
+    // Over an entry for the other spelling: the same content (a conversion that died) keeps
+    // the entry's other fields; new content (a run that died) is a new entry. Either way the
+    // entry names what it replaced, so the old copy is then known for a leftover.
+    const was = manifest[rel];
+    manifest[rel] = !own && was && was.sha256 === rec.sha256 ? respelt(was, st, rec.rawBytes, cipherOf(rec))
+      : { sha256: rec.sha256, rawBytes: rec.rawBytes, archivedAt: rec.at,
+        gzBytes: st.size, gzMtimeMs: st.mtimeMs, ...cipherOf(rec), ...(!own && was ? { replaces: replacesOf(was) } : {}) };
     report.repaired.push(rel);
     changed = true;
   }
@@ -3040,5 +3643,6 @@ module.exports = {
   systemdWord, cronLine, readPlistInfo, installSchedule, scheduleStatus, uninstallSchedule,
   parseArgs, authenticateManifest, readManifestBytes, parseManifest, UNTRUSTED_DIR, isReservedRel,
   stateDir, destId, journalPath, lockPath, appendJournal, readJournal, rewriteJournal, journalMacFor,
+  policyOf, postureCounts, encryptionNotePath, mirrorPathFor, currentMirror, listArchivedFiles, entryKeys,
   processStartId, readLock, lockState, acquireLock, releaseLock, heartbeatLock, metadataAgrees, moveUntrusted,
 };
