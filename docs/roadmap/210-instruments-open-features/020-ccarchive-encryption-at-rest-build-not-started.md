@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1322, wt: atelier-qr-4817-encrypt) **ccarchive: encryption at rest — BUILD not started; one decision open (🎯 Mike)**
+- [ ] 🎯 **ccarchive: encryption at rest. Built 2026-12-14 and off; turning it on is the operator's step**
   The **design pass is done** (2026-07-26, `d913698`/`7701a62`) →
   [`instruments/ccarchive.encryption.design.md`](../../../instruments/ccarchive.encryption.design.md),
   completed detail in [`../990-done-before-the-split/README.md`](../990-done-before-the-split/README.md). Direction, shape,
@@ -31,4 +31,7 @@
         `ccarchive --encrypt-archive` for what is already there.
   - [ ] **Doctrine placement** (the design's § 13) is undecided: an ADR, a `SECRETS.md` clause or a
         `STORAGE.md` storage class. No doctrine line was written.
-  - The review this build owes is not queued here: the run that merges it judges and queues it.
+  - ⏳ Its cold pass is `160/2240`. The three answers the review bar asks for:
+    Commitment: files written once encrypted open only with these keys and this format, so a mistake here is kept for as long as the archive is.
+    Worst failure: the conversion removes a plain copy whose encrypted one cannot be opened later, and the only record of those sessions is gone for good.
+    Why the floor misses it: the tests run on made-up stores on one disk with keys present; a lost key, a synced folder that evicts files, a second machine on the older version and a power cut between rename and index are not in them, and normal use would show none of it until a restore.

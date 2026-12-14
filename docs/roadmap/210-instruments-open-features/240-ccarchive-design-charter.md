@@ -17,6 +17,8 @@
         `210/030`), and the build waits on the `⏳ 160/670` review, by Mike's
         choice. His reason here, that anything can end up in a transcript, is
         the case for doing it next.
+        ✅ Built 2026-12-14 (`210/020`), off until the operator runs its set-up;
+        the real archive is still in plaintext until then.
       - ✅ **Compressed.** gzip per file.
       - ⚠️ **Writes limited.** Only changed files are written. But a growing
         transcript is re-compressed and rewritten whole on every change, not

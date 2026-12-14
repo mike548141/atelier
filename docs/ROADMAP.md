@@ -30,12 +30,12 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 153 | 0 | 87 | 44 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 154 | 0 | 87 | 45 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 0 | 0 | 0 | 0 |
-| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 11 | 1 | 1 | 0 |
+| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 12 | 0 | 2 | 0 |
 | [Observability of the collaboration itself (2026-07-30)](roadmap/220-observability-of-the-collaboration-itsel/README.md) | 4 | 0 | 0 | 0 |
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 1 | 0 | 0 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 280 | 1 | 113 | 44 |
+| **All sections** | 282 | 0 | 114 | 45 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -327,6 +327,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the floor's estate bullet now says to look…](roadmap/160-doctrine-review-owed/2210-the-floor-says-look-in-the-root-before-asking.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the design that lets one primary repo hold…](roadmap/160-doctrine-review-owed/2220-rule-4-cold-pass-queued-repo-groups-design.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ADOPT.md, the page a stranger's Claude…](roadmap/160-doctrine-review-owed/2230-rule-4-cold-pass-queued-the-way-in-for-a-stranger.md)
+- [ ] ⏳ [Rule-4 cold pass queued: ccarchive encrypts the archive at rest, and…](roadmap/160-doctrine-review-owed/2240-ccarchive-encryption-at-rest.md)
 
 ## build/ layer — open strands
 
@@ -344,7 +345,7 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/210-instruments-open-features/README.md)*
 
-- [~] (claimed 2026-12-14, wt: atelier-qr-4817-encrypt) [ccarchive: encryption at rest…](roadmap/210-instruments-open-features/020-ccarchive-encryption-at-rest-build-not-started.md)
+- [ ] 🎯 [ccarchive: encryption at rest. Built 2026-12-14 and off; turning it…](roadmap/210-instruments-open-features/020-ccarchive-encryption-at-rest-build-not-started.md)
 - [ ] 🤔 [Per-transcript topic capture — idea to consider (Mike, 2026-08-02; no…](roadmap/210-instruments-open-features/040-per-transcript-topic-capture-idea-to-consider.md)
 - [ ] [Context as a share of the window](roadmap/210-instruments-open-features/060-context-as-a-share-of-the-window.md)
 - [ ] [Subagent logs are outside every cctranscript view.](roadmap/210-instruments-open-features/090-subagent-logs-are-outside-every-cctranscript-v.md)

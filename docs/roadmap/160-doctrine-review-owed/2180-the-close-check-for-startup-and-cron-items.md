@@ -6,5 +6,7 @@
       *Pass type:* code cold pass, per `method/REVIEW.md` rule 4.
       *Delta, scoped to paths:* `instruments/ccclose`, `instruments/ccclose.test.js`,
       `instruments/ccclose.design.md`: the commit that builds leg 2 of `210/670`, up to and
-      including the commit that lands this pointer.
+      including the commit that lands this pointer. Widened 2026-12-14: also
+      `instruments/man/ccclose.1` and the lines of `instruments/ccclose` that read an encrypted
+      archive file, in the commits that build `210/020`; the reader itself is `160/2240`.
       *Intent record:* [`670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md`](../210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md).
