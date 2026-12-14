@@ -653,8 +653,17 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
     # every brief the deferral check, one file each, so files opened and checks
     # run are one count here. Zero of both is a run that judged nothing.
     n_checked = len(records) + len(briefs)
+    # 020/040: the excuse is a `reviewscan:allow` marker that exempted a record
+    # (briefs' deferral markers are not in this tally, so not in this count).
+    accepted = [(n_suppressed, "record(s) by allow-marker")]
     if as_json:
         print(json.dumps({
+            # `verdict` is about what blocks and what was excused. A run that
+            # matched no record is `clean` here (nothing blocks, nothing was
+            # excused); `coverage.scanned_nothing` and `checked: []` say it
+            # judged no record, and its human line is still "not in scope",
+            # never "clean" (320/770).
+            **report.verdict_fields(len(failures) + len(misplaced), accepted),
             "checked": records,
             "failures": failures,
             "briefs_checked": briefs,
@@ -705,11 +714,11 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             [f"{n_suppressed} record(s) by allow-marker"]))
         print(report.coverage_line(n_checked, n_checked, unit="check(s) run"))
     elif not failures and not misplaced:
-        print(report.clean_head(
+        print(report.pass_head(
             "reviewscan",
             f"{len(records)} post-{BOUNDARY} decision record(s) carry a review "
             f"line; {len(briefs)} review brief(s) keep deferred material out "
-            "of the brief."))
+            "of the brief.", accepted))
         print(report.suppressed_line(
             [f"{n_suppressed} record(s) by allow-marker"]))
         print(report.coverage_line(n_checked, n_checked, unit="check(s) run"))

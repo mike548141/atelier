@@ -14,6 +14,7 @@ from pathlib import Path
 
 import reviewscan
 import memprobe
+from test_support_verdict import ThreeStateVerdict
 
 TOOLS = Path(__file__).resolve().parent
 
@@ -796,6 +797,32 @@ class StagedPlane(StagedPlaneBase):
         rc, out = self._run("docs", "--json")
         self.assertEqual(1, rc)
         self.assertEqual([self.REC], json.loads(out)["failures"])
+
+
+class ReviewscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    A run that matched no decision record stays "not in scope" in words and is
+    `clean` in the verdict (nothing blocks, nothing was excused)."""
+    module = reviewscan
+    NAME = "reviewscan"
+    BLOCKED_HEAD = "✗ "
+    HAS_CLEAN = False        # its --json never had a `clean` key
+    CLEAN = {"docs/decisions/2026-08-01-a.md":
+             "# ok\n**Review**: not warranted — test\n"}
+    EXCUSED = {"docs/decisions/2026-08-02-b.md":
+               f"# x\n<!-- {reviewscan.ALLOW_MARKER} a fixture record -->\n"}
+    LIVE = {"docs/decisions/2026-08-03-c.md": "# no review line\n"}
+
+    def test_a_run_that_read_no_record_is_not_in_scope_and_not_clean_in_words(self):
+        files = {"README.md": "plain\n"}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertIn("not in scope", out.splitlines()[0])
+        self.assertNotIn("reviewscan clean", out)
+        self.assertNotIn("all accepted", out)
+        rc, doc = self.run_json(files)
+        self.assertEqual((0, "clean", 0, []),
+                         (rc, doc["verdict"], doc["accepted"], doc["checked"]))
 
 
 if __name__ == "__main__":

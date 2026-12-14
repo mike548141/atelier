@@ -17,6 +17,9 @@ carry the weight:
 Zero third-party deps, same as the rest of the suite.
 """
 
+import contextlib
+import io
+import json
 import shutil
 import subprocess
 import sys
@@ -29,6 +32,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 
 import pointerscan  # noqa: E402
 import memprobe  # noqa: E402
+from test_support_verdict import ThreeStateVerdict  # noqa: E402
 
 Q = pointerscan.QUEUED
 
@@ -1021,6 +1025,49 @@ class BoundedMemory(unittest.TestCase):
             f"{self.MAX_BYTES_PER_ITEM}-byte/item bound. pointerscan's "
             "growth is legitimate (020/380 names it as an exception) but it "
             "must stay LINEAR — this looks like a superlinear regression.")
+
+
+class PointerscanVerdict(ThreeStateVerdict, unittest.TestCase):
+    """020/040: clean, all accepted and blocked are three states, two exit codes.
+    pointerscan is advisory, so its live finding exits 0 and is still `blocked`
+    in the verdict (the exit says whether it stops you, the verdict whether
+    something is live)."""
+    module = pointerscan
+    NAME = "pointerscan"
+    BLOCKED_HEAD = "⚠ pointerscan"
+    HAS_CLEAN = False        # its --json never had a `clean` key
+    BAD = f"- {Q} **Review queued.** Is that right?"
+    CLEAN = {"docs/roadmap/010/a.md": "- [ ] **Ordinary work.** Nothing queued.\n"}
+    EXCUSED = {"docs/roadmap/010/b.md":
+               BAD + f" <!-- {pointerscan.ALLOW_MARKER} quoting a prior finding -->\n"}
+    LIVE = {"docs/roadmap/010/c.md": BAD + "\n"}
+
+    # Advisory by construction: a live finding exits 0, so the mixin's two
+    # exit-1 pins are restated here with the exit it really has.
+    def test_a_live_finding_is_blocked_and_exits_1(self):
+        rc, out = self.run_scan(self.LIVE)
+        self.assertEqual(0, rc)                      # advisory: never fails a build
+        self.assertIn(self.blocked_head, out.splitlines()[0])
+        rc, doc = self.run_json(self.LIVE)
+        self.assertEqual((0, "blocked"), (rc, doc["verdict"]))
+
+    def test_a_live_finding_beside_excused_ones_wins(self):
+        files = {**self.EXCUSED, **self.LIVE}
+        rc, out = self.run_scan(files)
+        self.assertEqual(0, rc)
+        self.assertNotIn("all accepted", out)
+        rc, doc = self.run_json(files)
+        self.assertEqual(("blocked", 1), (doc["verdict"], doc["accepted"]))
+
+    def test_block_with_the_bar_gate_unrun_is_blocked_not_clean(self):
+        rc, doc = self.run_json(self.CLEAN)
+        self.assertEqual("clean", doc["verdict"])
+        root = self.build(self.CLEAN)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(
+                io.StringIO()):
+            rc = pointerscan.main(["--root", str(root), "--block", "--json", "."])
+        self.assertEqual((2, "blocked"), (rc, json.loads(buf.getvalue())["verdict"]))
 
 
 if __name__ == "__main__":

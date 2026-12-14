@@ -124,7 +124,25 @@
       key is false when only advisory findings exist, so `clean: false` with
       `verdict: "accepted"` or `"clean"` is possible there; `verdict` is about what
       blocks and what was excused, advisories keep their own line.
-      **Left, and why:** `pointerscan` and `reviewscan` landed an hour earlier and are
-      left for a later change, as briefed. `leakscan`, `pdlistscan`, `allowmarker` and
-      `attribscan` are another worker's. `--messages` JSON in leakscan is theirs too.
-      The item stays `[~]`: those two scanners are still owed.
+      **Last two adopted (2026-12-14, same worker).** `pointerscan` (the excuse is a
+      `pointerscan:allow` marker, one count per exempted item or file, a bar finding's
+      `pointerscan:allow:grammar:` included) and `reviewscan` (a `reviewscan:allow` marker that
+      exempted a record). Neither ever had a `clean` key, so each gains `verdict` and `accepted`
+      only. pointerscan is advisory, so a finding exits 0 and is `blocked` in the verdict; so is
+      `--block` with the bar gate unrun (exit 2, "not a pass"), which printed a clean headline
+      before and still does, with the stderr note. **reviewscan "not in scope" (zero decision
+      records matched):** the human line is unchanged, neither `clean` nor `accepted`. The
+      verdict there is `clean`: its three values say what blocks and what was excused, not what
+      was read, and a fourth value would break the documented contract every other scanner and
+      consumer reads; the scope is carried where it already was (`checked: []`, the coverage
+      count and the "not in scope" line).
+      I did not add `coverage.in_scope`: it would flip `scanned_nothing` for that run, a change to
+      an existing key. A reviewer may prefer it. **Gap, not changed:** a brief's
+      `reviewscan:allow:deferral:` marker is not in reviewscan's own suppressed tally, so a run
+      excused only by one still reads `clean`; counting it would change the tally line. Probe over
+      this repo and 31 local repositories (64 runs each side, human and `--json`): exit codes
+      identical in all, no run moved headline (none excuses anything today), pointerscan reads
+      `blocked` in the verdict on 7 trees (advisory findings, exit 0), reviewscan `clean` on all 32
+      (21 of them "not in scope" in words). Tests: `PointerscanVerdict`, `ReviewscanVerdict`.
+      **Nothing is left of the scanner list** except the other worker's (`leakscan`'s `--messages`
+      JSON, `pdlistscan`, `allowmarker`, `attribscan`). The state mark is the coordinator's.

@@ -1978,8 +1978,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.block:
         rc = 2 if not bar.ran else (1 if blocking else 0)
 
+    # 020/040: what the repo wrote down to excuse is the `pointerscan:allow`
+    # markers (one entry per item or file an allow-marker exempted). A live
+    # finding is `blocked` in the verdict whatever the exit (advisory unless
+    # --block), and so is --block with the bar gate unrun, which is no pass.
+    accepted = [(len(_suppressed), "pointer(s) by allow-marker")]
+    live = bool(findings) or (args.block and not bar.ran)
+
     if args.json:
-        print(json.dumps({"findings": report.finding_dicts(
+        print(json.dumps({**report.verdict_fields(live, accepted),
+            "findings": report.finding_dicts(
             "pointerscan", findings, lambda f: f.detector),
             "coverage": report.coverage_dict(
                 cov["files"], cov["items"], unit_key="items_checked"),
@@ -1991,8 +1999,10 @@ def main(argv: list[str] | None = None) -> int:
         return rc
 
     if not findings:
-        print("✓ pointerscan clean — every queued-review pointer is "
-              "refs-only and current.")
+        print(report.pass_head(
+            "pointerscan",
+            "every queued-review pointer is refs-only and current.",
+            accepted))
         print(f"  suppressed: {len(_suppressed)} pointer(s) by allow-marker")
         print(report.coverage_line(cov["files"], cov["items"],
                                    unit="item(s) checked",
