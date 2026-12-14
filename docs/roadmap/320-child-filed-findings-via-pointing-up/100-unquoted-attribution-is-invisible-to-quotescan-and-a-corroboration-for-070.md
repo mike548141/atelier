@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1053, wt: atelier-qr-4817-attrib) 🎯 **PROPOSAL — the damaging attribution carries NO QUOTATION MARKS, so
+- [ ] 🎯 **PROPOSAL — the damaging attribution carries NO QUOTATION MARKS, so
       `quotescan` (`320/080`) would not look at it** `[M][docs][tools]` — filed
       from a private child, 2026-08-25, via § *Pointing up*. Checked the
       canonical files first as § *Check the parent's file first* requires:
@@ -155,3 +155,10 @@
         2027-02-08 on this evidence alone. If it does block, I would block only the staged plane
         (a person is present to add the allow marker), keep CI warning, and re-measure on a fresh seed
         first. The measure was one reader and one read per hit; a second reader would tighten it.
+        **Landed 2026-12-14 (queue run 4817868d), and the bar for it** (its pass is `160/2140`):
+        - **Commitment:** whether this check may block commits from 2027-02-08 is decided on
+          these figures.
+        - **Worst failure:** an invented "he ruled" passes because an unrelated quote or
+          citation sits within 8 lines, and a green result is read as proof it was his.
+        - **Why the floor misses it:** a claim cleared wrongly prints the same green as one
+          cleared rightly; only reading a sample of the removed hits shows it.
