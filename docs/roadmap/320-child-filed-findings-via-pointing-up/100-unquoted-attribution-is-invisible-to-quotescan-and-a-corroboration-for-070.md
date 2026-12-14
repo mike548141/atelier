@@ -1,4 +1,4 @@
-- [ ] 🎯 **PROPOSAL — the damaging attribution carries NO QUOTATION MARKS, so
+- [~] (claimed 2026-12-14-1053, wt: atelier-qr-4817-attrib) 🎯 **PROPOSAL — the damaging attribution carries NO QUOTATION MARKS, so
       `quotescan` (`320/080`) would not look at it** `[M][docs][tools]` — filed
       from a private child, 2026-08-25, via § *Pointing up*. Checked the
       canonical files first as § *Check the parent's file first* requires:
