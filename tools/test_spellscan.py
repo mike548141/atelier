@@ -26,6 +26,22 @@ def suggestions(text):
     return [f.suggestion for f in scan(text)]
 
 
+class RecordedUsSpellings(unittest.TestCase):
+    """The two US spellings the record names, replayed in synthetic sentences.
+    `synthesize` was the foundation review's Q6 (`docs/reviews/2026-07-10-
+    atelier-foundation.md`, fixed by hand) and `artifact` its SA9 (`docs/
+    reviews/2026-07-22-1021-secrets-access-cold-pass.md`, a repo-wide sweep
+    class); nothing mechanical caught either. Each test fails if the check
+    stops flagging that spelling in prose."""
+
+    def test_q6_synthesize_is_flagged_with_the_nz_spelling(self):
+        self.assertEqual(["synthesise"], suggestions("we synthesize the notes"))
+
+    def test_sa9_artifact_is_flagged_with_the_nz_spelling(self):
+        self.assertEqual(["artefact"],
+                         suggestions("an irreplaceable artifact of the work"))
+
+
 class IzeFamily(unittest.TestCase):
     def test_bare_verb_flagged(self):
         self.assertIn("organize", matches("we organize the docs"))

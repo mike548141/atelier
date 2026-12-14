@@ -1165,14 +1165,40 @@ SCANNERS: tuple[Scanner, ...] = (
         # Nothing that blocked stops blocking.
         advisory_count=True,
         declares=Declares(
-            rule=Unmet("names seam S3, no passage of the rule", _OWED),
-            grounding=Unmet("the five-file sweep is named, no replay", _OWED),
-            purpose_gap="the rule also wants a dated maintenance edit to "
-                        "carry its date, and seeing that needs the edit's "
-                        "intent, which the check does not read",
-            window=Unmet("states what would license a match (a mention, a "
-                         "quotation); " + _MARKER_COUNTS, _OWED),
-            posture=_POSTURE_UNDECLARED,
+            rule=("docs/method/RECORD.md § Absolute dating, everywhere in the "
+                  "record",
+                  "docs/method/CONVENTIONS.md § The declared defaults",),
+            grounding=(Grounding(
+                "injected: a relative-time word in a dated record (the "
+                "occurrences S3 cites are undated or locally stamped records, "
+                "which the check cannot see)",
+                "tools/test_datescan.py::RelativeTimeWords."
+                "test_yesterday_flagged"),),
+            purpose_gap="the rule also wants every date to be the UTC one "
+                        "stamped from date -u and a dated maintenance edit to "
+                        "carry its date; the check reads relative-time words "
+                        "and date shapes, so a valid ISO date taken from NZ "
+                        "local time, the miss the rule was grounded in, and an "
+                        "undated edit both pass",
+            window=Window(
+                hook="the staged copy of each Markdown file, read whole for "
+                     "fence context, findings kept on the added lines",
+                ci="every Markdown file under the scope, whole tree",
+                licensing_context="that the word is a mention and not a use: "
+                                  "a quoted span, a code span or a quoted "
+                                  "external text, read from the line, and a "
+                                  "reasoned allow-marker for the rest; the "
+                                  "maintenance-edit clause stays directive, "
+                                  "because its licence is the edit's intent, "
+                                  "which a text scanner cannot see",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a relative-time word, a non-ISO date or an "
+                         "impossible ISO date in a Markdown record is refused; "
+                         "prose about relative time without quotes needs a "
+                         "reasoned marker, and a blockquoted line never "
+                         "blocks, so a house callout is reported and not "
+                         "gated",
         ),
     ),
     Scanner(
@@ -1189,12 +1215,45 @@ SCANNERS: tuple[Scanner, ...] = (
         why="doctrine prose stays within its column budget",
         default_scope="docs",
         declares=Declares(
-            rule=Unmet("names seam S1, no passage of the rule", _OWED),
-            grounding=Unmet("no incident named; the regression proves an "
-                            "exemption", _OWED),
-            purpose_gap=Unmet("technique limits only", _OWED),
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            rule=Unmet("no doctrine text states the house column width: it is "
+                       "written only in wrapscan's docstring and in the S1 "
+                       "candidate of docs/sessions/2026-07-22-1036-invariant-"
+                       "candidates.md, neither a citation the grammar knows",
+                       _OWED),
+            grounding=(
+                Grounding("docs/reviews/2026-07-21-2158-review-scope-security-"
+                          "lens4-cold.md",
+                          "tools/test_wrapscan.py::ShippedWrapClass."
+                          "test_a_ninety_column_prose_line_is_flagged"),
+                Grounding("docs/reviews/2026-07-22-0244-sl-application-cold.md",
+                          "tools/test_wrapscan.py::ShippedWrapClass."
+                          "test_a_122_column_prose_line_is_flagged"),
+                Grounding("docs/reviews/2026-07-22-0257-interruption-"
+                          "resilience-cold.md",
+                          "tools/test_wrapscan.py::ShippedWrapClass."
+                          "test_two_lines_over_in_one_file_are_both_flagged"),
+            ),
+            purpose_gap="the rule is wrap hygiene in prose docs, and the check "
+                        "measures width only: a ragged wrap or a short stub "
+                        "line, which the first of the three shippings also "
+                        "left, passes, and a line of wide characters under-"
+                        "counts its rendered columns",
+            window=Window(
+                hook="the staged copy of each Markdown file, read whole for "
+                     "fence context, findings kept on the added lines",
+                ci="every Markdown file under the scope, whole tree",
+                licensing_context="that the overflow is unavoidable: a single "
+                                  "unbreakable token, a table row, a heading, "
+                                  "a reference definition and fenced or "
+                                  "indented code are read from the line, and a "
+                                  "reasoned allow-marker or an ignore line "
+                                  "carries the rest",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a prose line of 86 or more columns on the doctrine "
+                         "surface is refused on both planes; the fix is a "
+                         "rewrap, and the record stores are outside the scope "
+                         "so their one-line-per-entry format is left alone",
         ),
     ),
     Scanner(
@@ -1212,12 +1271,35 @@ SCANNERS: tuple[Scanner, ...] = (
         default_scope="docs",
         declares=Declares(
             rule=("docs/method/CONVENTIONS.md § The declared defaults",),
-            grounding=Unmet("no incident named", _OWED),
+            grounding=(
+                Grounding("docs/reviews/2026-07-10-atelier-foundation.md",
+                          "tools/test_spellscan.py::RecordedUsSpellings."
+                          "test_q6_synthesize_is_flagged_with_the_nz_spelling"),
+                Grounding("docs/reviews/2026-07-22-1021-secrets-access-cold-"
+                          "pass.md",
+                          "tools/test_spellscan.py::RecordedUsSpellings."
+                          "test_sa9_artifact_is_flagged_with_the_nz_spelling"),
+            ),
             purpose_gap="the convention is NZ English with macrons, and the "
                         "check reads spelling alternations only, so a missing "
                         "macron passes",
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            window=Window(
+                hook="the staged copy of each Markdown file, read whole for "
+                     "fence context, findings kept on the added lines",
+                ci="every Markdown file under the scope, whole tree",
+                licensing_context="that the word is a term of art or a mention: "
+                                  "a code span, a URL or path, a quoted span, "
+                                  "a blockquote and the listed phrases such as "
+                                  "an upload-artifact step are read from the "
+                                  "line, and a reasoned allow-marker or an "
+                                  "ignore line carries the rest",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a US spelling with an unambiguous NZ form in a "
+                         "Markdown file is refused on both planes; a "
+                         "third-party term goes in a code span or carries a "
+                         "reasoned marker, and the frozen record stores are "
+                         "netted by an ignore file",
         ),
     ),
     Scanner(

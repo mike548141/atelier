@@ -42,6 +42,33 @@ class BoundaryLength(unittest.TestCase):
         self.assertEqual([100], [f.length for f in fs])
 
 
+class ShippedWrapClass(unittest.TestCase):
+    """The class the 2026-07-22 invariant mining counted three cycles running,
+    replayed with synthetic prose: SL7 (a line of about 90 columns in an
+    80-wrapped file), AC1 (a 122-column line that re-shipped SL7's class) and
+    IR3 (two lines materially over, "the third shipping of the wrap class in
+    three cycles"; verdict `docs/reviews/2026-07-22-0257-interruption-
+    resilience-cold.md`). Nothing mechanical caught any of the three. Each
+    line below is many short words, so it had somewhere to wrap and no
+    exemption applies; the test fails if the check stops reading prose width."""
+
+    @staticmethod
+    def _prose(columns):
+        line = ("a short word " * columns)[:columns].rstrip()
+        # exactly `columns` wide, ending on a word, with wrap points throughout
+        return line + "x" * (columns - len(line))
+
+    def test_a_ninety_column_prose_line_is_flagged(self):
+        self.assertEqual([90], lengths(self._prose(90)))
+
+    def test_a_122_column_prose_line_is_flagged(self):
+        self.assertEqual([122], lengths(self._prose(122)))
+
+    def test_two_lines_over_in_one_file_are_both_flagged(self):
+        text = "\n".join([self._prose(88), "within the limit", self._prose(97)])
+        self.assertEqual([88, 97], lengths(text))
+
+
 class FencedCodeExemption(unittest.TestCase):
     def test_fenced_block_exempt(self):
         text = "prose\n```\n" + ("c" * 90) + "\n```\nmore prose\n"
