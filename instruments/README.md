@@ -474,7 +474,7 @@ usage records — the opposite treatment, for the opposite reason.
 tidy-up is done, and that "nothing is owed" must carry its evidence. `ccclose`
 is that evidence, read from the repo, from GitHub through `gh`, and from the
 session's own transcript, never from the session's memory. It prints the
-session id, transcript and window, fifteen checks in a fixed order (✅ pass ·
+session id, transcript and window, sixteen checks in a fixed order (✅ pass ·
 ❌ fail · ⚠️ partial or unknown · ➖ not applicable, with the reason), the
 four listings (every prompt the principal gave under *Asked in this session —
 answer each*, the questions put to him, the other repos the session touched with
@@ -493,6 +493,14 @@ session's id, a background command no notification ended, a detached launch
 (`nohup`, `&`, `setsid`, `tmux`, `launchctl`, ...) nothing shows finished, and
 harness-started work (`Workflow`, `Monitor`, `RemoteTrigger`) are blockers, and a
 schedule only warns. It reads the process table (`$CCCLOSE_PS` is the test seam).
+Its startup-item check (17, `210/670`) names each login, startup, background or cron
+item the session or its subagents installed (`launchctl`, a plist in `LaunchAgents`,
+`crontab`, `systemctl enable`, `at`, a login item) and did not remove: that fails until
+the principal has answered a question about it, then warns with his answer quoted. A
+changed shell start-up file warns. It reads commands, not the machine, so a script
+whose body does the installing is missed, and it says so.
+Both it and `ccopen` read open PRs to the end of the list, or say it was cut at 1000,
+and a board file too large to read is named rather than skipped (`350/020`).
 `gh` is optional (those checks read unknown without it), and `python3` runs the
 board's own `--check`. Its identifiers block (`--identifiers`, and the tail of a
 plain run) credits a commit as fact only when a `git commit` command of the

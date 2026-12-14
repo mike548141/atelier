@@ -316,9 +316,9 @@ function readPrs(repo, gh) {
   if (!repo.isGit) return { why: 'not a git repository', na: true };
   if (!repo.github) return { why: 'no GitHub remote', na: true };
   if (gh.reason) return { why: gh.reason };
-  const prs = cc.ghJson(gh, repo, ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,body,createdAt,url']);
-  if (!Array.isArray(prs)) return { why: 'gh pr list failed' };
-  return { prs };
+  const { prs, cut } = cc.openPrs(gh, repo, 'number,title,headRefName,body,createdAt,url');
+  if (!prs) return { why: 'gh pr list failed' };
+  return { prs, cut };
 }
 
 // --- read 4: interrupted predecessor -------------------------------------
@@ -433,7 +433,8 @@ function readInterrupted(repo, live, ref, prs, self8) {
     branchList: (branches || []).slice(0, JSON_CAP).map((b) => ({ name: b.name, merged: b.merged })),
     stashList: (st || []).slice(0, JSON_CAP).map((s) => ({ name: s.name, subject: s.subject })),
   };
-  const unprovable = prs.prs ? '' : ' Open-PR heads could not be read (gh), so a branch in flight may be listed.';
+  const unprovable = !prs.prs ? ' Open-PR heads could not be read (gh), so a branch in flight may be listed.'
+    : prs.cut ? ` Open-PR heads were read only in part (${cc.PR_LIST_CUT}), so a branch in flight may be listed.` : '';
   if (residue) {
     const bits = [];
     if (claims && claims.length) bits.push(plural(claims.length, 'quiet claim'));
@@ -480,22 +481,25 @@ function handupBy(p) {
 }
 
 function readHandups(repo, kind, prs) {
-  const empty = { handups: null, otherOpen: null, list: [], other: [] };
+  const empty = { handups: null, otherOpen: null, list: [], other: [], listed: null, listCut: false };
   if (prs.na) return read('handups', L_HANDUP, 'na', prs.why, { data: empty });
   if (!prs.prs) return read('handups', L_HANDUP, 'warn', `unknown — ${prs.why}`, { flag: 'hand-up PRs unknown (gh)', data: empty });
   const tagged = prs.prs.map((p) => ({ p, by: handupBy(p) }));
   const hand = tagged.filter((t) => t.by);
   const rest = tagged.filter((t) => !t.by).map((t) => t.p);
-  const summary = `${plural(hand.length, 'hand-up PR')} open · ${rest.length} other open`;
+  const summary = `${plural(hand.length, 'hand-up PR')} open · ${rest.length} other open${prs.cut ? ` · ${cc.PR_LIST_CUT}` : ''}`;
   const row = (p, by) => ({ number: p.number, title: p.title, head: p.headRefName, url: p.url, ...(by ? { by } : {}) });
   const data = {
     handups: hand.length, otherOpen: rest.length,
     list: hand.slice(0, JSON_CAP).map((t) => row(t.p, t.by)),
     other: rest.slice(0, JSON_CAP).map((p) => row(p)),
+    listed: prs.prs.length, listCut: Boolean(prs.cut),
   };
   // The other open PRs are listed, not only counted: a filing the three tests
   // above miss is then in front of the reader, who can judge it.
   const otherItems = capped(rest, (p) => `other open: #${p.number} ${clip(p.title, 70)} (${clip(p.headRefName, 40)})`, 'other open PR(s)');
+  // None among those read is no proof of none when the list was cut.
+  if (!hand.length && prs.cut) return read('handups', L_HANDUP, 'warn', summary, { flag: `hand-up PRs unknown (list cut at ${cc.PR_LIST_MAX})`, items: otherItems, data });
   if (!hand.length) return read('handups', L_HANDUP, 'pass', summary, { items: otherItems, data });
   const items = capped(hand, (t) => `#${t.p.number} ${clip(t.p.title, 70)} (${clip(t.p.headRefName, 40)})${t.by === 'head' ? '' : ` · read as a hand-up by its ${t.by}`}`, 'hand-up PR(s)').concat(otherItems);
   if (kind === 'atelier') {

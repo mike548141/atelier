@@ -37,6 +37,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. A config with one `plan.monthlyCost` and no invoices now reads as every
   month assumed at that fee; the footnote's old `fee × months` text is unchanged for that case.
 
+### Added (2026-12-14 — `ccclose` names a startup, login or cron item the session left, `210/670`)
+- **A sixteenth check, *No startup or cron item left*.** It reads the session's commands and file writes, and
+  its subagents', and names each login, startup, background or cron item they installed: `launchctl` load,
+  bootstrap, enable or submit, a plist in `LaunchAgents` or `LaunchDaemons`, `crontab`, a cron folder,
+  `systemctl enable` and unit files, `at` and `batch`, a login item by `osascript` or `sfltool`, `brew services
+  start`, `ccarchive --install-schedule`. Each line says what it was, when, and the command that shows whether
+  it is still there. Installed and not removed **fails**; once the principal has answered a question about it, it
+  warns with his answer quoted; a changed shell start-up file warns; installed then removed passes and is listed.
+  It runs at the close, not before every command. It reads commands, not the machine: an install inside a script
+  run by name is missed. Over 2,139 stored sessions it named 11 items, none of them wrongly.
+- **Adopter action.** None. A close that leaves such an item behind now exits 1 until it is removed or the
+  principal has been asked. `--json` gains a check, `startup`, last in the list.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:
@@ -96,6 +109,12 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **`allowmarker --census` says how many files it did not read** (item 7), over 3 MB or unreadable, and
   names them; a census that skipped nothing prints `0 file(s) not read`.
 - **Not done:** item 6 (`ccclose` and `ccopen`).
+
+- **`ccclose` and `ccopen` say when they did not read everything** (item 6). Both read a repo's open pull
+  requests to the end of the list (it stopped at 100 in silence) and, past 1000, say the list was cut and at
+  how many; `--json` carries `listed` and `listCut`. `ccclose` names each board file it did not read for claims
+  (over 1 MiB, unreadable, or past the first 5000), in the line and under `unread` and `unreadTotal`. A check
+  that would have passed on a part-read list now warns; a fail stays a fail, and nothing read whole changes.
 
 ### Fixed (2026-12-14 — `leakscan` field lists: a bare `unknown`, and a docstring, `160/990` GF2 and GF4)
 - **A bare `unknown` after a `set:Field` in a `.leakscanbinaries` line is refused as ambiguous** (GF2).

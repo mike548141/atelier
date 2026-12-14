@@ -106,7 +106,9 @@ with the cut counted, and known zeros are printed.
    cannot read silence; the tell's number (commits after the newest session
    file's commit) is printed as context and drives no state, since in a repo
    with parallel sessions it is nonzero most of the time.
-5. **Hand-up PRs** (`CLAUDE.md` step 6). `gh pr list --state open`: a PR reads
+5. **Hand-up PRs** (`CLAUDE.md` step 6). `gh pr list --state open`, read to its
+   end or to 1000 by ccclose's own reader (`openPrs`); when cut it says so, and
+   finding none is then ⚠️, not ✅ (`350/020`; `data.listed`, `data.listCut`). A PR reads
    as a hand-up by its head ref, its title or the first line of its body, the
    three places `PROPAGATION.md` § *Report without harming the parent* has a
    filer say so. Head: `report-` (the doctrine's form,

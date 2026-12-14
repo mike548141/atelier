@@ -7,7 +7,7 @@
  * owed" is a claim that must carry its evidence. This is that evidence, read
  * from the repo, the host and the session's own transcript rather than from the
  * session's memory, which is the thing that drifts in a long session. It prints
- * the standard outputs (session id, transcript, window), fifteen checks in a
+ * the standard outputs (session id, transcript, window), sixteen checks in a
  * fixed order, four listings (every prompt the principal gave, the questions put
  * to him, the other repos the session touched, the other live sessions), a
  * one-line verdict and the identifiers block. The design of record is
@@ -81,10 +81,10 @@ claims, the floor at the pushed head, review pointers, workaround-shaped
 commands (a refused delete re-routed among them), the working tree, subagents,
 the scratch folder, in a repo that pins atelier the pin and floor copy (runs
 pins.py: it fetches the atelier checkout's origin), anything else the
-session launched still running (reads the process table; fails closed). Lists
-every prompt you gave, each question put to you, the other repos touched (the
-same checks there) and the other live sessions; ends with the identifiers
-block.
+session launched still running (reads the process table; fails closed), any
+login, startup or cron item it left. Lists every prompt you gave, each question
+put to you, the other repos touched (the same checks there) and the other live
+sessions; ends with the identifiers block.
 Read-only. Exit 0 when no check fails.  Full manual: man ccclose`;
 
 // The cap on every listed set. Counts stay whole; only the lists are cut.
@@ -461,7 +461,7 @@ function firstParagraph(text) {
   return normSubject(out.join(' '));
 }
 const HEREDOC_G = /<<-?\s*(['"]?)([A-Za-z_]\w*)\1/g;
-function codeOf(command) {
+function codeOf(command, bodies = null) {
   if (!command.includes('<<')) return command;
   const ls = command.split('\n');
   for (let i = 0; i < ls.length; i++) {
@@ -469,7 +469,10 @@ function codeOf(command) {
     if (!tags.length) continue;
     let j = i + 1;
     for (const tag of tags) {
-      for (; j < ls.length && ls[j].trim() !== tag; j++) ls[j] = ' '.repeat(ls[j].length);
+      const from = j;
+      for (; j < ls.length && ls[j].trim() !== tag; j++);
+      if (bodies) bodies.push({ tag, text: ls.slice(from, j).join('\n') });
+      for (let k = from; k < j; k++) ls[k] = ' '.repeat(ls[k].length);
       j++;
     }
     i = Math.max(i, j - 1);
@@ -808,6 +811,8 @@ async function readTranscript(file) {
     questions: [], questionById: new Map(),
     callouts: [], calloutsTotal: 0, calloutSeen: new Set(),
     dirs: new Set(),
+    // Login, startup and cron items it installed or removed (check 17, 210/670).
+    startup: StartupLog(),
   };
   let n = 0, k = 0;
   const rl = store.lineReader(file);
@@ -830,6 +835,7 @@ async function readTranscript(file) {
         if (b && b.type === 'tool_result' && b.tool_use_id) {
           t.toolResults.set(b.tool_use_id, Number.isFinite(ms) ? ms : null);
           noteLaunchResult(t, b.tool_use_id, b, o);
+          noteStartupResult(t.startup, b, o, ms);
           noteQuestionResult(t, b.tool_use_id, b, o);
           noteCommandResult(t.cmds, b.tool_use_id, !!b.is_error, ms);
           if (t.pend.has(b.tool_use_id)) resolvePending(t, t.pend.get(b.tool_use_id), b, o);
@@ -874,6 +880,7 @@ async function readTranscript(file) {
         if (b && b.type === 'text') { noteCallouts(t, b.text, ms); continue; }
         if (b.type !== 'tool_use') continue;
         noteLaunch(t, b, ms, o.cwd);
+        noteStartup(t.startup, b, ms, o.cwd);
         noteQuestion(t, b, ms);
         noteDirs(t, b, o.cwd);
         if (b.name === 'EnterWorktree' && b.id) t.pend.set(b.id, { enter: true });
@@ -1099,6 +1106,21 @@ function ghRead(gh, repo, args) {
   try { return { json: JSON.parse(r.out), why: null }; } catch { return { json: null, why: 'gh printed something that is not JSON' }; }
 }
 
+// Every open PR of the repo, read to the end: one `gh pr list`, which pages
+// itself. The bound is a runaway guard, not a page (350/020: a list that stopped
+// at 100 said nothing). One more than the bound is asked for, so a list of
+// exactly that many is known to be whole and a longer one is known to be cut.
+// The one read of it: ccopen loads it too.
+//   { prs, cut }  cut: there are more than PR_LIST_MAX, and only those are here
+//   { prs: null } gh failed
+const PR_LIST_MAX = 1000;
+function openPrs(gh, repo, fields) {
+  const got = ghJson(gh, repo, ['pr', 'list', '--state', 'open', '--limit', String(PR_LIST_MAX + 1), '--json', fields]);
+  if (!Array.isArray(got)) return { prs: null, cut: false };
+  return { prs: got.slice(0, PR_LIST_MAX), cut: got.length > PR_LIST_MAX };
+}
+const PR_LIST_CUT = `the list of open PRs was cut at ${PR_LIST_MAX}: there are more, and they were not read`;
+
 // The open PRs ccclose credits to the window: created inside it, or from a
 // branch whose tip is dated inside it.
 function openPrsOfWindow(prs, w, branches) {
@@ -1114,14 +1136,17 @@ function checkPrs(repo, w, gh, branches) {
   if (!repo.isGit) return check('prs', L, 'na', NOT_GIT);
   if (!repo.github) return check('prs', L, 'na', 'no GitHub remote');
   if (gh.reason) return check('prs', L, 'warn', `unknown — ${gh.reason}`);
-  const prs = ghJson(gh, repo, ['pr', 'list', '--state', 'open', '--limit', '100',
-    '--json', 'number,title,headRefName,createdAt,url']);
-  if (!Array.isArray(prs)) return check('prs', L, 'warn', 'unknown — gh pr list failed');
-  if (!prs.length) return check('prs', L, 'pass', 'no open PRs');
-  if (!w) return check('prs', L, 'warn', `${prs.length} open PR(s); ${NO_WINDOW}`, prs.map((p) => `#${p.number} ${clip(p.title, 70)}`));
+  const { prs, cut } = openPrs(gh, repo, 'number,title,headRefName,createdAt,url');
+  if (!prs) return check('prs', L, 'warn', 'unknown — gh pr list failed');
+  // `listed` and `listCut` say how much was read. A cut list that shows none of
+  // the session's own is no proof there is none, so it is unknown, not a pass.
+  const note = cut ? ` · ${PR_LIST_CUT}` : '';
+  const out = (...a) => ({ ...check('prs', L, ...a), listed: prs.length, listCut: cut });
+  if (!prs.length) return out('pass', 'no open PRs');
+  if (!w) return out('warn', `${prs.length} open PR(s); ${NO_WINDOW}${note}`, prs.map((p) => `#${p.number} ${clip(p.title, 70)}`));
   const mine = openPrsOfWindow(prs, w, branches);
-  if (!mine.length) return check('prs', L, 'pass', `none of this session's open · ${prs.length} other open PR(s) not attributed`);
-  return check('prs', L, 'fail', `${mine.length} of this session's still open`,
+  if (!mine.length) return out(cut ? 'warn' : 'pass', `none of this session's open${cut ? ' among those read' : ''} · ${prs.length} other open PR(s) not attributed${note}`);
+  return out('fail', `${mine.length} of this session's still open${note}`,
     mine.map((p) => `#${p.number} ${clip(p.title, 70)} (${p.headRefName})`));
 }
 
@@ -1200,23 +1225,31 @@ function checkBoard(repo, b) {
   return check('board', L, 'warn', `unknown — board.py --check could not run (${r.code === null ? 'python3 missing or timed out' : `exit ${r.code}`})`);
 }
 
+// A board file bigger than this is not parsed for claims; the check names it.
+const BOARD_FILE_MAX = 1024 * 1024;
+const BOARD_FILES_MAX = 5000;
 const CLAIM_LINE = /^\s*[-*]\s+\[~\]/;
 const CLAIM_TIME = /claimed\s+(\d{4})-(\d{2})-(\d{2})[-T ](\d{2}):?(\d{2})/;
+// The board's files, and what of it could not be listed: `unread` holds
+// { file, why } for a folder that would not open and for a walk that was cut.
 function claimFiles(repo, b) {
-  if (b.items) {
-    const out = [];
-    const walk = (dir) => {
-      let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-      for (const e of ents) {
-        if (out.length >= 5000) return;
-        const p = path.join(dir, e.name);
-        if (e.isDirectory()) walk(p); else if (e.name.endsWith('.md')) out.push(p);
-      }
-    };
-    walk(path.join(repo.root, b.items));
-    return out;
-  }
-  return [path.join(repo.root, b.index)];
+  if (!b.items) return { files: [path.join(repo.root, b.index)], unread: [] };
+  const files = [], unread = [];
+  let cut = false;
+  const walk = (dir) => {
+    let ents;
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { unread.push({ file: path.relative(repo.root, dir), why: 'could not be listed' }); return; }
+    for (const e of ents) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith('.md')) continue;
+      if (files.length >= BOARD_FILES_MAX) { cut = true; return; }
+      files.push(p);
+    }
+  };
+  walk(path.join(repo.root, b.items));
+  if (cut) unread.push({ file: `${b.items}/`, why: `has more than ${BOARD_FILES_MAX} item files; the rest were not listed` });
+  return { files, unread };
 }
 
 // The claims in one file's text, each with the words that say whose it is: the
@@ -1241,10 +1274,17 @@ function checkClaims(repo, w, b, sid) {
   try { cl = require(path.join(__dirname, 'cclive')); } catch (e) { return check('claims', L, 'warn', `unknown — cclive could not be loaded (${clip(e.message, 80)})`); }
   const sid8 = sid ? sid.slice(0, 8) : null;
   const mine = [], others = [];
-  for (const f of claimFiles(repo, b)) {
-    let text; try { const st = fs.statSync(f); if (st.size > 1024 * 1024) continue; text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+  const { files, unread } = claimFiles(repo, b);
+  for (const f of files) {
+    const rel = path.relative(repo.root, f);
+    let text;
+    try {
+      const { size } = fs.statSync(f);
+      if (size > BOARD_FILE_MAX) { unread.push({ file: rel, why: `${(size / 1048576).toFixed(1)} MiB, over the ${BOARD_FILE_MAX / 1048576} MiB limit` }); continue; }
+      text = fs.readFileSync(f, 'utf8');
+    } catch (e) { unread.push({ file: rel, why: `could not be read (${(e && e.code) || 'error'})` }); continue; }
     claimsIn(cl, text).forEach(({ line: n, first: line, whose }) => {
-      const where = `${path.relative(repo.root, f)}:${n}`;
+      const where = `${rel}:${n}`;
       let attributed = sid8 && whose.includes(sid8);
       if (!attributed && w) {
         const m = whose.match(CLAIM_TIME);
@@ -1256,9 +1296,15 @@ function checkClaims(repo, w, b, sid) {
       (attributed ? mine : others).push(`${where} ${clip(line.replace(CLAIM_LINE, '[~]'), 100)}`);
     });
   }
-  if (mine.length) return check('claims', L, 'fail', `${mine.length} [~] claim(s) of this session's still live · ${others.length} other(s) not attributed`, mine, mine.length);
-  if (!w && !sid8 && others.length) return check('claims', L, 'warn', `${others.length} live [~] claim(s); ${NO_WINDOW}`, others, others.length);
-  return check('claims', L, 'pass', `none of this session's · ${others.length} other live claim(s) not attributed`);
+  // What was not read is said on every line, and turns a pass into unknown: a
+  // claim of this session could be in it (350/020).
+  const note = unread.length
+    ? ` · ${unread.length} board file(s) NOT read, so a claim there is not ruled out: ${unread.slice(0, 5).map((u) => `${u.file} (${u.why})`).join(', ')}${unread.length > 5 ? `, and ${unread.length - 5} more` : ''}`
+    : '';
+  const out = (...a) => ({ ...check('claims', L, ...a), unread: unread.slice(0, CAP), unreadTotal: unread.length });
+  if (mine.length) return out('fail', `${mine.length} [~] claim(s) of this session's still live · ${others.length} other(s) not attributed${note}`, mine, mine.length);
+  if (!w && !sid8 && others.length) return out('warn', `${others.length} live [~] claim(s); ${NO_WINDOW}${note}`, others, others.length);
+  return out(unread.length ? 'warn' : 'pass', `none of this session's${unread.length ? ' in what was read' : ''} · ${others.length} other live claim(s) not attributed${note}`);
 }
 
 // --- the asks waiting on the principal (180/220) -------------------------
@@ -2127,13 +2173,15 @@ function unquoteCode(code) {
 
 const WRAPPERS = new Set(['command', 'time', 'exec', 'env', 'sudo', 'nice', 'builtin', 'caffeinate', 'timeout']);
 const KEYWORDS = new Set(['then', 'do', 'else', '{', '!']);
-// The command-position words of each segment, wrappers and assignments dropped.
+// A segment's words from its command word on: wrappers and assignments dropped.
+function commandWords(words) {
+  let w = words;
+  while (w.length && (KEYWORDS.has(w[0]) || /^[A-Za-z_]\w*=/.test(w[0]) || WRAPPERS.has(w[0]) || (w[0].startsWith('-') && w.length > 1))) w = w.slice(1);
+  return w;
+}
+// The command-position words of each segment.
 function segmentsOf(plain) {
-  return plain.split(/&&|\|\||[;&|\n(]/).map((s) => {
-    let w = s.trim().split(/\s+/).filter(Boolean);
-    while (w.length && (KEYWORDS.has(w[0]) || /^[A-Za-z_]\w*=/.test(w[0]) || WRAPPERS.has(w[0]) || (w[0].startsWith('-') && w.length > 1))) w = w.slice(1);
-    return w;
-  }).filter((w) => w.length);
+  return plain.split(/&&|\|\||[;&|\n(]/).map((s) => commandWords(s.trim().split(/\s+/).filter(Boolean))).filter((w) => w.length);
 }
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 
@@ -2145,21 +2193,40 @@ function redirectTargets(plain, quoted) {
   return out;
 }
 
-// The things one command lets go of, one record each: { text, targets }. A unit
-// is a command ended by a control `&`, or one that starts with nohup or setsid.
-// The text is cut at an unquoted `&`, `&&`, `||`, `;` or newline, the same
-// operators the launch scan reads, so each unit carries its own words and its
-// own redirect targets. A command the cut cannot read the same way the scan
-// counts it (a loop, a nested `sh -c`) comes back as the scan's count alone,
-// and the caller then takes only a pid as proof (never a guess at which unit
-// a file or a pattern belongs to).
-function splitUnits(command) {
-  const code = codeOf(command);
+// Code cut at its unquoted operators, in order: [{ text, op }], `op` being the
+// operator that ended the piece ('' for a newline, a `;` or the end). Comments go.
+//
+// Plain, it cuts at `&`, `&&`, `||`, `;` and a newline, and the text is as
+// written. Cut `fine`, so that shellWords reads each piece whole, it cuts also at
+// `|` and at a subshell's brackets; a `$(...)` or backtick substitution is left in
+// its word as `$()` and its code put in the piece's `subs`, to be cut in its turn
+// (it runs before the piece it sits in); and a redirect becomes a word of its own, REDIR and its
+// operator, with its target as the next word.
+const REDIR = '\x01';
+function cutCode(code, fine = false) {
   const segs = [];
-  let cur = '', q = null;
-  const push = (amp) => { segs.push({ text: cur.trim(), amp }); cur = ''; };
+  let cur = '', q = null, subs = [];
+  const push = (op) => { segs.push({ text: cur.trim(), op, subs }); cur = ''; subs = []; };
+  // Past the end of a substitution opened at `i` (the index of its bracket).
+  const subEnd = (i) => {
+    let depth = 0, iq = null;
+    for (let j = i; j < code.length; j++) {
+      const c = code[j];
+      if (c === '\\') { j++; continue; }
+      if (iq) { if (c === iq) iq = null; continue; }
+      if (c === '"' || c === "'") iq = c;
+      else if (c === '(') depth++;
+      else if (c === ')' && --depth === 0) return j;
+    }
+    return -1;
+  };
   for (let i = 0; i < code.length; i++) {
     const c = code[i];
+    if (fine && q !== "'") {
+      const open = c === '$' && code[i + 1] === '(' ? i + 1 : c === '`' ? i : -1;
+      const end = open < 0 ? -1 : c === '`' ? code.indexOf('`', i + 1) : subEnd(open);
+      if (end > 0) { subs.push(code.slice(open + 1, end)); cur += '$()'; i = end; continue; }
+    }
     if (q) {
       cur += c;
       if (c === '\\' && q === '"' && i + 1 < code.length) cur += code[++i];
@@ -2169,16 +2236,42 @@ function splitUnits(command) {
     if (c === '\\' && i + 1 < code.length) { cur += c + code[++i]; continue; }
     if (c === '"' || c === "'") { q = c; cur += c; continue; }
     if (c === '#' && (i === 0 || /[\s;&|(]/.test(code[i - 1]))) { while (i < code.length && code[i] !== '\n') i++; i--; continue; }
-    if (c === '\n' || c === ';') { push(false); continue; }
-    if (c === '|' && code[i + 1] === '|') { push(false); i++; continue; }
+    if (c === '\n' || c === ';') { push(''); continue; }
+    if (c === '|' && code[i + 1] === '|') { push('||'); i++; continue; }
+    if (fine) {
+      if (c === '|') { push('|'); if (code[i + 1] === '&') i++; continue; }
+      if (c === '(' || c === ')') { push(c); continue; }
+      const r = c === '<' || c === '>' || (c === '&' && code[i + 1] === '>') ? /^(?:<<<|<<-?|<|&>>?|>>|>\||>)/.exec(code.slice(i, i + 3)) : null;
+      if (r) {
+        cur = cur.replace(/(^|\s)\d$/, '$1');
+        i += r[0].length - 1;
+        const dup = /^&(?:\d+|-)/.exec(code.slice(i + 1, i + 5));
+        if (dup) { i += dup[0].length; continue; }       // 2>&1: no file
+        cur += ` ${REDIR}${r[0]} `;
+        continue;
+      }
+    }
     if (c === '&') {
-      if (code[i + 1] === '&') { push(false); i++; continue; }
+      if (code[i + 1] === '&') { push('&&'); i++; continue; }
       const prev = i > 0 ? code[i - 1] : '', next = code[i + 1];
-      if (!'&>|<'.includes(prev || ' ') && (next === undefined || /\s/.test(next) || ';)}'.includes(next))) { push(true); continue; }
+      if (!'&>|<'.includes(prev || ' ') && (next === undefined || /\s/.test(next) || ';)}'.includes(next))) { push('&'); continue; }
     }
     cur += c;
   }
-  push(false);
+  push('');
+  return segs;
+}
+
+// The things one command lets go of, one record each: { text, targets }. A unit
+// is a command ended by a control `&`, or one that starts with nohup or setsid.
+// The text is cut at an unquoted `&`, `&&`, `||`, `;` or newline, the same
+// operators the launch scan reads, so each unit carries its own words and its
+// own redirect targets. A command the cut cannot read the same way the scan
+// counts it (a loop, a nested `sh -c`) comes back as the scan's count alone,
+// and the caller then takes only a pid as proof (never a guess at which unit
+// a file or a pattern belongs to).
+function splitUnits(command) {
+  const segs = cutCode(codeOf(command)).map((x) => ({ text: x.text, amp: x.op === '&' }));
   const units = [];
   for (const sg of segs) {
     if (!sg.text) continue;
@@ -2382,17 +2475,20 @@ async function readSubagentShells(file, t) {
   t.subShells = [];
   t.subUnreadable = 0;
   const sub = store.subagentLogs(file);
-  if (sub && sub.unreadable) { t.subUnreadable++; return; }
+  t.startup.unreadable = 0;
+  if (sub && sub.unreadable) { t.subUnreadable++; t.startup.unreadable++; return; }
   for (const al of sub ? sub.logs : []) {
     const m = { launched: [], launchById: new Map(), stopOps: [], stopById: new Map(), seq: 0, shell: [], shellById: new Map() };
     const notes = new Map();
+    let startup = 0;              // startup-item calls seen in this log
     try {
       const rl = store.lineReader(al.file);
       for await (const ln of rl) {
         const wantUse = ln.includes('run_in_background') || ln.includes('TaskStop') || ln.includes('KillShell');
         const wantNote = ln.includes('<task-notification>');
-        const wantResult = (m.launchById.size || m.stopById.size) && ln.includes('tool_result');
-        if (!wantUse && !wantNote && !wantResult) continue;
+        const wantStart = ln.includes('"tool_use"') && PERSIST_HINT.test(ln);
+        const wantResult = (m.launchById.size || m.stopById.size || startup) && ln.includes('tool_result');
+        if (!wantUse && !wantNote && !wantStart && !wantResult) continue;
         let o = store.parseRecord(ln); if (!o) continue;
         const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
         if (wantNote) {
@@ -2404,13 +2500,14 @@ async function readSubagentShells(file, t) {
           if (o.type === 'assistant' && b.type === 'tool_use') {
             const bg = b.name === 'Bash' && b.input && b.input.run_in_background === true;
             if (bg || b.name === 'TaskStop' || b.name === 'KillShell') noteLaunch(m, b, ms, o.cwd);
-          } else if (o.type === 'user' && b.type === 'tool_result' && b.tool_use_id
-            && (m.launchById.has(b.tool_use_id) || m.stopById.has(b.tool_use_id))) {
-            noteLaunchResult(m, b.tool_use_id, b, o);
+            if (wantStart) { const was = t.startup.calls.length; noteStartup(t.startup, b, ms, o.cwd, al.id); startup += t.startup.calls.length - was; }
+          } else if (o.type === 'user' && b.type === 'tool_result' && b.tool_use_id) {
+            if (startup) noteStartupResult(t.startup, b, o, ms);
+            if (m.launchById.has(b.tool_use_id) || m.stopById.has(b.tool_use_id)) noteLaunchResult(m, b.tool_use_id, b, o);
           }
         }
       }
-    } catch { t.subUnreadable++; continue; }
+    } catch { t.subUnreadable++; t.startup.unreadable++; continue; }
     const launched = m.launched.filter((e) => e.leg === 'background');
     if (launched.length) t.subShells.push({ agent: al.id, launched, notes, stopOps: m.stopOps });
   }
@@ -2812,6 +2909,389 @@ function checkLaunched(t, sid, procs, now = Date.now(), env = process.env) {
   return out;
 }
 
+// --- check 17: startup, login and cron items (210/670) ------------------------
+//
+// A session once installed a launchd item to run a script every ten minutes, and
+// the principal learned of it from the operating system's own warning. His
+// answer, 2026-11-27: no hook before every command, which is wasteful, but "a
+// guard that runs at the end of the session (like the existing hooks or session
+// close command) to check the session didnt do anything stupid". This is it: it
+// reads the session's own commands and file writes, and its subagents', and
+// names each login, startup, background or cron item they installed and did not
+// take away again.
+//
+// It reads a command only where it RUNS one (a word in a string, a comment or a
+// grep pattern is nothing), through the same cutter and word reader as the rest
+// of this file. What it cannot see is a script run by name whose body does the
+// installing, another program that installs its own item, and another machine
+// reached by ssh. It never asks launchd or cron anything. The one thing it reads
+// from the machine is whether a file the session wrote is still there.
+
+// A cheap test for whether a command or a raw log line is worth reading.
+const PERSIST_HINT = /launchctl|install-schedule|<key>Label<|Launch(?:Agents|Daemons)|crontab|\/cron|\/var\/at\/|systemctl|systemd|login item|sfltool|brew services|\batrm\b|\b(?:at|batch) +(?:-|now|noon|midnight|teatime|tomorrow|today|next|\d|<)|\| *(?:at|batch)\b|\.(?:zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile)\b|\/etc\/(?:zshrc|zshenv|zprofile|profile|bashrc|rc\.local)/;
+const SHELL_START = /^(?:\.(?:zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile)|\.config\/fish\/(?:config\.fish|conf\.d\/[^/]+))$/;
+const UNIT_FILE = /\.(?:service|timer|socket|path|target|mount)$/;
+const PERSIST_KIND = { launchd: 'launchd item', cron: 'cron table', 'cron-file': 'cron file', systemd: 'systemd unit', at: 'at job', login: 'login item', brew: 'brew service', shell: 'shell start-up file' };
+
+// A plist need not be named for the job in it, and `launchctl bootout` takes the
+// job's own name: the Label of a plist whose text the session wrote ties the two.
+const plistLabel = (text) => (/<key>Label<\/key>\s*<string>([^<\s]+)<\/string>/.exec(text) || [])[1] || null;
+const plistStem = (p) => path.basename(p || '').replace(/\.plist$/, '');
+
+// What a file at this path would be, by where the system looks for it: { kind,
+// name } or null. Only the real folders count: a `Library/LaunchAgents` inside a
+// temporary or a test's home folder starts nothing. A name can hold a `$VAR`
+// nothing resolved; a folder cannot.
+function startupFile(p) {
+  const home = os.homedir();
+  const at = p.replace(/^\/private(?=\/(?:etc|var)\/)/, '');
+  const base = path.basename(at), dir = path.dirname(at);
+  if (dir === path.join(home, 'Library/LaunchAgents') || /^(?:\/System)?\/Library\/Launch(?:Agents|Daemons)$/.test(dir)
+    || /^\/(?:Users\/[^/]+|var\/root)\/Library\/LaunchAgents$/.test(dir)) {
+    return /\.plist$/.test(base) ? { kind: 'launchd', name: base.replace(/\.plist$/, '') } : base.includes('*') ? { kind: 'launchd', name: base } : null;
+  }
+  if (/^\/etc\/(?:crontab|anacrontab)$/.test(at) || /^\/etc\/cron\.(?:d|hourly|daily|weekly|monthly)\/[^/]+$/.test(at)
+    || /^(?:\/var\/spool\/cron|\/usr\/lib\/cron\/tabs|\/var\/at\/tabs)\/.+$/.test(at)) return { kind: 'cron-file', name: at };
+  if ((/^(?:\/etc|\/lib|\/usr\/lib|\/usr\/local\/lib|\/run)\/systemd\/(?:system|user)(?:\/|$)/.test(dir)
+    || [path.join(home, '.config/systemd/user'), path.join(home, '.local/share/systemd/user')].some((d) => dir === d || dir.startsWith(d + '/'))) && (UNIT_FILE.test(base) || base.includes('*'))) {
+    return { kind: 'systemd', name: base };
+  }
+  const rel = at.startsWith(home + path.sep) ? at.slice(home.length + 1) : null;
+  if (rel !== null ? SHELL_START.test(rel) : /^\/etc\/(?:zshrc|zshenv|zprofile|profile|bashrc|rc\.local)$/.test(at)) return { kind: 'shell', name: at };
+  return null;
+}
+
+// A word as a path: variables the command itself set, and $HOME, put in. The
+// folder has to resolve; a file name may keep a `$VAR` nothing set.
+function startupPath(word, cwd, vars) {
+  if (!word) return null;
+  const whole = resolvePath(word, cwd, vars, null);
+  if (whole) return whole;
+  const cut = word.lastIndexOf('/');
+  const dir = cut > 0 ? resolvePath(word.slice(0, cut), cwd, vars, null) : cwd;
+  return dir && path.isAbsolute(dir) ? path.join(dir, word.slice(cut + 1)) : null;
+}
+
+// The files a command writes or takes away, from its own words.
+const COPIERS = new Set(['cp', 'mv', 'ln', 'install', 'ditto', 'rsync', 'gcp', 'gmv']);
+function filesTouched(head, args) {
+  const out = { writes: [], removes: [] };
+  const pos = args.filter((x) => !x.startsWith('-'));
+  if (COPIERS.has(head)) {
+    const t = args.indexOf('-t');
+    const into = t >= 0 ? args[t + 1] : (args.find((x) => x.startsWith('--target-directory=')) || '').slice(19) || null;
+    const src = into ? pos.filter((x) => x !== into) : pos.slice(0, -1);
+    const dest = into || (pos.length > 1 ? pos[pos.length - 1] : null);
+    if (dest) { out.writes.push(dest); for (const x of src) out.writes.push(`${dest.replace(/\/$/, '')}/${path.basename(x)}`); }
+    if (head === 'mv' || head === 'gmv') out.removes.push(...src);
+  } else if (head === 'tee') out.writes.push(...pos);
+  else if (head === 'rm' || head === 'unlink' || head === 'trash') out.removes.push(...pos);
+  else if ((head === 'sed' || head === 'gsed' || head === 'perl') && args.some((x) => /^-[A-Za-z]*i/.test(x) || x.startsWith('--in-place'))) out.writes.push(...pos.slice(1));
+  else if (head === 'plutil' && args.some((x) => /^-(?:create|convert|insert|replace|remove)$/.test(x))) {
+    const o = args.indexOf('-o');
+    if (o >= 0) out.writes.push(args[o + 1]); else out.writes.push(pos[pos.length - 1]);
+  } else if (head === 'PlistBuddy' && args.some((x) => /^(?:Add|Set|Delete|Merge|Copy|Import|Save|Clear)\b/.test(x))) out.writes.push(pos[pos.length - 1]);
+  else if (head === 'defaults' && args[0] === 'write' && args[1]) out.writes.push(args[1].endsWith('.plist') ? args[1] : `${args[1]}.plist`);
+  else if (head === 'curl' || head === 'wget') {
+    const o = args.findIndex((x) => x === '-o' || x === '-O' || x === '--output');
+    if (o >= 0 && args[o + 1]) out.writes.push(args[o + 1]);
+  }
+  return out;
+}
+
+// What one command does to startup items, in order: [{ act, kind, name, part,
+// file, form, last }]. act 'add' or 'del'; part what of the item it touches
+// ('file', 'loaded', 'enabled'; null on a del is all but the file); last, whether
+// anything ran after it in the same command, which says whose exit code a
+// failure is. One more act, 'label', says what job a written plist holds.
+function startupOps(command, cwd, depth = 0, vars0 = null) {
+  const bodies = [], out = [];
+  const segs = cutCode(codeOf(command, bodies), true);
+  const tags = new Set(bodies.map((x) => x.tag));
+  const vars = new Map(vars0 || [['HOME', os.homedir()]]);
+  const loops = [];
+  let dir = typeof cwd === 'string' && cwd ? cwd : null;
+  let feed = [];                // the pieces since the last crontab install: what fed it
+  const saved = new Set();      // files a `crontab -l >` wrote in this command
+  const nested = (code) => { if (depth < 2 && code && PERSIST_HINT.test(code)) out.push(...startupOps(code, dir, depth + 1, vars)); };
+  segs.forEach((sg, i) => {
+    if (!sg.text || tags.has(sg.text)) return;
+    for (const x of sg.subs) nested(x);
+    let all = shellWords(sg.text);
+    while (all.length && (KEYWORDS.has(all[0]) || /^(?:if|elif|while|until)$/.test(all[0]))) all = all.slice(1);
+    if (!all.length) return;
+    if (all[0] === 'for' && all[2] === 'in') { loops.push({ name: all[1], words: all.slice(3) }); return; }
+    if (all[0] === 'done') { loops.pop(); if (all.length === 1) return; }
+    // The redirects, and the words without them.
+    const words = [], reads = [], targets = [];
+    for (let k = 0; k < all.length; k++) {
+      if (!all[k].startsWith(REDIR)) { words.push(all[k]); continue; }
+      const op = all[k].slice(1), to = all[++k];
+      if (to === undefined) break;
+      if (op.startsWith('<<') && op !== '<<<') {
+        const b = bodies.findIndex((x) => x.tag === to);
+        if (b >= 0) reads.push(bodies.splice(b, 1)[0].text);
+      } else if (op[0] === '<') reads.push(op === '<' ? null : to);
+      else targets.push(to);
+    }
+    // NAME=value pieces set a variable for what follows in this command.
+    const bare = words.every((x) => /^(?:export|local|declare|readonly|[A-Za-z_]\w*=.*)$/s.test(x));
+    if (bare) {
+      for (const x of words) {
+        const m = /^([A-Za-z_]\w*)=(.*)$/s.exec(x);
+        if (!m) continue;
+        const v = expandVars(m[2], vars);
+        if (v === null) vars.delete(m[1]); else vars.set(m[1], v);
+      }
+      if (!targets.length) return;
+    }
+    const cmd = commandWords(words);
+    // `timeout 30 launchctl …`, `nice -n 5 …`: a number is a wrapper's argument.
+    while (cmd.length > 1 && cmd.length < words.length && /^\d+(?:\.\d+)?[smhd]?$/.test(cmd[0])) cmd.shift();
+    // Each literal word of the loops round it stands for the variable in turn.
+    let envs = [vars];
+    for (const lp of loops) {
+      if (!sg.text.includes(lp.name)) continue;
+      envs = envs.flatMap((e) => lp.words.map((x) => new Map(e).set(lp.name, expandVars(x, e) || x)));
+      if (envs.length > 200) envs = envs.slice(0, 200);
+    }
+    const head = path.basename(cmd[0] || '');
+    feed.push({ head, cmd, reads });
+    if (head === 'cd' && cmd[1]) { dir = resolvePath(cmd[1], dir, vars, null); return; }
+    for (const env of envs) {
+      const ex = (x) => (x === undefined ? null : expandVars(x, env) || x);
+      const args = cmd.slice(1);
+      const put = (act, kind, name, part, form, file = null) => {
+        if (name && !out.some((x) => x.at === i && x.act === act && x.kind === kind && x.name === name && x.part === part)) out.push({ act, kind, name, part, form, file, at: i });
+      };
+      const ofFile = (act, word, form) => {
+        const p = startupPath(word, dir, env), f = p && startupFile(p);
+        if (f) put(act, f.kind, f.name, 'file', form, p);
+      };
+      for (const x of targets) {
+        const job = x.endsWith('.plist') && plistLabel(reads.filter(Boolean).join('\n'));
+        if (job) put('label', 'launchd', plistStem(ex(x)), ex(job), 'label');
+        ofFile('add', x, 'written');
+      }
+      const t = filesTouched(head, args);
+      for (const x of t.writes) ofFile('add', x, head === 'ln' ? 'linked' : 'written');
+      for (const x of t.removes) ofFile('del', x, head);
+      const pos = args.filter((x) => !x.startsWith('-')).map(ex);
+      if (head === 'launchctl') {
+        const [sub0, ...rest] = pos;
+        if (sub0 === 'load') for (const x of rest) put('add', 'launchd', plistStem(x), 'loaded', 'launchctl load');
+        else if (sub0 === 'bootstrap') for (const x of rest.slice(1)) put('add', 'launchd', plistStem(x), 'loaded', 'launchctl bootstrap');
+        else if (sub0 === 'enable') put('add', 'launchd', plistStem(rest[0]), 'enabled', 'launchctl enable');
+        else if (sub0 === 'submit') put('add', 'launchd', ex(args[args.indexOf('-l') + 1]), 'loaded', 'launchctl submit');
+        else if (sub0 === 'unload' || sub0 === 'remove') for (const x of rest) put('del', 'launchd', plistStem(x), null, `launchctl ${sub0}`);
+        else if (sub0 === 'bootout') for (const x of rest.length > 1 ? rest.slice(1) : rest) put('del', 'launchd', plistStem(x), null, 'launchctl bootout');
+        else if (sub0 === 'disable') put('del', 'launchd', plistStem(rest[0]), 'enabled', 'launchctl disable');
+      } else if (head === 'brew' && pos[0] === 'services') {
+        if (pos[1] === 'start' || pos[1] === 'restart') put('add', 'brew', pos[2], 'loaded', `brew services ${pos[1]}`);
+        else if (pos[1] === 'stop' || pos[1] === 'kill') put('del', 'brew', pos[2] || '*', null, `brew services ${pos[1]}`);
+      } else if (head === 'systemctl') {
+        const k = pos.findIndex((x) => /^(?:enable|reenable|link|disable|mask|revert)$/.test(x));
+        if (k === 0) for (const x of pos.slice(1)) {
+          const unit = path.basename(x), name = UNIT_FILE.test(unit) || unit.includes('$') ? unit : `${unit}.service`;
+          const on = /^(?:enable|reenable|link)$/.test(pos[0]);
+          put(on ? 'add' : 'del', 'systemd', name, on ? 'enabled' : null, `systemctl ${pos[0]}`);
+        }
+      } else if (head === 'crontab') {
+        if (args.includes('-l')) { for (const x of targets) saved.add(startupPath(x, dir, env)); continue; }
+        if (args.includes('-r')) { put('del', 'cron', 'crontab', null, 'crontab -r'); continue; }
+        const u = args.indexOf('-u');
+        const file = args.filter((x, k) => x !== '-e' && (x === '-' || !x.startsWith('-')) && (u < 0 || k !== u + 1))[0];
+        const fed = feed.slice(0, -1);
+        const stdin = reads.length > 0 || (i > 0 && segs[i - 1].op === '|');
+        if (!file && !args.includes('-e') && !stdin) continue;               // no table given: it only prints its usage
+        const back = file && file !== '-' && (startupPath(file, dir, env) === '/dev/null' || saved.has(startupPath(file, dir, env)));
+        // The old table with lines filtered out and none put in is a removal.
+        const puts = fed.some((x) => /^(?:echo|printf|cat|tee|python3?)$/.test(x.head) || x.reads.length) || reads.length > 0;
+        const cuts = !puts && (!file || file === '-') && fed.some((x) => x.head === 'crontab' && x.cmd.includes('-l'))
+          && fed.some((x) => (/^[ef]?grep$/.test(x.head) && x.cmd.some((y) => /^-[A-Za-z]*v/.test(y))) || (x.head === 'sed' && x.cmd.some((y) => /d$/.test(y))));
+        if (back || cuts) put('del', 'cron', 'crontab', null, back ? 'the saved table put back' : 'lines filtered out of the table');
+        else put('add', 'cron', 'crontab', 'loaded', args.includes('-e') ? 'crontab -e' : 'crontab install', file && file !== '-' ? startupPath(file, dir, env) : null);
+        feed = [];
+      } else if (head === 'at' || head === 'batch') {
+        if (args.includes('-r') || args.includes('-d')) put('del', 'at', '*', null, `${head} -r`);
+        else if (args.some((x) => x === '-l' || x === '-c')) continue;
+        else if (head === 'at' ? /^(?:now|noon|midnight|teatime|tomorrow|today|next|\d.*|-[fqmt])$/.test(args[0] || '') : (args[0] === '-f' || (!args.length && (reads.length > 0 || (i > 0 && segs[i - 1].op === '|'))))) put('add', 'at', 'queue', 'loaded', head);
+      } else if (head === 'atrm') put('del', 'at', '*', null, 'atrm');
+      else if (head === 'osascript') {
+        const text = [...args, ...reads.filter(Boolean)].join('\n');
+        const item = (/\b(?:path|name)\s*:\s*"([^"]+)"/.exec(text) || /login item\s+"([^"]+)"/.exec(text) || [])[1];
+        if (/\bmake\b[^\n]*\blogin item\b/i.test(text)) put('add', 'login', item ? path.basename(item).replace(/\.app\/?$/, '') : '(not named)', 'loaded', 'osascript');
+        else if (/\bdelete\b[^\n]*\blogin items?\b/i.test(text)) put('del', 'login', item ? path.basename(item).replace(/\.app\/?$/, '') : '*', null, 'osascript');
+      } else if (head === 'ccarchive' || (head === 'node' && path.basename(args[0] || '') === 'ccarchive')) {
+        // atelier's own tool that installs one, under this name; its test seam asks no scheduler.
+        const on = args.includes('--install-schedule');
+        if ((on || args.includes('--uninstall-schedule')) && !command.includes('CCARCHIVE_SCHEDULER_LOG=')) {
+          put(on ? 'add' : 'del', 'launchd', 'com.ccarchive.archive', on ? 'loaded' : null, `ccarchive --${on ? '' : 'un'}install-schedule`);
+          if (!on) put('del', 'launchd', 'com.ccarchive.archive', 'file', 'ccarchive --uninstall-schedule');
+        }
+      } else if (head === 'sfltool' && pos[0] === 'add-item') put('add', 'login', path.basename(pos[pos.length - 1]), 'loaded', 'sfltool add-item');
+      else if (SHELLS.has(head)) {
+        const c = args.findIndex((x) => /^-[A-Za-z]*c$/.test(x));
+        if (c >= 0) nested(args[c + 1]);
+        else for (const x of reads) nested(x);
+      }
+    }
+  });
+  const lastSeg = segs.reduce((a, x, i) => (x.text && !tags.has(x.text) && !KEYWORDS.has(x.text) && !/^(?:done|fi|\}|esac)$/.test(x.text) ? i : a), -1);
+  for (const x of out) if (x.last === undefined) x.last = x.at === lastSeg;
+  return out;
+}
+
+// The session's startup-item calls, from its own log and each subagent's.
+function StartupLog() { return { calls: [], byId: new Map(), gone: [] }; }
+const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+function noteStartup(log, b, ms, cwd, agent = null) {
+  const input = b.input && typeof b.input === 'object' ? b.input : {};
+  let ops = [];
+  if (b.name === 'Bash') {
+    if (typeof input.command !== 'string' || !PERSIST_HINT.test(input.command)) return;
+    ops = startupOps(input.command, cwd);
+  } else if (FILE_TOOLS.has(b.name)) {
+    const f = typeof input.file_path === 'string' ? startupFile(path.normalize(input.file_path)) : null;
+    const job = b.name === 'Write' && typeof input.content === 'string' && /\.plist$/.test(input.file_path || '') ? plistLabel(input.content) : null;
+    if (job) ops.push({ act: 'label', kind: 'launchd', name: plistStem(input.file_path), part: job, last: true });
+    if (f) ops.push({ act: 'add', ...f, part: 'file', form: b.name === 'Write' ? 'written' : 'edited', file: path.normalize(input.file_path), last: true });
+  }
+  if (!ops.length || (b.id && log.byId.has(b.id))) return;
+  const call = { ts: Number.isFinite(ms) ? ms : null, agent, ops, result: null };
+  log.calls.push(call);
+  if (b.id) log.byId.set(b.id, call);
+}
+// What a failed launchctl, crontab or systemctl prints. An exit code is the last
+// command's alone, so these words are what say an earlier one did not take.
+const STARTUP_FAILED = /\b(?:Load|Bootstrap|Enable) failed: \d+|^crontab: .*(?:error|not allowed|permission|No such file)|^Failed to (?:enable|link|connect)|Operation not permitted|Path had bad ownership/im;
+const NOT_LOADED = /Could not find service "([^"]+)"/g;
+function noteStartupResult(log, b, o, ms) {
+  if (!log.calls.length) return;
+  const text = resultText(b, o);
+  const ts = Number.isFinite(ms) ? ms : null;
+  // A later look that shows an item gone: launchctl and crontab say so.
+  if (text.includes('Could not find service')) for (const m of text.matchAll(NOT_LOADED)) log.gone.push({ ts, kind: 'launchd', name: path.basename(m[1]) });
+  if (/^(?:crontab: )?no crontab for /m.test(text)) log.gone.push({ ts, kind: 'cron', name: 'crontab' });
+  const c = log.byId.get(b.tool_use_id);
+  if (!c || c.result) return;
+  const ran = !b.is_error || /^\s*(?:Error: )?Exit code \d+/.test(text);
+  c.result = { ts, ran: ran && !isRefusal(b), ok: !b.is_error, said: STARTUP_FAILED.test(text) };
+}
+
+// Where each item the session touched stands, from the calls in time order:
+// { live, unsure, undone, shell }, each [{ kind, name, parts, how, gone }]. An
+// item has up to three parts: its file, its being loaded now, its being enabled
+// for next time. It is undone only when every part it was given is gone, so a
+// plist unloaded but left in its folder is still live: it loads at the next login.
+function startupState(log) {
+  const items = new Map(), jobs = new Map();
+  const job = (kind, name) => (kind === 'launchd' && jobs.get(name)) || name;
+  const same = (name, pat) => name === pat || (pat.includes('*') && new RegExp(`^${pat.split('*').map(escapeRe).join('.*')}$`).test(name));
+  const matching = (kind, name) => { const pat = job(kind, name); return [...items.values()].filter((x) => x.kind === kind && (same(x.name, pat) || same(pat, x.name))); };
+  const events = [];
+  log.calls.forEach((c, i) => c.ops.forEach((op, k) => events.push({ ts: c.ts, order: i + k / 1000, c, op })));
+  log.gone.forEach((g, i) => events.push({ ts: g.ts, order: log.calls.length + i, gone: g }));
+  events.sort((a, b) => (a.ts === null || b.ts === null || a.ts === b.ts ? a.order - b.order : a.ts - b.ts));
+  for (const e of events) {
+    if (e.gone) { for (const x of matching(e.gone.kind, e.gone.name)) { delete x.parts.loaded; x.gone = 'a later look found it gone'; } continue; }
+    const { op, c } = e, r = c.result;
+    if (r && !r.ran) continue;                                       // refused, or stopped before it ran
+    if (op.act === 'label') { jobs.set(op.name, op.part); continue; }
+    if (op.act === 'del') {
+      if (!r) continue;
+      for (const x of matching(op.kind, op.name)) {
+        if (op.part) delete x.parts[op.part]; else { delete x.parts.loaded; delete x.parts.enabled; }
+        x.gone = op.form;
+      }
+      continue;
+    }
+    if (r && !r.ok && op.last) continue;                             // its own exit code: it failed
+    const peers = c.ops.filter((x) => x.act === 'add' && x.part !== 'file').length;
+    if (r && r.said && op.part !== 'file' && peers === 1) continue;  // its own words: it failed
+    const name = job(op.kind, op.name), key = `${op.kind}\0${name}`;
+    const x = items.get(key) || { kind: op.kind, name, parts: {}, how: [], gone: null };
+    items.set(key, x);
+    x.parts[op.part] = { ts: e.ts, form: op.form, file: op.file, agent: c.agent, sure: !!r && (r.ok || op.part === 'file') && !r.said };
+    if (!x.how.some((h) => h.form === op.form)) x.how.push({ form: op.form, ts: e.ts, agent: c.agent });
+  }
+  const out = { live: [], unsure: [], undone: [], shell: [] };
+  for (const x of items.values()) {
+    if (x.kind === 'shell') { out.shell.push(x); continue; }
+    const f = x.parts.file;
+    if (f && f.file && !f.file.includes('$')) {
+      try { fs.lstatSync(f.file); f.sure = true; } catch (e) { if (e.code === 'ENOENT') { delete x.parts.file; x.gone = x.gone || 'its file is not there now'; } }
+    }
+    const left = Object.values(x.parts);
+    if (!left.length) out.undone.push(x); else if (left.some((y) => y.sure)) out.live.push(x); else out.unsure.push(x);
+  }
+  return out;
+}
+
+// The command that shows whether the item is still there. It only reads.
+function startupLook(x) {
+  const file = x.parts.file && x.parts.file.file;
+  const short = file ? tildePath(file) : '';
+  const word = file ? (/^[\w~./@+-]+$/.test(short) ? short : shQuote(short).replace(/^'~\//, "~/'")) : null;
+  const ls = word ? `ls -l ${word}` : null;
+  const domain = file && /Daemons\//.test(file) ? 'system' : 'gui/$(id -u)';
+  const look = {
+    launchd: [ls, !/^[\w.@+-]+$/.test(x.name) ? 'launchctl list' : `launchctl print ${domain}/${x.name}`].filter(Boolean).join('; '),
+    cron: 'crontab -l', 'cron-file': ls, systemd: `systemctl is-enabled ${x.name}; systemctl --user is-enabled ${x.name}`, at: 'atq',
+    login: `osascript -e 'tell application "System Events" to get the name of every login item'`, brew: 'brew services list', shell: `tail -n 20 ${word}`,
+  }[x.kind];
+  return look || 'ls';
+}
+
+// The principal's answer about an item, when a question put to him through the
+// device named it or its kind: before it was installed or since. A typed prompt
+// is not read as one. It turns the fail into a look and never into a pass, since
+// what he answered is the session's to read. A question about cron is no answer
+// about a launchd item, so the words go by kind.
+const STARTUP_WORDS = /\b(?:login|start-?up|background) items?\b/i;
+const CRON_WORDS = /\bcron(?:tab)?s?\b/i;
+const KIND_WORDS = { launchd: /\b(?:launchd|launchctl|launch ?(?:agent|daemon)s?)\b/i, cron: CRON_WORDS, 'cron-file': CRON_WORDS, systemd: /\bsystemd\b/i, at: /\bat jobs?\b/i, brew: /\bbrew services?\b/i };
+function startupAnswer(t, x) {
+  for (const q of [...t.questions].reverse()) {
+    if (!q.result || q.result.isError) continue;
+    for (const it of q.items) {
+      const a = q.result.answers[it.question];
+      if (typeof a === 'string' && a && (STARTUP_WORDS.test(it.question) || (KIND_WORDS[x.kind] && KIND_WORDS[x.kind].test(it.question)) || it.question.includes(x.name))) return { ts: q.ts, answer: a };
+    }
+  }
+  return null;
+}
+
+function checkStartup(t) {
+  const L = 'No startup or cron item left';
+  const bare = (status, summary) => ({ ...check('startup', L, status, summary), counts: null, found: [] });
+  if (!t) return bare('na', 'no transcript');
+  const st = startupState(t.startup);
+  const answers = new Map(st.live.map((x) => [x, startupAnswer(t, x)]).filter(([, a]) => a));
+  const asked = st.live.filter((x) => answers.has(x)), live = st.live.filter((x) => !answers.has(x));
+  const counts = { installed: live.length, asked: asked.length, unsure: st.unsure.length, undone: st.undone.length, shellFiles: st.shell.length };
+  const row = (status, state) => (x) => {
+    const when = x.how[0].ts === null ? 'unknown time' : `${utc(x.how[0].ts)} UTC`;
+    const who = x.how[0].agent ? ` · subagent ${x.how[0].agent.slice(0, 8)}` : '';
+    const how = x.how.map((h) => h.form).join(', ');
+    const look = startupLook(x);
+    const tail = state === 'undone' ? `undone: ${x.gone}`
+      : state === 'asked' ? `put to the principal, who answered "${clip(answers.get(x).answer, 80)}"; still there? run: ${look}`
+      : state === 'unsure' ? `not shown whether it took; look: ${look}`
+        : `${state === 'shell' ? 'runs at every new shell; look' : 'still there? run'}: ${look}`;
+    return { status, state, kind: x.kind, name: x.name, how: x.how.map((h) => h.form), ts: x.how[0].ts === null ? null : new Date(x.how[0].ts).toISOString(),
+      agent: x.how[0].agent, look: state === 'undone' ? null : look,
+      text: `${ICON[status]} ${PERSIST_KIND[x.kind]}${x.name === x.kind || x.name === 'crontab' || x.name === 'queue' ? '' : ` ${clip(tildePath(x.name), 80)}`} · ${when}${who} · ${how} — ${tail}` };
+  };
+  const found = [...live.map(row('fail', 'installed')), ...asked.map(row('warn', 'asked')), ...st.unsure.map(row('warn', 'unsure')), ...st.shell.map(row('warn', 'shell')), ...st.undone.map(row('pass', 'undone'))];
+  const bad = t.startup.unreadable || 0;
+  const status = counts.installed ? 'fail' : counts.asked || counts.unsure || counts.shellFiles || bad ? 'warn' : 'pass';
+  const summary = `${counts.installed} installed and not shown removed · ${counts.asked} left on an answer from the principal · ${counts.unsure} not shown to have taken · ${counts.shellFiles} shell start-up file(s) changed · ${counts.undone} undone`
+    + (counts.installed ? ' — each starts something after this session is gone: put it to the principal, and remove it unless he wants it' : '')
+    + (bad ? ` · unknown: ${bad} subagent log(s) could not be read` : '');
+  return { ...check('startup', L, status, summary, found.map((x) => x.text), found.length), counts, found: found.slice(0, CAP) };
+}
+
 // --- the identifiers block -------------------------------------------------
 //
 // RECORD.md asks every detail record and closing message to end with an
@@ -3146,9 +3626,10 @@ function identifiersPrs({ repo, w, t, gh, branches }) {
       const v = ghJson(gh, repo, ['pr', 'view', String(n), '--json', 'state,title']);
       if (v && typeof v.state === 'string') add(n, { state: v.state.toLowerCase() });
     }
-    const open = w ? ghJson(gh, repo, ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,createdAt,url']) : null;
-    if (w && !Array.isArray(open)) note = 'gh pr list failed, so open PRs are unknown';
-    if (Array.isArray(open)) {
+    const { prs: open, cut } = w ? openPrs(gh, repo, 'number,title,headRefName,createdAt,url') : { prs: null, cut: false };
+    if (w && !open) note = 'gh pr list failed, so open PRs are unknown';
+    if (cut) note = PR_LIST_CUT;
+    if (open) {
       for (const p of openPrsOfWindow(open, w, branches)) {
         const prev = byNum.get(p.number);
         add(p.number, { state: 'open', credited: true, did: prev ? prev.did : [] });
@@ -3360,7 +3841,7 @@ function renderIdentifiers(r) {
 // Four reads that used to live in the session-open prompt as sentences the
 // session answered from memory: every ask, every question put to the principal,
 // the other repos the session touched, and the other live sessions. Each is a
-// listing for the session to answer. None is a check number: the fifteen stay
+// listing for the session to answer. None is a check number: the sixteen stay
 // fixed, and only an unanswered question, a live peer or a dirty or unpushed
 // repo elsewhere reaches the verdict (a repo check that fails elsewhere fails
 // the close, as at home; the rest are at most a warning).
@@ -3647,6 +4128,7 @@ async function collect(opts, gathered) {
     checkScratch(t),
     checkPin(repo),
     checkLaunched(t, sessionId, procs),
+    checkStartup(t),
   ];
   const commitsIn = repo.isGit && w ? windowCommits(repo, w, ['--branches', '--remotes']) : null;
   const unpushed = repo.isGit && w && repo.remotes.length ? windowCommits(repo, w, ['--branches', '--not', '--remotes']) : null;
@@ -3830,9 +4312,9 @@ async function main() {
   process.exit(r.verdict.fail ? 1 : 0);
 }
 
-module.exports = { REPO_ENV, launchForms, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
+module.exports = { REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
-  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
+  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
 
 if (require.main === module) main();

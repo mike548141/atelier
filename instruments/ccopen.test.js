@@ -626,7 +626,7 @@ test('handups: every other open PR is listed by number and title, and the list i
   assert.ok(j.by.handups.items.includes('… and 2 more other open PR(s)'));
   // the field set is stable: the zero case carries the same keys as the hit case
   j = json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { prs: [] }) });
-  assert.deepEqual(Object.keys(j.by.handups.data).sort(), ['handups', 'list', 'other', 'otherOpen']);
+  assert.deepEqual(Object.keys(j.by.handups.data).sort(), ['handups', 'list', 'listCut', 'listed', 'other', 'otherOpen']);
   assert.equal(j.by.handups.data.otherOpen, 0);
   assert.deepEqual(j.by.handups.data.other, []);
   assert.deepEqual(j.by.handups.items, []);
@@ -642,6 +642,30 @@ test('handups: elsewhere a hand-up-shaped PR only warns; none is a pass with the
   j = json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { prs: [pr(5, 'Plain', 'plain')] }) });
   assert.equal(j.by.handups.status, 'pass');
   assert.match(j.by.handups.summary, /^0 hand-up PRs open · 1 other open/);
+});
+
+test('handups: open PRs are read past 100, and a list cut at the bound is said and is never a pass (350/020)', () => {
+  const w = world();
+  const root = repo(w);
+  asAtelier(w, root);
+  githubRemote(w, root);
+  const max = require('./ccclose').PR_LIST_MAX;
+  const list = (n) => Array.from({ length: n }, (_, i) => pr(i + 1, `Plain ${i + 1}`, `feat-${i + 1}`));
+  const run = (prs) => json(w, root, ['--no-fetch'], { CCCLOSE_GH: ghStub(w, { prs }) });
+  // The hand-up past the old 100 is found, and the whole list is counted.
+  let h = run([...list(150), pr(900, 'Finding', 'report-z')]).by.handups;
+  assert.equal(h.status, 'fail');
+  assert.deepEqual([h.data.handups, h.data.listed, h.data.listCut], [1, 151, false]);
+  h = run(list(max)).by.handups;
+  assert.equal(h.status, 'pass');
+  assert.doesNotMatch(h.summary, /cut/);
+  const j = run(list(max + 1));
+  h = j.by.handups;
+  assert.equal(h.status, 'warn');
+  assert.deepEqual([h.data.listed, h.data.listCut], [max, true]);
+  assert.match(h.summary, /^0 hand-up PRs open · 1000 other open · the list of open PRs was cut at 1000: there are more, and they were not read$/);
+  assert.match(j.verdict.text, /hand-up PRs unknown \(list cut at 1000\)/);
+  assert.equal(run([pr(901, 'Finding', 'report-z'), ...list(max)]).by.handups.status, 'fail');
 });
 
 test('handups: gh missing, unauthenticated or failing is unknown (a warn), never a pass; no GitHub remote is not applicable', () => {

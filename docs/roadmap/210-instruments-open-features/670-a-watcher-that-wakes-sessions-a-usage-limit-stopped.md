@@ -98,3 +98,24 @@
       installing a startup, login or cron item, designed from a close-time
       check beside `ccclose`, per his answer above. Unproven until a real
       reset: the probe's output while the budget is spent.
+
+      **Leg (2) built, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** Not yet
+      landed. A check in `ccclose`, *No startup or cron item left* (17 in its design note), run at
+      the close and never before a command. It reads the session's own commands and file writes, and
+      its subagents', through the parser `ccclose` already had.
+      - **What it says:** for each login, startup, background or cron item, what it was, when, how it
+        was installed, and the command that shows whether it is still there. Installed and not shown
+        removed fails the close. Once he has answered a question about it through the device it warns,
+        with his answer quoted, and never passes on it. Installed then removed is listed as undone.
+      - **Chosen by the build, not by him:** the grades above; a changed shell start-up file
+        (`.zshrc` and its kind) counts but only warns, since it runs at every new shell yet the
+        system registers nothing; and one cheap read of the machine, whether a file the session
+        wrote is still there. launchd and cron are never asked.
+      - **Measured over every stored session, 2,139 of them, each hit read:** 11 items named in 9
+        sessions, 0 wrongly: 2 left installed, 3 shell start-up files, 6 undone. One false hit in
+        the first run (a job removed under a name its file did not have) was fixed. Processor time on
+        a 78 MB transcript: 5.4 s before and after.
+      - **What it cannot see:** a script run by name whose body does the installing, another
+        program that installs its own item (`brew services` and `ccarchive` are read), Python or
+        another language, another machine by `ssh`, and a yes he typed and did not give to a question.
+      - **Still owed here:** leg (1), and the watcher's proof at a real reset.

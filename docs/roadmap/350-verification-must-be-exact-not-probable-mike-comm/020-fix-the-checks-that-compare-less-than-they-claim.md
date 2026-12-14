@@ -55,6 +55,18 @@
       - **7, `allowmarker --census`:** the last line always says how many files were not read (over 3 MB or
         unreadable) and names them, `0` printed when none.
       - **Left:** number 6, in `ccclose` and `ccopen`.
+      🔧 **Item 6 applied, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** Not yet
+      landed or closed; the orchestrator closes the item.
+      - **Open pull requests:** one reader, `openPrs` in `ccclose`, which `ccopen` loads. It asks for
+        1001, so a list of 1000 or fewer is known to be whole; `gh` pages it. Past 1000 both say the list was cut
+        and at how many, and `--json` carries `listed` and `listCut`. The identifiers block says it too.
+      - **Board files:** `ccclose` names each one it did not read for claims (over 1 MiB, unreadable, a
+        folder it could not list, or past the first 5000), with the reason, in the line and under `unread`
+        and `unreadTotal`.
+      - **Verdicts:** a check that found nothing in a part-read list was a pass and is now ⚠️, since it
+        does not prove there is nothing. A fail stays a fail, and a list read whole reads as before.
+      - **Left:** nothing in number 6. Whether another read in either tool has a silent cap was not swept.
+
       - The bar, for 1 and 2 (their pass is `160/2150`). For 3, 4, 5 and 7 no pass is owed:
         each changes what a line says, not what passes.
 

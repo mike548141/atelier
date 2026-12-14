@@ -143,10 +143,10 @@ and an absent input never crashes the run.
 | 1 | Worktrees put away | `git worktree list`, each admin dir's creation time | a linked worktree created inside the window still exists | not a git repo |
 | 2 | Branches put away | local branches, tip commit time | a non-default branch whose tip is inside the window still exists (merged-but-not-deleted counts: CONCURRENCY § *Every branch ends put away*) | not a git repo |
 | 3 | Commits pushed | commits in the window that no remote-tracking ref contains | any | no remote |
-| 4 | PRs merged | `gh pr list --state open` | an open PR created in the window, or headed by one of this session's branches | no GitHub remote |
+| 4 | PRs merged | `gh pr list --state open`, to the end of the list or 1000, and it says when it was cut (`350/020`) | an open PR created in the window, or headed by one of this session's branches | no GitHub remote |
 | 5 | Session record | commits in the window touching the session folder (`docs/sessions/`); a commit to the retired one-file index no longer counts (the grace ended 2026-12-04, `010/290`) | no session file written in the window, or written but not committed | no session log in the repo |
 | 6 | Board rebuilt | the board's own check (`board.py --check`) | the generated index is stale | no generated board |
-| 7 | No live claim | `[~]` lines in the board's item files | a `[~]` naming this session's id prefix, or dated inside the window | no board |
+| 7 | No live claim | `[~]` lines in the board's item files; a file it did not read (over 1 MiB, unreadable) is named and turns ✅ to ⚠️ (`350/020`) | a `[~]` naming this session's id prefix, or dated inside the window | no board |
 | 8 | Floor at the pushed head | `gh run list --commit <full sha>` | a failed run, or a **cancelled** one (not a pass: RECORD § the floor at head) | nothing from the window reached the default branch; no workflows |
 | 9 | Reviews queued | doctrine/tool paths changed in the window, and `⏳` lines added to the board in the window | never; a miss is ⚠️ | no board; no doctrine/tool paths in the repo |
 | 10 | Workaround-shaped commands | the transcript's shell commands | never; any hit is ⚠️ | no transcript |
@@ -156,6 +156,9 @@ and an absent input never crashes the run.
 | 14 | Atelier pin and floor copy current | atelier's `tools/pins.py --json --child <repo>` (fetches origin in the atelier checkout) | the floor copy differs from the floor at the pin, the pin is behind **and** the floor has changed since it, or the pin is ahead, diverged or unknown (`020/470`) | not a child: atelier itself, or no pin or floor stamp in `CLAUDE.md` |
 | 15 | Launched work finished | the process table (`ps -Eww`), and the transcript's Bash calls and harness-tool calls | a live process of the session, a background command no terminal notification ended, a detached launch nothing shows finished, or a harness-started item not ended; **fails closed** | no session id and no transcript |
 | 16 | ~~Oldest asks~~ | ~~the per-item board at the integration ref...~~ | **Withdrawn 2026-11-24 (180/250):** the check, its code and its tests are removed; the number 16 is retired, not reused. The principal's ruling, verbatim: *"No more asking me old questions from the repo like you started doing tonight. Its not helpful"*. (History: it was informational, showed the one oldest unparked ask of this repo, Mike 2026-11-24 "one, not three"; built under `180/220`.) | - |
+| 17 | No startup or cron item left | the shell commands and file writes in the transcript and its subagents' | a login, startup, background or cron item the session installed is not shown removed, and no answer from the principal names it (`210/670`) | no transcript |
+
+Sixteen checks run: 1 to 15, and 17.
 
 Why four checks can never fail (check 15 can fail; check 16 is withdrawn; its schedules and its
 unreadable-table state only warn, as set out under it):
@@ -514,6 +517,61 @@ that does not parse) is ⚠️ "no result" with the reason, never "current". The
 other attachment point he named, a `SessionStart` hook, is not built here: it
 changes every session on his machine and is his call.
 
+**Startup, login and cron items (17, `210/670`), precisely.** A session installed
+a launchd item that ran a script every ten minutes, and the principal heard of it
+from macOS. His words, 2026-11-27, verbatim: *"I DO NOT WANT YOU DOING THINGS LIKE
+THAT"*. Asked about a guard that would read every command first, he answered the
+same day, verbatim: *"We need to think of a better guard than that because that is
+wasteful lazy design practices, for example perhaps it is a guard that runs at the
+end of the session (like the existing hooks or session close command) to check the
+session didnt do anything stupid (not allowed) like thiis."* So it is a check here
+and not a hook. The rest of this section is the build's own choice, not his.
+
+- **Why not a wider check 15.** 15 asks whether work is still running; 17 asks
+  whether something will start again after the session is gone. A loaded job that is
+  idle between runs is finished to the first and the whole finding to the second.
+  15 still reads `launchctl load`, `crontab` and `at` as launches, unchanged, so one
+  such command can be named by both.
+- **What counts.** launchctl `load`, `bootstrap`, `enable`, `submit`; a plist put in a
+  `LaunchAgents` or `LaunchDaemons` folder; `crontab` installing a table and a file
+  in a cron folder; `systemctl enable` and a unit file in a systemd folder; `at` and
+  `batch`; a login item by `osascript` or `sfltool`; `brew services start`;
+  `ccarchive --install-schedule`, which is atelier's own installer. The file tools
+  (`Write`, `Edit`) count as the shell's redirects and copies do. Only the folders
+  the system reads count, so a test's fake home does not.
+- **Read where it runs.** The command is cut by `cutCode`, the one cutter check 15
+  uses, and read by the same `shellWords`, so a quoted word, a comment, a `grep`
+  pattern or a heredoc body is nothing. The text of `sh -c` and of a heredoc fed to a
+  shell is read in its turn, and so is a literal `for` loop.
+- **An item has parts** (its file, loaded, enabled) and is undone only when every
+  part is gone: after a `bootout`, a plist still in `LaunchAgents` loads at the next
+  login. A plist's `Label` ties its file name to its job name, because a removal names
+  the job. Parent and subagents are read in one time order.
+- **Proof it took.** A refused, interrupted or failed call installed nothing. A call
+  with no result, or a command that is not the last of a line that failed, is ⚠️.
+- **❌ or ⚠️.** Installed and left is ❌: the session must put it to the principal
+  before it closes. Once a question put through the device names the item or its kind
+  and has an answer, it is ⚠️ with the answer quoted: never ✅, because the answer may
+  be "no". Without that, a session he told to install a job could never close clean. A
+  yes he typed is not read, since nothing ties it to the item.
+- **Shell start-up files count, as ⚠️.** They run at every new shell and outlast the
+  session, so a change is worth a look; but the system registers nothing, and a
+  `PATH` line is ordinary set-up, so it never fails.
+- **One read of the machine:** an `lstat` of a file the session wrote, so a file
+  removed by a route the transcript does not show is not reported. launchd, cron and
+  systemd are never asked; each finding prints the command that does.
+
+*Measured on the local store, 2026-12-14 (counts only):* every transcript there was read,
+2,139 sessions and their subagents' logs, and every hit by eye. 11 sessions held a
+command of this kind. 11 items came out: 2 ❌ (both right: installed, and nothing in
+the session removed them), 3 ⚠️ for a changed shell start-up file (all right), 6 listed
+as undone (all right). No false hit. The first run had one, an item removed under a
+name its file did not have; the `Label` tie is its fix. A looser search over the same
+logs matched 92 commands, and the 80 not read as an install were read by eye: none was
+a missed one of a form listed above. Time, one large transcript (78 MB), three runs
+each way in turn: 5.4 s of processor time before and after; on one with 176 MB of subagent
+logs, 7.6 s and 8.0 s.
+
 **Detected, not hard-coded.** Atelier's conventions are the first adapter, and
 each is found by looking:
 
@@ -547,7 +605,7 @@ everything in the lastest version of the prompt in session-open-prompt.md and
 look at what would be more effectively built into ccclose rather than being in
 the prompt".)* After the checks, four listings carry what the session-open
 prompt used to ask the session to do from memory. Each is a **listing**: the
-tool lists, the session answers. They are not check numbers (the fifteen stay
+tool lists, the session answers. They are not check numbers (the sixteen stay
 fixed). Only two things reach the verdict, and neither can be a mere listing:
 a repo check that fails in another repo is ❌ like at home, and an unanswered
 question, a live peer or a warning elsewhere is ⚠️.
@@ -663,7 +721,7 @@ listings above, and the block's own JSON is `--identifiers --json`.
 
 ## 10. Output
 
-A header block of standard outputs, the fifteen check lines, the four listings
+A header block of standard outputs, the sixteen check lines, the four listings
 of §9 (every ask, the questions put to the principal, the other repos touched,
 the other live sessions), then one verdict line, for example `❌ not ready to
 close · 2 fail · 1 unknown or partial · 6 pass · 9 not applicable · 12
@@ -697,6 +755,11 @@ now includes a failing check in another repo. Exit `0` when no check fails
   unknowable from the transcript, so each is ⚠️. A process that was reparented
   under another session's id is not this session's. A dead process whose pid
   was recycled reads as alive: it fails closed.
+- **A startup item it cannot see (check 17).** A script run by name whose body does
+  the installing; another program that installs its own item (an application, a
+  package), except `brew services` and `ccarchive`; Python or any other language;
+  another machine over `ssh`; a folder in a variable the command did not set. ✅ means
+  no such command was read, never that the machine holds no item.
 - **What the listings cannot judge (§9).** Whether each prompt was done, whether
   a question put to him is the one a board item names, whether a call-out is
   still open, and whether a live peer has what it needs: all are the session's
@@ -718,7 +781,9 @@ transcripts, and for check 12 a synthetic `subagents/` tree beside them. No test
 replaced through `CCCLOSE_GH` (a path to a stub script), the same seam shape as
 ccarchive's `CCARCHIVE_SIMULATE_DATALESS`, and the process table through
 `CCCLOSE_PS` (a stub that prints a fixture file; every `world()` installs an
-empty one, so no test reads the real table). Check 15 has a fixture per leg.
+empty one, so no test reads the real table). Check 15 has a fixture per leg. Check 17 has a table
+of the command forms that count beside the near ones that do not, and a fixture for
+each state.
 Each §9 listing has its own: every ask (the close tag, the cap, results and harness text excluded), the questions (answered,
 interrupted, declined, absent, multi-question, call-outs), other repos (a
 failing one, a visited one, the home repo's worktrees and the scratch folder
@@ -749,7 +814,7 @@ not spawn it. The orchestrating session queues the `⏳`.
 `ccclose --identifiers` prints the block `RECORD.md` asks every detail record and
 closing message to end with ("read fresh at close, never recalled"; asked for by
 Mike, 2026-10-18, board item `210/280`). It prints only a `## Identifiers`
-heading and seven fields in `RECORD.md`'s order, and runs none of the fifteen
+heading and seven fields in `RECORD.md`'s order, and runs none of the sixteen
 checks: it shares their reads (`gather()`: session, transcript, window, repo,
 board, `gh`, branches) but not their verdicts, so it never waits on
 `board.py --check` or a floor run. It exits `0`, since it is a record and not a

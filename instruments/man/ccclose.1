@@ -20,7 +20,8 @@ away, commits pushed, pull requests merged, the session record written, the
 board rebuilt, no claim left live, the floor green on what was pushed, reviews
 queued where they are owed, every subagent finished, nothing left in the
 scratch folder, in a repo that pins atelier the pin and the inlined floor
-copy current, and nothing else the session launched still running.
+copy current, nothing else the session launched still running, and no login,
+startup or cron item it installed left on the machine.
 A session that answers those from its own memory is answering from the thing
 that drifts most in a long session.
 .PP
@@ -30,7 +31,7 @@ through
 .BR gh (1),
 and of the session's own transcript.
 It prints the standard outputs (the session id, its transcript, its time
-window, the repo and its head), fifteen checks in a fixed order, four listings
+window, the repo and its head), sixteen checks in a fixed order, four listings
 (every prompt the principal gave, the questions put to him, the other repos
 the session touched, the other live sessions), a one-line verdict, and the
 identifiers block.
@@ -111,6 +112,15 @@ An open pull request created inside the window, or headed by one of the
 session's branches, fails.
 Needs a GitHub remote and a working
 .BR gh .
+The list is read to its end, up to 1000 pull requests.
+Past that the line says the list was cut and at how many, and a cut list that
+shows none of the session's own warns, because it does not prove there is
+none.
+.B \-\-json
+carries
+.B listed
+(how many were read) and
+.BR listCut .
 .TP
 .B Session record written
 The session log is the folder of session files,
@@ -152,6 +162,14 @@ carries a
 .I claimed YYYY-MM-DD-HHMM
 time inside the window.
 Other live claims are counted, not failed.
+A board file over 1 MiB, one that cannot be read, a folder that cannot be
+listed, and any past the first 5000 are not read for claims.
+The line then says how many, which and why, and a pass becomes a warning.
+.B \-\-json
+lists them as
+.BR unread ,
+counted whole in
+.BR unreadTotal .
 .TP
 .B Floor green at the pushed head
 The commit checked is the newest one from the window that the default
@@ -568,11 +586,105 @@ or
 .B ssh
 is not read; and a process that has reparented under another session's id is
 not this session's.
+.TP
+.B No startup or cron item left
+Names each login, startup, background or cron item the session, or one of its
+subagents, installed and did not take away again: something that runs after the
+session is gone, and that the principal may first hear of from the operating
+system.
+It is numbered 17 in the design note, where 16 is a withdrawn check.
+.IP
+It reads the transcript's shell commands, where a command is run and not where
+it is only quoted, and its file-writing tools:
+.RS
+.IP \(bu 2
+.BR "launchctl load" ", " bootstrap ", " enable " and " submit ;
+a plist written, copied, moved or linked into a
+.I LaunchAgents
+or
+.I LaunchDaemons
+folder the system reads;
+.BR "brew services start" ;
+.B ccarchive \-\-install\-schedule
+.IP \(bu 2
+.B crontab
+installing a table, and a file written under
+.IR /etc/cron.d ,
+its neighbours or the cron spool
+.IP \(bu 2
+.BR "systemctl enable" ,
+and a unit file written into a systemd folder, the user's included
+.IP \(bu 2
+.BR at " and " batch
+.IP \(bu 2
+.B osascript
+making a login item, and
+.B sfltool
+adding one
+.IP \(bu 2
+a shell start-up file changed
+.RI ( .zshrc ", " .zshenv ", " .bashrc ", " .profile
+and their kind, at home or in
+.IR /etc )
+.RE
+.IP
+Reading or removing
+.RB ( "launchctl list" ", " print ", " bootout ", " "crontab \-l" )
+is no finding, and neither is a command that was refused or failed.
+A plist in a temporary or a test's home folder starts nothing and is not
+counted.
+Each item found prints what it is, when, how it was installed, and a command
+that shows whether it is still there.
+The states:
+.RS
+.IP \(bu 2
+.B fail
+\(em installed, and not shown removed: put it to the principal before the
+close, and remove it unless he wants it.
+.IP \(bu 2
+.B warn
+\(em the principal answered a question, put through
+.BR AskUserQuestion ,
+that names the item or its kind: the answer is quoted, for the session to read,
+and it is never a pass; or the transcript does not show whether the command
+took; or a shell start-up file changed, which runs at every new shell but is
+not an item the system registers; or a subagent's log could not be read.
+.IP \(bu 2
+.B pass
+\(em nothing found, or everything found was undone, and the undone items are
+listed.
+An item is undone only when every part of it is: a job booted out whose plist
+is still in
+.I LaunchAgents
+loads again at the next login.
+.RE
+.IP
+It asks launchd, cron and systemd nothing.
+The one thing read from the machine is whether a file the session wrote is
+still there.
+A later look in the transcript that answers "Could not find service" or
+"no crontab for" counts as gone.
+.B \-\-json
+adds
+.B counts
+.RB ( installed ", " asked ", " unsure ", " undone ", " shellFiles )
+and
+.BR found ,
+one record an item.
+.IP
+.B What it cannot see:
+a script run by name whose body does the installing; another program that
+installs its own item (an application, an installer, a package), except the two
+named above; code in Python or another language; another machine reached by
+.BR ssh ;
+a folder held in a variable the command did not set; and a principal's yes that
+was typed and not given to a question.
+A pass means no such command was read, not that the machine holds no item.
 .SS Asked in this session \(em answer each
 After the checks, four listings carry what the session-open prompt used to ask
 the session to do from memory.
 Each is a listing: the tool lists and the session answers.
-They are not checks, so the fifteen stay fixed.
+They are not checks, so the sixteen stay fixed.
 A failing repo check in another repo fails the close, as at home; an
 unanswered question, a live peer or a warning elsewhere is only
 \[u26A0]; none of the rest can fail.
