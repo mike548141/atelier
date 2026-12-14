@@ -286,3 +286,48 @@ slice 1 is correct.
 Server-tool-use per-call pricing · service tiers beyond `standard` · the
 retention ledger · synthetic-ordinal session numbers as filter keys · `agent`
 dimension while it stays uniform.
+
+## 11. Actual is a sum over months, not one month's fee (2026-12-14, board 210/770)
+
+`Actual` used to apportion ONE month's `plan.monthlyCost` over every covered
+token in range, so a seven-month range showed one month of outlay. Now each
+calendar month (local, as every other bucket) has an outlay: `spend.periods[m]`
+where the config has one, else that month's fee, marked **assumed**; each month's
+outlay is split by that month's usage in the displayed scope (covered tokens,
+total tokens in a month with none); the per-event result is summed up the
+group tree like any other column, so the TOTAL is the sum of the months.
+
+Decisions, each with its reason:
+
+- **Per event, not per group.** The split needs the month, which a group
+  aggregate has lost, so `allocateActual` writes `actualUSD` / `assumedUSD` on
+  each event and `addTo` sums them (created on first use, not in `zeroAgg`, so an
+  estimate-only run's aggregates keep their shape). It reuses `actualFor`, with
+  the event standing in for an aggregate, rather than a second formula.
+- **Partly covered months.** A month `--since`/`--until` cut is counted by calendar
+  day (`monthFraction`), invoice and fee alike. A month short only because the
+  logs begin or end inside it is counted whole: the fee was for the whole month
+  and the tool cannot tell the logs are short. Billing cycles that are not calendar
+  months stay unmodelled; an invoice that straddles two is the config's to place.
+- **A plan change** is `plan.feeHistory`, dated entries with the standing
+  `plan.monthlyCost` for any month none names, so the old one-fee config reads
+  as it did. An upgrade's prorated credit is an invoice, and goes in `periods`.
+- **Assumed is shown in the table**, not only the footnote: a `*` on a figure
+  that rests on an assumed month, the months named and their share of the total
+  on the line under it, and an always-printed basis line (zeros included).
+  JSON rows carry `actualAssumed` and `apiCreditCost` always; `meta.actualBasis`
+  carries the months, the API-credit tally and the routes the logs record.
+- **Spend outside the plan.** The logs do carry a route record now
+  (`api-request-route`: provider and credential; `session-owner`: `via`), but
+  only since about Claude Code 2.1.34x, only `login` has been seen, and the Agent
+  SDK lane's sessions carry none. So the record is read and kept on the event
+  (a rollup schema bump), and used only where `apiCredit.credentials` names a
+  value; `sessions` and `periods` take a lane ledger's or the operator's word.
+  The reclassification runs after the read, never baked into the rollup cache.
+  A session so named is priced at list price per token as spend.
+- **The fee-split basis is left as it was** (covered tokens, else all tokens).
+  The only meter evidence in the logs is hourly `usageReport` readings in whole
+  percent for the weekly limits, with no per-message figure and a limit shared
+  with other surfaces; it cannot separate a raw-token weighting from a cost
+  weighting. Wanted: paired readings and per-message usage over a quiet period,
+  or the limit's published formula.

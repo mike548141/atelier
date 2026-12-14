@@ -848,6 +848,304 @@ test('reconcileSpend: unavailable (never fabricates) when the range has no usage
   assert.equal(usageEmpty.available, false);
 });
 
+// --- Actual, month by month (210/770) -----------------------------------
+// Invented figures throughout. Months here are mid-month midday UTC stamps, so
+// they land in the same local month in every real zone.
+
+test('loadBilling: feeHistory and apiCredit normalise; old configs get empty defaults', () => {
+  const old = r.loadBilling(tmpConfig(JSON.stringify({ plan: { name: 'p', monthlyCost: 100 } })));
+  assert.deepEqual(old.plan.feeHistory, []);
+  assert.deepEqual(old.apiCredit, { credentials: [], sessions: [], periods: [] });
+  const good = quietErr(() => r.loadBilling(tmpConfig(JSON.stringify({
+    plan: { name: 'p', monthlyCost: 200, feeHistory: [
+      { to: '2026-03', monthlyCost: 100 }, { from: '2026-04', monthlyCost: 200 },
+      { from: '2026-05', to: '2026-04', monthlyCost: 5 }, { from: 'soon', monthlyCost: 5 },
+      { monthlyCost: 5 }, { from: '2026-06', monthlyCost: 0 }] },
+    apiCredit: {
+      credentials: ['API-Key'], sessions: ['ABCDEF12', 'short'],
+      periods: [{ from: '2026-11-16', to: '2026-11-20', models: ['Fable'], entrypoints: ['SDK-py'] }, { from: '16 Nov' }],
+    },
+  }))));
+  assert.deepEqual(good.result.plan.feeHistory, [
+    { from: null, to: '2026-03', monthlyCost: 100 }, { from: '2026-04', to: null, monthlyCost: 200 }]);
+  assert.equal(good.msgs.filter((m) => /feeHistory\[/.test(m)).length, 4, 'each bad history entry is named');
+  assert.deepEqual(good.result.apiCredit.credentials, ['api-key']);
+  assert.deepEqual(good.result.apiCredit.sessions, ['abcdef12']);
+  assert.deepEqual(good.result.apiCredit.periods,
+    [{ from: '2026-11-16', to: '2026-11-20', models: ['fable'], entrypoints: ['sdk-py'] }]);
+  assert.match(good.msgs.join(' '), /apiCredit\.sessions "short"/);
+  assert.match(good.msgs.join(' '), /apiCredit\.periods\[1\]/);
+});
+
+test('monthFraction: whole unless --since/--until cut the month, by calendar day', () => {
+  assert.equal(r.monthFraction('2026-12', null, null), 1);
+  assert.ok(Math.abs(r.monthFraction('2026-12', '20261216', null) - 16 / 31) < 1e-12);   // 16th..31st
+  assert.ok(Math.abs(r.monthFraction('2026-12', null, '20261210') - 10 / 31) < 1e-12);
+  assert.ok(Math.abs(r.monthFraction('2026-12', '20261205', '20261208') - 4 / 31) < 1e-12);
+  assert.equal(r.monthFraction('2026-11', '20261101', '20261231'), 1, 'a flag that cuts nothing');
+  assert.equal(r.monthFraction('2026-11', '20261201', '20261215') < 1, true);
+  assert.equal(r.monthFraction('2026-10', '20261101', null), 0, 'month wholly before the range');
+  assert.ok(Math.abs(r.monthFraction('2026-02', '20260215', null) - 14 / 28) < 1e-12, 'February has 28 days in 2026');
+});
+
+test('planMonths: invoice where there is one, else that month\'s fee (assumed), history dates the fee', () => {
+  const pm = r.planMonths(['2026-09', '2026-10', '2026-11', '2026-12'], {
+    monthlyCostUSD: 200, periodsUSD: { '2026-10': 90 }, since: null, until: null,
+    historyUSD: [{ from: null, to: '2026-10', monthlyCost: 100 }],
+  });
+  const row = (m) => { const x = pm.get(m); return [x.source, x.fee, x.feeSource, x.outlay]; };
+  assert.deepEqual(row('2026-09'), ['assumed', 100, 'history', 100]);      // old plan, no invoice
+  assert.deepEqual(row('2026-10'), ['invoiced', 100, 'history', 90]);      // invoice beats the fee
+  assert.deepEqual(row('2026-11'), ['assumed', 200, 'default', 200]);      // upgrade: standing fee
+  assert.equal(pm.get('2026-10').invoiced, 90);
+  assert.equal(pm.get('2026-09').invoiced, null);
+  // A later-starting entry wins an overlap; overlapping entries never double a month.
+  assert.equal(r.feeFor('2026-06', [{ from: '2026-01', to: null, monthlyCost: 1 }, { from: '2026-05', to: null, monthlyCost: 2 }], 9).usd, 2);
+  // A partly covered month: invoice and fee are both pro rata.
+  const part = r.planMonths(['2026-12'], { monthlyCostUSD: 310, periodsUSD: {}, since: '20261216', until: null, historyUSD: [] });
+  assert.ok(Math.abs(part.get('2026-12').outlay - 160) < 1e-9);            // 310 × 16/31
+  const inv = r.planMonths(['2026-12'], { monthlyCostUSD: 310, periodsUSD: { '2026-12': 620 }, since: '20261216', until: null, historyUSD: [] });
+  assert.ok(Math.abs(inv.get('2026-12').outlay - 320) < 1e-9);
+  assert.equal(inv.get('2026-12').source, 'invoiced');
+});
+
+// An event as allocateActual reads it: month, tokens, covered or not.
+const actEv = (ts, total, uncoveredCost = 0, session = 's1') => ({
+  ts, session, totalTokens: total, coveredTokens: uncoveredCost ? 0 : total, uncoveredCost, cost: uncoveredCost,
+});
+
+test('allocateActual: each month split by its own usage; the sum is the months\' outlays', () => {
+  // Oct: invoiced 90, two sessions 3:1. Nov: no invoice, fee 100, one session.
+  // Dec: fee 150 (upgrade), plus 7 of per-token spend on an uncovered model.
+  const events = [
+    actEv('2026-10-10T12:00:00Z', 300, 0, 'a'), actEv('2026-10-11T12:00:00Z', 100, 0, 'b'),
+    actEv('2026-11-10T12:00:00Z', 50, 0, 'a'),
+    actEv('2026-12-10T12:00:00Z', 10, 0, 'a'), actEv('2026-12-11T12:00:00Z', 5, 7, 'c'),
+  ];
+  const pm = r.planMonths(['2026-10', '2026-11', '2026-12'], {
+    monthlyCostUSD: 100, periodsUSD: { '2026-10': 90 }, since: null, until: null,
+    historyUSD: [{ from: '2026-12', to: null, monthlyCost: 150 }],
+  });
+  r.allocateActual(events, pm);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+  near(events[0].actualUSD, 67.5); near(events[1].actualUSD, 22.5);          // 90 split 3:1
+  near(events[2].actualUSD, 100);                                            // the lone November event takes the fee
+  near(events[3].actualUSD, 150);                                            // December's covered tokens take the whole fee
+  near(events[4].actualUSD, 7);                                              // uncovered: its own cost, no fee share
+  // Which of it rests on assumed months: November and December's fee shares only.
+  near(events[0].assumedUSD, 0); near(events[1].assumedUSD, 0);
+  near(events[2].assumedUSD, 100); near(events[3].assumedUSD, 150); near(events[4].assumedUSD, 0);
+  const sum = events.reduce((t, e) => t + e.actualUSD, 0);
+  near(sum, 90 + 100 + 150 + 7);
+  // addTo carries the new sums up a tree; zeroAgg keeps its old shape.
+  const agg = r.zeroAgg();
+  for (const e of events) r.addTo(agg, e);
+  near(agg.actualUSD, 347); near(agg.assumedUSD, 250);
+  assert.equal(Object.hasOwn(r.zeroAgg(), 'actualUSD'), false);
+});
+
+test('allocateActual: a month with no covered usage splits by all tokens; an unknown month takes no fee', () => {
+  const events = [actEv('2026-11-10T12:00:00Z', 40, 3), actEv('2026-11-11T12:00:00Z', 60, 5), actEv('', 10)];
+  const pm = r.planMonths(['2026-11'], { monthlyCostUSD: 100, periodsUSD: {}, historyUSD: [] });
+  r.allocateActual(events, pm);
+  assert.ok(Math.abs(events[0].actualUSD - 43) < 1e-9);       // 3 + 100 × 40/100
+  assert.ok(Math.abs(events[1].actualUSD - 65) < 1e-9);
+  assert.equal(events[2].actualUSD, 0);
+  assert.equal(events[2].assumedUSD, 0);
+});
+
+test('applyApiCredit: sessions, periods and recorded credentials leave the plan, priced per token', () => {
+  const mk = (session, ts, extra = {}) => ({
+    session, ts, model: 'fable-5-2', entrypoint: 'sdk-py', cost: 4, totalTokens: 100, coveredTokens: 100, uncoveredCost: 0, ...extra });
+  const events = [
+    mk('11111111-aaaa', '2026-11-17T01:00:00Z'),                                   // inside the period
+    mk('22222222-bbbb', '2026-11-30T01:00:00Z'),                                   // outside every rule
+    mk('33333333-cccc', '2026-11-30T01:00:00Z', { model: 'opus-5-5' }),            // by session id
+    mk('44444444-dddd', '2026-11-30T01:00:00Z', { credential: 'api-key' }),        // by recorded credential
+    mk('44444444-dddd', '2026-11-30T02:00:00Z', {}),                               // same session, subagent log, no record
+    mk('55555555-eeee', '2026-11-30T01:00:00Z', { credential: 'login' }),          // recorded, and the plan's
+    mk('66666666-ffff', '2026-11-17T01:00:00Z', { model: 'opus-5-5' }),            // period rule wants fable: stays
+    mk('77777777-9999', '2026-11-17T01:00:00Z', { entrypoint: 'cli' }),            // period rule wants sdk-py: stays
+  ];
+  const cfg = r.normaliseApiCredit({
+    credentials: ['api-key'], sessions: ['33333333'],
+    periods: [{ from: '2026-11-16', to: '2026-11-20', models: ['fable'], entrypoints: ['sdk-py'] }],
+  }, 'x');
+  const st = r.applyApiCredit(events, cfg);
+  assert.deepEqual(events.map((e) => Boolean(e.apiCreditCost)), [true, false, true, true, true, false, false, false]);
+  assert.equal(events[0].coveredTokens, 0);
+  assert.equal(events[0].uncoveredCost, 4);                 // list price per token, now real spend
+  assert.equal(events[1].coveredTokens, 100);
+  assert.deepEqual(st.via, { credential: 2, session: 1, period: 1 });
+  assert.equal(st.messages, 4); assert.equal(st.sessions, 3); assert.equal(st.cost, 16);
+  // Nothing named ⇒ nothing moves, and the tally says it is not configured.
+  const idle = [mk('88888888-0000', '2026-11-17T01:00:00Z')];
+  const none = r.applyApiCredit(idle, r.normaliseApiCredit(null, 'x'));
+  assert.equal(none.configured, false);
+  assert.equal(idle[0].coveredTokens, 100);
+});
+
+test('routesSeen counts recorded credentials per session and the sessions with no record', () => {
+  const seen = r.routesSeen([
+    { session: 'a', credential: 'login' }, { session: 'a' }, { session: 'b', credential: 'login' },
+    { session: 'c' }, { session: 'd', credential: 'api-key' }, { session: 'd', credential: 'login' },
+  ]);
+  assert.deepEqual(seen.recorded, [{ credential: 'login', sessions: 2 }, { credential: 'mixed', sessions: 1 }]);
+  assert.equal(seen.sessionsWithoutRecord, 1);
+});
+
+test('parseFileEvents tags a log\'s events with the credential its route record names', () => {
+  const dir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'ccrepo-route-'));
+  const asst = (id) => JSON.stringify({ type: 'assistant', sessionId: 's', timestamp: '2026-12-10T12:00:00Z', requestId: `r${id}`,
+    message: { id: `m${id}`, model: 'claude-opus-5-5', usage: { input_tokens: 10, output_tokens: 10 } } });
+  const write = (name, lines) => { const f = pathMod.join(dir, name); fs.writeFileSync(f, lines.join('\n') + '\n'); return f; };
+  const route = (credential) => JSON.stringify({ type: 'api-request-route', provider: 'anthropic', credential, sessionId: 's' });
+  const one = r.parseFileEvents(write('one.jsonl', [asst(1), route('login'), asst(2)]), 'enc', 's', false, null, {});
+  assert.deepEqual(one.map((e) => e.credential), ['login', 'login'], 'a record after the first message still tags it');
+  const unrec = r.parseFileEvents(write('u.jsonl', [route('unrecorded'), asst(1)]), 'enc', 's', false, null, {});
+  assert.equal(unrec[0].credential, undefined, "'unrecorded' is no answer");
+  const mixed = r.parseFileEvents(write('m.jsonl', [route('login'), asst(1), route('api-key')]), 'enc', 's', false, null, {});
+  assert.equal(mixed[0].credential, 'mixed');
+  const bare = r.parseFileEvents(write('b.jsonl', [asst(1)]), 'enc', 's', false, null, {});
+  assert.equal(bare[0].credential, undefined);
+});
+
+test('reconcileSpend with monthPlan: invoices replace fees, a fee change is dated, a cut month is pro rata', () => {
+  const events = [spendEv('2026-10-10T12:00:00Z', 40), spendEv('2026-11-10T12:00:00Z', 30), spendEv('2026-12-20T12:00:00Z', 20, 5)];
+  const pm = r.planMonths(['2026-10', '2026-11', '2026-12'], {
+    monthlyCostUSD: 200, periodsUSD: { '2026-10': 90 }, since: '20261016', until: null,
+    historyUSD: [{ from: null, to: '2026-11', monthlyCost: 100 }],
+  });
+  const sr = r.reconcileSpend(events, { mode: 'plan', periods: {} },
+    { monthlyCostUSD: 200, planName: 'P', periodsUSD: { '2026-10': 90 }, monthPlan: pm });
+  // --since cuts Oct to its 16th..31st (16/31) and leaves Nov and Dec whole.
+  // Oct invoice 90 × 16/31, Nov fee 100 (history), Dec fee 200, + 5 uncovered.
+  const oct = 90 * 16 / 31;
+  assert.ok(Math.abs(sr.billed - (oct + 100 + 200 + 5)) < 1e-9);
+  assert.deepEqual(sr.invoicedMonths, ['2026-10']);
+  assert.deepEqual(sr.assumedMonths, ['2026-11', '2026-12']);
+  assert.deepEqual(sr.proratedMonths, ['2026-10']);
+  assert.equal(sr.feeFlat, false);
+  // Usage mode prorates the invoiced month too, and still reports the gaps.
+  const u = r.reconcileSpend(events, { mode: 'usage', periods: {} }, { periodsUSD: { '2026-10': 90 }, monthPlan: pm });
+  assert.ok(Math.abs(u.billed - oct) < 1e-9);
+  assert.deepEqual(u.gaps, ['2026-11', '2026-12']);
+});
+
+// End to end: invented logs over three months in two repos, a config with one
+// invoice, a plan change and an API-credit session, through the real CLI.
+function makeActualFixture(config) {
+  const home = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'ccrepo-actual-'));
+  fs.mkdirSync(pathMod.join(home, 'bin'));
+  const rows = [];
+  const mk = (repo, uuid, ts, model, input, output, entrypoint) => {
+    const dir = pathMod.join(home, '.claude', 'projects', `-home-dev-${repo}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const lines = [JSON.stringify({ type: 'summary', cwd: `/home/dev/${repo}` })];
+    if (entrypoint === 'route-api') lines.push(JSON.stringify({ type: 'api-request-route', provider: 'anthropic', credential: 'api-key', sessionId: uuid }));
+    lines.push(JSON.stringify({
+      type: 'assistant', sessionId: uuid, timestamp: ts, requestId: `req-${uuid}`, entrypoint: entrypoint === 'route-api' ? 'cli' : entrypoint,
+      message: { id: `msg-${uuid}`, model: `claude-${model}`, usage: { input_tokens: input, output_tokens: output } } }));
+    fs.writeFileSync(pathMod.join(dir, `${uuid}.jsonl`), lines.join('\n') + '\n');
+    rows.push({ period: uuid, totalCost: 0, modelBreakdowns: [] });
+  };
+  // alpha has 2M covered tokens a month, beta 1M. Dec adds a fable pass billed to credit.
+  let n = 0;
+  const id = () => `${String(++n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+  for (const ts of ['2026-10-12T12:00:00Z', '2026-11-12T12:00:00Z', '2026-12-18T12:00:00Z']) {
+    mk('alpha-fx', id(), ts, 'opus-5-5', 1e6, 1e6, 'claude-vscode');
+    mk('beta-fx', id(), ts, 'opus-5-5', 1e6, 0, 'claude-vscode');
+  }
+  mk('beta-fx', 'cafe0001-0000-4000-8000-000000000000', '2026-12-19T12:00:00Z', 'opus-5-5', 1e6, 0, 'route-api');
+  fs.writeFileSync(pathMod.join(home, 'bin', 'ccusage'), `#!/bin/sh\necho '${JSON.stringify({ session: rows })}'\n`, { mode: 0o755 });
+  fs.writeFileSync(pathMod.join(home, '.claude', 'ccrepo-billing.json'), JSON.stringify(config));
+  return home;
+}
+const actualConfig = (extra = {}) => ({
+  currency: 'USD',
+  plan: { name: 'Test plan', monthlyCost: 100, covers: ['opus'], feeHistory: [{ from: '2026-12', monthlyCost: 150 }] },
+  spend: { periods: { '2026-10': 90 } },
+  ...extra,
+});
+
+test('CLI: Actual is the sum of the months, the plan change is dated, assumed months are marked', () => {
+  const home = makeActualFixture(actualConfig());
+  const j = JSON.parse(runLive(home, ['--json', '--no-reconcile', '-g', 'repo']));
+  // 90 invoiced + 100 assumed + 150 assumed (upgrade): 340, not one month's fee.
+  assert.ok(Math.abs(j.meta.total.actual - 340) < 0.02, `total ${j.meta.total.actual}`);
+  assert.ok(Math.abs(j.meta.total.actualAssumed - 250) < 0.02);
+  assert.equal(j.meta.total.apiCreditCost, 0, 'known zero printed, not omitted');
+  const ab = j.meta.actualBasis;
+  assert.deepEqual(ab.invoicedMonths, ['2026-10']);
+  assert.deepEqual(ab.assumedMonths, ['2026-11', '2026-12']);
+  assert.deepEqual(ab.proratedMonths, []);
+  assert.deepEqual(ab.months.map((m) => [m.month, m.source, m.outlay, m.planFee, m.feeSource]),
+    [['2026-10', 'invoiced', 90, 100, 'default'], ['2026-11', 'assumed', 100, 100, 'default'], ['2026-12', 'assumed', 150, 150, 'history']]);
+  assert.equal(ab.apiCredit.configured, false);
+  assert.deepEqual(ab.routesSeen, { recorded: [{ credential: 'api-key', sessions: 1 }], sessionsWithoutRecord: 6 });
+  // The footnote's billed figure and the column agree.
+  assert.ok(Math.abs(j.meta.spendReconciliation.billed - j.meta.total.actual) < 0.02);
+  assert.deepEqual(j.meta.spendReconciliation.assumedMonths, ['2026-11', '2026-12']);
+  const alpha = j.rows.find((x) => x.repo === 'alpha-fx'), beta = j.rows.find((x) => x.repo === 'beta-fx');
+  assert.ok(Math.abs(alpha.actual + beta.actual - 340) < 0.02);
+  // Oct: alpha 2/3 of 90 = 60. Nov: 2/3 of 100. Dec: alpha 2M of 4M covered tokens (150 × 1/2).
+  assert.ok(Math.abs(alpha.actual - (60 + 200 / 3 + 75)) < 0.02, `alpha ${alpha.actual}`);
+  assert.ok(alpha.actualAssumed > 0 && alpha.actualAssumed < alpha.actual);
+  // Every row carries the same fields, so two runs diff cleanly.
+  assert.deepEqual(Object.keys(alpha).sort(), Object.keys(beta).sort());
+});
+
+test('CLI: the table marks figures resting on assumed months and says so under the table', () => {
+  const home = makeActualFixture(actualConfig());
+  const out = runLive(home, ['--no-reconcile', '-g', 'repo']);
+  assert.match(out, /Actual basis, by month: 1 invoiced, 2 assumed at the plan fee, 0 pro rata; API-credit per-token \$0\.00 on 0 session\(s\)\./);
+  assert.match(out, /\* rests on assumed months \(no spend\.periods invoice\): 2026-11, 2026-12 — \d+\.\d% of the Actual total\./);
+  const total = out.split('\n').find((l) => /TOTAL/.test(l));
+  assert.match(total, /340\.00\*\s*│$/);
+  // All invoiced ⇒ no marker and no assumed-months line, but the basis line is still there.
+  const all = makeActualFixture(actualConfig({ spend: { periods: { '2026-10': 90, '2026-11': 95, '2026-12': 160 } } }));
+  const clean = runLive(all, ['--no-reconcile', '-g', 'repo']);
+  assert.match(clean, /Actual basis, by month: 3 invoiced, 0 assumed at the plan fee, 0 pro rata/);
+  assert.ok(!/rests on assumed months/.test(clean));
+  assert.match(clean.split('\n').find((l) => /TOTAL/.test(l)), /345\.00\s*│$/);
+});
+
+test('CLI: a month cut by --since is counted pro rata and the table says which', () => {
+  const home = makeActualFixture(actualConfig());
+  const out = runLive(home, ['--no-reconcile', '-g', 'repo', '--since', '20261216']);
+  assert.match(out, /Pro rata by calendar day, as --since\/--until cut the month: 2026-12 \(52%\)\./);
+  const j = JSON.parse(runLive(home, ['--json', '--no-reconcile', '-g', 'repo', '--since', '20261216']));
+  assert.ok(Math.abs(j.meta.total.actual - 150 * 16 / 31) < 0.02);
+  assert.deepEqual(j.meta.actualBasis.proratedMonths, ['2026-12']);
+});
+
+test('CLI: sessions the config bills to API credit stop being plan-covered', () => {
+  const cfg = actualConfig({ apiCredit: { credentials: ['api-key'] } });
+  const home = makeActualFixture(cfg);
+  const j = JSON.parse(runLive(home, ['--json', '--no-reconcile', '-g', 'repo']));
+  // The credit session ran opus-5-5 at $4 per MTok in: $4 of per-token spend, not covered.
+  assert.ok(Math.abs(j.meta.total.apiCreditCost - 4) < 0.02);
+  assert.equal(j.meta.actualBasis.apiCredit.sessions, 1);
+  assert.deepEqual(j.meta.actualBasis.apiCredit.via, { credential: 1, session: 0, period: 0 });
+  const beta = j.rows.find((x) => x.repo === 'beta-fx');
+  assert.ok(Math.abs(beta.uncoveredCost - 4) < 0.02);
+  assert.ok(Math.abs(j.meta.total.actual - (340 + 4)) < 0.02);
+  // Without the config the same session is plan-covered and costs nothing extra.
+  const plain = JSON.parse(runLive(makeActualFixture(actualConfig()), ['--json', '--no-reconcile', '-g', 'repo']));
+  assert.equal(plain.meta.total.uncoveredCost, 0);
+});
+
+test('CLI: --no-billing leaves the estimate columns alone and drops the billing blocks', () => {
+  const home = makeActualFixture(actualConfig({ apiCredit: { credentials: ['api-key'] } }));
+  const withB = JSON.parse(runLive(home, ['--json', '--no-reconcile', '-g', 'repo']));
+  const noB = JSON.parse(runLive(home, ['--json', '--no-reconcile', '--no-billing', '-g', 'repo']));
+  assert.equal(noB.meta.actualBasis, null);
+  assert.equal(noB.rows[0].actual, undefined);
+  for (const [a, b] of [[withB.meta.total, noB.meta.total], ...withB.rows.map((x, i) => [x, noB.rows[i]])]) {
+    for (const k of Object.keys(b)) assert.deepEqual(a[k], b[k], `${k} moved`);
+  }
+});
+
 // --- reading the ccarchive mirror (--from-archive) -----------------------
 // The disk walk isn't unit-covered (see HONEST SCOPE up top), so this drives the
 // real CLI over a synthetic archive shaped exactly as ccarchive lays it out:
@@ -966,7 +1264,7 @@ test('contract: the rollup schema bump discards a ledger written before `context
   const args = ['--from-archive', '--dest', dest, '-g', 'repo'];
   runCcrepoJson(dest, args, { CCREPO_ROLLUP: led });                 // populate at the current schema
   const ledger = JSON.parse(fs.readFileSync(led, 'utf8'));
-  assert.equal(ledger.schema, 'ccrepo-rollup/2');
+  assert.equal(ledger.schema, 'ccrepo-rollup/3');
   // Rewind it to the old schema, stripping `context` exactly as a v1 ledger lacked it.
   ledger.schema = 'ccrepo-rollup/1';
   for (const root of Object.values(ledger.roots)) {
@@ -1053,13 +1351,13 @@ test('recipeSig is stable under key order and reflects pricing + covers changes'
 
 test('loadRollup: absent ⇒ fresh; wrong schema ⇒ fresh; malformed ⇒ fresh + warning', () => {
   const fresh = r.loadRollup(pathMod.join(os.tmpdir(), 'no-such-rollup-xyz.json'));
-  assert.deepEqual(fresh, { schema: 'ccrepo-rollup/2', roots: {} });
+  assert.deepEqual(fresh, { schema: 'ccrepo-rollup/3', roots: {} });
   const dir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'ccrepo-rollup-u-'));
   const wrong = pathMod.join(dir, 'w.json'); fs.writeFileSync(wrong, JSON.stringify({ schema: 'other', roots: {} }));
   assert.deepEqual(r.loadRollup(wrong).roots, {});
   const bad = pathMod.join(dir, 'b.json'); fs.writeFileSync(bad, '{ not json');
   const q = quietErr(() => r.loadRollup(bad));
-  assert.deepEqual(q.result, { schema: 'ccrepo-rollup/2', roots: {} });
+  assert.deepEqual(q.result, { schema: 'ccrepo-rollup/3', roots: {} });
   assert.match(q.msgs.join(' '), /rebuilding/);
 });
 

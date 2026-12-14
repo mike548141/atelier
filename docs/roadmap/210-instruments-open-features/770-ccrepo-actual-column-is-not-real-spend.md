@@ -42,3 +42,49 @@
       **Feeds:** `440/010` (real spend counted). Builds on the actual-spend work in
       `990/1190`. GitHub Actions minutes, also real spend under `440`, are outside
       this tool's reach and stay there.
+      **Built 2026-12-14 (worker `qr-4817-actual`), in the tool only; the item stays open
+      for the data it cannot make.** `instruments/ccrepo`: (1) Actual is computed month by
+      month: each month's outlay is the `spend.periods` invoice, else that month's plan
+      fee marked assumed, split by that month's usage in scope, summed up the tree. A
+      month `--since`/`--until` cut is counted pro rata by calendar day; a month short
+      only because the logs start or stop inside it counts whole (the fee was for the
+      whole month and the tool cannot see the logs are short). (2) `plan.feeHistory`
+      dates a plan change; `plan.monthlyCost` stays the standing fee and reads as before
+      for a config without history. (3) The table shows it: a `*` on a figure resting on
+      an assumed month, the months and their share of the total on the line under it,
+      and an always-printed basis line; JSON rows gain `actualAssumed` and
+      `apiCreditCost` (always present, zeros included), meta gains `actualBasis`. (4)
+      API credit: **the transcripts do carry a route record** (`api-request-route`:
+      provider and credential; `session-owner`: `via`), but only from about Claude Code
+      2.1.34x, and on the operator's machine 27 of about 2,100 sessions have one, all
+      `login` (117 records `unrecorded`); the Agent SDK lane's sessions have none. The
+      value an API-key session would write has never been seen, so ccrepo reads and
+      keeps the record (rollup schema `/3`) but moves a session off the plan only where
+      the new `apiCredit` block names it: `credentials` (a recorded value), `sessions`
+      (id prefixes) or `periods` (UTC days, optional model and entrypoint filters),
+      priced at list price per token. (5) The fee-split basis is unchanged. **Evidence
+      on the basis:** the logs hold 44 hourly `usageReport` readings (whole-percent
+      weekly meters, from 2026-12-06), no per-message meter, and a limit shared with
+      other surfaces, so they cannot separate a raw-token weighting from a cost
+      weighting; wanted: paired meter readings and per-message usage over a quiet
+      period, or the limit's published formula.
+      **Measured on the operator's real store (range to 2026-12-13, percentages only):**
+      Est, token and message columns, and every existing JSON field other than `actual`,
+      identical old against new, with billing and with `--no-billing`; `spendReconciliation`
+      keeps its old values and gains `invoicedMonths`, `assumedMonths`, `proratedMonths`.
+      Actual's invoiced part, less uncovered spend, equals the footnote's billed figure
+      to 0.000% (usage mode, 2 of 7 months invoiced); 76% of the new Actual total rests on
+      assumed months; the old column was 17% of the new total; rows sum to the total to
+      0.001%.
+      **Still missing, and who writes it:** (a) invoices for the five assumed months in
+      `spend.periods`, from the receipts ledger or `ccmail`, which the operator or a
+      session with the mail grant feeds (not this tool's reach); (b) a per-session ledger
+      of sessions billed to API credit (session id, start, end, lane), written by
+      `ccfleet` and the drain tooling's owner when a session is started on the credit
+      lane, so `apiCredit.sessions` can be fed from it; until then `apiCredit.periods`
+      with `entrypoints: ["sdk-py"]` is the operator's stand-in and covers the SDK
+      lane only; (c) console credit purchases and extra-usage charges appear in no log:
+      they are invoice-side figures for `spend.periods`; (d) one real API-key session's
+      route record, to learn the string `credentials` should name; (e) the "done when"
+      tolerance against receipts plus console spend can only be measured once (a) and (c)
+      are in.

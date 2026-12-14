@@ -18,10 +18,11 @@
  * vocabulary. Default is -g repo, cost-descending.
  *
  * Cost is an API-equivalent *estimate* (list prices, not your subscription bill).
- * A ~/.claude/ccrepo-billing.json plan config adds an Actual column, and a `spend`
- * block reconciles what you *genuinely pay* (plan tier × months, or invoiced/metered
- * figures) against that estimate — a footnote with the delta, the money-side analog
- * of the ccusage cross-check (see the billing model in instruments/README.md).
+ * A ~/.claude/ccrepo-billing.json plan config adds an Actual column, worked out month
+ * by month (the invoice in `spend.periods`, else that month's plan fee, marked
+ * assumed), and a `spend` block reconciles what you *genuinely pay* against that
+ * estimate — a footnote with the delta, the money-side analog of the ccusage
+ * cross-check (see the billing model in instruments/README.md).
  * Absent ⇒ estimate-only. See --help for the full surface.
  *
  * By default it reads the live logs. --from-archive (or naming a --dest) reads
@@ -323,6 +324,10 @@ const SORT_KEYS = new Set(['cost', 'tokens', 'count', 'name', 'time']);
 
 // --- aggregates ----------------------------------------------------------
 
+// Per-event money fields the billing pass writes (all USD): this event's Actual,
+// the part of it that rests on a month with no invoice, and its per-token spend
+// when it was billed to API credit rather than the plan.
+const ALLOC_FIELDS = ['actualUSD', 'assumedUSD', 'apiCreditCost'];
 const zeroAgg = () => ({
   messages: 0, inputTokens: 0, outputTokens: 0,
   cacheCreationTokens: 0, cacheReadTokens: 0, totalTokens: 0, cost: 0,
@@ -338,6 +343,9 @@ function addTo(agg, v) {
   agg.cost += v.cost || 0;
   agg.coveredTokens += v.coveredTokens || 0;
   agg.uncoveredCost += v.uncoveredCost || 0;
+  // Billing-only sums (see allocateActual / applyApiCredit). Created on first use,
+  // not in zeroAgg, so an estimate-only run's aggregates keep their old shape.
+  for (const k of ALLOC_FIELDS) if (v[k]) agg[k] = (agg[k] || 0) + v[k];
 }
 // Share of prompt-side tokens served from cache: read / (input + create + read).
 // null when there were no prompt-side tokens at all.
@@ -654,8 +662,9 @@ function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return 
 // would sail through as valid and report a confident zero. (/2 added `context`;
 // without the bump, every warm archive run would have shown 0 context forever.)
 // The recipe signature is the other half of this — it catches changed *values*
-// (price table, covers list); the schema catches changed *shape*.
-const ROLLUP_SCHEMA = 'ccrepo-rollup/2';
+// (price table, covers list); the schema catches changed *shape*. (/3 added
+// `credential`, the session's recorded API route.)
+const ROLLUP_SCHEMA = 'ccrepo-rollup/3';
 function rollupFile() {
   return process.env.CCREPO_ROLLUP || path.join(os.homedir(), '.claude', 'ccrepo-rollup.json');
 }
@@ -791,17 +800,31 @@ function eventFrom(o, ctx) {
 // filled in after the walk from the dir labels, exactly as before.
 function parseFileEvents(full, enc, session, sub, covers, pricing) {
   const out = [];
+  const routes = new Set();     // credentials the log's api-request-route records name
   let content;
   try { content = readLogText(full); } catch { return out; }
   for (const line of content.split('\n')) {
     if (!line) continue;
     const o = store.parseRecord(line);
+    if (o && o.type === 'api-request-route') {
+      // Claude Code (from about 2.1.34x) records how a session reaches the API:
+      // { provider, credential }. 'unrecorded' says it did not know, which is no
+      // answer; any other value is kept.
+      if (typeof o.credential === 'string' && o.credential && o.credential !== 'unrecorded') routes.add(o.credential);
+      continue;
+    }
     if (!o || o.type !== 'assistant') continue;
     const e = eventFrom(o, { repo: '', session, sub, covers, pricing });
     if (!e) continue;
     e._enc = enc;
     e._key = store.messageKey(o);
     out.push(e);
+  }
+  // The record can sit after some assistant lines, so the whole file is read
+  // first; two different credentials in one file is a mixed session, not a guess.
+  if (routes.size) {
+    const cred = routes.size === 1 ? [...routes][0] : 'mixed';
+    for (const e of out) e.credential = cred;
   }
   return out;
 }
@@ -1011,6 +1034,65 @@ function normaliseSpend(raw, srcPath) {
   return out;
 }
 
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// plan.feeHistory: dated fees, for a plan change inside the range. Each entry is
+// { from?, to?, monthlyCost } with "YYYY-MM" ends, both inclusive and either one
+// optional. A month takes the matching entry that starts latest; a month no entry
+// names takes plan.monthlyCost, so a config with no history behaves as it always
+// did. Junk entries are dropped with a warning, never fatal.
+function normaliseFeeHistory(raw, srcPath) {
+  const out = [];
+  if (raw == null) return out;
+  if (!Array.isArray(raw)) {
+    console.error(`Ignoring plan.feeHistory in ${srcPath}: expected a list.`);
+    return out;
+  }
+  raw.forEach((h, i) => {
+    const ok = h && typeof h === 'object' && Number.isFinite(h.monthlyCost) && h.monthlyCost > 0
+      && (h.from != null || h.to != null)
+      && (h.from == null || MONTH_RE.test(h.from)) && (h.to == null || MONTH_RE.test(h.to))
+      && !(h.from != null && h.to != null && h.from > h.to);
+    if (ok) out.push({ from: h.from == null ? null : h.from, to: h.to == null ? null : h.to, monthlyCost: h.monthlyCost });
+    else console.error(`Ignoring plan.feeHistory[${i}] in ${srcPath}: need monthlyCost > 0 and "from" and/or "to" as YYYY-MM (from <= to).`);
+  });
+  return out;
+}
+
+// apiCredit: what is billed per token to API credit instead of the plan. Three
+// ways to say so, any mix: `credentials` (values of the transcript's own
+// api-request-route record), `sessions` (session id prefixes, 8+ characters, from
+// a lane ledger) and `periods` ({ from, to, models?, entrypoints? }, UTC days,
+// both inclusive). Empty by default: nothing is moved off the plan unless named.
+function normaliseApiCredit(raw, srcPath) {
+  const out = { credentials: [], sessions: [], periods: [] };
+  if (raw == null) return out;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    console.error(`Ignoring apiCredit in ${srcPath}: expected an object.`);
+    return out;
+  }
+  const strs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x).map((x) => x.toLowerCase()) : []);
+  out.credentials = strs(raw.credentials);
+  for (const sid of strs(raw.sessions)) {
+    if (sid.length >= 8) out.sessions.push(sid);
+    else console.error(`Ignoring apiCredit.sessions "${sid}" in ${srcPath}: need at least 8 characters of the session id.`);
+  }
+  if (Array.isArray(raw.periods)) {
+    raw.periods.forEach((p, i) => {
+      const ok = p && typeof p === 'object' && (p.from != null || p.to != null)
+        && (p.from == null || ISO_DATE_RE.test(p.from)) && (p.to == null || ISO_DATE_RE.test(p.to))
+        && !(p.from != null && p.to != null && p.from > p.to);
+      if (ok) out.periods.push({ from: p.from == null ? null : p.from, to: p.to == null ? null : p.to, models: strs(p.models), entrypoints: strs(p.entrypoints) });
+      else console.error(`Ignoring apiCredit.periods[${i}] in ${srcPath}: need "from" and/or "to" as YYYY-MM-DD (from <= to).`);
+    });
+  } else if (raw.periods != null) {
+    console.error(`Ignoring apiCredit.periods in ${srcPath}: expected a list.`);
+  }
+  return out;
+}
+const apiCreditNamed = (c) => Boolean(c && (c.credentials.length || c.sessions.length || c.periods.length));
+
 function loadBilling(file) {
   const p = file || path.join(os.homedir(), '.claude', 'ccrepo-billing.json');
   let raw;
@@ -1027,10 +1109,12 @@ function loadBilling(file) {
     plan: {
       name: cfg.plan.name || 'plan',
       monthlyCost: cfg.plan.monthlyCost,
+      feeHistory: normaliseFeeHistory(cfg.plan.feeHistory, p),
       covers: Array.isArray(cfg.plan.covers) ? cfg.plan.covers.map((s) => String(s).toLowerCase()) : [],
     },
     perTokenModels: Array.isArray(cfg.perTokenModels) ? cfg.perTokenModels.map((s) => String(s).toLowerCase()) : [],
     spend: normaliseSpend(cfg.spend, p),
+    apiCredit: normaliseApiCredit(cfg.apiCredit, p),
   };
 }
 function coversPredicate(billing) {
@@ -1043,12 +1127,157 @@ function coversPredicate(billing) {
     return hit(covers, n) && !hit(carve, n);
   };
 }
+// One month's outlay split by one month's usage. `agg` is anything with the
+// token and uncovered-cost fields: a group's aggregate, or a single event.
 function actualFor(agg, { monthlyCostUSD, totalCovered, totalAllTokens }) {
   const useCovered = totalCovered > 0;
   const basis = useCovered ? (agg.coveredTokens || 0) : (agg.totalTokens || 0);
   const denom = useCovered ? totalCovered : totalAllTokens;
   const share = denom ? monthlyCostUSD * basis / denom : 0;
   return (agg.uncoveredCost || 0) + share;
+}
+
+// The calendar months (local, "YYYY-MM") an event list touches, oldest first.
+function monthsOf(events) {
+  const ms = new Set();
+  for (const e of events) { const m = timeBucket(e.ts, 'month'); if (m !== 'unknown') ms.add(m); }
+  return [...ms].sort();
+}
+
+// The fee for one month: the matching feeHistory entry that starts latest, else
+// the standing plan.monthlyCost. { usd, source: 'history' | 'default' }.
+function feeFor(month, history, defaultUSD) {
+  let best = null;
+  for (const h of history || []) {
+    if ((h.from == null || h.from <= month) && (h.to == null || month <= h.to)
+      && (best === null || (h.from || '') >= (best.from || ''))) best = h;
+  }
+  return best ? { usd: best.monthlyCost, source: 'history' } : { usd: defaultUSD, source: 'default' };
+}
+
+// The share of a calendar month that --since/--until leave in range, by days
+// (YYYYMMDD strings, inclusive). 1 when neither flag cuts the month, so a month
+// only part-covered because the logs start or stop mid-month is still whole: the
+// fee was paid for the whole month and ccrepo cannot tell the logs are short.
+function monthFraction(month, since, until) {
+  const ok = (d) => typeof d === 'string' && /^\d{8}$/.test(d);
+  const lo0 = ok(since) ? since : null, hi0 = ok(until) ? until : null;
+  if (!lo0 && !hi0) return 1;
+  const [y, mo] = month.split('-').map(Number);
+  const dim = new Date(y, mo, 0).getDate();
+  const first = month.replace('-', '') + '01';
+  const last = month.replace('-', '') + String(dim).padStart(2, '0');
+  const lo = lo0 && lo0 > first ? lo0 : first;
+  const hi = hi0 && hi0 < last ? hi0 : last;
+  if (lo > hi) return 0;
+  return (Number(hi.slice(6)) - Number(lo.slice(6)) + 1) / dim;
+}
+
+// Month by month, what the range's outlay is. For each month: the invoiced figure
+// where spend.periods has one, else that month's plan fee, marked assumed; then
+// times the share of the month the date flags leave in range. USD throughout.
+//   -> Map month -> { month, outlay, fee, feeSource, invoiced, source, fraction }
+function planMonths(months, { monthlyCostUSD, historyUSD, periodsUSD, since, until }) {
+  const out = new Map();
+  for (const m of months) {
+    const f = feeFor(m, historyUSD, monthlyCostUSD);
+    const inv = periodsUSD && periodsUSD[m] != null ? periodsUSD[m] : null;
+    const fraction = monthFraction(m, since, until);
+    out.set(m, {
+      month: m, fee: f.usd, feeSource: f.source, invoiced: inv,
+      source: inv != null ? 'invoiced' : 'assumed', fraction,
+      outlay: (inv != null ? inv : f.usd) * fraction,
+    });
+  }
+  return out;
+}
+
+// Write each event's Actual: its uncovered per-token cost plus its share of ITS
+// month's outlay, the month split by that month's usage in this scope (covered
+// tokens where the month has any, else all tokens). `assumedUSD` is the part of
+// that share that rests on a month with no invoice. Mutates the events (they are
+// fresh objects from the walk, and the group tree sums these fields). A month
+// planMonths does not know, or an event with no timestamp, gets no fee share.
+function allocateActual(events, months) {
+  const den = new Map();
+  for (const e of events) {
+    const m = timeBucket(e.ts, 'month');
+    const d = den.get(m) || { cov: 0, all: 0 };
+    d.cov += e.coveredTokens || 0;
+    d.all += e.totalTokens || 0;
+    den.set(m, d);
+  }
+  for (const e of events) {
+    const m = timeBucket(e.ts, 'month');
+    const pm = months.get(m);
+    if (!pm) { e.actualUSD = e.uncoveredCost || 0; e.assumedUSD = 0; continue; }
+    const d = den.get(m);
+    const total = actualFor(e, { monthlyCostUSD: pm.outlay, totalCovered: d.cov, totalAllTokens: d.all });
+    e.actualUSD = total;
+    e.assumedUSD = pm.source === 'assumed' ? total - (e.uncoveredCost || 0) : 0;
+  }
+}
+
+// Move named sessions off the plan: their tokens stop being plan-covered, and
+// their per-token cost (list price) becomes spend. Three ways to name them, see
+// normaliseApiCredit. Mutates matching events and returns the tally. A session's
+// recorded credential reaches its subagent logs through the session id.
+function applyApiCredit(events, cfg) {
+  const stats = { configured: apiCreditNamed(cfg), messages: 0, sessions: 0, cost: 0, via: { credential: 0, session: 0, period: 0 } };
+  if (!stats.configured) return stats;
+  const credBy = new Map();
+  if (cfg.credentials.length) {
+    for (const e of events) {
+      if (!e.credential) continue;
+      const prev = credBy.get(e.session);
+      credBy.set(e.session, prev && prev !== e.credential ? 'mixed' : e.credential);
+    }
+  }
+  const inPeriod = (p, e) => {
+    const day = typeof e.ts === 'string' ? e.ts.slice(0, 10) : '';
+    if (!ISO_DATE_RE.test(day)) return false;
+    if (p.from != null && day < p.from) return false;
+    if (p.to != null && day > p.to) return false;
+    if (p.models.length && !p.models.some((m) => (e.model || '').startsWith(m))) return false;
+    if (p.entrypoints.length && !p.entrypoints.includes((e.entrypoint || '').toLowerCase())) return false;
+    return true;
+  };
+  const hit = new Set();
+  for (const e of events) {
+    const c = credBy.get(e.session);
+    let via = null;
+    if (c && cfg.credentials.includes(c.toLowerCase())) via = 'credential';
+    else if (cfg.sessions.some((sid) => String(e.session).toLowerCase().startsWith(sid))) via = 'session';
+    else if (cfg.periods.some((p) => inPeriod(p, e))) via = 'period';
+    if (!via) continue;
+    e.coveredTokens = 0;
+    e.uncoveredCost = e.cost || 0;
+    e.apiCreditCost = e.cost || 0;
+    stats.messages += 1;
+    stats.cost += e.cost || 0;
+    stats.via[via] += 1;
+    hit.add(e.session);
+  }
+  stats.sessions = hit.size;
+  return stats;
+}
+
+// Which credentials the transcripts name, and for how many sessions: what makes
+// a `credentials` entry checkable. Sessions with no route record at all are
+// counted apart, since that is most of history.
+function routesSeen(events) {
+  const bySession = new Map();
+  for (const e of events) {
+    const prev = bySession.get(e.session);
+    bySession.set(e.session, e.credential ? (prev && prev !== e.credential ? 'mixed' : e.credential) : (prev || ''));
+  }
+  const counts = new Map();
+  let none = 0;
+  for (const c of bySession.values()) { if (c) counts.set(c, (counts.get(c) || 0) + 1); else none += 1; }
+  return {
+    recorded: [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([credential, sessions]) => ({ credential, sessions })),
+    sessionsWithoutRecord: none,
+  };
 }
 
 // Actual spend vs the API-list-price estimate — the money-side analog of the
@@ -1059,12 +1288,14 @@ function actualFor(agg, { monthlyCostUSD, totalCovered, totalAllTokens }) {
 // estimate against the whole plan fee would be apples-to-oranges. Returns null when
 // there is no billing config; { available:false, reason } when the config can't
 // answer for the range (degrade honestly, never fabricate a figure).
-//   plan mode : billed = plan fee × distinct months in scope + uncovered per-token
-//               spend (the "true outlay = months × fee" the Actual column footnote
-//               only gestures at, made observable and reconciled).
+//   plan mode : billed = Σ over the months in scope of that month's outlay (the
+//               invoiced figure where spend.periods has one, else that month's
+//               plan fee, marked assumed; see planMonths) + uncovered per-token
+//               spend. Without `monthPlan` it is the old plan fee × months.
 //   usage mode: billed = Σ invoiced/metered figures for the months in scope; a month
 //               with no figure is a stated gap, not smeared into the delta.
-function reconcileSpend(events, spend, { monthlyCostUSD, planName, periodsUSD }) {
+// `monthPlan` (from planMonths) also prorates a month the date flags cut.
+function reconcileSpend(events, spend, { monthlyCostUSD, planName, periodsUSD, monthPlan }) {
   if (!spend) return null;
   const months = new Set();
   let estimate = 0, uncovered = 0;
@@ -1075,16 +1306,21 @@ function reconcileSpend(events, spend, { monthlyCostUSD, planName, periodsUSD })
     if (m !== 'unknown') months.add(m);
   }
   const monthList = [...months].sort();
+  const frac = (m) => (monthPlan && monthPlan.get(m) ? monthPlan.get(m).fraction : 1);
+  const has = (m) => periodsUSD && periodsUSD[m] != null;
   const withDelta = (billed, extra) => ({
     available: true, mode: spend.mode, billed, estimate,
     delta: billed - estimate, pct: estimate ? (billed - estimate) / estimate : (billed ? Infinity : 0),
-    months: monthList, ...extra,
+    months: monthList,
+    invoicedMonths: monthList.filter(has), assumedMonths: monthList.filter((m) => !has(m)),
+    proratedMonths: monthList.filter((m) => frac(m) < 1),
+    ...extra,
   });
   if (spend.mode === 'usage') {
     const covered = [], gaps = [];
     let billed = 0;
     for (const m of monthList) {
-      if (periodsUSD && periodsUSD[m] != null) { billed += periodsUSD[m]; covered.push(m); }
+      if (has(m)) { billed += periodsUSD[m] * frac(m); covered.push(m); }
       else gaps.push(m);
     }
     if (!covered.length) {
@@ -1097,8 +1333,11 @@ function reconcileSpend(events, spend, { monthlyCostUSD, planName, periodsUSD })
   }
   // plan mode
   if (!monthList.length) return { available: false, mode: 'plan', reason: 'no usage in range to compare', estimate, months: monthList, planName };
-  const planTotal = monthlyCostUSD * monthList.length;
-  return withDelta(planTotal + uncovered, { planName, monthlyCostUSD, monthsCount: monthList.length, planTotal, uncovered });
+  const planTotal = monthPlan
+    ? monthList.reduce((t, m) => t + (monthPlan.get(m) ? monthPlan.get(m).outlay : monthlyCostUSD), 0)
+    : monthlyCostUSD * monthList.length;
+  const feeFlat = !monthPlan || monthList.every((m) => !monthPlan.get(m) || (monthPlan.get(m).fee === monthlyCostUSD));
+  return withDelta(planTotal + uncovered, { planName, monthlyCostUSD, monthsCount: monthList.length, planTotal, uncovered, feeFlat });
 }
 
 async function fetchUsdRates() {
@@ -1326,7 +1565,13 @@ function spendFootnote(sr, billing, money, scopeTag = '') {
   const pctStr = isFinite(sr.pct) ? `${sr.pct >= 0 ? '+' : ''}${(sr.pct * 100).toFixed(2)}%` : 'n/a';
   let basis;
   if (sr.mode === 'plan') {
-    basis = `${billing.name}, ${money(sr.monthlyCostUSD)}/mo × ${sr.monthsCount} mo`;
+    const invoiced = (sr.invoicedMonths || []).length, prorated = (sr.proratedMonths || []).length;
+    if (sr.feeFlat !== false && !invoiced && !prorated) {
+      basis = `${billing.name}, ${money(sr.monthlyCostUSD)}/mo × ${sr.monthsCount} mo`;
+    } else {
+      basis = `${billing.name}, ${sr.monthsCount} mo: ${invoiced} invoiced, ${sr.monthsCount - invoiced} at the assumed plan fee`;
+      if (prorated) basis += `, ${prorated} pro rata`;
+    }
     if (sr.uncovered > 0.005) basis += ` + ${money(sr.uncovered)} uncovered per-token`;
   } else {
     const span = sr.covered.length > 1 ? `${sr.covered[0]}…${sr.covered[sr.covered.length - 1]}` : sr.covered[0];
@@ -1334,7 +1579,7 @@ function spendFootnote(sr, billing, money, scopeTag = '') {
   }
   console.log(`  Actual spend vs estimate${scopeTag}: ${money(sr.billed)} billed (${basis}) vs ${money(sr.estimate)} API-list-price estimate — Δ ${s}${money(Math.abs(sr.delta))} (${pctStr}) over ${sr.months.length} month(s).`);
   if (sr.mode === 'usage' && sr.gaps && sr.gaps.length) {
-    console.log(`  ⚠ Actual-spend comparison partial: no billed figure for ${sr.gaps.join(', ')} (${sr.gaps.length} month(s) uncovered); delta covers ${sr.covered.length} of ${sr.months.length}.`);
+    console.log(`  ⚠ Actual-spend comparison partial: no billed figure for ${sr.gaps.join(', ')} (${sr.gaps.length} month(s) uncovered); delta covers ${sr.covered.length} of ${sr.months.length}. The Actual column prices those months at the assumed plan fee, marked *.`);
   }
 }
 
@@ -1358,10 +1603,14 @@ function renderHuman(root, ctx) {
     ? ` (whole scope, filters not applied: ${Object.entries(hidden).map(([k, v]) => `${k}=${v}`).join(' ')})`
     : '';
   const mHeads = metricHeads(currency, billing);
+  // A * on an Actual figure says part of it rests on a month with no invoice. The
+  // other cells get a space so the decimals stay in line, but only when some
+  // figure in the table carries one.
+  const anyAssumed = Boolean(billing && ctx.actualBasis && ctx.actualBasis.assumedMonths.length);
   const mCells = (sessions, agg, peaks) => {
     const c = [n(sessions), n(agg.messages), n(agg.inputTokens), n(agg.outputTokens), n(agg.cacheCreationTokens),
       n(agg.cacheReadTokens), pct(cacheHitRate(agg)), n(agg.totalTokens), fctx(contextStats(peaks)), money(agg.cost)];
-    if (billing) c.push(money(actualUSD(agg) || 0));
+    if (billing) c.push(money(actualUSD(agg) || 0) + (anyAssumed ? ((agg.assumedUSD || 0) > 0 ? '*' : ' ') : ''));
     return c;
   };
 
@@ -1383,6 +1632,23 @@ function renderHuman(root, ctx) {
   const totalLeft = flat && keys.length ? ['TOTAL', ...Array(keys.length - 1).fill('')] : ['TOTAL'];
   const totalRow = { cells: [...totalLeft, ...mCells(root.sessions.size, root.agg, root.sessions)] };
   printMatrix(cols, dataRows, totalRow);
+
+  // What the Actual column rests on, straight under it: always printed under a
+  // billing config, zeros included, so two runs read alike.
+  if (billing && ctx.actualBasis) {
+    const ab = ctx.actualBasis;
+    const total = root.agg.actualUSD || 0;
+    console.log(`  Actual basis, by month: ${ab.invoicedMonths.length} invoiced, ${ab.assumedMonths.length} assumed at the plan fee, ` +
+      `${ab.proratedMonths.length} pro rata; API-credit per-token ${money(ab.apiCredit.cost)} on ${ab.apiCredit.sessions} session(s).`);
+    if (ab.assumedMonths.length) {
+      const share = total > 0 ? ` — ${((root.agg.assumedUSD || 0) / total * 100).toFixed(1)}% of the Actual total` : '';
+      console.log(`  * rests on assumed months (no spend.periods invoice): ${ab.assumedMonths.join(', ')}${share}.`);
+    }
+    if (ab.proratedMonths.length) {
+      const f = ab.months.filter((m) => m.fraction < 1).map((m) => `${m.month} (${Math.round(m.fraction * 100)}%)`);
+      console.log(`  Pro rata by calendar day, as --since/--until cut the month: ${f.join(', ')}.`);
+    }
+  }
 
   // Footnotes.
   console.log(`  All amounts shown in ${currency}.`);
@@ -1431,10 +1697,10 @@ function renderHuman(root, ctx) {
   }
   if (billing) {
     const covers = billing.covers.length ? billing.covers.join(', ') : '(none listed)';
-    const basisLabel = billing.basis === 'covered' ? 'covered-token share' : 'total-token share (no covered-model usage in range)';
+    const basisLabel = billing.basis === 'covered' ? 'covered-token share (total-token share in a month with no covered usage)' : 'total-token share (no covered-model usage in range)';
     console.log(`  Est is the API-equivalent estimate; Actual applies your plan: ${billing.name}, ${money(billing.monthlyCostUSD)}/mo covering ${covers}.`);
-    console.log(`  Covered-model tokens cost $0 marginal; the flat plan fee is apportioned by ${basisLabel}, plus any uncovered per-token spend.`);
-    console.log(`  Plan fee shown is one month; over a multi-month range true outlay is (months × fee).`);
+    console.log(`  Covered-model tokens cost $0 marginal; each month's outlay is apportioned by that month's ${basisLabel}, plus any uncovered per-token spend.`);
+    console.log(`  Outlay per month is the invoice in spend.periods, else the plan fee (plan.feeHistory dates it); the Actual total sums the months.`);
     if (spendRecon) spendFootnote(spendRecon, billing, money, scopeTag);
     if (billing.caveat) console.log(`  Note: ${billing.caveat}.`);
   } else {
@@ -1482,6 +1748,10 @@ function metricObj(agg, sessions, ctx, peaks) {
     // models the plan doesn't cover (which is added on top, not apportioned).
     o.coveredTokens = agg.coveredTokens || 0;
     o.uncoveredCost = round2((agg.uncoveredCost || 0) * ctx.rate);
+    // Beside them: how much of `actual` rests on a month with no invoice, and the
+    // per-token spend on sessions billed to API credit (inside uncoveredCost).
+    o.actualAssumed = round2((agg.assumedUSD || 0) * ctx.rate);
+    o.apiCreditCost = round2((agg.apiCreditCost || 0) * ctx.rate);
   }
   return o;
 }
@@ -1513,9 +1783,32 @@ function buildMeta(ctx) {
       basis: 'USD',
     } : null,
     spendReconciliation: spendMeta(ctx),
+    actualBasis: actualBasisMeta(ctx),
     unpriced: ctx.unpriced ? [...ctx.unpriced].map(([m, v]) => ({ model: m, messages: v.messages, reason: v.reason })) : [],
     prefixPriced: ctx.viaPrefix ? [...ctx.viaPrefix].map(([m, v]) => ({ model: m, messages: v.messages, key: v.key })) : [],
     crossCheckFiltersNotApplied: crossCheckScope(ctx),
+  };
+}
+
+// Machine-readable form of the lines under the table: the month-by-month outlay
+// the Actual column was built from, and the API-credit and route evidence. Always
+// the same fields under a billing config (known zeros printed); null without one.
+function actualBasisMeta(ctx) {
+  const ab = ctx.actualBasis;
+  if (!ctx.billing || !ab) return null;
+  const r2 = (x) => Math.round((x || 0) * ctx.rate * 100) / 100;
+  return {
+    months: ab.months.map((m) => ({
+      month: m.month, source: m.source, outlay: r2(m.outlay), planFee: r2(m.fee), feeSource: m.feeSource,
+      invoiced: m.invoiced == null ? null : r2(m.invoiced), fraction: Math.round(m.fraction * 10000) / 10000,
+    })),
+    invoicedMonths: ab.invoicedMonths, assumedMonths: ab.assumedMonths, proratedMonths: ab.proratedMonths,
+    assumedShare: ab.assumedShare,
+    apiCredit: {
+      configured: ab.apiCredit.configured, sessions: ab.apiCredit.sessions, messages: ab.apiCredit.messages,
+      cost: r2(ab.apiCredit.cost), via: ab.apiCredit.via,
+    },
+    routesSeen: ab.routesSeen,
   };
 }
 
@@ -1534,6 +1827,7 @@ function spendMeta(ctx) {
     ...(sr.mode === 'plan'
       ? { monthlyCost: r2(sr.monthlyCostUSD), monthsCount: sr.monthsCount, uncovered: r2(sr.uncovered) }
       : { covered: sr.covered, gaps: sr.gaps }),
+    invoicedMonths: sr.invoicedMonths, assumedMonths: sr.assumedMonths, proratedMonths: sr.proratedMonths,
   };
 }
 
@@ -1556,7 +1850,7 @@ function outputCsv(root, ctx) {
   const metricCols = ['sessions', 'messages', 'inputTokens', 'outputTokens', 'cacheCreationTokens',
     'cacheReadTokens', 'cacheHitRate', 'totalTokens',
     'contextSessions', 'contextMin', 'contextP25', 'contextMedian', 'contextP75', 'contextP90', 'contextMax', 'contextMean',
-    'cost', ...(ctx.billing ? ['actual', 'coveredTokens', 'uncoveredCost'] : [])];
+    'cost', ...(ctx.billing ? ['actual', 'coveredTokens', 'uncoveredCost', 'actualAssumed', 'apiCreditCost'] : [])];
   const header = [...ctx.keys, ...metricCols];
   const esc = (v) => {
     const s = v == null ? '' : String(v);
@@ -1588,6 +1882,11 @@ async function main() {
     ? { path: rollupFile(), sig: recipeSig(pricing, billing ? { covers: billing.plan.covers, perTokenModels: billing.perTokenModels } : null) }
     : null;
   const { events, unpriced, viaPrefix, evicted, rollup: rollupStats } = readAllEvents(covers, pricing, rollup);
+  // Sessions the config bills to API credit stop being plan-covered before
+  // anything is summed. Done on the read events, not baked into the rollup ledger,
+  // so naming a session never invalidates the cache.
+  const apiCreditStats = billing ? applyApiCredit(events, billing.apiCredit) : null;
+  const routes = billing ? routesSeen(events) : null;
 
   const dimFilter = buildDimFilter(filterSpecs);
   const dayNum = (ts) => timeBucket(ts, 'day').replace(/-/g, '');
@@ -1630,6 +1929,7 @@ async function main() {
   // both quoted in billing.currency, so they share one conversion.
   let monthlyCostUSD = 0, planCaveat = null;
   const periodsUSD = {};
+  let historyUSD = [];
   if (billing) {
     let toUSD = (x) => x;
     if (billing.currency !== 'USD') {
@@ -1639,12 +1939,20 @@ async function main() {
       else planCaveat = `plan/spend cost read as USD — couldn't fetch USD→${billing.currency} rate`;
     }
     monthlyCostUSD = toUSD(billing.plan.monthlyCost);
+    historyUSD = billing.plan.feeHistory.map((h) => ({ ...h, monthlyCost: toUSD(h.monthlyCost) }));
     for (const [m, amt] of Object.entries(billing.spend.periods)) periodsUSD[m] = toUSD(amt);
   }
   const totalCovered = dispEvents.reduce((s, e) => s + (e.coveredTokens || 0), 0);
   const totalAllTokens = dispEvents.reduce((s, e) => s + (e.totalTokens || 0), 0);
-  const actualParams = { monthlyCostUSD, totalCovered, totalAllTokens };
-  const actualUSD = (agg) => (billing ? actualFor(agg, actualParams) : null);
+  // Actual, month by month: each month's outlay (invoice, else that month's plan
+  // fee) split by that month's usage in the displayed scope, then summed up the
+  // tree. The months come from the date-comparable scope (like the footnote);
+  // the split runs over what is displayed.
+  const monthPlan = billing
+    ? planMonths(monthsOf(reconEvents), { monthlyCostUSD, historyUSD, periodsUSD, since, until })
+    : null;
+  if (billing) allocateActual(dispEvents, monthPlan);
+  const actualUSD = (agg) => (billing ? (agg.actualUSD || 0) : null);
 
   const root = groupTree(dispEvents, keys);
 
@@ -1668,8 +1976,24 @@ async function main() {
   // Actual-spend-vs-estimate reconciliation, over the date-comparable scope (like
   // the ccusage cross-check — the plan fee is global, not per-repo/model).
   const spendRecon = billing
-    ? reconcileSpend(reconEvents, billing.spend, { monthlyCostUSD, planName: billing.plan.name, periodsUSD })
+    ? reconcileSpend(reconEvents, billing.spend, { monthlyCostUSD, planName: billing.plan.name, periodsUSD, monthPlan })
     : null;
+
+  // The months the displayed Actual rests on, for the lines under the table.
+  let actualBasis = null;
+  if (billing) {
+    const shown = new Set(monthsOf(dispEvents));
+    const months = [...monthPlan.values()].filter((m) => shown.has(m.month));
+    actualBasis = {
+      months,
+      invoicedMonths: months.filter((m) => m.source === 'invoiced').map((m) => m.month),
+      assumedMonths: months.filter((m) => m.source === 'assumed').map((m) => m.month),
+      proratedMonths: months.filter((m) => m.fraction < 1).map((m) => m.month),
+      assumedShare: root.agg.actualUSD > 0 ? Math.round((root.agg.assumedUSD || 0) / root.agg.actualUSD * 10000) / 100 : 0,
+      apiCredit: apiCreditStats,
+      routesSeen: routes,
+    };
+  }
 
   const billingView = billing ? {
     name: billing.plan.name, covers: billing.plan.covers,
@@ -1679,7 +2003,7 @@ async function main() {
 
   const ctx = {
     keys, sortSpecs, top: topN, currency, rate, converted, rateSource,
-    billing: billingView, actualUSD, unpriced, viaPrefix, recon, spendRecon, filterSpecs, contextArg, since, until, range,
+    billing: billingView, actualUSD, actualBasis, unpriced, viaPrefix, recon, spendRecon, filterSpecs, contextArg, since, until, range,
     source: fromArchive ? 'archive' : 'live', archiveRoot: fromArchive ? archiveRoot() : null,
     evicted, materialise, rollupStats, rollupOff: fromArchive && noRollup,
   };
@@ -1705,6 +2029,8 @@ module.exports = {
   parseSortLevel, parseSort,
   eventFrom, keepRicher, readAllEvents, reconcile,
   loadBilling, coversPredicate, actualFor, normaliseSpend, reconcileSpend,
+  normaliseFeeHistory, normaliseApiCredit, feeFor, monthFraction, monthsOf, planMonths,
+  allocateActual, applyApiCredit, routesSeen, parseFileEvents,
   defaultArchiveDest, readLogText, isDatalessFlags,
   loadRollup, saveRollup, recipeSig, fileFingerprint, stableStringify,
 };

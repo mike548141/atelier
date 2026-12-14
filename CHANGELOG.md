@@ -20,6 +20,23 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. With no such file, findings and exit codes are unchanged: measured old against
   new over this repo and 12 others. A child with a write-site workaround for generated JSON may drop it.
 
+### Changed (2026-12-14 — `ccrepo`'s Actual column is worked out month by month, `210/770`)
+- **`instruments/ccrepo`** worked out `Actual` from one month's plan fee whatever the range, so a
+  seven-month range read as one month's outlay. Each calendar month now has an outlay (the
+  `spend.periods` invoice where there is one, else that month's plan fee, marked assumed), split by
+  that month's usage, and the months are summed. A month `--since`/`--until` cut is counted pro rata
+  by calendar day. `plan.feeHistory` (dated fees) dates a plan change inside the range. A figure that
+  rests on an assumed month carries a `*` in the table, with the months named under it and an
+  always-printed basis line; `--json` rows gain `actualAssumed` and `apiCreditCost` and the meta gains
+  `actualBasis` (months, API-credit tally, the credentials the logs record). The Est column, the token
+  columns and every existing JSON field keep their values.
+- **Spend outside the plan**: an optional `apiCredit` block (recorded credentials, session ids, UTC
+  periods) moves named sessions off the plan and prices them per token. The logs' new
+  `api-request-route` record is read (rollup schema bumped to `/3`, so a warm archive ledger rebuilds
+  once) but moves nothing unless named; only `login` has been seen. The fee-split basis is unchanged.
+- **Adopter action.** None. A config with one `plan.monthlyCost` and no invoices now reads as every
+  month assumed at that fee; the footnote's old `fee × months` text is unchanged for that case.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:

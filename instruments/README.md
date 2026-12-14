@@ -331,8 +331,56 @@ top-level `billing` block. `--no-billing` forces estimate-only for a run.
   range ran on a covered model, it falls back to total-token share so a fee you
   really paid is still reflected). Tokens on uncovered models keep the API-rate
   estimate as their actual. **Actual = apportioned plan share + uncovered
-  per-token spend** — so the TOTAL Actual row is exactly `plan fee + all
-  uncovered spend`.
+  per-token spend.**
+- **Actual is worked out month by month (210/770).** Each calendar month in
+  range (local time) has an outlay: the figure in `spend.periods` for that month
+  where there is one, else that month's plan fee, which is an **assumed**
+  figure. Each month's outlay is split by that month's usage in scope (covered-
+  token share, or total-token share in a month with no covered usage) and the
+  months are summed, so the TOTAL Actual row is `Σ month outlays + all uncovered
+  spend`, not one month's fee. Under the table, always: `Actual basis, by month:
+  N invoiced, M assumed at the plan fee, K pro rata; API-credit per-token …`. A
+  figure that rests on an assumed month carries a `*`, and the months are named
+  on the next line with their share of the total.
+- **A plan change inside the range**: `plan.feeHistory`, a list of
+  `{ "from": "2026-04", "to": "2026-09", "monthlyCost": 100 }` entries (`YYYY-MM`,
+  both inclusive, either optional). A month takes the matching entry that starts
+  latest; a month none names takes `plan.monthlyCost`. Without it every month is
+  assumed at `plan.monthlyCost`, as before. A prorated upgrade credit is an
+  invoice: put the month's real figure in `spend.periods`.
+- **A month `--since`/`--until` cuts** is counted pro rata by calendar day
+  (invoice or fee: 16 of 31 days is 16/31) and listed under the table. A month
+  that is short only because the logs start or stop inside it counts whole: the
+  fee covered the whole month, and ccrepo cannot see that the logs are short.
+  Billing cycles that are not calendar months are not modelled.
+- **Spend outside the plan** (`apiCredit`; API credit, the Agent SDK lane, batch
+  passes) is named in the config; nothing is moved off the plan unless named:
+
+  ```json
+  "apiCredit": {
+    "credentials": ["<value of a log's api-request-route credential>"],
+    "sessions":    ["0a1b2c3d"],
+    "periods": [{ "from": "2026-11-16", "to": "2026-11-20",
+                  "models": ["fable"], "entrypoints": ["sdk-py"] }]
+  }
+  ```
+
+  A named session stops being plan-covered and its tokens are priced at list
+  price as spend (`apiCreditCost`, inside `uncoveredCost`). *What the logs say:*
+  since about Claude Code 2.1.34x a log carries an `api-request-route` record
+  `{ provider, credential }` and a `session-owner` record (`via`). Only `login`
+  (and `unrecorded`, which is no answer) has been seen; the value an API-key
+  session writes is not, so ccrepo reads the record but moves nothing on it
+  unless `credentials` names the value. Older sessions and the Agent SDK lane
+  record nothing. `meta.actualBasis.routesSeen` counts what is recorded. Still
+  missing, and for the lane's owner to write: a per-session ledger of sessions
+  billed to credit (id, start, end) that `apiCredit.sessions` or `periods` can be
+  fed from. Credit's own draw (console purchases, extra usage) is not in any log.
+- **Basis for splitting the fee** is unchanged: covered tokens, or all tokens.
+  Whether a plan meters raw tokens or API-equivalent cost is unverified; the
+  logs hold hourly `usageReport` meter readings (whole percentages, since
+  2026-12-06) but no per-message meter, too coarse to tell the two apart. The
+  evidence wanted is in 210/770.
 ### Actual spend vs the estimate
 
 The `Actual` column reprices usage under the plan, but on its own it doesn't
@@ -347,14 +395,15 @@ that's a peer of the ccusage one:
 ```
 
 - **`spend.mode`** (default `plan`):
-  - `plan` — billed = plan fee × distinct months in scope **+ uncovered per-token
-    spend**. This makes the `months × fee` true outlay (previously only gestured
-    at in a footnote) observable and reconciled. Works with any existing config —
-    no new keys needed, since `plan.monthlyCost` is already there.
+  - `plan` — billed = Σ the months' outlays (invoice where `spend.periods` has
+    one, else that month's fee, pro rata for a cut month) **+ uncovered per-token
+    spend**. With no invoices and one fee this is `months × fee`, as before.
+    Works with any existing config — no new keys needed.
   - `usage` — billed = Σ of an invoiced/metered figure you record per month in
     `spend.periods` (`{ "YYYY-MM": amount }`, in `currency`). This is exact for a
     metered bill or a tier change mid-range. A month with **no** recorded figure
-    is a stated gap (`⚠ … partial`), never smeared into the delta.
+    is a stated gap (`⚠ … partial`), never smeared into the delta (the Actual
+    column prices it at the assumed fee and marks it `*`).
 - **Scope:** like the ccusage cross-check, the comparison runs over the whole
   **date-comparable** scope, not a dimension-filtered slice — the subscription fee
   is global, so a per-repo estimate against the whole plan fee would be

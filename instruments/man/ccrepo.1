@@ -326,7 +326,17 @@ and
 the two inputs the
 .I Actual
 figure is derived from, so the apportionment can be re-derived rather than
-taken on trust.
+taken on trust, and
+.I actualAssumed
+(the part of
+.I actual
+that rests on a month with no invoice) and
+.I apiCreditCost
+(per-token spend on sessions billed to API credit, already inside
+.IR uncoveredCost ).
+Both are always present, zero when there is nothing to report. The month
+by month outlay behind them is in
+.IR meta.actualBasis .
 .IP
 The grand total ships as
 .I meta.total
@@ -530,16 +540,81 @@ plan config adds an
 .I Actual
 column alongside the estimate: tokens on a plan-covered model cost
 .B $0
-marginal, and the flat monthly plan fee is apportioned across usage \(em by
-covered-token share where there is covered usage in range, otherwise by
-total-token share \(em plus any uncovered per-token spend. The config names the
-plan, its monthly cost, which model families it covers, and any per-token
-carve-outs. Absent, or suppressed with
+marginal, and the plan's outlay is apportioned across usage, plus any
+uncovered per-token spend. The config names the plan, its monthly cost,
+which model families it covers, and any per-token carve-outs. Absent, or
+suppressed with
 .BR \-\-no\-billing ,
 .B ccrepo
-reports the estimate only. The plan fee shown is one month; over a multi-month
-range the true outlay is (months \(mu fee). The billing model is described in
-full in
+reports the estimate only.
+.PP
+.I Actual
+is worked out month by month. Each calendar month (local time) in range has
+an outlay: the figure in
+.I spend.periods
+for that month where there is one, otherwise that month's plan fee, which is
+an
+.I assumed
+figure.
+Each month's outlay is split by that month's usage in scope, by
+covered-token share (by total-token share in a month with no covered usage),
+and the months are summed. A range of several months therefore costs
+several months of fee, and a figure resting on a month with no invoice is
+marked
+.B *
+in the table, with the months named on a line straight under it.
+.PP
+.I plan.feeHistory
+dates a plan change inside the range: a list of
+.I "{ from, to, monthlyCost }"
+entries with
+.I YYYY\-MM
+ends, both inclusive and either optional. A month takes the matching entry
+that starts latest, and any other month takes
+.IR plan.monthlyCost ,
+so a config with no history reads as it always did and every month is
+assumed at that one fee.
+.PP
+A month that
+.B \-\-since
+or
+.B \-\-until
+cut part of is counted pro rata by calendar day, invoice or fee alike
+(16 of 31 days is 16/31 of the outlay), and listed as such under the table.
+A month that is short only because the logs begin or end inside it is
+counted whole, since the fee was paid for the whole month and
+.B ccrepo
+cannot tell the logs are short.
+Billing cycles that do not follow calendar months, and an invoice that
+straddles two, are not modelled.
+.PP
+Spend outside the plan is named in the config, in an
+.I apiCredit
+block, because the logs say how a session was paid for only in part: from
+about Claude Code 2.1.34x a log carries an
+.I api-request-route
+record with the
+.I credential
+the session used, and only
+.I login
+has been seen on the machine this was written on; sessions from before that
+record nothing, and neither did the Agent SDK lane's.
+.I apiCredit.credentials
+lists recorded credential values to treat as API credit,
+.I apiCredit.sessions
+lists session ids (8 characters or more of a prefix) and
+.I apiCredit.periods
+lists
+.I "{ from, to, models, entrypoints }"
+entries with
+.I YYYY\-MM\-DD
+UTC days (both inclusive; the last two optional filters).
+A named session stops being plan-covered and its tokens are priced at list
+price as spend. Nothing is moved unless it is named. Whatever credentials
+the logs do record are counted in
+.IR meta.actualBasis.routesSeen .
+.PP
+The billing model is described in full in
 .I instruments/README.md
 in the atelier repository.
 .SS Actual spend versus the estimate
@@ -556,15 +631,17 @@ reconciles it against its own estimate \(em the money-side analog of the ccusage
 cross-check \(em in a footnote that reads out billed versus estimate, the delta
 in dollars and percent, and the months it spans. Two modes:
 .B plan
-(the default) takes billed as the plan fee times the distinct months in scope,
-plus any uncovered per-token spend \(em making the
-.RI ( months " \(mu " fee )
-outlay observable and reconciled;
+(the default) takes billed as the sum of the months' outlays (see
+.BR BILLING :
+the invoice where there is one, else the fee, pro rata for a cut month), plus
+any uncovered per-token spend;
 .B usage
 sums an invoiced or metered figure you record per month, so a metered or
 tier-changing bill is exact. A month with no recorded figure is reported as a
-gap, never smeared into the delta, and a range the config cannot answer for
-degrades to a stated
+gap, never smeared into the delta (the
+.I Actual
+column prices it at the assumed fee and marks it), and a range the
+config cannot answer for degrades to a stated
 .I unavailable
 line rather than a guessed number. Like the ccusage cross-check the comparison
 is computed over the whole date-comparable scope, not a dimension-filtered
@@ -650,7 +727,9 @@ positive
 .I plan.monthlyCost
 \(em ignored with a warning; a bad
 .I spend.mode
-falls back to plan mode and a malformed period entry is dropped, never fatal.
+falls back to plan mode and a malformed period, fee history or
+.I apiCredit
+entry is dropped, never fatal.
 Holds a person's plan and real spend, so it stays machine-local and never enters
 a repository.
 .TP
