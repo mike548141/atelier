@@ -11,12 +11,10 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const age = require('./ccage.js');
+const { secretFor, build: buildTo, raw64 } = require('./fixtures/age/stand-in.js');
 
-// The test identities: throwaway, and made here from a public phrase, so no key is
-// committed in any spelling and none of them protects anything.
-const secretFor = (n) => age.bech32Encode('age-secret-key-',
-  crypto.createHash('sha256').update(`ccarchive test identity ${n}: public, protects nothing`).digest()).toUpperCase();
 const ids = (n) => age.parseIdentities(secretFor(n));
+
 const A = ids('A'), B = ids('B'), STRANGER = ids('C');
 const stream = (n) => Buffer.concat(Array.from({ length: Math.ceil(n / 32) },
   (_, i) => crypto.createHash('sha256').update(`ccage fixture ${i}`).digest())).subarray(0, n);
@@ -31,29 +29,10 @@ const refuses = (code, buf, who = A, re = /./) => assert.throws(() => age.decryp
 const BIN = age.findAge();
 const needsAge = { skip: BIN ? false : 'SKIPPED, NOT PASSED: the age program is not installed here (the committed fixtures still check the reader)' };
 
-// For these tests only: an age file put together by hand, so a part can be wrong. The
-// tool itself never makes ciphertext. It is checked against the real `age` below.
-const hkdf = (k, s, i) => Buffer.from(crypto.hkdfSync('sha256', k, s, i, 32));
-const raw64 = (b) => b.toString('base64').replace(/=+$/, '');
-function box(key, nonce, plain) {
-  const c = crypto.createCipheriv('chacha20-poly1305', key, nonce, { authTagLength: 16 });
-  return Buffer.concat([c.update(plain), c.final(), c.getAuthTag()]);
-}
-function build(plain, who, { chunks, extraStanza = '', mac, body } = {}) {
-  const fileKey = crypto.randomBytes(16), salt = crypto.randomBytes(16);
-  const eph = crypto.generateKeyPairSync('x25519');
-  const share = eph.publicKey.export({ format: 'der', type: 'spki' }).subarray(12);
-  const to = crypto.createPublicKey(who[0].key);
-  const wrap = hkdf(crypto.diffieHellman({ privateKey: eph.privateKey, publicKey: to }), Buffer.concat([share, who[0].raw]), 'age-encryption.org/v1/X25519');
-  const head = `age-encryption.org/v1\n${extraStanza}-> X25519 ${raw64(share)}\n${body || raw64(box(wrap, Buffer.alloc(12), fileKey))}\n---`;
-  const sum = crypto.createHmac('sha256', hkdf(fileKey, '', 'header')).update(head).digest();
-  const key = hkdf(fileKey, salt, 'payload');
-  const cut = [];
-  for (let i = 0; i === 0 || i < plain.length; i += age.CHUNK) cut.push(plain.subarray(i, i + age.CHUNK));
-  const seal = (i, last, p) => { const n = Buffer.alloc(12); n.writeUIntBE(i, 5, 6); n[11] = last ? 1 : 0; return box(key, n, p); };
-  const parts = chunks ? chunks(cut, seal) : cut.map((p, i) => seal(i, i === cut.length - 1, p));
-  return Buffer.concat([Buffer.from(`${head} ${raw64(mac ? mac(sum) : sum)}\n`), salt, ...parts]);
-}
+// An age file put together by hand, so a part can be wrong (fixtures/age/stand-in.js, and
+// for tests only: the tool itself never makes ciphertext). Checked against the real `age`
+// below.
+const build = (plain, who, opts) => buildTo(plain, who.slice(0, 1).map((i) => i.recipient), opts);
 
 test('it opens the files the real age made, with any one of the keys they were made for', () => {
   assert.equal(zlib.gunzipSync(age.decrypt(ONE, A)).toString(), ONE_TEXT);

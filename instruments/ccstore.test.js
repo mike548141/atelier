@@ -316,3 +316,40 @@ test('every Node tool that loads ccstore.js finds it when run through a symlink 
     assert.equal(r.status, 0, `${name}: ${r.stderr.slice(0, 300)}`);
   }
 });
+
+// The archive's encrypted spelling, <name>.gz.age. The stand-in makes the files, so this
+// runs with or without `age` (ccage.test.js holds it to the real one).
+test('every way of reading a log gives the same from a plain mirror and an encrypted one', async () => {
+  const age = require('./ccage.js');
+  const { secretFor, build } = require('./fixtures/age/stand-in.js');
+  const w = world();
+  const idFile = path.join(w.base, 'id.txt');
+  fs.writeFileSync(idFile, secretFor('A') + '\n');
+  const to = [age.parseIdentities(secretFor('A'))[0].recipient];
+  const text = rec(ID, '/w/alpha') + Array.from({ length: 4000 }, (_, i) => JSON.stringify({ type: 'user', i, x: Buffer.from(`${i * 7919}`).toString('hex').repeat(3) })).join('\n') + '\n';
+  const roots = {};
+  for (const kind of ['plain', 'sealed']) {
+    roots[kind] = path.join(w.base, kind);
+    fs.mkdirSync(path.join(roots[kind], '-w-alpha'), { recursive: true });
+    const gz = require('node:zlib').gzipSync(text, { level: 1 });
+    fs.writeFileSync(path.join(roots[kind], '-w-alpha', `${ID}.jsonl${kind === 'plain' ? '.gz' : '.gz.age'}`), kind === 'plain' ? gz : build(gz, to));
+  }
+  const ask = (root) => JSON.stringify([store.readLogText(path.join(root, '-w-alpha', fs.readdirSync(path.join(root, '-w-alpha'))[0])) === text,
+    store.headLines(path.join(root, '-w-alpha', fs.readdirSync(path.join(root, '-w-alpha'))[0])).slice(0, 3)]);
+  const was = process.env.CCARCHIVE_IDENTITY;
+  process.env.CCARCHIVE_IDENTITY = idFile;
+  try {
+    assert.equal(ask(roots.sealed), ask(roots.plain));
+    assert.match(ask(roots.plain), /^\[true,/);
+    assert.equal(store.encryptedGap(), null, 'all read, so there is no gap to report');
+  } finally { if (was === undefined) delete process.env.CCARCHIVE_IDENTITY; else process.env.CCARCHIVE_IDENTITY = was; }
+});
+
+test('a name is one mirror whichever way it is spelled, and a folder with both gives it once', () => {
+  assert.deepEqual(['a.jsonl.gz', 'a.jsonl.gz.age', 'a.jsonl', 'a.age', 'a.gz.txt'].map(store.mirrorSuffix), ['.gz', '.gz.age', '', '', '']);
+  assert.equal(store.stripMirror('a.jsonl.gz.age'), 'a.jsonl');
+  assert.ok(store.isEncrypted('a.gz.age') && !store.isEncrypted('a.gz'));
+  const w = world();
+  for (const f of ['a.jsonl.gz', 'a.jsonl.gz.age', 'b.jsonl.gz.age']) fs.writeFileSync(path.join(w.base, f), '');
+  assert.equal(store.oneMirrorEach(w.base, ['a.jsonl.gz', 'a.jsonl.gz.age', 'b.jsonl.gz.age']).length, 2);
+});

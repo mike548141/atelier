@@ -111,15 +111,14 @@ OPTIONS
   --dry-run              Preview; write nothing (works with --restore too).
   --force                Make a live file that is not an append the archive's copy (the old one is kept); with --restore, a newer live file.
   --allow-repo-dest      Permit an archive dir inside a git work tree.
-  --verify [--materialise]  Re-check archive vs signed sha256 manifest; --materialise reads evicted files too.
+  --verify [--materialise] [--deep]  Re-check archive vs signed sha256 manifest; --materialise reads evicted files too, --deep opens encrypted ones.
   --rekey [--accept-unverified]  New signing key; re-signs the index only after verifying it under the old key. --accept-unverified is the deliberate clear for an index that does not verify (it says which state it cleared).
   --audit                Check the live store against the archive; report drift.
   --restore [--delta]    Restore from the archive; --delta: only --audit's drift.
   --lock-status | --clear-lock  Is a run holding this archive? Clear a stuck lock.
   --install-schedule [--at HH:MM] | --schedule-status | --uninstall-schedule  A real daily schedule (launchd; systemd timer on Linux), default 03:00.
-  --encrypt-setup (--break-glass <file> | --recipient <age1...> | --no-break-glass) | --encrypt-archive | --decrypt-archive [--apply] | --encrypt-off | --plaintext  Encrypt the archive: turn it on, convert what is there (a preview unless --apply), turn it off. --verify --deep opens each encrypted file too.
-  --json                 Machine-readable output (never styled).
-  -h, --help             This summary.
+  --encrypt-setup (--break-glass <file> | --recipient <age1...> | --no-break-glass) | --encrypt-archive | --decrypt-archive [--apply] | --encrypt-off | --plaintext  Encrypt the archive: turn it on, convert what is there (a preview unless --apply), turn it off.
+  --json | -h, --help    Machine-readable output (never styled) | this summary.
 
 Mirror transcripts, subagent metadata, tool-result sidecars, memory and history into a compressed, signed archive; restore too. A transcript is only ever extended, never overwritten; the report counts files, sessions and subagent transcripts. Unknown options are refused. Run by hand, or on the schedule you install.  man ccarchive`;
 
@@ -2105,21 +2104,31 @@ function writeEncryptionNote(keyPath, destRoot, policy, ageBin) {
     JSON.stringify({ ...policy, ...(ageBin ? { ageBin } : {}) }, null, 2) + '\n', { mode: 0o600 });
 }
 
+// Files under the reserved folders that the index does not name, in one spelling: what was
+// set aside under _untrusted/, and anything stray beside the kept copies. Not part of the
+// archive, but transcript text all the same.
+function unindexedReserved(destRoot, manifest, suffix) {
+  return RESERVED_DIRS.flatMap((d) => walkFiles(path.join(destRoot, d), [])).filter((p) => {
+    if (store.mirrorSuffix(p) !== suffix) return false;
+    const rel = store.stripMirror(path.relative(destRoot, p));
+    return !(manifest[rel] && mirrorPathFor(destRoot, rel, manifest[rel]) === p);
+  });
+}
 // How many of the archive's files are in each spelling: the index's own (mirrors and kept
-// copies), and the plain ones under _untrusted/, which hold transcript text all the same.
+// copies), and the plain ones it does not name.
 function postureCounts(destRoot, manifest) {
   const keys = entryKeys(manifest);
   const encrypted = keys.filter((k) => entrySuffix(manifest[k]) === MIRROR.encrypted).length;
   const policy = policyOf(manifest);
   return { policy: policy ? policy.encryption : null, recipients: policy ? policy.recipients.length : 0, encrypted,
     plaintext: keys.length - encrypted,
-    untrustedPlaintext: walkFiles(path.join(destRoot, UNTRUSTED_DIR), []).filter((p) => store.mirrorSuffix(p) === MIRROR.plain).length };
+    asidePlaintext: unindexedReserved(destRoot, manifest, MIRROR.plain).length };
 }
 function postureLine(c) {
   const n = (k) => `${k} file${k === 1 ? '' : 's'}`;
-  const aside = c.untrustedPlaintext ? `, and ${n(c.untrustedPlaintext)} under ${UNTRUSTED_DIR}/` : '';
+  const aside = c.asidePlaintext ? ` and ${n(c.asidePlaintext)} set aside in plaintext` : '';
   if (c.policy === 'age') {
-    return c.plaintext || c.untrustedPlaintext
+    return c.plaintext || c.asidePlaintext
       ? `  ⚠ encryption on (${c.recipients} recipient${c.recipients === 1 ? '' : 's'}): ${n(c.encrypted)} encrypted, ` +
         `${n(c.plaintext)} still PLAINTEXT${aside} — ccarchive --encrypt-archive converts them`
       : `  ✓ encryption on (${c.recipients} recipient${c.recipients === 1 ? '' : 's'}): ${n(c.encrypted)} encrypted, 0 plaintext`;
@@ -2187,7 +2196,7 @@ One file:
 
 All of them: copy this folder somewhere private first, because this leaves readable
 files beside the encrypted ones. Then, in the copy:
-  find . -name '*.gz.age' -exec sh -c 'age -d -i "$1" "$2" | gunzip > "\${2%.gz.age}"' _ IDENTITY-FILE {} \;
+  find . -name '*.gz.age' -exec sh -c 'age -d -i "$1" "$2" | gunzip > "\${2%.gz.age}"' _ IDENTITY-FILE {} \\;
 
 The identity is NOT in this folder. ccarchive keeps it on the machine that made the
 archive, by default in ~/.claude/ccarchive-identity.txt, and a second one may have been
@@ -2329,12 +2338,19 @@ function isReplaced(file, entry) {
   return m.ok && !entry.replaces.cipherSha256 && sha256(m.buf) === entry.replaces.sha256;
 }
 // Every file present in the spelling its index entry does not name: the replaced ones are
-// removed, the rest are returned for the caller to deal with.
-function sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded }) {
+// removed, the rest are returned for the caller to deal with. `saveFirst` puts the index on
+// the disk, and is called before anything is removed.
+function sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded, saveFirst }) {
   const files = listArchivedFiles(destRoot);
   const seen = new Set(), twice = new Set();
   for (const f of files) (seen.has(f.rel) ? twice : seen).add(f.rel);
   const second = files.filter((f) => (manifest[f.rel] || twice.has(f.rel)) && f.path !== currentMirror(destRoot, f.rel, manifest[f.rel]));
+  // The walk above passes over the kept copies, so those are asked one by one.
+  for (const rel of keptKeys(manifest)) {
+    const other = path.join(destRoot, rel + (entrySuffix(manifest[rel]) === MIRROR.plain ? MIRROR.encrypted : MIRROR.plain));
+    if (manifest[rel].replaces && lexists(other)) second.push({ rel, path: other });
+  }
+  const gone = [];
   // With the file its entry names gone, what is left is the only copy there is: never
   // removed here, whatever it holds.
   const left = [];
@@ -2342,10 +2358,11 @@ function sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded }) {
     const entry = manifest[f.rel];
     if (entry && entry.replaces && lexists(mirrorPathFor(destRoot, f.rel, entry))) {
       if (isDataless(f.path)) { noteOffloaded(f.rel); continue; }
-      if (isReplaced(f.path, entry)) { if (!dryRun) dropReplaced([f.path]); continue; }
+      if (isReplaced(f.path, entry)) { gone.push(f.path); continue; }
     }
     left.push(f);
   }
+  if (gone.length && !dryRun) { saveFirst(); dropReplaced(gone); }
   return left;
 }
 
@@ -2395,19 +2412,22 @@ function convertArchive({ destRoot, keyPath, asJson, encrypt, apply, materialise
     }
     sweepStaleTemps(destRoot);
   }
-  const second = new Set(sweepSecondCopies(destRoot, manifest, { dryRun: !apply, noteOffloaded }).map((f) => f.rel));
+  const second = new Set(sweepSecondCopies(destRoot, manifest, { dryRun: !apply, noteOffloaded, saveFirst: persist }).map((f) => f.rel));
 
-  // The index's own files, then what earlier runs set aside under _untrusted/: not part of
-  // the archive, but transcript text all the same, converted byte for byte as it lies.
+  // The index's own files, then those it does not name (unindexedReserved), converted byte
+  // for byte as they lie.
   const jobs = entryKeys(manifest).filter((k) => entrySuffix(manifest[k]) === word.from)
     .map((rel) => ({ rel, entry: manifest[rel] }))
-    .concat(walkFiles(path.join(destRoot, UNTRUSTED_DIR), []).filter((p) => store.mirrorSuffix(p) === word.from)
+    .concat(unindexedReserved(destRoot, manifest, word.from)
       .map((p) => ({ rel: store.stripMirror(path.relative(destRoot, p)), entry: null })))
     .map((j) => ({ ...j, from: path.join(destRoot, j.rel + word.from), to: path.join(destRoot, j.rel + word.to) }));
   const off = datalessPaths(jobs.map((j) => j.from));
   const failAfter = Number(process.env.CCARCHIVE_TEST_FAIL_AFTER) || 0;
+  const verifiedDirs = new Set();
 
   const convert = (j, st) => {
+    if (!st.isFile()) throw new CcError('it is a symlink or not an ordinary file; left as it is');
+    ensureMirrorDir(destRoot, path.dirname(j.to), verifiedDirs);      // never through a symlinked folder
     const stored = readStored(j.from);
     if (stored.kind === 'offloaded') { noteOffloaded(j.rel); return; }
     if (!stored.ok) throw new CcError(stored.detail);
@@ -2420,7 +2440,7 @@ function convertArchive({ destRoot, keyPath, asJson, encrypt, apply, materialise
     }
     const opens = (bytes) => (encrypt ? age.decrypt(bytes, ids) : bytes).equals(gz);
     if (j.entry ? second.has(j.rel) : lexists(j.to)) {
-      // For a file under _untrusted/, a copy already there is this command's own, from a
+      // For a file the index does not name, a copy already there is this command's own, from a
       // stop between the two steps, only if it opens to the very same bytes.
       if (!j.entry && opens(fs.readFileSync(j.to))) { replaced.push(j.from); return; }
       throw new CcError('there is already a second copy of it; an ordinary ccarchive run sorts that out first');
@@ -3115,7 +3135,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
   // as before, and --verify still reads every one.
   // A file present both plain and encrypted: a leftover this tool replaced is removed, and
   // anything else is set aside like any other mirror the index does not vouch for.
-  for (const f of sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded })) {
+  for (const f of sweepSecondCopies(destRoot, manifest, { dryRun, noteOffloaded, saveFirst: persist })) {
     const movedTo = dryRun ? null : moveUntrusted(destRoot, f.rel, stamp, f.path);
     let hasLive = false;
     try { hasLive = fs.statSync(liveAbsFor(srcRoot, f.rel)).isFile(); } catch {}
