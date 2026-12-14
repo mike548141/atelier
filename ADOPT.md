@@ -197,9 +197,13 @@ Not now: these run in a new session, inside the repo, when they want them.
   `~/.claude/leakscan-terms.txt`; with no list, the hook refuses every commit.
   **Undo:** the commands in *Taking it out*.
 - `/atelier:repo create` sets up a new repo, or tidies one they have. Tell them
-  that one of the files it adds, `.github/workflows/floor.yml`, has GitHub run this
-  repo's checks as they are on its `main` branch that day, so a change here reaches
-  their builds unasked. They can leave the file out, or name a commit in it.
+  three things first. The `CLAUDE.md` it writes **lets Claude commit, push and
+  handle pull requests in that repo without asking**; if they don't want that, add a
+  line under that block saying to ask first. Its `.claude/settings.local.json`
+  turns on automatic file edits. And its `.github/workflows/floor.yml` has GitHub
+  run this repo's checks as they are on its `main` branch that day, so a change
+  here reaches their builds unasked; they can leave that file out, or name a commit
+  in it.
 
 Add each repo to the record, with what `git config core.hooksPath` printed before.
 The hook reads its checks from the clone, and refuses every commit if the clone is
