@@ -176,6 +176,11 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
 - **One module per need** (`490/040`): the rule is in `REPO-STANDARD.md`, and
   `tools/test_one_module.py` fails when a tool meets a listed need itself. The list is atelier's own;
   an adopter copies the idea, not the entries.
+- **One module reads session transcripts** (`490/030`): `ccstore.js` (and a small `ccstore.py` for
+  `ccfleet` and `cclimitwatch`) now holds the record parse, a message's text, a log's first directory,
+  a session's subagent logs, one message written on several lines, and the archive lookup, each in
+  one place with fixtures both halves are held to. `ccclose` and `cctranscript` read the archive
+  mirror when Claude Code has pruned a session, and say so; `ccclose --json` gains `session.archived`.
 - **`ccapple --wal`** (`210/810`) reads the newest rows too (the last few messages, today's photos),
   from a private copy of the store that goes when the search ends.
 - **`instruments/ccstore.js`** and **`tools/fence.py`** (`490/070`, `490/110`): one home each for where

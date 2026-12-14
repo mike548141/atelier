@@ -13,7 +13,12 @@ that widened the layer to capability tools).
 Most are small zero-dependency **Node** CLIs that read the local Claude Code logs
 under `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR/projects/`) **read-only**.
 `ccstore.js` is not a tool: it holds the one copy of where those logs and their
-archive are and how a project's folder is named, and the CLIs load it. `claudecall.py` is
+archive are, how a project's folder is named, and what is read from inside a log (its
+records and their text, a first working directory, a session's subagent logs, one message
+written on several lines, a pruned session found in the archive), and the CLIs load it.
+`ccstore.py` is the small Python half (the config folder, a session's logs, a record read
+tolerantly, a log's last record), held to the same fixtures in `fixtures/store/`: `ccfleet`
+and `cclimitwatch` load it. `claudecall.py` is
 its Python counterpart for starting a headless Claude session: `ccfleet` and `cclimitwatch`
 load it, and a tool that needs one calls it. The capability tools are the honest
 exception — they act on the world and may carry pinned dependencies (browser-fetch

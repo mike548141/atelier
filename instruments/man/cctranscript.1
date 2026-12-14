@@ -363,6 +363,9 @@ then
 then the iCloud Drive default. An explicit path to a
 .I .jsonl.gz
 file is read transparently with no flag at all.
+A session id (or prefix) found in neither live listing is looked for in that
+mirror before the tool says no, and the tool says on stderr that it read it
+there.
 .PP
 Colour is automatic: on when writing to a terminal, off when piped or when
 .B NO_COLOR

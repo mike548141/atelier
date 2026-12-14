@@ -45,6 +45,12 @@ Its transcript is found as
 .IR ~/.claude/projects/ * / id .jsonl,
 looking in every project folder, because a session that moved into a worktree
 still logs under the folder it started in.
+When Claude Code has pruned it, the gzipped mirror
+.BR ccarchive (1)
+keeps is read instead (the same relative path, with its subagents' logs),
+the transcript line says so, and the JSON
+.B session.archived
+is true.
 .PP
 The session's
 .B window
