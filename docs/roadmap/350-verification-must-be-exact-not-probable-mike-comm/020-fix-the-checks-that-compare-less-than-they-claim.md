@@ -55,9 +55,14 @@
       - **7, `allowmarker --census`:** the last line always says how many files were not read (over 3 MB or
         unreadable) and names them, `0` printed when none.
       - **Left:** number 6, in `ccclose` and `ccopen`.
-      - **The bar for 1 and 2** (their pass is `160/2150`). **Commitment:** every child's
-        leak gate and its signature check rest on these two comparisons. **Worst failure:** a
-        changed binary is accepted, or a trust list is read at a commit other than the pinned
-        one, and both print green. **Why the floor misses it:** both fire only on a digest or
-        a pin shape that no child holds today, so ordinary runs never reach the new code.
-        3, 4, 5 and 7: review not warranted — each changes what a line says, not what passes.
+      - The bar, for 1 and 2 (their pass is `160/2150`). For 3, 4, 5 and 7 no pass is owed:
+        each changes what a line says, not what passes.
+
+      Commitment: every child's leak gate and its signature check rest on these two
+      comparisons.
+
+      Worst failure: a changed binary is accepted, or a trust list is read at a commit other
+      than the pinned one, and both print green.
+
+      Why the floor misses it: both fire only on a digest or a pin shape that no child holds
+      today, so ordinary runs never reach the new code.

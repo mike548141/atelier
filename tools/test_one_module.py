@@ -42,7 +42,7 @@ NEEDS = (
      "home": "instruments/ccstore.js",
      "allowed": {"tools/idhook.py": HOOK, "tools/titlehook.py": HOOK}},
     {"need": "find a session's subagent logs",
-     "shape": r"""["']subagents["']\)""",
+     "shape": r"""["']subagents["'][),]""",
      "home": "instruments/ccstore.js",
      "allowed": {"instruments/ccstore.py": PY_HALF,
                  "instruments/ccarchive": "it copies files by class and names the folder to know a sidecar there; "
