@@ -31,6 +31,8 @@ for (const name of ['age', 'age-keygen']) {
   if (REAL) fs.symlinkSync(path.join(path.dirname(REAL), name), path.join(BIN, name));
   else fs.writeFileSync(path.join(BIN, name), `#!/bin/sh\nexec '${process.execPath}' '${STANDIN}' ${name} "$@"\n`, { mode: 0o755 });
 }
+// Some tests make a key in this process, so it looks in the same folder as the tools it starts.
+process.env.PATH = `${BIN}${path.delimiter}${process.env.PATH || ''}`;
 test('which age these tests ran with', (t) => {
   t.diagnostic(REAL ? `the real one: ${REAL}` : 'THE STAND-IN, because the age program is not installed here: the writer is tested, the real age is not');
 });
