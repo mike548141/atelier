@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
+- **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
+  hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:
+  `current`, `reworded`, `drifted`, `legacy`, `absent`. They show as `msg-shim:` and `msg-hook:` on a
+  line under each row, with drift and gap lists and one count line that prints even at zero; `--json`
+  rows gain `msg_shim` and `msg_hook`. It is reported, never red: no exit code and no failing row
+  changes, and under `--from-github` the local `msg-hook` is `n/a`. The pre-commit functions take the
+  hook name and sample rather than being copied; `compare_hook`, `shim_state`, `hook_state` and
+  `_sample_at` gained a defaulted parameter, so existing callers read as before.
+- **Adopter action.** None. A clone without the hook installs it as `tools/commit-msg.sample` says.
+
 ### Changed (2026-12-15 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
 - **`tools/attribscan.py`** now needs a principal word, a name or a date in the same sentence as
   "ruled"; skips pending and negated forms ("awaiting his ruling", "not yet ruled"); reads the whole

@@ -96,3 +96,13 @@
         weeks apart and after the three already set, in the order built. The
         measurement fits both: `namescan` found nothing in atelier's titles, and
         `quotescan` fires only on commits touching one file.
+  - Note 2026-12-14 (the fleet-check leg only): `floorfleet` now reports the
+    commit-message hook, `.githooks/commit-msg` and a clone's installed one,
+    against `tools/commit-msg.sample` at the child's pin, by the same functions as
+    the pre-commit pair (`tools/floorfleet.py`, `tools/test_floorfleet.py`
+    `CommitMsgHookTest`). Reported, never red. Measured over the local fleet, read
+    only, before and after: exit 0 both, every existing field identical, 26 rows
+    (25 children and the parent) gaining two. Tracked file: 21 current, 3 drifted,
+    1 legacy, 1 absent. Installed here: 21 tracked, 3 drifted, 1 legacy, 1 none.
+    The fleet probes the five dated flips need were not run, and no hook was
+    installed anywhere.

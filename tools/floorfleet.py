@@ -147,6 +147,15 @@ WHAT THIS CANNOT SEE — read before trusting a clean board
   is a line of code that differs, `reworded` is the sample's code with other
   comments or blank lines. Each is shown on its own line, is amber, and changes
   no exit code. `compare_hook` says which sample (the one at the child's pin).
+- **The commit-message hook is a second, identical pair, and it is REPORTED, NEVER
+  RED** (`320/810`). `msg-shim:` is `.githooks/commit-msg` in the repo against
+  `tools/commit-msg.sample`; `msg-hook:` is the clone's installed one (machine-local,
+  `n/a` under `--from-github`). Same words, same functions as the pre-commit pair,
+  handed their own name and sample. A child without it is shown (a count line says
+  how many have it, zeros included) and fails nothing: none of it reaches `ok`,
+  `green` or an exit code. Why it matters: two checks (`namescan`, `quotescan`) run
+  on this plane only, so a clone without the hook runs neither locally and CI is
+  its only cover.
 - **Discovery is one level under the search roots by default**, and only repos
   carrying an atelier pin in CLAUDE.md. A child nested deeper, or one that never
   took a pin, is invisible — not red, just absent. This was the one absence the
@@ -309,6 +318,11 @@ class ChildFloor:
     detail: str
     hook: str = "unknown"
     shim: str = "unknown"
+    # The commit-message hook (320/810), read the same two ways as the pair
+    # above and with the same words. REPORTED, NEVER RED: nothing here reaches
+    # `ok`, `green` or an exit code, so a child without it fails nothing.
+    msg_hook: str = "unknown"
+    msg_shim: str = "unknown"
     # name -> (why, review-by). Empty strings mean a pre-C1 bare-list
     # declaration, which is exactly what the board needs to show as unmigrated.
     advisory: dict[str, tuple[str, str]] = field(default_factory=dict)
@@ -755,6 +769,10 @@ def read_boundary(repo: Path) -> tuple[str, str]:
 
 SHIM_PATH = ".githooks/pre-commit"
 HOOK_SAMPLE = "tools/pre-commit.sample"
+# The commit-message plane's hook (320/810): the same kind of file, so it is read
+# by the same functions below, handed its own name and sample.
+MSG_SHIM_PATH = ".githooks/commit-msg"
+MSG_HOOK_SAMPLE = "tools/commit-msg.sample"
 
 # The words for a hook file that names the registry (`floor.py`), by how it
 # compares with the sample it was copied from. Only `current` is the sample.
@@ -783,15 +801,17 @@ def _hook_code(lines: list[str]) -> list[str]:
     return [l for l in lines if l.strip() and (not l.lstrip().startswith("#") or l.startswith("#!"))]
 
 
-def _sample_at(ref: str | None) -> str | None:
-    """`tools/pre-commit.sample` in this tool's own atelier checkout at `ref`
-    (a commit), else None when atelier has no such commit or file."""
+def _sample_at(ref: str | None, sample: str = HOOK_SAMPLE) -> str | None:
+    """`sample` (default `tools/pre-commit.sample`) in this tool's own atelier
+    checkout at `ref` (a commit), else None when atelier has no such commit or
+    file. A child pinned before a sample existed has none at its pin, so it is
+    read against HEAD's, as for any other missing pin."""
     out = pins.git(["-C", str(main_checkout(Path(__file__).resolve().parent.parent)),
-                    "show", f"{ref or 'HEAD'}:{HOOK_SAMPLE}"], check=False)
+                    "show", f"{ref or 'HEAD'}:{sample}"], check=False)
     return out.stdout if out.returncode == 0 else None
 
 
-def compare_hook(text: str, pin: str | None) -> str:
+def compare_hook(text: str, pin: str | None, sample: str = HOOK_SAMPLE) -> str:
     """How a hook that names the registry compares with the sample: `current`,
     `reworded` (code the same, comments or blank lines not) or `drifted` (a line
     of code differs).
@@ -805,25 +825,32 @@ def compare_hook(text: str, pin: str | None) -> str:
     What this leaves: a hook that is the sample at an old pin reads `current`
     while the sample has moved on, the same way a floor copy does; the pin gap
     is where `pins.py` reports it, and a bump brings the new sample. Neither
-    word is red and neither changes an exit code: this reports, it never blocks."""
+    word is red and neither changes an exit code: this reports, it never blocks.
+
+    `sample` names the file to compare with: `tools/pre-commit.sample` unless the
+    caller is reading the commit-message hook (320/810), which is the same
+    comparison against `tools/commit-msg.sample`. One function, not two copies."""
     have = _hook_lines(text)
-    head = _sample_at(None)
+    head = _sample_at(None, sample)
     if head is not None and have == _hook_lines(head):
         return HOOK_CURRENT
-    sample = _sample_at(pin) if pin else None
-    if sample is None:
-        sample = head
-    if sample is None:
+    at_pin = _sample_at(pin, sample) if pin else None
+    if at_pin is None:
+        at_pin = head
+    if at_pin is None:
         return HOOK_DRIFTED  # no sample to read: nothing proves it current
-    want = _hook_lines(sample)
+    want = _hook_lines(at_pin)
     if have == want:
         return HOOK_CURRENT
     return HOOK_REWORDED if _hook_code(have) == _hook_code(want) else HOOK_DRIFTED
 
 
-def shim_state(read, child: Path) -> str:
+def shim_state(read, child: Path, path: str = SHIM_PATH,
+               sample: str = HOOK_SAMPLE) -> str:
     """Is the *tracked* pre-commit shim in the repo, does it route through the
     registry rather than naming scanners itself, and is it the sample?
+    `path` and `sample` default to the pre-commit pair; the commit-message hook
+    is read by handing in `MSG_SHIM_PATH` and `MSG_HOOK_SAMPLE` (320/810).
 
     Unlike `hook_state` this is answerable on **either plane**, because
     `.githooks/pre-commit` is a file in the repository. It is the half of the
@@ -832,27 +859,30 @@ def shim_state(read, child: Path) -> str:
 
     absent, legacy (names scanners itself), then `compare_hook`'s three words.
     """
-    text = read(child, SHIM_PATH)
+    text = read(child, path)
     if text is None:
         return "absent"
     if "floor.py" not in text:
         return "legacy"
-    return compare_hook(text, pins.pin_in(read(child, "CLAUDE.md")))
+    return compare_hook(text, pins.pin_in(read(child, "CLAUDE.md")), sample)
 
 
-def hook_state(child: Path) -> str:
+def hook_state(child: Path, name: str = "pre-commit",
+               sample: str = HOOK_SAMPLE) -> str:
     """Is a scan hook installed in THIS clone, does it route through the
     registry, and is it the sample? Machine-local by nature — see the
     docstring's residual. `tracked` or `installed` (by where it lives) when it
-    is the sample; `reworded` or `drifted` (see `compare_hook`) when it is not."""
+    is the sample; `reworded` or `drifted` (see `compare_hook`) when it is not.
+    `name` is the hook file (`pre-commit`, or `commit-msg` with
+    `MSG_HOOK_SAMPLE`, 320/810)."""
     hooks_path = subprocess.run(
         ["git", "-C", str(child), "config", "--get", "core.hooksPath"],
         capture_output=True, text=True, check=False,
         env=filewalk.other_repo_env()).stdout.strip()
     candidates = []
     if hooks_path:
-        candidates.append(child / hooks_path / "pre-commit")
-    candidates.append(child / ".git" / "hooks" / "pre-commit")
+        candidates.append(child / hooks_path / name)
+    candidates.append(child / ".git" / "hooks" / name)
     for hook in candidates:
         try:
             if not hook.is_file() or _size_capped(hook):
@@ -861,7 +891,7 @@ def hook_state(child: Path) -> str:
         except OSError:
             continue
         if "floor.py" in text:
-            how = compare_hook(text, pins.pin_in(_read_local(child, "CLAUDE.md")))
+            how = compare_hook(text, pins.pin_in(_read_local(child, "CLAUDE.md")), sample)
             if how == HOOK_CURRENT:
                 return "tracked" if hooks_path else "installed"
             return how
@@ -989,6 +1019,8 @@ def evaluate_parent(atelier: Path) -> ChildFloor:
     info.is_parent = True
     info.hook = hook_state(atelier)
     info.shim = shim_state(_read_local, atelier)
+    info.msg_hook = hook_state(atelier, "commit-msg", MSG_HOOK_SAMPLE)
+    info.msg_shim = shim_state(_read_local, atelier, MSG_SHIM_PATH, MSG_HOOK_SAMPLE)
     info.workflow = carrier
     return info
 
@@ -1314,6 +1346,8 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
     return ChildFloor(name=repo.name, path=str(repo), state=state, detail=detail,
                       deferments=deferments,
                       hook=hook_state(repo), shim=shim_state(read, repo),
+                      msg_hook=hook_state(repo, "commit-msg", MSG_HOOK_SAMPLE),
+                      msg_shim=shim_state(read, repo, MSG_SHIM_PATH, MSG_HOOK_SAMPLE),
                       advisory=advisory, advisory_kind=advisory_kind,
                       disabled=disabled,
                       disabled_review_by=disabled_review_by, local=local,
@@ -1597,7 +1631,7 @@ def unreadable_row(slug: str, status: bool = False) -> ChildFloor:
         name=slug, path="", state="unknown",
         detail="could not read this repo's CLAUDE.md (403, rate limit or "
                "transient error) — enrolment UNKNOWN, not absent",
-        hook="n/a", shim="unknown")
+        hook="n/a", shim="unknown", msg_hook="n/a", msg_shim="unknown")
     if status:
         row.run = "unknown"
         row.run_detail = ("not read — discovery could not reach this repo, so "
@@ -1627,6 +1661,11 @@ HOOK_ICON = {"tracked": "✅", "installed": "✅", "legacy": "⚠️", "none": "
 # --remote these icons carry an estate-wide claim, not a machine-local one.
 SHIM_ICON = {"current": "✅", "legacy": "⚠️", "absent": "❌", "unknown": "⚠️",
              HOOK_REWORDED: "📝", HOOK_DRIFTED: "⚠️"}
+# The commit-message hook (320/810) is reported and never red, so the icons that
+# mean "missing" are amber here: a ❌ beside a row that fails nothing would read
+# as a verdict this tool does not give.
+MSG_SHIM_ICON = {**SHIM_ICON, "absent": "⚠️"}
+MSG_HOOK_ICON = {**HOOK_ICON, "none": "⚠️"}
 # Only `passing` is green. `behind` and `no-result` are amber because something
 # ran; everything else is a red, including `unknown` — see ChildFloor.green.
 RUN_ICON = {"passing": "✅", "failing": "🛑", "actions-off": "🛑",
@@ -1677,6 +1716,23 @@ def _ci_off_line(i: ChildFloor, today: str) -> str:
     return f"{RULED_OFF_ICON} ci-off declared ({dates}), covers {covers}"
 
 
+def _msg_count_line(infos: list[ChildFloor]) -> str:
+    """One line counting the commit-message hook across the rows, every run, so
+    a zero is printed rather than implied. `present` is a file that routes
+    through the registry (`current`, `reworded` or `drifted`); `local` is the
+    per-clone hook, counted only where it was read (`n/a` rows are left out and
+    said so, as they are not a finding)."""
+    n = len(infos)
+    present = sum(i.msg_shim in (HOOK_CURRENT, HOOK_REWORDED, HOOK_DRIFTED) for i in infos)
+    current = sum(i.msg_shim == HOOK_CURRENT for i in infos)
+    read = [i for i in infos if i.msg_hook != "n/a"]
+    local = sum(i.msg_hook in ("tracked", "installed", HOOK_REWORDED, HOOK_DRIFTED)
+                for i in read)
+    return (f"  Commit-message hook (reported, never red): tracked file present "
+            f"{present} of {n} ({current} the sample); local hook installed "
+            f"{local} of {len(read)} read ({n - len(read)} not read)")
+
+
 def render(infos: list[ChildFloor], remote: bool, status: bool = False,
            discovery: Discovery | None = None) -> str:
     plane = "GitHub default branches" if remote else "local working copies"
@@ -1708,6 +1764,13 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
             else:
                 lines.append(f"      {RUN_ICON.get(i.run, '?')} "
                              f"run:{i.run:<12} {i.run_detail}")
+        # The commit-message hook (320/810), on its own line so the row above
+        # keeps its columns. Printed for every row, "n/a" and "unknown" included:
+        # a field that only appears when it is bad cannot be compared run to run.
+        lines.append(f"      {MSG_SHIM_ICON.get(i.msg_shim, '?')} "
+                     f"msg-shim:{i.msg_shim:<8} "
+                     f"{MSG_HOOK_ICON.get(i.msg_hook, '?')} "
+                     f"msg-hook:{i.msg_hook}")
         # The parent's own branch-boundary check (115/180, AP1) — never set
         # for a child, and blank ("") whenever no plane this run asked for
         # reads GitHub. Its own line for the same reason `run:` is: the
@@ -1974,6 +2037,33 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         lines.append("")
         lines.append("  Local hook gaps (this machine only — core.hooksPath never "
                      "travels): " + ", ".join(hookless))
+
+    # The commit-message hook (320/810): drift lines, gap lines and one count
+    # line, none of them red. The count line prints every run, zeros included.
+    for word, what in ((HOOK_DRIFTED, "a line of code differs from tools/commit-msg.sample"),
+                       (HOOK_REWORDED, "the code is the sample's, comments or blank lines differ")):
+        shimmed = [i.name for i in infos if i.msg_shim == word]
+        if shimmed:
+            lines.append("")
+            lines.append(f"  Commit-message shim {word} ({what}; compared as at its pin): "
+                         + ", ".join(shimmed))
+        hooked = [i.name for i in infos if i.msg_hook == word]
+        if hooked:
+            lines.append("")
+            lines.append(f"  Commit-message local hook {word} ({what}; this machine only): "
+                         + ", ".join(hooked))
+    msg_shimless = [i.name for i in infos if i.msg_shim in ("absent", "legacy")]
+    if msg_shimless:
+        lines.append("")
+        lines.append(f"  Commit-message shim missing or stale ({plane}; reported, "
+                     "never red): " + ", ".join(msg_shimless))
+    msg_hookless = [i.name for i in infos if i.msg_hook in ("none", "legacy")]
+    if msg_hookless:
+        lines.append("")
+        lines.append("  Commit-message local hook gaps (this machine only; reported, "
+                     "never red): " + ", ".join(msg_hookless))
+    lines.append("")
+    lines.append(_msg_count_line(infos))
 
     # 115/120: one line, for the registry every repo floats on. Reported, and
     # read from this checkout's floor.py, so it carries no per-repo cost.
@@ -2277,6 +2367,7 @@ def main(argv: list[str] | None = None) -> int:
         # deliberately has none, so a red here would be a false one on every row.
         for i in infos:
             i.hook = "n/a"
+            i.msg_hook = "n/a"
     # The parent goes on its own board. Discovery walks children, so without
     # this the one repo that DEFINES the floor is the one repo never checked
     # against it (roadmap A5b). Read locally even under --remote: --remote
@@ -2298,6 +2389,7 @@ def main(argv: list[str] | None = None) -> int:
                            "no run history to read")
     if args.from_github:
         parent.hook = "n/a"
+        parent.msg_hook = "n/a"
     # The parent-row boundary check (115/180, AP1): atelier's OWN main-branch
     # ruleset, never a child's. Read whenever a plane this run already talks
     # to GitHub on — --remote, --status or --from-github (which implies

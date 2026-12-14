@@ -3036,7 +3036,12 @@ complete. Each module's docstring is its full manual.
   (ADR 0008; `docs/method/PROPAGATION.md`). Its `shim:` and `hook:` columns also
   compare the hook file with `tools/pre-commit.sample` as it stood at the child's
   pin: `drifted` is a changed line of code, `reworded` a changed comment only.
-  Neither is red.
+  Neither is red. The commit-message hook (`.githooks/commit-msg` against
+  `tools/commit-msg.sample`, `320/810`) is read by the same functions and shown on
+  a line under each row (`msg-shim:`, `msg-hook:`; `msg_shim`, `msg_hook` in
+  `--json`) with a count line. It is **reported, never red**: a child without it
+  fails nothing and changes no exit code, and the count line prints with its zeros.
+  Under `--from-github` the local `msg-hook` is `n/a`, as `hook` is.
 
 ### `ci-off` — a child whose CI is off by ruling (`320/1010`)
 

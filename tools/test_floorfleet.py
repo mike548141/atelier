@@ -322,7 +322,7 @@ class TrackedShimTest(unittest.TestCase):
         the same file reads drifted."""
         old = self.SAMPLE.replace("python3 not found on PATH", "no python3", 1)
         samples = {None: self.SAMPLE, "abc1234": old}
-        with mock.patch.object(floorfleet, "_sample_at", side_effect=lambda ref: samples.get(ref)):
+        with mock.patch.object(floorfleet, "_sample_at", side_effect=lambda ref, sample=None: samples.get(ref)):
             self.assertEqual(self._shim(old, "pinned atelier@abc1234\n"), "current")
             self.assertEqual(self._shim(old), "drifted")
             self.assertEqual(self._shim(old, "pinned atelier@ffffff0\n"), "drifted", "a pin atelier lacks")
@@ -392,6 +392,152 @@ class TrackedShimTest(unittest.TestCase):
                                        hook="tracked", shim="current")]
         out = floorfleet.render(infos, remote=True)
         self.assertNotIn("Tracked shim missing", out)
+
+
+class CommitMsgHookTest(unittest.TestCase):
+    """320/810: the commit-message hook is read by the SAME functions as the
+    pre-commit one, handed its own path and sample, and it is reported, never
+    red. A child without it fails nothing."""
+
+    MSG_SAMPLE = (TOOLS_DIR / "commit-msg.sample").read_text()
+    PRE_SAMPLE = (TOOLS_DIR / "pre-commit.sample").read_text()
+
+    def _repo(self, tmp: str, msg: str | None, pre: str | None = None) -> Path:
+        repo = Path(tmp) / "child"
+        (repo / ".github" / "workflows").mkdir(parents=True)
+        (repo / ".github" / "workflows" / "floor.yml").write_text(THIN_CALLER)
+        for rel, text in ((floorfleet.MSG_SHIM_PATH, msg), (floorfleet.SHIM_PATH, pre)):
+            if text is not None:
+                p = repo / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text)
+        return repo
+
+    def _msg(self, text: str | None, pre: str | None = None) -> str:
+        with tempfile.TemporaryDirectory() as td:
+            return floorfleet.evaluate(self._repo(td, text, pre), remote=False).msg_shim
+
+    def test_the_sample_is_current_and_no_file_is_absent(self):
+        self.assertEqual(self._msg(self.MSG_SAMPLE), "current")
+        self.assertEqual(self._msg(None), "absent")
+
+    def test_a_hook_naming_scanners_itself_is_legacy(self):
+        self.assertEqual(self._msg("#!/bin/sh\npython3 tools/namescan.py\n"), "legacy")
+
+    def test_it_is_compared_with_its_own_sample_not_the_pre_commit_one(self):
+        # The pre-commit sample routes through floor.py, so a function that
+        # compared the wrong pair would read it as current here.
+        self.assertEqual(self._msg(self.PRE_SAMPLE), "drifted")
+        self.assertEqual(self._msg(self.MSG_SAMPLE.replace("# WHY THIS FILE EXISTS", "# Why", 1)),
+                         "reworded")
+        self.assertEqual(self._msg(self.MSG_SAMPLE.replace("BLOCKING (fail closed)", "blocking", 1)),
+                         "drifted")
+
+    def test_the_two_hooks_are_read_independently(self):
+        with tempfile.TemporaryDirectory() as td:
+            info = floorfleet.evaluate(self._repo(td, None, self.PRE_SAMPLE), remote=False)
+        self.assertEqual((info.shim, info.msg_shim), ("current", "absent"))
+        with tempfile.TemporaryDirectory() as td:
+            info = floorfleet.evaluate(self._repo(td, self.MSG_SAMPLE, None), remote=False)
+        self.assertEqual((info.shim, info.msg_shim), ("absent", "current"))
+
+    def test_the_sample_is_read_at_the_childs_pin_then_head(self):
+        old = self.MSG_SAMPLE.replace("python3 not found on PATH", "no python3", 1)
+        seen = []
+
+        def at(ref, sample=floorfleet.HOOK_SAMPLE):
+            seen.append(sample)
+            return {None: self.MSG_SAMPLE, "abc1234": old}.get(ref)
+        with tempfile.TemporaryDirectory() as td:
+            repo = self._repo(td, old)
+            (repo / "CLAUDE.md").write_text("pinned atelier@abc1234\n")
+            with mock.patch.object(floorfleet, "_sample_at", side_effect=at):
+                self.assertEqual(floorfleet.evaluate(repo, remote=False).msg_shim, "current")
+        self.assertEqual(set(seen), {floorfleet.MSG_HOOK_SAMPLE})
+
+    def test_an_installed_hook_is_compared_the_same_way(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "child"
+            (repo / ".git" / "hooks").mkdir(parents=True)
+            hook = repo / ".git" / "hooks" / "commit-msg"
+            (repo / ".git" / "hooks" / "pre-commit").write_text(self.PRE_SAMPLE)
+            for text, want in ((self.MSG_SAMPLE, "installed"),
+                               (self.MSG_SAMPLE.replace("# WHY THIS FILE EXISTS", "# Why", 1), "reworded"),
+                               ("#!/bin/sh\nexec python3 tools/floor.py\n", "drifted"),
+                               ("#!/bin/sh\npython3 tools/namescan.py\n", "legacy")):
+                hook.write_text(text)
+                self.assertEqual(floorfleet.hook_state(repo, "commit-msg", floorfleet.MSG_HOOK_SAMPLE), want)
+            hook.unlink()
+            # Only the pre-commit hook is there: the pre-commit column does not
+            # leak into the commit-msg one.
+            self.assertEqual(floorfleet.hook_state(repo, "commit-msg", floorfleet.MSG_HOOK_SAMPLE), "none")
+            self.assertEqual(floorfleet.hook_state(repo), "installed")
+
+    def test_a_child_without_it_is_reported_and_never_red(self):
+        for msg in (None, "#!/bin/sh\npython3 tools/namescan.py\n", self.PRE_SAMPLE):
+            with tempfile.TemporaryDirectory() as td:
+                repo = self._repo(td, msg, self.PRE_SAMPLE)
+                r = subprocess.run([sys.executable, str(TOOLS_DIR / "floorfleet.py"), "--child",
+                                    str(repo), "--check", "--atelier", str(TOOLS_DIR.parent)],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                info = floorfleet.evaluate(repo, remote=False)
+                self.assertTrue(info.ok and info.green and info.holds(False))
+
+    def test_render_prints_the_columns_and_a_count_line_even_at_zero(self):
+        infos = [floorfleet.ChildFloor("a", "/a", "wired", "ok", msg_hook="none", msg_shim="absent"),
+                 floorfleet.ChildFloor("b", "/b", "wired", "ok", msg_hook="installed", msg_shim="current"),
+                 floorfleet.ChildFloor("c", "/c", "wired", "ok", msg_hook="n/a", msg_shim="drifted")]
+        out = floorfleet.render(infos, remote=False)
+        self.assertIn("msg-shim:absent", out)
+        self.assertIn("msg-hook:n/a", out)
+        self.assertIn("tracked file present 2 of 3 (1 the sample); local hook installed 1 of 2 read "
+                      "(1 not read)", out)
+        self.assertIn("Commit-message shim missing or stale", out)
+        self.assertIn("Commit-message local hook gaps", out)
+        self.assertIn("Commit-message shim drifted", out)
+        # The pre-commit gap lines are not about this hook and must not mention it.
+        self.assertNotIn("Tracked shim missing", out)
+        self.assertNotIn("Local hook gaps", out)
+        zero = floorfleet.render([floorfleet.ChildFloor("a", "/a", "wired", "ok")], remote=False)
+        self.assertIn("tracked file present 0 of 1 (0 the sample); local hook installed 0 of 1 read", zero)
+
+    def test_json_carries_both_fields_for_every_row(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = self._repo(td, None, self.PRE_SAMPLE)
+            r = subprocess.run([sys.executable, str(TOOLS_DIR / "floorfleet.py"), "--child", str(repo),
+                                "--json", "--atelier", str(TOOLS_DIR.parent)],
+                               capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = json.loads(r.stdout)["children"]
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertIn("msg_shim", row)
+            self.assertIn("msg_hook", row)
+            self.assertIn("shim", row)
+            self.assertIn("hook", row)
+        child = [x for x in rows if not x["is_parent"]][0]
+        self.assertEqual((child["shim"], child["msg_shim"]), ("current", "absent"))
+
+    def test_the_remote_modes_handle_it_as_the_pre_commit_columns_are(self):
+        # The tracked file is read from the default branch; the local hook is not
+        # read at all in --from-github, and is "n/a", not "none".
+        row = floorfleet.unreadable_row("o/x")
+        self.assertEqual((row.hook, row.shim, row.msg_hook, row.msg_shim),
+                         ("n/a", "unknown", "n/a", "unknown"))
+        text = self.MSG_SAMPLE
+        self.assertEqual(floorfleet.shim_state(lambda c, p: text if p == floorfleet.MSG_SHIM_PATH else None,
+                                               Path("/x"), floorfleet.MSG_SHIM_PATH, floorfleet.MSG_HOOK_SAMPLE),
+                         "current")
+        out = floorfleet.render([floorfleet.ChildFloor("a", "/a", "wired", "ok", hook="n/a", shim="current",
+                                                       msg_hook="n/a", msg_shim="current")], remote=True)
+        self.assertIn("msg-hook:n/a", out)
+        self.assertNotIn("Commit-message local hook gaps", out)
+
+    def test_the_parent_row_reads_it(self):
+        info = floorfleet.evaluate_parent(TOOLS_DIR.parent)
+        self.assertIn(info.msg_shim, ("current", "reworded", "drifted"))
+        self.assertNotEqual(info.msg_hook, "unknown")
 
 
 class ParentRowTest(unittest.TestCase):
