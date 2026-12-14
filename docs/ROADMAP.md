@@ -40,7 +40,7 @@ line, so they overlap Open and Claimed.
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 1 | 0 | 0 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
 | ✅ [Session archive — decided 2026-07-23](roadmap/250-session-archive-decided-2026-07-23/README.md) | 0 | 0 | 0 | 0 |
-| [Sharing — public since 2026-07-10 (ADR 0005)](roadmap/260-sharing-public-since-2026-07-10-adr-0005/README.md) | 3 | 1 | 0 | 0 |
+| [Sharing — public since 2026-07-10 (ADR 0005)](roadmap/260-sharing-public-since-2026-07-10-adr-0005/README.md) | 4 | 0 | 0 | 0 |
 | [Open questions](roadmap/270-open-questions/README.md) | 3 | 0 | 0 | 0 |
 | [Cross-session channel — coordination git cannot carry (Mike commissioned 2026-08-17)](roadmap/280-cross-session-channel-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 1 | 0 | 1 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 0 | 1 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 276 | 4 | 113 | 43 |
+| **All sections** | 277 | 3 | 113 | 43 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -384,7 +384,7 @@ line, so they overlap Open and Claimed.
 
 - [ ] [One real peer adoption](roadmap/260-sharing-public-since-2026-07-10-adr-0005/010-one-real-peer-adoption.md)
 - [ ] [Practice/instance restructure](roadmap/260-sharing-public-since-2026-07-10-adr-0005/020-practice-instance-restructure.md)
-- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-tidy) [Exercise the interactive fill…](roadmap/260-sharing-public-since-2026-07-10-adr-0005/030-exercise-the-interactive-fill-bundled-mode-sca.md)
+- [ ] [Exercise the interactive fill + bundled-mode scaffold end-to-end](roadmap/260-sharing-public-since-2026-07-10-adr-0005/030-exercise-the-interactive-fill-bundled-mode-sca.md)
 - [ ] [P8 — traffic harvest: keep the history GitHub's 14-day window…](roadmap/260-sharing-public-since-2026-07-10-adr-0005/100-p8-traffic-harvest-keep-the-history-github-s-1.md)
 
 ## Open questions

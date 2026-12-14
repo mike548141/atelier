@@ -120,8 +120,9 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    site; an infra or docs repo has none, so write the stated no-gate note
    REPO-STANDARD asks for rather than copying the nearest), and (for any repo
    inheriting house doctrine) `workflows/floor.yml`→`.github/workflows/floor.yml`
-   — the scanner floor that runs atelier's public tools in CI (step 6). Seed `SECURITY.md` only when the repo is public or about to be (its own header
-   says so); a private repo does not get one. Put the
+   — the scanner floor that runs atelier's public tools in CI (step 6). Seed `SECURITY.md`
+   only when the repo is public or about to be (its own header says so); a private
+   repo does not get one. Put the
    product in its subfolder (`site/`, `src/`, …). Do **not** commit **either**
    `.claude/` settings file — copy both in for the ergonomics, both stay
    gitignored: `settings.local.json` because it is one person's preferences,
@@ -159,7 +160,7 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
      improvised (the pin's referent becomes the plugin version; ADR 0002 fork,
      named in the design ADR). Its placeholders are `<plugin-path>` (the
      plugin's install directory — `$SRC`, absolute) and `<VERSION>` (the
-     `version` in `$SRC/.claude-plugin/plugin.json`). Exercised 2026-12-15: the
+     `version` in `$SRC/.claude-plugin/plugin.json`). Exercised 2026-12-14: the
      plugin carries **no** `version` any more (the commit is the version;
      PROPAGATION.md § *The bundled-mode variant* says so), so there is nothing
      there to read. Stamp the install directory's own name instead (a GitHub
@@ -219,7 +220,7 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    # floor at the stamped pin, so a dropped marker or a reworded line shows here):
    python3 "$ATELIER_TOOLS/stampscan.py" --require-floor-stamp --root . CLAUDE.md
    # bundled mode; the plugin has no "version", so this prints nothing and
-   # exits 1 (observed 2026-12-15): check the heading's <VERSION> against
+   # exits 1 (observed 2026-12-14): check the heading's <VERSION> against
    # the install directory's name by eye instead.
    # stampscan cannot check a bundled stamp: run as above it exits 2 ("no
    # stamped block was verified … 1 unverified at the pin"), the hook plane
@@ -270,7 +271,7 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    prevent, and it has happened here for real (2026-07-10).
 
    **A first commit on a new machine is also blocked until the machine has a
-   `leakscan` term list** (exercised 2026-12-15: `leakscan: --require-terms set
+   `leakscan` term list** (exercised 2026-12-14: `leakscan: --require-terms set
    but no local term list found`, exit 2, nothing a marker or ignore clears).
    It is once per machine, not per repo: `cp "$SRC/tools/leakscan-terms.example.txt"
    ~/.claude/leakscan-terms.txt`, then fill it with the principal's own names,

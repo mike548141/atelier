@@ -391,7 +391,9 @@ and the **Source & drift** bullet becomes:
   At session start run
   `grep '"version"' "<plugin-path>/.claude-plugin/plugin.json"`; a version
   other than `<VERSION>` means the house doctrine moved — read the plugin's
-  `CHANGELOG.md`, then bump the pin above deliberately.
+  `CHANGELOG.md`, then bump the pin above deliberately. If that file is not
+  there, the plugin was updated or removed since this repo was scaffolded: find
+  its new directory, re-run `/atelier:repo hook`, then bump the pin the same way.
 ```
 
 Every other line is identical to the block above — the floor, concurrency,

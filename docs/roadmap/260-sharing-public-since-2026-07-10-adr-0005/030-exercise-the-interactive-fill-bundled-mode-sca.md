@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-tidy) **Exercise the interactive fill + bundled-mode scaffold end-to-end**
+- [ ] **Exercise the interactive fill + bundled-mode scaffold end-to-end**
       — owed post-ship; both flagged unexercised (model-prose, proven at
       use) in the CHANGELOG's own honesty note. Per VA2 (2026-07-23) the
       exercise now includes the **plugin-update case**: install 0.2.0,
@@ -9,7 +9,7 @@
       before the observation (the honest fix is the exercise, not a guessed
       sentence).
 
-      2026-12-15 — exercised (worker, queue run). **Run:** `/atelier:repo create`
+      2026-12-14 — exercised (worker, queue run). **Run:** `/atelier:repo create`
       followed step by step as an invented adopter (example.com address, a synthetic
       HOME, a local bare repo standing in for the `gh repo create` remote). Two plugin
       versions stood in as two `git archive` copies of this repo, one directory per
@@ -55,11 +55,9 @@
       drops the principal's first name. **Left, not mine:** (a) whether to put a
       `version` back in plugin.json, or what the bundled pin should mean now, is the
       principal's call (`PROPAGATION.md` SY6); the skill now stamps the directory
-      name and says so. (b) The item's second ask, make the variant's drift bullet in
-      `docs/method/PROPAGATION.md` say what a missing path means, is a doctrine
-      edit: proposed words, "if the path does not exist the plugin was updated or
-      removed since this repo was scaffolded; find the new directory, re-run
-      `/atelier:repo hook`, then bump the pin deliberately". (c) `stampscan` does not
+      name and says so. (b) Done by the orchestrator: the variant's drift bullet in
+      `docs/method/PROPAGATION.md` now says what a missing path means, as VA2 asked,
+      after the observation and not before it. (c) `stampscan` does not
       know the bundled variant (a tool change). (d) The hook's blocked-commit message
       says `<atelier-path>/tools`, which a plugin adopter has no such thing as; it
       should name `/atelier:repo hook` (`.githooks/pre-commit`, a tool). (e) No action

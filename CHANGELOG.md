@@ -5,7 +5,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
-### Changed (2026-12-15 — `/atelier:repo create` and `hook` after a real run, `260/030`)
+### Changed (2026-12-14 — `/atelier:repo create` and `hook` after a real run, `260/030`)
 - The scaffold was run end to end for the first time, in bundled mode from a stand-in plugin install, then
   through a plugin update. The skill text now says what the run showed: the plugin carries no `version`
   for `<VERSION>` to read (stamp the install directory's name; the stamped `grep` prints nothing);
@@ -16,6 +16,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `SECURITY.md` are said plainly. `hook.md` now quotes what the blocked commit prints after an update and
   says the stamped paths are not re-pointed. `docs/build/templates/gitignore` no longer names the
   principal in a scaffolded repo's `.gitignore`.
+- The bundled-mode drift bullet (`docs/method/PROPAGATION.md`) says what a missing plugin path means.
 - **Adopter action.** None; a repo already scaffolded keeps what it has.
 
 ### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
