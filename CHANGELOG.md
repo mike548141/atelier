@@ -31,17 +31,6 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   § *`sessionguard.py`*. Anyone who copies `modelguard.py` out of `tools/` now needs `commandwords.py`
   beside it.
 
-### Changed (2026-12-15 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
-
-- **`tools/attribscan.py`** now needs a principal word, a name or a date in the same sentence as
-  "ruled"; skips pending and negated forms ("awaiting his ruling", "not yet ruled"); reads the whole
-  list item, and across a blank line after a colon, for the evidence; accepts four-digit board ids,
-  `reviews/` paths, a bare ADR name and a named session; and exempts files under `decisions/`. Each
-  loosening has a test of the false hit it removes and of the nearby real claim it must still catch.
-  The warn-until date, 2027-02-08, and whether the check blocks are unchanged. Measured: about 67% of
-  hits real (was about 31%), about 74% of the old scanner's real hits still found; counts in the item.
-- **Adopter action.** None. A repo that put an `attribscan:allow` marker on a false hit may now delete it.
-
 ### Fixed (2026-12-14 — six checks that compared or read less than they said, `350/020`)
 - **`leakscan` lists and compares a binary's whole SHA-256** (item 1). `--binary-entries` and the findings
   print all 64 characters. An old entry of 16 to 63 characters is still read, with a warning per line that
@@ -79,8 +68,6 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Not changed: the older `x:xapmeta` XMP root (GF3).** Adobe's specification Part 1, section 7.3.3,
   names only `x:xmpmeta`; the reviewer's recollection did not check out. Such a packet still reads as
   `xmp:unknown`, which fails closed.
-
-### Added (2026-12-14 — thirteen more scanners say "all accepted" apart from "clean", `020/040`)
 
 ### Added (2026-12-14 — fifteen more scanners say "all accepted" apart from "clean", `020/040`)
 
