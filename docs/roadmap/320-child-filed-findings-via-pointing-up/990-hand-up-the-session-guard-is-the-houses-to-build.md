@@ -153,9 +153,14 @@
       function is the same code but three, whose new behaviour is switched by a new
       argument, and 12 probe commands gave identical answers from the old and new file
       under both Pythons.
-      **The bar** (its pass is `160/2160`). **Commitment:** `modelguard` from this landing,
-      and every session's shell calls once it is installed. **Worst failure:** a kill it
-      misreads goes through while everyone believes they are protected, or a false block
-      stops ordinary work in every session. **Why the floor misses it:** the tests and the
-      replay hold shapes already seen, a missed kill looks like any other call, and no test
-      opens the real dialog.
+
+      The bar (its pass is `160/2160`):
+
+      Commitment: `modelguard` rests on the shared tokeniser from this landing, and every
+      session's shell calls rest on the guard once it is installed.
+
+      Worst failure: a kill it misreads goes through while everyone believes they are
+      protected, or a false block stops ordinary work in every session.
+
+      Why the floor misses it: the tests and the replay hold shapes already seen, a missed
+      kill looks like any other call, and no test opens the real dialog.
