@@ -108,8 +108,6 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   content; --audit compares the bytes)`. The man page says so too. The count and the behaviour are the same.
 - **`allowmarker --census` says how many files it did not read** (item 7), over 3 MB or unreadable, and
   names them; a census that skipped nothing prints `0 file(s) not read`.
-- **Not done:** item 6 (`ccclose` and `ccopen`).
-
 - **`ccclose` and `ccopen` say when they did not read everything** (item 6). Both read a repo's open pull
   requests to the end of the list (it stopped at 100 in silence) and, past 1000, say the list was cut and at
   how many; `--json` carries `listed` and `listCut`. `ccclose` names each board file it did not read for claims
