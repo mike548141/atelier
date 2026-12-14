@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-15 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
+- **`tools/attribscan.py`** now needs a principal word, a name or a date in the same sentence as
+  "ruled"; skips pending and negated forms ("awaiting his ruling", "not yet ruled"); reads the whole
+  list item, and across a blank line after a colon, for the evidence; accepts four-digit board ids,
+  `reviews/` paths, a bare ADR name and a named session; and exempts files under `decisions/`. Each
+  loosening has a test of the false hit it removes and of the nearby real claim it must still catch.
+  The warn-until date, 2027-02-08, and whether the check blocks are unchanged. Measured: about 67% of
+  hits real (was about 31%), about 74% of the old scanner's real hits still found; counts in the item.
+- **Adopter action.** None. A repo that put an `attribscan:allow` marker on a false hit may now delete it.
+
 ### Fixed (2026-12-14 — standardising a repo no longer risks its one-file board, `160/1690`)
 - **`/atelier:repo create` on an existing repo, and the fleet sweep's adoption**, now tell three board
   cases apart by what is on disk: a one-file board, the store form, or no board. The old wording took a

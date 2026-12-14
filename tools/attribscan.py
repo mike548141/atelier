@@ -104,7 +104,11 @@ _SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "__pycache__",
                         ".mypy_cache", ".pytest_cache", "dist", "build", ".tox"})
 
 MAX_LISTED = 40   # findings printed before an over-cap line
-WINDOW = 3        # lines either side of a hit, within the block
+WINDOW = 3        # lines either side of a hit, within a paragraph block
+COLON_REACH = 6   # lines read after a blank line that follows a colon or a heading
+ITEM_REACH = 8    # lines either side of a hit, within its list item: a 300-line
+                  # item is not one claim's evidence, and a quote 25 lines off is
+                  # about something else
 
 # The word itself, never `overruled`, `ruled out`, `ruled-out`, `ruled it out`.
 _RULED_RX = re.compile(
@@ -117,18 +121,111 @@ _ROLE_RX = re.compile(
 # Case-sensitive on purpose: a capitalised word before `'s ruling` is a name.
 _NAME_RULING_RX = re.compile(r"\b[A-Z][a-z]+['’]s\s+(?:ruling|directive)\b")
 
-_QUOTE_RX = re.compile(r'["“][^"“”]{2,}["”]')
-_CITATION_RX = re.compile(
-    r"\bADR[- ]?\d|decisions/|sessions/|\btranscript\b|\bsession\s+[0-9a-f]{6,}\b"
-    r"|\b\d{3}/\d{3}(?:/\d{3})?\b",
+# A bare `ruled` is an attribution only when the same sentence names the
+# principal (a pronoun or role word; a name right before it; `ruled by Name`,
+# `RULED (Name)`) or states a dated ruling (`ruled 2026-08-23`, the incident's
+# own form). "as ruled", "the ruled wording", a review's own RULED verdict name
+# nobody, so they are not an attribution of his. A name that is really an agent,
+# a tool or a sentence opener is not a name here.
+_PRINCIPAL_WORD_RX = re.compile(r"\b(?:he|him|his|himself|owner|principal)\b",
+                                re.IGNORECASE)
+_NAME_BEFORE_RX = re.compile(
+    r"(?<![\w'’-])([A-Z][A-Za-z]{2,})(?:\s+(?:and|&)\s+[A-Z][A-Za-z]+)?\s+"
+    r"(?:(?:\w+ly|also|then|later|had|has|have|first|again|already|just|now|"
+    r"himself|herself)\s+)*$")
+_RULED_BY_NAME_RX = re.compile(
+    r"^ruled\s*(?:\(\s*)?(?:by\s+)?(?:the\s+)?([A-Z][A-Za-z]+)", re.IGNORECASE)
+_RULED_DATED_RX = re.compile(r"^ruled(?:\s+on)?\s+\d{4}-\d\d-\d\d\b", re.IGNORECASE)
+_NOT_A_NAME = frozenset(n.lower() for n in (
+    "Claude", "Fable", "Opus", "Sonnet", "Haiku", "Mythos", "Codex", "Gemini",
+    "Agent", "Run", "Session", "Worker", "Reviewer", "Atelier", "Board",
+    "The", "This", "That", "These", "Those", "It", "We", "They", "You", "There",
+    "Here", "Who", "Which", "What", "When", "Where", "If", "As", "And", "But",
+    "Or", "So", "Then", "Also", "Not", "Never", "Once", "Just", "Has", "Have",
+    "Had", "Is", "Was", "Were", "Are", "Be", "Been", "Being", "Nobody", "No",
+    "None", "Everyone", "Someone", "Anyone", "One", "All", "Both", "Each",
+    "Licence", "License", "Decision", "Decisions", "Default", "Scope", "Design",
+    "Proposal", "Option", "Question", "Finding", "Verdict", "Counsel"))
+# `the ruled wording`, `both ruled spellings`, `as ruled`, `Ruled exceptions`,
+# `ruled away`: the word as an adjective or a label, not a claim that he decided.
+_ADJ_BEFORE_RULED_RX = re.compile(
+    r"\b(?:the|a|an|its|their|this|these|those|both|any|each|every|\d+|one|two|"
+    r"three|four|five|six|seven|eight|nine|ten)\s+$", re.IGNORECASE)
+_AS_RULED_RX = re.compile(r"\bas\s+$", re.IGNORECASE)
+_ADJ_AFTER_RULED_RX = re.compile(
+    r"^\s+(?:exceptions?|wording|default|scope|shape|spellings?|route|untrack|"
+    r"half|commitment|amendments?|author|window|parity|away)\b", re.IGNORECASE)
+
+# Pending and negated forms are not a claim that he decided: "awaiting his
+# ruling", "to be ruled on", "has not ruled", "no ruling yet", a "ruling round".
+# Read around THIS occurrence, within its sentence, so a later real claim in the
+# same sentence still counts.
+_PENDING_BEFORE_ROLE_RX = re.compile(
+    r"\b(?:await(?:s|ing|ed)?|pending|until|unless|needs?|needed|needing|"
+    r"requires?|required|requests?|requested|requesting|seeks?|seeking|owed|"
+    r"owes?|due|get(?:ting)?|obtain(?:ing)?|without|not|never|not\s+(?:on|by)|"
+    r"(?:stay|stays|remain|remains)\s+open\s+for|blocked\s+(?:on|by)|"
+    r"ask(?:s|ed|ing)?(?:\s+for)?|(?:waiting|waits?|wait)\s+(?:for|on))"
+    r"\s+(?:(?:the|a|an|any|more|another|for)\s+){0,2}$", re.IGNORECASE)
+# `for his ruling` is a pending ask; `the reason for his ruling` is a claim.
+_FOR_ROLE_RX = re.compile(r"\bfor\s+$", re.IGNORECASE)
+_REASON_FOR_RX = re.compile(
+    r"\b(?:reasons?|rationale|basis|grounds?|reasoning|why|case|justification)"
+    r"(?:\s+\w+){0,2}\s+for\s+$", re.IGNORECASE)
+_PENDING_AFTER_ROLE_RX = re.compile(
+    r"^\s*(?:(?:round|queue|request|needed|owed|pending|due)\b|"
+    r"(?:never|did\s+not|does\s+not|do\s+not|didn['’]t|doesn['’]t)\s+\w+|"
+    r"(?:wanted|sought|asked)\b|"
+    r"(?:is|are|was|will\s+be|remains?|still)\s+(?:still\s+)?"
+    r"(?:needed|owed|pending|due|awaited|required|requested|outstanding|open)\b)",
     re.IGNORECASE)
+_PENDING_BEFORE_RULED_RX = re.compile(
+    r"(?:\b(?:to\s+be|be|get\s+it|until\s+(?:the\s+)?\w+(?:\s+(?:has|have))?|"
+    r"unless\s+(?:the\s+)?\w+(?:\s+has)?|once\s+(?:the\s+)?\w+\s+(?:has|have)|"
+    r"if\s+(?:the\s+)?\w+(?:\s+(?:has|have))?|whether\s+(?:the\s+)?\w+(?:\s+has)?|"
+    r"(?:not|never)(?:\s+(?:yet|been|have|had|ever|once|so\s+far|actually|"
+    r"really|formally|explicitly))*|"
+    r"yet\s+to(?:\s+be)?)|n['’]t)\s+$", re.IGNORECASE)
+
+# A quotation: two words or six characters at least, so a scare-quoted `"$8"`
+# or `"x"` is not his words. An odd count of quote marks in a block means a
+# quotation crosses the block's edge (opened or closed past it).
+_QUOTE_RX = re.compile(r'["“](?:[^"“”]{6,}|[^"“”]*\s[^"“”]*)["”]')
+# Board ids: three digits, a slash, three or four (`020/2710`), optionally a
+# third part; a repo name before one (`shed 030/420`, `ros:470/120`) is no
+# obstacle because only the id is read. `reviews/` and `decisions/` paths, a
+# board item's path, a session by name or id, the rulings register, a memory
+# note, and the question device (where an answer is a picked option).
+_CITATION_RX = re.compile(
+    r"\bADR\s*[- ]?\d|decisions/|sessions/|reviews/|\btranscript\b"
+    r"|\bsession\s+(?:[0-9a-f]{6,}\b|`?[a-z]+-[\w-]*\d[\w-]*)"
+    r"|(?<!\d)\d{3}/\d{3,4}(?:/\d{3,4})?(?!\d)"
+    r"|roadmap/\d{3}-[\w-]+/(?:\d{3,4}-)?"
+    r"|\bfeedback_\w+|\[\[[\w-]+\]\]|\bmemory\s+`|\bby\s+selection\s+from\b"
+    r"|\(:\d+[-–]\d+\)",
+    re.IGNORECASE)
+# Case-sensitive: the rulings register (`RULINGS.md`), not any word "rulings".
+_CITATION_CS_RX = re.compile(r"\bRULINGS\b")
+# A short quotation of his is real ("*\"no\"*", "*\"CEL\"*") when the line says
+# it is his; a short scare-quote is not.
+_SHORT_QUOTE_RX = re.compile(r'["“][^"“”\s]{2,5}["”]')
+_SAID_RX = re.compile(r"\b(?:verbatim|answer(?:ed)?|word|words|pick|said|wrote|replied|"
+                      r"typed|asked|reply)\b", re.IGNORECASE)
+# A bare ADR named without its number ("per the ADR", "the two ADRs"): only in
+# the attribution's own sentence, and case-sensitive, so a lower-case `adr` or
+# a later "the ADR was written against" is not a citation.
+_ADR_NAME_RX = re.compile(r"\bADRs?\b")
 _DEMOTION_RX = re.compile(
     r"\b(?:agent|run|session|worker|reviewer)['’]s\s+(?:own\s+)?"
-    r"(?:decision|choice|reading|call|judg(?:e)?ment)\b", re.IGNORECASE)
+    r"(?:decision|choice|reading|call|judg(?:e)?ment)\b"
+    r"|\b\w+['’]s,?\s+not\s+(?:his|the\s+(?:owner|principal)['’]s)\b",
+    re.IGNORECASE)
 
 _INLINE_CODE_RX = re.compile(r"`+[^`]*`+")
 _LIST_ITEM_RX = re.compile(r"^\s*(?:[-*+]\s|\d+\.\s)")
 _FENCE_RX = re.compile(r"^(`{3,}|~{3,})")
+_SENT_END_RX = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9*_\[(\"“`'])")
+_ENDS_COLON_RX = re.compile(r":[*_)\]\s]*$")
 
 
 class ConfigError(RuntimeError):
@@ -181,27 +278,130 @@ def _is_blockquote(line: str) -> bool:
     return line.lstrip().startswith(">")
 
 
-def _block_bounds(lines: list[str], i: int) -> tuple[int, int]:
-    """The (lo, hi) inclusive window of lines in the same block as line `i`:
-    its paragraph or list item, at most `WINDOW` lines either side. A blank
-    line, a heading, or another list item ends the block."""
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip(" \t"))
+
+
+def _is_heading(line: str) -> bool:
+    return line.lstrip().startswith("#")
+
+
+def _item_range(lines: list[str], i: int) -> tuple[int, int] | None:
+    """The (lo, hi) inclusive range of the WHOLE list item holding line `i`: its
+    opening line, its continuation lines, blank lines inside it, nested items
+    and headings indented inside it. A sibling item, a dedented line after a
+    blank, or a heading at the item's own indent ends it. None when `i` is in no
+    list item. The innermost item wins, so a claim in a nested item is read
+    against that item, not the parent's."""
+    if _is_heading(lines[i]):
+        return None
+    if _LIST_ITEM_RX.match(lines[i]):
+        k = i
+    else:
+        cur = _indent(lines[i])
+        k = None
+        seen_blank = False
+        for j in range(i - 1, -1, -1):
+            ln = lines[j]
+            if not ln.strip():
+                seen_blank = True
+                continue
+            if _is_heading(ln):
+                break
+            if _LIST_ITEM_RX.match(ln):
+                # indented under it, or a lazy continuation (no blank between)
+                if _indent(ln) < cur or (cur == _indent(ln) and not seen_blank):
+                    k = j
+                break
+            if _indent(ln) < cur:
+                break
+        if k is None:
+            return None
+    base = _indent(lines[k])
+    hi = k
+    blank_run = False
+    for m in range(k + 1, len(lines)):
+        ln = lines[m]
+        if not ln.strip():
+            blank_run = True
+            continue
+        ind = _indent(ln)
+        if _is_heading(ln) and ind <= base:
+            break
+        if _LIST_ITEM_RX.match(ln):
+            if ind > base:
+                hi, blank_run = m, False
+                continue
+            break
+        if ind > base or not blank_run:   # a continuation, or a lazy one
+            hi, blank_run = m, False
+            continue
+        break
+    return k, hi
+
+
+def _para_range(lines: list[str], i: int, fenced: set[int]) -> tuple[int, int]:
+    """The paragraph (or the item's own text) holding line `i`: contiguous
+    non-blank lines, ending at a heading, a fence or a new list item. No cap:
+    a sentence is bounded by its full stop, not by a line count."""
+    def stops(j: int) -> bool:
+        return (not lines[j].strip()) or _is_heading(lines[j]) or j in fenced
+
+    lo = i
+    while lo > 0 and not _LIST_ITEM_RX.match(lines[lo]) and not stops(lo - 1):
+        lo -= 1
+    hi = i
+    while (hi + 1 < len(lines) and not stops(hi + 1)
+           and not _LIST_ITEM_RX.match(lines[hi + 1])):
+        hi += 1
+    return lo, hi
+
+
+def _block_bounds(lines: list[str], i: int, info: dict | None = None
+                  ) -> tuple[int, int]:
+    """The (lo, hi) inclusive window of lines read as evidence for line `i`.
+
+    In a list item: the item (its continuation lines, blank lines inside it,
+    nested items), at most `ITEM_REACH` lines either side. Outside one: its
+    paragraph, at most `WINDOW` lines either side; a blank line, a heading or a
+    list item ends it. Either way, when the block ends in a colon, or the hit is
+    itself a heading, the next block after any blank lines is read too
+    (`COLON_REACH` lines of it): "in his words:" then a blank line then the
+    quotation."""
     def stops(line: str) -> bool:
-        return not line.strip() or line.lstrip().startswith("#")
+        return not line.strip() or _is_heading(line)
 
     def is_item(line: str) -> bool:
         return bool(_LIST_ITEM_RX.match(line))
 
-    lo = i
-    # Going up: stop at the top of this item (include the line that opens it).
-    while lo > 0 and i - lo < WINDOW and not is_item(lines[lo]):
-        if stops(lines[lo - 1]):
-            break
-        lo -= 1
-    hi = i
-    while hi + 1 < len(lines) and hi - i < WINDOW:
-        if stops(lines[hi + 1]) or is_item(lines[hi + 1]):
-            break
-        hi += 1
+    item = _item_range(lines, i)
+    if item is not None:
+        lo, hi = max(item[0], i - ITEM_REACH), min(item[1], i + ITEM_REACH)
+    else:
+        lo = i
+        # Going up: stop at the top of this item (include the line that opens it).
+        while lo > 0 and i - lo < WINDOW and not is_item(lines[lo]):
+            if stops(lines[lo - 1]):
+                break
+            lo -= 1
+        hi = i
+        while hi + 1 < len(lines) and hi - i < WINDOW:
+            if stops(lines[hi + 1]) or is_item(lines[hi + 1]):
+                break
+            hi += 1
+    # Across a blank line after a colon, or after a heading.
+    if _ENDS_COLON_RX.search(lines[hi].rstrip()) or (hi == i and _is_heading(lines[i])):
+        j = hi + 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        if j < len(lines) and not _is_heading(lines[j]):
+            end = j
+            while (end + 1 < len(lines) and end - j < COLON_REACH - 1
+                   and lines[end + 1].strip() and not _is_heading(lines[end + 1])):
+                end += 1
+            hi = end
+            if info is not None:
+                info["extended"] = True
     return lo, hi
 
 
@@ -209,25 +409,125 @@ def _strip_code(text: str) -> str:
     return _INLINE_CODE_RX.sub(" ", text)
 
 
-def _has_evidence(block: list[str]) -> bool:
+def _quote_crosses_edge(text: str) -> bool:
+    """An odd number of quote marks: a quotation opens or closes past the block
+    (a long quotation of his words runs more lines than the window holds)."""
+    if text.count('"') % 2:
+        return True
+    return text.count("“") != text.count("”")
+
+
+def _quote_opens_near(para: str, para_first_line: int, i: int) -> bool:
+    """A quotation in the hit's own paragraph that OPENS within `WINDOW` lines
+    of the hit counts however far it runs (a long quotation of his words closes
+    past the window), and so does a paragraph with an odd number of quote marks
+    (one runs past the paragraph)."""
+    if _quote_crosses_edge(para):
+        return True
+    for m in _QUOTE_RX.finditer(para):
+        line = para_first_line + para.count("\n", 0, m.start())
+        if abs(line - i) <= WINDOW:
+            return True
+    return False
+
+
+def _has_evidence(block: list[str], sentence: str = "",
+                  quote_near: bool = False) -> bool:
     if any(_is_blockquote(ln) for ln in block):
         return True
     joined = "\n".join(block)
     text = _strip_code(joined)
+    if any(_SHORT_QUOTE_RX.search(ln) and _SAID_RX.search(ln)
+           for ln in (_strip_code(x) for x in block)):
+        return True
+    if quote_near:
+        return True
     # A citation usually IS in backticks (a path, a board id), so it reads the
     # raw block; a quotation and a demotion read the block with code removed,
     # because an example in backticks is not his words or anybody's call.
     return bool(_QUOTE_RX.search(text) or _CITATION_RX.search(joined)
-                or _DEMOTION_RX.search(text))
+                or _CITATION_CS_RX.search(joined) or _DEMOTION_RX.search(text)
+                or _ADR_NAME_RX.search(sentence))
 
 
-def _match_attribution(line: str) -> str | None:
-    """The attribution word in `line` (inline code removed), or None."""
-    text = _strip_code(line)
-    for rx in (_RULED_RX, _ROLE_RX, _NAME_RULING_RX):
-        m = rx.search(text)
-        if m:
-            return m.group(0)
+def _sentence_of(para: str, off: int) -> tuple[str, int]:
+    """The sentence of `para` holding offset `off`, and `off` within it."""
+    starts = [0] + [m.end() for m in _SENT_END_RX.finditer(para)]
+    s = max(x for x in starts if x <= off)
+    later = [x for x in starts if x > off]
+    e = later[0] if later else len(para)
+    return para[s:e], off - s
+
+
+def _names_principal(sent: str, start: int) -> bool:
+    """Does the sentence name the principal for the `ruled` at `start`: a
+    pronoun or role word anywhere in it, a name right before it, or `by Name`."""
+    if _PRINCIPAL_WORD_RX.search(sent):
+        return True
+    m = _NAME_BEFORE_RX.search(sent[:start])
+    if m and m.group(1).lower() not in _NOT_A_NAME:
+        return True
+    m = _RULED_BY_NAME_RX.match(sent[start:])
+    return bool(m and m.group(1)[0].isupper()
+                and m.group(1).lower() not in _NOT_A_NAME)
+
+
+def _candidates(text: str):
+    """(kind, start, end, word) of every attribution word in `text`, in order."""
+    out = []
+    for kind, rx in (("ruled", _RULED_RX), ("role", _ROLE_RX),
+                     ("name", _NAME_RULING_RX)):
+        for m in rx.finditer(text):
+            out.append((kind, m.start(), m.end(), m.group(0)))
+    out.sort(key=lambda c: c[1])
+    return out
+
+
+def _is_claim(kind: str, sent: str, start: int, end: int) -> bool:
+    """Is this occurrence a claim that he decided, once pending and negated
+    forms, adjective uses and a sentence that names nobody are set aside?"""
+    before = sent[:start]
+    after = sent[end:]
+    if kind == "ruled":
+        if _PENDING_BEFORE_RULED_RX.search(before):
+            return False
+        if _ADJ_BEFORE_RULED_RX.search(before) or _ADJ_AFTER_RULED_RX.match(after):
+            return False
+        if _AS_RULED_RX.search(before) and not re.match(r"\s+by\b", after, re.I):
+            return False
+        if _RULED_DATED_RX.match(sent[start:]):
+            return True
+        return _names_principal(sent, start)
+    if _PENDING_BEFORE_ROLE_RX.search(before) or _PENDING_AFTER_ROLE_RX.match(after):
+        return False
+    if _FOR_ROLE_RX.search(before) and not _REASON_FOR_RX.search(before):
+        return False
+    return True
+
+
+def _is_decision_record(path: str) -> bool:
+    """A file under a `decisions/` directory is itself the record of a decision:
+    the ADR body states what was decided and by whom, so the form check has
+    nothing to ask of it."""
+    return "decisions" in path.replace("\\", "/").split("/")[:-1]
+
+
+def _first_claim(lines: list[str], i: int, fenced: set[int]
+                 ) -> tuple[str, str, bool] | None:
+    """(the attribution word of line `i` that is a claim, its sentence, whether
+    a quotation of his opens near it), or None."""
+    text = _strip_code(lines[i])
+    cands = _candidates(text)
+    if not cands:
+        return None
+    plo, phi = _para_range(lines, i, fenced)
+    stripped = [_strip_code(ln) for ln in lines[plo:phi + 1]]
+    para = "\n".join(stripped)
+    base = sum(len(x) + 1 for x in stripped[:i - plo])
+    for kind, start, end, word in cands:
+        sent, rel = _sentence_of(para, base + start)
+        if _is_claim(kind, sent, rel, rel + (end - start)):
+            return word, sent, _quote_opens_near(para, plo, i)
     return None
 
 
@@ -239,6 +539,8 @@ def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None,
     `marker_deferments`, when given, collects the `review-by` of each allow
     marker that exempted a block (110/060 part 4). Warn-only: it changes no
     finding."""
+    if _is_decision_record(path):
+        return []
     lines = text.splitlines()
     fenced = _fenced(lines)
     findings: list[Finding] = []
@@ -248,12 +550,17 @@ def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None,
             continue
         if i in fenced or _is_blockquote(line):
             continue
-        word = _match_attribution(line)
-        if word is None:
+        claim = _first_claim(lines, i, fenced)
+        if claim is None:
             continue
-        lo, hi = _block_bounds(lines, i)
+        word, sentence, quote_near = claim
+        info: dict = {}
+        lo, hi = _block_bounds(lines, i, info)
         block = lines[lo:hi + 1]
-        if _has_evidence(block):
+        # A block read past a colon or a heading may end inside a long quotation.
+        quote_near = quote_near or (info.get("extended", False)
+                                    and _quote_crosses_edge(_strip_code("\n".join(block))))
+        if _has_evidence(block, sentence, quote_near):
             continue
         if allowmarker.present(ALLOW_RX, "\n".join(block)):
             if marker_deferments is not None:
@@ -530,20 +837,24 @@ def _selftest() -> int:
     def hits(text: str) -> int:
         return len(scan_text(text, "x.md"))
 
-    check("a bare ruled", hits("We ruled this on 2026-08-23.\n"), 1)
+    check("a bare ruled naming him", hits("He ruled this on 2026-08-23.\n"), 1)
+    check("a bare ruled naming nobody", hits("It was applied as ruled.\n"), 0)
+    check("a dated ruled", hits("The port-forward, ruled 2026-08-23.\n"), 1)
+    check("a pending form", hits("Awaiting his ruling on the name.\n"), 0)
+    check("under decisions/", len(scan_text("He ruled it.\n", "docs/decisions/1.md")), 0)
     check("ruled out", hits("We ruled that out on 2026-08-23.\n"), 0)
     check("overruled", hits("It was overruled.\n"), 0)
     check("a quote nearby clears it",
           hits('He ruled, in his words: "Build the check".\n'), 0)
     check("his ruling", hits("See his ruling on this.\n"), 1)
-    check("demoted", hits("Ruled by no one: the run's choice.\n"), 0)
+    check("demoted", hits("He ruled by no one: the run's choice.\n"), 0)
     check("inline code", hits("`ruled 2026-08-23` is the phrase.\n"), 0)
     check("fenced", hits("```\nruled 2026-08-23\n```\n"), 0)
     check("blockquote line", hits("> ruled 2026-08-23\n"), 0)
-    check("citation", hits("Ruled, see decisions/0005-going-public.md.\n"), 0)
+    check("citation", hits("He ruled, see decisions/0005-going-public.md.\n"), 0)
     check("allow marker",
-          hits("Ruled. <!-- attribscan:allow: a worked example -->\n"), 0)
-    check("bare marker", hits("Ruled. <!-- attribscan:allow -->\n"), 1)
+          hits("He ruled. <!-- attribscan:allow: a worked example -->\n"), 0)
+    check("bare marker", hits("He ruled. <!-- attribscan:allow -->\n"), 1)
     for f in fails:
         print(f"{NAME} selftest FAIL: {f}", file=sys.stderr)
     print(f"{NAME} selftest: {'FAILED' if fails else 'ok'} ({len(fails)} failure(s))")

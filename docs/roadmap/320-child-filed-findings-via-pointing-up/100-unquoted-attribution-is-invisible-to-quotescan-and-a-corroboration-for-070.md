@@ -119,3 +119,39 @@
         colon; accept four-digit and repo-prefixed board ids, `reviews/` paths and
         a bare ADR name; exempt files under `decisions/`. Then re-measure on a
         fresh sample, and probe the fleet by exit code. Recall was not measured.
+  - [ ] 🔎 **Precision raised and re-measured, 2026-12-15 UTC: about two
+        hits in three are real, and about three real claims in four are kept.** Each owed rule is
+        built in `tools/attribscan.py`, and each has a test of the false hit it removes beside a test
+        of the nearby real case it must still catch (`tools/test_attribscan.py`, 63 tests). One rule
+        differs from the owed list: a bare *dated* "ruled" with no ruler named ("ruled 2026-08-23",
+        the incident's own form) still counts, because the first build dropped it and the removed
+        sample showed that was the biggest single loss. A bare "ruled" that names nobody and has no
+        date is not flagged. Evidence is bounded: a list item is read up to 8 lines either side of the
+        hit, since an unbounded item let a quote 300 lines away hide a real claim. The warn-until date
+        and whether it blocks are unchanged.
+        **Measured, the same way as before** (a whole-tree run over this repository and the 30 other
+        local repositories, read-only; I read every sample myself, four lines either side; seeds
+        20261215 to 20261218). Hits: 3,816 before, 1,292 after (the first build gave 1,203).
+        - **Precision, fresh seed, 200 of the 1,292:** 134 real, 31 evidence the check missed, 25 not an
+          attribution, 10 unsure. 67% real, 95% interval (Wilson) 60% to 73%. The first build, read on an
+          earlier seed, was 115 of 200 (57.5%, 51% to 64%); what it lost drove the second round.
+        - **Recall cost, fresh seed, 100 of the 2,534 hits the change removed:** 12 real, 3 unsure, 85
+          not real. 12% (7% to 20%) of the removed hits were real claims. Scaled, about 870 real hits
+          kept and about 300 removed, so the new check keeps about 74% of the old one's real hits
+          (roughly 61% to 84% when both intervals are combined). The old check's own precision implied by
+          these samples is about 31%, which agrees with the 2026-11-12 figure. The first build kept only
+          about 53%.
+        - **What the 12 lost real claims were:** two under `decisions/` or an ADR addendum (the
+          exemption's price), eight where the principal is named only in another sentence or only in a
+          heading, and two whose nearby "evidence" is about a different matter.
+        **What still fools it:** an index or heading line whose quote sits below the window; a document
+        or section name it cannot recognise as a citation (a doctrine file, "§ Rulings", a link to a
+        session log); the plural demotion ("the agent's choices", only the singular is read); a design's
+        own "RULED (proposal)" label with the principal named elsewhere; table cells; a review question
+        that says what the principal ruled; a quote or citation that sits within the window but is about
+        something else (inherent in proximity, and the same hole hides a real claim).
+        **Recommendation, for the principal to decide, not a decision:** about one hit in three is still
+        not a real unsourced claim, and the recall cost is not small, so I would not block on
+        2027-02-08 on this evidence alone. If it does block, I would block only the staged plane
+        (a person is present to add the allow marker), keep CI warning, and re-measure on a fresh seed
+        first. The measure was one reader and one read per hit; a second reader would tighten it.

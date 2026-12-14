@@ -2202,19 +2202,45 @@ said it, can manufacture an instruction he never gave, and later sessions then
 defend it against him. Spelling, wrapping, links and dates all pass a confident
 fabrication, and a quote-checker never looks when there are no quotation marks.
 
-It reads the **form**, never the truth: a line that attributes a decision to him
-(`ruled` other than `overruled` or `ruled out`; `his ruling|instruction|directive`,
-`the owner's ...`, `the principal's ...`; `he directed`, `he instructed`; a
-capitalised name's `ruling` or `directive`) with nothing beside it to show whose
-words these are. Beside it means the same paragraph or list item, at most three
-lines either side, inline code removed: a double-quoted quotation (straight or
-curly), a `>` blockquote line, a citation (`ADR` and a number, `decisions/`,
-`sessions/`, `transcript`, `session` and a hex id, a board id such as `060/030`),
-or a statement that it is an agent's own call (`the run's choice`, `an agent's
-decision`). Fenced code, inline code and `>` blockquote lines are not attributions,
-and a generated `docs/ROADMAP.md` (when `docs/roadmap/` exists) is skipped so a
-claim is not counted twice. A marker `attribscan:allow: <reason>` on the line or
-its block exempts it; a bare marker exempts nothing.
+It reads the **form**, never the truth: a sentence that attributes a decision to
+him with nothing beside it to show whose words these are. A claim is `ruled` (other
+than `overruled` or `ruled out`), `his ruling|instruction|directive`, `the owner's
+...`, `the principal's ...`, `he directed`, `he instructed`, or a capitalised name's
+`ruling` or `directive`. Three rules keep it to real claims:
+
+- **It must name him.** `ruled` counts only when its own sentence has a principal
+  word (`he`, `his`, `owner`, `principal`) or a name before or just after it (`Mike
+  ruled`, `ruled by Mike`), or a date (`ruled 2026-08-23`, the incident's own form,
+  which needs no named ruler). A bare "as ruled", "the ruled wording" or "ruled one
+  engine" is not an attribution.
+- **A pending or negated form is not a claim**: `awaiting his ruling`, `until it is
+  ruled`, `not yet ruled`, `hasn't ruled`, `to be ruled`, `the ruling round`. A
+  "reason for his ruling" is still a claim.
+- **A decision record is exempt**: a file with a `decisions` path component is the
+  record of the decision, so it is never scanned.
+
+Beside it means the same list item (the innermost one; its whole length, up to 8
+lines either side) or, outside a list, the same paragraph, at most three lines
+either side. After a line ending in a colon, or when the claim is a heading, the
+block runs on across a blank line, up to 6 lines. Inline code is removed first.
+Evidence is a double-quoted quotation (straight or curly; one of under six
+characters with no space counts only on a line with a cue such as `verbatim`,
+`answer` or `said`), a `>` blockquote line, a citation (`ADR` and a number, a
+`decisions/`, `sessions/` or `reviews/` path, `transcript`, `session` and a hex id
+or a name such as `faves-3b`, a board id of three or four digits such as `060/030`
+or `020/2710`, a feedback name, a `[[...]]` link), the word `ADR` in the claim's own
+sentence, or a statement that it is an agent's own call (`the run's choice`, `an
+agent's decision`, `the agent's, not his`). A quotation left open at the block's
+edge counts too. Fenced code, inline code and `>` blockquote lines are not
+attributions, and a generated `docs/ROADMAP.md` (when `docs/roadmap/` exists) is
+skipped so a claim is not counted twice. A marker `attribscan:allow: <reason>` on
+the line or its block exempts it; a bare marker exempts nothing.
+
+Measured on 2026-12-15 over the local repositories (counts in board `320/100`): about
+two hits in three are real, and about three real claims in four of the old scanner's
+are still found. It still misses a claim whose only evidence sits more than a
+block away, and flags one whose evidence is a document name or a section it cannot
+recognise.
 
 ```sh
 python3 tools/attribscan.py --staged --root . docs        # the hook plane: added lines
