@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-14 — `secretscan` can vouch for one value, `320/140`)
+- **`.secretscanvalues`**, a repo-root file for a value in a file that can hold no allow-marker (generated
+  JSON). One entry a line: the SHA-256 of the exact token, the path glob it counts in, a reason, and an
+  optional `review-by:`. It excuses `high-entropy` and `low-variety-entropy` findings only, never a named
+  credential format, a private key or an `assigned-secret`. A short, malformed, path-less or reasonless line
+  excuses nothing and is named by line number, its text never printed. An entry that excused nothing is
+  reported on a whole-tree run and is not red.
+- **`secretscan --value-entries [paths]`** prints the line to add, so nobody hashes a value in a shell. It
+  never prints the value. `floor.py` refuses the flag in a child's `flags`, as it does `--binary-entries`.
+- **Output.** The `suppressed:` line gains a last field, `N by vouched value`, zero printed; `--json` gains
+  `suppressed.by_vouched_value` and `vouched_values`. The floor line and the fleet board count the file's
+  dates with `.secretscanignore`'s.
+- **Adopter action.** None. With no such file, findings and exit codes are unchanged: measured old against
+  new over this repo and 12 others. A child with a write-site workaround for generated JSON may drop it.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:

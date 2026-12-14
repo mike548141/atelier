@@ -70,6 +70,11 @@ Deliberately does NOT flag the safe indirection patterns — `!secret foo` (tiki
 reference a secret without embedding it. Flagging them would train people to
 disable the scanner.
 
+A VALUE can be vouched for too (320/140), where a marker cannot go: a generated
+JSON file echoes a token its YAML source already carries a marker for. A line in
+`.secretscanvalues` names the token's SHA-256 and the path it counts in. It excuses
+the two context-free entropy rules and nothing else; see `VALUE_RULES`.
+
 The report never prints a secret value: findings carry path:line + a redacted
 fingerprint (length + entropy), enough to locate, not enough to re-leak.
 
@@ -95,6 +100,8 @@ import base64
 import binascii
 import codecs
 import fnmatch
+import glob as globmod
+import hashlib
 import itertools
 import json
 import math
@@ -235,6 +242,11 @@ class Tally:
     # declares (`allowmarker.record_marker_deferment`); warn-only, like the
     # glob form, and reported on the same `deferments:` line.
     marker_deferments: list = field(default_factory=list)
+    # 320/140 - findings excused because `.secretscanvalues` names their value
+    # for their path. `values` is the loaded file (a `ValueAllows`), kept here so
+    # the report can say what each entry did; None on a caller that loaded none.
+    by_value: int = 0
+    values: "ValueAllows | None" = None
     _materialized: int = field(default=0, repr=False, compare=False)
 
     def coverage(self) -> str:
@@ -242,8 +254,9 @@ class Tally:
                                     pruned=self.pruned.files)
 
     def deferment_report(self) -> str:
-        return allowmarker.deferment_report(
-            IGNORE_FILE, self.deferments + self.marker_deferments)
+        return allowmarker.deferment_report_multi(
+            [(IGNORE_FILE, self.deferments + self.marker_deferments),
+             (VALUES_FILE, self.values.deferments if self.values else [])])
 
     @property
     def marker_total(self) -> int:
@@ -251,13 +264,15 @@ class Tally:
 
     def accepted_parts(self) -> list[tuple[int, str]]:
         """What the scan met and then excused by a mechanism the repo wrote
-        down (020/040): allow-markers and `.secretscanignore` globs. Not the
+        down (020/040): allow-markers, `.secretscanignore` globs and values
+        named in `.secretscanvalues` (320/140). Not the
         built-in carve-outs (public-key fingerprints and lines, published-URL
         tokens: the scanner's own rules, counted on `suppressed:`), not rules
         turned off, not coverage gaps, not inert markers. Feeds the verdict
         and headline only, never the exit code."""
         return report.marker_glob_parts(self.marker_total, self.files_by_glob,
-                                        IGNORE_FILE)
+                                        IGNORE_FILE) + [
+            (self.by_value, VALUE_PART)]
 
     def take_finding_slot(self, response: str) -> bool:
         """True if a finding with this `response` may still be fully
@@ -314,7 +329,8 @@ class Tally:
                  report.cap_part(self.blocking_over_cap + self.advisory_over_cap,
                                  MAX_MATERIALIZED_FINDINGS),
                  f"{self.unknown_scope_markers} marker(s) naming no rule",
-                 report.pruned_part(self.pruned.as_json())]
+                 report.pruned_part(self.pruned.as_json()),
+                 f"{self.by_value} {VALUE_PART}"]
         return report.suppressed_line(parts, breakdown=self.by_marker,
                                       disabled=self.disabled_rules)
 
@@ -1094,21 +1110,177 @@ def _active_named(disabled: frozenset[str]) -> tuple:
     return got
 
 
-def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> None:
+def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> bool:
     """Append `finding` unless the run-wide materialization cap (020/370,
     `MAX_MATERIALIZED_FINDINGS`) has been reached — in which case
     `tally.take_finding_slot` has already counted it and there is nothing
     left for the caller to hold. The single choke point every finding in
     `scan_lines` passes through, so the cap cannot be forgotten at a new call
-    site."""
+    site. True if the finding was kept."""
     if tally is None or tally.take_finding_slot(finding.response):
         findings.append(finding)
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# 320/140 - the suppression unit that names a VALUE.
+#
+# The other three units cannot reach a finding inside generated JSON: a marker
+# needs a comment, the public-key carve-outs are key-shaped, and a glob blinds
+# every rule to a file whose whole point is to be scanned. So a repo lists the
+# SHA-256 of the exact token, the path it counts in and a reason, one to a line
+# in `.secretscanvalues` (the grammar, and what is refused, is
+# `allowmarker.value_entries`). Read from the working tree on every plane, as
+# `.secretscanignore` is.
+#
+# WHAT IT MAY EXCUSE is `VALUE_RULES`, the two rules that know nothing about a
+# value but its randomness. Never a named format, whose shape alone says what it
+# is; never `assigned-secret`, whose key has already called the value a
+# credential (and which takes low-entropy values, so its digest is guessable);
+# never `exempt-private-key`. The finding is subtracted after dedupe, so on a
+# line where a named or assigned rule fired there is no entropy finding left to
+# excuse. A rule added later is outside this set until someone puts it in.
+#
+# `_is_structural` closes the one way round that: `--disable github-token` leaves
+# a provider's key with only its entropy finding, and that must not make it
+# excusable here.
+VALUES_FILE = ".secretscanvalues"
+VALUE_RULES = frozenset({"high-entropy", LOW_VARIETY_RULE})
+VALUE_PART = "by vouched value"
+# How many entries of each kind the human report lists; `--json` has them all.
+VALUE_LINES_CAP = 20
+
+
+def _is_structural(value: str) -> bool:
+    """Is the token itself a known credential format or private-key bytes?"""
+    return (any(p.regex.search(value) for p in NAMED)
+            or _bare_run_hit(value) is not None)
+
+
+class ValueAllows:
+    """`.secretscanvalues` as one run uses it: which value is excused where, and
+    what each entry did. `offer` collects instead (`--value-entries`): the
+    digests of what is still live, so a person never has to type a value."""
+
+    def __init__(self, entries=(), refused=(), deferments=(), offer: bool = False):
+        self.entries = list(entries)
+        self.refused = list(refused)          # (line, why), never the line's text
+        self.deferments = list(deferments)
+        self.matched = [0] * len(self.entries)
+        self.first_at: list[tuple[str, int] | None] = [None] * len(self.entries)
+        # True only when the run read the whole tree with both rules on. Any
+        # narrower run cannot say an entry excused nothing.
+        self.saw_everything = False
+        self.offered: dict[tuple[str, str], tuple[int, str]] | None = (
+            {} if offer else None)
+        self._path: str | None = None
+        self._here: dict[str, int] = {}
+
+    def _for_path(self, path: str) -> dict[str, int]:
+        """digest -> entry index for the entries whose glob covers `path`. The
+        first such entry takes the finding, so a duplicate shows as unmatched."""
+        if path != self._path:
+            here: dict[str, int] = {}
+            for i, e in enumerate(self.entries):
+                if allowmarker.ignored(path, [e.glob]):
+                    here.setdefault(e.digest, i)
+            self._path, self._here = path, here
+        return self._here
+
+    def digest(self, path: str, value: str) -> str | None:
+        """The digest of a token found in `path`, or None where nothing could
+        use it: no entry covers the path, or the token is structural."""
+        if self.offered is None and not self._for_path(path):
+            return None
+        if _is_structural(value):
+            return None
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    def excuses(self, finding: "Finding", digest: str | None) -> bool:
+        if digest is None or finding.rule not in VALUE_RULES:
+            return False
+        i = self._for_path(finding.path).get(digest)
+        if i is None:
+            if self.offered is not None:
+                self.offered.setdefault((finding.path, digest),
+                                        (finding.line, finding.excerpt))
+            return False
+        self.matched[i] += 1
+        if self.first_at[i] is None:
+            self.first_at[i] = (finding.path, finding.line)
+        return True
+
+    def unmatched(self) -> list | None:
+        """The entries that excused nothing, or None when this run cannot say."""
+        if not self.saw_everything:
+            return None
+        return [e for e, n in zip(self.entries, self.matched) if not n]
+
+    def as_json(self) -> dict:
+        unmatched = self.unmatched()
+        return {
+            "entries": [
+                {"line": e.line, "path": e.glob, "matched": n,
+                 "first_at": None if at is None else {"path": at[0], "line": at[1]}}
+                for e, n, at in zip(self.entries, self.matched, self.first_at)],
+            "refused": [{"line": n, "why": why} for n, why in self.refused],
+            "unmatched_lines": (None if unmatched is None
+                                else [e.line for e in unmatched]),
+        }
+
+    def report_lines(self) -> list[str]:
+        """What the file did, for the human report. Nothing at all when the repo
+        has no entries. A digest tells a reviewer nothing, so each entry that
+        excused something names the first place to look at the value itself."""
+        if not self.entries and not self.refused:
+            return []
+        unmatched = self.unmatched()
+        said = "not judged on a partial run" if unmatched is None else len(unmatched)
+        out = [f"  vouched values: {len(self.entries)} entry(ies) in {VALUES_FILE} · "
+               f"{len(self.refused)} refused · excused nothing: {said}"]
+
+        def listed(rows: list[str]) -> None:
+            out.extend(rows[:VALUE_LINES_CAP])
+            if len(rows) > VALUE_LINES_CAP:
+                out.append(f"    …and {len(rows) - VALUE_LINES_CAP} more "
+                           "(--json lists every one)")
+
+        listed([f"    {VALUES_FILE}:{e.line} excused {n}, first at "
+                f"{report.safe_text(at[0])}:{at[1]}"
+                for e, n, at in zip(self.entries, self.matched, self.first_at) if at])
+        listed([f"    🟡 {VALUES_FILE}:{n} REFUSED, it excuses nothing: {why}"
+                for n, why in self.refused])
+        listed([f"    🟡 {VALUES_FILE}:{e.line} '{report.safe_text(e.glob)}' excused "
+                "nothing in the whole tree: delete it if the value has gone"
+                for e in unmatched or ()])
+        return out
+
+
+def load_value_allows(root: Path, offer: bool = False) -> ValueAllows:
+    return ValueAllows(*allowmarker.read_value_entries(root, VALUES_FILE), offer=offer)
+
+
+def value_entry_lines(values: ValueAllows) -> tuple[list[str], list[str]]:
+    """`--value-entries`: the `.secretscanvalues` line for each live finding a
+    value may excuse, and notes for the human. A line carries NO reason, so
+    pasted as it is it is refused until a person has written why."""
+    lines, notes = [], []
+    for (path, digest), (lineno, excerpt) in sorted((values.offered or {}).items()):
+        if "#" in path or path != path.strip() or not path.isprintable():
+            notes.append(f"{path!r}: this path cannot be written as an entry (it holds "
+                         "'#', edge whitespace or an unprintable character)")
+            continue
+        lines.append(f"{digest}  {globmod.escape(path)}")
+        notes.append(f"{path}:{lineno} {excerpt}")
+    return lines, notes
 
 
 def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                disabled: frozenset[str] = frozenset(),
                tally: Tally | None = None,
-               pem_lines: frozenset[int] | None = None) -> list[Finding]:
+               pem_lines: frozenset[int] | None = None,
+               values: ValueAllows | None = None) -> list[Finding]:
     """The scanning engine. `numbered_lines` pairs each line of text with its
     REAL line number in the file — which need not be sequential or start at 1.
     That is the shape `--staged` mode needs (320/290): only a diff's added
@@ -1123,8 +1295,15 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     a block counts only if every line of it, BEGIN to END, is present with
     consecutive numbers. A caller that sees only part of a file (a staged diff's
     added lines, one line at a time) passes the set it derived from the whole
-    file instead."""
+    file instead.
+
+    `values` (320/140) is the repo's vouched values. None, the default, vouches
+    for nothing: a caller with no path to match (a commit message) passes none."""
     findings: list[Finding] = []
+    # id of a kept entropy finding -> its token's digest, or None where no entry
+    # could use it (`ValueAllows.digest`). `findings` holds the finding, so the id
+    # cannot be reused; the token itself is never stored.
+    digests: dict[int, str | None] = {}
     if pem_lines is None:
         pem_lines = pem_body_lines(numbered_lines)
     # Line -> allowance scope, collected as we go. The subtraction happens
@@ -1224,17 +1403,17 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     # The blocking net, byte for byte as it has always been.
                     if ("high-entropy" not in disabled
                             and shannon(span) >= HIGH_ENTROPY_MIN):
-                        _record(findings, tally, Finding(path, lineno, "high-entropy",
-                                                         "entropy", "medium",
-                                                         redact(span, "entropy"),
-                                                         RESPONSE_BLOCK))
+                        f = Finding(path, lineno, "high-entropy", "entropy", "medium",
+                                    redact(span, "entropy"), RESPONSE_BLOCK)
+                        if _record(findings, tally, f) and values is not None:
+                            digests[id(f)] = values.digest(path, span)
                 elif (LOW_VARIETY_RULE not in disabled
                         and LOW_VARIETY_KEY_RX.fullmatch(span)):
                     # E6b — the coverage that did not exist before the tier.
-                    _record(findings, tally, Finding(path, lineno, LOW_VARIETY_RULE,
-                                                     "entropy", "medium",
-                                                     redact(span, "entropy"),
-                                                     RESPONSE_ADVISORY))
+                    f = Finding(path, lineno, LOW_VARIETY_RULE, "entropy", "medium",
+                                redact(span, "entropy"), RESPONSE_ADVISORY)
+                    if _record(findings, tally, f) and values is not None:
+                        digests[id(f)] = values.digest(path, span)
     # A named/assigned hit and a bare entropy hit often fire on the same token;
     # keep the more specific one so the report isn't doubled.
     if not findings:
@@ -1245,6 +1424,10 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
         if _scope_exempts(scope, f.rule):
             if tally is not None:
                 tally.note_marker(f.rule)
+            continue
+        if values is not None and values.excuses(f, digests.get(id(f))):
+            if tally is not None:
+                tally.by_value += 1
             continue
         kept.append(f)
     return kept
@@ -1442,7 +1625,8 @@ def _iter_numbered_lines(path: Path):
 
 
 def _scan_file(path: Path, rel: str, disabled: frozenset[str],
-               tally: Tally | None) -> list[Finding]:
+               tally: Tally | None,
+               values: ValueAllows | None = None) -> list[Finding]:
     """Scan one file with memory bounded by a fixed constant regardless of
     the file's size (020/370) — see `_iter_numbered_lines`. Ordinary lines
     are scanned one at a time via the same `scan_lines` engine as before (its
@@ -1468,7 +1652,8 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
             if tally is not None:
                 tally.lines_read += 1
             unit = scan_lines(rel, [(lineno, text)], disabled, tally,
-                              frozenset((lineno,)) if pem else _NO_PEM_LINES)
+                              frozenset((lineno,)) if pem else _NO_PEM_LINES,
+                              values)
             if in_overlong:
                 for f in unit:
                     key = (f.rule, f.excerpt)
@@ -1837,8 +2022,11 @@ def scan_exempt_lines(rel: str, numbered_lines: list[tuple[int, str]],
 
 def scan_paths(paths: list[Path], root: Path,
                disabled: frozenset[str] = frozenset(),
-               tally: Tally | None = None) -> list[Finding]:
+               tally: Tally | None = None,
+               values: ValueAllows | None = None) -> list[Finding]:
     globs = load_ignore_globs(root)
+    if values is None:
+        values = load_value_allows(root)
     findings: list[Finding] = []
     for p, rel, ignored in _classify_files(
             paths, root, globs, tally.pruned if tally is not None else None):
@@ -1848,7 +2036,7 @@ def scan_paths(paths: list[Path], root: Path,
                 tally.files_by_glob += 1
             findings.extend(_scan_exempt_file(p, rel, disabled, tally))
             continue
-        findings.extend(_scan_file(p, rel, disabled, tally))
+        findings.extend(_scan_file(p, rel, disabled, tally, values))
     return findings
 
 
@@ -1976,6 +2164,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
         if tally is not None:
             lines.append(tally.summary())
             lines.extend(_fingerprint_locations_line(tally))
+            lines.extend(tally.values.report_lines() if tally.values else ())
             lines.append(tally.deferment_report())
             lines.append(tally.coverage())
         lines.append(advisory_count_line(len(advisory) + advisory_over))
@@ -1995,6 +2184,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
         lines.append("")
         lines.append(tally.summary())
         lines.extend(_fingerprint_locations_line(tally))
+        lines.extend(tally.values.report_lines() if tally.values else ())
         lines.append(tally.deferment_report())
         lines.append(tally.coverage())
     lines.append(advisory_count_line(len(advisory) + advisory_over))
@@ -2004,6 +2194,12 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     lines.append(f"  (or '# {ALLOW_MARKER}:<rule>: <reason>' to exempt just one rule —")
     lines.append("  the narrowest allowance that covers the case), or add a path glob")
     lines.append("  to .secretscanignore. A marker with no reason exempts nothing.")
+    if any(f.rule in VALUE_RULES for f in blocking):
+        lines.append("  A false positive in a file that can hold no marker (generated JSON):")
+        lines.append(f"  vouch for the one value in {VALUES_FILE}. `secretscan --value-entries")
+        lines.append("  <path>` prints the line to add, with the value's SHA-256 and never the")
+        lines.append("  value; write the reason after it. Do not hash it by hand: typing a")
+        lines.append("  value into a shell leaves it in the history.")
     if advisory:
         lines.extend(_render_advisory(advisory, advisory_over))
     return "\n".join(lines)
@@ -2030,12 +2226,20 @@ def _main(argv: list[str] | None = None) -> int:
                          "a noisy generic rule while keeping the high-confidence "
                          "vendor formats.")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--value-entries", action="store_true",
+                    help=f"print the {VALUES_FILE} line (a SHA-256 and the path, never "
+                         "the value) for each live finding a value may excuse, and "
+                         "exit 0 without judging; write each reason yourself")
     ap.add_argument("--selftest", action="store_true",
                     help="run built-in checks and exit")
     args = ap.parse_args(argv)
 
     if args.selftest:
         return _selftest()
+
+    if args.value_entries and args.json:
+        return report.broken("secretscan", "--value-entries prints lines to paste; "
+                             "it has no --json form")
 
     root = Path(args.root).resolve()
 
@@ -2048,6 +2252,7 @@ def _main(argv: list[str] | None = None) -> int:
     # says one nobody can see is one nobody reviewed — so `--disable` reports
     # itself in the output rather than narrowing the scan invisibly.
     tally = Tally(disabled_rules=tuple(sorted(disabled)))
+    values = tally.values = load_value_allows(root, offer=args.value_entries)
 
     if args.staged:
         rc = report.refuse_other_repo("secretscan", root)
@@ -2082,7 +2287,7 @@ def _main(argv: list[str] | None = None) -> int:
                 return report.git_diff_failed("secretscan", e)
             tally.files_opened += 1
             tally.lines_read += len(lines)
-            findings.extend(scan_lines(path, lines, disabled, tally, pem))
+            findings.extend(scan_lines(path, lines, disabled, tally, pem, values))
     else:
         # A RELATIVE target resolves against --root, never the caller's cwd:
         # mixing the two reads one repo's file under another repo's rules,
@@ -2097,7 +2302,21 @@ def _main(argv: list[str] | None = None) -> int:
         rc = report.refuse_missing_paths("secretscan", targets)
         if rc is not None:
             return rc
-        findings = scan_paths(targets, root, disabled, tally)
+        findings = scan_paths(targets, root, disabled, tally, values)
+        values.saw_everything = (not disabled & VALUE_RULES
+                                 and any(t.resolve() == root for t in targets))
+
+    if args.value_entries:
+        entry_lines, notes = value_entry_lines(values)
+        print("\n".join(entry_lines) if entry_lines
+              else f"# no live finding a {VALUES_FILE} line may excuse")
+        for note in notes:
+            print(f"  {note}", file=sys.stderr)
+        if entry_lines:
+            print(f"Look at each value where it stands, then add its line to {VALUES_FILE} "
+                  "with '# <reason>' after it. Without a reason it excuses nothing.",
+                  file=sys.stderr)
+        return report.EXIT_CLEAN
 
     tally.deferments = allowmarker.read_ignore_deferments(root, IGNORE_FILE)
     blocking = [f for f in findings if f.blocks]
@@ -2134,14 +2353,17 @@ def _main(argv: list[str] | None = None) -> int:
                 "by_public_key_line": tally.public_key_spans,
                 "by_published_url_token": tally.url_tokens,
                 "files_under_pruned_directory": tally.pruned.as_json(),
+                "by_vouched_value": tally.by_value,
                 "beyond_finding_cap": {
                     "cap": MAX_MATERIALIZED_FINDINGS,
                     "blocking": tally.blocking_over_cap,
                     "advisory": tally.advisory_over_cap,
                 },
             },
+            "vouched_values": values.as_json(),
             "deferments": allowmarker.deferments_dict(
-                tally.deferments + tally.marker_deferments),
+                tally.deferments + tally.marker_deferments)
+            + allowmarker.deferments_dict(values.deferments, VALUES_FILE),
             "coverage": report.coverage_dict(tally.files_opened,
                                              tally.lines_read),
         }, indent=2))

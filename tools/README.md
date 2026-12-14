@@ -931,6 +931,64 @@ memory stays bounded. An excerpt names the form and the decoded length and
 never the key. Tests: `tools/test_secretscan.py` (`Exempt*`); the key shapes in
 them are **built at test time** by `synthetic_private_der`, never written down.
 
+### Vouching for one value (320/140)
+
+A generated JSON file cannot carry a marker: JSON has no comments. A glob would
+blind every rule to a file whose whole point is to be scanned. So a value the
+repo has already judged (a resource's own name, a dated source filename) can be
+vouched for **by value**, in `.secretscanvalues` at the repo root, one entry a
+line:
+
+```text
+# Disk names from the resource export: identities, not credentials.
+<sha256 of the exact token, 64 hex>  data/summary.json
+<sha256 of the exact token, 64 hex>  data/assets/*.json  # review-by: 2027-06-30
+```
+
+**Get the line from the scanner, never by hashing a value yourself.** Typing a
+value into a shell leaves it in the history, and the token the scanner sees is
+rarely quite the one you would copy. A blocked run names the command:
+
+```sh
+python3 tools/secretscan.py --value-entries data/summary.json   # or --staged
+```
+
+It prints the digest and path for each live finding a value may excuse, with
+`path:line` on stderr so you can go and look at it. It never prints the value,
+and it writes no reason: pasted as it is, the line is refused until someone
+adds one. It exits 0 without judging, so a child's `flags` may not pass it.
+
+| What | The rule |
+|---|---|
+| **Which findings** | `high-entropy` and `low-variety-entropy` only (`VALUE_RULES`). Never a named format or a private key: the shape alone says what it is, and turning that rule off does not make its key excusable here. Never `assigned-secret`: the key has already called the value a credential. A line where one of those fires has nothing left to vouch for |
+| **The path** | an ignore-file glob, matched the same way. A path of wildcards alone is no path |
+| **The reason** | an ignore file's grammar: a trailing `# reason`, or the comment stanza above. A date or punctuation alone is not a reason |
+| **`review-by:`** | optional and warn-only, as in an ignore file, and on the same `deferments:` line |
+| **A line that is not a whole entry** | a short or malformed digest, no path, no reason: it is **refused**, excuses nothing and is named by line number and fault. Its text is never printed, because the likeliest mistake is to paste the value where the digest goes. It is not a config error, as an unreasoned glob is: the finding it was meant for still blocks |
+| **An entry that excused nothing** | reported on a whole-tree run, never red. A narrower run (`--staged`, a path, a rule turned off) says it did not judge |
+
+Each excused finding counts as `by vouched value` on the `suppressed:` line (zero
+printed), in the verdict (`all accepted`, never `clean`) and in `--json`
+(`suppressed.by_vouched_value`; `vouched_values` has each entry's count). A digest
+tells a reviewer nothing, so the report names the first place each entry excused
+something: **open that line before you approve a new entry.**
+
+**A digest is not a secret-keeper.** SHA-256 of a guessable value confirms the
+guess: a machine name plus a date stamp can be tried in seconds, and the entry
+outlives the value if the value is later removed. Vouch only for a value you would
+be content to publish. Never use an entry to keep a real credential in the tree:
+remove it and rotate it.
+
+**Limits, stated.** The file is read from the working tree on every plane, as
+`.secretscanignore` is, so an entry you forgot to stage passes the hook and blocks in
+CI. Do not put the file in `.secretscanignore`: scanned, a value pasted into it
+still blocks. The cost is one `low-variety-entropy` advisory per entry, as for
+`.leakscanbinaries`. A commit message (`namescan`) is never vouched for. A private
+key's base64 body, with no PEM header beside it, reaches the scanner as ordinary
+entropy tokens and could be vouched for one token at a time. In a single line over 4
+MiB a vouched token that straddles a read window is cut there, and the cut piece still
+blocks. A finding past the 50,000 cap is counted as live, vouched or not.
+
 ### Bounded memory (020/370)
 
 Peak memory is bounded by a fixed constant, independent of how large the tree
@@ -965,16 +1023,19 @@ python3 tools/secretscan.py                 # scan the whole repo
 python3 tools/secretscan.py --staged        # scan only staged additions (the hook)
 python3 tools/secretscan.py path/to/file    # scan specific paths
 python3 tools/secretscan.py --json          # machine-readable, for CI/composition
+python3 tools/secretscan.py --value-entries data/x.json  # print .secretscanvalues lines (above)
 python3 tools/secretscan.py --selftest      # prove the engine on this box
 ```
 
 Exit codes follow the shared contract (`report.py`, below): `0` includes
 advisory-only findings. Escape hatches mirror leakscan's: `# secretscan:allow:
-<reason>` per line, a glob in `.secretscanignore` per path, and `--disable
-<rule>` to quiet a noisy rule (a named rule, `assigned` or `assigned-secret`
-(one rule, two spellings, accepted in `--disable` and in a scoped marker alike),
-`high-entropy`, or `low-variety-entropy`) while keeping the rest. A true positive is never just
-exempted — **remove it, move it to the secret store, and rotate it.**
+<reason>` per line, a glob in `.secretscanignore` per path, one value in
+`.secretscanvalues` where no marker can go, and `--disable <rule>` to quiet a
+noisy rule (a named rule, `assigned` or `assigned-secret` (one rule, two
+spellings, accepted in `--disable` and in a scoped marker alike),
+`high-entropy`, or `low-variety-entropy`) while keeping the rest. A true
+positive is never just exempted — **remove it, move it to the secret store, and
+rotate it.**
 
 ## `licenscan.py` — the pre-publish licence gate
 
@@ -3699,7 +3760,8 @@ value, or two different dates on one glob each count as malformed. The token is
 **Twelve scanners read it** (slice 1: `wrapscan`; slice 2, 2026-11-23:
 `leakscan`, `secretscan`, `conflictscan`, `datescan`, `licenscan`, `linkscan`,
 `indexscan`, `pathscan`, `sizescan`, `spellscan`, `stampscan`), each from its
-own `.<name>ignore`. `leakscan` also reads `.leakscanbinaries`, where the date
+own `.<name>ignore`. `secretscan` also reads `.secretscanvalues` (a date on a
+vouched value). `leakscan` also reads `.leakscanbinaries`, where the date
 dates a binary accepted for now; it prints one count line over both files and
 names the file on each 🟡 line and in each `--json` entry (`file`). Each prints
 one more stable line after its `suppressed:` line, known zeros included, then
@@ -3713,7 +3775,7 @@ one 🟡 line per lapsed or unreadable date. `--json` carries the same facts und
 ```
 
 The shared calls are `allowmarker.read_ignore_deferments`, `deferment_report`
-(`deferment_report_multi` for `leakscan`) and `deferments_dict`; a scanner adds
+(`deferment_report_multi` for `leakscan` and `secretscan`) and `deferments_dict`; a scanner adds
 one `IGNORE_FILE` name and a `deferments` field to its tally. The scanners with
 no tally object (`sizescan`, `stampscan`) take an optional `deferments` argument
 to `render_human`, which prints nothing when it is `None`.
@@ -3743,7 +3805,7 @@ result (`dated`, `lapsed`, `malformed`, `longest_days_over`, `next_review_by`,
 zeros kept); `floorfleet --json` carries a `deferments` map per child, with only
 the checks that declare a date, as `advisory` does. `floorfleet` reads the
 ignore files through the same reader as the rest of a row, so `--remote` makes
-up to thirteen extra reads per repo.
+up to fourteen extra reads per repo.
 
 Both show **ignore-file dates only**, never a line marker's (`110/060` slice 7,
 2026-11-28, measured and not built): a marker counts only in its scanner's own

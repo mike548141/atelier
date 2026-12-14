@@ -80,3 +80,38 @@
 
       Consideration and remediation are atelier's; the reporting child stops
       at this report.
+
+      ## Built (2026-12-14): a digest per value, in `.secretscanvalues`
+
+      The first of the two sketched shapes. One entry a line: the SHA-256 of
+      the exact token, the path glob it counts in, a reason, an optional
+      `review-by:`. `tools/README.md` § *Vouching for one value* is the spec;
+      `allowmarker.value_entries` reads the file, on the ignore file's own
+      reason and date grammar, and `secretscan.ValueAllows` applies it.
+
+      - **Only the two entropy rules are excusable** (`VALUE_RULES`, pinned by
+        a test that also vouches for a sample of every named format and checks
+        each still blocks). `assigned-secret` is left out too: its key has
+        already said "credential", and it takes low-entropy values whose digest
+        is guessable. A provider's key stays inexcusable with its own rule
+        turned off.
+      - **Nobody hashes a value.** `secretscan --value-entries <path>` prints
+        the digest and path, never the value, and no reason, so a pasted line
+        is refused until someone writes one. `floor.py` refuses the flag in a
+        child's `flags`, as it exits 0.
+      - **A bad line is named by number and fault, never quoted**, because the
+        likeliest bad line is the value itself.
+      - **Planes.** Whole tree and staged. `secretscan` has no history plane,
+        and a commit message, which `namescan` reads through it, is never
+        vouched for. The file is read from the working tree, as
+        `.secretscanignore` is, and a test pins the two together.
+      - **Measured, old scanner against new, whole tree, one repo at a time:**
+        13 repos, this one included, one of them blocking with 39,450
+        findings. Exit code and the whole JSON document were identical in all
+        13 apart from the two new fields, which read zero. Also a tree of scanner fixtures with no ignore file (154
+        blocking, 35 advisory): the same findings.
+
+      Both reported incidents' shapes are covered: an opaque echo and a
+      resource name with a hex suffix. Left for the reporting child: whether to
+      drop its write-site workaround. Not built: the `path + JSON-pointer`
+      form, which the value form makes unnecessary for the two cases seen.

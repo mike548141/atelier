@@ -728,7 +728,7 @@ class TestScannerLinePins(unittest.TestCase):
                          " · 1 rule(s) disabled · 0 public-key fingerprint(s) · 0 by "
                          "public-key line · 0 by published-url token · "
                          f"0 beyond {CAP} · 0 marker(s) naming no rule · "
-                         "0 file(s) under a pruned directory"
+                         "0 file(s) under a pruned directory · 0 by vouched value"
                          "\n    disabled: assigned")
         t.note_marker("r")
         self.assertIn("\n    allow-marker breakdown: r×1\n    disabled: assigned",

@@ -729,6 +729,91 @@ def read_ignore_deferments(root: Path, filename: str,
                              today if today is not None else _utc_today())
 
 
+# ------------------------------------------------------ vouched values --
+#
+# 320/140: an exemption that names a VALUE, for a file that can carry no marker
+# (JSON has no comments) and is too much to hide behind a glob. One entry a line:
+#
+#     <sha256 of the exact token, 64 hex>  <path glob>  # <reason>
+#
+# in the reason grammar of an ignore file (a trailing `# reason`, or the comment
+# stanza above), with the same optional `review-by:`. The file holds a digest,
+# never the value. Which findings a value may excuse is the scanner's to say;
+# this reader only says which lines are whole entries.
+#
+# An ignore file's unreasoned glob is a config error (exit 2). Here a line that is
+# not a whole entry is REFUSED instead: it excuses nothing, so the finding it was
+# written for still fires, and the scanner names the line. A refusal carries the
+# line NUMBER and the fault, never the line's text: the likeliest mistake is to
+# paste the value where its digest belongs, and an error message must not then
+# print it into a CI log.
+_DIGEST_RX = re.compile(r"[0-9A-Fa-f]{64}")
+_SHORT_HEX_RX = re.compile(r"[0-9A-Fa-f]{1,63}")
+_REFUSED_LABEL = "(refused entry)"
+
+
+class ValueEntry(NamedTuple):
+    """One whole vouched-value entry: the digest in lower case, and the glob
+    it counts in (`ignored` is the match, as for an ignore file)."""
+    line: int
+    digest: str
+    glob: str
+    reason: str
+
+
+def _value_fault(parts: list[str], reason: str) -> str | None:
+    """Why an entry's parts are not a whole entry, or None. Never quotes them."""
+    if not _DIGEST_RX.fullmatch(parts[0]):
+        if _SHORT_HEX_RX.fullmatch(parts[0]):
+            return (f"its digest is {len(parts[0])} characters; a whole SHA-256 "
+                    "is 64")
+        return "it does not start with a whole SHA-256 digest (64 hex characters)"
+    if len(parts) < 2:
+        return "it names no path"
+    if re.search(r"\w", parts[1]) is None:
+        return "its path is wildcards alone, which is no path"
+    # A date is not a reason: what is left once the `review-by:` is taken out
+    # must still say something.
+    if re.search(r"\w", _REVIEW_BY_RX.sub("", reason)) is None:
+        return "it states no reason"
+    return None
+
+
+def value_entries(text: str, today: str | datetime.date
+                  ) -> tuple[list[ValueEntry], list[tuple[int, str]], list[Deferment]]:
+    """`(entries, refused, deferments)` from a vouched-value file's `text`:
+    the whole entries in file order, `(line number, fault)` for every other
+    line, and each line's `review-by` as `ignore_deferments` reads it (so the
+    floor line, which reads the file through that, counts the same dates). A
+    deferment's `glob` is the entry's path, or a fixed label for a refused
+    line: never the line's own text."""
+    entries: list[ValueEntry] = []
+    refused: list[tuple[int, str]] = []
+    dated: list[Deferment] = []
+    for (n, body, trailing, stanza), d in zip(reasoned_parts_from_text(text),
+                                              ignore_deferments(text, today)):
+        parts = body.split(None, 1)
+        reason = " ".join(c for c in (stanza, trailing) if c)
+        fault = _value_fault(parts, reason)
+        if fault is None:
+            entries.append(ValueEntry(n, parts[0].lower(), parts[1], reason))
+        else:
+            refused.append((n, fault))
+        dated.append(d._replace(glob=_REFUSED_LABEL if fault else parts[1]))
+    return entries, refused, dated
+
+
+def read_value_entries(root: Path, filename: str,
+                       today: str | datetime.date | None = None):
+    """`value_entries` over `<root>/<filename>`; an absent file is three empty
+    lists."""
+    f = root / filename
+    if not f.exists():
+        return [], [], []
+    return value_entries(f.read_text(encoding="utf-8", errors="replace"),
+                         today if today is not None else _utc_today())
+
+
 # ------------------------------------------------- review-by on a marker --
 #
 # 110/060 part 4: a LINE MARKER can carry the same expiry. `<guard>:allow:` is
@@ -945,7 +1030,7 @@ DEFERMENT_FILES: dict[str, tuple[str, ...]] = {
     "licenscan": (".licenscanignore",),
     "linkscan": (".linkscanignore",),
     "pathscan": (".pathscanignore",),
-    "secretscan": (".secretscanignore",),
+    "secretscan": (".secretscanignore", ".secretscanvalues"),
     "sizescan": (".sizescanignore",),
     "spellscan": (".spellscanignore",),
     "stampscan": (".stampscanignore",),

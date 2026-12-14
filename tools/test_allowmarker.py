@@ -1023,6 +1023,43 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TestValueEntries(unittest.TestCase):
+    """320/140: the vouched-value file's grammar. The reason and the date are
+    read by the ignore file's own reader, so the two cannot disagree."""
+
+    D = "ab" * 32
+
+    def read(self, text):
+        return am.value_entries(text, "2026-12-14")
+
+    def test_a_whole_entry_from_either_reason_place(self):
+        got, refused, _ = self.read(f"# why\n{self.D.upper()}  a b/*.json\n\n"
+                                    f"{self.D} c/  # because\n")
+        self.assertEqual([], refused)
+        self.assertEqual([(2, self.D, "a b/*.json", "why"), (4, self.D, "c/", "because")],
+                         [tuple(e) for e in got])
+
+    def test_a_refusal_names_the_line_and_never_its_text(self):
+        bad = ["zz" * 32 + "  p/*  # why", self.D[:40] + "  p/*  # why",
+               self.D + "  # why", self.D + "  */**  # why", self.D + "  p/*"]
+        got, refused, _ = self.read("\n".join(bad))
+        self.assertEqual([], got)
+        self.assertEqual([1, 2, 3, 4, 5], [n for n, _ in refused])
+        for (_n, why), line in zip(refused, bad):
+            self.assertNotIn(line.split()[0], why)
+
+    def test_the_dates_are_the_ones_the_floor_line_counts(self):
+        text = (f"{self.D}  p/*  # why, review-by: 2026-01-01\n"
+                f"nope  p/*  # why, review-by: 2026-01-01\n"
+                f"{self.D}  q/*  # why, review-by: soon\n")
+        _, _, dated = self.read(text)
+        self.assertEqual(
+            am.deferment_summary(am.ignore_deferments(
+                text, "2026-12-14"), "2026-12-14"),
+            am.deferment_summary(dated, "2026-12-14"))
+        self.assertEqual(["p/*", "(refused entry)", "q/*"], [d.glob for d in dated])
+
+
 class TestLoadsByFilePath(unittest.TestCase):
     """Other repos load this module by file path, without registering it in
     `sys.modules` (a child's own hook does), so nothing in it may need that

@@ -2717,6 +2717,14 @@ class G3GraceCannotBeExtendedTest(unittest.TestCase):
                     {"flags": {"leakscan": {"args": [arg], "why": "later"}}},
                     "may not contain")
 
+    def test_secretscans_listing_mode_is_refused_however_it_is_spelled(self):
+        # 320/140: `--value-entries` prints lines and exits 0 whatever it found.
+        for arg in ("--value-entries", "--value", "--va"):
+            with self.subTest(arg=arg):
+                self.assertRefused(
+                    {"flags": {"secretscan": {"args": [arg], "why": "later"}}},
+                    "may not contain")
+
     def test_abbreviated_selftest_and_warn_are_refused(self):
         for arg in ("--self", "--sel", "--war", "--js", "--chec"):
             with self.subTest(arg=arg):
@@ -3963,7 +3971,8 @@ class DefermentLineTest(unittest.TestCase):
         for name, files in allowmarker.DEFERMENT_FILES.items():
             mod = importlib.import_module(name)
             expected = (mod.IGNORE_FILE,) + (
-                (mod.BINARY_MANIFEST,) if name == "leakscan" else ())
+                (mod.BINARY_MANIFEST,) if name == "leakscan" else
+                (mod.VALUES_FILE,) if name == "secretscan" else ())
             self.assertEqual(files, expected, name)
 
 

@@ -5,6 +5,7 @@ the test is the *shape*, not any real value.
 """
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -3186,6 +3187,420 @@ class TestPrunedDirectoryCount(unittest.TestCase):
         rc, out = self._main("--root", str(d), str(d))
         self.assertEqual(rc, 0, out)
         self.assertIn("1 file(s) under a pruned directory were not read", out)
+
+
+# ===========================================================================
+# 320/140 - the suppression unit that names a VALUE (`.secretscanvalues`).
+# Every token is built at run time from a digest of a fixed word, so this file
+# holds none of them.
+# ===========================================================================
+def _hexes(word, n):
+    return hashlib.sha256(word.encode()).hexdigest()[:n]
+
+
+def _sha(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+# The shape the second incident reported: a resource's own name, not a secret.
+DISK = "VM07_OsDisk_1_" + _hexes("synthetic disk", 32)
+DISK2 = "VM08_OsDisk_1_" + _hexes("another disk", 32)
+DIGESTISH = _hexes("a checksum", 40)          # single-case: the advisory rule
+
+
+class VouchedValueBase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def write(self, rel, text):
+        p = self.tmp / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def echo(self, value=DISK, rel="data/summary.json", key="name"):
+        self.write(rel, json.dumps({"n": 1, key: value}, indent=2) + "\n")
+
+    def allow(self, *lines):
+        self.write(".secretscanvalues", "\n".join(lines) + "\n")
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = ss.main(["--root", str(self.tmp), *argv])
+        return rc, out.getvalue(), err.getvalue()
+
+    def run_json(self, *argv):
+        rc, out, _err = self.run_main("--json", *argv)
+        return rc, json.loads(out)
+
+    def live(self, doc, path="data/summary.json"):
+        """The rules still firing in `path` (the allow file's own digests draw
+        an advisory each, which is not what these tests ask about)."""
+        return [f["rule"] for f in doc["findings"] if f["path"] == path]
+
+
+class VouchedValue(VouchedValueBase):
+    """A value is excused only in the path its entry names, and is counted."""
+
+    def test_the_incident_blocks_without_the_file(self):
+        self.echo()
+        rc, doc = self.run_json()
+        self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc)))
+        self.assertEqual(0, doc["suppressed"]["by_vouched_value"])
+        self.assertEqual({"entries": [], "refused": [], "unmatched_lines": []},
+                         doc["vouched_values"])
+
+    def test_an_entry_excuses_its_value_and_every_surface_counts_it(self):
+        self.echo()
+        self.allow(f"{_sha(DISK)}  data/*.json  # a disk's own name, not a credential")
+        rc, doc = self.run_json()
+        self.assertEqual((0, []), (rc, self.live(doc)))
+        self.assertEqual(("accepted", 1), (doc["verdict"], doc["accepted"]))
+        self.assertEqual(1, doc["suppressed"]["by_vouched_value"])
+        self.assertEqual([{"line": 1, "path": "data/*.json", "matched": 1,
+                           "first_at": {"path": "data/summary.json", "line": 3}}],
+                         doc["vouched_values"]["entries"])
+        rc, out, _ = self.run_main()
+        self.assertEqual(0, rc)
+        self.assertIn("all accepted", out.splitlines()[0])
+        self.assertIn("1 by vouched value", out.splitlines()[0])
+        self.assertIn(" · 1 by vouched value", out)
+        self.assertIn(".secretscanvalues:1 excused 1, first at data/summary.json:3", out)
+        self.assertNotIn(DISK, out)
+
+    def test_zero_is_printed_and_a_repo_without_the_file_gets_no_block(self):
+        self.write("a.md", "plain words\n")
+        rc, out, _ = self.run_main()
+        self.assertEqual(0, rc)
+        self.assertIn("✓ secretscan clean", out)
+        self.assertIn(" · 0 by vouched value", out)
+        self.assertNotIn("vouched values:", out)
+
+    def test_one_other_value_in_the_same_file_still_blocks(self):
+        self.write("data/summary.json", json.dumps([DISK, DISK2], indent=1))
+        self.allow(f"{_sha(DISK)}  data/summary.json  # a disk's own name")
+        rc, doc = self.run_json()
+        self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc)))
+        self.assertEqual(("blocked", 1), (doc["verdict"], doc["accepted"]))
+
+    def test_the_same_value_in_another_path_still_blocks(self):
+        self.echo()
+        self.echo(rel="src/config.json")
+        self.allow(f"{_sha(DISK)}  data/  # a disk's own name")
+        rc, doc = self.run_json()
+        self.assertEqual((1, [], ["high-entropy"]),
+                         (rc, self.live(doc), self.live(doc, "src/config.json")))
+
+    def test_a_longer_token_holding_the_value_is_a_different_value(self):
+        self.echo(DISK + "x")
+        self.allow(f"{_sha(DISK)}  data/  # a disk's own name")
+        rc, _doc = self.run_json()
+        self.assertEqual(1, rc)
+
+    def test_a_line_marker_takes_the_finding_first(self):
+        self.write("reg.yaml", f"name: {DISK}  # secretscan:allow: a disk's name\n")
+        self.allow(f"{_sha(DISK)}  reg.yaml  # a disk's own name")
+        rc, doc = self.run_json()
+        self.assertEqual(0, rc)
+        self.assertEqual((1, 0), (doc["suppressed"]["by_allow_marker"],
+                                  doc["suppressed"]["by_vouched_value"]))
+
+    def test_a_commit_message_is_never_vouched_for(self):
+        # `namescan` reads a message body through `scan_lines` with no values.
+        self.assertEqual(1, len(ss.scan_lines("body", [(1, DISK)])))
+
+
+class VouchedValueRules(VouchedValueBase):
+    """Only the two context-free entropy rules may be excused by value. Every
+    other rule, named here one by one, still fires on a vouched value."""
+
+    SAMPLES = {
+        "private-key-header": "-----BEGIN OPENSSH " + "PRIVATE KEY-----",
+        "pgp-private-key": "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----",
+        "aws-access-key-id": "AKIA" + "J7Q2XR4TP9WNB5KD",
+        "github-token": "ghp_" + _hexes("gh", 40),
+        "slack-token": "xoxb-" + _hexes("slack", 40),
+        "slack-webhook": "https://hooks.slack.com/services/" + _hexes("hook", 40),
+        "google-api-key": "AIza" + _hexes("goog", 35),
+        "gcp-oauth-secret": "GOCSPX-" + _hexes("gcp", 30),
+        "stripe-key": "sk_live_" + _hexes("stripe", 30),
+        "anthropic-key": "sk-ant-" + _hexes("anth", 40),
+        "openai-key": "sk-proj-" + _hexes("oai", 40),
+        "npm-token": "npm_" + _hexes("npm", 36),
+        "twilio-key": "SK" + _hexes("twilio", 32),
+        "sendgrid-key": "SG." + _hexes("sg1", 22) + "." + _hexes("sg2", 43),
+        "jwt": "eyJ" + _hexes("j1", 36) + ".eyJ" + _hexes("j2", 36) + "." + _hexes("j3", 43),
+        "basic-auth-url": "https://user:" + _hexes("basic", 40) + "@example.org/",
+    }
+
+    def test_the_excusable_set_is_exactly_the_two_entropy_rules(self):
+        # A rule added to the scanner is outside this set until someone puts it
+        # in on purpose, and this is the line that then has to change.
+        self.assertEqual({"high-entropy", "low-variety-entropy"}, set(ss.VALUE_RULES))
+        self.assertLessEqual(ss.VALUE_RULES, ss.ALL_RULES)
+        self.assertFalse(ss.VALUE_RULES & {p.name for p in ss.NAMED})
+
+    def test_no_named_format_is_excused_by_value(self):
+        # Vouch for the whole sample AND for every token in it, everywhere.
+        self.assertEqual({p.name for p in ss.NAMED}, set(self.SAMPLES))
+        for rule, text in self.SAMPLES.items():
+            with self.subTest(rule):
+                tokens = {text, *(m.group(0) for m in re.finditer(r"[A-Za-z0-9+_=-]+", text))}
+                self.echo(text)
+                self.allow("# fixtures", *(f"{_sha(t)}  data/*" for t in sorted(tokens)))
+                rc, doc = self.run_json()
+                self.assertEqual(1, rc)
+                self.assertIn(rule, self.live(doc))
+                self.assertEqual(0, doc["suppressed"]["by_vouched_value"])
+
+    def test_turning_a_named_rule_off_does_not_make_its_key_excusable(self):
+        # With the named rule off only the entropy finding is left. The token is
+        # still that provider's key.
+        for rule in ("github-token", "anthropic-key", "openai-key", "npm-token"):
+            with self.subTest(rule):
+                # Capitals, so the token is in the mixed-class (blocking) net.
+                text = self.SAMPLES[rule][:-8] + "QWRTYUPZ"
+                self.echo(text)
+                off = "anthropic-key,openai-key" if text.startswith("sk-") else rule
+                self.allow(f"{_sha(text)}  data/*  # a fixture")
+                rc, doc = self.run_json("--disable", off)
+                self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc)))
+
+    def test_an_assigned_secret_is_not_excused_by_value(self):
+        self.echo(DISK, key="x")
+        self.write("data/c.yaml", f"password: {DISK}\n")
+        self.allow(f"{_sha(DISK)}  data/*  # a fixture")
+        rc, doc = self.run_json()
+        self.assertEqual((1, ["assigned-secret"]), (rc, self.live(doc, "data/c.yaml")))
+
+    def test_a_private_key_still_blocks_with_every_body_token_vouched(self):
+        lines = pem_lines("PRIVATE KEY", synthetic_private_der("RSA_PKCS8"))
+        self.write("data/k.pem", "\n".join(lines) + "\n")
+        tokens = {m.group(0) for ln in lines for m in ss.HIGH_ENTROPY_RX.finditer(ln)}
+        self.assertTrue(tokens)
+        self.allow("# fixtures", *(f"{_sha(t)}  data/*" for t in sorted(tokens)))
+        rc, doc = self.run_json()
+        self.assertEqual(1, rc)
+        self.assertIn("private-key-header", self.live(doc, "data/k.pem"))
+
+    def test_an_exempt_files_private_key_advisory_is_not_excused(self):
+        lines = pem_lines("PRIVATE KEY", synthetic_private_der("RSA_PKCS8"))
+        self.write("data/k.pem", "\n".join(lines) + "\n")
+        self.write(".secretscanignore", "data/k.pem  # a fixture\n")
+        self.allow("# fixtures", *(f"{_sha(ln)}  data/*" for ln in lines))
+        rc, doc = self.run_json()
+        self.assertEqual((0, [ss.EXEMPT_PRIVATE_KEY_RULE]),
+                         (rc, self.live(doc, "data/k.pem")))
+
+    def test_the_advisory_entropy_rule_is_excusable_too(self):
+        self.echo(DIGESTISH)
+        rc, doc = self.run_json()
+        self.assertEqual((0, ["low-variety-entropy"]), (rc, self.live(doc)))
+        self.allow(f"{_sha(DIGESTISH)}  data/*  # the source file's checksum")
+        rc, doc = self.run_json()
+        self.assertEqual((0, [], 1), (rc, self.live(doc),
+                                      doc["suppressed"]["by_vouched_value"]))
+
+
+class VouchedValueRefusals(VouchedValueBase):
+    """A line that is not a whole entry excuses nothing, is named, and is never
+    echoed: the likeliest bad line is the value itself."""
+
+    BAD = {
+        "short digest": (_sha(DISK)[:63] + "  data/*  # why", "63 characters"),
+        "prefix of 16": (_sha(DISK)[:16] + "  data/*  # why", "16 characters"),
+        "too long": (_sha(DISK) + "0  data/*  # why", "does not start with a whole"),
+        "labelled": ("sha256:" + _sha(DISK) + "  data/*  # why", "does not start with"),
+        "the value itself": (DISK + "  data/*  # why", "does not start with"),
+        "no path": (_sha(DISK) + "  # why", "names no path"),
+        "wildcards for a path": (_sha(DISK) + "  **/*  # why", "wildcards alone"),
+        "no reason": (_sha(DISK) + "  data/*", "states no reason"),
+        "an empty reason": (_sha(DISK) + "  data/*  #", "states no reason"),
+        "punctuation for a reason": (_sha(DISK) + "  data/*  # --", "states no reason"),
+        "a date for a reason": (_sha(DISK) + "  data/*  # review-by: 2999-01-01",
+                                "states no reason"),
+    }
+
+    def test_each_bad_line_excuses_nothing_and_is_named(self):
+        self.echo()
+        for name, (line, why) in self.BAD.items():
+            with self.subTest(name):
+                self.allow("", line)
+                rc, doc = self.run_json()
+                self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc)))
+                self.assertEqual([2], [r["line"] for r in doc["vouched_values"]["refused"]])
+                rc, out, err = self.run_main()
+                self.assertEqual(1, rc)
+                self.assertIn("🟡 .secretscanvalues:2 REFUSED, it excuses nothing:", out)
+                self.assertIn(why, out)
+                self.assertNotIn(DISK, out + err)
+
+    def test_a_refused_line_shows_on_a_run_that_is_otherwise_clean(self):
+        self.write("a.md", "plain\n")
+        self.allow("", _sha(DISK) + "  data/*")
+        rc, out, _ = self.run_main()
+        self.assertEqual(0, rc)
+        self.assertIn("REFUSED", out)
+
+    def test_the_value_pasted_into_the_file_is_itself_caught(self):
+        self.allow(DISK + "  data/*  # why")
+        rc, doc = self.run_json()
+        self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc, ".secretscanvalues")))
+
+    def test_a_comment_stanza_is_a_reason_for_the_lines_under_it(self):
+        self.write("data/summary.json", json.dumps([DISK, DISK2], indent=1))
+        self.allow("# disk names, from the resource export. review-by: 2999-01-31",
+                   f"{_sha(DISK)}  data/*", f"{_sha(DISK2).upper()}  data/*")
+        rc, doc = self.run_json()
+        self.assertEqual((0, 2), (rc, doc["accepted"]))
+
+    def test_a_dated_entry_beneath_a_stanza_keeps_the_stanzas_reason(self):
+        self.echo()
+        self.allow("# disk names", f"{_sha(DISK)}  data/*  # review-by: 2999-01-31")
+        self.assertEqual(0, self.run_json()[0])
+
+    def test_many_bad_lines_are_capped_and_the_rest_counted(self):
+        self.allow("", *(["ab  data/*"] * (ss.VALUE_LINES_CAP + 5)))
+        out = self.run_main()[1]
+        self.assertEqual(ss.VALUE_LINES_CAP, out.count("REFUSED"))
+        self.assertIn("…and 5 more", out)
+
+
+class VouchedValueReview(VouchedValueBase):
+    """`review-by` as in an ignore file (warn-only), and an entry that has
+    stopped matching anything."""
+
+    def test_a_lapsed_date_warns_and_still_excuses(self):
+        self.echo()
+        self.allow(f"{_sha(DISK)}  data/*  # a disk's name, review-by: 2020-01-01")
+        rc, out, _ = self.run_main()
+        self.assertEqual(0, rc)
+        self.assertIn("1 deferment(s) with review-by · 1 lapsed · 0 malformed", out)
+        self.assertIn("🟡 .secretscanvalues:1 'data/*' review-by 2020-01-01 LAPSED", out)
+        doc = self.run_json()[1]
+        self.assertEqual([(".secretscanvalues", "data/*", True)],
+                         [(d["file"], d["glob"], d["lapsed"]) for d in doc["deferments"]])
+
+    def test_a_lapsed_date_on_a_refused_line_never_prints_the_line(self):
+        self.allow("", f"{DISK}  data/*  # why, review-by: 2020-01-01")
+        out = self.run_main()[1]
+        self.assertIn(".secretscanvalues:2 '(refused entry)' review-by 2020-01-01", out)
+        self.assertNotIn(DISK, out)
+
+    def test_an_entry_that_excused_nothing_is_reported_and_not_red(self):
+        self.write("a.md", "plain\n")
+        self.allow(f"{_sha(DISK)}  data/*  # a disk's name")
+        for argv in ((), (".",), (str(self.tmp),)):
+            with self.subTest(argv):
+                rc, out, _ = self.run_main(*argv)
+                self.assertEqual(0, rc)
+                self.assertIn("🟡 .secretscanvalues:1 'data/*' excused nothing in the "
+                              "whole tree", out)
+                self.assertEqual([1], self.run_json(*argv)[1]["vouched_values"]
+                                 ["unmatched_lines"])
+
+    def test_a_partial_run_does_not_judge(self):
+        self.write("a.md", "plain\n")
+        self.allow(f"{_sha(DISK)}  data/*  # a disk's name")
+        for argv in (("a.md",), ("--disable", "high-entropy")):
+            with self.subTest(argv):
+                rc, out, _ = self.run_main(*argv)
+                self.assertEqual(0, rc)
+                self.assertNotIn("in the whole tree", out)
+                self.assertIn("excused nothing: not judged on a partial run", out)
+                self.assertIsNone(self.run_json(*argv)[1]["vouched_values"]
+                                  ["unmatched_lines"])
+
+
+class VouchedValueEntries(VouchedValueBase):
+    """`--value-entries`: the digest, with no value typed or printed."""
+
+    def test_a_blocked_run_says_how_and_the_command_prints_the_line(self):
+        self.echo()
+        rc, out, _ = self.run_main()
+        self.assertEqual(1, rc)
+        self.assertIn("--value-entries", out)
+        rc, out, err = self.run_main("--value-entries", "data/summary.json")
+        self.assertEqual((0, f"{_sha(DISK)}  data/summary.json\n"), (rc, out))
+        self.assertIn("data/summary.json:3", err)
+        self.assertNotIn(DISK, out + err)
+
+    def test_the_line_as_printed_is_refused_until_a_reason_is_written(self):
+        self.echo()
+        line = self.run_main("--value-entries")[1].strip()
+        self.allow("", line)
+        rc, doc = self.run_json()
+        self.assertEqual((1, 1), (rc, len(doc["vouched_values"]["refused"])))
+        self.allow("", line + "  # a disk's own name")
+        self.assertEqual(0, self.run_json()[0])
+
+    def test_glob_characters_in_a_path_are_escaped(self):
+        self.echo(rel="data/a[1].json")
+        line = self.run_main("--value-entries")[1].strip()
+        self.allow(line + "  # a disk's own name")
+        self.assertEqual(0, self.run_json()[0])
+
+    def test_a_credential_is_never_offered(self):
+        self.echo(VouchedValueRules.SAMPLES["github-token"])
+        self.write("data/c.yaml", f"password: {DISK}\n")
+        rc, out, _ = self.run_main("--value-entries")
+        self.assertEqual(0, rc)
+        self.assertIn("no live finding", out)
+
+    def test_it_has_no_json_form_and_a_blocked_named_run_does_not_suggest_it(self):
+        self.assertEqual(2, self.run_main("--value-entries", "--json")[0])
+        self.echo(VouchedValueRules.SAMPLES["github-token"])
+        rc, out, _ = self.run_main()
+        self.assertEqual(1, rc)
+        self.assertNotIn("--value-entries", out)
+
+
+class VouchedValueStaged(VouchedValueBase):
+    """The staged plane reads the same file the same way. Like
+    `.secretscanignore`, it is read from the working tree, not the index."""
+
+    def setUp(self):
+        super().setUp()
+        self._git("init", "-q")
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        os.chdir(self.tmp)
+
+    def _git(self, *args):
+        subprocess.run(["git", "-C", str(self.tmp), *args], check=True,
+                       capture_output=True)
+
+    def test_staged_blocks_then_is_excused_and_agrees_with_the_tree(self):
+        self.echo()
+        self._git("add", "--", "data/summary.json")
+        rc, doc = self.run_json("--staged")
+        self.assertEqual((1, ["high-entropy"]), (rc, self.live(doc)))
+        self.allow(f"{_sha(DISK)}  data/*  # a disk's own name")
+        self._git("add", "--", ".secretscanvalues")
+        staged, tree = self.run_json("--staged"), self.run_json()
+        for rc, doc in (staged, tree):
+            self.assertEqual((0, "accepted", 1),
+                             (rc, doc["verdict"], doc["suppressed"]["by_vouched_value"]))
+        self.assertIsNone(staged[1]["vouched_values"]["unmatched_lines"])
+
+    def test_both_files_are_read_from_the_working_tree(self):
+        # Pinned as a pair: whichever plane one moves to, the other goes too.
+        self.echo()
+        self.echo(rel="other/summary.json")
+        self._git("add", "--", "data", "other")
+        self.allow(f"{_sha(DISK)}  data/*  # a disk's own name")
+        self.write(".secretscanignore", "other/  # a fixture\n")
+        rc, doc = self.run_json("--staged")
+        self.assertEqual(0, rc)
+        self.assertEqual((1, 1), (doc["suppressed"]["by_vouched_value"],
+                                  doc["suppressed"]["files_by_ignore_glob"]))
+
+    def test_value_entries_reads_the_staged_lines_too(self):
+        self.echo()
+        self._git("add", "--", "data/summary.json")
+        rc, out, _ = self.run_main("--staged", "--value-entries")
+        self.assertEqual((0, f"{_sha(DISK)}  data/summary.json\n"), (rc, out))
 
 
 if __name__ == "__main__":

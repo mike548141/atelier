@@ -1476,7 +1476,8 @@ SCANNERS: tuple[Scanner, ...] = (
 # lines and exits 0 without scanning anything. Passed through `flags` it would
 # turn the CI plane's personal-data boundary into a guaranteed pass. On the
 # hook plane leakscan refuses it beside `--staged`, but the CI plane carries
-# no such pairing.
+# no such pairing. `--value-entries` (secretscan, 320/140) is the same: it prints
+# `.secretscanvalues` lines and exits 0 whatever it found.
 #
 # `--root`, `--terms` and `--staged` (160/980 GM8) are the other kind: they do
 # not change the mode but WHAT the check reads. Every template already passes
@@ -1492,7 +1493,7 @@ SCANNERS: tuple[Scanner, ...] = (
 # message check reads the message it is handed and no other.
 FORBIDDEN_FLAGS = {"--warn", "--check", "--selftest", "--json", "--binary-entries",
                    "--root", "--terms", "--staged", "--messages", "--message-file",
-                   "--range"}
+                   "--range", "--value-entries"}
 
 
 def forbidden_flags(args: list[str]) -> list[str]:
