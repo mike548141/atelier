@@ -1,4 +1,4 @@
-- [ ] 🎯 **`ccgrab` — a web-media capture instrument (Mike commissioned 2026-09-09;
+- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-ccgrab) 🎯 **`ccgrab` — a web-media capture instrument (Mike commissioned 2026-09-09;
   placement RULED 2026-09-09 — `instruments/`; idea recorded, build NOT started)**
 
   **What grounded it.** A session captured a public vendor webinar end to end —

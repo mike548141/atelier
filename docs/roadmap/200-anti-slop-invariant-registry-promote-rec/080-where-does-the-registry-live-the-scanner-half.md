@@ -1,4 +1,4 @@
-- [ ] **Where does the registry live? — the SCANNER half is answered and built
+- [~] (claimed 2026-12-14-1259, wt: atelier-qr-4817-checklist) **Where does the registry live? — the SCANNER half is answered and built
       (2026-07-26); the CHECKLIST half is still open.** Both layers, as proposed:
       an atelier-shared floor (fleet-wide, the current scanners) plus a
       repo-local append (a child's own conventions), same layering as doctrine —
