@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-docs) 🎯 **Rule-4 cold pass queued: the repo template scaffolds the per-item
+- [ ] 🎯 **Rule-4 cold pass queued: the repo template scaffolds the per-item
       board (`010/240`).** Built by a worker of an orchestrated run (Opus 5.5,
       principal-opened, 2026-11-20 UTC), which queues this and does not take
       it or brief it. **Needs a brief.**

@@ -13,6 +13,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   before its entries are item files. The test has one home, `docs/build/REPO-STANDARD.md` § *Process —
   standardise an existing repo*, step 3. `board.py` itself is unchanged and still overwrites an index
   with no marker (`160/1670`).
+
 ### Added (2026-12-13 — long runs say where they are, live sessions are all seen, and repeated code folds into one place, `320/1150`, `490/*`)
 - **`ccfleet status`** (`320/1150`) gives one reading of a long run: what is done, running and queued,
   the budgets, the computer's load, heat, memory and disk, and whether the processes are healthy. It

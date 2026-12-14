@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-docs) 🎯 **Rule-4 cold pass queued: a guard's own-work convention is a shared
+- [ ] 🎯 **Rule-4 cold pass queued: a guard's own-work convention is a shared
       invariant (`GUARDS.md`, `370/020`), and a rule is worded for the moment
       of decision (`DOCUMENTATION.md` principle 6, `020/230`).** The authoring
       session (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC,
