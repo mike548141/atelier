@@ -119,7 +119,7 @@
         colon; accept four-digit and repo-prefixed board ids, `reviews/` paths and
         a bare ADR name; exempt files under `decisions/`. Then re-measure on a
         fresh sample, and probe the fleet by exit code. Recall was not measured.
-  - [ ] 🔎 **Precision raised and re-measured, 2026-12-15 UTC: about two
+  - [ ] 🔎 **Precision raised and re-measured, 2026-12-14 UTC: about two
         hits in three are real, and about three real claims in four are kept.** Each owed rule is
         built in `tools/attribscan.py`, and each has a test of the false hit it removes beside a test
         of the nearby real case it must still catch (`tools/test_attribscan.py`, 63 tests). One rule

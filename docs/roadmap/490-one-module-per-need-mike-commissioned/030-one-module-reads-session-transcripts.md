@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-transcripts) 💡 **One module reads session transcripts; the eight instruments that
+- [x] 💡 **One module reads session transcripts; the eight instruments that
       read them call it** `[M][build]`. Mike commissioned the class, 2026-12-05
       (words in this section's README). Filed 2026-12-05 by session bb956ba7.
 
@@ -68,3 +68,10 @@
       archive held five archived-only sessions, all evicted from the local disk, so the ccclose archive
       fallback is proved on a synthetic mirror only. One ccclose test (`490/080` quiet-time text) and
       `test_claudecall.py` flake under the machine's load (50 to 170) and pass alone, on the base too.
+      ✅ **Closed 2026-12-14 (queue run 4817868d, which read the diff and landed it).** One change on
+      landing: the Python read that answers "when did this session last write" takes a log at any depth
+      under `subagents/`, as the code it replaced did. The new one took only `agent-*` one level down, so a
+      session whose agents log deeper would have read as quiet while it worked.
+      review: not warranted — the change moves reads that already existed, and the priced output was
+      byte-identical on the real store before and after; nothing here deletes, sends or approves, and a wrong
+      answer is put right by running the tool again.

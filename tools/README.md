@@ -317,7 +317,7 @@ and the one-call forms `pass_head` and `verdict_fields`).
 
 Adopted by leakscan and by `secretscan`, `pathscan`, `datescan`, `linkscan`, `spellscan`, `sizescan`,
 `licenscan`, `conflictscan`, `wrapscan`, `indexscan`, `publishscan`, `stampscan`, `blockscan`, `pointerscan` and
-`reviewscan`; not yet by the scanners in other hands. What each
+`reviewscan`. The others keep their two-state line. What each
 counts as accepted, always something the repo wrote down:
 
 | Scanner | Counted as accepted |
@@ -2269,7 +2269,7 @@ attributions, and a generated `docs/ROADMAP.md` (when `docs/roadmap/` exists) is
 skipped so a claim is not counted twice. A marker `attribscan:allow: <reason>` on
 the line or its block exempts it; a bare marker exempts nothing.
 
-Measured on 2026-12-15 over the local repositories (counts in board `320/100`): about
+Measured on 2026-12-14 over the local repositories (counts in board `320/100`): about
 two hits in three are real, and about three real claims in four of the old scanner's
 are still found. It still misses a claim whose only evidence sits more than a
 block away, and flags one whose evidence is a document name or a section it cannot
