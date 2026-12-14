@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-actual) 🔎 **`ccrepo`'s Actual column does not show real spend** `[M][tool]`. Found
+- [ ] 🔎 **`ccrepo`'s Actual column does not show real spend** `[M][tool]`. Found
       2026-12-01 by the principal on a whole-range run (session 3ab245fa). His words,
       verbatim: *"We need to find a way that the real costs (Actual (NZD) column)
       reported in ccrepo represents reality"*, then *"Put that on the board"*.
@@ -88,3 +88,6 @@
       route record, to learn the string `credentials` should name; (e) the "done when"
       tolerance against receipts plus console spend can only be measured once (a) and (c)
       are in.
+      review: not warranted — a report figure only: it gates nothing and deletes
+      nothing, every assumed month is marked in the table itself, and the old and new
+      columns were compared on the real store before landing.
