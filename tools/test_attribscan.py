@@ -306,15 +306,15 @@ class CitationTest(unittest.TestCase):
     def test_these_cite_where_his_words_live(self):
         for text in (
             "He ruled 2026-08-23, board 020/2710.\n",
-            "He ruled 2026-08-23, shed 030/420.\n",
-            "He ruled 2026-08-23, shed:030/420.\n",
-            "He ruled 2026-08-23, `ros-470/120`.\n",
+            "He ruled 2026-08-23, infra 030/420.\n",
+            "He ruled 2026-08-23, infra:030/420.\n",
+            "He ruled 2026-08-23, `infra-470/120`.\n",
             "He ruled 2026-08-23, see docs/reviews/2026-08-23-x.md.\n",
             "He ruled 2026-08-23, see docs/roadmap/320-x/100-y.md.\n",
             "He ruled 2026-08-23, per the ADR.\n",
             "He ruled 2026-08-23, per the two ADRs.\n",
             "He ruled 2026-08-23, see ADR\n0094.\n",
-            "Ngaio ruled 2026-09-09 (session faves-3b).\n",
+            "Ngaio ruled 2026-09-09 (session tools-3b).\n",
             "He ruled 2026-08-23 (in the rulings register, RULINGS.md).\n",
             "He ruled 2026-08-23 (memory `feedback_x`).\n",
         ):
@@ -367,7 +367,7 @@ class DemotionAndQuoteShapeTest(unittest.TestCase):
 
     def test_a_short_quotation_he_is_said_to_have_given_counts(self):
         self.assertEqual(_n('He ruled 2026-08-23; his answer was one word: *"no"*.\n'), 0)
-        self.assertEqual(_n('He ruled 2026-08-23; the pick, verbatim: *"CEL"*.\n'), 0)
+        self.assertEqual(_n('He ruled 2026-08-23; the pick, verbatim: *"yes"*.\n'), 0)
 
 
 class DateTest(unittest.TestCase):

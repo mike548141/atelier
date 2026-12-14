@@ -2227,7 +2227,7 @@ Evidence is a double-quoted quotation (straight or curly; one of under six
 characters with no space counts only on a line with a cue such as `verbatim`,
 `answer` or `said`), a `>` blockquote line, a citation (`ADR` and a number, a
 `decisions/`, `sessions/` or `reviews/` path, `transcript`, `session` and a hex id
-or a name such as `faves-3b`, a board id of three or four digits such as `060/030`
+or a name such as `tools-3b`, a board id of three or four digits such as `060/030`
 or `020/2710`, a feedback name, a `[[...]]` link), the word `ADR` in the claim's own
 sentence, or a statement that it is an agent's own call (`the run's choice`, `an
 agent's decision`, `the agent's, not his`). A quotation left open at the block's
@@ -2705,8 +2705,8 @@ Claude Code titles an unnamed session from its first prompt, so every
 `/atelier:work run` tab read alike ("Atelier work plan command"). When the
 prompt is an `/atelier:<subject> <action>` command that says what the session
 is for, the hook sets the title to the messaging name and the run, plus the
-words typed after the command: `shed-4c · queue run`, or
-`shed-4c · queue run: NAS backup fixes`. Session, worktree and bare-menu
+words typed after the command: `infra-4c · queue run`, or
+`infra-4c · queue run: NAS backup fixes`. Session, worktree and bare-menu
 commands leave the title alone. A title set by hand (`/rename`, the tab's
 Rename action, `--name`) is never overwritten: the hook keeps the title it
 last set in `<config>/session-titles/<session id>` and replaces only that.

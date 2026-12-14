@@ -15,7 +15,7 @@ or the like.
                  prompt is an `/atelier:<subject> <action>` command with a
                  label below, it prints `hookSpecificOutput.sessionTitle` as
                  "<messaging name> · <label>", plus ": <brief>" when words were
-                 typed after the command, e.g. "shed-4c · queue run: NAS
+                 typed after the command, e.g. "infra-4c · queue run: NAS
                  backups". The messaging name already carries the repo and a
                  per-session tag, and matches the session's opening id line.
                  Never blocks; always exits 0.

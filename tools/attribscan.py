@@ -192,7 +192,7 @@ _PENDING_BEFORE_RULED_RX = re.compile(
 # quotation crosses the block's edge (opened or closed past it).
 _QUOTE_RX = re.compile(r'["“](?:[^"“”]{6,}|[^"“”]*\s[^"“”]*)["”]')
 # Board ids: three digits, a slash, three or four (`020/2710`), optionally a
-# third part; a repo name before one (`shed 030/420`, `ros:470/120`) is no
+# third part; a repo name before one (`infra 030/420`, `infra:470/120`) is no
 # obstacle because only the id is read. `reviews/` and `decisions/` paths, a
 # board item's path, a session by name or id, the rulings register, a memory
 # note, and the question device (where an answer is a picked option).
@@ -206,7 +206,7 @@ _CITATION_RX = re.compile(
     re.IGNORECASE)
 # Case-sensitive: the rulings register (`RULINGS.md`), not any word "rulings".
 _CITATION_CS_RX = re.compile(r"\bRULINGS\b")
-# A short quotation of his is real ("*\"no\"*", "*\"CEL\"*") when the line says
+# A short quotation of his is real ("*\"no\"*", "*\"yes\"*") when the line says
 # it is his; a short scare-quote is not.
 _SHORT_QUOTE_RX = re.compile(r'["“][^"“”\s]{2,5}["”]')
 _SAID_RX = re.compile(r"\b(?:verbatim|answer(?:ed)?|word|words|pick|said|wrote|replied|"
