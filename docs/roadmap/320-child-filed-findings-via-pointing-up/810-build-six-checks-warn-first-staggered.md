@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1158, wt: atelier-qr-4817-floorhook) 🔎 **Build the six checks he chose, warnings first, then blocking, each
+- [ ] 🔎 **Build the six checks he chose, warnings first, then blocking, each
       turned on at a staggered date.** His words, 2026-11-09: *"all six, warnings
       at first and then move to blocking action. With a staggered turn on of each
       so they dont all hit at once"*. The six, each with its home item: commits
@@ -106,3 +106,5 @@
     1 legacy, 1 absent. Installed here: 21 tracked, 3 drifted, 1 legacy, 1 none.
     The fleet probes the five dated flips need were not run, and no hook was
     installed anywhere.
+    Claim released at landing (queue run 4817868d). review: not warranted — it adds two reported
+    columns and changes no exit code; each flip is decided on its own probe by exit code, not on them.

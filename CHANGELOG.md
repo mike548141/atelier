@@ -16,7 +16,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `_sample_at` gained a defaulted parameter, so existing callers read as before.
 - **Adopter action.** None. A clone without the hook installs it as `tools/commit-msg.sample` says.
 
-### Changed (2026-12-15 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
+### Changed (2026-12-14 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
 - **`tools/attribscan.py`** now needs a principal word, a name or a date in the same sentence as
   "ruled"; skips pending and negated forms ("awaiting his ruling", "not yet ruled"); reads the whole
   list item, and across a blank line after a colon, for the evidence; accepts four-digit board ids,
