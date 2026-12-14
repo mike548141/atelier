@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1348, wt: atelier-qr-4817-tidy) 🎯 **What the 2026-11-09 ruling round left open.** Queue run 722ac2e2's list,
+- [x] ✅ **What the 2026-11-09 ruling round left open.** Queue run 722ac2e2's list,
       so the next session need not re-derive it. Check each against his recorded
       answers before asking, and group by underlying decision.
   - [ ] **Builds he ordered:** the six checks (`320/810`); every check states
@@ -47,3 +47,10 @@
         "Answer unless I say ruling" (`420/020`); commits naming files "Warn, measure
         first" (`320/060`); `cclive` "Every session at open" (`360/020`). The older
         lists above are still open.
+  - [x] ✅ **Closed 2026-12-14 UTC by queue run 4817868d: `420/060` replaces every
+        list above.** Each reference was checked. Most items have closed, and the
+        rest stay open as items of their own: `020/215`, `115/120`, `280/030`,
+        `300/040`, `310/160` (with the waiting-mark question), `320/060`,
+        `320/660`, `320/810`, `420/020`, and the section 160 findings, which
+        `420/060` sorts. The small calls still his sat on closed items, so
+        `420/060` carries them. The boxes above are left as they were written.
