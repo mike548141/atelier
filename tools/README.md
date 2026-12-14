@@ -1902,12 +1902,28 @@ review-bar gate for a new one (below):
   `X`", with no commit range and fewer than two written-out hashes), because a
   commit that touches the paths and does not cite the item is then missed
   (`PK21`); one start hash does not count as a bound.
-  It also fires on a pointer whose delta's **upper bound is a symbolic ref**
-  (`<base>..HEAD`, `..main`, `..origin/main`, `..HEAD~3`, "up to HEAD"): the ref
-  moves after landing, so a later taker reviews commits the author never queued,
-  its own included (`320/420`). The lawful form is self-referential, "up to and
-  including the commit that lands this pointer"; hashes, `<sha>..<sha>` and a
-  pointer whose verdict has landed are not flagged.
+  It also fires on a pointer whose delta carries **no recognised fixed bound**
+  (`320/420`, turned round by `160/1930`'s `MB1`): a bound that is a ref
+  (`<base>..HEAD`, `..main`, `..@`, "up to HEAD"), a branch or worktree name,
+  only a start ("after `<sha>`", "since `<sha>`"), or no end at all moves after
+  landing, so a later taker reviews commits the author never queued, its own
+  included. The check names no list of moving spellings: it asks whether the
+  delta clause (from its `*Delta:*` label to the next labelled part) holds a
+  fixed one, so a spelling it has never seen is warned, not passed. Recognised:
+  a hash range `a..b`; a commit or merge hash that is not only a start ("commit
+  `a1b2c3d`", "up to and including `a1b2c3d`", a list; not after "after",
+  "since", "from" or "between", and not a session or claim id); a commit named by
+  what it does to the board ("the commit that lands this pointer", "the commit
+  that closes `NNN/NNN`", "the commits that apply, add, record, ..."), which
+  happens once; and a dated landing ("landed on `main` on 2026-10-03", "the
+  merge of PR #126"), the weakest form, which names the landing and not the
+  commit. A delta of paths alone is warned (`REVIEW.md` rule 4 names "paths and
+  bound"); a pointer with **no delta line** is not read by this leg, because a
+  queued mark that names no delta is a wait on something other than a review.
+  An explicit ref is still named in the message. A pointer whose verdict has
+  landed is not flagged. Known gap: a recognised bound beside a moving one
+  ("`<sha>..HEAD`, queued by the commit that lands this pointer") reads as
+  bounded (`MB2`, not yet ruled).
 - **cycle state** — an item asserting a review is owed while carrying the verdict
   of the review that ran, with the state it is *actually* in named (reviewed,
   ruled, applied) rather than only the contradiction.
@@ -1931,7 +1947,13 @@ verdict, not a record) carries neither the review bar's three answers nor a
 four words (`REVIEW.md` § *Whether work earns a review at all*); it checks an
 answer is there, never that it is good. It also flags a second pass on a subject
 that already has an open, unbriefed pointer (delta paths overlap), naming the
-pointer to widen, unless the new pointer names it. Existing pointers are never
+pointer to widen, unless the new pointer names it. A pass is **briefed** by the
+fact, not the words (`BV1`): the pointer links a file under `docs/reviews/` whose
+header `Board:` line names the item (the join `reviewscan` reads), or, with no
+such file, says so in a mark in use ("Brief written", "Briefed <date>", "*Brief:*
+written", "Review: brief [..]"); "No brief written", a claim to write one ("brief
+only") and "briefed by the next session" are not marks. A linked file whose
+header names another item (a verdict the pass applies) is not the brief. Existing pointers are never
 failed. These are `grammar` findings marked `[bar]`, so `pointerscan:allow:grammar:
 <reason>` exempts one (a pass the principal ordered carries his words there).
 The run always prints a `bar check:` line saying what it read against, or

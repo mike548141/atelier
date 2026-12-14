@@ -131,7 +131,7 @@ class GrammarTest(unittest.TestCase):
         AND a pass type, which is the point of the FG6 ruling below."""
         text = (f"- {Q} **B4 — the roadmap-deletion guard: the item, and the\n"
                 "  work addressing it.** Delta: the tool, its tests, the B4\n"
-                "  entry carrying the measurement and the verdict. Intent\n"
+                "  entry carrying the measurement and the verdict, the commit that closes `999/001`. Intent\n"
                 "  record: the Track B session record. Cold pass owed per rule\n"
                 "  4; the tier bar applies (cold review passes run on Fable).\n")
         self.assertEqual(dets(text), [])
@@ -143,7 +143,7 @@ class GrammarTest(unittest.TestCase):
         The ceiling forbids an evaluative ACCOUNT, not routing."""
         text = (f"- [ ] **F1 — rebuild the model from base.** **{Q} Review\n"
                 "      queued for a non-author.** Cold passes run on **Fable**.\n"
-                "      *Delta:* this item. *Intent record:* [the record](x.md).\n"
+                "      *Delta:* this item, the commit that closes `999/001`. *Intent record:* [the record](x.md).\n"
                 "      Design/intent pass per REVIEW.md section *Review the\n"
                 "      design, not only the build*.\n")
         self.assertEqual(dets(text), [])
@@ -154,7 +154,7 @@ class GrammarTest(unittest.TestCase):
 
     def test_a_backticked_question_mark_does_not_fire(self):
         text = (f"- {Q} **Review queued.** Delta: the `--help?` flag handling "
-                "in the parser. Intent record: the session entry.\n")
+                "in the parser, the commit that closes `999/001`. Intent record: the session entry.\n")
         self.assertEqual(dets(text), [])
 
 
@@ -230,7 +230,8 @@ class DeltaBoundTest(unittest.TestCase):
     def test_a_delta_with_no_citation_phrase_is_silent(self):
         text = (f"- {Q} **Rule-4 cold pass queued: the widget fixes.** Tier:\n"
                 "      the review tier. *Delta:* `tools/widget.py` after\n"
-                "      `a1cc5f2d`. Intent record: the session entry.\n")
+                "      `a1cc5f2d` up to and including the commit that lands this\n"
+                "      pointer. Intent record: the session entry.\n")
         self.assertEqual(dets(text), [])
 
     def test_the_phrase_in_a_code_span_is_a_mention(self):
@@ -336,6 +337,186 @@ class MovingBoundTest(unittest.TestCase):
         json.loads(buf.getvalue())
 
 
+class UnboundedDeltaTest(unittest.TestCase):
+    """MB1 (`160/1930`): the check warns when a pointer's delta carries NO
+    recognised fixed bound, in place of listing the moving spellings it knows.
+    The verdict's own counter-examples are the first group, and each one read as
+    clean under the list. Every value is synthetic."""
+
+    BASE = (f"- {Q} **Rule-4 cold pass queued: the widget fixes.** Tier: the\n"
+            "      review tier. *Delta, scoped to paths:* `tools/widget.py`:\n"
+            "      BOUND\n      *Intent record:* [`r`](../../sessions/r.md).\n")
+
+    def text(self, bound):
+        return self.BASE.replace("BOUND", bound)
+
+    def flagged(self, bound):
+        return pointerscan.moving_bound_findings(
+            pointerscan.parse_items(self.text(bound))[0].body)
+
+    # The cases the cold pass found silent (MB1), verbatim in shape.
+    NAMED_BY_THE_VERDICT = (
+        "every commit on `main` after `a1cc5f2d` up to and including HEAD",
+        "after `a1cc5f2d` up to and including `HEAD`",
+        "after `a1cc5f2d` up to and including `main`",
+        "every commit on `main` after `a1cc5f2d`",
+        "every commit on `main` since `a1cc5f2d`",
+        "every commit from `a1cc5f2d` onwards",
+        "`a1cc5f2d..`", "`a1cc5f2d..@`", "`a1cc5f2d..@{u}`",
+        "`a1cc5f2d..@{upstream}`", "`a1cc5f2d..upstream/main`",
+        "`a1cc5f2d..refs/heads/main`", "`a1cc5f2d..refs/remotes/origin/main`",
+        "`a1cc5f2d..develop`", "`a1cc5f2d..trunk`", "`a1cc5f2d..origin/develop`",
+        "`a1cc5f2d..ORIG_HEAD`", "`a1cc5f2d..head`",
+        "after `a1cc5f2d` up to the tip of `main`",
+        "after `a1cc5f2d` up to the current HEAD",
+        "after `a1cc5f2d` up to the latest commit",
+        "after `a1cc5f2d` to `main`", "after `a1cc5f2d` till HEAD",
+        "(upper bound: HEAD) after `a1cc5f2d`",
+        "between `a1cc5f2d` and HEAD", "after `a1cc5f2d` up to **HEAD**",
+        "`a1cc5f2d..`\n      `HEAD`",           # a range wrapped at the dots
+        "`a1cc5f2d` .. `HEAD`",
+        # the live open-ended shape (160/1780): a citation, a start, no end
+        "the commits citing `180/220`, on `main`, since `69dbeb3b`")
+
+    def test_every_counter_example_the_verdict_named_is_flagged(self):
+        for bound in self.NAMED_BY_THE_VERDICT:
+            with self.subTest(bound=bound):
+                self.assertEqual(len(self.flagged(bound)), 1, bound)
+                self.assertEqual(dets(self.text(bound)), ["grammar"], bound)
+
+    def test_each_recognised_fixed_bound_is_silent(self):
+        for bound in (
+                "`a1cc5f2d..9b4a8f8f`", "`a1cc5f2d...9b4a8f8f`",
+                "commit `9b4a8f8f`, on `main`, 2026-10-18",
+                "after `a1cc5f2d` up to and including `9b4a8f8f`",
+                "commits `9b4a8f8f` and `c0ffee12`",
+                "squash commit `b5a2c53` (PR #97) on `main`",
+                "after `a1cc5f2d` up to and including the commit that lands "
+                "this pointer",
+                "the commit that closes `160/1880`, on `main`",
+                "the two commits that close `115/510` and `115/530`",
+                "the commit that applies `130/050`'s RU1, on `main`",
+                "up to and including the commit that records his close answers "
+                "on `460/020`",
+                "the commit that adds this item, on `main`",
+                "the later commit that lands `115/540` slice 2",
+                "It landed on `main` on 2026-10-03, in merge `6cbf33f`.",
+                "landed on `main` on 2026-10-03",
+                "the merge of PR #126, on `main`, 2026-11-03",
+                "landed with this pointer"):
+            with self.subTest(bound=bound):
+                self.assertEqual(self.flagged(bound), [], bound)
+                self.assertEqual(dets(self.text(bound)), [], bound)
+
+    def test_a_delta_of_paths_alone_is_flagged(self):
+        """Decided: `REVIEW.md` rule 4 names "paths and bound", and paths alone
+        mean "as the paths stand when the taker reads them", which moves."""
+        text = self.BASE.replace("      BOUND\n", "").replace(
+            "`tools/widget.py`:", "`tools/widget.py`, `docs/widget.md`.")
+        self.assertEqual(dets(text), ["grammar"])
+
+    def test_a_pointer_with_no_delta_line_is_not_read(self):
+        """Decided: a queued mark that names no delta is a wait on something
+        other than a review (`skills/review/plan.md`), so it is not this leg's."""
+        text = (f"- {Q} **Remove the two adoption graces once 2026-11-18 has "
+                "passed.** Two grace periods end on that date.\n")
+        self.assertEqual(dets(text), [])
+
+    def test_a_branch_or_worktree_name_is_not_a_bound(self):
+        for bound in ("the doctrine commit on wt: widget-0815.",
+                      "the three commits on the `qr-widget` branch, 2026-11-03"):
+            with self.subTest(bound=bound):
+                self.assertEqual(len(self.flagged(bound)), 1, bound)
+
+    def test_a_citation_is_not_a_bound(self):
+        self.assertEqual(
+            len(self.flagged("the four commits citing `115/510`, on `main`")),
+            1)
+        # and the verbs the event form accepts do not include cite / touch
+        self.assertEqual(
+            len(self.flagged("the commits that touch the paths, on `main`")), 1)
+
+    def test_a_start_hash_is_not_a_bound(self):
+        for bound in ("after `a1cc5f2d`", "since `a1cc5f2d`",
+                      "from `a1cc5f2d` on", "`a1cc5f2d..`"):
+            with self.subTest(bound=bound):
+                self.assertEqual(len(self.flagged(bound)), 1, bound)
+
+    def test_a_session_or_claim_id_is_not_a_bound(self):
+        for bound in ("every commit after `a1cc5f2d` (claim `9b4a8f8f`)",
+                      "every commit after `a1cc5f2d`, queued by session "
+                      "`9b4a8f8f`"):
+            with self.subTest(bound=bound):
+                self.assertEqual(len(self.flagged(bound)), 1, bound)
+
+    def test_the_delta_is_read_from_its_label_not_the_first_use_of_the_word(self):
+        """160/2080's title says "the delta of `160/1880`" before the real label;
+        the first reading took the title's text for the delta."""
+        text = (f"- {Q} **Rule-4 cold pass queued: a second pass (the delta of\n"
+                "      `160/1880`).** Why: the first pass was thin. *Delta, scoped "
+                "to paths:* `tools/widget.py`: commits `f239dc3b` and `ec294f16`.\n")
+        self.assertEqual(dets(text), [])
+        bare = text.replace(": commits `f239dc3b` and `ec294f16`.", ".")
+        self.assertEqual(dets(bare), ["grammar"])
+
+    def test_a_bound_after_the_delta_clause_does_not_count(self):
+        """A claim note further on ("the commit that lands ...") is not the
+        delta's bound: the clause ends at the next labelled part."""
+        text = (f"- {Q} **Rule-4 cold pass queued: the widget.** *Delta, scoped "
+                "to paths:* `tools/widget.py`. *Intent record:* [`r`](r.md). "
+                "*Claimed 2026-12-13:* the commit that lands this pointer.\n")
+        self.assertEqual(dets(text), ["grammar"])
+
+    def test_a_named_ref_is_still_named_in_the_message(self):
+        found = self.flagged("`a1cc5f2d..HEAD`")
+        self.assertIn("`HEAD`", found[0])
+        self.assertIn("moving bound", found[0])
+
+    def test_an_unknown_spelling_gets_the_general_message(self):
+        (found,) = self.flagged("after `a1cc5f2d` up to the tip of `main`")
+        self.assertIn("no recognised fixed bound", found)
+
+    def test_positive_control_the_leg_is_what_flags_these(self):
+        """Fails if the leg is disabled or stops reading the delta."""
+        body = pointerscan.parse_items(self.text("after `a1cc5f2d`"))[0].body
+        self.assertTrue(pointerscan.unbounded_delta(body))
+        real = pointerscan.unbounded_delta
+        try:
+            pointerscan.unbounded_delta = lambda body: False
+            self.assertEqual(dets(self.text("after `a1cc5f2d`")), [])
+        finally:
+            pointerscan.unbounded_delta = real
+        self.assertEqual(dets(self.text("after `a1cc5f2d`")), ["grammar"])
+
+    def test_a_landed_pass_is_history_not_a_queued_bound(self):
+        text = self.text("after `a1cc5f2d`") + "      Pass RAN 2026-11-01.\n"
+        self.assertEqual(pointerscan.moving_bound_findings(
+            pointerscan.parse_items(text)[0].body), [])
+
+    def test_a_scoped_marker_exempts_it(self):
+        text = self.text("after `a1cc5f2d`").replace(
+            "Tier:", "pointerscan:allow:grammar: synthetic. Tier:")
+        self.assertEqual(dets(text), [])
+
+    def test_it_stays_warn_only_on_an_odd_board(self):
+        """Children consume this scanner at main: no `docs/roadmap`, a one-file
+        ROADMAP.md, an empty tree. It must never block or crash."""
+        import io
+        import contextlib
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(
+                    pointerscan.main(["--root", d, "--json", d]), 0)
+            (root / "ROADMAP.md").write_text(self.text("after `a1cc5f2d`"))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = pointerscan.main(["--root", d, "--json", d])
+            self.assertEqual(rc, 0)
+            self.assertIn("recognised fixed bound", buf.getvalue())
+
+
 class CycleStateTest(unittest.TestCase):
     """Detector 2 — whether the pointer is still true."""
 
@@ -377,13 +558,13 @@ class CycleStateTest(unittest.TestCase):
         text = (f"- {Q} **Review queued — the Track A application (A1-A5b).**\n"
                 "  Rule 4: each application earns a further cold pass while a\n"
                 "  MAJOR stood, and two did. **Delta:** the floor and its\n"
-                "  tests. **Verdicts applied:** [ADR 0008 cold\n"
+                "  tests, the commit that closes `999/001`. **Verdicts applied:** [ADR 0008 cold\n"
                 "  pass](reviews/adr0008-cold.md).\n")
         self.assertEqual(dets(text), [])
 
     def test_a_genuinely_owed_pointer_is_silent(self):
         text = (f"- {Q} **Review queued for a non-author.** *Delta:* the\n"
-                "  PROPAGATION.md paragraph. *Intent record:* [the session\n"
+                "  PROPAGATION.md paragraph, the commit that closes `999/001`. *Intent record:* [the session\n"
                 "  record](sessions/x.md). Cold passes run on Fable.\n")
         self.assertEqual(dets(text), [])
 
@@ -397,7 +578,7 @@ class QueueStateTest(unittest.TestCase):
 
     LANDED = (
         f"- {Q} **Rule-4 cold pass queued: the widget rule.** Delta: the\n"
-        "      paragraph. Intent record: the session record.\n"
+        "      paragraph, the commit that closes `999/001`. Intent record: the session record.\n"
         "      - [ ] **The pass RAN 2026-09-26 and the cycle stays OPEN — a\n"
         "            MAJOR stands.** [verdict](../../reviews/w-cold.md).\n")
 
@@ -409,7 +590,7 @@ class QueueStateTest(unittest.TestCase):
                       " ".join(reasons(self.LANDED, "state")))
 
     def test_a_stated_cycle_outcome_alone_is_landing_evidence(self):
-        text = (f"- {Q} **Rule-4 cold pass queued: x.** Delta: y.\n"
+        text = (f"- {Q} **Rule-4 cold pass queued: x.** Delta: y, the commit that closes `999/001`.\n"
                 "      - the cycle CLOSES on this pass (no MAJOR)\n")
         self.assertEqual(dets(text), ["state"])
 
@@ -417,7 +598,7 @@ class QueueStateTest(unittest.TestCase):
         """A taken pointer keeps its glyph while the pass runs; a claim stamp
         is not a verdict."""
         text = (f"- [~] {Q} (claimed 2026-10-06-0100, wt: r) **Rule-4 cold "
-                "pass queued: x.** Delta: y. CLAIMED for the review run.\n")
+                "pass queued: x.** Delta: y, the commit that closes `999/001`. CLAIMED for the review run.\n")
         self.assertEqual(dets(text), [])
 
     def test_the_glyph_off_with_the_owed_work_named_is_silent(self):
@@ -435,34 +616,34 @@ class QueueStateTest(unittest.TestCase):
 
     def test_a_verdict_link_alone_is_not_landing(self):
         """A pointer queuing a further pass cites the verdicts before it."""
-        text = (f"- {Q} **Review queued — the application.** Delta: x.\n"
+        text = (f"- {Q} **Review queued — the application.** Delta: x, the commit that closes `999/001`.\n"
                 "  **Verdicts applied:** [prior pass](reviews/p-cold.md),\n"
                 "  which returned PASS-WITH-FINDINGS.\n")
         self.assertEqual(dets(text), [])
 
     def test_a_queued_review_without_the_glyph_is_flagged(self):
         text = ("- [ ] 🛑 **Rule-4 cold pass queued: the hardening.** Tier:\n"
-                "      the review tier. Delta: the tool. Intent record: x.\n")
+                "      the review tier. Delta: the tool, the commit that closes `999/001`. Intent record: x.\n")
         self.assertEqual(dets(text), ["state"])
         self.assertIn("counting the queue",
                       " ".join(reasons(text, "state")))
 
     def test_the_same_review_wearing_the_glyph_is_silent(self):
         text = (f"- {Q} **Rule-4 cold pass queued: the hardening.** Tier:\n"
-                "      the review tier. Delta: the tool. Intent record: x.\n")
+                "      the review tier. Delta: the tool, the commit that closes `999/001`. Intent record: x.\n")
         self.assertEqual(dets(text), [])
 
     def test_a_title_mentioning_a_queued_review_that_has_run_is_silent(self):
         """The 27 items after conversion: the title keeps its words as record,
         and the RAN stamp says the pass is done."""
-        text = ("- [ ] 🎯 **Rule-4 cold pass queued: x.** Delta: y.\n"
+        text = ("- [ ] 🎯 **Rule-4 cold pass queued: x.** Delta: y, the commit that closes `999/001`.\n"
                 "      - [ ] **The pass RAN 2026-09-26; the cycle CLOSES.**\n")
         self.assertEqual(dets(text), [])
 
     def test_a_ran_stamp_with_a_time_is_silent(self):
         """115/400: an ISO 8601 stamp with a time has no word boundary
         between the day and the T; the drain writes it that way."""
-        text = ("- [ ] 🎯 **Rule-4 cold pass queued: x.** Delta: y.\n"
+        text = ("- [ ] 🎯 **Rule-4 cold pass queued: x.** Delta: y, the commit that closes `999/001`.\n"
                 "      ✅ PASS RAN 2026-11-15T20:40Z UTC (acts 1 and 2).\n")
         self.assertEqual(dets(text), [])
 
@@ -481,7 +662,7 @@ class StateGlyphTest(unittest.TestCase):
     A glyph counts in the STATE position only: the marker, or the run of
     flags between the checkbox (and any claim) and the title's first word."""
 
-    DONE = f"- [x] {Q} **Verdict landed, glyph left on.** Delta: y.\n"
+    DONE = f"- [x] {Q} **Verdict landed, glyph left on.** Delta: y, the commit that closes `999/001`.\n"
 
     def test_a_done_item_still_wearing_the_glyph_is_flagged(self):
         self.assertEqual(dets(self.DONE), ["state"])
@@ -489,14 +670,14 @@ class StateGlyphTest(unittest.TestCase):
                       " ".join(reasons(self.DONE, "state")))
 
     def test_an_open_item_with_a_landed_verdict_is_still_flagged(self):
-        text = (f"- [ ] {Q} **Rule-4 cold pass queued: x.** Delta: y.\n"
+        text = (f"- [ ] {Q} **Rule-4 cold pass queued: x.** Delta: y, the commit that closes `999/001`.\n"
                 "      - [ ] **The pass RAN 2026-09-26; the cycle CLOSES.**\n")
         self.assertEqual(dets(text), ["state"])
         self.assertIn("verdict has landed", " ".join(reasons(text, "state")))
 
     def test_a_claimed_item_with_the_glyph_after_the_claim_is_queued(self):
         text = (f"- [~] (claimed 2026-12-13-1000, wt: w) {Q} **Rule-4 cold "
-                "pass queued: x.** Delta: y.\n")
+                "pass queued: x.** Delta: y, the commit that closes `999/001`.\n")
         self.assertTrue(pointerscan.queued_state("[~]", text[6:]))
         self.assertEqual(dets(text), [])
 
@@ -1131,6 +1312,110 @@ class BarSecondPointerTest(BarGateBase):
         p.write_text(p.read_text() + "      **Brief written 2026-11-27 UTC.**\n")
         self.repo.write(f"{BOARD}/030-second.md", pointer(title="second"))
         self.assertEqual(self.run_bar().findings, [])
+
+    # --- BV1 (`160/2080`, RB1 in `160/1880`): how a pass is known to be briefed.
+    # 19 of 27 queued pointers were briefed under a mark the gate did not read,
+    # so 7 of its 12 flags were false. The fact (a brief file that names the
+    # item) is read first; the words are the fallback.
+
+    OPEN = f"{BOARD}/020-open.md"
+
+    def brief(self, board=None, name="2026-12-01-0900-open-cold.md"):
+        board = f"`{self.OPEN}`" if board is None else board
+        self.repo.write(f"docs/reviews/{name}",
+                        f"# Review brief\n\n**Board:** {board}\n"
+                        "**Status:** BRIEF ONLY, 2026-12-01.\n\n## Scope\n")
+        return f"../../reviews/{name}"
+
+    def restamp(self, tail):
+        """Rewrite the open pointer with `tail` in place of any brief mark."""
+        self.repo.write(self.OPEN, pointer(
+            delta="`tools/widget.py`, `tools/widget.md`", title="the open one",
+            extra=tail))
+
+    def second(self):
+        self.repo.write(f"{BOARD}/030-second.md", pointer(title="second"))
+        return self.run_bar().findings
+
+    def test_a_brief_file_naming_the_item_is_enough_with_no_words(self):
+        link = self.brief()
+        self.restamp(f"      [`brief`]({link})\n")
+        self.assertEqual(self.second(), [])
+
+    def test_the_live_marks_are_all_briefed(self):
+        """The wordings the board's history carries, each on a pointer that
+        links no file (the fallback reading)."""
+        for tail in (
+                "      **Brief written 2026-11-27 UTC.**\n",
+                "      📝 Brief written 2026-11-29 by session abc (Opus).\n",
+                "      *Brief:* written 2026-11-09 UTC by session abc.\n",
+                "      Briefed 2026-11-29 (headless brief-writer): BRIEF ONLY, "
+                "queued.\n",
+                "      **Review:** brief [`b`](../../reviews/b.md), waiting on "
+                "approval.\n"):
+            with self.subTest(tail=tail):
+                self.restamp(tail)
+                self.assertEqual(self.second(), [], tail)
+
+    def test_a_claimed_and_running_pass_with_its_brief_is_not_widened(self):
+        link = self.brief()
+        text = pointer(delta="`tools/widget.py`, `tools/widget.md`",
+                       title="the open one", extra=f"      [`b`]({link})\n"
+                       ).replace("- [ ]", "- [~] (claimed 2026-12-13-1000, wt: w)")
+        self.repo.write(self.OPEN, text)
+        self.assertEqual(self.second(), [])
+
+    def test_a_linked_verdict_that_names_another_item_is_not_a_brief(self):
+        """A pointer queuing an application pass links the verdict it applies;
+        a bare link into reviews/ called 36 pointers briefed on the board."""
+        link = self.brief(board=f"`{BOARD}/999-other.md`")
+        self.restamp(f"      **Verdicts applied:** [prior]({link}).\n")
+        (f,) = self.second()
+        self.assertIn("`160/020`", f.reason)
+
+    def test_a_link_to_a_missing_file_is_not_a_brief(self):
+        self.restamp("      [`brief`](../../reviews/nowhere.md)\n")
+        (f,) = self.second()
+        self.assertIn("`160/020`", f.reason)
+
+    def test_the_opposite_words_are_not_marks(self):
+        for tail in ("      No brief written.\n",
+                     "      This pass has no brief yet; it needs a brief.\n",
+                     "      Briefed by the next session, run at the drain.\n",
+                     "      BRIEF-WRITING ONLY by session abc; no brief written.\n"):
+            with self.subTest(tail=tail):
+                self.restamp(tail)
+                (f,) = self.second()
+                self.assertIn("`160/020`", f.reason)
+
+    def test_a_claim_to_write_a_brief_is_not_a_brief(self):
+        text = pointer(delta="`tools/widget.py`, `tools/widget.md`",
+                       title="the open one").replace(
+            "- [ ]", "- [~] (claimed 2026-11-09-0105, wt: briefs, brief only, "
+            "session abc)")
+        self.repo.write(self.OPEN, text)
+        (f,) = self.second()
+        self.assertIn("`160/020`", f.reason)
+
+    def test_positive_control_an_unbriefed_open_pass_is_still_flagged(self):
+        """Fails if the briefed reading is widened until nothing is flagged."""
+        (f,) = self.second()
+        self.assertIn("widen", f.reason)
+
+    def test_open_unbriefed_without_a_reader_uses_the_marks_alone(self):
+        item = pointerscan.parse_items(pointer(
+            extra="      Briefed 2026-12-01 by a writer.\n"))[0]
+        self.assertFalse(pointerscan.open_unbriefed(item))
+        bare = pointerscan.parse_items(pointer())[0]
+        self.assertTrue(pointerscan.open_unbriefed(bare))
+
+    def test_the_staged_plane_reads_a_brief_added_in_the_same_commit(self):
+        link = self.brief()
+        self.restamp(f"      [`brief`]({link})\n")
+        self.repo.stage(self.OPEN, "docs/reviews/2026-12-01-0900-open-cold.md")
+        self.repo.write(f"{BOARD}/030-second.md", pointer(title="second"))
+        self.repo.stage(f"{BOARD}/030-second.md")
+        self.assertEqual(self.run_bar(staged=True).findings, [])
 
     def test_a_landed_open_pass_is_not_widened(self):
         p = self.repo.root / BOARD / "020-open.md"

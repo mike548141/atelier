@@ -85,6 +85,23 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
 - **Adopter action.** Run `./instruments/install` again: it rebuilds an installed
   `pdftoppm` older than its source.
 
+### Changed (2026-12-14 — `pointerscan` reads a bound by what is fixed, and a brief by its file, `160/1930`, `160/2080`)
+- **`pointerscan` warns when a pointer's delta has no recognised fixed bound** (`MB1`), in place of
+  knowing seven spellings of a moving ref. A bound that is a ref, a branch, only a start ("after
+  `<sha>`") or missing is now warned; a hash range, a commit hash that is not only a start, "the commit
+  that lands this pointer", "the commit that closes `NNN/NNN`" and a dated landing are fixed. A delta
+  of paths alone is warned. A pointer with no delta line is not read. Still warn-only. On the board's
+  917 pointer texts it flags 113, all read as true; on the 30 queued pointers today, four
+  (three name commits only by citation, one only paths), and two old items in the review-owed README,
+  also paths only.
+- **The second-pass check recognises a briefed pass by its file** (`BV1`). A pointer is briefed when it
+  links a `docs/reviews/` file whose `Board:` line names it, else by the marks in use ("Brief written",
+  "Briefed <date>", "*Brief:* written", "Review: brief [..]"). "No brief written" no longer counts as
+  briefed. Replayed over the 131 commits since the check landed, its flags fall from 15 to 5, and the 10
+  it dropped all named a sibling that already had a brief; the 5 kept are true. `reviewscan` gains `board_values_of`.
+- **`delta_paths` finds the delta by its label**, not the first use of the word, so a title that says
+  "the delta of `160/1880`" no longer supplies paths.
+
 ### Added (2026-12-13 — long runs say where they are, live sessions are all seen, and repeated code folds into one place, `320/1150`, `490/*`)
 - **`ccfleet status`** (`320/1150`) gives one reading of a long run: what is done, running and queued,
   the budgets, the computer's load, heat, memory and disk, and whether the processes are healthy. It

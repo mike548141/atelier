@@ -55,8 +55,17 @@ Four things go wrong with a pointer, and one parse answers all of them:
      moves after the pointer lands, so a later taker reviews commits the author
      never queued, its own included. The landing commit cannot name its own
      SHA, so the lawful upper bound is self-referential: "up to and including
-     the commit that lands this pointer". Not flagged: hashes, `<sha>..<sha>`,
-     that self-referential form, and a pointer whose verdict has landed.
+     the commit that lands this pointer".
+     Read the other way round since the cold pass on that leg (`160/1930`,
+     MB1): the first cut knew seven spellings of a moving ref and read every
+     other as clean, including a delta with no upper end. The check now warns
+     when the delta carries NO RECOGNISED FIXED BOUND (a hash range, a commit or
+     merge hash that is not only a start, "the commit that lands this pointer"
+     or "the commit that closes `NNN/NNN`", a dated landing), so an unknown
+     spelling fails towards the warning. The forms and the decisions on a delta
+     with no bound, and on one with no delta line at all, are at `fixed_bound`.
+     Not flagged: a delta with a recognised bound, and a pointer whose verdict
+     has landed.
 
 WHY NOT `reviewscan`
 --------------------
@@ -214,12 +223,19 @@ existing pointer is failed retroactively (460/040 handles those).
   * A SECOND POINTER. A new pointer whose delta paths (the backticked paths
     after its `Delta` label, less the cross-cutting CHANGELOG and README
     files) overlap those of an open, unbriefed pointer (the queued glyph, no
-    `brief written`, no landed verdict) is flagged (overlap: the same path, or
+    brief shown at `briefed_by`, no landed verdict) is flagged (overlap: the
+    same path, or
     one inside the other; a bare top-level directory such as `tools` holds too
     many subjects to count), naming the pointer to
     widen, unless the new pointer names the open one by its board ref (the two
     exceptions: the open pass is briefed, or the principal ordered this one on
-    its own terms). Subject is read as shared delta paths because that is what
+    its own terms). A pass is shown briefed by the FACT, not the words: a file
+    under `docs/reviews/` that the pointer links and whose header `Board:` line
+    names the item (the join `reviewscan` reads), with the marks in use ("Brief
+    written", "Briefed <date>", "*Brief:* written", "Review: brief [..]") as the
+    fallback, and "No brief written" a mark of nothing (BV1: 19 of 27 queued
+    pointers were briefed under a mark the first reading did not know, so 7 of
+    its 12 flags were false). Subject is read as shared delta paths because that is what
     can be read; a subject the paths do not show is not caught.
   * SAME KIND, NOT A NEW KIND. These findings are `grammar` findings (PK21's
     precedent: the kinds other tools pin stay three), marked `bar`, so a
@@ -280,6 +296,7 @@ import allowmarker  # noqa: E402
 import filewalk  # noqa: E402
 from fence import Fence  # noqa: E402
 import report  # noqa: E402  (only `with_id`/`finding_dicts`, 115/080)
+import reviewscan  # noqa: E402  (only `board_values_of`: which item a brief names)
 
 # The files this reads. The pointer grammar is a ROADMAP convention; nothing
 # else in the tree carries it, and pointing this at prose would be the
@@ -623,6 +640,8 @@ def delta_by_citation(body: str) -> bool:
 # A symbolic ref as the UPPER end of a range (`320/420`): `..HEAD`, `...main`,
 # `..origin/main`, `..HEAD~3`, `..HEAD^`. A hex SHA never matches (the ref names
 # are literal), and the lookahead stops `..main.py` or `..HEAD/x` reading as one.
+# These name the refs a finding can SAY; they are examples, not the check (MB1,
+# below): the check is the absence of a recognised fixed bound.
 _REF = r"(?:HEAD|FETCH_HEAD|main|master|origin/(?:HEAD|main|master))(?:[~^]\d*)*"
 _MOVING_RANGE = re.compile(r"\.\.\.?\s*`?(" + _REF + r")(?![\w/-]|\.\w)")
 # The same bound in words: "up to HEAD", "through origin/main", "to HEAD". Bare
@@ -642,7 +661,10 @@ def moving_bound(body: str) -> list[str]:
     Read from the raw body, code spans included: a bound is normally written as
     code (`<sha>..HEAD`). A sentence that also writes the self-referential form
     ("the commit that lands this pointer") is the lawful spelling and is not
-    flagged, so a pointer that explains the form beside the ref stays silent."""
+    flagged, so a pointer that explains the form beside the ref stays silent.
+
+    This only NAMES the refs it knows, for the message. It is not what decides
+    a delta is unbounded: `unbounded_delta` is (MB1)."""
     found: list[str] = []
     for sentence in _SENTENCE_END.split(body):
         if _SELF_BOUND.search(sentence):
@@ -655,21 +677,154 @@ def moving_bound(body: str) -> list[str]:
     return found
 
 
+# --- the delta's bound, read the other way round (MB1, `160/1930`) -----------
+# A deny-list of moving spellings has to guess every one, and a spelling it
+# does not know reads exactly like a lawful pointer (the cold pass found "up to
+# and including HEAD", `<sha>..`, `..@`, `..upstream/main`, and a delta with no
+# upper end at all, live on an open pointer). So the check is turned round: it
+# reads the delta and WARNS WHEN IT FINDS NO RECOGNISED FIXED BOUND. An unknown
+# spelling now fails towards the warning, not towards quiet.
+#
+# A FIXED bound is one a later commit cannot move. Recognised, each measured on
+# the board's own pointers (the 917 distinct pointer texts its history holds):
+#   range  a hash range `a1b2c3d..e4f5a6b`.
+#   event  a commit named by what it does to the board, which happens once:
+#          "the commit that lands this pointer" (rule 4's own form), "the
+#          commit that closes `NNN/NNN`", "the two commits that close ...",
+#          "the commit that applies/adds/records ...". The verbs are a list of
+#          events; `cite`, `name`, `touch` are not on it ("the commits that
+#          cite `NNN/NNN`" selects by citation and fixes nothing, PK21).
+#   hash   a commit or merge hash that is not only a LOWER end: "commit
+#          `a1b2c3d`", "up to and including `a1b2c3d`", a list of hashes. One
+#          after "after", "since", "from" (or followed by `..`) only starts the
+#          range, and is not a bound; nor is a session or claim id.
+#   dated  a landing named by its day or merge: "landed on `main` on 2026-10-03",
+#          "the merge of PR #126, on `main`, 2026-11-03", "landed with this
+#          pointer". The weakest form: it names the landing, not the commit, but
+#          the set it names is closed, which is what the rule needs.
+# Not recognised, so warned: no bound ("every commit on `main` after
+# `a1b2c3d`"), a symbolic one ("..HEAD", "up to HEAD", "..@", "..upstream/main"),
+# a branch or worktree name, "the commits citing ...", and a delta of paths
+# alone. A tag is not recognised either: none appears in the wild, and a tag
+# can be moved.
+#
+# A pointer with NO delta line is not read by this leg: `skills/review/plan.md`
+# calls a queued mark that names no delta a wait on something other than a
+# review (a dated chore, a ruling), and warning there would turn a count of
+# reviews into a count of everything waiting. Whether such an item is an owed
+# review is the owed-finder's question. A delta of paths with no bound IS
+# warned: `REVIEW.md` rule 4 has the pointer name "paths and bound", and paths
+# alone mean "as the paths stand when the taker reads them", which moves.
+_DELTA_EM = re.compile(r"(?<![^\s(])\*{1,2}\s*deltas?\b[^*\n]{0,60}\*{1,2}", re.I)
+_DELTA_PLAIN = re.compile(r"\bdeltas?\b\s*[:\u2014\u2013-]*\s*(?=[`:])", re.I)
+
+
+def _delta_label(body: str, bare: bool = True):
+    """Where a pointer's delta begins: its emphasised `Delta` label, else the
+    word with a path or colon after it, else (when `bare`) the first use of the
+    word. The one reading of that, for `delta_region` and `delta_paths` (the
+    first use of the word alone took a title's "the delta of `160/1880`" for
+    the delta, in 15 of the 917 pointer texts the board's history holds).
+    `delta_region` takes no bare use: prose that merely says "delta" (a closed
+    cycle's narrative) is not a delta line, and warning there would be noise."""
+    return (_DELTA_EM.search(body) or _DELTA_PLAIN.search(body)
+            or (_DELTA_LABEL.search(body) if bare else None))
+
+
+# The delta ends where the pointer's next labelled part starts: an emphasised
+# `Label:` ("*Intent record:*", "*Tier:*", "**Brief written ...:**").
+_DELTA_STOP = re.compile(r"\*{1,2}[A-Za-z][^*\n]{0,60}:\*{1,2}")
+_VERB = (r"(?:land(?:s|ed)?|clos(?:e|es|ed)|appl(?:y|ies|ied)|add(?:s|ed)?"
+         r"|introduc(?:e|es|ed)|writ(?:e|es)|wrote|record(?:s|ed)?"
+         r"|complet(?:e|es|ed)|finish(?:es|ed)?|builds?|built|queue(?:s|d)?"
+         r"|extend(?:s|ed)?|brings?|brought|mov(?:e|es|ed)|chang(?:e|es|ed)"
+         r"|fix(?:es|ed)?|merg(?:e|es|ed)|mak(?:e|es)|made)")
+_EVENT_BOUND = re.compile(
+    r"\b(?:commits?|merges?)\b(?:\s+\S+){0,4}?\s+(?:that|which)\s+(?:also\s+)?"
+    + _VERB + r"\b", re.I)
+_DATED_BOUND = re.compile(
+    r"\b(?:landed|merged|closed|applied|merge)\b[^.;]{0,80}?\b\d{4}-\d{2}-\d{2}\b"
+    r"|\bmerge\s+" + _HEX + r"\b"
+    r"|\blanded\s+(?:with|in|by)?\s*this\s+(?:pointer|commit)\b", re.I)
+# A hash that only starts or names something else.
+_NOT_A_BOUND = re.compile(
+    r"\b(?:after|since|from|between|past|beyond|following|session|worker|run|claim)"
+    r"\s*(?:the\s+(?:commit|merge)\s+)?$", re.I)
+_LOWER_END_AFTER = re.compile(r"\s*(?:\.\.|onwards?\b|forwards?\b)", re.I)
+
+
+def delta_region(body: str) -> str | None:
+    """The text of a pointer's delta clause, or None when it has no delta line.
+
+    From the pointer's emphasised `Delta` label (`*Delta, scoped to paths:*`,
+    `**Delta:**`) to its next labelled part. The label, not the first use of the
+    word: a title that says "the delta of `160/1880`" is not where the delta is
+    (the first reading here took it for one). An older pointer with no label
+    but `delta `a1b2c3d`` inline is read from the word."""
+    m = _delta_label(body, bare=False)
+    if not m:
+        return None
+    raw = body[m.end():]
+    for rx in (_INTENT_LABEL, _DELTA_STOP):
+        stop = rx.search(raw)
+        if stop:
+            raw = raw[:stop.start()]
+    return raw
+
+
+def fixed_bound(region: str) -> str | None:
+    """The kind of recognised fixed bound the delta clause carries (`range`,
+    `event`, `dated` or `hash`), or None."""
+    plain = region.replace("`", "")
+    if _HASH_RANGE.search(plain):
+        return "range"
+    if _EVENT_BOUND.search(plain):
+        return "event"
+    if _DATED_BOUND.search(plain):
+        return "dated"
+    for m in re.finditer(r"`?\b(" + _HEX + r")\b`?", region):
+        before = region[:m.start()][-30:].replace("`", "")
+        if _NOT_A_BOUND.search(before) or _LOWER_END_AFTER.match(
+                region[m.end():][:12]):
+            continue
+        return "hash"
+    return None
+
+
+def unbounded_delta(body: str) -> bool:
+    """Does the pointer's delta clause carry no recognised fixed bound (MB1)?
+    False when it has no delta clause at all (see the comment above)."""
+    region = delta_region(body)
+    return region is not None and fixed_bound(region) is None
+
+
 def moving_bound_findings(body: str) -> list[str]:
-    """Grammar leg: a delta's upper bound that moves after landing (`320/420`).
-    A pointer whose pass has already returned a verdict is history, not a
-    queued bound, so it is left to the queue-state detector."""
+    """Grammar leg: a delta whose upper end is not fixed (`320/420`, MB1).
+
+    Two readings of one failure. A symbolic ref the check can name (`..HEAD`) is
+    reported by name. Otherwise a delta with no recognised fixed bound is
+    reported as that, which is how an unknown spelling is caught. Either way a
+    later taker reviews commits the author never queued, its own included. A
+    pointer whose pass has already returned a verdict is history, not a queued
+    bound, so it is left to the queue-state detector."""
     if _LANDED.search(strip_code(body)):
         return []
     refs = moving_bound(body)
-    if not refs:
-        return []
-    named = ", ".join(f"`{r}`" for r in refs)
-    return [f"names a moving bound as its delta's upper end ({named}) -- a "
-            "symbolic ref moves after the pointer lands, so a later taker "
-            "reviews commits the author never queued, its own included; "
-            "write the upper bound as \"up to and including the commit that "
-            "lands this pointer\""]
+    if refs:
+        named = ", ".join(f"`{r}`" for r in refs)
+        return [f"names a moving bound as its delta's upper end ({named}) -- a "
+                "symbolic ref moves after the pointer lands, so a later taker "
+                "reviews commits the author never queued, its own included; "
+                "write the upper bound as \"up to and including the commit that "
+                "lands this pointer\""]
+    if unbounded_delta(body):
+        return ["its delta names no recognised fixed bound -- a delta with no "
+                "upper end, or one written as a ref or a branch, moves after "
+                "the pointer lands, so a later taker reviews commits the "
+                "author never queued, its own included; write the bound as a "
+                "commit range or hashes, \"the commit that closes `NNN/NNN`\", "
+                "or \"up to and including the commit that lands this pointer\""]
+    return []
 
 
 def grammar_findings(body: str) -> list[str]:
@@ -1095,7 +1250,20 @@ _INTENT_LABEL = re.compile(r"intent\s+records?", re.I)
 _NEXT_LABEL = re.compile(r"\*\*[^*\n]{1,120}\*\*|\*[A-Za-z][^*\n]{0,60}:\*")
 _LINK = re.compile(r"\]\(\s*<?([^)\s>#]+)(?:#[^)\s]*)?>?(?:\s+\"[^\"]*\")?\s*\)")
 _DELTA_LABEL = re.compile(r"\bdelta\b", re.I)
-_BRIEFED = re.compile(r"\bbrief\s+written\b", re.I)
+# The marks a board item carries once its brief exists, as written in the wild
+# (a census of the 917 distinct pointer texts the board's history holds, BV1):
+# "Brief written <date>" and "📝 Brief written", "*Brief:* written <date>",
+# "Briefed <date> by ...", "**Review:** brief [<link>]". Not marks: the same
+# words with a "no" or "not" before them ("No brief written."), a claim stamp
+# ("claimed ..., brief only", "BRIEF-WRITING ONLY": a claim to WRITE one), and
+# a plan for later ("briefed by the next session"). This is the FALLBACK
+# reading: a brief is found by the file it is (`briefed_by`) first, because no
+# rule fixes the board's wording and 19 of 27 queued pointers used a mark the
+# first reading did not know.
+_BRIEF_MARKS = re.compile(
+    r"(?<!\bno )(?<!\bnot )\bbrief[\s:*,]{0,6}written\b"
+    r"|\bbriefed\s+\d{4}-\d{2}-\d{2}"
+    r"|\bbrief:?\*{0,2}:?\s*\[|\breview:\*{0,2}\s*brief\s*\[", re.I)
 _REF_PATH = re.compile(r"roadmap/(\d+)-[^/]+/(\d+)-[^/]+\.md$")
 
 
@@ -1144,6 +1312,24 @@ def record_gaps(text: str) -> list[str]:
             if not _labelled(lines, _LABEL_RX[key], BAR_MIN_WORDS)]
 
 
+def _link_paths(region: str, rel: str) -> list[str]:
+    """Repo-relative paths of the markdown files a run of text links to,
+    resolved against the item `rel`: a URL, a non-`.md` target and a path
+    leaving the repo are not files here. The one place a pointer's links are
+    read, for `intent_links` and `brief_links`."""
+    out: list[str] = []
+    for target in _LINK.findall(region):
+        if "://" in target or not target.endswith(".md"):
+            continue
+        path = posixpath.normpath(
+            posixpath.join(posixpath.dirname(rel), target))
+        if path.startswith("..") or path.startswith("/"):
+            continue
+        if path not in out:
+            out.append(path)
+    return out
+
+
 def intent_links(body: str, rel: str) -> list[str]:
     """Repo-relative paths of the markdown records a pointer names as its
     intent record: the links after each `Intent record` label, up to the next
@@ -1155,17 +1341,19 @@ def intent_links(body: str, rel: str) -> list[str]:
         tail = text[lab.end():]
         nxt = _NEXT_LABEL.search(tail)
         region = tail[:nxt.start()] if nxt else tail
-        for target in _LINK.findall(region):
-            if "://" in target or not target.endswith(".md"):
-                continue
-            path = posixpath.normpath(
-                posixpath.join(posixpath.dirname(rel), target))
-            if (path.startswith("..") or path.startswith("/")
-                    or "/reviews/" in "/" + path):
+        for path in _link_paths(region, rel):
+            if "/reviews/" in "/" + path:
                 continue
             if path not in out:
                 out.append(path)
     return out
+
+
+def brief_links(body: str, rel: str) -> list[str]:
+    """Repo-relative paths of the review files a pointer links to, anywhere in
+    it: what a brief is, as a file."""
+    return [p for p in _link_paths(strip_code(body), rel)
+            if "/reviews/" in "/" + p]
 
 
 def _norm_path(tok: str) -> str | None:
@@ -1191,7 +1379,7 @@ def _norm_path(tok: str) -> str | None:
 def delta_paths(body: str) -> list[str]:
     """The paths a pointer's delta names: backticked, from its `Delta` label to
     its `Intent record` label (or the end)."""
-    m = _DELTA_LABEL.search(body)
+    m = _delta_label(body)
     if not m:
         return []
     raw = body[m.start():]
@@ -1256,16 +1444,48 @@ def new_items(cur: list["Item"], base: list["Item"] | None,
     return out
 
 
-def open_unbriefed(item: "Item") -> bool:
+BRIEF_HEAD_BYTES = 16384      # a brief's `Board:` line sits in its first lines
+
+
+def briefed_by(item: "Item", rel: str, read) -> str | None:
+    """How this pointer's pass is shown to be briefed, or None (BV1).
+
+    `file`: it links a file under `docs/reviews/` that exists and whose header
+    `Board:` line names this item (`reviewscan.board_values_of`, the reading
+    the header check uses). The join is the evidence, not the link: a pointer
+    that queues an application pass links the VERDICT it applies, and a linked
+    file whose header names another item, or has no header, is not this item's
+    brief (read on the board's history, a bare link called 36 pointers briefed
+    that cited a prior verdict). `mark`: no file settles it and the pointer
+    says so in a mark in use (`_BRIEF_MARKS`), which covers a brief older than
+    the header. The fact outranks the phrase: the queue finds a brief by its
+    files, never by words on the board."""
+    for path in brief_links(item.body, rel):
+        text = read(path)
+        if text is None:
+            continue
+        for value in reviewscan.board_values_of(text[:BRIEF_HEAD_BYTES]):
+            if Path(rel).name in value or rel in value:
+                return "file"
+    if _BRIEF_MARKS.search(strip_code(item.body)):
+        return "mark"
+    return None
+
+
+def open_unbriefed(item: "Item", rel: str | None = None, read=None) -> bool:
     """An open pass with no brief yet: the queued glyph still on, no verdict
-    landed, no brief written."""
+    landed, no brief shown (`briefed_by`). Without `rel` and `read` the
+    pointer's own marks are all there is to read."""
     if item.marker.strip().lower() == "[x]" or not is_pointer(item.marker,
                                                               item.body):
         return False
     if not queued_state(item.marker, item.body):
         return False
-    text = strip_code(item.body)
-    return not _LANDED.search(text) and not _BRIEFED.search(text)
+    if _LANDED.search(strip_code(item.body)):
+        return False
+    if rel is not None and read is not None:
+        return briefed_by(item, rel, read) is None
+    return not _BRIEF_MARKS.search(strip_code(item.body))
 
 
 @dataclass
@@ -1352,7 +1572,7 @@ def bar_scan(paths: list[str], root: Path, *, base: str = "HEAD",
         run.new_pointers = len(cand)
         if not cand:
             return run
-        siblings = _open_siblings(texts)
+        siblings = _open_siblings(texts, read)
         new_keys = {(rel, it.line) for rel, it in cand}
         for rel, it in cand:
             reasons = _bar_reasons(rel, it, read, siblings, new_keys)
@@ -1381,14 +1601,15 @@ def _read_worktree(root: Path, rel: str) -> str | None:
         return None
 
 
-def _open_siblings(texts: dict[str, str]) -> list[tuple[str, "Item", list[str]]]:
+def _open_siblings(texts: dict[str, str],
+                   read) -> list[tuple[str, "Item", list[str]]]:
     """Every open, unbriefed pointer in the plane that names delta paths."""
     out = []
     for rel, text in texts.items():
         if text.startswith(GENERATED_MARKS) or Path(rel).name == "README.md":
             continue
         for it in parse_items(text):
-            if open_unbriefed(it):
+            if open_unbriefed(it, rel, read):
                 paths = delta_paths(it.body)
                 if paths:
                     out.append((rel, it, paths))
@@ -1488,14 +1709,14 @@ _SPEC_INSTANCE_3_CLEAN = (
     "- " + QUEUED + " **B4 - the roadmap-deletion guard: the item, and the work\n"
     "  addressing it** (queued at Mike's request). Delta: the tool, its tests,\n"
     "  the B4 entry in this file, which carries both the measurement and the\n"
-    "  verdict. Intent record: the Track B session record. Cold pass owed per\n"
+    "  verdict, the commit that closes `999/001`. Intent record: the Track B session record. Cold pass owed per\n"
     "  rule 4; the tier bar applies (cold review passes run on Fable).\n")
 
 # The FG6 boundary specimen: an instruction to the reviewer, but procedural.
 _SPEC_PASS_TYPE = (
     "- [ ] **F1 - rebuild the block-vs-advise model from base.**\n"
     "      **" + QUEUED + " Review queued for a non-author.** Cold passes run on\n"
-    "      **Fable**. *Delta:* this item (records-only). *Intent record:*\n"
+    "      **Fable**. *Delta:* this item (records-only), the commit that closes `999/001`. *Intent record:*\n"
     "      [the session record](sessions/2026-08-02-2340-frame.md).\n"
     "      Design/intent pass per REVIEW.md section *Review the design, not\n"
     "      only the build*.\n")
@@ -1526,7 +1747,7 @@ _SPEC_RESIDUE_CLEAN = (
 _SPEC_FURTHER_PASS = (
     "- " + QUEUED + " **Review queued — the Track A application (A1-A5b).**\n"
     "  Rule 4: each application earns a further cold pass while a MAJOR stood,\n"
-    "  and two did. **Delta:** the floor and its tests. **Intent record:**\n"
+    "  and two did. **Delta:** the floor and its tests, the commit that closes `999/001`. **Intent record:**\n"
     "  [the Track A session](sessions/2026-07-27-2301-track-a-fail-opens.md).\n"
     "  **Verdicts applied:** [ADR 0008 cold pass](reviews/2026-07-26-2215-adr\n"
     "  0008-enforcement-propagation-cold.md).\n")
@@ -1553,7 +1774,7 @@ _SPEC_LANDED_FIXED = _SPEC_LANDED.replace("- " + QUEUED + " ", "- [ ] 🎯 ", 1)
 # A re-review queued as an ordinary open item (2026-10-05's shape).
 _SPEC_UNMARKED = (
     "- [ ] 🛑 **Rule-4 cold pass queued: the widget hardening.** Tier: the\n"
-    "      principal-named review tier. Delta: the tool and its tests.\n"
+    "      principal-named review tier. Delta: the tool and its tests, the commit that closes `999/001`.\n"
     "      Intent record: the session record.\n")
 _SPEC_UNMARKED_FIXED = _SPEC_UNMARKED.replace("- [ ] 🛑 ", "- " + QUEUED + " ", 1)
 
@@ -1627,6 +1848,17 @@ def _selftest() -> int:
               "commit that lands this pointer.")), [])
     check("a pinned range is silent",
           dets(_SPEC_MOVING.replace("..HEAD", "..9b4a8f8f")), [])
+    check("an unknown moving spelling is flagged, not read as clean (MB1)",
+          [dets(_SPEC_MOVING.replace("`a1cc5f2d..HEAD`", b)) for b in (
+              "after `a1cc5f2d` up to and including HEAD",
+              "`a1cc5f2d..`", "`a1cc5f2d..@`", "`a1cc5f2d..upstream/main`",
+              "after `a1cc5f2d`")], [["grammar"]] * 5)
+    check("a delta of paths with no bound is flagged (MB1)",
+          dets(_SPEC_MOVING.replace(": `a1cc5f2d..HEAD`.", ".")), ["grammar"])
+    check("each recognised fixed bound is silent (MB1)",
+          [dets(_SPEC_MOVING.replace("`a1cc5f2d..HEAD`", b)) for b in (
+              "commit `9b4a8f8f`", "the commit that closes `999/001`",
+              "landed on `main` on 2026-10-03")], [[]] * 3)
 
     # --- detector 2: cycle state ---------------------------------------------
     check("stale residue flagged", dets(_SPEC_RESIDUE), ["cycle"])
@@ -1800,12 +2032,13 @@ def main(argv: list[str] | None = None) -> int:
         print("  the delta); \"the commits citing X\" alone misses a commit "
               "that touches the paths")
         print("  and does not cite X.")
-        print("  The delta's upper bound is not a symbolic ref (`..HEAD`, "
-              "`..main`, \"up to")
-        print("  HEAD\"): it moves after landing and a later taker reviews "
-              "commits never queued.")
-        print("  Write \"up to and including the commit that lands this "
-              "pointer\" instead.")
+        print("  The delta needs a fixed upper bound (a commit range or hashes, "
+              "\"the commit that")
+        print("  closes `NNN/NNN`\", \"up to and including the commit that "
+              "lands this pointer\"); a")
+        print("  ref (`..HEAD`, `..main`), a branch or no end moves after "
+              "landing and a later")
+        print("  taker reviews commits never queued.")
     if cycle:
         print("  CYCLE STATE. The item asserts a review is owed and carries the "
               "verdict of the")

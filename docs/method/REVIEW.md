@@ -234,7 +234,8 @@ governing who may spawn it:
    A pointer written in the landing commit cannot name that commit's own SHA,
    so the author spells the upper bound self-referentially — "up to and
    including the commit that lands this pointer" — and never as a symbolic ref
-   (`..HEAD`, `..main`), which `pointerscan` flags. Where a pointer does name a
+   (`..HEAD`, `..main`) or with no upper end, which `pointerscan` flags (it warns
+   when a delta carries no recognised fixed bound). Where a pointer does name a
    moving bound such as `..HEAD` the taker pins the bound to a fixed SHA in its
    claim and records the pin in the verdict's scope; the one recorded case had
    grown four commits past the landing (`320/420`).
