@@ -1,4 +1,4 @@
-- [ ] 🎯 **Every guard declares the purpose it answers to, and proves it fires
+- [~] (claimed 2026-12-14-1242, wt: atelier-qr-4817-declare) 🎯 **Every guard declares the purpose it answers to, and proves it fires
       on its own grounding incidents — Mike's call, and it is the answer to the
       question he actually asked.** The axis is not narrow versus wide. It is
       what a guard is *organised around*: a detectable feature, or the purpose

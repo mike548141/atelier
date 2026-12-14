@@ -1,4 +1,4 @@
-- [ ] 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
+- [~] (claimed 2026-12-14-1243, wt: atelier-qr-4817-closechecks) 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
       2026-12-14 by the sweep in [`010`](010-decide-the-rule-then-sweep-for-discounted-checks.md)
       (queue run 4817868d), which holds each one with its file and line, what could go wrong
       and how likely. In the order worth fixing:
