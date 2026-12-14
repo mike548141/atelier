@@ -230,6 +230,53 @@ class WholeTree(unittest.TestCase):
         self.assertEqual("opener", payload["findings"][0]["kind"])
 
 
+class RecordsIndexIncident(unittest.TestCase):
+    """The incident roadmap 320/200 records, replayed with synthetic data: a
+    merge left a live three-way conflict in a records index, fencing two
+    entries that both belonged, and every gate stayed green because the one
+    that read that file only asked whether each record was named. Both planes
+    must now refuse it, and this is the test that fails if the scanner stops
+    seeing that shape, whatever else it still catches."""
+
+    INDEX = "\n".join([
+        "# Records",
+        "",
+        "- [first](first.md) the first record",
+        "<<<<<<< HEAD",
+        "- [second](second.md) the second record",
+        "=======",
+        "- [third](third.md) the third record",
+        ">>>>>>> 0a1b2c3 (add the third record)",
+        "- [fourth](fourth.md) the fourth record",
+    ]) + "\n"
+
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+        _git(self.repo, "init", "-q")
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "INDEX.md").write_text(self.INDEX)
+
+    def _main(self, argv):
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            return cs.main(argv)
+
+    def test_the_fence_is_three_findings(self):
+        self.assertEqual(["opener", "separator", "closer"], kinds(self.INDEX))
+
+    def test_the_whole_tree_plane_refuses_it(self):
+        self.assertEqual(1, self._main(["--root", str(self.repo)]))
+
+    def test_the_staged_plane_refuses_it(self):
+        # --staged reads the index of the repo it runs in, as the hook does
+        _git(self.repo, "add", "docs/INDEX.md")
+        old = os.getcwd()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, old)
+        self.assertEqual(1, self._main(["--staged", "--root", str(self.repo)]))
+
+
 class ToolMarkupBlocks(unittest.TestCase):
     """320/490 — the write tool's own markup saved into a file's body. It
     landed advisory and blocks since 2026-11-29 (320/780), once every repo

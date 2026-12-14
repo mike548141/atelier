@@ -854,12 +854,34 @@ SCANNERS: tuple[Scanner, ...] = (
         # reaches the board rather than scrolling past in its own output.
         advisory_count=True,
         declares=Declares(
-            rule=Unmet("names board 320/200, no passage of a rule", _OWED),
-            grounding=Unmet("incident named (320/200); fixtures of its shape, "
-                            "none names it", _OWED),
-            purpose_gap=Unmet("technique limits only", _OWED),
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            rule=("board 320/200",),
+            grounding=(
+                Grounding("board 320/200",
+                          "tools/test_conflictscan.py::RecordsIndexIncident."
+                          "test_the_whole_tree_plane_refuses_it"),
+                Grounding("board 320/200",
+                          "tools/test_conflictscan.py::RecordsIndexIncident."
+                          "test_the_staged_plane_refuses_it"),
+            ),
+            purpose_gap="the rule is that no broken merge reaches history; the "
+                        "check proves a conflict marker is absent, not that "
+                        "the merge was resolved correctly, so one resolved by "
+                        "keeping both sides or the wrong side passes",
+            window=Window(
+                hook="the added lines of the staged diff",
+                ci="every text file of the tree under the scope",
+                licensing_context="that the marker is quoted, as in "
+                                  "documentation about merge conflicts: an "
+                                  "inline code span reads as a mention, and a "
+                                  "reasoned allow-marker or an ignore line "
+                                  "with its reason carries the rest",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a commit holding an unresolved conflict marker is "
+                         "refused and the check has no advisory form; a "
+                         "document that quotes the markers needs a reasoned "
+                         "marker, and an opener left unclosed makes every "
+                         "later separator in that file a finding",
         ),
     ),
     Scanner(
@@ -869,12 +891,37 @@ SCANNERS: tuple[Scanner, ...] = (
         advisory=None,
         why="internal links resolve — thin anchor, fat pointer needs live pointers",
         declares=Declares(
-            rule=Unmet("names PROPAGATION.md, no section", _OWED),
-            grounding=Unmet("020/320 is tested; no incident for the rule "
-                            "itself", _OWED),
-            purpose_gap=Unmet("technique limits only", _OWED),
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            rule=Unmet("no doctrine text states that internal links must "
+                       "resolve: PROPAGATION.md § The mechanism describes the "
+                       "thin anchor and the fat pointer and never says a "
+                       "pointer must land, so the rule is written only in "
+                       "linkscan's docstring and tools/README.md, neither a "
+                       "citation the grammar knows", _OWED),
+            grounding=(Grounding(
+                "board 020/320",
+                "tools/test_linkscan.py::ReferenceDefinitions."
+                "test_broken_definition_is_found"),),
+            purpose_gap="the rule needs a pointer to land on what the writer "
+                        "meant; the check proves the target file and anchor "
+                        "exist, so a link that resolves to the wrong place "
+                        "passes, and an undefined reference label is never "
+                        "seen",
+            window=Window(
+                hook="every Markdown file of the working tree on disk, not the "
+                     "index, so a link to an untracked file resolves here and "
+                     "not in CI",
+                ci="every Markdown file of the CI checkout",
+                licensing_context="that a dangling pointer is deliberate: a "
+                                  "link in a code span or fence is an example, "
+                                  "and a reasoned allow-marker or an ignore "
+                                  "line with its reason carries the rest",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a commit and a CI run with a broken internal link "
+                         "are refused, and the hook reads the whole tree, so "
+                         "a peer's rename can block an unrelated commit; a "
+                         "deliberately dangling pointer needs a reasoned "
+                         "marker",
         ),
     ),
     Scanner(
@@ -891,15 +938,38 @@ SCANNERS: tuple[Scanner, ...] = (
         declares=Declares(
             rule=("docs/method/REVIEW.md § Review the design, not only the "
                   "build — the earliest review is the cheapest",
+                  "docs/method/REVIEW.md § Independence is more than fresh "
+                  "context",
                   "docs/decisions/"
                   "2026-07-18-0820-review-the-design-not-only-the-build.md",),
-            grounding=Unmet("cold-pass F6 named in the docstring, no replay",
-                            _OWED),
+            grounding=(
+                Grounding("docs/reviews/2026-07-19-0407-review-trigger-"
+                          "sizescan-combined-cold.md",
+                          "tools/test_reviewscan.py::LineTest."
+                          "test_absence_and_lookalikes_fail"),
+                Grounding("docs/reviews/2026-07-21-2158-review-scope-security-"
+                          "lens4-cold.md",
+                          "tools/test_reviewscan.py::DeferralPlacementTest."
+                          "test_deferred_section_with_no_verdict_fails"),
+            ),
             purpose_gap="the rule needs an honest review judgement; the check "
                         "proves the line exists, and whether its grounds are "
                         "honest is a reviewer's call",
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            window=Window(
+                hook="the staged copy of each decision record and review brief "
+                     "the commit touches, judged whole",
+                ci="every decision record and review brief in the tree",
+                licensing_context="that omitting the line or keeping deferred "
+                                  "material in the brief is a stated "
+                                  "exception: a reviewscan:allow marker with "
+                                  "its reason, read from the file itself",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a decision record without a review line, and a "
+                         "brief carrying a deferred section before any "
+                         "verdict, are refused and the check has no advisory "
+                         "form; the cost is one line, and the line may say "
+                         "that no review is warranted",
         ),
     ),
     Scanner(
@@ -975,16 +1045,36 @@ SCANNERS: tuple[Scanner, ...] = (
             "items go to the archive store), and neither a report-only "
             "switch nor an off switch may be used to keep one",
         declares=Declares(
-            rule=Unmet("his ruling is restated in the docstring, not cited",
-                       _OWED),
-            grounding=Unmet("the three-thousand-line roadmap is named, no "
-                            "replay", _OWED),
+            rule=("docs/method/RECORD.md § The roadmap — one file per item, a "
+                  "generated index",
+                  "docs/method/GUARDS.md § Acceptance and deferment are "
+                  "different things",),
+            grounding=(
+                Grounding("docs/roadmap/990-done-before-the-split/"
+                          "0100-harvest-integrity-invariant-no-live-checkbox-"
+                          "i.md",
+                          "tools/test_sizescan.py::HarvestIntegrity."
+                          "test_live_parent_over_done_children_gates_on_"
+                          "parent"),
+                Grounding("injected: a completed item on the hot-path roadmap "
+                          "(the three-thousand-line roadmap RECORD.md names is "
+                          "a sibling's, with no record in this tree)",
+                          "tools/test_sizescan.py::ExitContract."
+                          "test_check_gates_on_cold_content"),
+            ),
             purpose_gap="the rule wants cold content off the hot path; a "
                         "completed item is the only form a machine can name, "
                         "so prose-shaped cold content is detected by nothing",
-            window=Unmet("cold content has no hatch; harvest integrity has "
-                         "a header marker, so one answer cannot cover both; "
-                         + _MARKER_COUNTS, _OWED),
+            window=Window(
+                hook="the staged copy of each roadmap or archive store the "
+                     "commit touches, judged whole",
+                ci="every roadmap and archive store in the tree",
+                licensing_context="for cold content none: it is ruled never "
+                                  "allowed, and no marker or glob exempts it; "
+                                  "for harvest integrity, that a live marker "
+                                  "in an archive store is deliberate, as a "
+                                  "reasoned header marker",
+                fits="inside"),
             posture="forbids-the-act",
             posture_cost="a repo may not keep a flat running log or switch "
                          "the gate off (from 2026-12-09); the remedy is the "
@@ -1040,9 +1130,25 @@ SCANNERS: tuple[Scanner, ...] = (
                 "board 010/020",
                 "tools/test_board.py::StagedPlane."
                 "test_slip_a_is_caught_on_the_staged_plane"),),
-            purpose_gap=_GAP_UNSTATED,
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            purpose_gap="the rule is that the index never drifts from the item "
+                        "files; the check proves the index is the rebuild of "
+                        "them, not that the items are true, so a box ticked "
+                        "without the work, or a claim nobody holds, rebuilds "
+                        "into a current index",
+            window=Window(
+                hook="the staged copy of the item files and of the index, read "
+                     "by git show, so an unstaged edit changes nothing",
+                ci="the item files and the index in the CI checkout",
+                licensing_context="none: no exception exists, and a stale "
+                                  "index is never right; the one accepted "
+                                  "state is an old-form index inside its "
+                                  "dated grace, which is counted",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a commit whose index is stale against its item "
+                         "files is refused and the index cannot be hand "
+                         "edited; the remedy is one rebuild command at the "
+                         "moment the check fires",
         ),
     ),
     Scanner(
