@@ -496,29 +496,6 @@ test('statFlagsBatch: more paths than one chunk still all resolve', { skip: proc
   assert.equal(cc.statFlagsBatch(files).size, 850);
 });
 
-test('gunzipHead: equals the full gunzip prefix, whatever the compression ratio', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cctranscript-gh-'));
-  const crypto = require('node:crypto');
-  const cases = {
-    short: Buffer.from('{"cwd":"/a/b"}\n'),
-    compressible: Buffer.from('{"cwd":"/a/b","pad":"' + 'z'.repeat(2e6) + '"}\n'),
-    incompressible: Buffer.concat([Buffer.from('{"cwd":"/a/b"}\n'), crypto.randomBytes(500000)]),
-  };
-  for (const [name, body] of Object.entries(cases)) {
-    const f = path.join(dir, `${name}.jsonl.gz`);
-    fs.writeFileSync(f, zlib.gzipSync(body));
-    const want = zlib.gunzipSync(fs.readFileSync(f)).subarray(0, 65536);
-    assert.ok(cc.gunzipHead(f, 65536).subarray(0, 65536).equals(want), name);
-  }
-});
-
-test('gunzipHead: a truncated mirror still throws, as the full gunzip did', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cctranscript-ght-'));
-  const f = path.join(dir, 'cut.jsonl.gz');
-  fs.writeFileSync(f, zlib.gzipSync(Buffer.from('{"cwd":"/a"}\n'.repeat(50))).subarray(0, 20));
-  assert.throws(() => cc.gunzipHead(f, 65536));
-});
-
 // --- first-prompt column: bounded prefix, whole-file fallback ----------------
 
 // A tool-result carrier line (never a prompt) of roughly `bytes` of hex, so the

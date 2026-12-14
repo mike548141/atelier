@@ -80,9 +80,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
 const store = require(path.join(__dirname, 'ccstore.js'));
-const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, extractText, isDatalessFlags, statFlagsBatch, isDataless } = store;
+const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, extractText, cwdFromLog, gunzipHead, gunzipHeadEx, isDatalessFlags, statFlagsBatch, isDataless } = store;
 
 const argv = process.argv.slice(2);
 
@@ -218,69 +217,8 @@ const archiveRoot = () => store.archiveRoot(destArg);
 // every candidate for its cwd and first prompt) must not bulk-download the
 // archive, so it never reads an evicted file. ccstore.js holds the test for it.
 
-// The one head-read size: the cwd sniff's bound, the least compressed prefix
-// gunzipHead ever reads, and the first-prompt search's bound (a smaller `want`
-// would not make the read cheaper, so the three are the same number by
-// construction rather than by a comment saying they agree).
-const HEAD_BYTES = 65536;
+const HEAD_BYTES = store.HEAD_BYTES;
 
-// The first `want` bytes of a .gz's decompressed text (fewer if the log is
-// shorter), without gunzipping the whole mirror: read a prefix of the
-// compressed bytes and inflate with Z_SYNC_FLUSH, which yields what the prefix
-// holds instead of failing on a cut stream. If the prefix gave too little,
-// double it. Once the prefix IS the whole file, use the plain strict gunzip so
-// a genuinely truncated or corrupt mirror still throws, as it always did.
-//
-// WHAT A PREFIX READ DOES NOT VERIFY (160/680, FP1). gzip checks its data only
-// in the trailer, and a prefix read never reaches the trailer. So bytes taken
-// from a prefix are UNVERIFIED: a damaged mirror whose damage still decodes
-// yields wrong or partial text here where the whole-file read refuses. Integrity
-// is `ccarchive --verify`'s job, not this read's.
-//
-// Returns { buf, whole }: `whole` is true when `buf` is the strict, verified
-// inflate of the entire file, so a caller holding it has no reason to read the
-// file a second time.
-function gunzipHeadEx(file, want) {
-  const fd = fs.openSync(file, 'r');
-  try {
-    const size = fs.fstatSync(fd).size;
-    let take = Math.max(want, HEAD_BYTES);
-    for (;;) {
-      if (take >= size) {
-        const all = Buffer.alloc(size);
-        fs.readSync(fd, all, 0, size, 0);
-        return { buf: zlib.gunzipSync(all), whole: true };
-      }
-      const buf = Buffer.alloc(take);
-      const n = fs.readSync(fd, buf, 0, take, 0);
-      const part = zlib.gunzipSync(buf.subarray(0, n), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
-      if (part.length >= want) return { buf: part, whole: false };
-      take *= 2;
-    }
-  } finally { fs.closeSync(fd); }
-}
-function gunzipHead(file, want) { return gunzipHeadEx(file, want).buf; }
-
-// Read the true cwd from the first log line that records one. Claude's folder
-// names dash-mangle every separator alike and can't be reversed, so we recover
-// the exact repo path (and hence basename) from inside the log. Mirrors ccrepo.
-function cwdFromLog(file) {
-  let chunk;
-  try {
-    if (file.endsWith('.gz')) {
-      chunk = gunzipHead(file, HEAD_BYTES).toString('utf8', 0, HEAD_BYTES);
-    } else {
-      const fd = fs.openSync(file, 'r');
-      const buf = Buffer.alloc(HEAD_BYTES);
-      const n = fs.readSync(fd, buf, 0, buf.length, 0);
-      fs.closeSync(fd);
-      chunk = buf.toString('utf8', 0, n);
-    }
-  } catch { return null; }
-  const m = chunk.match(/"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-  if (!m) return null;
-  try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
-}
 
 function isDir(p) {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }

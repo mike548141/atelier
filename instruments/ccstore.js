@@ -103,6 +103,112 @@ function readLogText(file) {
   return file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8');
 }
 
+// --- the head and the tail of a log -----------------------------------------
+// The one head-read size: the cwd read's bound, the least compressed prefix
+// gunzipHead ever reads, and the first-prompt search's bound (a smaller `want`
+// would not make the read cheaper, so the three are the same number by
+// construction rather than by a comment saying they agree).
+const HEAD_BYTES = 65536;
+
+// The first `want` bytes of a .gz's decompressed text (fewer if the log is
+// shorter), without gunzipping the whole mirror: read a prefix of the
+// compressed bytes and inflate with Z_SYNC_FLUSH, which yields what the prefix
+// holds instead of failing on a cut stream. If the prefix gave too little,
+// double it. Once the prefix IS the whole file, use the plain strict gunzip so
+// a genuinely truncated or corrupt mirror still throws, as it always did.
+//
+// WHAT A PREFIX READ DOES NOT VERIFY (160/680, FP1). gzip checks its data only
+// in the trailer, and a prefix read never reaches the trailer. So bytes taken
+// from a prefix are UNVERIFIED: a damaged mirror whose damage still decodes
+// yields wrong or partial text here where the whole-file read refuses. Integrity
+// is `ccarchive --verify`'s job, not this read's.
+//
+// Returns { buf, whole }: `whole` is true when `buf` is the strict, verified
+// inflate of the entire file, so a caller holding it has no reason to read the
+// file a second time.
+function gunzipHeadEx(file, want) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size;
+    let take = Math.max(want, HEAD_BYTES);
+    for (;;) {
+      if (take >= size) {
+        const all = Buffer.alloc(size);
+        fs.readSync(fd, all, 0, size, 0);
+        return { buf: zlib.gunzipSync(all), whole: true };
+      }
+      const buf = Buffer.alloc(take);
+      const n = fs.readSync(fd, buf, 0, take, 0);
+      const part = zlib.gunzipSync(buf.subarray(0, n), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+      if (part.length >= want) return { buf: part, whole: false };
+      take *= 2;
+    }
+  } finally { fs.closeSync(fd); }
+}
+function gunzipHead(file, want) { return gunzipHeadEx(file, want).buf; }
+
+// The whole lines of a log's first `bytes` (a .gz mirror through gunzipHead),
+// or null when it cannot be read. When the log is longer than that the last
+// line is cut and is dropped, so every line returned is whole.
+function headLines(file, bytes = HEAD_BYTES) {
+  let buf, whole;
+  try {
+    if (file.endsWith('.gz')) {
+      ({ buf, whole } = gunzipHeadEx(file, bytes));
+    } else {
+      const fd = fs.openSync(file, 'r');
+      try {
+        const b = Buffer.alloc(bytes);
+        const n = fs.readSync(fd, b, 0, bytes, 0);
+        buf = b.subarray(0, n);
+        whole = n < bytes;
+      } finally { fs.closeSync(fd); }
+    }
+  } catch { return null; }
+  whole = whole && buf.length <= bytes;
+  const lines = buf.toString('utf8', 0, bytes).split('\n');
+  if (!whole) lines.pop();                         // cut mid-line
+  else if (lines[lines.length - 1] === '') lines.pop();   // the file's own last newline
+  return lines;
+}
+
+// The first record of a log that names a working directory: { cwd, gitBranch }
+// or null. Claude Code's folder names dash-mangle every separator alike and cannot
+// be reversed, so the real directory (and hence a repo's name) is recovered from
+// inside the log. A record that is not an object, or names no directory, is passed.
+function firstCwdRecord(file) {
+  const lines = headLines(file);
+  if (!lines) return null;
+  for (const l of lines) {
+    if (!l.includes('"cwd"')) continue;
+    const o = parseRecord(l);
+    if (o && typeof o.cwd === 'string' && o.cwd) return { cwd: o.cwd, gitBranch: typeof o.gitBranch === 'string' ? o.gitBranch : null };
+  }
+  return null;
+}
+function cwdFromLog(file) { const r = firstCwdRecord(file); return r ? r.cwd : null; }
+
+// The whole lines of a log's last `bytes`, oldest first, or null when it cannot be
+// read. The first line of a cut tail is torn and is dropped. A live session's
+// newest facts (its last directory, branch, title) are in the tail.
+function tailLines(file, bytes) {
+  let size;
+  try { size = fs.statSync(file).size; } catch { return null; }
+  const start = Math.max(0, size - bytes);
+  let text;
+  try {
+    const fd = fs.openSync(file, 'r');
+    try {
+      const b = Buffer.alloc(Math.min(size, bytes));
+      const n = fs.readSync(fd, b, 0, b.length, start);
+      text = b.toString('utf8', 0, n);
+    } finally { fs.closeSync(fd); }
+  } catch { return null; }
+  const lines = text.split('\n');
+  if (start > 0) lines.shift();
+  return lines;
+}
+
 // --- a session's subagent logs -------------------------------------------------
 // The harness writes one log per agent that actually RAN, beside the session's own:
 // <session-uuid>/subagents/agent-<id>.jsonl next to <session-uuid>.jsonl, with an
@@ -226,5 +332,6 @@ function datalessPaths(paths) {
 module.exports = {
   configDir, projectsDir, sessionsDir, encodeProjectDir, cwdLabelFor, defaultArchiveDest, archiveRoot, readLogText,
   parseRecord, extractText, messageKey, keepRicher, sessionStem, subagentDir, subagentLogs, subagentMeta,
+  HEAD_BYTES, gunzipHead, gunzipHeadEx, headLines, firstCwdRecord, cwdFromLog, tailLines,
   isDatalessFlags, statFlags, statFlagsBatch, isDataless, datalessPaths,
 };

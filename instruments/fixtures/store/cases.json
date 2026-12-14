@@ -118,5 +118,27 @@
    "b2": {}
   },
   "none": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl"
- }
+ },
+ "cwd": [
+  {
+   "file": "-w-alpha/11111111-aaaa-4aaa-8aaa-000000000001.jsonl",
+   "cwd": "/w/alpha",
+   "gitBranch": "main"
+  },
+  {
+   "file": "-w-beta/22222222-bbbb-4bbb-8bbb-000000000002.jsonl",
+   "cwd": null,
+   "gitBranch": null
+  },
+  {
+   "file": "-w-gamma/33333333-cccc-4ccc-8ccc-000000000003.jsonl",
+   "cwd": "/w/gamma",
+   "gitBranch": null
+  },
+  {
+   "file": "-w-copy/44444444-dddd-4ddd-8ddd-000000000004.jsonl",
+   "cwd": "/w/old-name",
+   "gitBranch": null
+  }
+ ]
 }

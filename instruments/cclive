@@ -49,7 +49,6 @@ const store = require(path.join(__dirname, 'ccstore.js'));
 // Reads per fresh transcript. Over 20 MB exists in the store; the fields wanted
 // are in the last few records.
 const TAIL_BYTES = 256 * 1024;
-const HEAD_BYTES = 64 * 1024;
 // A session's subagents/ are listed only if its own transcript was written this
 // recently. Census: of 3,602 agent logs none was written more than 0.2 h after
 // its parent's last write; the bound cuts the walk from 367 ms to 39 ms.
@@ -478,25 +477,12 @@ async function readRepo(repo, now) {
 
 // --- transcripts ---------------------------------------------------------
 
-function readChunk(file, start, length) {
-  const fd = fs.openSync(file, 'r');
-  try {
-    const buf = Buffer.alloc(length);
-    const n = fs.readSync(fd, buf, 0, length, start);
-    return buf.toString('utf8', 0, n);
-  } finally { fs.closeSync(fd); }
-}
-
 // The last cwd, branch and title in a transcript. The tail first; a tail of
 // outsized records can miss them, so the head is the fallback for cwd.
 function tailInfo(file) {
   const info = { cwd: null, branch: null, title: null };
-  let size;
-  try { size = fs.statSync(file).size; } catch { return info; }
-  const start = Math.max(0, size - TAIL_BYTES);
-  let lines;
-  try { lines = readChunk(file, start, Math.min(size, TAIL_BYTES)).split('\n'); } catch { return info; }
-  if (start > 0) lines.shift();
+  const lines = store.tailLines(file, TAIL_BYTES);
+  if (!lines) return info;
   for (let i = lines.length - 1; i >= 0 && !(info.cwd && info.title); i--) {
     const l = lines[i];
     if (!l || (!l.includes('"cwd"') && !l.includes('"aiTitle"'))) continue;
@@ -508,14 +494,9 @@ function tailInfo(file) {
     }
     if (!info.title && o.type === 'ai-title' && typeof o.aiTitle === 'string') info.title = o.aiTitle;
   }
-  if (!info.cwd && start > 0) {
-    let head;
-    try { head = readChunk(file, 0, Math.min(size, HEAD_BYTES)).split('\n').slice(0, -1); } catch { return info; }
-    for (const l of head) {
-      if (!l.includes('"cwd"')) continue;
-      const o = store.parseRecord(l);
-      if (o && typeof o.cwd === 'string' && o.cwd) { info.cwd = o.cwd; info.branch = typeof o.gitBranch === 'string' ? o.gitBranch : null; break; }
-    }
+  if (!info.cwd) {
+    const first = store.firstCwdRecord(file);
+    if (first) { info.cwd = first.cwd; info.branch = first.gitBranch; }
   }
   return info;
 }

@@ -164,3 +164,62 @@ test('a session\'s subagent logs are its agent-<id> logs, live or mirrored, and 
   assert.deepEqual(m.logs.map((l) => l.id), ['q9']);
   assert.deepEqual(store.subagentMeta(m.logs[0]), { description: 'mirrored' });
 });
+
+test('gunzipHead: equals the full gunzip prefix, whatever the compression ratio', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccstore-gh-'));
+  const crypto = require('node:crypto');
+  const cases = {
+    short: Buffer.from('{"cwd":"/a/b"}\n'),
+    compressible: Buffer.from('{"cwd":"/a/b","pad":"' + 'z'.repeat(2e6) + '"}\n'),
+    incompressible: Buffer.concat([Buffer.from('{"cwd":"/a/b"}\n'), crypto.randomBytes(500000)]),
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    const f = path.join(dir, `${name}.jsonl.gz`);
+    fs.writeFileSync(f, require('node:zlib').gzipSync(body));
+    const want = require('node:zlib').gunzipSync(fs.readFileSync(f)).subarray(0, 65536);
+    assert.ok(store.gunzipHead(f, 65536).subarray(0, 65536).equals(want), name);
+  }
+});
+
+test('gunzipHead: a truncated mirror still throws, as the full gunzip did', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccstore-ght-'));
+  const f = path.join(dir, 'cut.jsonl.gz');
+  fs.writeFileSync(f, require('node:zlib').gzipSync(Buffer.from('{"cwd":"/a"}\n'.repeat(50))).subarray(0, 20));
+  assert.throws(() => store.gunzipHead(f, 65536));
+});
+
+test('a log\'s first working directory is the first whole record that names one, live or mirrored', () => {
+  const zlib = require('node:zlib'), w = world();
+  for (const c of cases.cwd) {
+    const f = path.join(FIXTURES, 'projects', c.file);
+    const want = c.cwd === null ? null : { cwd: c.cwd, gitBranch: c.gitBranch };
+    assert.deepEqual(store.firstCwdRecord(f), want, c.file);
+    assert.equal(store.cwdFromLog(f), c.cwd, c.file);
+    const gz = path.join(w.base, path.basename(c.file) + '.gz');
+    fs.writeFileSync(gz, zlib.gzipSync(fs.readFileSync(f)));
+    assert.equal(store.cwdFromLog(gz), c.cwd, `${c.file} as a mirror`);
+  }
+  assert.equal(store.cwdFromLog(path.join(w.base, 'no-such.jsonl')), null);
+  // A record longer than the head read is cut, so it is passed; a directory named only past the head is not read.
+  const long = path.join(w.base, 'long.jsonl');
+  fs.writeFileSync(long, JSON.stringify({ type: 'user', pad: 'x'.repeat(70000), cwd: '/w/in-the-cut-line' }) + '\n' + JSON.stringify({ type: 'user', cwd: '/w/after' }) + '\n');
+  assert.equal(store.cwdFromLog(long), null);
+  const late = path.join(w.base, 'late.jsonl');
+  fs.writeFileSync(late, JSON.stringify({ type: 'user', pad: 'x'.repeat(30000) }) + '\n' + JSON.stringify({ type: 'user', cwd: '/w/second' }) + '\n');
+  assert.equal(store.cwdFromLog(late), '/w/second');
+  // A short log whose last line has no newline is still whole.
+  const bare = path.join(w.base, 'bare.jsonl');
+  fs.writeFileSync(bare, JSON.stringify({ type: 'user', cwd: '/w/bare' }));
+  assert.equal(store.cwdFromLog(bare), '/w/bare');
+});
+
+test('a log\'s tail is whole lines: a cut tail drops its torn first line, a short log is all of it', () => {
+  const f = path.join(FIXTURES, 'projects', cases.records.file);
+  const all = store.tailLines(f, 1e6);
+  assert.equal(all.length, fixtureText(cases.records.file).split('\n').length);
+  const cut = store.tailLines(f, 330);
+  assert.ok(cut.length >= 2 && cut.length < all.length);
+  for (const l of cut.slice(0, -1)) assert.ok(store.parseRecord(l) || /^(null|\[1,2\]|12|this line)/.test(l), l);
+  assert.equal(cut[cut.length - 1], all[all.length - 1]);
+  assert.equal(store.tailLines(path.join(FIXTURES, 'nothing-here'), 100), null);
+});

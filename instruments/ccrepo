@@ -36,7 +36,6 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
 const store = require(path.join(__dirname, 'ccstore.js'));
 const { encodeProjectDir, cwdLabelFor, defaultArchiveDest, readLogText, isDatalessFlags, keepRicher } = store;
 
@@ -704,30 +703,6 @@ function saveRollup(file, led) {
   }
 }
 
-// The folder name dash-mangles every '/', '.', '_' alike, so the true repo name
-// is unrecoverable from it — the logs record the real cwd, so read it from there.
-function cwdFromLog(file) {
-  let chunk;
-  try {
-    if (file.endsWith('.gz')) {
-      // A full gunzip for the 64 KB cwd sniff: the rollup cache keeps the cost
-      // small on a warm run. A cheaper partial read exists (cctranscript's
-      // gunzipHead inflates a compressed prefix); it is not shared here because
-      // nothing has needed it, and a prefix read leaves the gzip trailer
-      // unchecked, which this full read does not.
-      chunk = zlib.gunzipSync(fs.readFileSync(file)).toString('utf8', 0, 65536);
-    } else {
-      const fd = fs.openSync(file, 'r');
-      const buf = Buffer.alloc(65536);
-      const n = fs.readSync(fd, buf, 0, buf.length, 0);
-      fs.closeSync(fd);
-      chunk = buf.toString('utf8', 0, n);
-    }
-  } catch { return null; }
-  const m = chunk.match(/"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-  if (!m) return null;
-  try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
-}
 // A ledger label is trusted only when the folder's name ends with it, encoded —
 // so a label a copied transcript planted before this check is re-derived.
 function ledgerLabelFits(encoded, lab) {
@@ -899,7 +874,7 @@ function readAllEvents(covers, pricing, rollup) {
       // Repo label from a main (non-subagent) file's cwd — a subagent may run in
       // a worktree whose basename isn't the repo's. Read on a cache hit too, but
       // only while the label is unknown, so a settled ledger reads nothing.
-      if (lab === null && !sub) lab = cwdLabelFor(enc, cwdFromLog(full));
+      if (lab === null && !sub) lab = cwdLabelFor(enc, store.cwdFromLog(full));
 
       let fileEvents;
       if (rollup) {
