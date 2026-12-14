@@ -749,12 +749,36 @@ SCANNERS: tuple[Scanner, ...] = (
         # cover, not coverage").
         advisory_count=True,
         declares=Declares(
-            rule=Unmet("names the SECRETS doctrine, no section", _OWED),
-            grounding=Unmet("CanarySuite stands for credential shapes; no "
-                            "canary is tied to a named incident", _OWED),
-            purpose_gap=_GAP_UNSTATED,
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            rule=("docs/method/SECRETS.md § The boundary's posture — over-flag, "
+                  "because detection enables everything",),
+            grounding=(Grounding(
+                "docs/reviews/2026-07-28-1220-secretscan-fragment-cold.md",
+                "tools/test_secretscan.py::BlindSpots2026_07_28."
+                "test_prefixed_env_var_flagged"),),
+            purpose_gap="the rule is to find every credential so none reaches "
+                        "an insecure place; the check reads vendor shapes, "
+                        "credential-named keys and mixed-class entropy, so a "
+                        "single-case or short secret under a key that does not "
+                        "say so is at most an advisory line and never a block",
+            window=Window(
+                hook="the added lines of the staged diff, and the staged copy "
+                     "of the file where a public PEM block's span needs its "
+                     "header",
+                ci="every line of the tree under the scope",
+                licensing_context="that the value is a placeholder, an "
+                                  "indirection, a public key or a documented "
+                                  "example: the first three read from the line "
+                                  "itself, the last as the reason on a "
+                                  "reasoned allow-marker; a whole-file ignore "
+                                  "glob reads nothing of the line, and the "
+                                  "exempt-private-key advisory still looks "
+                                  "inside it",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a commit holding a credential-shaped value is "
+                         "refused unless the line carries a reasoned "
+                         "allow-marker; the recovery (rotate, re-mint) is the "
+                         "SECRETS doctrine's and this check does not build it",
         ),
     ),
     Scanner(
@@ -780,16 +804,35 @@ SCANNERS: tuple[Scanner, ...] = (
         advisory_count=True,
         declares=Declares(
             rule=("docs/build/REPO-STANDARD.md § Repo-craft conventions",),
-            grounding=Unmet("PIICanarySuite stands for data shapes; no canary "
-                            "is tied to a named incident", _OWED),
+            grounding=(Grounding(
+                "board 320/240",
+                "tools/test_leakscan.py::PluralInflection."
+                "test_plural_possessive_matches"),),
             purpose_gap="the rule is that personal data is held only for a "
                         "recorded purpose; the check reads shapes and listed "
                         "terms, not purpose, so a person described in "
                         "paraphrase passes",
-            window=Unmet("states what would license a match (a recorded "
-                         "purpose, a term the list does not name); "
-                         + _MARKER_COUNTS, _OWED),
-            posture=_POSTURE_UNDECLARED,
+            window=Window(
+                hook="the added lines of the staged diff, each path, and the "
+                     "machine-local term list (--require-terms refuses to run "
+                     "without it)",
+                ci="every line and path of the tree under the scope, without "
+                   "the term list, which lives outside every repo",
+                licensing_context="that the datum is held for a recorded "
+                                  "purpose, read as the reason on a reasoned "
+                                  "allow-marker; in a public repo the "
+                                  "principal's grant in the closed list is "
+                                  "also needed, and a marker is not that "
+                                  "grant, so leakscan cannot see it "
+                                  "(pdlistscan reads the list)",
+                fits="outside-widened"),
+            posture="forbids-the-act",
+            posture_cost="a line carrying a personal-data shape or a listed "
+                         "term is refused without a reasoned allow-marker; a "
+                         "published datum cannot be recalled, so there is no "
+                         "recovery to build, and a repo whose content is "
+                         "legitimately of that shape (a network inventory) "
+                         "states so in its flags",
         ),
     ),
     Scanner(
@@ -878,18 +921,35 @@ SCANNERS: tuple[Scanner, ...] = (
             "environment files, logs, dumps, caches and an agent's "
             "unprompted-command allowlist",
         declares=Declares(
-            rule=Unmet("no rule passage cited; F1 names a finding, not a rule",
-                       _OWED),
+            rule=("docs/method/TOOLBOX.md § The command allowlist is part of "
+                  "this",
+                  "docs/build/REPO-STANDARD.md § The standard file set",),
             grounding=(Grounding(
-                "injected: a tracked agent command allowlist",
+                "injected: a tracked agent command allowlist (the shape of "
+                "rpi F1, whose record is the 260 section README, not a board "
+                "item or a verdict)",
                 "tools/test_publishscan.py::PatternTest."
                 "test_the_grounded_pattern_reds"),),
             purpose_gap="the rule is that no file whose publication weakens "
                         "the repo is tracked; the check knows only listed "
                         "path shapes, so a novel file mapping the repo's "
                         "defences passes",
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            window=Window(
+                hook="the paths this commit adds, never their contents",
+                ci="every tracked path in the checkout, never contents "
+                   "(--history, opt-in, adds every path ever added on a "
+                   "pushed ref)",
+                licensing_context="that the path is a template seed or a "
+                                  "deliberate publication: a seed is excluded "
+                                  "by shape, a deliberate one is a glob line "
+                                  "with its reason in .publishscanignore",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a tracked path in the denylist is refused on both "
+                         "planes without a reasoned ignore line; a published "
+                         "path cannot be unpublished, so prevention is the "
+                         "only form, and the allowlist stops being a shared "
+                         "reviewable record (TOOLBOX.md names that cost)",
         ),
     ),
     Scanner(
@@ -1456,13 +1516,29 @@ SCANNERS: tuple[Scanner, ...] = (
         # reaches the board rather than scrolling past in its own output.
         advisory_count=True,
         declares=Declares(
-            rule=Unmet("no rule text cited", _OWED),
-            grounding=Unmet("no incident named", _OWED),
+            rule=("ADR 0004",),
+            grounding=(Grounding(
+                "docs/reviews/2026-07-10-post-method-review-batch.md",
+                "tools/test_licenscan.py::Normalise."
+                "test_only_suffix_header_still_blocks"),),
             purpose_gap="the rule wants a repo safe to publish under one "
                         "licence; the check reads SPDX tags, and a vendored "
                         "file with a prose licence header is invisible to it",
-            window=_WINDOW_UNSTATED,
-            posture=_POSTURE_UNDECLARED,
+            window=Window(
+                hook="every file under the scope in the working tree, for a "
+                     "repo that declares a licence",
+                ci="the same files in the CI checkout, for the same repos",
+                licensing_context="that a copyleft or differing header is a "
+                                  "bundled component, not relicensed code: "
+                                  "the reason on a reasoned allow-marker or "
+                                  "an ignore line",
+                fits="inside"),
+            posture="forbids-the-act",
+            posture_cost="a repo that declares a licence may not carry no "
+                         "LICENSE, a contradicting declaration or a copyleft "
+                         "header in a permissive repo without a reasoned "
+                         "hatch; a repo that declares none gives up nothing "
+                         "(opt-in)",
         ),
     ),
 )
