@@ -2,7 +2,7 @@
 """leakscan — the mechanical net that catches the SHAPE of personal/estate data
 before it is committed.
 
-The doctrine (`docs/build/REPO-STANDARD.md` § Personal data) says a repo holds
+The doctrine (`docs/build/REPO-STANDARD.md` § Repo-craft conventions) says a repo holds
 personal data only for a purpose, with every exception recorded; a public repo
 holds only the closed list its principal has granted. A rule enforced by intent
 alone fails the first tired session. This is the machine behind it: a denylist

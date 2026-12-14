@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1242, wt: atelier-qr-4817-declare) 🎯 **Every guard declares the purpose it answers to, and proves it fires
+- [ ] 🎯 **Every guard declares the purpose it answers to, and proves it fires
       on its own grounding incidents — Mike's call, and it is the answer to the
       question he actually asked.** The axis is not narrow versus wide. It is
       what a guard is *organised around*: a detectable feature, or the purpose
@@ -112,7 +112,7 @@
         incident its rule is grounded in (a valid date stamped from local time); `sizescan` reads an
         unrecognised scope word on its marker as unscoped, where `GUARDS.md` says a scoped typo fails
         closed (kept until `115/230` is ruled); `pathscan` cannot see a bare top-level directory
-        outside its known list (post-method B11). **Stale text found, not fixed:** `conflictscan`'s
+        outside its known list (post-method B11). **Stale text found, fixed at landing:** `conflictscan`'s
         registry comment says tool-call markup never blocks, where its docstring and tests say it has
         since 2026-11-29; `leakscan`'s docstring cites a `REPO-STANDARD.md` heading that does not
         exist.
@@ -122,3 +122,5 @@
         hand instead of by the reader. **Also touched:** `test_floor`'s marker-question guard asserted
         that `leakscan`, `sizescan` and `datescan` keep an `Unmet` window, which this item resolves.
         **Still owed:** group E, and `reviewed`.
+        review: not warranted — `--declarations` is a report that gates nothing, and the
+        `reviewed` field is the pass that will read each rule against its check.

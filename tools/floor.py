@@ -849,9 +849,10 @@ SCANNERS: tuple[Scanner, ...] = (
         why="no unresolved merge-conflict marker reaches git history",
         # Like secretscan and licenscan, NOT a softening: `advisory=None` above
         # still says a child may never soften the conflict-marker check. This
-        # is conflictscan's own second response (320/490): the write tool's
-        # markup saved into a file is REPORTED and never blocks, and its count
-        # reaches the board rather than scrolling past in its own output.
+        # is conflictscan's own second response (320/490): a finding it reports
+        # without blocking reaches the board as a count rather than scrolling
+        # past in its own output. The write tool's markup saved into a file
+        # was one until 2026-11-29 and blocks now (320/780).
         advisory_count=True,
         declares=Declares(
             rule=("board 320/200",),
