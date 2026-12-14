@@ -372,7 +372,7 @@ ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # check's line carries the date (`Result.barred_from`), so a child that has one
 # is told before it turns red, not on the day. One constant compared with the
 # UTC clock, with no flag, environment variable or config key that moves it (the
-# shape of `allowmarker`'s `MALFORMED_GRACE_UNTIL`). Once the date has passed and
+# shape of `leakscan`'s `SHORT_DIGEST_UNTIL`). Once the date has passed and
 # no child declares one, the grace path (`Result.barred_from` and its note) can
 # go; the bar stays.
 ADVISORY_BARRED_FROM: dict[str, datetime.date] = {

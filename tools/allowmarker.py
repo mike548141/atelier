@@ -38,13 +38,12 @@ is shared. `tools/test_allowmarker.py` pins every parameter combination.
 WHAT IT FAILS CLOSED ON (160/480, the cold pass on this module; Mike
 2026-11-09, "Strict, with a warning period"):
 
-  * a MALFORMED scoped marker (`m:allow:ipv4:`, `m:allow:email, ipv4: why`) no
-    longer backs off to the unscoped form and exempts the whole line. Before
-    `MALFORMED_GRACE_UNTIL` it still does, with a stderr warning; from that date
-    it exempts nothing (AM2, and LK1 which is the same finding);
+  * a MALFORMED scoped marker (`m:allow:ipv4:`, `m:allow:email, ipv4: why`)
+    exempts nothing: it no longer backs off to the unscoped form and exempts
+    the whole line (AM2, and LK1 which is the same finding). It did until
+    2026-12-09, with a stderr warning, and that grace code is deleted;
   * a SCOPE WITH NO REASON (`m:allow:kind`, `m:allow:a,b`, nothing after it)
-    exempts nothing, at once: it used to back off the same way (`115/230`
-    item 1; a census of the estate first found none in use, so no grace);
+    exempts nothing: it used to back off the same way (`115/230` item 1);
   * a mention of the syntax inside an inline code span is not a marker (AM3);
   * a reader asks the pattern for its own scope group, so the group name is
     stated once (AM8).
@@ -85,38 +84,13 @@ SEP_SAME_LINE = r"[ \t]*"
 SEP_ANY_SPACE = r"\s*"
 
 
-# THE MALFORMED-MARKER GRACE (160/480 AM2, answered by the principal
-# 2026-11-09: "Strict, with a warning period").
-#
-# A scoped marker whose scope is broken (`leakscan:allow:ipv4:` with no reason,
-# `leakscan:allow:email, ipv4: why` with a space in the scope, a trailing comma,
-# a scope the scanner cannot take) used to back off to the UNSCOPED form and
-# take the scope word for the reason, so it exempted EVERY rule on its line: the
-# unsafe direction, on both boundary guards (LK1, the same finding as AM2).
-# Before this date such a marker still exempts as it always did and WARNS, once
-# per distinct marker per run, on stderr. ON and after it, it is a mention: it
-# exempts nothing. The cut-off lives in this one constant, compared with the UTC
-# clock; there is no flag, environment variable or config key that moves it
-# (the same shape as leakscan's `TYPE_LEVEL_UNTIL`). Delete the warning path
-# and `in_malformed_grace` once the date has passed; the strict read stays.
-MALFORMED_GRACE_UNTIL = datetime.date(2026, 12, 9)
-
-
 def _utc_today() -> datetime.date:
     return datetime.datetime.now(datetime.timezone.utc).date()
-
-
-def in_malformed_grace(today: datetime.date | None = None) -> bool:
-    """True strictly before `MALFORMED_GRACE_UNTIL` (UTC). Tests patch
-    `_utc_today`; nothing a caller can pass at the command line reaches it."""
-    return (today or _utc_today()) < MALFORMED_GRACE_UNTIL
 
 
 # pattern -> (marker, group name) for every scoped pattern `marker_rx` built;
 # the malformed read needs the marker word and the group the reader asks for.
 _SCOPED: "dict[re.Pattern[str], tuple[str, str]]" = {}
-# The marker heads already warned about in this process (one warning each).
-_WARNED: set[str] = set()
 # pattern -> marker word, for EVERY pattern `marker_rx` built (scoped or not):
 # the "present but unparseable" note (110/010) needs the word the pattern is for.
 _MARKER_OF: "dict[re.Pattern[str], str]" = {}
@@ -288,8 +262,7 @@ def is_malformed(rx: "re.Pattern[str]", text: str, m: "re.Match[str]",
 # reason) is a scoped marker that forgot its reason. The optional scope group
 # used to back off and read the scope word as an unscoped reason, so the marker
 # exempted EVERY kind on its line, the opposite of "a marker with no reason
-# exempts nothing". It now exempts nothing, at once (no grace: the census
-# before the fix found none in use in the estate), and the reader's
+# exempts nothing". It now exempts nothing, and the reader's
 # "present but unparseable" note names it. A glued scope followed by a SPACE and
 # words (`m:allow:kind why`) still reads as an unscoped reason, as before: that
 # is the shape an author writing a reason without its leading space produces.
@@ -312,43 +285,18 @@ def is_scope_without_reason(rx: "re.Pattern[str]", text: str, m: "re.Match[str]"
     return _no_reason_rx(reg[0]).match(text, m.start()) is not None
 
 
-def _warn_malformed(text: str, m: "re.Match[str]", rx: "re.Pattern[str]") -> None:
-    reg = _SCOPED[rx]
-    head = _malformed_rx(reg[0]).match(text, m.start())
-    shown = head.group(0) if head else reg[0]
-    if shown in _WARNED:
-        return
-    _WARNED.add(shown)
-    print(f"allowmarker: warning: malformed allow-marker `{shown}` has no "
-          f"valid scope or reason, so it reads as an unscoped marker and "
-          f"exempts the WHOLE line. That stops on "
-          f"{MALFORMED_GRACE_UNTIL.isoformat()}: from then it exempts nothing. "
-          f"Spell it `{reg[0]}:<scope>: <reason>` (tools/README.md, 'Allow "
-          f"markers and ignore files').", file=sys.stderr)
-
-
-def malformed_seen() -> list[str]:
-    """The malformed marker heads warned about so far in this process."""
-    return sorted(_WARNED)
-
-
 def _read(rx: "re.Pattern[str]", text: str, group: str | None):
     """The first marker match that counts, or None. Code spans are blanked
-    first (AM3). A malformed match counts before `MALFORMED_GRACE_UNTIL`, with
-    a warning, and is skipped after it (AM2): the strict read goes on to any
-    well-formed marker later on the line. A scope with no reason (115/230
-    item 1) never counts."""
+    first (AM3). A malformed match (AM2) and a scope with no reason (115/230
+    item 1) never count: the strict read goes on to any well-formed marker
+    later on the line."""
     group = _group_of(rx, group)
     reg = _SCOPED.get(rx)
     if reg is not None and reg[0] not in text:
         return None             # cheap exit: the marker word is not on the line
     text = blank_code_spans(text)
     for m in rx.finditer(text):
-        if is_malformed(rx, text, m, group):
-            if not in_malformed_grace():
-                continue
-            _warn_malformed(text, m, rx)
-        elif is_scope_without_reason(rx, text, m, group):
+        if is_malformed(rx, text, m, group) or is_scope_without_reason(rx, text, m, group):
             continue
         return m, group
     _note_unparseable(rx, text)
@@ -1110,9 +1058,9 @@ def deferment_summary_for(check: str, read, today: str | None = None) -> dict:
 # ---------------------------------------------------------------- census --
 #
 # `python3 tools/allowmarker.py --census [--root DIR]` lists every malformed
-# scoped marker (the AM2 shape) in a tree, so a repo can find and fix its own
-# before `MALFORMED_GRACE_UNTIL`. Read-only; exit 0 either way (it reports, the
-# grace warning and the cut-off are what move a scan).
+# scoped marker (the AM2 shape) in a tree, so a repo can find and fix its own;
+# each exempts nothing. Read-only; exit 0 either way (it reports; the scan is
+# what moves).
 
 _SCOPED_MARKER_WORDS = ("leakscan", "secretscan", "spellscan", "linkscan",
                         "datescan", "pathscan", "licenscan", "sizescan",
@@ -1193,13 +1141,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"allowmarker: {len(skipped)} file(s) not read (over "
           f"{CENSUS_MAX_BYTES // 1_000_000} MB or unreadable)"
           + (f": {shown}{more}" if skipped else ""))
-    if in_malformed_grace():
-        print(f"allowmarker: {len(rows)} malformed scoped marker(s); each "
-              f"exempts its whole line until {MALFORMED_GRACE_UNTIL.isoformat()} "
-              "and nothing after")
-    else:
-        print(f"allowmarker: {len(rows)} malformed scoped marker(s); each "
-              f"exempts nothing (the grace ended {MALFORMED_GRACE_UNTIL.isoformat()})")
+    print(f"allowmarker: {len(rows)} malformed scoped marker(s); each exempts nothing")
     return 0
 
 

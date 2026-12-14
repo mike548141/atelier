@@ -387,10 +387,10 @@ period"*). A scoped marker whose scope is broken — no reason after it, a space
 or a stray character inside the scope, a trailing comma — used to be read as the
 *unscoped* form with the scope word for a reason, so it quietly exempted every
 rule on the line: wider than its author named, on every guard, both boundary
-guards included. It is now a *mention* and exempts nothing. To let a repo find
-and fix its own, the shared reader (`tools/allowmarker.py`) honours such a
-marker as before until `MALFORMED_GRACE_UNTIL` (2026-12-09) and warns about it
-on every run; from that date it exempts nothing. A marker inside an inline code
+guards included. It is now a *mention* and exempts nothing. The shared reader
+(`tools/allowmarker.py`) honoured such a marker, with a warning on every run,
+until 2026-12-09, to let a repo find and fix its own; that grace is over and
+its code deleted. A marker inside an inline code
 span is likewise a mention, the safe way to document the syntax. The grammar,
 and which scope words each guard takes, are in `tools/README.md` under *Allow
 markers and ignore files*.

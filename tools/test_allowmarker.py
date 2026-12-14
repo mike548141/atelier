@@ -26,31 +26,23 @@ import allowmarker as am  # noqa: E402
 
 M = "demoscan:allow"
 
-# Two dates either side of the malformed-marker grace. Every test that depends
-# on which side of it a run falls pins the clock, so the suite reads the same
-# on 2026-11-09 and on 2027-01-01.
-DURING = datetime.date(2026, 11, 9)
-AFTER = am.MALFORMED_GRACE_UNTIL
-
-
-def at(day):
-    """Run the body with allowmarker's clock at `day` and its warnings muted
-    and forgotten, so tests neither leak nor depend on each other's."""
+def quiet():
+    """Run the body with allowmarker's "present but unparseable" notes muted
+    and forgotten, so tests neither leak nor depend on each other's. The marker
+    read takes no clock (the malformed-marker grace ended 2026-12-09 and was
+    deleted), so nothing here pins one."""
     stack = contextlib.ExitStack()
-    stack.enter_context(mock.patch.object(am, "_utc_today", return_value=day))
-    stack.enter_context(mock.patch.object(am, "_WARNED", set()))
     stack.enter_context(mock.patch.object(am, "_NOTED", set()))
     stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
     return stack
 
 
 class TestMarkerGrammar(unittest.TestCase):
-    """The grammar as it reads DURING the malformed-marker grace: a broken
-    scoped marker still reads as the unscoped form (and warns). The strict
-    read, after the date, is `TestMalformedMarkers`."""
+    """The grammar under the strict read: a broken scoped marker exempts
+    nothing. The malformed shapes themselves are `TestMalformedMarkers`."""
 
     def setUp(self):
-        stack = at(DURING)
+        stack = quiet()
         stack.__enter__()
         self.addCleanup(stack.__exit__, None, None, None)
 
@@ -124,12 +116,14 @@ class TestMarkerGrammar(unittest.TestCase):
         self.assertEqual(am.scope_of(rx, f"{M}: why"), "")
         self.assertEqual(am.scope_of(rx, f"{M}:relative-time: why"), "relative-time")
         self.assertEqual(am.scope_of(rx, f"{M}:x_Y-9: why"), "x_Y-9")
-        # No reason -> a mention, not an exemption.
-        self.assertEqual(am.scope_of(rx, f"{M}:relative-time: "), "")
+        # No reason -> a mention, not an exemption (the malformed read: a
+        # scope, a colon, a blank reason).
+        self.assertIsNone(am.scope_of(rx, f"{M}:relative-time: "))
         self.assertIsNone(am.scope_of(rx, f"{M}"))
-        # A comma is not part of a single scope: the optional group backs off
-        # and the whole tail is read as the (unscoped) reason.
-        self.assertEqual(am.scope_of(rx, f"{M}:a,b: why"), "")
+        # A comma is not part of a single scope: the pattern backs off to the
+        # unscoped form, which reads as malformed and exempts nothing (it once
+        # exempted the whole line, under the grace).
+        self.assertIsNone(am.scope_of(rx, f"{M}:a,b: why"))
 
     def test_scope_group_name_is_single_sourced(self):
         # AM8: the pattern remembers the group it was built with, so a reader
@@ -148,8 +142,9 @@ class TestMarkerGrammar(unittest.TestCase):
         self.assertEqual(am.scopes_of(rx, f"{M}: why"), frozenset())
         self.assertEqual(am.scopes_of(rx, f"{M}:a: why"), frozenset({"a"}))
         self.assertEqual(am.scopes_of(rx, f"{M}:a,b-c: why"), frozenset({"a", "b-c"}))
-        # A trailing comma backs off to the unscoped form; a leading one is no reason.
-        self.assertEqual(am.scopes_of(rx, f"{M}:a,: why"), frozenset())
+        # A trailing comma backs off to the unscoped form, which reads as
+        # malformed and exempts nothing; a leading one is no reason either.
+        self.assertIsNone(am.scopes_of(rx, f"{M}:a,: why"))
         self.assertIsNone(am.scopes_of(rx, f"{M}:,a: why"))
         self.assertIsNone(am.scopes_of(rx, f"{M}:,: "))
 
@@ -243,7 +238,7 @@ class TestScannerParametersPinned(unittest.TestCase):
         self.assertFalse(publishscan._ignored(".env", [".ENV"]))         # case-sensitive
 
     def test_scoped_parsers_keep_their_result_types(self):
-        with at(DURING):    # the unparseable cases below print a stderr note (110/010)
+        with quiet():    # the unparseable cases below print a stderr note (110/010)
             self._scoped_parsers_keep_their_result_types()
 
     def _scoped_parsers_keep_their_result_types(self):
@@ -470,8 +465,8 @@ class TestIgnoreFile(unittest.TestCase):
 class TestMalformedMarkers(unittest.TestCase):
     """160/480 AM2 (and LK1, the same finding): a scoped marker whose scope is
     broken used to back off to the unscoped form and exempt every rule on its
-    line. Mike, 2026-11-09: "Strict, with a warning period". Before
-    `MALFORMED_GRACE_UNTIL` it still exempts and warns; from it, nothing."""
+    line. Mike, 2026-11-09: "Strict, with a warning period". It exempts
+    nothing now: the warning period ended 2026-12-09 and its code is deleted."""
 
     ONE = am.marker_rx(M, scope="one", group="kind")
     LIST = am.marker_rx(M, scope="list", group="rule")
@@ -493,91 +488,63 @@ class TestMalformedMarkers(unittest.TestCase):
         f"{M}:ipv4: why: more",
     )
 
-    def test_during_the_grace_a_broken_marker_still_exempts_and_warns(self):
+    def test_a_broken_marker_exempts_nothing(self):
         for text in self.BROKEN:
-            with self.subTest(text=text), at(DURING):
-                err = io.StringIO()
-                with contextlib.redirect_stderr(err):
-                    got = am.scope_of(self.ONE, text)
-                self.assertIn(got, ("",), text)      # the old whole-unit read
-                self.assertIn("malformed allow-marker", err.getvalue())
-                self.assertIn(am.MALFORMED_GRACE_UNTIL.isoformat(), err.getvalue())
-
-    def test_after_the_grace_a_broken_marker_exempts_nothing(self):
-        for text in self.BROKEN:
-            with self.subTest(text=text), at(AFTER):
+            with self.subTest(text=text), quiet():
                 self.assertIsNone(am.scope_of(self.ONE, text))
                 self.assertIsNone(am.scopes_of(self.LIST, text))
 
-    def test_the_grace_ends_on_the_date_itself(self):
-        with at(AFTER - datetime.timedelta(days=1)):
-            self.assertTrue(am.in_malformed_grace())
-            self.assertEqual("", am.scope_of(self.ONE, f"{M}:ipv4:"))
-        with at(AFTER):
-            self.assertFalse(am.in_malformed_grace())
-            self.assertIsNone(am.scope_of(self.ONE, f"{M}:ipv4:"))
-        self.assertEqual(AFTER, datetime.date(2026, 12, 9))
+    def test_a_well_formed_marker_is_never_flagged(self):
+        for text in self.FINE:
+            with self.subTest(text=text), quiet():
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    self.assertIsNotNone(am.scope_of(self.ONE, text), text)
+                    self.assertIsNotNone(am.scopes_of(self.LIST, text), text)
+                self.assertEqual("", err.getvalue(), text)
 
-    def test_a_well_formed_marker_is_never_flagged_on_either_side(self):
-        for day in (DURING, AFTER):
-            for text in self.FINE:
-                with self.subTest(day=day, text=text), at(day):
-                    err = io.StringIO()
-                    with contextlib.redirect_stderr(err):
-                        self.assertIsNotNone(am.scope_of(self.ONE, text), text)
-                        self.assertIsNotNone(am.scopes_of(self.LIST, text), text)
-                    self.assertEqual("", err.getvalue(), text)
-
-    def test_scopes_are_read_as_written_on_either_side(self):
-        for day in (DURING, AFTER):
-            with at(day):
-                self.assertEqual("ipv4", am.scope_of(self.ONE, f"{M}:ipv4: why"))
-                self.assertEqual(frozenset({"a", "b"}),
-                                 am.scopes_of(self.LIST, f"{M}:a,b: why"))
-                self.assertEqual("", am.scope_of(self.ONE, f"{M}: why"))
+    def test_scopes_are_read_as_written(self):
+        with quiet():
+            self.assertEqual("ipv4", am.scope_of(self.ONE, f"{M}:ipv4: why"))
+            self.assertEqual(frozenset({"a", "b"}),
+                             am.scopes_of(self.LIST, f"{M}:a,b: why"))
+            self.assertEqual("", am.scope_of(self.ONE, f"{M}: why"))
 
     def test_a_comma_list_is_malformed_for_a_single_scope_scanner(self):
-        with at(AFTER):
+        with quiet():
             self.assertIsNone(am.scope_of(self.ONE, f"{M}:a,b: why"))
             self.assertEqual(frozenset({"a", "b"}),
                              am.scopes_of(self.LIST, f"{M}:a,b: why"))
 
-    def test_after_the_grace_a_later_well_formed_marker_still_counts(self):
+    def test_a_later_well_formed_marker_still_counts(self):
         text = f"{M}:ipv4: <!-- {M}:email: real reason -->"
-        with at(AFTER):
+        with quiet():
             self.assertEqual("email", am.scope_of(self.ONE, text.replace(
                 f"{M}:ipv4: <", f"{M}:ipv4:; <")))   # first is broken, second counts
-
-    def test_the_warning_is_printed_once_per_distinct_marker(self):
-        with at(DURING):
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err):
-                for _ in range(3):
-                    am.scope_of(self.ONE, f"{M}:ipv4:")
-                am.scope_of(self.ONE, f"{M}:email:")
-            self.assertEqual(2, err.getvalue().count("malformed allow-marker"))
-            self.assertEqual([f"{M}:email:", f"{M}:ipv4:"], am.malformed_seen())
 
     def test_an_unscoped_pattern_has_no_malformed_notion(self):
         # conflictscan / wrapscan read the text after the colon as the reason.
         rx = am.marker_rx(M)
-        with at(AFTER):
+        with quiet():
             self.assertTrue(am.present(rx, f"{M}:ipv4:"[:-1] + ": why"))
             self.assertTrue(am.present(rx, f"{M}:foo: why"))
 
     def test_a_bare_scope_word_with_no_second_colon_exempts_nothing(self):
-        # Not the malformed shape (no second colon, so no warning and no grace)
-        # but 115/230 item 1's: a scope with no reason, which exempts nothing
-        # on both sides of the date.
-        for day in (DURING, AFTER):
-            with self.subTest(day=day), at(day):
-                self.assertIsNone(am.scope_of(self.ONE, f"{M}:relative-time"))
-                self.assertEqual([], am.malformed_seen())
+        # Not the malformed shape (no second colon) but 115/230 item 1's: a
+        # scope with no reason, which exempts nothing.
+        with quiet():
+            self.assertIsNone(am.scope_of(self.ONE, f"{M}:relative-time"))
 
-    def test_the_cut_off_is_a_constant_with_no_override(self):
-        src = (Path(am.__file__)).read_text(encoding="utf-8")
-        self.assertFalse("os.environ" in src or "getenv(" in src or "argv" in
-                         src.split("def census")[0])
+    def test_the_marker_read_takes_no_clock(self):
+        # The strict read is the same on every day: no date decides it, and
+        # nothing a caller passes (a flag, an environment variable) can move it.
+        boom = mock.Mock(side_effect=AssertionError("the marker read asked the clock"))
+        with quiet(), mock.patch.object(am, "_utc_today", boom):
+            for text in self.BROKEN:
+                self.assertIsNone(am.scope_of(self.ONE, text), text)
+                self.assertIsNone(am.scopes_of(self.LIST, text), text)
+            self.assertEqual("ipv4", am.scope_of(self.ONE, f"{M}:ipv4: why"))
+        boom.assert_not_called()
 
 
 class TestUnparseableNote(unittest.TestCase):
@@ -590,8 +557,8 @@ class TestUnparseableNote(unittest.TestCase):
     UNSCOPED = am.marker_rx(M)
     ANYSPACE = am.marker_rx(M, sep=am.SEP_ANY_SPACE, named_reason=False)
 
-    def run_read(self, fn, rx, text, day=DURING):
-        with at(day):
+    def run_read(self, fn, rx, text):
+        with quiet():
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 got = fn(rx, text)
@@ -635,18 +602,14 @@ class TestUnparseableNote(unittest.TestCase):
             _, err, seen = self.run_read(fn, rx, f"write `{M}: <reason>` to allow")
             self.assertEqual(("", []), (err, seen))
 
-    def test_a_broken_scoped_marker_is_noted_after_the_grace_only(self):
-        # During the grace it still allows (and warns as malformed); after it,
-        # it allows nothing, which is exactly when the reader needs telling.
-        got, err, seen = self.run_read(am.scope_of, self.ONE, f"{M}:ipv4:", DURING)
-        self.assertEqual("", got)
-        self.assertNotIn("unparseable", err)
-        got, err, seen = self.run_read(am.scope_of, self.ONE, f"{M}:ipv4:", AFTER)
+    def test_a_broken_scoped_marker_is_noted(self):
+        # It allows nothing, which is exactly when the reader needs telling.
+        got, err, seen = self.run_read(am.scope_of, self.ONE, f"{M}:ipv4:")
         self.assertIsNone(got)
         self.assertIn("present but unparseable", err)
 
     def test_the_note_is_printed_once_per_distinct_head(self):
-        with at(DURING):
+        with quiet():
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 for _ in range(3):
@@ -687,7 +650,7 @@ class TestCodeSpans(unittest.TestCase):
         self.assertEqual("a" + " " * 9 + "f", am.blank_code_spans("a ``d`e`` f"))
 
     def test_a_mention_in_a_code_span_exempts_nothing_in_every_reader(self):
-        with at(DURING):
+        with quiet():
             text = f"the line `{M}:ipv4: because`"
             self.assertIsNone(am.scope_of(self.ONE, text))
             self.assertIsNone(am.scopes_of(self.LIST, text))
@@ -695,18 +658,18 @@ class TestCodeSpans(unittest.TestCase):
             self.assertFalse(am.present(self.ANYSPACE, text))
 
     def test_a_marker_outside_the_span_still_counts(self):
-        with at(DURING):
+        with quiet():
             text = f"the line `code` <!-- {M}:ipv4: because -->"
             self.assertEqual("ipv4", am.scope_of(self.ONE, text))
             self.assertEqual(frozenset({"ipv4"}), am.scopes_of(self.LIST, text))
             self.assertTrue(am.present(self.UNSCOPED, text))
 
     def test_an_unmatched_backtick_hides_nothing(self):
-        with at(DURING):
+        with quiet():
             self.assertEqual("", am.scope_of(self.ONE, f"it`s <!-- {M}: because -->"))
 
     def test_a_multiline_text_is_blanked_line_by_line(self):
-        with at(DURING):
+        with quiet():
             self.assertFalse(am.present(self.ANYSPACE, f"`{M}: why`\nnext line"))
             self.assertTrue(am.present(self.ANYSPACE, f"`x`\n{M}:\nwhy"))
             # A line is the unit: a span that would cross a newline is not one.

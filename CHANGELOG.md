@@ -19,6 +19,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - The bundled-mode drift bullet (`docs/method/PROPAGATION.md`) says what a missing plugin path means.
 - **Adopter action.** None; a repo already scaffolded keeps what it has.
 
+### Removed (2026-12-14 — the allow-marker grace code, `160/1190`)
+- **The grace is gone, not just over.** `MALFORMED_GRACE_UNTIL`,
+  `in_malformed_grace`, the stderr warning for a malformed scoped marker and
+  `malformed_seen` are removed. The strict read stays and no clock reaches it:
+  a malformed scoped marker, and a scope with no reason, exempt nothing, with
+  the "present but unparseable" note unchanged. `allowmarker.py --census` still
+  lists them and now says plainly that each exempts nothing.
+- **Adopter action.** None. Findings and exit codes are unchanged from
+  2026-12-09, when the grace ended: every scanner that reads markers gave the
+  same output and exit code before and after, over this repo.
+
 ### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
 - The *Estate resources* bullet in the floor (`docs/method/PROPAGATION.md`, and its stamped copy in
   `docs/build/templates/CLAUDE.md`) gains one sentence: before asking the principal to do something at a

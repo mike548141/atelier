@@ -3709,25 +3709,23 @@ period"*):
   a run with no space that reaches a second colon but is not a valid scope with a
   reason: `leakscan:allow:ipv4:` (no reason), `leakscan:allow:email, ipv4: why`
   (a space in the scope), `leakscan:allow:a,: why` (a trailing comma), a list
-  where the scanner takes one word. It used to be read as the unscoped form with
-  the scope word as the reason, which exempted every rule on the line. Before
-  `MALFORMED_GRACE_UNTIL` in `allowmarker.py` (**2026-12-09**) it still does, and
-  each run warns on stderr naming the marker. From that date it exempts nothing.
-  The date is one constant with no flag or environment variable to move it.
-- A **scope with no reason** (`115/230` item 1) exempts nothing, at once and
-  with no grace: `datescan:allow:relative-time` or `leakscan:allow:email,ipv4`
+  where the scanner takes one word. It exempts nothing. It used to be read as
+  the unscoped form with the scope word as the reason, which exempted every rule
+  on the line; that stayed so, with a stderr warning, until 2026-12-09, and the
+  grace code is deleted. No date or clock is involved now.
+- A **scope with no reason** (`115/230` item 1) exempts nothing:
+  `datescan:allow:relative-time` or `leakscan:allow:email,ipv4`
   with nothing after the scope, or with only `-->`, a full stop or the line's
   end. It used to be read as the unscoped form with the scope word as its
-  reason, which exempted every kind on the line. A census of the estate before
-  the change found none in use. A glued word followed by a space and more words
-  (`datescan:allow:historical record`) is still read as an unscoped marker whose
-  reason lacks its leading space; write the space.
+  reason, which exempted every kind on the line. A glued word followed by a
+  space and more words (`datescan:allow:historical record`) is still read as an
+  unscoped marker whose reason lacks its leading space; write the space.
 - A marker **inside an inline code span** is a mention and exempts nothing, in
   every scanner. Put the syntax in backticks to document it. A prose mention
   outside a code span that happens to fit the grammar still counts; that residual
   is inherent to the grammar.
 - A line that carries the **marker word but no recognised allowance** (a marker
-  with no reason, a scope with no reason, a broken scope after the grace, a
+  with no reason, a scope with no reason, a broken scope, a
   prose mention outside a code span) gets one stderr note per distinct marker
   head per run: `allow-marker
   present but unparseable, so it allows nothing` (`110/010`). A note only: it
@@ -3735,9 +3733,9 @@ period"*):
   and fires on any line a reader is asked about, finding or not.
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers
-in a tree (file, line, marker head) and exits 0, so a repo can find its own
-before the date. Its last line always says how many files it did not read (over
-3 MB, or unreadable) and names them, so a count of none is a measurement.
+in a tree (file, line, marker head) and exits 0, so a repo can find its own.
+Each exempts nothing. Its last line always says how many files it did not read
+(over 3 MB, or unreadable) and names them, so a count of none is a measurement.
 
 **Ignore files** (`.<scanner>ignore`, `.leakscanignore` and its siblings) hold
 one glob per line, each with a reason: a trailing `# reason`, or a comment block

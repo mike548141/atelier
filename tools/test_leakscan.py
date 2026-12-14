@@ -16,7 +16,6 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-import allowmarker
 import leakscan as ls
 import memprobe
 import test_support_regex as rxsupport
@@ -1590,8 +1589,9 @@ class MalformedScopedMarkers(unittest.TestCase):
     """160/480 AM2 and 160/110 LK1 (the same finding): a scoped marker with a
     broken scope used to back off to the unscoped form and exempt EVERY
     structural rule on its line, including a second leak the author never
-    named. Mike, 2026-11-09: "Strict, with a warning period". The term list was
-    never reachable by an unscoped marker (D1) and still is not."""
+    named. Mike, 2026-11-09: "Strict, with a warning period". It exempts
+    nothing now (the warning period ended 2026-12-09 and its code is gone). The
+    term list was never reachable by an unscoped marker (D1) and still is not."""
 
     # A line carrying two structural leaks, so a marker that exempts too much
     # is visible: an IPv4 address and an email.
@@ -1603,42 +1603,28 @@ class MalformedScopedMarkers(unittest.TestCase):
         "trailing comma": "# leakscan:allow:ipv4,: why",
     }
 
-    def run_at(self, day, text):
-        with unittest.mock.patch.object(allowmarker, "_utc_today", return_value=day), \
-                unittest.mock.patch.object(allowmarker, "_WARNED", set()), \
-                contextlib.redirect_stderr(io.StringIO()) as err:
-            return rules(text), err.getvalue()
+    def run_quiet(self, text, terms=None):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            return rules(text, terms), err.getvalue()
 
-    def test_after_the_grace_both_leaks_still_report(self):
+    def test_both_leaks_still_report(self):
         for name, marker in self.SHAPES.items():
             with self.subTest(shape=name):
-                found, _ = self.run_at(allowmarker.MALFORMED_GRACE_UNTIL, self.LEAK + marker)
+                found, _ = self.run_quiet(self.LEAK + marker)
                 self.assertEqual({"ipv4", "email"}, found)
 
-    def test_during_the_grace_it_still_exempts_and_says_so(self):
-        for name, marker in self.SHAPES.items():
-            with self.subTest(shape=name):
-                found, err = self.run_at(datetime.date(2026, 11, 9), self.LEAK + marker)
-                self.assertEqual(set(), found)
-                self.assertIn("malformed allow-marker", err)
-                self.assertIn("2026-12-09", err)
-
-    def test_a_well_formed_scoped_marker_is_untouched_on_both_sides(self):
+    def test_a_well_formed_scoped_marker_is_untouched(self):
         text = self.LEAK + "# leakscan:allow:ipv4: documentation address"
-        for day in (datetime.date(2026, 11, 9), allowmarker.MALFORMED_GRACE_UNTIL):
-            found, err = self.run_at(day, text)
-            self.assertEqual({"email"}, found)
-            self.assertEqual("", err)
+        found, err = self.run_quiet(text)
+        self.assertEqual({"email"}, found)
+        self.assertEqual("", err)
 
     def test_a_broken_marker_never_reached_the_term_list(self):
         terms = [("Acme", re.compile(r"\bAcme\b", re.IGNORECASE))]
-        for day in (datetime.date(2026, 11, 9), allowmarker.MALFORMED_GRACE_UNTIL):
-            found, _ = self.run_at(day, "Acme 172.16.31.7  # leakscan:allow:ipv4:", )
-            self.assertNotIn("local-term", found)      # the helper passes no terms
-            with unittest.mock.patch.object(allowmarker, "_utc_today", return_value=day), \
-                    contextlib.redirect_stderr(io.StringIO()):
-                self.assertIn("local-term",
-                              rules("Acme 172.16.31.7  # leakscan:allow:ipv4:", terms))
+        found, _ = self.run_quiet("Acme 172.16.31.7  # leakscan:allow:ipv4:")
+        self.assertNotIn("local-term", found)      # the helper passes no terms
+        found, _ = self.run_quiet("Acme 172.16.31.7  # leakscan:allow:ipv4:", terms)
+        self.assertIn("local-term", found)
 
 
 class TermNormalisation(unittest.TestCase):

@@ -2355,9 +2355,6 @@ DATED_CONSTANTS_NOT_A_CHECK_STATE = {
         "one entry form only (a binary listed on part of its digest, 350/020); "
         "every other leakscan rule blocks today, so the check is not in a warning "
         "period",
-    ("allowmarker", "MALFORMED_GRACE_UNTIL"):
-        "a grace on what a malformed marker exempts, in a shared library; no "
-        "check's state",
     ("pins", "COPY_BLOCKS_FROM"):
         "pins is not a registry check",
     ("floor", "ADVISORY_BARRED_FROM"):

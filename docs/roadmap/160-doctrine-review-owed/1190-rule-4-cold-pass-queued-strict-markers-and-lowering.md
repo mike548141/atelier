@@ -55,3 +55,26 @@
       applies what he approves; SML1 and SML2 matter before the grace date,
       2026-12-09. Verdict, reconcile, folded sibling and the reviewer's log:
       the brief.
+      ✅ 2026-12-14 (queue run 4817868d): the grace code is deleted from
+      `tools/allowmarker.py` (the constant, `in_malformed_grace`, the
+      warning, `malformed_seen`, and the census's two-way message). A
+      malformed scoped marker exempts nothing with no clock involved, as it
+      already did after 2026-12-09. Findings and exit codes unchanged;
+      measured with every marker-reading scanner run before and after over
+      this repo. Not a ruling and nothing of his applied: SML1 and SML2 are
+      still his to rule, now smaller.
+      *SML1, what went:* the warning's echo path (`_warn_malformed`).
+      *SML1, what remains:* `allowmarker.py --census` still prints each
+      marker head raw, with no `report.safe_text` and no cap (checked in
+      `main`: `print(f"{rel}:{n}: {head}")`), so control and bidi characters
+      reach the terminal there; the finding's counsel for that site and its
+      pin stands. The "present but unparseable" note already maps
+      non-printables to `?` and caps the head, as the finding said.
+      *SML2, what went:* the run-time count of grace-honoured markers (a
+      `markers_malformed_honoured` tally, the fleet column) is moot, since
+      nothing is honoured. *SML2, what remains:* the census cannot tell a
+      fixture or a mention from a live marker (14 rows at this commit: 10 in
+      test files, 2 in tool source, 2 in documentation), so "no live malformed marker" still
+      rests on reading the rows; the counsel to skip paths the scanner's
+      ignore globs exempt and flag quoted or unmatched-backtick rows stands.
+      *SML3 to SML10:* untouched.
