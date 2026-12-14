@@ -123,9 +123,10 @@ Include:
      the scanner's own exclusions bar (markdown, for `/security-review`) is
      definitionally empty — weigh it as nothing. Never run it over a brief
      carrying deferred material before findings are committed.
-4. **Load-bearing assumptions to attack** — list them as falsifiable claims. The
-   reviewer must *damage each with a probe or confirm it by re-driving* — not
-   reason about it.
+4. **Load-bearing assumptions to attack** — list them as falsifiable claims,
+   under a `##` heading that says *claims* or *assumptions*: that is how
+   `tools/checklist.py` finds them. The reviewer must *damage each with a probe
+   or confirm it by re-driving* — not reason about it.
 5. **Re-run every "live-proven" claim in scope.** A recorded proof is a claim that
    can be stale by the commit that recorded it. The reviewer re-runs the work's
    asserted proofs; a proof that no longer reproduces is a finding. A proof you
@@ -139,6 +140,10 @@ Include:
    top-level names. The same goes for every environment fact and file name the
    brief states (the interpreter's version, a file it says exists): read it
    off the machine before writing it down, never from memory (AR7).
+   **One of these lines is the reviewer's checklist command**, with this brief's
+   path and one `--commit` per landing commit (none for a design):
+   `python3 <atelier>/tools/checklist.py --brief <brief> --commit <sha>`. An
+   exit 2 when you run it is yours to fix.
 6. **Two header lines** — `**Board:** <the board item's file>` (or `none —
    <grounds>`) and `**Status:** <state, with its ISO date>`, above the first
    `##` heading. `reviewscan` warns, never blocks, on a new file without them.
@@ -147,10 +152,12 @@ Include:
 
 Reproduce the floor first (build, tests, any selftests). Work the lenses and the
 assumptions. **Run the standing checklist unasked** (`REVIEW.md` § *The
-standing checklist*; a brief need not list it): V1 no claim stronger than its
-evidence · V2 re-run every recorded proof in scope · V3 a changed rule swept to
-every mirror site · V4 one fact, one home · V5 no internal contradiction ·
-V6 security & privacy · V7 a rule-4 pass states its spawn provenance. A line
+standing checklist*; a brief need not list it). `tools/checklist.py` prints it
+as one list with the repo's own lines and the brief's. The shared lines: V1 no
+claim stronger than its evidence · V2 re-run every recorded proof in scope · V3 a
+changed rule swept to every mirror site · V4 one fact, one home · V5 no internal
+contradiction · V6 security & privacy · V7 a rule-4 pass states its spawn
+provenance. A line
 with nothing to bite on is discharged in one line with grounds. Land findings
 numbered, each with the reasoning from evidence to conclusion and a counselled
 fix where you can. **Record your method beside them**: what you examined, in

@@ -3306,6 +3306,9 @@ that already run the shared checks. Reach for it before filing a hand-up for
   a registry `Declares`; see below. A malformed one reads as *missing*, never a
   config error.
 
+A rule that needs a reviewer's judgement goes in `checklist` instead (§
+`checklist.py`, at the end of this file).
+
 The full contract is the docstring of `tools/floor.py` (§ *The repo-local seam*)
 and the `.atelier-floor.json` bullet in `docs/build/REPO-STANDARD.md`. Check the
 hook with `python3 tools/floor.py --list --plane hook`, then stage a deliberate
@@ -3996,3 +3999,48 @@ prints the body before the diff, which is the trap this removes.
 An `--also-exclude` that matches no file prints a warning on stderr and changes
 nothing else: a bar that bars nothing is how a brief once named a path that never
 existed while the prose declared the bar (160/450, DK9).
+
+## `checklist.py` — the one list a reviewer works through, assembled for this change
+
+```sh
+python3 tools/checklist.py --brief docs/reviews/<brief>.md --commit SHA   # repeat --commit for a series
+python3 <atelier>/tools/checklist.py --root . --brief ...                 # from a child repo
+```
+
+Prints three parts as one list (`200/060`): the shared lines V1 on, read from
+`docs/method/REVIEW.md` § *The standing checklist* each time; the lines the repo
+under review adds; and the brief's `##` sections that say claims, assumptions,
+acceptance test or re-run, verbatim. Not a floor check: it gates nothing. Exit 0
+when the whole list printed, 2 with no list when any source could not be read.
+
+A repo adds its own lines in `.atelier-floor.json` (`200/080`), the `local`
+block's twin for a rule that needs judgement:
+
+```json
+{
+  "checklist": {
+    "users-repository": {
+      "rule": "writes to `users` go through the repository",
+      "why": "two bypasses skipped the audit trail",
+      "paths": ["src/**/*.go"],
+      "exempt": ["src/migrations/"]
+    }
+  }
+}
+```
+
+- **Keys.** `rule` and `why` are required, one line each. `paths` defaults to
+  every change and `exempt` to nothing. Globs are read as an ignore file's are
+  (`allowmarker.ignored`, case-sensitive), except that `**/` also matches no
+  directory, so the glob above covers `src/a.go`.
+- **It only adds.** A name that is a V-number is a config error. A line whose
+  *words* loosen a shared one cannot be caught by a script: the printed list
+  tells the reviewer that it does not bind and is a finding.
+- **It fails closed.** `floor.py` parses the block, so an unknown key, a missing
+  `why` or a glob that could never match blocks at commit and in CI.
+- **A line left out is named**, with its globs. With no `--commit`, none is.
+- **No block, no change**: the list says "None declared".
+
+**What it never reads** (`REVIEW.md` rule 2): the session log, a prior verdict,
+a commit message, or a `.deferred.md` sibling, which `--brief` refuses. A brief
+is read only down to its divider or verdict. Tests: `tools/test_checklist.py`.

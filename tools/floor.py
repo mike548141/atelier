@@ -282,6 +282,23 @@ you do not control. `run` must resolve inside the repo being scanned, and it is
 invoked directly — never through a shell. It is the child's own code, in the
 child's own hook and the child's own CI, which is code both already run.
 
+`checklist`, THE SAME SEAM FOR A REVIEWER (200/080). A rule that needs judgement
+has no script to run, so a child declares it as a line its reviewers work
+through beside the shared V1-V7 (`REVIEW.md` § *The standing checklist*):
+
+  "checklist": {
+    "users-repository": {
+      "rule": "writes to `users` go through the repository",   (required)
+      "why": "two bypasses skipped the audit trail",            (required)
+      "paths": ["src/**/*.go"],           default every change
+      "exempt": ["src/migrations/"]       default nothing
+    }
+  }
+
+No floor check runs these. This file only parses the block, so a malformed one
+blocks at commit like any other bad declaration, and `checklist.py` prints it.
+It only ADDS: a name that is a V-number is a config error.
+
 FAIL CLOSED
 -----------
 A gate whose whole job is to block bad commits must not pass silently when its
@@ -1923,6 +1940,10 @@ MSG_PLANE = "msg"
 # a key added to the parser but not to this set would be rejected as unknown,
 # which fails in the safe direction (loudly, at parse time).
 LOCAL_KEYS = frozenset({"run", "why", "planes", "args", "scope", "declares"})
+CHECKLIST_KEYS = frozenset({"rule", "why", "paths", "exempt"})
+# Every V-number, not only today's seven: a child's `V8` would collide with the
+# next shared line the day it lands.
+SHARED_LINE_NAME = re.compile(r"\W*v\W*\d", re.IGNORECASE)
 
 
 def _inside(root: Path, candidate: Path) -> bool:
@@ -2510,6 +2531,69 @@ def _load_local(raw: object) -> tuple[Scanner, ...]:
     return tuple(out)
 
 
+@dataclass(frozen=True)
+class ReviewLine:
+    """One line a child adds to the reviewer's standing checklist."""
+    name: str
+    rule: str
+    why: str
+    paths: tuple[str, ...] = ()     # empty: every change
+    exempt: tuple[str, ...] = ()
+
+
+def _load_checklist(raw: object) -> tuple[ReviewLine, ...]:
+    """Parse the `checklist` block. Strict for `_load_local`'s reason: a line
+    that fails to load must never read as a line nobody declared."""
+    if not isinstance(raw, dict):
+        raise ConfigError(
+            f'{CONFIG_NAME}: `checklist` must be an object of {{"name": {{...}}}}')
+    out: list[ReviewLine] = []
+    for name, decl in raw.items():
+        where = f"`checklist.{name}`"
+        if not name.strip():
+            raise ConfigError(f"{CONFIG_NAME}: a `checklist` line needs a name")
+        if SHARED_LINE_NAME.match(name):
+            raise ConfigError(
+                f"{CONFIG_NAME}: {where} takes a shared line's number. The "
+                "block ADDS lines, it never replaces one: give it a name of "
+                "its own. A tighter form of a shared line is a line beside it.")
+        if not isinstance(decl, dict):
+            raise ConfigError(
+                f"{CONFIG_NAME}: {where} must be an object with `rule` and `why`")
+        unknown = sorted(set(decl) - CHECKLIST_KEYS)
+        if unknown:
+            raise ConfigError(
+                f"{CONFIG_NAME}: {where} has unknown "
+                f"{', '.join(repr(k) for k in unknown)} "
+                f"(known: {', '.join(sorted(CHECKLIST_KEYS))})")
+        for key in ("rule", "why"):
+            if not isinstance(decl.get(key), str) or not decl[key].strip():
+                raise ConfigError(f"{CONFIG_NAME}: {where} needs a `{key}`, one line of text")
+        globs: dict[str, tuple[str, ...]] = {}
+        for key in ("paths", "exempt"):
+            value = decl.get(key, [])
+            value = [value] if isinstance(value, str) else value
+            if key in decl and not value:
+                raise ConfigError(
+                    f"{CONFIG_NAME}: {where}.{key} is empty; leave the key out "
+                    "to mean " + ("every change" if key == "paths" else "no exemption"))
+            if not isinstance(value, list):
+                raise ConfigError(f"{CONFIG_NAME}: {where}.{key} must be a list of path globs")
+            for g in value:
+                # Each refused shape matches no repo-relative path, ever, so the
+                # line (or its exemption) would silently never apply.
+                if (not isinstance(g, str) or not g.strip() or g != g.strip()
+                        or g.startswith(("/", "!", "./")) or ".." in g.split("/")):
+                    raise ConfigError(
+                        f"{CONFIG_NAME}: {where}.{key} has {g!r}; write each glob "
+                        "as a path from the repo root, with no leading `/`, `./` "
+                        "or `!` and no `..`")
+            globs[key] = tuple(value)
+        out.append(ReviewLine(name=name, rule=decl["rule"].strip(),
+                              why=decl["why"].strip(), **globs))
+    return tuple(out)
+
+
 @dataclass
 class Config:
     docs: str = "docs"
@@ -2558,6 +2642,9 @@ class Config:
     # identically to a fleet check; the only thing that differs is where the
     # script is found.
     local: tuple[Scanner, ...] = ()
+    # Lines the child adds to its reviewers' checklist. No check reads them;
+    # `checklist.py` prints them.
+    checklist: tuple[ReviewLine, ...] = ()
 
     def __post_init__(self) -> None:
         """Accept the shorthand shapes a caller naturally reaches for, and hold
@@ -2653,7 +2740,8 @@ class Config:
                      disabled_review_by=disabled_review_by,
                      scope=_load_scope(raw.get("scope", {})),
                      flags=_load_flags(raw.get("flags", {})),
-                     local=_load_local(raw.get("local", {}) or {}))
+                     local=_load_local(raw.get("local", {}) or {}),
+                     checklist=_load_checklist(raw.get("checklist", {})))
         cfg.validate()
         return cfg
 

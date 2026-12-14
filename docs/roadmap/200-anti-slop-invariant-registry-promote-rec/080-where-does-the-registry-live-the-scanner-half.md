@@ -15,3 +15,13 @@
       review catalogue) has no such seam, and gets one only once
       "Codify V1–V7 as the always-loaded reviewer checklist" (above) decides what
       a checklist entry even is. Do not read the scanner seam as covering it.
+
+      **The checklist half, built 2026-12-14** (queue run, with `060`, whose note
+      holds the choices, the measurements and the review bar's answers). A child
+      appends lines under `checklist` in `.atelier-floor.json`, beside `local`.
+      `floor.py` parses the block, so a malformed one blocks at commit and in
+      CI; a V-number as a name, in any spelling, is refused; no block means no
+      change. A child tightens a shared line by adding a stricter line beside
+      it. **What no script holds:** a line whose words contradict a shared one.
+      The printed list tells the reviewer that it does not bind and is a
+      finding. `floorfleet` does not show these lines yet.

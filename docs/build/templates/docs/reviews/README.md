@@ -83,7 +83,10 @@ act on, not a transcript. Every field takes work that isn't built yet:
   design record or decision if it doesn't. Point, don't paste.
 - **Load-bearing assumptions to challenge** — the things that, if wrong, break
   it. This is the heart of the brief, and it is the field that has the *most* to
-  bite on before anything is built.
+  bite on before anything is built. Give it its own `##` heading:
+  `<atelier-path>/tools/checklist.py --brief <brief>` reads it from there and
+  prints the reviewer's one checklist, with atelier's shared lines and any this
+  repo adds under `checklist` in `.atelier-floor.json`.
 - **Grounding** — for built work, what was actually driven (real inputs, real
   environment) and what's still owed; for a design, what would have to be true
   for it to hold, and how that could be checked cheaply. Name the concrete thing,

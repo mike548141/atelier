@@ -148,7 +148,11 @@ applied to repo docs: a claim no stronger than its evidence — see
   takes it out. A local check may not take a fleet check's name, and one whose
   script is missing blocks rather than passing quietly. The test of where a rule
   belongs is not how specific it feels: if another repo would want it, it goes
-  upstream to atelier's registry, where every repo gets it.
+  upstream to atelier's registry, where every repo gets it. A rule that needs a
+  reviewer's judgement, not a script, has the same seam under `checklist`: the
+  shared floor is the standing checklist (`method/REVIEW.md`), the block appends
+  the repo's own lines, each with a `why`, and one that takes a shared line's
+  number is a config error (`tools/README.md`, `checklist.py`).
 
 **docs/** (present to the degree the type earns — see sizing):
 

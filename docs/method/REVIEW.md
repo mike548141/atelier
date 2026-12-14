@@ -457,6 +457,16 @@ them. A line with nothing to bite on is discharged
 in one line with grounds, the shape lens 4 already uses. Counts and finding
 IDs are the record's; its full citation list for each line lives there.
 
+**One list, assembled.** `tools/checklist.py --brief <brief> --commit <sha>`,
+run in the repo under review, prints these lines, any that repo adds, and the
+brief's own claims and re-run lines as one list; the reviewer works through
+that. A repo adds a line under `checklist` in its `.atelier-floor.json`: a rule,
+why, the paths it applies to, its exemptions (`tools/README.md`). It may add or
+tighten, never loosen: a line whose words contradict a shared one does not
+bind, and is itself a finding. With no such block nothing changes. (The record
+proposed the two layers and the single pass; the script and the file are the
+build's choice, `200/060`, `200/080`.)
+
 - **V1 — No claim stronger than its evidence.** → lens 2; `00-APEX.md`.
   *~30, the largest class: e.g. `post-method B7`, `CF1`, `IR1`.*
 - **V2 — Re-run every recorded "live-proven" or "verified" claim in scope.**

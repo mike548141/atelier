@@ -77,6 +77,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   detection is broken.
 - **Adopter action.** None.
 
+### Added (2026-12-14 — one review checklist, and a repo's own lines on it, `200/060`, `200/080`)
+- **`tools/checklist.py`** prints the one list a reviewer works through: the shared lines V1 to V7, read
+  from `REVIEW.md`; the lines the repo under review adds, picked by the paths the `--commit`s changed;
+  and the brief's own claims and re-run lines. It exits 2 and prints no list when a source cannot be read.
+- **`.atelier-floor.json` takes a `checklist` block**: a named `rule` and `why`, with optional `paths` and
+  `exempt`. `floor.py` parses it, so a malformed block, or a name that takes a V-number, blocks at commit.
+- `/atelier:review brief` asks for the command among the brief's re-run lines, and for the assumptions
+  under a `##` heading that says so.
+- **Adopter action.** None. A repo with no block sees no change.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:
