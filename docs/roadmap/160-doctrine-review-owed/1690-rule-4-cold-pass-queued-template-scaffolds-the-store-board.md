@@ -101,3 +101,11 @@
       `board.py` still overwrites an unmarked index (`160/1670`); `TS2`–`TS8` are still
       owed, `TS2` (no written conversion procedure) the nearest. This fix earns its own
       re-check.
+
+      The review bar for the two fixes, `TS1` and `GW1` (their re-check is `160/2100`):
+      - **Commitment:** every standardise and adoption run in the fleet tells a board's case by
+        this text, and new guards choose how to recognise their own work from it.
+      - **Worst failure:** a repo's one-file board is replaced by an empty index while every
+        check reads green.
+      - **Why the floor misses it:** no test reads the wording, `board.py` still overwrites a
+        file with no marker and then checks green, and no scanner finds a forked convention.
