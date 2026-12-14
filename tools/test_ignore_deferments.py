@@ -686,8 +686,8 @@ class _AttribCase(_Case):
         _git_in(root, "commit", "-q", "-m", "c")
 
     def write(self, root, reason, dirty):
-        _write(root, "docs/a.md", "Ruled. " + _marker("attribscan", reason) + "\n")
-        _write(root, "docs/bad.md", "Ruled.\n" if dirty else "A plain line.\n")
+        _write(root, "docs/a.md", "He ruled. " + _marker("attribscan", reason) + "\n")
+        _write(root, "docs/bad.md", "He ruled.\n" if dirty else "A plain line.\n")
         _git_in(root, "add", "-A")
         return "docs/a.md", 1
 
@@ -961,7 +961,7 @@ class NoIgnoreFileMarkerAdopters(unittest.TestCase):
     def test_attribscan_tree_plane_reads_it_too(self):
         root = Path(tempfile.mkdtemp(prefix="attribscan-tree-")).resolve()
         self.addCleanup(shutil.rmtree, root, True)
-        _write(root, "docs/a.md", "x\n\nRuled. " + _marker("attribscan", self.LAPSED) + "\n")
+        _write(root, "docs/a.md", "x\n\nHe ruled. " + _marker("attribscan", self.LAPSED) + "\n")
         rc, out = _inproc(attribscan.main, ["--root", str(root)])
         self.assertEqual(0, rc, out)
         self.assertIn("\U0001F7E1 docs/a.md:3 attribscan:allow review-by 2020-01-01 LAPSED", out)
