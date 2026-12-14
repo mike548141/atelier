@@ -1,0 +1,10 @@
+# Binary files accepted into this repo, each by its exact bytes: <sha256>  <path>.
+# A changed file no longer matches and blocks again (tools/leakscan.py, § G3).
+
+# Two age-encrypted test files for instruments/ccage.test.js, made by the real `age` program
+# (v1.3.1) so that CI, which has no `age`, still reads something this repo's own code did not
+# write. The contents are invented: one line of JSON holding "a fixture prompt", and 66,000
+# bytes of a SHA-256 counter. They are encrypted to two throwaway keys that anyone can derive
+# from a phrase in the test, and that protect nothing.
+e838fad6e1e68ae37922b08f6a4da0d4cbe4fed92a0e4322b501dcbbb306d2e3  instruments/fixtures/age/one.jsonl.gz.age  # by=agent session=4817868d-eded-4555-b380-cf87a22eace1 on=2026-12-14
+4554d6ce4d47384125919a58a6b3ece955d0ca8f113f780bace4aee7ce799cd7  instruments/fixtures/age/two-keys-two-chunks.age  # by=agent session=4817868d-eded-4555-b380-cf87a22eace1 on=2026-12-14

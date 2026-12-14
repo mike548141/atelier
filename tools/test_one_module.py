@@ -67,6 +67,9 @@ NEEDS = (
     {"need": "read the words of an Office file",
      "shape": r"word/document\.xml",
      "home": "instruments/ccfiles.js", "allowed": {}},
+    {"need": "open an age-encrypted file, or call the age program to make one",
+     "shape": r"""chacha20-poly1305|["']age-keygen["']""",
+     "home": "instruments/ccage.js", "allowed": {}},
     {"need": "know whether a line is inside a code fence",
      "shape": r"`\{3,\}\|~\{3,\}",
      "home": "tools/fence.py",
@@ -137,6 +140,8 @@ class OneModulePerNeed(unittest.TestCase):
             "tell a file iCloud has taken off this disk": "if (flags & 0x40000000) skip();",
             "refuse a destination inside a git work tree": "if (fs.existsSync(path.join(d, '.git'))) return true;",
             "read the words of an Office file": "const xml = unzipEntry(file, 'word/document.xml');",
+            "open an age-encrypted file, or call the age program to make one":
+                "const d = crypto.createDecipheriv('chacha20-poly1305', key, nonce);",
             "know whether a line is inside a code fence": 'FENCE = re.compile(r"^(`{3,}|~{3,})")',
         }
         self.assertEqual(sorted(planted), sorted(n["need"] for n in NEEDS))
