@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1211, wt: atelier-qr-4817-closechecks) 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
+- [ ] 🔧 **Make a watcher, run outside every Claude session, that finds the sessions a
       usage-limit stop left idle and, once the budget is back, tells each to resume its
       planned work.** A child built a working prototype in the estate root on 2026-11-27 (shed
       `fleet/limit-watch/`: `limit-watch.py` and its README; first installed as a LaunchAgent,
@@ -99,8 +99,8 @@
       check beside `ccclose`, per his answer above. Unproven until a real
       reset: the probe's output while the budget is spent.
 
-      **Leg (2) built, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** Not yet
-      landed. A check in `ccclose`, *No startup or cron item left* (17 in its design note), run at
+      **Leg (2) built, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** Landed
+      the same day. A check in `ccclose`, *No startup or cron item left* (17 in its design note), run at
       the close and never before a command. It reads the session's own commands and file writes, and
       its subagents', through the parser `ccclose` already had.
       - **What it says:** for each login, startup, background or cron item, what it was, when, how it
@@ -119,3 +119,14 @@
         program that installs its own item (`brew services` and `ccarchive` are read), Python or
         another language, another machine by `ssh`, and a yes he typed and did not give to a question.
       - **Still owed here:** leg (1), and the watcher's proof at a real reset.
+
+      Its cold pass is queued as `160/2180`.
+
+      Commitment: a close says nothing was left to start after the session, and check 15
+      (launched work finished) now reads commands through the same rewritten cutter.
+
+      Worst failure: an installed login or cron item reads as undone or is missed, the close
+      passes, and it runs on his machine until something else names it.
+
+      Why the floor misses it: the tests hold the forms the build thought of, and normal use
+      would not show a miss, since 11 of 2,139 sessions held such a command at all.

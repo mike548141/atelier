@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1243, wt: atelier-qr-4817-closechecks) 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
+- [x] 🔎 **Fix the checks that compare less than they say they do** `[M][tools]`. Found
       2026-12-14 by the sweep in [`010`](010-decide-the-rule-then-sweep-for-discounted-checks.md)
       (queue run 4817868d), which holds each one with its file and line, what could go wrong
       and how likely. In the order worth fixing:
@@ -19,8 +19,7 @@
       Left alone, with the reason in `010`: ids matched on 8 characters (a board claim
       carries no more), and cut digests used only as file names.
       🔧 **Items 1, 2, 3, 4, 5 and 7 applied, 2026-12-14 UTC (queue run qr-4817, worker
-      qr-4817-leakscan).** Not yet landed or closed; the orchestrator closes the item. Item 6 (`ccclose`
-      and `ccopen`) is left for the worker that owns those files. Each change has a test that fails without
+      qr-4817-leakscan).** Landed the same day. Item 6 (`ccclose` and `ccopen`) is at the end. Each change has a test that fails without
       it and a control that the neighbouring good case still passes; each scanner was run over this repo
       before and after.
       - **1, `leakscan`:** the whole 64-character digest is listed (`--binary-entries`, findings) and
@@ -55,8 +54,9 @@
       - **7, `allowmarker --census`:** the last line always says how many files were not read (over 3 MB or
         unreadable) and names them, `0` printed when none.
       - **Left:** number 6, in `ccclose` and `ccopen`.
-      🔧 **Item 6 applied, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** Not yet
-      landed or closed; the orchestrator closes the item.
+      🔧 **Item 6 applied, 2026-12-14 UTC (queue run qr-4817, worker qr-4817-closechecks).** All seven
+      are done, so the item is closed. Number 6 owes no pass of its own: it makes a pass a warning
+      where less was read, and changes no fail.
       - **Open pull requests:** one reader, `openPrs` in `ccclose`, which `ccopen` loads. It asks for
         1001, so a list of 1000 or fewer is known to be whole; `gh` pages it. Past 1000 both say the list was cut
         and at how many, and `--json` carries `listed` and `listCut`. The identifiers block says it too.
