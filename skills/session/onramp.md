@@ -40,7 +40,9 @@ the ladder.
 ## 2. The always-confirm floor
 
 Before you act, read `docs/method/AUTONOMY.md` § *Always confirm*: the one list
-of what you stop and confirm, which this skill no longer restates. Then run
+of what you stop and confirm, which this skill no longer restates. The grants in
+that file are the author's, to his own sessions; if your person is someone else,
+read `user-onramp.md` beside this file for what carries over. Then run
 `cclive` where it is installed: it shows every live session, claim and worktree
 on this machine, so you know who else is working before you touch anything
 (`docs/method/CONCURRENCY.md` § *Beyond the repo*).

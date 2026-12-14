@@ -1,7 +1,7 @@
 ---
 name: session
-description: Session doctrine. Pass the action as the first argument. onramp: load atelier's operating-model doctrine for this session (the apex, the always-confirm safety floor, how the rest is read on demand); use at the start of work in a repo that adopts atelier, or when asked to apply "the atelier way". close: close the session properly by running the principal's Ending the session text from his session-open prompt, with any extra close brief typed after it ("wrap up", "close the session", "end the session properly"), in any repo or none. A bare /atelier:session shows this menu and runs nothing.
-argument-hint: "onramp | close"
+description: Session doctrine. Pass the action as the first argument. onramp: load atelier's operating-model doctrine for this session (the apex, the always-confirm safety floor, how the rest is read on demand); use at the start of work in a repo that adopts atelier, or when asked to apply "the atelier way". close: close the session properly by running the principal's Ending the session text from his session-open prompt, with any extra close brief typed after it ("wrap up", "close the session", "end the session properly"), in any repo or none. adopt: set atelier up for someone who is not its author, asking before every step, or update it or take it out ("adopt atelier", "set atelier up here", "uninstall atelier"). A bare /atelier:session shows this menu and runs nothing.
+argument-hint: "onramp | close | adopt"
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/instruments/atelier-menu/menu.py" session), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" rev-parse --show-toplevel), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" show HEAD:docs/method/session-open/session-open-prompt.md), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" status --porcelain -- docs/method/session-open/session-open-prompt.md), Bash(ccclose:*), Bash("${CLAUDE_PLUGIN_ROOT}/instruments/ccclose":*)
 ---
 
@@ -38,6 +38,7 @@ placeholder (a dollar sign, then ARGUMENTS), it means those words.
 |---|---|---|
 | `onramp` | [`onramp.md`](onramp.md) | Load atelier's operating-model doctrine for this session |
 | `close` | [`close.md`](close.md) | Close the session properly, from the principal's session-open prompt |
+| `adopt` | [`adopt.md`](adopt.md) | Set atelier up for someone new, change it or take it out, asking before each step |
 
 **Check the first word before anything else.** It must be exactly one of the
 words in the table's first column, nothing else counts: not a synonym (for

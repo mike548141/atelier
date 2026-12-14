@@ -1,5 +1,8 @@
 # atelier — Claude session onramp
 
+> **Is your person someone other than the author, adopting atelier? Read `ADOPT.md` instead:** this
+> file and every grant in it (commit, push, the board) are the author's to his own sessions, not yours.
+
 This repo *is* the operating model. When working here you are editing the rules
 you work by everywhere else — so hold them especially tightly here.
 

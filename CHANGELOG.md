@@ -30,6 +30,28 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   2026-12-09, when the grace ended: every scanner that reads markers gave the
   same output and exit code before and after, over this repo.
 
+### Added (2026-12-14 — a stranger's Claude session can adopt atelier from the repo's address, `480/010`)
+- **`ADOPT.md`**, the way in and the way out, written for the session of someone who is not the author: what
+  atelier is, what in the repo is not theirs (the author's `CLAUDE.md`, board and grants), the parts marked
+  core, optional or author-only, and steps that are each asked about, safe to repeat and undone by a named
+  command. `README.md` and `CLAUDE.md` send such a session there first.
+- **`/atelier:session adopt`** opens the same page from a session that has the plugin, to add a part, update or
+  take atelier out. Nineteen actions now.
+- **`skills/session/user-onramp.md`**, the text an adopter's own `~/.claude/CLAUDE.md` imports, so each new
+  session starts with the onramp. It says the author's grants are not the adopter's, and their own
+  instructions win.
+- **`instruments/install NAME...`** links only the instruments named; **`--remove [NAME...]`** takes out the
+  links that point into this clone; `--help` prints the usage. An unknown name or option is refused with exit
+  64 and nothing changed, where any argument used to be ignored and everything installed.
+- **`tools/test_adopt.py`** runs the page's own commands in a made-up home folder, in, in again and out.
+
+### Changed (2026-12-14 — the installer leaves a working link that is not its own, `480/010`)
+- **`instruments/install`** replaced any symlink of an instrument's name, whoever made it. A link that works
+  and points elsewhere is now left, with a `skip` line; a dead one is still replaced.
+- **`/atelier:repo hook`** looks for hooks a repo already has before setting `core.hooksPath`, and sets up the
+  private word list, without which the hook it installs refuses every commit.
+- **Adopter action.** If your links point at another clone, run `install --remove` there, then install here.
+
 ### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
 - The *Estate resources* bullet in the floor (`docs/method/PROPAGATION.md`, and its stamped copy in
   `docs/build/templates/CLAUDE.md`) gains one sentence: before asking the principal to do something at a

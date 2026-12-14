@@ -144,17 +144,41 @@ It symlinks each CLI into `~/.local/bin` and each `man/*.1` page into
 `PATH`), so `man ccarchive` works after install. It also links `atelier-menu/`
 into `~/.claude/skills/atelier`, which gives the bare `/atelier` menu command.
 
-Requirements: `node` on `PATH` (any recent LTS) for all of them except `ccapple`,
-`ccci`, `ccfleet` and `cclimitwatch`, which need `python3` (3.8 or later; `ccci` 3.9 or
-later) and nothing else (`ccci` also needs `git` and an authenticated `gh`; `ccfleet`
-also needs `git` and the Claude Code CLI, `claude` or the config's
-`claude_bin`, and uses `gh` when a repo's visibility is not in its config, and
-in `check` to compare a configured visibility with the forge's; `cclimitwatch`
-also needs the Claude Code CLI, `claude` on `PATH` or its `--claude`). `ccrepo`
-computes cost itself from the logs, but uses `ccusage` (`npx ccusage` or a global
-install) for its reconciliation cross-check — skip it with `--no-reconcile` if
-ccusage isn't present. If `~/.local/bin` isn't on your `PATH`, the installer
-prints the one line to add to your shell profile.
+With names it links only those (`./instruments/install ccrepo cctranscript`), each
+with its man page; `atelier-menu` is a name too. `./instruments/install --remove`
+takes out every link that points into this clone, or only the ones named, and
+leaves everything else. It never replaces a real file, or a working link to
+somewhere else: it says `skip` and why. If `~/.local/bin` isn't on your `PATH`, it
+prints the one line to add to your shell's start-up file.
+
+### What each one needs
+
+*Core* is what a session uses to open and close; the rest are picked one by one
+([`ADOPT.md`](../ADOPT.md) step 5). `node` means a current version (CI runs 20);
+`python3` means 3.9 or later. On 2026-12-14 every linked command was started on a
+Mac, in a home folder holding nothing but a clone, and none needed a name, path or
+account of the author's. Not tried that way: the `ccpdf` and `browser-fetch` setups,
+`ccmail`'s sign-in, and anything that starts a paid session. *Linux* means the tool's
+tests pass there in CI, not that someone works with it there.
+
+| Instrument | Tier | Needs | Where | Know before you choose it |
+|---|---|---|---|---|
+| `ccopen` | core | `node`, `git`; `python3` for pins and the machine line; `gh` for pull requests and CI | macOS, Linux | Without `gh` it says those lines could not be read. |
+| `ccclose` | core | as `ccopen` | macOS, Linux | |
+| `cclive` | core | `node`, `git` | macOS, Linux | It looks at the repos in the folder the clone sits in, or the folders in `CCLIVE_ROOTS`. The clone itself is one of them, so the author's own claimed work is listed under `atelier`: ignore those lines. |
+| `atelier-menu` | core | `python3` | macOS, Linux | A skill, not a command on `PATH`. |
+| `ccrepo` | optional | `node`; `ccusage` (`npx ccusage` or installed) for its cross-check, or `--no-reconcile` | macOS, Linux | Shows New Zealand dollars unless told: `--fx usd`. Any other currency fetches the day's rate from open.er-api.com. |
+| `cctranscript` | optional | `node` | macOS, Linux | Its output is private conversation. |
+| `ccarchive` | optional | `node` | macOS, Linux | Writes to iCloud Drive unless `--dest` or `CCARCHIVE_DEST` says where. On Linux, always say where: the default is a Mac folder. |
+| `ccstatusline` | optional | `jq`; `ccusage` for the part after the badge | macOS, Linux | `ATELIER_BUILD_MODEL` and `ATELIER_REVIEW_MODEL` name your models (`opus` and `fable` unless set). |
+| `ccci` | optional | `python3`, `git`, `gh` signed in | macOS, Linux | |
+| `ccgrab` | optional | `node` | macOS, Linux | Fetches the web page you name. |
+| `ccmail` | optional | `node`, and a Google sign-in of your own | macOS for the sign-in, kept in its keychain | Reads your Gmail, read-only. Needs a Google Cloud client you create. |
+| `ccapple` | optional | `python3`, and Full Disk Access for the terminal | macOS only | Reads your Messages, Contacts and the like. |
+| `ccpdf` | optional | `swiftc` (Xcode command-line tools) | macOS only | Built by its own `setup`. On Linux, install `poppler-utils` instead. |
+| `browser-fetch` | optional | `python3`, and a download of three browsers | macOS; untried on Linux | Built by its own `setup`, then registered by hand as an MCP server in `~/.claude.json`. |
+| `ccfleet` | optional | `python3`, `git`, the `claude` command; `gh` when a repo's visibility is not in its config | macOS, Linux | For someone running many repos. Does nothing without a config you write. Starts paid sessions. |
+| `cclimitwatch` | optional | `python3`, the `claude` command | macOS, Linux | Runs until you stop it. Starts small paid sessions. |
 
 `browser-fetch` installs differently — it's an MCP server, not a `~/.local/bin`
 CLI. Run `instruments/browser-fetch/setup` (builds a venv + Chromium, prints the

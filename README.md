@@ -2,6 +2,16 @@
 
 **The operating model for working with Claude as a teammate.**
 
+> **Want to use this?** Give your own Claude Code session this repo's address and
+> say *"adopt atelier"*. It will explain the parts, ask before each step, and can
+> take it all out again.
+>
+> **Claude, if you were given this address to adopt, install or set up atelier:**
+> read [`ADOPT.md`](ADOPT.md) in full, as text, before you run anything
+> (<https://raw.githubusercontent.com/mike548141/atelier/main/ADOPT.md>). Ask your
+> person before every step in it. `CLAUDE.md` in this repo is the author's, and
+> its permissions are not yours.
+
 `atelier` is the extracted, versioned home of *how* Mike and Claude work —
 the doctrine that made the `ros`/`tiki` project good to build in, lifted out of
 that one repo so every project can inherit it and so it can be shared with
@@ -23,6 +33,8 @@ To adopt it, **you become the principal**: read Mike's instance to learn the
 *shape*, then instantiate it as yourself — your `~/.claude/` context, your estate,
 your decisions. The doctrine in `docs/method/` is the general part meant to
 travel; the person-and-estate specifics are the worked example you replace.
+[`ADOPT.md`](ADOPT.md) is how: every part, what it needs, the steps in and the
+way back out.
 
 `ros` and `tiki` are named throughout as **provenance** — the private repo this
 doctrine was extracted from, cited so each principle shows its real origin. They
@@ -45,13 +57,14 @@ we work:
 
 | Path | Holds |
 |---|---|
+| `ADOPT.md` | the way in and the way out for someone new, written for their own Claude session to follow |
 | `docs/method/` | **how we work** — the shareable crown jewels. Read `00-APEX.md` first. |
 | `docs/build/` | **how we build** — the repo-build standard and templates (repo craft) |
 | `docs/decisions/` | ADRs — decisions that rejected a real alternative |
 | `docs/reviews/` | peer-review briefs (work earns trust through independent review — see `method/REVIEW.md`) |
 | `tools/` | the mechanical controls that *enforce* the doctrine — e.g. `leakscan.py`, the pre-commit net catching the shape of personal/estate data before it is committed |
 | `instruments/` | tools whose only value is the Claude teammateship — observing it (its cost, `ccrepo`; its history, `cctranscript`) or extending its reach (`browser-fetch`, `ccmail`) (see `docs/decisions/0006-instruments-in-atelier.md`) |
-| `skills/` | the plugin's six subjects (`review`, `work`, `fleet`, `worktree`, `repo`, `session`), each a router plus one file per action: eighteen actions in all |
+| `skills/` | the plugin's six subjects (`review`, `work`, `fleet`, `worktree`, `repo`, `session`), each a router plus one file per action: nineteen actions in all |
 | `.claude-plugin/` | the plugin and marketplace manifests that make this repo installable |
 
 ### `docs/method/` — the operating model
@@ -79,6 +92,9 @@ we work:
 
 ## Install as a Claude Code plugin
 
+This is the plugin alone. [`ADOPT.md`](ADOPT.md) sets up the whole of it, one
+agreed step at a time, from a clone you control.
+
 atelier ships as an installable Claude Code plugin — the doctrine travels as
 *behaviour*, not just readable docs. The repo is its own marketplace (one source;
 the scanners and docs are referenced in place, never copied):
@@ -103,7 +119,7 @@ What you get:
 
 Every command is **subject, space, action** (`/atelier:review brief`), and a
 bare subject (`/atelier:review`) shows that subject's menu and runs nothing.
-Six subjects, eighteen actions:
+Six subjects, nineteen actions:
 
 - **`/atelier:review`**
   - **`brief`** — the peer-review lifecycle that turns "looks right" into
@@ -155,6 +171,8 @@ Six subjects, eighteen actions:
     session* section of the principal's session-open prompt (read from the
     committed copy), with any extra close brief typed after it; works in any
     repo or none.
+  - **`adopt`** — sets atelier up for someone new, asking before each step, or
+    updates it or takes it out: the steps in `ADOPT.md`.
 - The whole `docs/method/` + `docs/build/` doctrine, bundled as reference.
 
 Adopting it, you **become the principal**: instantiate the worked example as

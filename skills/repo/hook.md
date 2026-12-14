@@ -16,7 +16,11 @@ config, so `core.hooksPath` still has to be set **once per clone / per machine**
 Do this:
 
 1. **Confirm a git repo and find its top level:** `git rev-parse --show-toplevel`.
-   Work from there.
+   Work from there. Then see what is already there: `git config core.hooksPath`,
+   any `.githooks/`, and any file in `.git/hooks/` that is not a `.sample`. If the
+   repo has hooks of its own (another tool's, or a person's), stop and ask: step 2
+   would replace or silence them. Say what `core.hooksPath` was, so that it can be
+   put back.
 
 2. **Install the tracked hooks and point git at them** (the same steps as
    `/atelier:repo create` step 6):
@@ -46,6 +50,14 @@ Do this:
    (The hook resolves its scanners as: `ATELIER_TOOLS` env → `git config
    hooks.atelierTools` → in-repo `tools/`. The absolute path above is what makes it
    work from a repo that has no scanners of its own.)
+
+   **Once per machine, the private word list.** The hook also looks for words only
+   this person can name, kept in `~/.claude/leakscan-terms.txt` and never in a repo.
+   With no such file, or one holding only comments, it **refuses every commit**. If
+   it is missing, say so, and ask for a few words that must never reach a repo (a
+   home address, a family member's or client's name). Write the file from their
+   answers, one a line; `${CLAUDE_PLUGIN_ROOT}/tools/leakscan-terms.example.txt`
+   explains the format.
 
 4. **Prove it once** (don't assume — this is the whole point of the hook):
    - Confirm the scanners are reachable: `python3 "$(git config hooks.atelierTools)/secretscan.py" --selftest`.

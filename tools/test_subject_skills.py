@@ -32,7 +32,7 @@ RETIRED = ("review-brief", "review-drain", "review-plan", "work-run", "work-plan
 # Live surfaces: what a reader is told to run or where a thing lives now.
 # Records (sessions, reviews, decisions, board items, census, changelog) keep
 # the names they were written with.
-LIVE = ["README.md", "CLAUDE.md", "skills", "instruments", "tools",
+LIVE = ["README.md", "ADOPT.md", "CLAUDE.md", "skills", "instruments", "tools",
         "docs/build", "docs/method", ".claude-plugin", ".githooks", ".github"]
 RECORDS = ("docs/method/census/",)
 
