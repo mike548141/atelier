@@ -3510,12 +3510,16 @@ class DeclarationRegistryTest(unittest.TestCase):
         allow-marker counts as bringing the licensing context inside the
         window. These checks kept printing the question as open a month later
         (160/1430 CD2, 160/1440 AN4). What each still owes is its own `fits`
-        answer, so the window stays unmet and says that."""
+        answer, so the window stays unmet and says that. Once a check states
+        its window (115/120 groups A to D did, for the first three), it has
+        answered and there is no reason left to read."""
         for name in ("leakscan", "sizescan", "datescan", "attribscan",
                      "namescan", "quotescan"):
             with self.subTest(check=name):
                 window = floor.BY_NAME[name].declares.window
-                self.assertIsInstance(window, floor.Unmet)
+                if not isinstance(window, floor.Unmet):
+                    self.assertIn(window.fits, floor.WINDOW_FITS)
+                    continue
                 self.assertIn(floor._MARKER_COUNTS, window.reason)
                 self.assertNotIn("open question", window.reason)
 
