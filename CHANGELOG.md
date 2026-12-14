@@ -52,6 +52,23 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   private word list, without which the hook it installs refuses every commit.
 - **Adopter action.** If your links point at another clone, run `install --remove` there, then install here.
 
+### Added (2026-12-14 — `ccarchive` can encrypt the archive at rest, `210/020`)
+- **Off until you set it up.** `ccarchive --encrypt-setup --break-glass <file>` makes two keys, proves on your
+  machine that a file encrypted to them opens with each, and from then on every file is written as
+  `<name>.gz.age`, in the standard `age` format. A run needs only the public halves. It needs the `age`
+  program; reading does not. Setting it up says where the keys are and that losing them loses the archive.
+- **What is already there is not touched** until `--encrypt-archive --apply` (a preview without `--apply`). It
+  can be stopped and run again, and removes a plain copy only once the encrypted one has opened to the same
+  bytes and the signed index names it. `--encrypt-off` and `--decrypt-archive` go the other way.
+- **`--verify` and `--audit` need no key**; `--verify --deep` opens every file. An encrypted archive's run is
+  refused, never written in plaintext, when `age` is missing or the index no longer says what was set up.
+- **`ccrepo`, `cctranscript` and `ccclose`** read encrypted mirrors, through `ccstore.js` and the new
+  `ccage.js`, and say how many they could not read.
+- **Adopter action.** None until you run the set-up. Until then files, names, exit codes and `--json` are
+  unchanged, and a run adds one line on standard error (`--verify`, one line in its report) saying the archive
+  is not encrypted. Before setting it up, update every machine that writes to the same archive: an older
+  `ccarchive` would put plain copies beside the encrypted ones.
+
 ### Changed (2026-12-14 — the floor says to look in the estate root for access before asking, `320/590`)
 - The *Estate resources* bullet in the floor (`docs/method/PROPAGATION.md`, and its stamped copy in
   `docs/build/templates/CLAUDE.md`) gains one sentence: before asking the principal to do something at a

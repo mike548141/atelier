@@ -24,7 +24,10 @@ load it, and a tool that needs one calls it.
 `ccfiles.js` is not a tool either: it holds the one copy of how a file someone else made is
 put on this disk safely (never inside a git work tree, never through a planted link, never over
 another file, with no character that can lie to a terminal) and how an Office file's words are
-read. `ccmail`, `ccgrab` and `ccarchive` load it. The capability tools are the honest
+read. `ccmail`, `ccgrab` and `ccarchive` load it.
+`ccage.js` is not a tool either: it holds the one copy of how the archive's encrypted files are
+opened, with no `age` program, and how that program is called to make them. `ccarchive` loads it,
+and `ccstore.js` does for every other reader. The capability tools are the honest
 exception — they act on the world and may carry pinned dependencies (browser-fetch
 drives Chrome via Playwright) or another runtime (`ccpdf` is Swift, `ccapple` is
 standard-library Python); each documents its own runtime.
@@ -83,7 +86,7 @@ repo, `-C` is `git`'s for the directory), so it takes no column; its wait is bou
 |------|---------|:-----------:|:---------------:|:--------:|:---------:|:---------:|:--------:|:--------:|
 | `--dest <dir>` | Where the archive lives (default iCloud Drive, or `$CCARCHIVE_DEST`) | write target | read target (implies `--from-archive`) | read target (implies `--from-archive`) | — | — (it reads the Apple apps' fixed store locations; `--db <path>` overrides one store) | — (it reads the live store only) | — (it reads the live repo and store) |
 | `--from-archive` | Read `ccarchive`'s mirror instead of the live logs | — (it *is* the archive) | ✅ | ✅ | — (a session being closed is live) | — (it reads the live Apple stores; there is no mirror) | — (a live view reads the live store) | — (a session being opened is live) |
-| `--materialise` | Also read an iCloud-evicted (dataless) file, faulting its bytes back | ✅ (`--verify`/`--audit`) | ✅ (`--search`) | ✅ | — | — (it opens databases only, never an evicted file's bytes) | — (it reads a bounded tail of fresh files; an evicted file is never fresh) | — |
+| `--materialise` | Also read an iCloud-evicted (dataless) file, faulting its bytes back | ✅ (`--verify`/`--audit`/`--encrypt-archive`/`--decrypt-archive`) | ✅ (`--search`) | ✅ | — | — (it opens databases only, never an evicted file's bytes) | — (it reads a bounded tail of fresh files; an evicted file is never fresh) | — |
 | `--since` / `--until` | Bound to a local date range (`YYYYMMDD`), judged on each message's own timestamp | — | ✅ (`--search`) | ✅ | — (its window is the session's own) | ✅ (local days, `--until` inclusive; `YYYY-MM-DD` or `YYYYMMDD`) | — (`--fresh <minutes>` sets the live bound) | — (it reads now, not a range) |
 | `--top <n>` | Keep only the first n rows per level, after ordering | — | ✅ (`--search`) | ✅ | — (lists are capped at 25, the cut counted) | — (`--limit <n>` caps a filtered search's results, the word `ccmail --search` uses) | — (lists cap at five per repo, the cut counted; `--all` lifts it) | — (lists cap at five per kind, the cut counted) |
 | `--json` | Machine-readable output; never styled | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -672,6 +675,17 @@ that cleanup:
   **steals the key** can forge a valid signature (hence the key's confidentiality
   and cheap rotation), and it's evidence at *verify* time, not prevention of the
   write.
+- **Encryption at rest, once you set it up.** Plain gzip is readable by anyone who can
+  read the folder or the cloud account it syncs to. `ccarchive --encrypt-setup
+  --break-glass <file>` makes two keys, proves on this machine that a file encrypted to
+  them opens with each, and from then on writes every file as `<name>.gz.age`, in the
+  standard [age](https://age-encryption.org) format. A run needs only the public halves, so
+  a schedule holds no secret; runs, `--verify` and `--audit` still need no key, and
+  `--verify --deep` opens each file too. Files already there stay as they are until
+  `--encrypt-archive --apply`, which removes a plain copy only after its encrypted one has
+  opened to the same bytes. **Lose both keys and the archive is gone.** Until it is set
+  up, nothing changes but one reminder line a run. Full detail: `man ccarchive`,
+  ENCRYPTION; the reasons: [`ccarchive.encryption.design.md`](ccarchive.encryption.design.md).
 - **Live-store audit — `--audit`.** `--verify` asks whether the *archive* is
   intact; `--audit` asks the other question — has the *live* store drifted from
   what was preserved? It hashes every live `.jsonl` and buckets it: **synced**

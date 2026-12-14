@@ -51,7 +51,9 @@ When Claude Code has pruned it, the gzipped mirror
 keeps is read instead (the same relative path, with its subagents' logs),
 the transcript line says so, and the JSON
 .B session.archived
-is true.
+is true. An encrypted mirror is read with the identity
+.BR ccarchive (1)
+uses.
 .PP
 The session's
 .B window

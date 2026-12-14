@@ -1,6 +1,10 @@
 # ccarchive — encryption at rest, secure by default
 
-Status: **design pass, not built** (2026-07-26). Nothing below is implemented.
+Status: **built** (2026-12-14, `210/020`), on option C′ (§5, answered in `210/030`).
+[§15](#15-what-was-built-2026-12-14) says what was built and where it departs from
+what follows. Sections 1 to 14 are the design pass of 2026-07-26, kept as written:
+where they and §15 disagree, §15 is the tool. Off on every archive until its
+operator runs the set-up command.
 Direction set by Mike (2026-07-25): the archive is stored **encrypted by
 default**, with an **explicit, loud opt-out** to store plaintext; `ccrepo` and
 `cctranscript` gain **live-decrypt** the same way they already live-decompress.
@@ -492,3 +496,93 @@ passphrase-only identities without a key file · hardware-backed identities ·
 key rotation on a cadence for the encryption identity (SECRETS.md's cadence
 argument applies to cheaply-rollable secrets; this one is not) · any change to
 the manifest signing key's own design.
+
+## 15. What was built (2026-12-14)
+
+`ccage.js` reads age files in-process and calls the `age` program to make them.
+`ccstore.js` reads a mirror in either spelling, so `ccrepo`, `cctranscript` and
+`ccclose` needed no crypto of their own. `ccarchive` gained `--encrypt-setup`,
+`--encrypt-archive`, `--decrypt-archive`, `--encrypt-off`, `--plaintext` and
+`--verify --deep`. The man page's ENCRYPTION section is the reference.
+
+**The build's reading of "encrypted by default".** A tool that started encrypting
+on its own would be making a key nobody had been told about, and the loss of that
+key is the loss of the archive. So nothing is encrypted until `--encrypt-setup`
+has been run. From then on everything new is encrypted, and stopping takes a
+command. An archive never set up is written exactly as before, plus one line on
+standard error a run and one line in `--verify`.
+
+### Choices the build made
+
+These were left open in `210/030`. Each follows this document's own recommendation
+and is the build's choice, not a ruling.
+
+| Open question | Built | Why |
+|---|---|---|
+| Who can open it | A key on this machine and a second, break-glass one. Set-up refuses to go on with one key unless `--no-break-glass` says so | §4c |
+| Identity file or keychain | A 0600 file, `ccarchive-identity.txt`, beside the signing key | §4b. §13's keychain question is still unmeasured, and this does not need it |
+| When to convert what is there | Never by itself. `--encrypt-archive` previews; `--apply` does it | §11 |
+
+### Where it departs from the design
+
+| Design | Built | Why |
+|---|---|---|
+| A shared module under `instruments/lib/` (§7) | `instruments/ccage.js`, beside `ccstore.js` | `ccstore.js` had since become the one home for reading the archive; a folder for one file added nothing |
+| Recipients in `policy` and in `RECIPIENTS` (§4b) | Taken from the signed index only; `RECIPIENTS` is for people | Whoever can write to the folder could otherwise add their own key to everything written next |
+| A run whose flags contradict the posture refuses (§10) | It also refuses when the index disagrees with a private note this machine keeps | `--rekey --accept-unverified` signs whatever the index holds, a dropped posture or an added key included |
+| `--plaintext` is the opt-out (§10) | On an encrypted archive it is refused; `--encrypt-off` is the opt-out | One forgotten flag in a schedule should not decide it |
+| Posture on `--verify`'s first line (§10) | The line after the signature verdict | The first line names the archive |
+| Migration requires `--materialise` (§11) | Without it, evicted files are left, counted, and the command exits 1 | The local part can be done without a bulk download |
+| `ccrepo` output byte-identical (§12.3) | True of the table, the CSV and `cctranscript`. `ccrepo --json` gains `meta.encryptedUnread` on an archive that holds an encrypted file, zero included | A known zero is worth printing |
+
+### The surfaces the hardening added after this was designed
+
+| Surface | How it is kept |
+|---|---|
+| `_versions/`, `_anomalies/` | Written encrypted, listed in the index with both hashes, converted with the rest |
+| `_untrusted/` | Moved as found, never rewritten by a run. Plain ones are counted in the posture, and `--encrypt-archive` converts them byte for byte |
+| Intent journal | A record for an encrypted file also holds the hash of its encrypted bytes, under the record's own MAC, so a dead run is repaired with no key |
+| Atomic rename | The same one write path. Only encrypted bytes reach the temp file: the gzip goes to `age` through a pipe, and before any existing file is moved |
+| Size and time in the index | Those of the `.gz.age` file |
+| HMAC signature | Unchanged, and it now covers the posture and the encrypted hashes |
+| Rollback record, `--rekey` | Unchanged; the private note covers what an accepted unverified index could have lost |
+| Evicted mirrors | Checked by the `.gz.age` path, and still never opened by a run |
+
+Each has a test in `ccarchive.encryption.test.js`. Two faults were found by those
+tests and fixed before this was written down: a conversion killed at the wrong
+moment left a plain copy under `_versions/` or `_anomalies/` that nothing later
+removed or counted, and the command in `HOW-TO-DECRYPT.txt` had lost a backslash
+and did not run.
+
+### Measured
+
+A made-up corpus of 400 logs, 131 MB raw and 49 MB gzipped, on a busy machine
+(Node v24.18.0, age v1.3.1):
+
+| | Plain | Encrypted |
+|---|---|---|
+| First run, 406 files | 21 s | 26 to 27 s (about 14 ms a file more) |
+| Unchanged run | 0.19 s | 0.19 s; no file written, `age` not started |
+| Reading every file whole | 1.8 ms a file | 2.7 ms a file |
+| `ccrepo` over all of it, no ledger | 1.3 s | 1.6 s |
+| `cctranscript --list --all` | 0.9 s | 1.3 s |
+| `--verify` | 2.4 s | 1.6 s (it hashes and does not unpack); `--deep` 2.9 s |
+| Size on disk | 50.4 MB | 50.7 MB |
+
+Beside the tests, 66 of the public age test vectors (C2SP/CCTV) that this reader's
+kind of key applies to were run once: every good file opened and every bad one was
+refused, two of them under a different error class from the vector's.
+
+### Still open
+
+- **No live archive has been set up.** That is its operator's step.
+- **The restore drill on a real archive**, with the break-glass key alone. The
+  tests do it on a made-up one.
+- **Doctrine placement** (§13) is still undecided, so no doctrine line was written.
+- **One identity, one machine.** A second machine that writes to the same archive
+  needs this version first: an older `ccarchive` would write plain copies beside
+  the encrypted ones.
+- **Changing the keys** of files already encrypted means converting them back and
+  again. There is no command that does it in one step.
+- **`ccrepo`'s ledger** (`~/.claude/ccrepo-rollup.json`) holds token counts and
+  folder names from what it read, in plaintext, on this machine.

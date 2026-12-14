@@ -44,7 +44,7 @@
  * By default it reads the live logs, which Claude Code prunes after
  * `cleanupPeriodDays`. --from-archive points every view at the compressed mirror
  * ccarchive(1) maintains instead — same discovery, same rendering, reading
- * <dest>/<encoded-repo>/<uuid>.jsonl.gz — so a session the cleanup has already
+ * <dest>/<encoded-repo>/<uuid>.jsonl.gz (or .jsonl.gz.age, encrypted) — so a session the cleanup has already
  * deleted can still be listed and rendered. An explicit path to a .jsonl.gz
  * needs no flag at all. Listing never reads an iCloud-evicted mirror (that
  * would fault the bytes back down); rendering one chosen session may.

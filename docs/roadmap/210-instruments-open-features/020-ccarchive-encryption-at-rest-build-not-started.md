@@ -20,3 +20,15 @@
         design predates the hardening, so `_versions/`, `_anomalies/`,
         `_untrusted/`, the intent journal and atomic rename are new surfaces
         it must cover.
+
+  **Built 2026-12-14**, off until it is set up. What was built, the build's own choices, each
+  departure from the design, how the hardening's surfaces are kept, and the measurements are in
+  `instruments/ccarchive.encryption.design.md` § 15; the reference is `man ccarchive`, ENCRYPTION.
+  Tests: `instruments/ccage.test.js`, `instruments/ccarchive.encryption.test.js`. Left:
+  - [ ] **The live set-up, the operator's own step:** run `ccarchive --encrypt-setup --break-glass
+        <file>`, move the spare key somewhere safe, then `ccarchive` and `ccarchive --verify --deep`.
+  - [ ] **The restore drill** on the real archive with the spare key alone, and only then
+        `ccarchive --encrypt-archive` for what is already there.
+  - [ ] **Doctrine placement** (the design's § 13) is undecided: an ADR, a `SECRETS.md` clause or a
+        `STORAGE.md` storage class. No doctrine line was written.
+  - The review this build owes is not queued here: the run that merges it judges and queues it.

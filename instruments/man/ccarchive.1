@@ -1,4 +1,4 @@
-.TH CCARCHIVE 1 "2026-10-05" "atelier instruments" "User Commands"
+.TH CCARCHIVE 1 "2026-12-14" "atelier instruments" "User Commands"
 .SH NAME
 ccarchive \- durably preserve every Claude Code transcript, word for word
 .SH SYNOPSIS
@@ -24,6 +24,20 @@ ccarchive \- durably preserve every Claude Code transcript, word for word
 .RI [ \-\-accept\-unverified ]
 .RI [ \-\-dest
 .IR dir ]
+.br
+.B ccarchive \-\-encrypt\-setup
+.RB ( \-\-break\-glass
+.IR file " |"
+.B \-\-recipient
+.IR age1... " |"
+.BR \-\-no\-break\-glass )
+.br
+.B ccarchive
+.BR \-\-encrypt\-archive " | " \-\-decrypt\-archive
+.RI [ \-\-apply ]
+.RI [ \-\-materialise ]
+.br
+.B ccarchive \-\-encrypt\-off
 .br
 .B ccarchive
 .BR \-\-lock\-status " | " \-\-clear\-lock
@@ -350,8 +364,11 @@ read files whose local bytes iCloud has evicted (see
 below) instead of skipping them. This deliberately
 .I re-downloads
 each evicted file to hash it, so it is opt-in \(em the default skips them to
-keep a routine check from dragging the whole archive back onto disk. No effect
-on any other mode.
+keep a routine check from dragging the whole archive back onto disk. With
+.B \-\-encrypt\-archive
+and
+.B \-\-decrypt\-archive
+it converts evicted files too. No effect on any other mode.
 .TP
 .B \-\-restore
 Restore transcripts from the archive back into the live store: gunzip each
@@ -435,6 +452,58 @@ and
 go with
 .B \-\-install\-schedule
 only), so a scheduling command can never also change an archive.
+.TP
+.B \-\-encrypt\-setup
+Turn encryption on for this archive, after proving on this machine that a file
+encrypted to the chosen keys opens again. From the next run everything written
+is encrypted. Nothing already there is changed. Needs one of the next three. See
+.BR ENCRYPTION .
+.TP
+.BI \-\-break\-glass " file"
+With
+.BR \-\-encrypt\-setup :
+a second identity file, for when the first is lost. It is made there if it does
+not exist. Move it somewhere safe that is neither this machine nor the archive.
+.TP
+.BI \-\-recipient " age1..."
+With
+.BR \-\-encrypt\-setup :
+encrypt to this public key too. May be given more than once. The report says
+that its private half was not proved here.
+.TP
+.B \-\-no\-break\-glass
+With
+.BR \-\-encrypt\-setup :
+go on with one key and no spare. Lose that key and the archive is gone.
+.TP
+.BR \-\-encrypt\-archive ", " \-\-decrypt\-archive
+Convert the files already in the archive to encrypted, or back to plain gzip.
+A preview unless
+.B \-\-apply
+is given. Can be stopped and run again. See
+.BR ENCRYPTION .
+.TP
+.B \-\-apply
+With
+.B \-\-encrypt\-archive
+or
+.BR \-\-decrypt\-archive :
+do it, rather than say what would be done.
+.TP
+.B \-\-encrypt\-off
+Stop encrypting. What is already encrypted stays so, and still needs its key.
+Every later run says on standard error that the archive is not encrypted.
+.TP
+.B \-\-plaintext
+On an archive that is not set up to be encrypted: say so in a louder warning. On
+one that is, the run is refused (exit 2); use
+.B \-\-encrypt\-off
+first, on purpose.
+.TP
+.B \-\-deep
+With
+.BR \-\-verify :
+also open each encrypted file and check the text inside it. Needs the identity.
 .TP
 .B \-\-json
 Emit a machine-readable JSON summary instead of the human report. Never
@@ -929,6 +998,136 @@ The signature is
 not tamper-proof: it detects a forgery at verify time, it does not prevent the
 write, and an attacker who also steals the key can forge a valid signature \(em
 which is why the key's confidentiality and cheap rotation matter.
+.SH ENCRYPTION
+The archive holds every word of every session, and anything can end up in a
+session. Until it is set up, the archive is plain gzip: anyone who can read the
+folder, or the cloud account it syncs to, can read all of it. Every run says so
+in one line on standard error, and
+.B \-\-verify
+in its report.
+.SS What it needs
+The
+.BR age (1)
+program
+.RI ( https://age\-encryption.org ).
+Reading needs no such program:
+.BR ccrepo ,
+.B cctranscript
+and
+.B ccclose
+open encrypted files themselves, given the identity.
+.SS Turning it on
+.TP
+.B ccarchive \-\-encrypt\-setup \-\-break\-glass /Volumes/STICK/spare.txt
+.PP
+This makes a key pair (an age
+.IR identity ,
+which is secret, and its
+.IR recipient ,
+which is not) at
+.IR ~/.claude/ccarchive\-identity.txt ,
+mode 0600, or uses the one that is there, and a second pair at the file named.
+It then encrypts a test file to both and opens it with each on its own, with
+this tool and with
+.BR age .
+Only if every one gives the same bytes back is encryption turned on. The report
+says where both keys are. It never shows a key, and refuses to keep one in the
+archive or in a git work tree.
+.PP
+.B Lose every identity and the archive is gone.
+Nobody can open it, and nothing here can get round that. Keep the spare
+somewhere that is neither this machine nor the archive, and test it: see
+.B Getting it back
+below.
+.PP
+Before setting it up, bring
+.I every
+machine that writes to this archive up to this version. An older
+.B ccarchive
+does not know encrypted files and would put plain copies beside them.
+.SS What changes
+Each file is compressed, then encrypted to the recipients in the standard age
+format, as
+.IR <name>.gz.age .
+That covers mirrors, kept versions and anomalies alike. A run needs only the
+public halves, so a scheduled run works with the identity absent, and cannot
+read back what it wrote. An unchanged file is still not touched.
+.PP
+The signed index records the recipients and, for each encrypted file, the sha256
+of its encrypted bytes beside the sha256 of the text. So runs,
+.B \-\-verify
+and
+.B \-\-audit
+need no identity. The signature still does its own job: encryption stops a
+reader, not someone with the public key who puts a false or an older file in its
+place. Only the index shows that.
+.B \-\-verify \-\-deep
+opens every file as well.
+.PP
+The recipients are taken from the signed index only. The
+.I RECIPIENTS
+file in the archive is for people, and editing it changes nothing. This machine
+also keeps a private note of what was set up. If the index and the note
+disagree (an index started afresh, an older one put back, a key added), every
+run is refused with exit 2 until
+.B \-\-encrypt\-setup
+or
+.B \-\-encrypt\-off
+is run on purpose. So is a run that cannot find
+.BR age :
+it never falls back to plain files.
+.PP
+File names, sizes and times are not hidden, and nor is the index. Nor are the
+live logs under
+.IR ~/.claude/projects/ ,
+which are Claude Code's own.
+.SS What is already there
+Setting it up changes no existing file, and an archive may hold both kinds. The
+report counts what is still plain.
+.B ccarchive \-\-encrypt\-archive
+says what converting it would do, and
+.B \-\-apply
+does it. Each file is checked against its signed record, encrypted, read back,
+and opened to the same bytes; then the index naming the new file is saved; and
+only then is the plain copy removed. A file that fails any step is named and
+left as it was. Files under
+.I _untrusted/
+are converted as they lie. Evicted files are left unless
+.B \-\-materialise
+is given. It needs the identity, and exits 1 while anything is left in
+plaintext.
+Stopped at any point, it goes on from there when run again.
+.PP
+A synced folder keeps its own history: a cloud service may still hold the plain
+copies for some weeks, until it empties its deleted files.
+.PP
+.B ccarchive \-\-encrypt\-off
+then
+.B ccarchive \-\-decrypt\-archive \-\-apply
+puts the same files back as plain gzip.
+.SS Getting it back
+Rehearse this with the spare key alone, before trusting it:
+.PP
+.nf
+CCARCHIVE_IDENTITY=/Volumes/STICK/spare.txt \e
+  ccarchive \-\-restore \-\-source /tmp/drill/projects
+.fi
+.PP
+The archive also opens with no
+.B ccarchive
+at all. The commands are in
+.I HOW\-TO\-DECRYPT.txt
+in the archive, and for one file:
+.PP
+.nf
+age \-d \-i IDENTITY\-FILE NAME.jsonl.gz.age | gunzip > NAME.jsonl
+.fi
+.SS Changing the keys
+Run
+.B \-\-encrypt\-setup
+again, naming all the keys you want. New files use them. Files already encrypted
+still need one of the keys they were made with, so keep those: to move them,
+turn encryption off, convert back, and set it up again.
 .SH TRUST
 The signed manifest is the index of what
 .B ccarchive
@@ -1441,6 +1640,21 @@ Where the signing key lives. Also relocates the
 directory (intent journal and lock), which sits beside it. Default:
 .IR ~/.claude/ccarchive\-signing.key .
 .TP
+.B CCARCHIVE_IDENTITY
+The identity (private key) file that opens an encrypted archive, for this tool
+and every reader. Default:
+.I ccarchive\-identity.txt
+beside the signing key. See
+.BR ENCRYPTION .
+.TP
+.B CCARCHIVE_AGE
+The
+.B age
+program. Default: the one found at set-up, then the first on the
+.BR PATH ,
+then the usual folders, because a scheduled run has a short
+.BR PATH .
+.TP
 .B CCARCHIVE_HISTORY
 Where the top-level prompt history is read from (and restored to). Default:
 .I history.jsonl
@@ -1564,6 +1778,26 @@ as a mirror. See
 A signature that was left with no manifest beside it, moved aside by
 .BR \-\-rekey .
 .TP
+.I <dest>/.../<name>.gz.age
+Any archived file above, once the archive is encrypted: the gzip, in the age
+format. See
+.BR ENCRYPTION .
+.TP
+.I <dest>/RECIPIENTS
+.TQ
+.I <dest>/HOW\-TO\-DECRYPT.txt
+In an encrypted archive: the public keys it is encrypted to, and how to open it
+without this tool. For people; nothing reads them.
+.TP
+.I ~/.claude/ccarchive\-identity.txt
+The identity that opens an encrypted archive (mode 0600). Override with
+.BR CCARCHIVE_IDENTITY .
+Lose this and the spare, and the archive cannot be read.
+.TP
+.I ~/.claude/ccarchive\-state/<id>.encryption
+This machine's private note of how one destination was set up, checked against
+the index on every run. Holds no secret.
+.TP
 .I ~/.claude/ccarchive\-state/<id>.journal
 The intent journal for one destination
 .RI ( <id>
@@ -1643,6 +1877,12 @@ skipping any that already match or that the live store is ahead of.
 .B ccarchive \-\-install\-schedule \-\-at 02:30
 Archive every day at 02:30 local time from now on, until
 .BR \-\-uninstall\-schedule .
+.TP
+.B ccarchive \-\-encrypt\-archive
+Say how much of the archive is still plain, and what converting it would do.
+.TP
+.B ccarchive \-\-verify \-\-deep
+Open every encrypted file and check the text inside against the index.
 .TP
 .B ccarchive \-\-dest ~/backup/cc
 Archive somewhere other than iCloud Drive.
@@ -1731,6 +1971,9 @@ manifest, or an
 .B unverifiable
 one (no key). See
 .BR SIGNING .
+With
+.BR \-\-deep ,
+also when an encrypted file could not be opened.
 .B \-\-audit
 exits
 .B 1
@@ -1777,6 +2020,25 @@ exits
 .B 1
 when the lock is stuck or was taken on another host, else
 .BR 0 .
+.B \-\-encrypt\-archive \-\-apply
+and
+.B \-\-decrypt\-archive \-\-apply
+exit
+.B 1
+when any file was left unconverted. An encrypted archive exits
+.BR 2 ,
+with nothing written in plaintext, when
+.B age
+is missing or fails, when the index and this machine's note disagree, when
+.B \-\-plaintext
+is given, or when
+.B \-\-restore
+has no identity; and
+.B \-\-encrypt\-setup
+exits
+.B 2
+when its proof fails. See
+.BR ENCRYPTION .
 .PP
 .B 2
 is also what an unknown or removed option, an unreadable or invalid manifest in
@@ -1806,6 +2068,7 @@ it writes live files under the source tree. A destination inside a git work tree
 is refused, and the check resolves symbolic links, so a destination that is a
 link into a work tree is refused too.
 .SH SEE ALSO
+.BR age (1),
 .BR cctranscript (1),
 .BR ccrepo (1),
 .BR gzip (1),

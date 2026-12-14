@@ -712,6 +712,17 @@ reads \(em the same layout, gzip-compressed. Overridden by
 .B \-\-dest
 or
 .BR $CCARCHIVE_DEST .
+An encrypted archive
+.RI ( .gz.age
+files) is read too, with no
+.BR age (1)
+program, using the identity named by
+.B CCARCHIVE_IDENTITY
+(default
+.IR ~/.claude/ccarchive\-identity.txt ).
+Without it, one line says how many files could not be read. See
+.BR ccarchive (1),
+ENCRYPTION.
 .TP
 .I ~/.claude/ccrepo-pricing.json
 Optional local price overrides, merged over the built-in table. Malformed JSON
