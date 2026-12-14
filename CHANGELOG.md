@@ -61,6 +61,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   no second check was built.
 - **Adopter action.** None. A child floats on `tools/` at `main`; nothing in its CI changes.
 
+### Changed (2026-12-14 — 16 floor checks state the purpose they answer to, `115/120` groups A to D)
+- **`python3.14 tools/floor.py --declarations`** now shows all 16 checks of groups A to D with
+  grounding, purpose gap, window and posture stated (before, none did): `secretscan`, `leakscan`,
+  `publishscan`, `licenscan`, `conflictscan`, `linkscan`, `reviewscan`, `board`, `sizescan`,
+  `datescan`, `wrapscan`, `spellscan`, `harvestscan`, `pointerscan`, `pathscan` and `indexscan`. Their
+  rules resolve for 13; `linkscan`, `wrapscan` and `pathscan` keep an `Unmet` rule, since no doctrine
+  text states what they enforce, and no rule reads `met` while no verdict has read it. Across all 22
+  registry checks: grounding 17 (was 4), purpose gap 21 (was 14), window 19 (was 5), posture 16 (was
+  2). It is a report: no exit code, finding or scanner behaviour changed.
+- **New replay tests**, with synthetic data only, for incidents the record named and no test replayed:
+  a three-way conflict fence in a records index (`conflictscan`), over-wide prose lines
+  (`wrapscan`), US spellings a review caught (`spellscan`), a bulk removal of roadmap sections
+  (`harvestscan`) and bare-prose paths that did not exist (`pathscan`). Each was shown to fail when its
+  detection is broken.
+- **Adopter action.** None.
+
 ### Added (2026-12-14 — `floorfleet` reports the commit-message hook, `320/810`)
 - **`tools/floorfleet.py`** now reads `.githooks/commit-msg` and a clone's installed `commit-msg`
   hook the way it reads the pre-commit pair, against `tools/commit-msg.sample` at the child's pin:

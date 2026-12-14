@@ -99,3 +99,26 @@
         A reasoned allow-marker brings the missing context inside the evidence
         window; `GUARDS.md` § *Before building a check* now says so. Group A is no
         longer waiting on it.
+  - 📝 **Groups A to D landed 2026-12-14** (worker `qr-4817-declare`; no Fable review run).
+        All 16 checks in the four groups now state grounding, purpose gap, window and posture, and
+        13 cite a rule that resolves; `reviewed` is still empty, so no rule reads `met`. Counts across all 22 registry checks, before to after: rule resolves 8 to 16,
+        grounding 4 to 17, purpose gap 14 to 21, window 5 to 19, posture 2 to 16. Each replay was
+        shown to fail when its detection is broken. Five new replay classes, synthetic data only.
+        **Left `Unmet`, with the reason written:** `linkscan` and `wrapscan` rules (no doctrine text
+        states them; the rule lives in the tool's docstring and in the invariant-candidates record),
+        and `pathscan`'s rule, which no doctrine text states and whose source, S2, exempts
+        inline-code examples where the check reads backtick spans as live claims.
+        **Checks whose behaviour does not match the rule they cite:** `datescan` cannot fire on the
+        incident its rule is grounded in (a valid date stamped from local time); `sizescan` reads an
+        unrecognised scope word on its marker as unscoped, where `GUARDS.md` says a scoped typo fails
+        closed (kept until `115/230` is ruled); `pathscan` cannot see a bare top-level directory
+        outside its known list (post-method B11). **Stale text found, not fixed:** `conflictscan`'s
+        registry comment says tool-call markup never blocks, where its docstring and tests say it has
+        since 2026-11-29; `leakscan`'s docstring cites a `REPO-STANDARD.md` heading that does not
+        exist.
+        **Held back by** `160/1300` (EW13, EW14) and `160/1430` (CD1, CD13): board-item and path
+        citations are used where no other home states a rule, and are exposed to the archive move
+        (EW14); a path incident passes for any existing file (CD13), so each replay was proven by
+        hand instead of by the reader. **Also touched:** `test_floor`'s marker-question guard asserted
+        that `leakscan`, `sizescan` and `datescan` keep an `Unmet` window, which this item resolves.
+        **Still owed:** group E, and `reviewed`.
