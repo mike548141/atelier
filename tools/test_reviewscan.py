@@ -488,6 +488,33 @@ GOOD_HEADER = ("# Cold pass\n\n**Pass type:** design\n"
 NEW_BRIEF = "2026-11-10-0900-x.md"
 
 
+class BoardValuesTest(unittest.TestCase):
+    """`board_values_of`: which item a review file's header says it belongs to.
+    `pointerscan` reads a brief by this (BV1); the header check reads the same
+    lines, so there is one reading of where the header ends."""
+
+    def test_each_typography_gives_its_value(self):
+        for line, want in (
+                ("**Board:** `docs/roadmap/a/b.md`", "`docs/roadmap/a/b.md`"),
+                ("**Board**: a/b.md", "a/b.md"), ("board: a/b.md", "a/b.md"),
+                ("- board: `a/b.md`", "`a/b.md`"),
+                ("> Board: none \u2014 a design only", "none \u2014 a design only")):
+            with self.subTest(line=line):
+                self.assertEqual(
+                    reviewscan.board_values_of(f"# T\n{line}\n"), [want])
+
+    def test_a_line_after_the_first_section_heading_is_not_the_header(self):
+        self.assertEqual(reviewscan.board_values_of(
+            "# T\n\n## Scope\n**Board:** late.md\n"), [])
+
+    def test_a_line_past_the_header_limit_is_not_the_header(self):
+        text = "# T\n" + "x\n" * reviewscan.HEADER_MAX_LINES + "**Board:** a.md\n"
+        self.assertEqual(reviewscan.board_values_of(text), [])
+
+    def test_a_file_with_no_board_line_gives_nothing(self):
+        self.assertEqual(reviewscan.board_values_of("# T\n**Status:** x\n"), [])
+
+
 class HeaderWarningTest(unittest.TestCase):
     """320/440 (warn only): a review file dated on or after HEADER_BOUNDARY
     carries a `board:` back-pointer and a `Status:` line with an ISO date. A

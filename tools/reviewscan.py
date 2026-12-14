@@ -351,6 +351,41 @@ def scan_brief(path: Path, lines=None, marker_deferments: list | None = None,
     return has_verdict or not has_deferred
 
 
+def _header_block(lines):
+    """The lines of a review file's header block: up to the first `##` heading
+    or `HEADER_MAX_LINES`, continuation windows of a long line skipped. The
+    one reading of where the header ends, for `header_warnings` and
+    `board_values`."""
+    for n, (line, is_first) in enumerate(lines):
+        if n >= HEADER_MAX_LINES:
+            return
+        if not is_first:
+            continue
+        if _SECTION_HEADING.match(line):
+            return
+        yield line
+
+
+def board_values(lines) -> list[str]:
+    """What a review file's header says its board item is: the value of each
+    `Board:` line in the header block, in the typographies `BOARD_LINE` reads
+    (`**Board:** docs/roadmap/<section>/<item>.md`, `board: none -- <why>`).
+    `lines` is a line source as `_iter_file_lines` yields it. `pointerscan`
+    reads a brief by this, so a queued pointer is briefed when a brief names
+    it, not when its own prose says so."""
+    out = []
+    for line in _header_block(lines):
+        m = BOARD_LINE.match(line)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def board_values_of(text: str) -> list[str]:
+    """`board_values` for a file already read as one string."""
+    return board_values((ln, True) for ln in text.split("\n"))
+
+
 def header_warnings(lines) -> list[str]:
     """Check 3 (warn only, 320/440): what a review file's header block lacks.
 
@@ -362,13 +397,7 @@ def header_warnings(lines) -> list[str]:
     board_ok = False
     status_seen = status_dated = False
     in_status = False
-    for n, (line, is_first) in enumerate(lines):
-        if n >= HEADER_MAX_LINES:
-            break
-        if not is_first:
-            continue
-        if _SECTION_HEADING.match(line):
-            break
+    for line in _header_block(lines):
         if in_status:
             if not line.strip() or _NEXT_FIELD.match(line):
                 in_status = False
