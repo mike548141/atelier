@@ -1,4 +1,4 @@
-- [ ] 🎯 **Decide whether this becomes a rule, and where it lives — then sweep
+- [~] (claimed 2026-12-14-1027, wt: atelier-qr-4817-econ) 🎯 **Decide whether this becomes a rule, and where it lives — then sweep
       the house for checks that discount their own primitive.** Two halves, and
       as with `330` the second is what earns the item.
   - [ ] **Where it lives.** It is not a safety floor — nothing catches fire the

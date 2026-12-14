@@ -1,4 +1,4 @@
-- [ ] 🎯 **Update the doctrine's economics so "the right model for the job"
+- [~] (claimed 2026-12-14-1027, wt: atelier-qr-4817-econ) 🎯 **Update the doctrine's economics so "the right model for the job"
       means effective first, then efficient, with every real-money cost
       counted, not only the plan's** `[M][doctrine]`. Mike commissioned this,
       2026-11-12. Verbatim:
