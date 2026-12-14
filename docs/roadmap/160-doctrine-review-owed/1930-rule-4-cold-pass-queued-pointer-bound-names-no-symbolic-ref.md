@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-pointer) 🎯 **Rule-4 cold pass queued: a pointer spells its upper bound as the commit that
+- [ ] 🎯 **Rule-4 cold pass queued: a pointer spells its upper bound as the commit that
       lands it, and `pointerscan` flags a symbolic one (`320/420` part (b)).** The
       authoring session (4c77ea94, `atelier-73`, Opus 5.5, principal-opened by
       `/atelier:work run`, whose Sonnet worker wrote it) queues this and neither briefs nor
@@ -87,3 +87,11 @@
       the label, a bold run cutting the clause, an emphasis run read across two). Left: `MB2` (a moving ref beside a
       fixed form reads as bounded), `MB3`–`MB10` untouched; `160/1930`'s own re-check
       under `REVIEW.md` § *When a finding is fixed before use* is still owed.
+
+      The bar, for the `MB1` fix (its re-check is `160/2130`):
+      - **Commitment:** every child's authors take a quiet `pointerscan` as proof that a
+        review's scope is fixed.
+      - **Worst failure:** a moving bound read as fixed, so a reviewer passes commits the
+        author never queued, or misses ones they did.
+      - **Why the floor misses it:** the fixtures hold only the spellings someone thought of,
+        the check only warns, and a miss prints exactly what a clean pointer prints.

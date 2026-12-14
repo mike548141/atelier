@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-14-1013, wt: atelier-qr-4817-pointer) 🎯 **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
+- [ ] 🎯 **Rule-4 cold pass queued: a second, full pass on the review bar, the fix-before-use rule
       and the brief-writer's re-run lines (the delta of `160/1880`).** The principal ordered it
       2026-12-13, verbatim: *"do this, I dont like anything that hurts the integrity and trust in
       the review work"*. That is also his approval of the review tier for this one pass; it
@@ -100,3 +100,11 @@
       untouched; `skills/fleet/brief-prompt.md` step 4 still describes the briefing
       stamp as a description, no single wording is fixed (`BV1`'s first counsel); the
       re-check this fix earns is still owed.
+
+      The bar, for the `BV1` fix (its re-check is `160/2130`):
+      - **Commitment:** authors are told by this check whether to widen an open pass or queue
+        a new one.
+      - **Worst failure:** a briefed pass read as unbriefed, so the author widens a pointer
+        whose brief already pins its delta and the change is never reviewed.
+      - **Why the floor misses it:** the advice is a warning line, and following wrong advice
+        leaves a tidy board.
