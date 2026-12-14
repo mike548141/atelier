@@ -82,3 +82,22 @@
       the principal had seen one line on this, not the findings. Every other finding
       here was not put to the principal and is still owed. The fix goes to a build
       session that wrote none of this, and earns its own re-check.
+
+      **Done 2026-12-14 (UTC), `TS1` only, the accepted recommendation above, by a
+      build worker that wrote none of the delta.** The cases are now three, told apart
+      by what is on disk, first match wins: a one-file board (a `docs/ROADMAP.md`
+      without the generated marker, whatever sits beside it, or a root `ROADMAP.md`
+      with no store), the store form, no board. The test has one home,
+      `docs/build/REPO-STANDARD.md` § *Process — standardise an existing repo*, step 3;
+      `skills/repo/create.md`, `skills/fleet/adopt-prompt.md`, `worker-prompt.md` and
+      `sweep.md` point there and carry the one line "never seeded or rebuilt before its
+      entries are item files". *Checked in scratch repos, following the text to the
+      letter:* (a) no board: seeded, rebuilt, check green; (b) a one-file board of four
+      entries: untouched, 4 of 4 kept, still a one-file board when half converted
+      (where the `board` check is red and asks for the rebuild), 4 of 4 in the index
+      once all four were item files; (c) a store of four: byte for byte unchanged. A
+      root `ROADMAP.md` and a half-seeded repo also kept 4 of 4. Control, the old text
+      on the same board: 4 entries to 0, exit 0. *Left:* no test reads this wording;
+      `board.py` still overwrites an unmarked index (`160/1670`); `TS2`–`TS8` are still
+      owed, `TS2` (no written conversion procedure) the nearest. This fix earns its own
+      re-check.

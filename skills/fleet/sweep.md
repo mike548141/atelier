@@ -33,12 +33,14 @@ list in the rulings file; that file wins.
 6. **No record store kept as one growing file, and none missing**: session
    log → the folder `docs/sessions/` alone, one file per session, the folder
    its own index (RECORD.md § *The session log*); board → per-item files
-   plus the generated index, done items included. A repo with **no board at
-   all** fails this item too: it gets the empty store (`docs/roadmap/` with
-   its `README.md`, and the generated index). A repo still keeping a session
-   index (`docs/SESSIONS.md`, with any `SESSIONS-ARCHIVE.md`) fails it: atelier's
-   `tools/archivecut.py --cut` retires it into the folder with its proof, and
-   the worker then rewords the repo's own onramp and docs that tell a session
+   plus the generated index, done items included. A one-file board is never
+   seeded or rebuilt before its entries are item files. A repo with **no board
+   at all** (the on-disk test is in `docs/build/REPO-STANDARD.md` § *Process —
+   standardise an existing repo*, step 3) fails this item too: it gets the
+   empty store (`docs/roadmap/` with its `README.md`, and the generated
+   index). A repo still keeping a session index (`docs/SESSIONS.md`, with any
+   `SESSIONS-ARCHIVE.md`) fails it: atelier's `tools/archivecut.py --cut`
+   retires it into the folder with its proof, and the worker then rewords the repo's own onramp and docs that tell a session
    to read or append to it (a `docs/sessions/README.md` the repo already kept
    is left above the tool's part, so its words need that reading too). A
    frozen `ROADMAP-DONE.md` is cut into the store by the same tool, entry by

@@ -272,11 +272,12 @@ ground, else stub-and-flag — don't churn blindly. If the repo inherits house
 doctrine and lacks the block, **stamp it** (step 5 above) at the current source
 SHA/version. Commit; offer the push if the principal operates it as a remote.
 
-**The board and the session log are record stores, not content docs.** If the
-repo has no `docs/roadmap/`, seed the store form from the templates (as in step
-4) rather than a one-file `ROADMAP.md`. If it has a **one-file board** (a
-monolithic `ROADMAP.md` of entries), do not rewrite it or re-type its items:
-point at the store conversion, which is healthy item 6 of `skills/fleet/sweep.md`.
+**The board and the session log are record stores, not content docs.** Before
+you touch the board, tell which case the repo is in by the on-disk test in
+REPO-STANDARD § *Process — standardise an existing repo*, step 3, and do what
+that case says. Only a repo it calls **no board** is seeded (as in step 4). A
+missing `docs/roadmap/` does not make it one: **a one-file board is never seeded
+or rebuilt before its entries are item files.**
 A frozen `ROADMAP-DONE.md` is cut into its store by `tools/archivecut.py`, and
 a one-file session log (`SESSIONS.md`, with any `SESSIONS-ARCHIVE.md`) is
 retired into `docs/sessions/` by the same tool's `--cut` (`010/270`); never by
