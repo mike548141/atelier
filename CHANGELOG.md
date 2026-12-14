@@ -17,6 +17,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. A clone without the hook installs it as `tools/commit-msg.sample` says.
 
 ### Changed (2026-12-14 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
+
+### Added (2026-12-14 — `sessionguard`, a hook that refuses kill-by-name, `320/990`)
+- **`tools/sessionguard.py`**, with `guardengine.py` and `guardstate.py`: a `PreToolUse` hook that holds
+  every session to the house's safety rules. First family: `pkill`, `killall`, a `kill` whose targets come
+  from a search of the process table, and a kill of a process group. A block tells the session why and the
+  safe route; the principal is asked in a dialog where the approval is typed, not clicked; every
+  interception is logged by hash. If the guard breaks, the call goes through with a loud warning. An
+  instance can add its own rules in a file outside the repo.
+- **`tools/commandwords.py`**: the command tokeniser, moved out of `modelguard.py` and shared by both.
+  What `modelguard.py` refuses is unchanged.
+- **Adopter action.** None needed: nothing is switched on. To use it, follow `tools/README.md`
+  § *`sessionguard.py`*. Anyone who copies `modelguard.py` out of `tools/` now needs `commandwords.py`
+  beside it.
+
+### Changed (2026-12-15 — `attribscan` flags far fewer false hits before it blocks, `320/100`)
+
 - **`tools/attribscan.py`** now needs a principal word, a name or a date in the same sentence as
   "ruled"; skips pending and negated forms ("awaiting his ruling", "not yet ruled"); reads the whole
   list item, and across a blank line after a colon, for the evidence; accepts four-digit board ids,

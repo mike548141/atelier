@@ -129,7 +129,13 @@ Wiring (user-level `~/.claude/settings.json`, or a repo's `.claude/settings.json
 
 Tests: tools/test_modelguard.py.
 """
-import itertools, json, os, re, shlex, sys
+import json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # `-I` leaves it out
+from commandwords import (  # noqa: E402  the tokeniser shared with sessionguard.py
+    ARITH, ASSIGN, DATA_KEYWORDS, INTERPRETER, PSUB, REDIRECT, SHELL_C, SHELLS, SKIP_KEYWORDS,
+    SSH_OPTS, SUB_MARK, VAR_IN, WRAPPER_OPTS, past_options, printed, scan,
+    segments, strip_command_opts, strip_heredocs, takes_value, tokens)
 
 # `claude --help`, v2.1.302: subcommands that start no model session.
 SUBCOMMANDS = {
@@ -177,8 +183,7 @@ SHARED_LONG_FLAGS = {
 }
 # A short option cluster, or su's bare `-`: the word after it is its value.
 SHORT_OPT = re.compile(r"-[A-Za-z]*")
-# Interpreters whose code flag's text is read for a `claude` argv or command.
-INTERPRETER = re.compile(r"(?:python[\d.]*|node|nodejs|deno|bun|perl|ruby|osascript)")
+# An INTERPRETER's flags whose text is read for a `claude` argv or command.
 CODE_FLAGS = {"-c", "-e", "-E", "--eval", "-p", "--print"}
 STRING_LIT = re.compile(r"""'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`]*)`""")
 # git configuration keys whose value git runs as a command.
@@ -186,13 +191,6 @@ GIT_CMD_KEYS = {"core.editor", "core.pager", "core.sshcommand", "sequence.editor
                 "diff.external", "gpg.program", "core.fsmonitor"}
 AT_HEADS = {"at", "batch"}
 CLAUDE_NAMES = {"claude", "claude-code"}
-SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
-# Words that precede a command and are skipped to reach it.
-SKIP_KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!",
-                 "{", "}", "coproc"}
-# Segments headed by these hold no command of their own (`for x in a b`).
-DATA_KEYWORDS = {"for", "case", "select", "done", "fi", "esac",
-                 "in", "[[", "]]"}
 # Heads whose arguments are data: a `claude` among them is looked up, read,
 # printed or searched for, never run. `command` is handled on its own.
 DATA_HEADS = {
@@ -211,43 +209,6 @@ DATA_HEADS = {
     # PK13: they print or speak their arguments and run none of them.
     "say", "logger", "wall", "notify-send", "terminal-notifier",
 }
-# Wrappers: run the rest of the words as the command. Value-taking options
-# per wrapper, so `sudo -u name claude` reaches `claude`, not `name`.
-WRAPPER_OPTS = {
-    "env": {"-u", "-C", "-P", "--unset", "--chdir"},
-    "nohup": set(), "exec": {"-a"}, "builtin": set(), "time": set(),
-    "nice": {"-n"}, "caffeinate": {"-t", "-w"},
-    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "-T"},
-    "doas": {"-u", "-C"},
-    "xargs": {"-I", "-L", "-n", "-P", "-s", "-d", "-E", "-a", "-J", "-R", "-S"},
-    "timeout": {"-s", "-k", "--signal", "--kill-after"},
-    "gtimeout": {"-s", "-k", "--signal", "--kill-after"},
-    "stdbuf": {"-i", "-o", "-e"}, "ionice": {"-c", "-n", "-p"},
-    "taskset": {"-c"}, "chrt": set(), "setsid": set(), "unbuffer": set(),
-    "watch": {"-n", "-d"}, "flock": {"-w", "-E"},
-    "npx": {"-p", "--package"}, "bunx": {"-p", "--package"},
-    # PK13: a multiplexer's or a service runner's own options, so the word
-    # after them is the command it runs (`screen -dm claude -p x`).
-    # `-r`, `-x` and `-ls` take a session's name and run nothing (DP9);
-    # `-L` turns logging on and takes no value, `-Logfile` does.
-    "screen": {"-S", "-t", "-c", "-e", "-p", "-h", "-T", "-s", "-Logfile",
-               "-r", "-R", "-x", "-ls", "-list", "-wipe"},
-    # 210/650: runners that start the command after their own options and a
-    # socket or session name (`dtach -c sock claude`, `abduco -c w claude`);
-    # their attach modes take the name and run nothing (`abduco -a claude`).
-    "dtach": {"-a", "-A", "-c", "-n", "-N", "-p", "-e", "-r"},
-    "abduco": {"-a", "-A", "-c", "-n", "-e"},
-    "reattach-to-user-namespace": set(),
-    "systemd-run": {"-u", "--unit", "-p", "--property", "-E", "--setenv",
-                    "--description", "--slice", "--uid", "--gid", "-M",
-                    "--machine", "-H", "--host", "--working-directory",
-                    "--service-type", "--on-active", "--on-calendar",
-                    "--on-boot", "--on-startup", "--on-unit-active",
-                    "--on-unit-inactive", "--timer-property"},
-}
-# Wrappers whose short options cluster as getopt reads them, so the value of
-# `-dmS name` or `-ds name` is the word after the cluster (DP9).
-CLUSTERED = {"screen"}
 # tmux subcommands whose remaining words are a command to run, or keys typed
 # into a pane (PK13). Options that take a value, so `-s claude` is a name.
 TMUX_RUNS = {"new", "new-session", "neww", "new-window", "splitw",
@@ -284,46 +245,21 @@ AWK_CMD = re.compile(r"system\s*\(\s*" + _AWK_STR + r"|\|&?\s*" + _AWK_STR
 CONSOLE = r"console\.(?:log|info|warn|error|debug)"
 PRINT_CALL = re.compile(
     r"(?<![\w.$])(" + CONSOLE + r"|print|printf|puts|say|warn|alert)\s*\(\s*$")
-# What a process substitution leaves in its place: a path the shell reads.
-PSUB = "/dev/fd/psub"
-# What every substitution leaves beside it: a mark naming it, so the text its
-# `echo` printed is read only where that substitution is what a shell runs,
-# not wherever a later `-c` or `eval` appears (DP9).
-SUB_MARK = re.compile(r"\x00(\d+)\x00")
-_SUB_IDS = itertools.count()
-# Positional words a wrapper takes before the command (`timeout 60 cmd`).
-WRAPPER_POSITIONALS = {"timeout": 1, "gtimeout": 1, "taskset": 1, "chrt": 1,
-                       "flock": 1}
 PACKAGE_RUNNERS = {"npm": {"exec", "x"}, "pnpm": {"exec", "dlx"},
                    "yarn": {"exec", "dlx"}}
-SEPARATORS = set(";&|()\n")
-ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-REDIRECT = re.compile(r"[<>&]+")
 VAR_WORD = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
-VAR_IN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 POSITIONAL_ALL = {"$@", "$*", "${@}", "${*}"}
 POSITIONAL_ONE = re.compile(r"\$\{?([1-9])\}?")
 # A word whose literal part could spell the binary, the rest unresolved.
 FUZZY = "claude?"
 CLAUDE_VAR = re.compile(r"(?i)claude(_?(bin|cli|cmd|exe|path))?")
-SHELL_C = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-ARITH = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
 # `$(command -v claude)`, `$(which claude)`, `` `which claude` ``: the
 # substitution yields the binary's path, so it stands for the binary.
 LOOKUP_SUBST = re.compile(
     r"\$\(\s*(?:command\s+-v|which|type\s+-p|whence\s+-p)\s+claude\s*\)"
     r"|`\s*(?:command\s+-v|which|type\s+-p|whence\s+-p)\s+claude\s*`")
-SHELL_FED = re.compile(
-    r"(?:^|[;&|(])\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*"
-    r"(?:(?:sudo|env|nohup|exec|command|time|nice)\s+(?:-\S+\s+)*)*"
-    r"(?:\S*/)?(?:bash|sh|zsh|dash|ksh|at|batch)\b")
 MAX_DEPTH = 4
 PACKAGE_TAG = re.compile(r"(?:latest|next|beta|alpha|canary|stable|v?\d[\w.+-]*)")
-# ssh's options that take a value: the word after them is data, not the
-# destination (210/570). The first other word is the destination; the rest
-# is the remote command, read as code.
-SSH_OPTS = set("BbcDEeFIiJLlmOoPpQRSWw")
 
 
 def deny(reason):
@@ -340,108 +276,6 @@ RULE = (
     "it explicitly, state the tier in your reply, and never ask the principal "
     "which tier to use."
 )
-
-
-def strip_heredocs(cmd):
-    """Drop heredoc bodies: their text is data (a commit message, a file),
-    not commands, and may mention `claude -p` harmlessly. A body fed to a
-    shell (`bash <<EOF`, `cat <<EOF | sh`) is code: it is returned to be read."""
-    lines, out, code, i = cmd.split("\n"), [], [], 0
-    while i < len(lines):
-        line = lines[i]
-        out.append(line)
-        i += 1
-        fed = bool(SHELL_FED.search(line))
-        for _q, tag in HEREDOC.findall(line):
-            body = []
-            while i < len(lines) and lines[i].strip() != tag:
-                body.append(lines[i])
-                i += 1
-            i += 1  # the terminator line
-            if fed:
-                code.append("\n".join(body))
-    return "\n".join(out), code
-
-
-def scan(cmd):
-    """One quote-aware pass: drop comments (an unquoted `#` that starts a
-    word, as the shell does, not shlex's `#` anywhere), and lift out command
-    substitutions (`$( )`, backticks) to be read as commands of their own.
-    Single-quoted text is literal and left alone. Each substitution leaves a
-    mark in its place; `spans` pairs each mark's number with its text."""
-    out, spans, i, n, sq, dq = [], [], 0, len(cmd), False, False
-    while i < n:
-        c = cmd[i]
-        if sq:
-            out.append(c)
-            sq = c != "'"
-            i += 1
-            continue
-        if c == "\\" and i + 1 < n:
-            out.append(cmd[i:i + 2])
-            i += 2
-            continue
-        if c == "'" and not dq:
-            sq = True
-        elif c == '"':
-            dq = not dq
-        elif c == "#" and not dq and (i == 0 or cmd[i - 1] in " \t\n;&|()"):
-            j = cmd.find("\n", i)
-            i = n if j < 0 else j
-            continue
-        elif c == "`":
-            j = cmd.find("`", i + 1)
-            j = n if j < 0 else j
-            k = next(_SUB_IDS)
-            spans.append((k, cmd[i + 1:j]))
-            mark = "\x00%d\x00" % k
-            out.append(" " + mark + " " if dq else " " + mark + " ; ")
-            i = j + 1
-            continue
-        elif (c == "$" or (c in "<>" and not dq)) and cmd.startswith("(", i + 1):
-            # `$( )`, and a process substitution `<( )` / `>( )` (PK13d).
-            psub = c != "$"
-            depth, j = 0, i + 1
-            while j < n:
-                if cmd[j] == "(":
-                    depth += 1
-                elif cmd[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                j += 1
-            k = next(_SUB_IDS)
-            spans.append((k, cmd[i + 2:j]))
-            mark = "\x00%d\x00" % k
-            out.append(" " + PSUB + mark + " " if psub
-                       else " " + mark + " " if dq else " " + mark + " ; ")
-            i = j + 1
-            continue
-        out.append(c)
-        i += 1
-    return "".join(out), spans
-
-
-def tokens(cmd):
-    lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()<>\n")
-    lex.whitespace = " \t\r"
-    lex.whitespace_split = True
-    lex.commenters = ""
-    return list(lex)
-
-
-def segments(toks):
-    """Yield (words, the separator before them)."""
-    seg, sep = [], None
-    for t in toks:
-        if t and set(t) <= SEPARATORS:
-            if seg:
-                yield seg, sep
-            seg, sep = [], t
-        else:
-            seg.append(t)
-    if seg:
-        yield seg, sep
 
 
 class Ctx:
@@ -546,18 +380,6 @@ def unwrap(words, ctx):
     return words
 
 
-def strip_command_opts(args):
-    """`command`'s own leading options; None for a lookup (`-v`, `-V`)."""
-    rest = list(args)
-    while rest and rest[0].startswith("-") and rest[0] != "-":
-        a = rest.pop(0)
-        if a == "--":
-            break
-        if "v" in a[1:] or "V" in a[1:]:
-            return None
-    return rest
-
-
 def string_literals(code):
     """Runs of comma-joined string literals in program text, each a (list,
     the program text before the run's first literal)."""
@@ -644,51 +466,6 @@ def git_hit(args, ctx, depth):
     return None
 
 
-def takes_value(opt, vals, clustered=True):
-    """Whether short option word `opt` leaves its value to the next word: it is
-    a value-taking option, or (getopt) a cluster such as `-ds` whose first
-    value-taking letter is its last, so `-dsw` carries its value itself."""
-    if opt in vals:
-        return True
-    if not clustered or not re.fullmatch(r"-[A-Za-z]{2,}", opt):
-        return False
-    for k, ch in enumerate(opt[1:], 1):
-        if "-" + ch in vals:
-            return k == len(opt) - 1
-    return False
-
-
-def skip_wrapper(head, args):
-    vals = WRAPPER_OPTS.get(head, set())
-    npos = WRAPPER_POSITIONALS.get(head, 0)
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a == "--":
-            i += 1
-            break
-        if a.startswith("-") and len(a) > 1:
-            i += 2 if takes_value(a, vals, head in CLUSTERED) else 1
-            continue
-        if npos and command_name(a, Ctx(set())) not in CLAUDE_NAMES:
-            npos -= 1
-            i += 1
-            continue
-        break
-    return args[i:]
-
-
-def printed(args):
-    """What `echo`/`printf` prints: its words past its own leading options
-    (`-n`, `-e`), a dashed word after them kept (`claude --version`, DP9)."""
-    i = 0
-    while i < len(args) and args[i].startswith("-") and len(args[i]) > 1:
-        i += 1
-        if args[i - 1] == "--":
-            break
-    return " ".join(args[i:]).replace("\\n", "\n")
-
-
 def echo_texts(body):
     """The text each `echo`/`printf` in `body` prints, as a list."""
     try:
@@ -719,6 +496,11 @@ def read_texts(ctx, depth, words):
 def unmark(text, ctx):
     """`text` with each substitution's mark replaced by what its echo printed."""
     return SUB_MARK.sub(lambda m: " ".join(ctx.sub_texts.get(int(m.group(1)), [])), text)
+
+
+def skip_wrapper(head, args):
+    """The words a wrapper runs, never skipping the binary as a positional."""
+    return past_options(head, args, lambda a: command_name(a, Ctx(set())) in CLAUDE_NAMES)
 
 
 def tmux_hit(args, ctx, depth, model_set):

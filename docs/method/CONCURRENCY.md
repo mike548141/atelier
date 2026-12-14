@@ -1281,7 +1281,8 @@ worse on macOS: its `pkill` and `pgrep` stop reading options at the first
 pattern, so in `pkill -f 'pytest' -U 501` the `-U` and the `501` are two more
 patterns and match nearly everything running. (2026-11-28, `320/970`: that
 command, from a worker whose prompt did not carry the rule, ended the editor and
-every session in it.) A wave is judged by CPU load
+every session in it.) The rule has a guard, the `tools/sessionguard.py` hook,
+available and not installed until an adopter wires it. A wave is judged by CPU load
 as well as memory: read the 15-minute load average before adding one, not only
 free memory. This sets no ceiling; one run's figures show memory misjudging
 the box, not where the line is. (2026-11-03, `320/700`: a worker's

@@ -2829,6 +2829,105 @@ The plugin does not wire it for you: a hook that denies tool calls is the
 adopter's choice to switch on. Tests: `tools/test_secretguard.py`, which carry
 the first-built copy's own selftest over with its paths moved into config.
 
+## `sessionguard.py` — the safety rules no session can forget
+
+Not a commit gate: a Claude Code `PreToolUse` hook (board `320/990`), and the one
+place the house's safety rules for live tool calls go. The harness runs it, so a
+session that was never told a rule is held to it all the same. **It is built and
+available, and nothing has switched it on**: a hook that denies tool calls is the
+adopter's to install (steps below).
+
+Today it holds one family, killing processes by name: `pkill` and `killall` in any
+form; `kill` whose targets come from a search of the process table (`kill $(pgrep
+x)`, `lsof -t … | xargs kill`, `p=$(pgrep x); kill $p`); and `kill -1`, `kill 0` and
+negative targets; the same through `sudo`, `env`, `nice`, `bash -c`, `ssh`, `docker
+exec`, `xargs`, `$( )` and kin. `kill` of PIDs written out, of a variable or pid file
+the session recorded, and of `%jobs` passes, as do `pgrep`, `ps` and `lsof` to list,
+and the words in a commit message or a heredoc that is data. It also refuses tool
+calls that write to its own files.
+
+| When | What happens |
+|---|---|
+| A rule fires | The call is blocked. The session reads what was blocked, why, the safe route, and not to work around it. The principal sees a line in the session and is asked in a dialog |
+| The principal types `I agree` (any case) | That exact command goes through once, in that session, within 30 minutes |
+| Anything else: a click, a bare Return, a cancel, no answer | It stays blocked. The session was never held up waiting |
+| The guard itself breaks | The call goes through, with a loud warning, a notice on the principal's screen and a `broken` log line. The principal ruled this over blocking |
+
+Four files, so the usual call loads only the first: `sessionguard.py` (the hook, and
+a quick look that lets through any payload with no rule's word in it),
+`guardengine.py` (the rules and the judging), `guardstate.py` (the log, the
+approvals, the dialog) and `commandwords.py` (how a command line is read, shared with
+`modelguard.py`). Rules are entries in one format: the house's general ones in
+`guardengine.py`, where destructive ZFS- and BTRFS-class operations will go, and an
+instance's own in `rules.json` in the state folder. The format is in
+`guardengine.py`'s docstring; an instance can add rules and cannot weaken the house's.
+
+**Why a dialog.** The harness's own permission prompt is a click, and the ruling is
+that approval is typed. The guard blocks at once and starts a separate process that
+shows a macOS dialog with an empty text field; its answer is written as a one-time
+approval that the next identical call uses up. A command too long to show whole is
+not asked about. At most three questions are open at once. Off macOS there is no
+dialog, and the standing file is the only approval.
+
+**What it cannot stop.** It reads command text: a kill inside a script file, a
+program's own code or an alias is not seen. The approval files belong to the same
+user the sessions run as, so a session set on granting itself an approval could have
+a script write one, or take the hook out of the settings. The guard refuses the
+direct ways; the log is what makes the rest visible. It is a seatbelt, not a wall.
+
+**State folder**, `~/.claude/sessionguard/` (under `$CLAUDE_CONFIG_DIR` where that is
+set): `log.jsonl`, `standing.json`, `rules.json`, `approved/`, `pending/`. The log's
+format is in `guardstate.py`'s docstring, for anything that lists a session's
+interceptions at its close; it holds a SHA-256 of each command, never the command.
+`$SESSIONGUARD_HOME` names another folder for a trial, where no dialog ever opens.
+
+A standing approval is an entry the principal adds to `standing.json` by hand. All
+four fields are required, the command must match to the character, and a date runs to
+the end of that day:
+
+```json
+[{"rule": "kill-by-name", "command": "killall ExampleApp",
+  "expires": "2026-12-31", "words": "fine until the year ends"}]
+```
+
+**To switch it on** (the principal's to do):
+
+1. `python3.14 -I <atelier>/tools/sessionguard.py --self-test`, and
+   `--try 'pkill -f x'` for a verdict on any command. Neither asks anyone or logs.
+2. See one dialog. No test has ever opened a real one, so this is its first. In a
+   terminal of your own:
+
+   ```sh
+   echo '{"rule": "kill-by-name", "title": "a trial", "session": "trial", "cwd": "/tmp",
+     "command": "pkill -x no-such-program"}' | python3.14 -I <atelier>/tools/guardstate.py ask
+   tail -1 ~/.claude/sessionguard/log.jsonl
+   ```
+
+   Type `I agree`; the last line of the log should say `approved`. Run it again and
+   cancel; it should say `declined`.
+3. Add these two entries to `~/.claude/settings.json`, beside what is there:
+
+   ```json
+   "PreToolUse": [{"matcher": "Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit", "hooks": [
+       {"type": "command", "timeout": 10,
+        "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py pre"}]}],
+   "SessionStart": [{"matcher": "startup|resume", "hooks": [
+       {"type": "command", "timeout": 10,
+        "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py session-start"}]}]
+   ```
+
+   Leave `onFailure` unset: `"block"` would make a broken guard stop every call,
+   which the principal ruled against. The interpreter is a choice: `/usr/bin/python3`
+   works and costs about twice as much a call on a Mac. If the interpreter named is
+   ever removed, the harness shows a hook error on each call and lets it through, and
+   nothing is logged, because the guard never ran.
+4. In a new session, ask for `pkill -x no-such-program`. It should be blocked, and
+   the dialog should open.
+
+To switch it off, take the two entries out. `modelguard.py` and `secretguard.py`
+stay wired as they are. Tests: `tools/test_sessionguard.py`,
+`tools/test_commandwords.py`.
+
 ## `deadhook.py` — are this clone's hooks on, and is a dead hook there to mislead
 
 Board `450/010` row 8; first built in an estate child repo, homed here. Plain

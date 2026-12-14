@@ -88,3 +88,62 @@
         for every content tool, plus a rewrite of named risky reads; revisit
         after a test of whether redacted output still shows on screen and in
         the transcript.
+
+      **2026-12-14, the first slice is built, not installed.** The engine and
+      one family, killing by name: `tools/sessionguard.py` (the hook),
+      `guardengine.py` (rules, judging), `guardstate.py` (log, approvals,
+      dialog), and `commandwords.py`, the tokeniser moved out of `modelguard.py`
+      so both share it. Nothing under the principal's `~/.claude` was touched
+      and no dialog was opened. How to use and install it: `tools/README.md`
+      § *`sessionguard.py`*.
+
+      *How the rulings are met.* A block tells the session what, why, the safe
+      route and not to work around it. The typed approval is a macOS dialog with
+      an empty text field, run as a separate process so the session carries on;
+      `I agree` writes a one-time approval for that command in that session.
+      Standing approvals are a file the guard refuses to let a tool call write.
+      A broken guard lets the call through with a warning in the session, a
+      notice on screen and a log line. One reading of "fails safe", the builder's
+      and not a ruling: once a rule has fired, trouble with the log, an approval
+      or the dialog leaves the command blocked; only a guard that could not judge
+      lets it by.
+
+      *Another reading, the builder's.* A variable is allowed, except one the same
+      command filled from the process table (`p=$(pgrep x); kill $p`, or a loop
+      over one): that kill's targets come from a pattern. In the replay this is
+      how nearly every `kill` by pattern was written.
+
+      *Replay,* read-only over the principal's transcripts (394,737 Bash calls).
+      A seeded sample of 8,000: 10 blocked, all read, all real kills by name. All
+      7,267 calls holding the word "kill": 474 blocked, every one a kill by name,
+      pattern or group and none a mention in text (420 are a plain `pkill` or
+      `killall` starting a command, checked by a second, separate pattern; the
+      other 54 were read). About five of those were
+      arguably safe: loops that checked each process's folder or parent before
+      the kill, and one signal to everything inside one container. Their route is
+      to list, then kill by number. Not caught, seen in the same read: a kill in
+      a script written by one command and run by a later one, and one passed to a
+      shell function the command defines.
+
+      *Cost,* on Python 3.14, 5-minute load 10 to 12, median of 40: an ordinary
+      call 60 ms against 55 ms for the bare interpreter; a call naming `kill`
+      about 100 ms, under 2% of calls. A burst of 24: slowest 200 ms ordinary,
+      317 ms when all 24 are blocked (the design's budget is 300). The two
+      existing guards cost about 250 ms each on the system Python in the same run.
+      `modelguard.py` gave the same answer before and after the move on 15,267
+      replayed commands plus 911 that name `claude` with a flag.
+
+      *Left, by slice:* (1) `ccclose` lists interceptions and breakages from the
+      log (format in `guardstate.py`); until then they show only in the log and
+      on screen. (2) Output-side secrets. (3) Login items, told from clock
+      schedules. (4) ZFS- and BTRFS-class operations, as house verb rules; the
+      format for them is in and tested. (5) Data-loss rules, watch-only for a
+      week first; `observe` is in. (6) `modelguard` and `secretguard` absorbed
+      into the one process, which is where the saving in cost comes from. Until
+      (6) the new hook is an added cost. Other ways to stop a program by name
+      (`launchctl kickstart -k`, quitting an app by script, `fuser -k`) are not in
+      this rule.
+
+      🎯 **For the principal, to switch it on:** whether to install it, now or
+      after its cold review. It needs two entries in his user settings, and
+      one real dialog tried first by him, because no test has ever opened one.
