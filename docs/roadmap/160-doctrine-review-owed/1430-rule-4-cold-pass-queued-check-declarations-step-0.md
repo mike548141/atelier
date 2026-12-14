@@ -38,3 +38,7 @@
       wrong reasons in the registry, one doc mirror; recommended as one `floor.py`
       lane, in a bulk yes. CD8–CD14: notes carried into the group lanes.
       Routing: findings land in a build lane on `tools/floor.py`; none is applied.
+      🧩 2026-12-14 (queue run 4817868d): **CD2 fixed.** The six declarations, the README and
+      the design note no longer call the allow-marker question open; they say he answered it
+      on 2026-11-12 and that each check's own `fits` answer is what is left (`115/120`).
+      The other findings here still wait for him.

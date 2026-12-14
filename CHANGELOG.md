@@ -24,6 +24,8 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   exist" states where you looked** (§ 18, `320/640`).
 - **An issue the principal states in passing goes onto a board before the turn ends** (`RECORD.md`,
   `320/640`).
+- `floor.py --declarations` no longer says six checks wait on an open question about allow-markers: the
+  principal answered it on 2026-11-12 (`160/1430` CD2, `160/1440` AN4). No check behaves differently.
 - A test now holds the board's printed rebuild command to the hook's own way of finding the tools
   (`290/060`).
 

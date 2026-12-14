@@ -3493,16 +3493,19 @@ class DeclarationRegistryTest(unittest.TestCase):
                 self.assertIn(d.posture, floor.POSTURES)
                 self.assertTrue(d.posture_cost.strip())
 
-    def test_the_open_marker_question_is_carried_not_settled(self):
-        """GUARDS.md leaves open whether an allow-marker brings a licensing
-        context inside the window. A check whose answer depends on it says so
-        and states no `fits`, so step 0 cannot quietly decide it."""
+    def test_no_window_calls_the_marker_question_open(self):
+        """The principal's answer of 2026-11-12 is in GUARDS.md: a reasoned
+        allow-marker counts as bringing the licensing context inside the
+        window. These checks kept printing the question as open a month later
+        (160/1430 CD2, 160/1440 AN4). What each still owes is its own `fits`
+        answer, so the window stays unmet and says that."""
         for name in ("leakscan", "sizescan", "datescan", "attribscan",
                      "namescan", "quotescan"):
             with self.subTest(check=name):
                 window = floor.BY_NAME[name].declares.window
                 self.assertIsInstance(window, floor.Unmet)
-                self.assertIn(floor._MARKER_OPEN, window.reason)
+                self.assertIn(floor._MARKER_COUNTS, window.reason)
+                self.assertNotIn("open question", window.reason)
 
     def test_the_registry_reads_without_a_missing_field(self):
         report = floor.declarations_report(floor.Config(), TOOLS_DIR, TOOLS_DIR)

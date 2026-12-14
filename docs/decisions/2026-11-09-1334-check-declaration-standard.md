@@ -208,6 +208,8 @@ the bar"* is on this reading a low estimate.
 - **Whether an allow-marker brings a licensing context inside the window**
   (`GUARDS.md` names it as open). Group A cannot finish without it, and every
   scanner with a marker depends on the answer.
+  *Answered 2026-11-12 UTC, after this note: yes, where the marker carries its
+  reason; a bare marker exempts nothing (`GUARDS.md` § Before building a check).*
 - **Where the threat-model declaration lives** (`GUARDS.md` § *Declare the threat
   model*, not decided there). The `Declares` shape has room for it; whether it
   joins this slot is a separate call.

@@ -50,3 +50,7 @@
       change the asking rule, so a re-check pass follows those edits.
       Review: `docs/reviews/2026-11-14-0300-the-2026-11-12-answers-cold.md`
       (sibling folded, review log opened at the end).
+      🧩 2026-12-14 (queue run 4817868d): **AN4 fixed.** The six declarations, the README and
+      the design note no longer call the allow-marker question open; they say he answered it
+      on 2026-11-12 and that each check's own `fits` answer is what is left (`115/120`).
+      The other findings here still wait for him.

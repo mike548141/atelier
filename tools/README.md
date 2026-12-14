@@ -3140,10 +3140,10 @@ The citation grammar is `docs/method/<file>.md § Heading` or `docs/build/<file>
 § Heading`, a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`; replays
 are `tools/test_x.py::Class.test_name`.
 
-**One question is carried, not settled.** `GUARDS.md` leaves open whether an
-allow-marker brings a licensing context inside the evidence window. A check that
-blocks, or will on a date, and leans on a marker states `window` as `Unmet` and
-names that question.
+**A reasoned allow-marker counts.** `GUARDS.md` § *Before building a check* settled
+on 2026-11-12 that one brings the licensing context inside the evidence window.
+The checks that lean on a marker still state `window` as `Unmet`, because each
+one's own `fits` answer is not written yet (`115/120`).
 
 ## `report.py` — the shared exit-code contract and report lines
 

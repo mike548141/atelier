@@ -724,14 +724,14 @@ _WINDOW_UNSTATED = Unmet("planes readable from the registry argv and comments; "
                          "licensing context not stated", _OWED)
 _POSTURE_UNDECLARED = Unmet("undeclared: neither cheap-failure nor "
                             "forbids-the-act is stated", _OWED)
-# Carried, not settled: `GUARDS.md` § Before building a check leaves open whether
-# an allow-marker brings a licensing context inside the evidence window, and the
-# design note says every scanner with a marker depends on the answer. A check
-# with a marker that blocks, or will block on a date, cannot state its `fits`
-# until that is decided. A warn-only check does not enforce, so it can.
-_MARKER_OPEN = ("the fits answer waits on the open question whether an "
-                "allow-marker brings the licensing context inside the window "
-                "(GUARDS.md, Before building a check)")
+# Settled 2026-11-12: a reasoned allow-marker brings the licensing context inside
+# the evidence window (`GUARDS.md` § Before building a check). So these windows
+# wait on no question any more, only on someone writing the `fits` answer: that
+# the rule needs this context, the marker supplies it, and the corpus shows how
+# often one is needed.
+_MARKER_COUNTS = ("a reasoned allow-marker brings that context inside the "
+                  "window (GUARDS.md, Before building a check); the fits "
+                  "answer is still to be written")
 
 # The registry. Adding a line here is how a new policy reaches the whole estate.
 SCANNERS: tuple[Scanner, ...] = (
@@ -788,7 +788,7 @@ SCANNERS: tuple[Scanner, ...] = (
                         "paraphrase passes",
             window=Unmet("states what would license a match (a recorded "
                          "purpose, a term the list does not name); "
-                         + _MARKER_OPEN, _OWED),
+                         + _MARKER_COUNTS, _OWED),
             posture=_POSTURE_UNDECLARED,
         ),
     ),
@@ -924,7 +924,7 @@ SCANNERS: tuple[Scanner, ...] = (
                         "so prose-shaped cold content is detected by nothing",
             window=Unmet("cold content has no hatch; harvest integrity has "
                          "a header marker, so one answer cannot cover both; "
-                         + _MARKER_OPEN, _OWED),
+                         + _MARKER_COUNTS, _OWED),
             posture="forbids-the-act",
             posture_cost="a repo may not keep a flat running log or switch "
                          "the gate off (from 2026-12-09); the remedy is the "
@@ -1005,7 +1005,7 @@ SCANNERS: tuple[Scanner, ...] = (
                         "carry its date, and seeing that needs the edit's "
                         "intent, which the check does not read",
             window=Unmet("states what would license a match (a mention, a "
-                         "quotation); " + _MARKER_OPEN, _OWED),
+                         "quotation); " + _MARKER_COUNTS, _OWED),
             posture=_POSTURE_UNDECLARED,
         ),
     ),
@@ -1296,7 +1296,7 @@ SCANNERS: tuple[Scanner, ...] = (
                             "names an incident", _OWED),
             purpose_gap="the rule wants an attribution to be true; the check "
                         "reads its form, and a quotation can be invented",
-            window=Unmet("reads added lines only; " + _MARKER_OPEN, _OWED),
+            window=Unmet("reads added lines only; " + _MARKER_COUNTS, _OWED),
             posture=_POSTURE_UNDECLARED,
         ),
     ),
@@ -1397,7 +1397,7 @@ SCANNERS: tuple[Scanner, ...] = (
                             "names one", _OWED),
             purpose_gap=_GAP_UNSTATED,
             window=Unmet("reads leakscan's terms over titles and branch "
-                         "names; " + _MARKER_OPEN, _OWED),
+                         "names; " + _MARKER_COUNTS, _OWED),
             posture=_POSTURE_UNDECLARED,
         ),
     ),
@@ -1438,7 +1438,7 @@ SCANNERS: tuple[Scanner, ...] = (
                         "settings key but permissions is invisible to it",
             window=Unmet("reads the message, the guarded paths, the floor "
                          "region and stamps, and the permissions key; "
-                         + _MARKER_OPEN, _OWED),
+                         + _MARKER_COUNTS, _OWED),
             posture=_POSTURE_UNDECLARED,
         ),
     ),
