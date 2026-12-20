@@ -71,3 +71,8 @@
       origin repo included (the design's option B exception does not stand), and past naming is corrected.
       What "the past" reaches, the tracked files and records only or also the published git history, is
       asked next and recorded here.
+      🔁 **Set aside by the principal, 2026-12-20, in his own words, answering the next question (how far
+      back the correction reaches):** *"Put aside my answer to your previous question as I think it needs to
+      be more nuanced than this. You will need to ask it again."* So the ruling above is **not in force**
+      and nothing is built or reworded on it. The question is asked again, in parts, from `420/070`
+      question 1. Until then the rule on naming a private child is unchanged.
