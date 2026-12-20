@@ -27,9 +27,10 @@ session's shell calls rest on it. The failures that matter are silent:
   A missed kill looks like any other allowed call: nothing is logged, nothing is shown.
 - **A false block stops ordinary work in every session at once**, or teaches sessions to word
   around the guard.
-- **A broken guard that is not loud**: the principal ruled that a guard that cannot judge lets
-  the call through *and warns loudly*. A path that lets the call through quietly is the
-  fail-silent he ruled out.
+- **A broken guard that is not loud**: 💬 the principal's answer to a session's question on
+  this (*"Let through, warn loudly"*, an answer, not a ruling) lets the call through when the
+  guard cannot judge, and his requirement says it *"MUST fail noisy"*. A path that lets the
+  call through quietly fails both.
 - **`modelguard` changed by the move**: a moved function that answers differently loosens or
   tightens a live hook with no one having decided it.
 
@@ -223,8 +224,8 @@ Damage each with a probe or confirm it by re-driving; do not reason about it. Pr
 
 ## Scope
 
-The widest the work admits: the intent and the rulings it answers, the design (text guard,
-fast path, fail-open, typed dialog, state folder), the code, the tests, the README and
+The widest the work admits: the intent and the rulings and answers it meets, the design
+(text guard, fast path, fail-open, typed dialog, state folder), the code, the tests, the README and
 `CONCURRENCY.md` text, and the real behaviour of both hooks on this machine. The lenses
 organise it; they do not bound it. Anything not named a non-goal is in scope, and a non-goal
 that fences off the risk is a finding.
@@ -239,11 +240,11 @@ judge whether the README's switch-on steps are honest and complete. `modelguard`
 ## The four lenses
 
 1. **Approach & assumptions.** Is a `PreToolUse` text guard the right control for kill-by-name,
-   and is fail-open-when-broken plus a typed macOS dialog a faithful reading of the rulings (the
-   principal's *"fails safe"*, *"fail noisy"*, *"notified clearly in the session close"*)? Is
-   splitting one hook into four modules, with a byte-search fast path in front, the right way
-   to meet *"super efficient"*, or does the fast path buy speed with a gap? Is sharing one
-   tokeniser between a live hook and a new one the right coupling?
+   and is fail-open-when-broken plus a typed macOS dialog a faithful reading of the rulings
+   and answers (the principal's *"fails safe"*, *"fail noisy"*, *"notified clearly in the
+   session close"*)? Is splitting one hook into four modules, with a byte-search fast path
+   in front, the right way to meet *"super efficient"*, or does the fast path buy speed with
+   a gap? Is sharing one tokeniser between a live hook and a new one the right coupling?
 2. **Correctness & quality.** Work claims 1–14 against the code and the tests. Build a corpus of
    your own kill shapes (not the tests' list) and drive each through `--try`; build a corpus of
    ordinary commands that mention `kill` as data and check none is blocked. Drive `pre` with
@@ -251,9 +252,9 @@ judge whether the README's switch-on steps are honest and complete. `modelguard`
    `rules.json`, unreadable `standing.json`, an unwritable state folder, a judgement past the
    alarm) and read what the session would see. Drive `guardstate.answer` with a stand-in dialog
    for each reply. Diff each function moved into `commandwords.py` against its parent version.
-3. **Completeness / harvest.** What the rulings asked for against what landed in this slice;
-   which of them the slice leaves to later and says so; V3 mirror sites for the kill rule and
-   the guard (start from `python3 tools/coldsweep.py --root . --also-exclude
+3. **Completeness / harvest.** What the rulings and answers asked for against what landed in
+   this slice; which of them the slice leaves to later and says so; V3 mirror sites for the
+   kill rule and the guard (start from `python3 tools/coldsweep.py --root . --also-exclude
    docs/roadmap/320-child-filed-findings-via-pointing-up --also-exclude
    docs/roadmap/160-doctrine-review-owed --also-exclude CHANGELOG.md
    "sessionguard|pkill|killall|kill by name|kill-by-name"` and widen it); whether the self-test
