@@ -1,8 +1,8 @@
 # Cold review — `licenscan` reads CC0-1.0, tells 0BSD from ISC, and reads Zlib (`160/1730`)
 
-**Status: ACT 1 WRITTEN 2026-12-20 UTC — Not ready to use (the brief's word: FAIL) on the whole
-table: 1 MAJOR, 4 MODERATE, 4 minor, 3 notes; the delta's own lines alone, Sound with findings.
-Act 2 (reconcile against the held sibling) has NOT run; no finding is decided.**
+**Status: REVIEWED 2026-12-20 UTC, acts 1 and 2 written — Not ready to use (the brief's word:
+FAIL) on the whole table: 1 MAJOR, 4 MODERATE, 4 minor, 3 notes; the delta's own lines alone,
+Sound with findings. Unchanged at reconcile. No finding is decided: all await the principal.**
 Briefed 2026-11-29 UTC by a subagent worker (Opus 5.5) of headless brief-writer 8a554ca5
 for the 2026-11-30 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1730-rule-4-cold-pass-queued-licenscan-cc0-0bsd-zlib.md`
@@ -816,3 +816,402 @@ finding is fixed before use*.
 - [ ] `160/1730 LC10`–`LC12` (notes): record; `LC12` asks for a fresh prefix next time.
 - [ ] Whether any child repo carries GPL-3.0, MPL-2.0, EPL-2.0, a second LICENSE-named file or a
       0BSD body declared as ISC was not checked by this pass (no child was opened).
+
+### Reconcile
+
+Act 2, 2026-12-20 UTC, by the same reviewer (`claude-fable-5-2`). Nothing above this heading was
+changed. Notes on act-1 findings are notes; act-1 text stands as written.
+
+**Release.** Act 1 was committed and pushed by the orchestrator as `764ee3b3` (checked:
+`git log -1` in `<review-worktree>`, tree clean) before anything below was opened. The release
+message, received 11:35Z, verbatim with the one absolute path replaced by `<HELD_COPY>` and
+re-wrapped:
+
+> Act 1 is committed and pushed (764ee3b3 on main), unrevised; act 2 is released. You may now
+> read this one held file, the brief's deferred sibling: "`<HELD_COPY>`" (read-only; do not edit
+> or move it). The rule-2 barred records the brief lists for phase 2 (the 160/1730 item, the
+> intent record 320/890, prior verdicts, the commit's message body) are now open to you too, per
+> the brief's Process. Follow the brief's Phase 2: append `### Reconcile` beneath your act 1
+> verdict in the brief file, never revising act-1 text; any finding formed at reconcile marked as
+> such; overall line restated. Do NOT fold the sibling into the brief yourself: the orchestrator
+> does the fold. Keep appending your review log as before, and clear your scratch directories at
+> the end. Same rules as before: write only the brief and your log, no commit or push, run
+> datescan on the brief before finishing. End with the restated verdict, the tally and "ACT 2
+> SAVED".
+
+It is process only: a path, the order of acts, what to write. It asks nothing about the delta and
+asks for no finding to be revised.
+
+**Opened in this act, in this order:** the sibling (4 facts, 9 questions); the item `160/1730`;
+the intent record `320/890`; the commit's message body (`git log -1 --format=… b0bb859b`); the
+earlier verdict `docs/reviews/2026-08-06-0903-licenscan-e1e2-cold.md` (l.40–60, l.86–112,
+l.140–163); and greps over that file, `2026-10-17-0955-licenscan-advisory-tier-cold.md`,
+`2026-07-10-post-method-review-batch.md` and `docs/roadmap/` for any earlier record of a
+misread licence body. The session log stayed unopened.
+
+#### The commit body and the intent record, screened
+
+| Their claim | Result |
+|---|---|
+| "Nine new assertions fail on the old scanner" (both) | **confirmed**: the delta's test file run over the pre-delta `tools/` gives 84 tests, 9 failures, all nine the delta's |
+| ISC's old needle was 0BSD's opening grant sentence, so a 0BSD LICENSE was named ISC | **confirmed** (act 1: 0BSD → `ISC` at `b0bb859b^`) |
+| Zlib was in the permissive family with no text signature | **confirmed** (act 1: Zlib → unrecognised at `b0bb859b^`) |
+| the ISC fixture "now holds the real opening paragraph" | **confirmed**; it is still a one-paragraph stub (`LC4`) |
+| "check the other public-domain dedications" (what was owed), "the other public-domain and near-PD texts" (what the commit says it checked) | the check stopped at that family. It is the same check that, run over the whole table, finds `LC1`. No overclaim: neither record says the rest of the table was checked |
+
+No claim in either record failed its re-run, and neither contradicts an act-1 finding. One line of
+the intent record adds weight to `LC1`: the reporting child, blocked by a wrong expect-mismatch,
+"left the licence undeclared, which skips `licenscan` entirely". That is a recorded instance of
+what a false block does in practice (the repo leaves the gate), and a GPL-3.0, MPL-2.0 or EPL-2.0
+child meets the same block today.
+
+#### Earlier verdicts
+
+- **`LC9` was found and decided before.** The 2026-08-06 verdict's own `LC5` (a note) is the same
+  class: several LICENSE-class files, `license_bodies[0]` picking by walk order. The principal's
+  decision of 2026-08-06, as that file records it: *"[rejected: accepted as recorded] —
+  pre-existing, rare; name-priority machinery not yet earned by the class"*. Rule 3 asks that he
+  rule with the earlier word in front of him, so the ask on `LC9` names it. What is new since: the
+  earlier probe was `LICENSE` beside `COPYING` and called the order filesystem-dependent; in a git
+  tree it is deterministic byte order, a LICENSE in a sub-directory can win over the root file,
+  and since this delta a vendored Zlib or CC0 file gives the repo a *name* where it used to give
+  "unrecognised". Whether that earns the machinery now is his call; my severity (minor) stands.
+- **`LC12` confirmed.** That verdict used `LC1`–`LC5` on this tool, and the code and changelog
+  still cite them.
+- **`LC1` and `LC5` have no earlier record** in the three verdicts or the board, as far as those
+  searches show. The 2026-10-17 pass exercised GPL-3.0 and MPL-2.0 repos from synthetic fixtures,
+  the same stub shape `LC4` describes, so it could not have met them.
+
+#### Per finding, against the sibling
+
+| Finding | Sibling | Note |
+|---|---|---|
+| `LC1` | F4 (the author's first ask: order and overlap "across every entry", "a licence quoted inside another's text") | The author's own question, answered: it fails on three of the table's own licences. Formed in act 1 from the corpus sweep, before F4 was read. Stands, MAJOR. |
+| `LC2` | Q5; F4 third ask | Q5 asked whether an ISC variant "loses its id (reads as 0BSD)": yes, any whose clause is not the exact words. F4's third ask (a 0BSD body can no longer pass `--expect ISC`) is confirmed. Stands. |
+| `LC3` | F1, F4 second ask, Q1, Q2 | F1's two probes re-run at HEAD: both → `CC0-1.0`, as the brief-writer saw. The author asked whether the one phrase "can fire on a file that merely mentions CC0": it does. **Q2 qualifies my fourth row:** a LICENSE holding only the summary deed is a project that means CC0, so reading it as `CC0-1.0` is defensible, and the second needle I counselled would un-read it. The first three rows carry the finding; weigh the counsel with that cost. Stands. |
+| `LC4` | none | Nothing in the sibling touches the tests. Stands. |
+| `LC5` | F2, F4, Q1, Q6 | F2 states the mechanism as I found it. Q1: MIT with CC0 in either order → `MIT`, and a preamble naming CC0 above an MIT body → `MIT` too, because table order decides, not text order; prose naming both with neither body → `CC0-1.0` (F1). Q6: the bzip2 texts are read as `BSD-2-Clause` (their opening sentence), before and after the delta. Stands. |
+| `LC6` | Q6 | libpng: neither text reads as Zlib; "should it?": no, they are separate SPDX ids. Stands. |
+| `LC7` | Q9 | Q9's suffix forms: `CC0-1.0-only`, `CC0-1.0+`, `cc0-only` all normalise to `CC0-1.0`. Those are not SPDX ids, but the strip is generic (`MIT-only` → `MIT`) and pre-dates the delta; harmless, no finding. Stands. |
+| `LC8` | F3, Q8 | Same observation, reached independently. Q8: yes, a V3 gap, and the adopters it touches are exactly those whose CI passes `--expect`. Stands. |
+| `LC9` | F2 | See *Earlier verdicts*: decided once on 2026-08-06. Stands as minor, with that decision named. |
+| `LC10` | F1 third probe, Q4, Q7 | Q4: the older ISC wording is unrecognised now and was before. Q7: a typographic-quote Zlib body is a plausible paste and fails closed; of the other needles only EPL-2.0's (a spaced hyphen) has the same exposure, none holds a quote character. Stands. |
+| `LC11`, `LC12` | none | Stand. |
+
+Sibling questions not tied to a finding: **Q3** (does the family need a public-domain member?).
+Not for any decision `family()` drives at HEAD: act 1's A4 table shows every blocking verdict
+unchanged or tightened. A separate member would earn its place only if the gate started to judge
+notice-bearing code inside a no-conditions repo, which it reports as an advisory today.
+
+#### Formed at reconcile
+
+No new finding. Three notes, each marked above where it bears: the earlier decision on `LC9`'s
+class; the cost of `LC3`'s counsel to a deed-only LICENSE; the intent record's evidence for
+`LC1`'s weight.
+
+**Seeded-question check (rule 1).** The sibling's nine questions aim at CC0, ISC and 0BSD, Zlib
+and the changelog, which is where act 1's `LC2`, `LC3`, `LC6`, `LC8` and `LC10` sit. `LC1`, `LC4`,
+`LC5` and `LC7` have no seeded question behind them (F4 gestures at `LC1`'s class through the
+author's own words). The largest finding lay outside the seeded questions and inside the brief's
+scope line.
+
+#### Overall, restated
+
+**Not ready to use (the brief's word: FAIL), on the scope the brief sets, the whole recognition
+table: 1 MAJOR (`LC1`, pre-dating the delta), 4 MODERATE, 4 minor, 3 notes. Unchanged by the
+reconcile.** On the delta's own lines alone: Sound with findings (PASS-WITH-FINDINGS). Cycle
+state under `REVIEW.md` § *When a finding is fixed before use*: the MAJOR is an issue, shown by
+command on the publishers' texts, so on the reviewer's classing a fix of it is exercised before
+the table is relied on for those three licences, and a re-check scoped to the fixes would be
+owed; both are the principal's to decide (rule 3), and until he does nothing is applied.
+
+Added to the follow-up checklist:
+
+- [ ] The ask on `160/1730 LC9` names the 2026-08-06 decision on that class.
+- [ ] The ask on `160/1730 LC3` names the deed-only trade-off.
+
+Scratch directories cleared at the end of this act. The orchestrator folds the sibling in below.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-20)
+
+Folded by the pass's headless Opus 5.5 orchestrator (started by drain session
+ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; off-tier, forms no finding). The brief-writer's held
+sibling was never committed to the tree: it was held outside the repo from 2026-11-30 and released
+to the reviewer (`claude-fable-5-2`) by message only after act 1 was committed and pushed
+(`764ee3b3`). Its text follows verbatim. No tool call was refused to the orchestrator or, by its
+log, to the reviewer, in either act.
+
+# Deferred — seeded questions and facts for `2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold` (`160/1730`)
+
+Open only after your act-1 findings are committed. Written by a subagent worker (Opus 5.5) of
+headless brief-writer session 8a554ca5, 2026-11-29 UTC, at `78bf586e`. These are the brief-writer's
+attack angles plus the author's own "what to test hardest" from the item: a floor, never a fence.
+Each is a lead to reconcile against, not a finding.
+
+## Facts the brief-writer observed (4)
+
+F1. `identify_license_text` probes at `78bf586e`:
+    - `"Code is MIT. Docs are under CC0 1.0 Universal."` → `CC0-1.0`
+    - `"Licensed under CC0 1.0 Universal unless noted; some files are GPL."` → `CC0-1.0`
+    - the Zlib warranty and altered-versions sentences with typographic quotes (`‘as-is’`) →
+      `None` (the needle has ASCII `'as-is'`; only whitespace and case are normalised)
+F2. The matcher returns the first entry whose needles are all present, and only `LICENSE_FILENAMES`
+    bodies are fed to it (`license_bodies[0]`, the first such file). A body carrying two licences
+    returns one id.
+F3. A `coldsweep` for `0BSD|CC0` outside `licenscan.py`, its tests and the board found no other
+    surface: no `CHANGELOG.md` entry and no `tools/README.md` line names the new recognitions.
+F4. The item's author asked hardest about: signature order and overlap across every entry, not only
+    the three touched (a body carrying two families' phrases, a licence quoted inside another's
+    text); whether a single-phrase CC0 signature can fire on a file that merely mentions CC0; that a
+    0BSD body can no longer pass an `--expect ISC`.
+
+## Seeded questions (9)
+
+Q1. F1: a dual-licence `LICENSE` ("MIT for code, CC0 for docs") is read as MIT because MIT is
+    earlier; reversed wording, or a preamble that names CC0 above an MIT body, gives what? Is either
+    a misread the gate's contract would call wrong (A2)?
+Q2. Is "CC0 1.0 Universal" present in the canonical SPDX CC0 text exactly as the needle expects
+    (case and spacing aside), and in the common short-form `LICENSE` files projects actually ship
+    (some ship only the summary deed, not the legal code)?
+Q3. CC0 1.0 § 4(a) says no trademark or patent rights are waived or licensed. Is "permissive" the
+    right family for every decision `family()` drives (e.g. a permissive repo licence over a CC0
+    dependency, or the reverse), or does the family need a public-domain member?
+Q4. Older ISC texts (and OpenBSD's template) say "modify, and distribute" without "/or". Are they
+    read as anything now, and were they before?
+Q5. With ISC now requiring the notice clause, is there any ISC variant that loses its id (reads as
+    0BSD) because its notice clause is worded differently?
+Q6. Zlib: the libpng licence and the bzip2 licence share Zlib-like clauses. Does either now read as
+    Zlib, and should it?
+Q7. F1's typographic quote miss: is a smart-quoted Zlib body a realistic input (licences pasted
+    from web pages), and is the same normalisation gap in other needles (`as-is`, `"AS IS"`)?
+Q8. F3: is the absence of a changelog line a V3 gap for adopters whose CI uses `--expect`?
+Q9. Are the new aliases (`cc0`, `cc0 1.0`) consistent with how `normalise_spdx` strips suffixes, so
+    that `CC0-1.0-only` or `CC0-1.0+` do not normalise to something surprising?
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+Appended verbatim by the orchestrator at the fold; no token in it needed a placeholder.
+
+# Review log — atelier 160/1730 (licenscan CC0 / 0BSD / Zlib cold pass)
+
+Reviewer: claude-fable-5-2. Worktree named `<review-worktree>` below. All times UTC.
+
+## Act 1
+
+- 2026-12-20T11:12Z `uptime`: load 35 / 72 / 54 (high; other passes live). `date -u` checked.
+  `git status --short` clean. No earlier log for this pass existed (fresh start, not a resume).
+- Read the brief `docs/reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md` whole (262 lines).
+- Read `docs/method/REVIEW.md` lines 25–669 (rules 1–4, four lenses, re-run rule, V1–V7, lifecycle).
+  Noted: verdict words from 2026-12-13 are Sound / Sound with findings / Not ready to use; the
+  brief (2026-11-29) asks for PASS / PASS-WITH-FINDINGS / FAIL. Will give both.
+- Skipped the session-log step of the read order (rule 2). Did not open docs/sessions/.
+- `git merge-base --is-ancestor b0bb859b HEAD` rc=0. HEAD = 8dba6f21.
+- `python3 tools/coldsweep.py --root <review-worktree> --commit b0bb859b --path tools/licenscan.py
+  --path tools/test_licenscan.py`: subject, stat, diff of 2 files; body not printed; 3 board-store
+  files left out. Delta = +18/-2 in licenscan.py (PERMISSIVE gains CC0-1.0; ISC gets a second
+  needle; Zlib and CC0-1.0 signatures appended after 0BSD; 4 aliases; 1 trove classifier) and +42/-1
+  in test_licenscan.py (ISC fixture lengthened; ZERO_BSD, ZLIB, CC0 fixtures; 5 tests).
+- `git log --format='%h %ad %s' --date=short b0bb859b..HEAD -- tools/licenscan.py
+  tools/test_licenscan.py`: 4 commits (5d68d780, b2f9c929, 3d5f09d5, 56d55d29); the brief knew 3.
+- Read `tools/licenscan.py` at HEAD whole (1042 lines).
+  - Noted l.241, l.554-556: the code cites earlier findings `LC4`, `LC1`, `LC2` "ruled 2026-08-06".
+    The brief prescribes prefix `LC` for this pass -> id collision candidate (note).
+- Scratch: `mktemp -d` -> `<scratch>`; sparse clone (text/ only, depth 1) of
+  github.com/spdx/license-list-data at 8ef412d (2026-12-16), 831 text files. Read-only fetch.
+- `<scratch>/scripts/sweep.py` (run `python3 -I`): imports licenscan from the worktree, runs
+  `identify_license_text` over (a) the canonical body of each of the 17 table ids, (b) all 831 texts.
+  RESULT (a), HEAD: 13 of 17 read as themselves. MISREAD: GPL-3.0-only/-or-later -> AGPL-3.0;
+  LGPL-3.0-only/-or-later -> AGPL-3.0; MPL-2.0 -> AGPL-3.0; EPL-2.0 -> GPL-2.0.
+  ISC, 0BSD, Zlib, CC0-1.0 canonical: each read as itself. ISC canonical also satisfies 0BSD's
+  needle (order protects it).
+  RESULT (b), foreign SPDX texts read as a table id: AGPL-3.0 x15 (incl. CECILL-2.1, MVT-1.1,
+  OSET-PL-2.1); GPL-2.0 x22 (incl. LGPL-2.0, Python-2.0.1, Vim, LPPL, CECILL-2.0); Apache-2.0 x5
+  (FSL-1.1-ALv2, SHL-*); BSD-3-Clause x30 (incl. BSD-4-Clause, Sleepycat); BSD-2-Clause x60 (incl.
+  Apache-1.0/1.1, OpenSSL, PHP-3.x, ZPL, bzip2); MIT x38 (incl. JSON, OFL-1.x, FSL-1.1-MIT, NCSA,
+  MIT-0); ISC x1 (pkgconf); Unlicense x1; Zlib x4 (CryptoSwift, Cube, deprecated_Nunit,
+  zlib-acknowledgement); 0BSD x0; CC0-1.0 x0; MPL-2.0 x0; EPL-2.0 x0 (nothing, itself included).
+- Located the phrases behind the canonical misreads: GPL-3.0 s.13 "Use with the GNU Affero General
+  Public License" + "version 3" (GPL-3.0-only.txt l.182-183); MPL-2.0 s.1.12 names GPL 2.0, LGPL 2.1
+  and AGPL 3.0 (MPL-2.0.txt l.69); EPL-2.0 "Secondary License" names "GNU General Public License,
+  Version 2.0" (EPL-2.0.txt l.28); SPDX's LGPL-3.0 text appends the GPL-3.0 body (l.73 onward).
+- Fetched publisher texts (read-only): gnu.org gpl-3.0.txt, lgpl-3.0.txt; mozilla.org MPL 2.0
+  index.txt; eclipse.org EPL-2.0.txt; creativecommons.org CC0 legalcode.txt (two gnu.org fetches
+  failed: agpl/gpl-2.0 reset or timeout, lgpl-2.1 a 302 page, deleted). Sparse clone of
+  github/choosealicense.com `_licenses` at 08dc3d0 (47 templates, front matter stripped).
+  `<scratch>/scripts/upstream.py` RESULT at HEAD: gpl-3.0 -> AGPL-3.0 (both sources); mpl-2.0 ->
+  AGPL-3.0 (both); epl-2.0 -> GPL-2.0 (both); lgpl-3.0 standalone -> LGPL-3.0 (correct; only SPDX's
+  composite text misreads); cc0, 0bsd, isc, zlib templates each read as themselves. Also: cecill-2.1
+  -> AGPL-3.0, lppl-1.3c and vim -> GPL-2.0, bsd-4-clause -> BSD-3-Clause, ofl-1.1/ncsa/mit-0 -> MIT.
+- `git archive b0bb859b^ tools | tar -x` into `<scratch>/pre` (058d4933), same for b0bb859b into
+  `<scratch>/at`. Same sweeps at PRE: identical misreads for GPL-3.0/LGPL-3.0(SPDX)/MPL-2.0/EPL-2.0,
+  so they pre-date the delta; PRE also 0BSD -> ISC (the reported defect), Zlib/CC0 -> None.
+- Re-run lines (load 19.9 at start): `cd tools && nice -n 10 python3 -m unittest test_licenscan`
+  -> Ran 89 tests, OK, rc=0 (brief saw 84; later commits added tests). `--selftest` -> "selftest
+  OK", rc=0. `licenscan.py <review-worktree>` -> rc=0, headline "all accepted — nothing live;
+  excused, not absent: 7 declaration(s) by allow-marker, 2 file(s) by .licenscanignore"; the words
+  "repo licence Apache-2.0" the brief recorded are NOT in the human output at HEAD (since 56d55d29,
+  report.pass_head l.584-593 drops the clean detail whenever anything is excused); `--json` still
+  has repo_license = Apache-2.0.
+- floor.py l.1782-1788: the floor runs `licenscan --expect {licence} {scope}`, opt-in on a declared
+  `licence`. So under the floor every scan is an --expect scan.
+- `python3 tools/checklist.py --root . --brief <brief> --commit b0bb859b`: 7 shared, 0 local, 4 brief
+  sections. Worked through below.
+- Claim 7 re-driven: scratch repo (SPDX CC0-1.0 text as LICENSE, .atelier-floor.json licence
+  CC0-1.0, README). `licenscan.py --expect CC0-1.0`: PRE rc=1 (expect-mismatch high +
+  unknown-license advisory); at b0bb859b rc=0 "clean — repo licence CC0-1.0"; HEAD rc=0 same. With a
+  pyproject declaring CC0-1.0 too: rc=0. CONFIRMED.
+- `<scratch>/scripts/variants.py` (PRE vs HEAD `identify_license_text`, then --expect at HEAD).
+  Delta-caused changes of reading:
+  - ISC grant sentence + reworded retention clause ("are included in all copies" / "appears"):
+    PRE ISC -> HEAD 0BSD; passes `--expect 0BSD` clean.
+  - ISC grant sentence + an invented non-commercial condition, no notice clause: PRE ISC -> HEAD
+    0BSD; passes `--expect 0BSD` clean. (0BSD's needle ends "is hereby granted" with no full stop,
+    so any ", provided that ..." continuation still matches.)
+  - proprietary text + third-party notice quoting Zlib: PRE None -> HEAD Zlib, `--expect Zlib` clean.
+  - zlib-acknowledgement: PRE None -> HEAD Zlib.
+  - proprietary text saying "NOT released under CC0 1.0 Universal": PRE None -> HEAD CC0-1.0,
+    `--expect CC0-1.0` clean, no advisory.
+  - CC-BY-SA-4.0 body + one line "sample data is CC0 1.0 Universal": PRE None -> HEAD CC0-1.0.
+  - CC-BY-4.0 + CC0 full text in one file: HEAD CC0-1.0. CC0 deed title alone: CC0-1.0.
+  Sound: 0BSD canonical blocks under --expect ISC; ISC canonical blocks under --expect 0BSD; 0BSD
+  with preamble -> 0BSD; 0BSD+ISC in one file -> ISC; MIT+CC0 either order -> MIT; Apache + quoted
+  MIT/Zlib/CC0 -> Apache-2.0; CC0 with no-break spaces -> CC0-1.0; CC-BY-SA-4.0 alone -> None.
+  Friction (not silent): Zlib with smart or double quotes -> None; ISC "and distribute" (an
+  SPDX-accepted ISC variant) -> None and blocks --expect ISC (PRE the same); CC0 short waiver -> None.
+  Pre-existing: MIT + one line naming "GNU General Public License version 2" -> GPL-2.0;
+  proprietary + quoted MIT -> MIT.
+- Read `tools/README.md` l.38-48 and l.1040-1110 (the gate's contract): "LICENSE present +
+  recognised ... a LICENSE body no known SPDX licence matches" is read as custom; limits list names
+  header blindness only; no list of recognised licences anywhere outside the code.
+- `coldsweep` (with the brief's two --also-exclude) for "0BSD|CC0|Zlib|_TEXT_SIGNATURES|PERMISSIVE"
+  and for "\bISC\b|BSD-3-Clause|Unlicense|MPL-2\.0|EPL-2\.0|BSL-1\.0": outside licenscan.py and its
+  test, the only hit is this pass's title in docs/ROADMAP.md. So the table is the one home (V4 ok).
+- `grep -n -i "320/890\|cc0\|0bsd" CHANGELOG.md`: no hit. Other tool changes of 2026-11-23 each
+  carry an entry with an "Adopter action" line (CHANGELOG l.1079-1221). PROPAGATION.md l.28-32:
+  "CHANGELOG.md carries one human-readable line per doctrine change". -> candidate LC (no entry).
+  Disclosure: CHANGELOG l.4807 shows one line naming earlier findings "LC1/LC2" (a reasonless
+  hatch closed); read no further.
+- `git show --stat --format='%h %ad' b0bb859b` (no subject/body placeholders, so no body printed):
+  5 files, 2 code + 3 board-store.
+- REPO-STANDARD.md l.76-79: "LICENSE — one permissive default, chosen per repo. The house default is
+  Apache-2.0". skills/repo/scan.md l.28-30 runs `licenscan.py .` by hand with no --expect.
+- Mutation run, `<scratch>/scripts/mutate.py` on a `git archive HEAD tools` copy; each mutant: the
+  89-test module then --selftest. KILLED: M1 ISC back to one needle (test_zero_bsd_is_not_isc); M2
+  0BSD before ISC (test_isc); M7 CC0 out of PERMISSIVE (test_cc0); M12 trove entry removed; M13
+  alias removed; M14 Zlib signature removed. SURVIVED (suite green): M3 Zlib without needle 2; M4
+  Zlib without needle 1; M5 CC0 first in table; M6 Zlib first in table; M8 CC0 also in
+  STRONG_COPYLEFT; M9 ISC with only the retention needle; M10 0BSD needle shortened to the bare
+  grant opening; M11 CC0 needle weakened to "cc0"; M15 Zlib needle 1 loosened to "as-is".
+  --selftest passed on every mutant, M14 included (it holds no CC0/0BSD/Zlib/ISC check).
+- Several LICENSE files: scratch git repos. Root LICENSE = MIT plus `3rdparty/zlib/LICENSE` (Zlib)
+  and `Data/LICENSE` (CC0): HEAD prints "clean — repo licence Zlib", repo_license_path
+  3rdparty/zlib/LICENSE; PRE read the same file as unrecognised. Root MIT + `Data/LICENSE` (CC0):
+  HEAD `--expect CC0-1.0` clean; `--expect MIT` blocks. Cause: scan_repo l.541 takes
+  license_bodies[0], first in walk order (git ls-files byte order: digits, capitals and dot-names
+  sort before "LICENSE"). Pre-existing; the delta changes the name it yields.
+- `<scratch>/scripts/more.py`: claim 6 spellings all normalise at HEAD (None at PRE). Not
+  normalised: "Creative Commons Zero v1.0 Universal" (SPDX's full name), badge forms "CC0_1.0",
+  "CC0--1.0". `declarations_in` on a pyproject whose classifiers hold only the CC0 trove string ->
+  [] (the extractor's pattern l.318-319 needs "OSI Approved ::"); MIT LICENSE + CC0 classifier ->
+  no finding; control MIT LICENSE + OSI Apache classifier -> high mismatch. -> candidate LC.
+  A4 matrix PRE->HEAD: copyleft header under a CC0 body blocks in both; permissive header under CC0
+  body: advisory unknown-license -> advisory mismatch; CC0 header under Apache/MIT/GPL-2.0 repo:
+  advisory unknown-declaration -> advisory mismatch; pyproject MIT or GPL against a CC0 body:
+  nothing -> high mismatch; pyproject CC0 against MIT body: advisory -> high mismatch. No block
+  lost, none added that the README's table would call wrong. A4 CONFIRMED.
+  Hostile bodies at the 8 MiB cap: identify 0.1-2.3 s; scan_repo worst 11.4 s (alternating
+  whitespace, 2.8M lines through the marker lookup); 1/2/4/8 MiB = 1.2/3.3/4.9/9.8 s, linear.
+- `<scratch>/scripts/counsel.py`: across 831 SPDX texts the HEAD 0BSD needle is in 0BSD, ISC,
+  pkgconf; with a trailing full stop, in 0BSD only. "cc0 1.0 universal" and any "cc0" are in
+  CC0-1.0 only (no other SPDX text names CC0). ISC "and distribute" grant: ISC-Veillard, OSSP,
+  TU-Berlin-2.0, curl. Trial table (GNU titles as "title version N" adjacency): GPL-3.0, LGPL-3.0,
+  MPL-2.0, EPL-2.0 canonical all read as themselves; counsel only, not applied.
+- Catalogue check (read-only fetch): CWE-1333 "Inefficient Regular Expression Complexity", CWE-187
+  "Partial String Comparison" (titles confirmed from cwe.mitre.org); OWASP ASVS 4.0.3 V5.1.3/5.1.4,
+  5.2.2, 5.2.4, 5.5.x and V12.1.1 read from the OWASP/ASVS repository.
+- `git diff b0bb859b HEAD -- tools/licenscan.py` hunk headers + `-U0 | grep` for the table, alias,
+  trove, family and normalise names: no hit; test diff touches none of the delta's fixtures. The 4
+  later commits leave the table, aliases and families as the delta left them.
+- CLI capture, HEAD: gnu.org gpl-3.0.txt as LICENSE + pyproject `GPL-3.0-or-later`, `--expect
+  GPL-3.0` -> rc=1, "LICENSE is AGPL-3.0 but --expect GPL-3.0 was asserted" and "pyproject declares
+  GPL-3.0 but LICENSE is AGPL-3.0 — the repo contradicts itself". Same body, pyproject
+  `AGPL-3.0-only`, `--expect AGPL-3.0` -> rc=0 "clean — repo licence AGPL-3.0, all declarations
+  agree". mozilla.org MPL 2.0 text, no --expect -> rc=0 "clean — repo licence AGPL-3.0"; `--expect
+  MPL-2.0` -> rc=1.
+- `<scratch>/scripts/hatch.py`: a scoped or blanket allow-marker in the LICENSE does not clear a
+  wrong expect-mismatch; dropping LICENSE from the scan yields no-license (high). No hatch.
+- spdx/license-list-XML src/ISC.xml l.20: "and<optional>/or</optional> distribute" (the older
+  "and distribute" wording is ISC by SPDX's template; l.10 notes the 2007 change). Zlib.xml l.15
+  has the straight-quote 'as-is'.
+- test_licenscan.py l.1-50 and the IdentifyText list: every body fixture is a 1-3 line stub
+  ("fictional fixture — the SPDX shape is what's under test"); no fixture is a whole licence text;
+  no test asserts a body is NOT a given id for the delta's three.
+- /security-review: NOT RUN. It reads the session's pending diff; this is a landed delta and the
+  worktree is clean, and the skill cannot be aimed at a scratch clone from here. Code-altitude read
+  done by hand against ASVS V5/V12.1.1, CWE-1333, CWE-187 (above).
+- Tool calls refused: none so far.
+- Candidate findings fixed for act 1: LC1 (MAJOR) canonical GPL-3.0/MPL-2.0/EPL-2.0/LGPL-3.0(SPDX)
+  misread, pre-dates delta; LC2 (MODERATE) 0BSD needle takes any conditioned ISC grant; LC3
+  (MODERATE) CC0 by one name-phrase; LC4 (MODERATE) tests: stubs, no negatives, 9/15 mutants live;
+  LC5 (MODERATE) presence-not-identity design, 197 foreign SPDX texts read as table ids, limit
+  unstated; LC6 (minor) Zlib needles shared by 4 variants with added duties; LC7 (minor) CC0
+  classifier unreachable from pyproject scan, common spellings unread; LC8 (minor) no changelog
+  entry; LC9 (minor) first LICENSE-named file in walk order is the repo licence; LC10 (note)
+  fail-closed variants; LC11 (note) pass line drops the licence name when anything is excused;
+  LC12 (note) `LC` prefix collides with earlier licenscan findings.
+- `<scratch>/scripts/verify.py`: counts quoted in the verdict re-derived: 197 foreign SPDX texts
+  read as a table id at HEAD (58 as a GNU id); trial table: all 17 canonical read as themselves, 24
+  foreign as a GNU id, 27 texts become unrecognised, none takes a new wrong id. CryptoSwift and
+  zlib-acknowledgement: acknowledgement "is required"; Cube: "appreciated but is not required".
+- Act 1 appended to the brief below a `---` divider (2026-12-20 UTC); Status line updated. Scans of
+  the brief: datescan clean rc=0; reviewscan clean; leakscan clean rc=0; secretscan clean rc=0;
+  wrapscan/spellscan exempt docs/reviews by ignore file. Non-table lines <= 100 characters.
+- `git status --short`: only the brief modified. No commit, no push. Sibling not opened or sought.
+- ACT 1 SAVED. Waiting for the orchestrator's release message. Scratch kept for act 2.
+
+## Act 2
+
+- 2026-12-20T11:35Z release message received from the orchestrator: act 1 committed and pushed as
+  764ee3b3, unrevised; sibling released at `<HELD_COPY>`. `git log -1` in the worktree shows
+  764ee3b3 "reviews: 160/1730 act 1, ..."; `git status --short` clean.
+- Read the sibling whole (4 facts F1-F4, 9 questions Q1-Q9). Did not edit or move it.
+- Read item `docs/roadmap/160-doctrine-review-owed/1730-...md` whole; intent record
+  `docs/roadmap/320-child-filed-findings-via-pointing-up/890-...md` whole; the commit body with
+  `git log -1 --format='%an%n%ad%n%s%n%n%b' b0bb859b`.
+- Commit body / intent claim "nine new assertions fail on the old scanner": copied the delta's
+  test file (from `git archive b0bb859b tools`) over a copy of the pre-delta tools and ran
+  `python3 -m unittest test_licenscan`: Ran 84, FAILED (failures=9): test_expect_cc0_on_a_cc0_body,
+  test_cc0, test_zero_bsd_is_not_isc, test_zlib, test_cc0_spellings x5. CONFIRMED.
+- Prior verdicts: `ls docs/reviews | grep -i licen` -> 2026-08-06-0903-licenscan-e1e2-cold.md,
+  2026-10-17-0955-licenscan-advisory-tier-cold.md. Read the first at l.40-60, l.86-112, l.140-163:
+  it used ids LC1-LC5; its LC5 (note) = several LICENSE-class files, `license_bodies[0]` picks by
+  walk order; decided 2026-08-06 "[rejected: accepted as recorded] — pre-existing, rare;
+  name-priority machinery not yet earned by the class". -> my LC9 is the same class, already
+  decided once. Grepped both verdicts, the 2026-07-10 batch and docs/roadmap for the canonical
+  misread (signature / identify_license_text / needle / "as AGPL" / whole-text fixtures): no earlier
+  record of GPL-3.0, MPL-2.0 or EPL-2.0 bodies being misread; the 2026-10-17 pass used synthetic
+  fixtures (its l.454-462). LC1 is new to the record as far as these searches show.
+- Sibling F1 re-run at HEAD: "Code is MIT. Docs are under CC0 1.0 Universal." -> CC0-1.0;
+  "Licensed under CC0 1.0 Universal unless noted; some files are GPL." -> CC0-1.0. Matches.
+- Sibling Q9: normalise_spdx("CC0-1.0-only"), ("CC0-1.0+"), ("CC0-1.0-or-later"), ("cc0+"),
+  ("cc0-only"), ("CC0 license") -> CC0-1.0 each; same generosity for every id ("MIT-only" -> MIT,
+  "Zlib-only" -> Zlib). Pre-existing suffix strip; harmless; no finding.
+- Sibling Q7: only Zlib's needle holds a quote character; EPL-2.0's holds a spaced hyphen. No
+  other needle has the gap.
+- No new finding formed at reconcile. Notes to add: LC9 already decided once (2026-08-06 LC5);
+  LC3's fourth row (deed title only) is the weakest row and the counsel's second needle would
+  un-read a deed-only LICENSE; intent record shows a false block made a child drop its declaration
+  (supports LC1's weight).
+- `### Reconcile` appended beneath the act-1 verdict (2026-12-20 UTC); Status line updated; act-1
+  text untouched (`git diff -U0` against 764ee3b3 removes only the three Status lines). Scans of the
+  brief after act 2: datescan, reviewscan, leakscan, secretscan, linkscan, pathscan, conflictscan
+  all clean, rc=0. Only the brief is modified; no commit, no push. Sibling not edited, moved or
+  folded (the orchestrator folds it).
+- Scratch directory removed (`rm -rf <scratch>`; `ls` confirms it is gone).
+- Tool calls refused in act 2: none.
+- Overall restated: Not ready to use (FAIL) on the whole table: 1 MAJOR, 4 MODERATE, 4 minor,
+  3 notes; the delta's own lines alone, Sound with findings. ACT 2 SAVED.

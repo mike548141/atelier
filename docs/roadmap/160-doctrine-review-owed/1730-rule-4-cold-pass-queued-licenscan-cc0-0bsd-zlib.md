@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
+- [ ] 🎯 **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
       from ISC, and reads Zlib (`320/890`).** A guard's recognition table
       changed, and a wrong signature is a silent misread (a licence named
       as another), so the change earns its own pass. The authoring session
@@ -21,7 +21,7 @@
       💬 **Answered 2026-11-23 ~12:35 UTC (session c7a1e36e, AskUserQuestion), his pick:** *"Next drain (Recommended)"*, for this pass and
       the widened `160/1710` and `160/1680`: they wait for his next weekly
       drain.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md`](../../reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md`](../../reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md) — ran 2026-12-20 UTC; verdict below.
         Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
         for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
       - [~] **Claimed 2026-12-20T11:10Z** for the 2026-12-21 NZDT weekly drain, under the
@@ -33,3 +33,21 @@
         delta, and neither was started by a barred session. Reviewer: one fresh Fable subagent (the
         newest version; its exact model id goes in the verdict as it reports it). The held sibling
         is outside the repo (it was never committed) and is released only after act 1 is committed.
+      - [ ] 🎯 **PASS RAN 2026-12-20 UTC** (reviewer `claude-fable-5-2`, effort high; orchestrated
+        as claimed above): **FAIL** ("Not ready to use") on the brief's scope, the whole
+        recognition table; on the delta's own lines alone PASS-WITH-FINDINGS. Unchanged at
+        reconcile. **Tally: 1 MAJOR, 4 MODERATE, 4 minor, 3 notes** (`LC1`–`LC12`; cite as
+        `160/1730 LC<n>`, the prefix collides with an earlier licenscan pass).
+        [Verdict, reconcile, folded sibling and review log](../../reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md).
+        **Standing MAJOR:** `LC1`, pre-dating the delta: the publishers' own GPL-3.0 and MPL-2.0
+        texts read as `AGPL-3.0` and EPL-2.0 as `GPL-2.0`, so a correctly declared GPL-3.0 repo is
+        blocked and declaring AGPL turns it green.
+        **The principal's to rule (rule 3, all twelve; nothing applied):** `LC1` (MAJOR; a fix
+        and a re-check scoped to it, on the reviewer's classing); MODERATE `LC2` (0BSD needle lacks
+        its closing stop, so an ISC-style grant with another condition reads as 0BSD), `LC3` (CC0
+        matched by name alone; the ask names the deed-only trade-off), `LC4` (stub fixtures, 9 of 15
+        table mutants stay green), `LC5` (presence not identity, 197 foreign SPDX texts read as a
+        table id); minor `LC6`–`LC9` (`LC9`'s ask names the 2026-08-06 decision on its class);
+        notes `LC10`–`LC12`.
+        **Routing:** a fix session for whatever he accepts, then a rule-4 re-check scoped to
+        those fixes; the item stays open until he rules.
