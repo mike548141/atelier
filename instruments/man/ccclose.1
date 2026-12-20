@@ -66,8 +66,10 @@ it is still live, so its window runs to now: a commit made just before the
 check can postdate the log's last line.
 The session's commits, branches, worktrees, claims and pull requests are taken
 to be the ones dated inside that window on this repo.
-A commit is dated by its committer date, when the session made it, never its
-author date: a history imported with backdated author dates still counts.
+A commit is dated by its committer date, never its author date: a history
+imported with backdated author dates still counts.
+A command that sets the committer date itself, or a rebase that re-commits
+others' work, moves a commit in or out of the window.
 The history is walked with
 .BR "git log \-\-since\-as\-filter" ,
 which needs git 2.37 or later: plain
@@ -1054,10 +1056,24 @@ branch is deleted or kept, merged or not.
 A path with a shell variable is read from a literal assignment earlier in the
 same command or the transcript; a path that cannot be resolved is left out, not
 guessed.
+A name whose latest assignment is not a literal, or that was
+.BR unset ,
+is unknown; an assignment that only prefixes a command, or sits in a heredoc
+body, a subshell or an arithmetic
+.B for
+loop the add is outside, is not read.
+.BR $HOME ,
+.B ${NAME:\-x}
+and any variable the transcript never assigned are left unknown too.
 An add inside a
 .B for
-loop over plain words (no glob, brace, variable or command substitution) is
-listed once per word.
+loop over plain words (none of
+.B $ \` * ? [ ] { } ( ) < > ~
+or a backslash) is listed once per word, nested loops multiplying up to 200
+paths; a loop keyword counts only as a command, outside quotes and heredoc
+bodies, and a loop whose
+.B done
+is not found leaves its variable unknown.
 One result stands for every add a command made, since a loop's exit status is
 its last iteration's: when a command of more than one add errors, or its
 result holds a
@@ -1065,7 +1081,8 @@ result holds a
 line, none of its adds is listed and all are counted.
 Adds left out are counted, and the block prints one line,
 .RI \(lq N
-worktree adds not resolved\(rq, so the list is known to be short.
+worktree adds not resolved\(rq, so the list is known to be short; a loop
+among them may stand for several worktrees, and the line names the causes.
 Worktrees born inside the window and branches with a tip inside it are added.
 .TP
 .B Agents

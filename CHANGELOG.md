@@ -5,6 +5,27 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `ccclose` reads a worktree add's variables and loops as its pages say, `160/993`, `160/1010`)
+- **A name that changed or went away is unknown.** A worktree path built from `$W` was listed at an
+  earlier literal even after `W=$(mktemp -d)`, `W=$OTHER`, `W+=…` or `unset W`, though the code said any
+  other expansion leaves the path unknown (WT2). The add is now dropped and counted. The message-file
+  reader, which shares the machinery, forgets the name the same way.
+- **An assignment out of the add's scope is not read.** One inside a heredoc body, a `( … )` subshell, a
+  `$( … )`, an arithmetic `for (( … ))` init, or one that only prefixes another command (`echo | W=/p
+  cat`, `W="a|b" cmd`) set the add's path (WT3, CW5). An `if` branch's assignment still counts, whether
+  or not the branch ran; the code comment says so.
+- **Loop words in quotes open no loop, and a list of blanks fails fast.** `for` in a commit message, or
+  `done` as an `echo` argument, opened or closed a loop, so an add after one was expanded into every word
+  (CW2). Loop keywords now count in command position outside quotes and heredoc bodies, and a loop whose
+  `done` is not found leaves its variable unknown. The `for` header no longer backtracks in cubic time on
+  a long run of spaces (CW3), nested loops stop at 200 paths and count the add past that (CW4).
+- **The count line and the pages say what is counted.** "N worktree adds not resolved" now says a loop
+  among them may stand for several worktrees and names every cause, `$HOME` and `${NAME:-x}` included
+  (CW6, WT8). The design note and man page give the code's full list of excluded loop characters (CW7),
+  stop calling the variable reading "the same" as the message files' (WT6), and no longer say the
+  committer date is when the session made the commit: a set committer date or a rebase moves it (WT7).
+- **Tests.** The `varsBefore` snapshot is pinned end to end (WT5); each other repair has a test that
+  failed on the old code.
 ### Fixed (2026-12-20 — `/atelier:work run`'s committed read and its guard do what they say, `160/1060` QC1 to QC4, QC7, QC8, QC10)
 - **The guard pins the body.** `tools/test_work_run_single_source.py` passed a block if it held any of five
   anchor words, so a new rule that mentioned "the committed copy" passed, and only six file extensions were

@@ -49,3 +49,10 @@
       assumption (the reviewer's counsel; the orchestrator forms no view).
       Routing: once ruled, the fixes go to the instruments section (`210`)
       as `ccclose` items.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): WT2 WT3 WT5 WT6 WT7 WT8 —
+        a non-literal reassignment or `unset` makes a name unknown (WT2); heredoc-body,
+        subshell and prefix assignments are out of the add's scope, an `if` branch's still
+        counts (WT3); the snapshot is pinned end to end (WT5); the design note, man page and
+        code comment reword the "same reading", the committer date and `$HOME`/`${NAME:-x}`
+        (WT6, WT7, WT8). WT1 and WT4 stay the principal's choices. Re-check owed, in a drain
+        he orders.

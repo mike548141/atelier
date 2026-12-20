@@ -59,9 +59,11 @@ serves.
   needs it says so.
 - **The window** is the first and last timestamp in the transcript. "This
   session's" commits, branches, worktrees, claims and PRs are the ones dated
-  inside the window on this repo, a commit being dated by its committer date
-(when the session made it; an author date set back by a history import plays no
-part, `210/320`). The walk is filtered with `--since-as-filter`, which
+  inside the window on this repo, a commit being dated by its committer date,
+  which the author date never changes (an author date set back by a history
+  import plays no part, `210/320`). A command that sets the committer date
+  itself, or a rebase that re-commits others' work, moves a commit in or out of
+  the window (`160/993` WT7). The walk is filtered with `--since-as-filter`, which
   needs git 2.37 or later; plain `--since` stops at the first commit older than
   the bound, so one back-dated commit hid every window commit beneath it
   (`160/870` CL1). On an older git there is no pre-filter and the committer
@@ -927,16 +929,27 @@ for the paths it could not place, or when there is no transcript.
   add` commands (path, and `-b` or the path's name for the branch) and
   `EnterWorktree` results saying "Created worktree at ...". A `$VAR` in the path
   is expanded from a literal assignment earlier in the command or the
-  transcript (the same reading as message files); a path that cannot be resolved
-  is dropped, not guessed (`210/330`). An add inside a `for VAR in w1 w2; do ...
-done` loop whose word list is plain words (no glob, brace, `$` or backtick) is
-expanded once per word, nested loops multiplying; a loop over anything else
-leaves its variable unknown. One command's result stands for every add it
-expanded to, so when a command of more than one add errors, or its result holds
-a `fatal:` line, none of them is listed and all are counted (`160/1010` CW1): a
-loop's exit status is its last iteration's. Every add still dropped is counted, and the block
-prints one line, "N worktree adds not resolved", so a short list says so
-(`210/360`). Each is then
+  transcript (a reading like the message files', except that a relative
+  literal is resolved at the add, against any `cd` or `-C`, as the shell does);
+  a path that cannot be resolved is dropped, not guessed (`210/330`). A name
+  whose latest assignment is not a literal (`W=$(mktemp -d)`, `W=$OTHER`) or
+  that was `unset` is unknown, and an assignment that only prefixes a command,
+  or sits in a heredoc body, a `( … )` subshell, a `$( … )` or an arithmetic
+  `for (( … ))` the add is outside, is not read (`160/993` WT2, WT3; `160/1010`
+  CW5). `$HOME`, `${NAME:-x}` and any variable the transcript never assigned are
+  dropped too, never guessed (WT8). An add inside a `for VAR in w1 w2; do ...
+  done` loop whose word list is plain words (none of `` $ ` * ? [ ] { } ( ) < >
+  ~ `` or a backslash) is expanded once per word, nested loops multiplying up
+  to 200 paths; a loop over anything else, or past the cap, leaves the add
+  unknown. A loop keyword counts only in command position, outside quotes and
+  heredoc bodies, and a loop whose `done` is not found leaves its variable
+  unknown (`160/1010` CW2, CW4, CW7). One command's result stands for every add
+  it expanded to, so when a command of more than one add errors, or its result
+  holds a `fatal:` line, none of them is listed and all are counted (`160/1010`
+  CW1): a loop's exit status is its last iteration's. Every add still dropped
+  is counted, and the block prints one line, "N worktree adds not resolved",
+  saying a loop among them may stand for several worktrees and naming the
+  causes, so a short list says so (`210/360`, `160/1010` CW6). Each is then
   checked now: directory present or put away, branch deleted or kept (merged
   or not). Worktrees born in the window and branches with a tip in it are
   added, since those still exist and the repo can show them.

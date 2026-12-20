@@ -345,46 +345,102 @@ function resolveFrom(base, p) {
 //
 // A `$NAME` / `${NAME}` in the path (or in the `cd` / `-C` it resolves against,
 // or in the -b branch) is expanded from a literal assignment made earlier in the
-// same command, or before it in the transcript (`vars`, the same reading the
-// message-file evidence uses, 210/310). A variable with no such assignment, or
-// any other expansion ($(...), backticks), leaves the path unknown, and the add
-// is DROPPED: a made-up path would be pasted as fact (210/330). An assignment
-// that only prefixes the git command itself (`W=/p git worktree add $W`) is
-// not seen by that command's own expansion, so it does not count either.
+// same command, or before it in the transcript (`vars`). The message-file
+// evidence reads assignments the same way, but resolves a relative literal
+// where it is assigned; here it is carried and resolved at the add, against
+// any `cd` or -C, as the shell does (210/310). A variable with no such
+// assignment, or any other expansion ($(...), backticks, ${NAME:-default}, an
+// environment variable such as $HOME the transcript never assigned), leaves the
+// path unknown, and the add is DROPPED and counted: a made-up path would be
+// pasted as fact (210/330). So does a name whose latest assignment is not a
+// literal (`W=$(mktemp -d)`, `W=$OTHER`, `W+=x`) or that was `unset`: the
+// earlier literal no longer holds (160/993 WT2). An assignment that only
+// prefixes a command (`W=/p git worktree add $W`, `echo | W=/p cat`) is not
+// seen by the shell after it, nor is one inside a heredoc body, a `( … )`
+// subshell, a `$( … )` or an arithmetic `for (( … ))` when the add is outside
+// it (160/993 WT3, 160/1010 CW5). An assignment in an `if` branch counts
+// whether or not the branch ran.
 //
 // An add inside `for VAR in w1 w2; do ... done` whose word list is plain words
-// (no glob, brace, $ or backtick) is expanded once per word, the loop variable
-// standing for each; nested literal loops multiply. A loop over anything else
-// leaves its variable unset, so the add is dropped (210/360).
+// (none of $ ` * ? [ ] { } ( ) < > ~ or a backslash) is expanded once per
+// word, the loop variable standing for each; nested literal loops multiply, up
+// to WT_COMBOS paths, past which the add is dropped and counted. A loop over
+// anything else leaves its variable unset, so the add is dropped (210/360).
+// A loop keyword counts only in command position and outside quotes and
+// heredoc bodies, and a loop whose `done` is not found leaves its variable
+// unset too, rather than expand an add that ran after it (160/1010 CW2).
 //
 // `stats`, when given, takes the number of adds that were dropped, so the block
 // can say how many it could not resolve instead of under-counting silently.
 const WT_ADD = /\bgit\s+((?:-[Cc]\s+\S+\s+)*)worktree\s+add\b/g;
-const FOR_HEAD = /(?:^|[\s;&|(])for\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*?)\s*(?:;|\n)\s*do\b/g;
-const LOOP_OPEN = /(?:^|[\s;&|(])(?:for|while|until|select)\s/g;
-const LOOP_CLOSE = /(?:^|[\s;&|()])done\b/g;
+// The word list is pinned to start and end on a non-space, so a long run of
+// spaces with no `; do` after it fails in linear time (160/1010 CW3).
+const FOR_HEAD = /(?<=^|[;&|(){}\n]|\b(?:do|then|else))[ \t]*for[ \t]+([A-Za-z_]\w*)[ \t]+in(?:[ \t]+([^\s;](?:[^;\n]*[^\s;])?))?[ \t]*(?:;|\n)\s*do\b/g;
+const LOOP_OPEN = /(?<=^|[;&|(){}\n]|\b(?:do|then|else))[ \t]*(?:for|while|until|select)[\s(]/g;
+const LOOP_CLOSE = /(?<=^|[;&|(){}\n])[ \t]*done(?![\w-])/g;
+const WT_COMBOS = 200;
+
+// The shape of a command's code (its heredoc bodies already blanked): which
+// offsets are quoted text, and the spans of its unquoted ( … ) groups, a
+// $( … ) inside double quotes included, [open, close] (close Infinity if never
+// closed). Quote tracking is the shell's, minus the rarer forms ($'…', nested
+// backticks); a form it misreads errs toward the count, never a guessed path.
+function shellShape(code) {
+  const quoted = new Uint8Array(code.length);
+  const groups = [], open = [];
+  const modes = [null];
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i], q = modes[modes.length - 1];
+    if (q === "'") { quoted[i] = 1; if (c === "'") modes.pop(); continue; }
+    if (q === '"') {
+      quoted[i] = 1;
+      if (c === '\\') { if (i + 1 < code.length) quoted[++i] = 1; continue; }
+      if (c === '"') { modes.pop(); continue; }
+      if (c === '$' && code[i + 1] === '(') { open.push([i + 1, modes.length]); modes.push(null); i++; }
+      continue;
+    }
+    if (c === '\\') { i++; continue; }
+    if (c === "'" || c === '"') { quoted[i] = 1; modes.push(c); continue; }
+    if (c === '(') { open.push([i, modes.length]); continue; }
+    if (c === ')' && open.length) {
+      const [o, depth] = open.pop();
+      groups.push([o, i]);
+      modes.length = depth;
+    }
+  }
+  for (const [o] of open) groups.push([o, Infinity]);
+  return { quoted, groups };
+}
+// The groups holding offset `at`.
+const groupsAt = (shape, at) => shape.groups.filter(([o, c]) => o < at && at < c);
 
 // The `for` loops whose body holds the offset `at`: [{ name, words|null }],
-// outermost first. words is null when the list is not plain literal words.
-function loopsAround(command, at) {
+// outermost first. words is null when the list is not plain literal words, or
+// when the loop's own `done` cannot be found.
+function loopsAround(command, at, code = codeOf(command), sh = shellShape(code)) {
   const out = [];
   if (!command.includes('for')) return out;
-  for (const h of command.matchAll(FOR_HEAD)) {
+  // A match counts when its keyword is code, not quoted text.
+  const live = (m) => !sh.quoted[m.index + m[0].search(/(?:for|while|until|select|done)(?![\w-])/)];
+  const opens = [...code.matchAll(LOOP_OPEN)].filter(live);
+  const closes = [...code.matchAll(LOOP_CLOSE)].filter(live);
+  for (const h of code.matchAll(FOR_HEAD)) {
+    if (!live(h)) continue;
     const bodyFrom = h.index + h[0].length;
     if (bodyFrom > at) continue;
     // Walk to this loop's own `done`, skipping nested loops' pairs.
     const marks = [];
-    for (const m of command.slice(bodyFrom).matchAll(LOOP_OPEN)) marks.push([m.index, 1]);
-    for (const m of command.slice(bodyFrom).matchAll(LOOP_CLOSE)) marks.push([m.index, -1]);
+    for (const m of opens) if (m.index >= bodyFrom) marks.push([m.index, 1]);
+    for (const m of closes) if (m.index >= bodyFrom) marks.push([m.index, -1]);
     marks.sort((a, b) => a[0] - b[0]);
     let depth = 0, doneAt = Infinity;
     for (const [i, d] of marks) {
       depth += d;
-      if (depth < 0) { doneAt = bodyFrom + i; break; }
+      if (depth < 0) { doneAt = i; break; }
     }
     if (at >= doneAt) continue;
-    const raw = h[2];
-    const plain = raw.trim() !== '' && !/[$`*?\[\]{}()<>~\\]/.test(raw);
+    const raw = h[2] || '';
+    const plain = doneAt !== Infinity && raw.trim() !== '' && !/[$`*?\[\]{}()<>~\\]/.test(raw);
     out.push({ name: h[1], words: plain ? shellWords(raw) : null });
   }
   return out;
@@ -392,7 +448,9 @@ function loopsAround(command, at) {
 
 function worktreeAdds(command, cwd, vars = new Map(), stats = null) {
   const out = [];
-  const assigns = command.includes('=') ? assignmentsIn(command) : [];
+  const code = codeOf(command);
+  const shape = shellShape(code);
+  const assigns = command.includes('=') || command.includes('unset') ? assignmentsIn(command, shape) : [];
   for (const m of command.matchAll(WT_ADD)) {
     const words = shellWords(command.slice(m.index + m[0].length));
     let branch = null, detach = false;
@@ -406,30 +464,32 @@ function worktreeAdds(command, cwd, vars = new Map(), stats = null) {
       else pos.push(x);
     }
     if (!pos.length) continue;
-    // Variables as they stand when this add runs.
+    // Variables as they stand when this add runs: a standalone assignment that
+    // ended before it, in a scope the add is inside. A name whose latest such
+    // assignment is not a literal, or that was unset, is unknown.
     const base0 = new Map(vars);
     for (const a of assigns) {
-      const from = command.indexOf(a.name + '=', a.at);
-      if (a.at < m.index && /[;&|\n]/.test(command.slice(from, m.index))) base0.set(a.name, a.value);
+      if (a.end > m.index || !a.standalone || !inScope(a, m.index)) continue;
+      if (a.value === null) base0.delete(a.name); else base0.set(a.name, a.value);
     }
     // One environment per combination of the enclosing loops' words.
-    let envs = [base0];
-    for (const lp of loopsAround(command, m.index)) {
+    let envs = [base0], dropped = false;
+    for (const lp of loopsAround(command, m.index, code, shape)) {
       if (lp.words === null) { for (const e of envs) e.delete(lp.name); continue; }
+      if (envs.length * lp.words.length > WT_COMBOS) { dropped = true; envs = []; break; }
       envs = envs.flatMap((e) => lp.words.map((wd) => new Map(e).set(lp.name, wd)));
     }
-    let dropped = false;
-    const site = [];
+    const cds = [...command.slice(0, m.index).matchAll(/\bcd\s+("[^"]*"|'[^']*'|[^\s;&|]+)/g)];
+    const dirs = [];
+    if (cds.length) dirs.push(unquote(cds[cds.length - 1][1]));
+    for (const c of m[1].matchAll(/-C\s+(\S+)/g)) dirs.push(unquote(c[1]));
+    const site = new Set();
     for (const env of envs) {
       const expand = (word) => (/[$`]/.test(word) ? expandVars(word, env) : word);
       const target = expand(pos[0]);
       const br = branch === null ? null : expand(branch);
       if (target === null || target === '' || br === null && branch !== null) { dropped = true; continue; }
       let base = cwd || null, baseKnown = true;
-      const cds = [...command.slice(0, m.index).matchAll(/\bcd\s+("[^"]*"|'[^']*'|[^\s;&|]+)/g)];
-      const dirs = [];
-      if (cds.length) dirs.push(unquote(cds[cds.length - 1][1]));
-      for (const c of m[1].matchAll(/-C\s+(\S+)/g)) dirs.push(unquote(c[1]));
       for (const d of dirs) {
         const x = expand(d);
         if (x === null) { baseKnown = false; break; }
@@ -440,8 +500,8 @@ function worktreeAdds(command, cwd, vars = new Map(), stats = null) {
       const wtPath = resolveFrom(base, target);
       const commitish = pos[1] !== undefined ? expand(pos[1]) : null;
       if (!br && !detach && pos[1] !== undefined && commitish === null) { dropped = true; continue; }
-      if (site.includes(wtPath)) continue;
-      site.push(wtPath);
+      if (site.has(wtPath)) continue;
+      site.add(wtPath);
       out.push({
         path: wtPath,
         branch: detach ? null : (br || commitish || path.basename(wtPath)),
@@ -602,15 +662,65 @@ const commitSubjectsIn = (command) => commitCommandsIn(command, null).map((x) =>
 // unmatched, so the commit stays "unconfirmed" (design note 15.1).
 const HEREDOC_AT = /<<-?\s*(['"]?)([A-Za-z_]\w*)\1/;
 const strip = (x) => x.replace(/^(['"])(.*)\1$/, '$2');
-const LITERAL_ASSIGN = /(?:^|[\s;&|(])(?:export\s+|declare\s+(?:-x\s+)?|local\s+)?([A-Za-z_]\w*)=("[^"$`\\\n]*"|'[^'\n]*'|[^\s"'$`\;&|()<>]+)/g;
+const LITERAL_VALUE = /^(?:"[^"$`\\\n]*"|'[^'\n]*'|[^\s"'$`\;&|()<>]+)/;
+const ASSIGN_AT = /(?:^|[\s;&|(])((?:export|declare|local|readonly)(?:\s+-[A-Za-z]+)*\s+)?([A-Za-z_]\w*)(\+?)=/g;
+const UNSET_AT = /(?:^|[;&|(){}\n])[ \t]*unset((?:[ \t]+-[fv])?(?:[ \t]+[A-Za-z_]\w*)+)/g;
+// After an assignment's value: more NAME=value words, then a separator or the
+// end. Anything else is a command the assignments only prefix.
+const STANDS_ALONE = /^(?:[ \t]+[A-Za-z_]\w*=(?:"[^"\n]*"|'[^'\n]*'|[^\s;&|()<>]*))*[ \t]*(?:[;&|\n)]|$)/;
 
-// The literal assignments of a command, each with its offset: S=/abs/path only.
-function assignmentsIn(command) {
+// The assignments of a command, in order: { at, end, name, value, standalone,
+// groups }. value is the literal (S=/abs/path, quoted or bare) or null when the
+// name's value is not knowable from the text: a substitution, another
+// variable, an append, an empty value or an `unset`. standalone is false for a
+// prefix assignment (`W=/p cmd`), which sets nothing for what follows. groups
+// are the ( … ) spans round it, so a reader can tell a subshell's assignment
+// from one in the add's own scope. Heredoc bodies and quoted text hold none
+// (160/993 WT2, WT3).
+function assignmentsIn(command, shape = null) {
   const out = [];
-  if (!command.includes('=')) return out;
-  for (const m of command.matchAll(LITERAL_ASSIGN)) out.push({ at: m.index, name: m[1], value: strip(m[2]) });
+  if (!command.includes('=') && !command.includes('unset')) return out;
+  const code = codeOf(command);
+  const sh = shape || shellShape(code);
+  for (const m of code.matchAll(ASSIGN_AT)) {
+    const nameAt = m.index + m[0].length - m[2].length - m[3].length - 1;
+    if (sh.quoted[nameAt]) continue;
+    const from = m.index + m[0].length;
+    const lit = m[3] ? null : LITERAL_VALUE.exec(code.slice(from));
+    let end = from;
+    if (lit) end = from + lit[0].length;
+    else {
+      // Past the value word: quotes and ( … ) groups are skipped whole.
+      let q = null, depth = 0;
+      for (; end < code.length; end++) {
+        const c = code[end];
+        if (q) { if (c === '\\' && q === '"') end++; else if (c === q) q = null; continue; }
+        if (c === '\\') { end++; continue; }
+        if (c === '"' || c === "'") { q = c; continue; }
+        if (c === '(') { depth++; continue; }
+        if (c === ')') { if (depth === 0) break; depth--; continue; }
+        if (depth === 0 && /[\s;&|<>]/.test(c)) break;
+      }
+    }
+    const value = lit ? strip(lit[0]) : null;
+    const standalone = !!m[1] || value === null || STANDS_ALONE.test(code.slice(end));
+    out.push({ at: nameAt, end, name: m[2], value, standalone, groups: groupsAt(sh, nameAt) });
+  }
+  if (code.includes('unset')) {
+    for (const m of code.matchAll(UNSET_AT)) {
+      const at = m.index + m[0].indexOf('unset');
+      if (sh.quoted[at]) continue;
+      for (const n of m[1].trim().split(/\s+/)) {
+        if (n.startsWith('-')) continue;
+        out.push({ at, end: m.index + m[0].length, name: n, value: null, standalone: true, groups: groupsAt(sh, at) });
+      }
+    }
+    out.sort((a, b) => a.at - b.at);
+  }
   return out;
 }
+// Whether an assignment holds at offset `at`: every group round it holds `at` too.
+const inScope = (a, at) => a.groups.every(([o, c]) => o < at && at < c);
 
 // $NAME or ${NAME} in a path -> the literal it was last assigned, or null.
 function expandVars(word, vars) {
@@ -713,9 +823,14 @@ function noteMessageSources(ev, name, input, cwd, cmdId = null) {
   const hds = cmd.includes('<<') ? heredocWritesIn(cmd) : [];
   const files = cmd.includes('git') && /-F|--file/.test(cmd) ? messageFilesIn(cmd) : [];
   // Variables as they stand at an offset: earlier commands, then this one's own.
+  // A name whose assignment is not a literal, or that was unset, is unknown; a
+  // subshell's assignment holds only inside it (160/993 WT2, WT3).
   const envAt = (at) => {
     const v = new Map(ev.vars);
-    for (const a of assigns) if (a.at < at) v.set(a.name, resolvePath(a.value, cwd, v, null) || a.value);
+    for (const a of assigns) {
+      if (a.at >= at || !inScope(a, at)) continue;
+      if (a.value === null) v.delete(a.name); else v.set(a.name, resolvePath(a.value, cwd, v, null) || a.value);
+    }
     return v;
   };
   for (const h of hds) {
@@ -727,7 +842,10 @@ function noteMessageSources(ev, name, input, cwd, cmdId = null) {
     const p = resolvePath(f.word, cwd, v, f.dir);
     if (p) ev.files.push({ path: p, seq: rel(f.at), key: `${cmdId}:${f.at}` });
   }
-  for (const a of assigns) ev.vars.set(a.name, a.value);
+  for (const a of assigns) {
+    if (a.groups.length) continue;
+    if (a.value === null) ev.vars.delete(a.name); else ev.vars.set(a.name, a.value);
+  }
 }
 
 // The subjects each `-F` commit read, by its key (command id : offset): the
@@ -1027,9 +1145,10 @@ function repoFacts(rootArg) {
 
 // Commits whose committer time is inside the window. The pre-filter takes a day
 // of slack so a time-zone reading of the bound can never drop one; the exact
-// filter is on %ct. The COMMITTER date is when the session made the commit; the
-// author date may be set to anything (a backdated history import, a rebase), so
-// it plays no part (210/320).
+// filter is on %ct. The COMMITTER date is read, never the author date, which
+// may be set to anything (a backdated history import), so it plays no part
+// (210/320). A command that sets GIT_COMMITTER_DATE, or a rebase that
+// re-commits others' work, moves a commit in or out of the window (160/993 WT7).
 //
 // The pre-filter is --since-as-filter (git 2.37 and later), never plain --since:
 // plain --since stops the walk at the first commit older than the bound and
@@ -3960,7 +4079,7 @@ function renderIdentifiers(r) {
   // Worktrees and branches
   const wt = r.worktrees;
   const unres = wt.known && wt.unresolved
-    ? `  - ${wt.unresolved} worktree add${wt.unresolved === 1 ? '' : 's'} not resolved (a variable with no literal assignment, a loop over something other than plain words, or one command of several adds whose result shows a failure) — fill in by hand`
+    ? `  - ${wt.unresolved} worktree add${wt.unresolved === 1 ? '' : 's'} not resolved (a loop among them may stand for several worktrees; causes: a variable with no literal assignment before it, $HOME and \${NAME:-x} included, an unknown cd, -C or commit-ish, a loop over something other than plain words, or one command of several adds whose result shows a failure) — fill in by hand`
     : null;
   if (!wt.known) o.push(`- **Worktrees and branches**: ${BY_HAND(wt.why)}`);
   else if (!wt.items.length) { o.push(`- **Worktrees and branches**: none${unres ? ' listed' : ''}`); if (unres) o.push(unres); }

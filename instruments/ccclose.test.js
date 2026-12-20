@@ -1604,6 +1604,77 @@ test('worktreeAdds counts an add it cannot resolve and never guesses its path', 
   assert.deepEqual(count('git worktree add --detach $W', new Map([['W', '/w/w']])), [[{ path: '/w/w', branch: null }], 0]);
 });
 
+test('worktreeAdds: a non-literal reassignment or unset makes the name unknown (160/993 WT2)', () => {
+  const count = (cmd, vars) => {
+    const st = { unresolved: 0 };
+    return [cc.worktreeAdds(cmd, '/r', vars || new Map(), st).map((a) => a.path), st.unresolved];
+  };
+  assert.deepEqual(count('W=/w/a; W=$(mktemp -d); git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('W=/w/a; W=$OTHER; git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('W=/w/a; W+=/b; git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('W=/w/a; unset W; git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('W=$(mktemp -d); git worktree add --detach $W', new Map([['W', '/w/old']])), [[], 1]);
+  assert.deepEqual(count('unset W && git worktree add --detach $W', new Map([['W', '/w/old']])), [[], 1]);
+  // A later literal still wins, and a substitution for another name changes nothing.
+  assert.deepEqual(count('W=$(mktemp -d); W=/w/b; git worktree add --detach $W'), [['/w/b'], 0]);
+  assert.deepEqual(count('X=$(git rev-parse HEAD) && W=/w/z && git worktree add --detach $W $X'), [['/w/z'], 0]);
+});
+
+test('worktreeAdds: an assignment in a heredoc body, a subshell or a prefix is not in scope (160/993 WT3, 160/1010 CW5)', () => {
+  const count = (cmd) => {
+    const st = { unresolved: 0 };
+    return [cc.worktreeAdds(cmd, '/r', new Map(), st).map((a) => a.path), st.unresolved];
+  };
+  assert.deepEqual(count("cat > f.sh <<'EOF'\nW=/evil\nEOF\ngit worktree add --detach $W"), [[], 1]);
+  assert.deepEqual(count('( W=/w/sub ); git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('D=$(W=/w/in; echo x); git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('W="a|b" git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('echo x | W=/w/pipe cat; git worktree add --detach $W'), [[], 1]);
+  assert.deepEqual(count('git commit -m "set W=/w/msg"; git worktree add --detach $W'), [[], 1]);
+  // An arithmetic loop's init is inside its parentheses: the add is dropped, not listed once.
+  assert.deepEqual(count('for ((i=0;i<2;i++)); do git worktree add --detach /w/$i; done'), [[], 1]);
+  // Inside the same subshell the assignment holds; an export holds whatever follows it.
+  assert.deepEqual(count('( W=/w/in; git worktree add --detach $W )'), [['/w/in'], 0]);
+  assert.deepEqual(count('export W=/w/exp && git worktree add --detach $W'), [['/w/exp'], 0]);
+});
+
+test('worktreeAdds: a loop word in quotes or argument position opens or closes nothing (160/1010 CW2)', () => {
+  const count = (cmd) => {
+    const st = { unresolved: 0 };
+    return [cc.worktreeAdds(cmd, '/r', new Map(), st).map((a) => a.path), st.unresolved];
+  };
+  assert.deepEqual(count('for n in a b; do git commit -m "fix for $n"; done; git worktree add --detach /w/$n'), [[], 1]);
+  assert.deepEqual(count('for n in a b; do echo done; git worktree add --detach /w/$n; done'), [['/w/a', '/w/b'], 0]);
+  assert.deepEqual(count("for n in a b; do git commit -m 'while x'; git worktree add --detach /w/$n; done"), [['/w/a', '/w/b'], 0]);
+  // A loop whose done is never found leaves its variable unknown.
+  assert.deepEqual(count('for n in a b; do git worktree add --detach /w/$n'), [[], 1]);
+});
+
+test('worktreeAdds: a long blank word list fails fast, and loop combinations are capped (160/1010 CW3, CW4)', () => {
+  let t0 = Date.now();
+  assert.deepEqual(cc.worktreeAdds('for n in ' + ' '.repeat(16000) + 'x git worktree add --detach /w/$n', '/r'), []);
+  assert.ok(Date.now() - t0 < 1000, `took ${Date.now() - t0} ms`);
+  const words = Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ');
+  const st = { unresolved: 0 };
+  t0 = Date.now();
+  const got = cc.worktreeAdds(`for a in ${words}; do for b in ${words}; do git worktree add --detach /w/$a-$b; done; done`, '/r', new Map(), st);
+  assert.ok(Date.now() - t0 < 1000, `took ${Date.now() - t0} ms`);
+  assert.deepEqual([got.length, st.unresolved], [0, 1]);
+  assert.equal(cc.worktreeAdds('for a in 1 2 3 4 5 6 7 8 9 10; do for b in 1 2 3 4 5 6 7 8 9 10; do git worktree add --detach /w/$a-$b; done; done', '/r').length, 100);
+});
+
+test('--identifiers worktrees: an assignment after the add in the same command is not read into it (160/993 WT5)', () => {
+  const w = world();
+  const root = repo(w);
+  const later = path.join(w.base, 'wt-assigned-after');
+  transcript(w, 'sess-id-wt5', [
+    bashUse('a1', `git worktree add --detach $W origin/main; W=${later}`, root), useResult('a1', 'Preparing worktree'),
+  ]);
+  const j = JSON.parse(ccclose(w, root, ['--session', 'sess-id-wt5', '--identifiers', '--json']).out);
+  assert.deepEqual(j.worktrees.items, []);
+  assert.equal(j.worktrees.unresolved, 1);
+});
+
 test('--identifiers worktrees: loop adds are listed and unresolved adds are counted in one line (210/360)', () => {
   const w = world();
   const root = repo(w);
@@ -1620,7 +1691,7 @@ test('--identifiers worktrees: loop adds are listed and unresolved adds are coun
   const out = idRun(w, root, 'sess-id-14').out;
   const lines = out.split('\n').filter((l) => /worktree adds? not resolved/.test(l));
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^ {2}- 2 worktree adds not resolved \(a variable with no literal assignment/);
+  assert.match(lines[0], /^ {2}- 2 worktree adds not resolved \(a loop among them may stand for several worktrees; causes: a variable with no literal assignment before it, \$HOME and \$\{NAME:-x\} included, an unknown cd, -C or commit-ish/);
   assert.doesNotMatch(out, /NEVER_SET|ALSO_UNSET|nowhere/);
 });
 

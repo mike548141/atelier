@@ -49,3 +49,12 @@
         than one worktree add whose result errors or shows a `fatal:` line lists none of
         its adds and counts them all as not resolved. Re-check owed, in a drain he
         orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CW2 CW3 CW4 CW5 CW6 CW7 —
+        loop keywords count in command position outside quotes and heredoc bodies, an unclosed
+        loop leaves its variable unknown (CW2); the `for` header runs in linear time (CW3);
+        nested loops stop at 200 paths, a `Set` de-duplicates (CW4); an arithmetic loop's init
+        is out of scope, so its add is dropped and counted (CW5); the count line says a loop
+        may stand for several worktrees and names every cause (CW6); the design note and man
+        page give the full excluded-character list and the list item's indentation (CW7; the
+        2026-11 CHANGELOG entry is history and left as written). CW8 stays a choice.
+        Re-check owed, in a drain he orders.
