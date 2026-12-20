@@ -2,6 +2,11 @@
 
 **Status**: accepted • **Date**: 2026-07-26
 
+**The boundary as of 2026-12-20:** read the amendments of 2026-10-16 and
+2026-12-20 at the foot. They supersede the 2026-08-23 amendment, whose
+"Until it lands, this clause is the truth of the boundary" no longer holds.
+(Pointer added 2026-12-20, `160/820` BY5.)
+
 review: ran — rule-4 cold pass 2026-07-26,
 [`2026-07-26-2215-adr0008-enforcement-propagation-cold.md`](../reviews/2026-07-26-2215-adr0008-enforcement-propagation-cold.md)
 (PASS-WITH-FINDINGS, 3 MAJOR); the 2026-10-16 boundary amendment's own pass
@@ -288,3 +293,15 @@ above as written, as that amendment left its predecessor.
 The conclusion stands: AP1 stays open, and the remaining exposure is the
 owner account itself. This corrects the reasoning, not the control. Nothing
 on the platform was changed.
+
+## Amended 2026-12-20 — two of the named legs detect, they do not prevent (`160/820` BY9)
+
+The 2026-10-16 amendment lists "review on the registry — post-hoc" as a leg
+of the control, and public visibility ("every push is published and can be
+inspected") among the owner account's controls. Both words are true, and
+both act only after a push has landed, by when every child's CI may already
+have run the pushed code at its next push. Against the supply-chain exposure
+the Consequences clause names, their preventive strength is nil. They are
+the record by which a compromise would later be found: detection, not
+control.
+

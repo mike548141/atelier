@@ -85,8 +85,9 @@ RULED OFF — a child whose CI is off by the principal's ruling (320/1010)
   permission a repo-level switch reads as `no-runs`, so a ruling that turned
   Actions off names both. The parent can never be ruled off its own board.
 
-PARENT BOUNDARY — atelier's OWN main-branch protection, not a child's (AP1,
-ADR 0008's 2026-08-23 amendment; board item 115/180). Read whenever a plane
+PARENT BOUNDARY — atelier's OWN main-branch protection, not a child's (AP1;
+board item 115/180; the boundary as ADR 0008's 2026-10-16 and 2026-12-20
+amendments state it, which supersede its 2026-08-23 one). Read whenever a plane
 already talks to GitHub (--remote, --status, or --from-github); a bare local
 run reports nothing here because there is no local artifact this could read.
   green     main's ruleset blocks force-push (`non_fast_forward`) and
@@ -102,13 +103,21 @@ run reports nothing here because there is no local artifact this could read.
   (blank)   not asked for on this run (no plane reads GitHub).
 
   `required_signatures` is read and shown alongside the other two, but its
-  ABSENCE does not red this row. The ADR states signature verification is
-  "warn-first on both planes" and never names it as the ruled control here,
-  and full required-PR protection was considered and declined informed — it
+  ABSENCE does not red this row. The ground is the principal's ruling for this
+  control (board item 140/020: force-push and deletion blocking), not the
+  2026-08-23 amendment's "warn-first on both planes", which the 2026-10-16
+  amendment superseded. The 2026-12-20 amendment says what the signing rule
+  enforces: a signature GitHub verifies, not one from `allowed_signers`.
+  Full required-PR protection was considered and declined informed — it
   would break the direct-to-`main` workflow the estate's sessions and claim
   mechanics run on. Redding on a control nobody ruled would be this tool
   inventing a requirement, the mirror image of the silent absence it exists
   to catch.
+
+  NOT READ, as of 2026-12-20: the ruleset's `bypass_actors`. The row reads the
+  rules that apply to `main`, never who may skip them, so a bypass restored
+  to the ruleset leaves it green. Whether to guard the bypass list is the
+  principal's call (the open half of 160/090 AR2; 160/820 BY2).
 
 Exit codes (fail-safe — an estate we could not verify is never reported green):
   0  every child is wired (or pinned, which is a declared choice), and — on a
@@ -715,8 +724,8 @@ def classify_run(enabled: bool | None, wf_state: str | None,
     return ("passing", "the floor is green on the default branch")
 
 
-# The RULED control (AP1, ADR 0008's 2026-08-23 amendment; board item
-# 115/180): force-push and deletion blocking on atelier's OWN `main`. Full
+# The RULED control (AP1; board item 115/180; ADR 0008's 2026-10-16
+# amendment): force-push and deletion blocking on atelier's OWN `main`. Full
 # required-PR protection was considered and declined informed — it would
 # break the direct-to-`main` workflow the estate's sessions and claim
 # mechanics run on — so it is deliberately NOT in this set.

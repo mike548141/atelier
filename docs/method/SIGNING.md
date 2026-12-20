@@ -132,6 +132,19 @@ would red-flag its own repo on first activation.
   the checkout needs `fetch-depth: 0` (the floor template's default depth-1
   sees no history), and the sweep is `git rev-list <boundary>..HEAD`.
 
+**What a push to atelier's `main` must satisfy, as of 2026-12-20** (`160/820`
+BY3). Since 2026-10-16 the `main` ruleset's `required_signatures` rule has no
+bypass, so GitHub refuses any push to `main`, the owner's included, whose
+commits it cannot verify. Its predicate is weaker than the floor's: a
+signature GitHub verifies, from any key an account has registered for
+signing, or GitHub's own on a web edit or merge; it does not read
+`allowed_signers`. The whose-key plane, `signscan` against `allowed_signers`,
+is still warn-first on both of the floor's planes. So the platform blocks an
+unsigned push to atelier's `main` today, and the flip below is still the
+floor's step. The control's strength and the record of the change are ADR
+0008's amendments of 2026-10-16 and 2026-12-20. This is atelier's own `main`
+only: a child's platform rules are its own.
+
 What verification asserts, honestly: git checks the signing key is a *member*
 of `allowed_signers` — it does **not** bind key to committer identity (any
 listed key verifies any committer; proven live). The assurance is

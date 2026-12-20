@@ -63,3 +63,16 @@
         needs neither the house key nor a ruleset edit; the whose-key check is
         `signscan`, warn-first. Ruleset read 2026-12-20, unchanged; nothing on
         the platform was written. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BY2 BY3 BY4 BY5 BY9 — text
+        only, nothing on GitHub changed: `floorfleet`'s boundary docstring and its test ground
+        the row in `140/020` and the 2026-10-16 and 2026-12-20 amendments, and name the unread
+        `bypass_actors` as a dated residual (guarding it stays his call, `160/090`); `SIGNING.md`
+        gains a dated paragraph on what a push to atelier's `main` must satisfy and on which
+        plane is warn-first; `CHANGELOG.md` gains the back-dated bypass-removal entry; ADR
+        0008 gains a header pointer to the amendments in force (its `review:` line was already
+        corrected 2026-11-01) and an amendment naming post-hoc review and public visibility as
+        detection. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BY7 — `signscan` verifies
+        with `-c gpg.ssh.program=ssh-keygen`, the program its docstring names, so a signing-only
+        helper no longer reads every good signature as bad; a test with a throwaway key pins
+        it. Re-check owed, in a drain he orders.

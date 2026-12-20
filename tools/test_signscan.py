@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -129,6 +130,41 @@ class Planes(unittest.TestCase):
                          [shas[6], shas[3], shas[0]])
         with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(printed):
             self.assertEqual(ss.main(args[:-1] + [os.path.join(repo.dir, "no", "r.json")]), 2)
+
+    def test_a_signing_only_program_does_not_read_as_a_bad_signature(self):
+        """160/820 BY7: verification runs ssh-keygen whatever the repo's
+        `gpg.ssh.program` says, so a helper that can sign but not verify does
+        not turn every good signature into a bad one."""
+        if not shutil.which("ssh-keygen"):
+            self.skipTest("ssh-keygen not on PATH")
+        with tempfile.TemporaryDirectory() as td:
+            key = os.path.join(td, "key")
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "",
+                            "-C", "", "-f", key], check=True,
+                           capture_output=True)
+            repo = os.path.join(td, "r")
+            os.mkdir(repo)
+            email = "t@example.test"  # leakscan:allow: the fixture identity _run sets
+            for args in (["init", "-q"],
+                         ["config", "gpg.format", "ssh"],
+                         ["config", "user.signingkey", key],
+                         ["commit", "-q", "-S", "--allow-empty", "-m", "s"]):
+                _run(repo, *args)
+            with open(key + ".pub") as f:
+                pub = f.read().split()
+            allowed = os.path.join(td, "allowed_signers")
+            with open(allowed, "w") as f:
+                f.write(f'{email} namespaces="git" {pub[0]} {pub[1]}\n')
+            sha = _run(repo, "rev-parse", "HEAD").stdout.strip()
+            ok, detail = ss.verify_machine_commit(repo, sha, allowed)
+            self.assertTrue(ok, detail)
+            helper = os.path.join(td, "sign-only")
+            with open(helper, "w") as f:
+                f.write("#!/bin/sh\nexit 1\n")
+            os.chmod(helper, 0o755)
+            _run(repo, "config", "gpg.ssh.program", helper)
+            ok, detail = ss.verify_machine_commit(repo, sha, allowed)
+            self.assertTrue(ok, detail)
 
     def test_web_flow_commit_defers(self):
         repo = TempRepo()

@@ -1702,11 +1702,11 @@ class BoundaryTest(unittest.TestCase):
         self.assertEqual(state, "unknown")
 
     def test_required_signatures_absence_is_informational_only(self):
-        """The ADR's own framing: signature verification is "warn-first on
-        both planes" and is never named as the ruled control here, and full
+        """The ruled control is force-push and deletion blocking (140/020;
+        ADR 0008's 2026-10-16 amendment), not required signatures, and full
         required-PR protection was considered and declined informed. Its
         absence alone must not red the row — only the declared force-push/
-        deletion control does."""
+        deletion control does (160/820 BY2)."""
         state, detail = floorfleet.classify_boundary(
             [{"type": "deletion"}, {"type": "non_fast_forward"}])
         self.assertEqual(state, "green")

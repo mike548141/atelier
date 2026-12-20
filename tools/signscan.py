@@ -182,10 +182,19 @@ def verify_machine_commit(repo: str, sha: str, allowed_signers: str,
                           env: dict | None = None) -> tuple[bool, str]:
     """Verify one machine-key commit against the given allowed_signers file.
     Returns (ok, detail). The trust file is forced on the command line so the
-    caller's pinned file is used, not whatever the repo/machine config points at."""
+    caller's pinned file is used, not whatever the repo/machine config points at.
+
+    So is the verifier, `ssh-keygen` (160/820 BY7). A machine whose
+    `gpg.ssh.program` is a signing-only helper fails `verify-commit` on every
+    commit, and this tool printed each as a bad signature: a verifier failure
+    read as a forgery. Forcing the program the module docstring names means a
+    signing setup cannot change what verification reads. A machine with no
+    `ssh-keygen` on PATH still reads every machine-key commit as bad, the
+    fail-closed side."""
     proc = _git(
         repo,
         "-c", "gpg.format=ssh",
+        "-c", "gpg.ssh.program=ssh-keygen",
         "-c", f"gpg.ssh.allowedSignersFile={allowed_signers}",
         "verify-commit", sha, env=env,
     )

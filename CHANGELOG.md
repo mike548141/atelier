@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the signing boundary's surfaces swept, and `signscan` verifies with `ssh-keygen` whatever the machine signs with, `160/820` BY2 BY3 BY4 BY5 BY7 BY9)
+- **The defects.** `floorfleet`'s boundary docstring and a test still grounded the informational signing rule
+  in ADR 0008's superseded 2026-08-23 text, and nothing said the row never reads the bypass list.
+  `SIGNING.md` did not say what a push to atelier's `main` must satisfy since 2026-10-16. The bypass removal
+  had no changelog entry. ADR 0008's header did not point at the amendments that supersede the 2026-08-23
+  one. Two "legs" the ADR lists detect after the fact and it did not say so. `signscan` ran whatever
+  `gpg.ssh.program` the machine had, so a signing-only helper turned every good signature into "bad".
+- **The repairs.** `floorfleet` grounds the row in `140/020` and the 2026-10-16 and 2026-12-20 amendments,
+  and names the unread bypass list as a dated residual that is the principal's to guard. `SIGNING.md` gains
+  a dated paragraph: GitHub blocks an unverified push to atelier's `main`, on a weaker predicate than
+  `allowed_signers`, and the trust-list plane stays warn-first. A back-dated `Changed (2026-10-16)` entry
+  records the bypass removal. ADR 0008 gains a header pointer and an amendment naming post-hoc review and
+  public visibility as detection. `signscan` forces `gpg.ssh.program=ssh-keygen`; a test pins it. Nothing
+  on GitHub was changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `publishscan --history` cannot be blinded by local git state, and the pre-flip gate names its steps, `160/740` PF2 PF3 PF6 PF7 PF8 PF12 PF13 PF14)
 - **The defects.** A replace ref pointing the commit that added a path at a clean twin made `--history` exit 0,
   and a graft file did the same. `--history` on a plain directory exited 0 with a tick, so a mistyped `--root`
@@ -4331,6 +4347,15 @@ made firm for every child**.
   tier and proceed; roadmap close on a split board).
 - The README says how to install from a local clone so the doctrine stays
   current: a local-path marketplace loads the plugin in place.
+
+### Changed (2026-10-16 — `main`'s admin bypass removed, `140/020`)
+- On the principal's answer at the close of the 2026-10-16 queue run, the one bypass actor on the `main`
+  ruleset (the repository admin role, `bypass_mode: always`) was removed, so `bypass_actors` reads `[]` and
+  the ruleset's rules bind the owner too. ADR 0008's 2026-10-16 amendment records it and states the
+  boundary's three legs; its 2026-12-20 amendments correct what the signing rule requires (a signature
+  GitHub verifies, not one from `allowed_signers`) and name two legs as detection. A platform-side change,
+  so no diff in this repo; this entry was added on 2026-12-20 (`160/820` BY4), because the ADR and this
+  file are the only in-repo record of it.
 
 ### Changed (2026-10-16 — harness text is not the principal's, `210/250`)
 - `cctranscript` no longer counts harness text in user records as your
