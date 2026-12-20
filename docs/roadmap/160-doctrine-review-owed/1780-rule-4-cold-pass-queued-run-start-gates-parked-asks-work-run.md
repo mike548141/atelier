@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: a run's start gates, the parked mark,
+- [ ] 🎯 **Rule-4 cold pass queued: a run's start gates, the parked mark,
       the asks backlog, and the rename to `work-run` (`180/220`, `180/230`).**
       The principal's session-open prompt changed, two doctrine files gained
       rules, the board gained a mark, and `ccopen` and `ccclose` gained reads
@@ -37,7 +37,7 @@
       (`85da9586`: the prompt's close step, `COMMUNICATION.md` § *When to
       ask*, `ccclose` check 16 removed, `ccopen` and its man page). Review
       the round as it now stands: withdrawn.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1950-run-start-gates-parked-work-run-cold.md`](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1950-run-start-gates-parked-work-run-cold.md`](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md) — ran 2026-12-20 UTC; verdict below.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
       - [~] **Claimed 2026-12-20T11:43Z** for the 2026-12-21 NZDT weekly drain, under the
@@ -49,3 +49,21 @@
         delta, and neither was started by a barred session. Reviewer: one fresh Fable subagent (the
         newest version; its exact model id goes in the verdict as it reports it). The held sibling
         is outside the repo (it was never committed) and is released only after act 1 is committed.
+      - [ ] 🎯 **PASS RAN 2026-12-20 UTC** (Fable, `claude-fable-5-2`; acts 1 and 2 at HEAD
+        `84ded72b`, act 1 committed unrevised as `939ff0e0` before the sibling opened). Verdict:
+        **PASS-WITH-FINDINGS, 0 MAJOR · 5 MODERATE · 10 minor · 4 notes (`SG1`–`SG19`)**; no
+        standing MAJOR, so no re-check of fixes is owed. The start gate, the oldest-asks withdrawal
+        and the rename read sound; the parked mark is not yet sound for its first real use (no park
+        has ever been written on this board). **Owed to the principal (rule 3, every finding is his
+        to decide; nothing applied):** `SG1` the "changed since parked" read can miss his answer;
+        `SG2` a park in an ordinary line shape is not read as a park; `SG3` an unpark has no written
+        form and a changed park never clears; `SG4` the prompt's skip bullet predates his
+        corrections (his text, counsel only); `SG5` the corrected-away definition of a park survives
+        on `ccopen`'s manual and parser comment; then the minors and notes `SG6`–`SG19` as the
+        verdict lists them. Reviewer's counsel: settle `SG1`, `SG2` and `SG5` before the first park.
+        Routing: the fixes are Opus build work on `ccopen`, its manual and design note, the legend
+        and `CONCURRENCY.md`, after his ruling; `SG4` and `SG18` are on his own prompt text.
+        Orchestrated by a headless Opus 5.5 session started by drain session
+        ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3 (off-tier, formed no finding); sibling and review log
+        folded into the brief:
+        [verdict, reconcile, folded sibling and review log](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md).

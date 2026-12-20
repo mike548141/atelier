@@ -1,8 +1,8 @@
 # Cold review — a run's start gates, the parked mark, the asks backlog (withdrawn) and the rename to `work-run` (`160/1780`)
 
-**Status: ACT 1 WRITTEN 2026-12-20 UTC — Sound with findings (PASS-WITH-FINDINGS): 0 MAJOR ·
-5 MODERATE · 8 minor · 3 notes (`SG1`–`SG16`). Act 2 (the reconcile) has not run; the deferred
-sibling is held outside the tree and unopened.**
+**Status: REVIEW RUN 2026-12-20 UTC, acts 1 and 2 written — Sound with findings
+(PASS-WITH-FINDINGS): 0 MAJOR · 5 MODERATE · 10 minor · 4 notes (`SG1`–`SG19`). Every finding is
+the principal's to decide (rule 3); nothing has been applied.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Reviewed in the 2026-12-20 drain by a Fable session (`claude-fable-5-2`), HEAD `84ded72b`.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1780-rule-4-cold-pass-queued-run-start-gates-parked-asks-work-run.md`
@@ -271,8 +271,8 @@ its title, each delta commit's message body, the board and session-log commits n
   - `docs/roadmap/180-orchestrated-queue-runs-from-hand-carrie/230-rename-queue-run-to-work-run.md`
   - `docs/roadmap/180-orchestrated-queue-runs-from-hand-carrie/250-the-close-s-oldest-question-step-is-rejected.md`
 - **The held sibling** (attack angles and seeded questions, by count: 9 questions, 3 facts), which
-  the orchestrator holds outside the tree and releases after your act 1 is committed:
-  `~/.claude/fable-held/atelier--2026-11-29-1950-run-start-gates-parked-work-run-cold.deferred.md`.
+  the orchestrator held outside the tree and released after act 1 was committed; it is now folded
+  in below the verdict, under *Deferred sibling, folded below the verdict*.
 
 Sweep with `coldsweep`, never a hand-written exclusion:
 
@@ -709,3 +709,468 @@ use*; each fix closes by being exercised.
 
 **Overall: Sound with findings (PASS-WITH-FINDINGS) — 0 MAJOR · 5 MODERATE · 8 minor · 3 notes.**
 Act 1 ends here; the sibling and the barred records are unopened.
+
+### Reconcile
+
+Act 2, 2026-12-20 UTC, after act 1 was committed unrevised as `939ff0e0`. The orchestrator's
+release message, as I received it, gave that commit, the held sibling's one path, opened the
+records the brief bars until phase 2, and repeated that the orchestrator, not I, folds the
+sibling in and deletes the held copy. Nothing above this heading was changed.
+
+**Opened in act 2:** the held sibling (9 questions, 3 facts); item `160/1780`; the intent records
+`180/220`, `180/230`, `180/250`; the authoring session's file (`docs/sessions/2026-11-24-0127-…`);
+the message bodies of `dae1786d`, `3e12a29c`, `8fedad63`, `222aaf8c`, `3386186c`, `577d3337`,
+`85da9586`. **Not opened:** any other session file, any prior verdict, the other board commits'
+diffs. The withdrawal's account I took from `180/250`, which carries it whole.
+
+#### Against the sibling's questions
+
+1. **The threshold on drain nights.** Seen live: busy for the whole pass (re-run ledger, `SG15`).
+   Nothing tells a run that the load is a review drain. By his words on `180/220` the gate's
+   purpose is to wait until "the other sessions have eased off", and a drain's sessions are other
+   sessions, so the wait is the stated intent; whether drain nights are an exception is his to say.
+2. **"After four hours, start with one worker at a time."** Not in his words. His commission says
+   *"pause for 3 or 4 hours … Check each hour"*; the fall-back rests on his pick *"All four, as
+   drafted (Recommended)"*, an answer to options. `CONCURRENCY.md:1434-1436` states it beside his
+   verbatim intent and does not say which part is a pick. Formed at reconcile: `SG19`.
+3. **Load average on macOS.** Not measured as a platform question. The records give evidence the
+   number discriminates on this machine: 20–24 on 12 cores while other repos' runs worked, 5 when
+   a hand-waited run started, 3.75 at the first real `ccopen` run. That narrows `SG15` (below).
+4. **Waking a park on a non-answer.** Yes: `SG11`, probes c and d. The advice line asks for a
+   look, not a re-ask; the cost is that the item is then listed at every open (`SG3`).
+5. **A read that can only say 0.** `SG14`. A true 0 is harmless. The silent case is `SG2`: a park
+   written in a shape the parser does not read also says 0.
+6. **The skip bullet against "never turns a past answer into a park".** `SG4`, narrowed below.
+7. **The tests after the second rename.** `tools/test_subject_skills.py` lists `work-run` and
+   `queue-run` as retired names, which is the "no alias" guard; `test_work_run_single_source.py`
+   reads `skills/work/run.md` and still tests what its name says (13 tests OK). Sound.
+8. **Check 16's number.** The manual says "sixteen checks", the design note "Sixteen checks run:
+   1 to 15, and 17", the live `--json` lists sixteen, and `--help` numbers nothing. Sound.
+9. **The variable's name in the prompt.** Formed at reconcile from this question: `SG18`.
+
+The sibling's three facts match what I found: the help wording (now with the memory clause of
+`SG7`), the list of `queue-run`/`work-run` hits (sorted under A5), and the ten-minute cut on the
+node suites, which I met too.
+
+#### Against the item's "what to test hardest"
+
+- **Each prompt edit says what his picks and words approved, and no more.**
+  - *The wait (lines 9-13).* The wait and "ask … before you wait" are in his words. The
+    interval follows his *"20 mins or 30 mins … a variable"*. The four-hour fall-back to one
+    worker is his pick only (`SG19`). The "30 minutes unless set" clause is `SG18`.
+  - *The skip bullet (57-60).* The skip is in his words: *"I dont want you to get stuck on work
+    you have previously attempted … Its fine if circumsstances have changed (like a review was
+    run)"*, and his reason names work he was undecided on "in a recent past session". The closing
+    sentence, "Don't re-ask what I've parked", was drafted and picked before both corrections;
+    his word "recent" has no counterpart in the bullet. `SG4` stands, narrowed to those two
+    points: the skip itself is his.
+  - *Ask at the start or the end (98-104).* His words carry "where possible"; the prompt says
+    "not in the middle" without it. His pick approved the draft, and `COMMUNICATION.md` keeps the
+    floor, so I raise nothing; he may notice the difference.
+  - *The close step (144-148).* "This session's questions only" says what his words of
+    2026-11-24 said, and no more. Sound.
+  - *The command's name (line 22).* `/atelier:work run` is in his words on `180/230`. Sound.
+- **The threshold is a principle and the gate blocks only the start.** A1 and A2 hold. The record
+  also shows the author first offered a different threshold and corrected it at build, on the
+  2026-11-23 case, which is honest grounding for a figure labelled as unmeasured.
+- **"Changed since parked" cannot miss an answer.** It can: `SG1`.
+- **The oldest-asks check can never stop a close.** Moot: the check is gone (A4).
+- **The rename left no live old name and touched no record.** A5 holds. The alias the body of
+  `dae1786d` describes was deleted 40 minutes on by `ee6f384f`, a further content commit the
+  brief does not list; it cites `450/020`, so the item's own rule does not catch it either. That
+  extends `SG16` to three commits.
+
+#### Against the authors' account, and the act-1 findings
+
+- `SG1`, `SG3`: unchanged. No record gives an unpark a form.
+- `SG2`: stronger. `180/220`'s own "shape built" puts the park "on the item's state line", which
+  the parser does not read; a session that learns the mark from the item writes an unread park.
+- `SG4`: narrowed, as above.
+- `SG5`: confirmed in cause. Both the item and the session file say that after his correction
+  "the reads stand as built"; nobody went back to the manual's definition.
+- `SG6`: consistent. `180/250` lists `ccopen` and its manual as swept, not the design note.
+- `SG10`: the body of `3e12a29c` claims tests for "the cap"; that is the five-item display cap.
+  The 200-park cap of `M8` is the untested one.
+- `SG14`: sharper. The mark was designed so that "the next session can tell a parked question
+  from a never-asked one", fed by a sweep of his past answers. His correction voided the sweep.
+  The record then also voided its own other idea, listing waiting items whose file changed since
+  his last recorded answer, with nothing said about what the answer meant; his correction does
+  not speak to that idea. So his first reason on `180/220`, sessions looping on work he is
+  undecided on, has no instrument behind it for the 116 open asks. *Counsel:* that idea reads no
+  meaning into his answers and may be worth putting to him with `180/250`'s plan.
+- `SG15`: narrowed. Quiet is reachable (3.75 and 5 on 12 cores are on record), and one run has
+  waited by hand through two hourly checks. What stays unmeasured is the reading with many
+  sessions open and idle, and the drain-night case of question 1.
+- `SG16`: extended, as above.
+- `SG7`, `SG8`, `SG9`, `SG11`, `SG12`, `SG13`: unchanged; the records say nothing on them.
+
+#### Findings formed at reconcile
+
+Each needed the barred records, so none could be formed in act 1.
+
+**SG17 — minor · risk (formed at reconcile) — his words are quoted cut, and one cut drops a
+requirement.** His sentence on the re-check interval, on `180/220`: *"I want long enough that
+the trend has clearly changed rather than a momentary dip, and time for CPU and memory cooling
+etc to take effect"*. `instruments/ccopen:694-695`, `ccopen.design.md:189-191` and the body of
+`8fedad63` quote it closed after "dip", with no mark of the cut. No gate surface mentions
+cooling (`grep -i cooling`: none), and the later machine reading states a CPU held back for heat
+without holding on it; the live read during this pass showed the CPU at 57%. Two smaller cuts of
+the same kind: `COMMUNICATION.md:446-449` closes his reason at "questions" where his sentence
+runs on, and 456-457 opens a quote mid-sentence. V1.
+*Counsel:* mark a cut where one is made, and put the cooling half in front of whoever next
+touches the gate's holds.
+
+**SG18 — minor · risk (formed at reconcile, from the sibling's question 9) — the default he
+wanted easy to change is written into his prompt.** His words: *"Either way it should be a
+variable so its easily changeable"*. The default of 30 now stands in the prompt (line 10, "30
+minutes unless set"), `CONCURRENCY.md:1431-1432`, `ccopen`'s help, comment and code, the design
+note and the manual twice. The prompt changes only on his say-so, so changing the default means
+his prompt drifts from the instrument until he approves an edit. V4.
+*Counsel:* the prompt could say "at the interval it gives" and stop there.
+
+**SG19 — note (formed at reconcile, from the sibling's question 2) — the one-worker fall-back
+is a pick, not labelled as one.** See question 2. Where the same commit recorded another pick it
+said so ("Three is his pick from options offered (an answer)"); the gate bullet does not.
+
+#### Overall, restated
+
+**Sound with findings (PASS-WITH-FINDINGS) — 0 MAJOR · 5 MODERATE · 10 minor · 4 notes
+(`SG1`–`SG19`).** No act-1 severity changed. Reconcile added two minor findings and one note,
+narrowed `SG4` and `SG15`, strengthened `SG2` and `SG14`, and extended `SG16`. The gate, the
+withdrawal and the rename are sound to rely on. The parked mark is not yet sound to rely on for
+its first real use: `SG1`, `SG2` and `SG5` come first. Every finding is the principal's to
+decide (rule 3); nothing was applied. No MAJOR, so no re-check of fixes is owed.
+
+**Follow-up checklist, additions:**
+
+- [ ] `SG17` risk: mark the cut quotes; carry the cooling half to the gate's next change.
+- [ ] `SG18` risk: the principal's, on his own text.
+- [ ] `SG19`: label the fall-back's source in `CONCURRENCY.md`.
+- [ ] `SG14`: put the "changed since his last recorded answer" idea to him with `180/250` (a).
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-20)
+
+Folded by the pass's headless Opus 5.5 orchestrator (started by drain session
+ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; off-tier, forms no finding). The brief-writer's held
+sibling was never committed to the tree: it was held outside the repo from 2026-11-30 and released
+to the reviewer (`claude-fable-5-2`) by message only after act 1 was committed and pushed
+(`939ff0e0`). Its text follows verbatim. Refused tool calls: none to the orchestrator; one to the
+reviewer, by its log, in act 1 (a foreground `sleep` while waiting on the detached `ccclose`
+suite, blocked by the harness; it carried on with other reads), and none in act 2.
+
+# Deferred — seeded questions for `2026-11-29-1950-run-start-gates-parked-work-run-cold.md` (`160/1780`)
+
+Held by the orchestrator outside the tree. Open only after act 1 is committed. Written by an Opus 5.5
+subagent worker of headless brief-writer 8a554ca5, 2026-11-29 UTC; neither wrote any of the delta, and
+the worker forms no finding. A floor, never a fence. The author's own "what to test hardest" list is
+in item `160/1780` (barred until phase 2), not here.
+
+## Questions (9)
+
+1. **The threshold under real load.** The brief-writer's own re-run lines met load averages of
+   114/108/76 and later 329/299/194 on 12 cores, from concurrent drain passes. The gate's threshold
+   is the core count (12). During a drain, every work run started from the prompt would wait four
+   hours and then start "one worker at a time". Is that what he wants on drain nights, and does
+   anything tell a run that the load is a review drain it should not wait out?
+2. **"If it's still busy after four hours, start with one worker at a time."** Is this in his words
+   anywhere (his commission said "pause for 3 or 4 hours … check each hour")? The fall-back of one
+   worker is not in the quoted words the brief-writer read; is it labelled as the session's reading?
+3. **Load average as the signal on macOS.** macOS load averages count threads in uninterruptible
+   wait and can run far above CPU saturation; is "runnable work exceeds the CPUs" true of the number
+   `os.loadavg()` returns on the machine this runs on? The doctrine calls it "a principle, not a
+   measurement"; does the principle hold for the platform?
+4. **"Changed since parked."** The legend wakes a park when "its file, or an item it cites, changes
+   after the park". Any edit to the item file (a brief-writer appending a review line, a board
+   rebuild, a typo fix) is a change. Does the read wake parks on edits that are not his answer, and
+   is waking a park on a non-answer the re-ask he complained of?
+5. **The parked read depends on a line nobody writes yet.** He restored the status only for parks he
+   orders. Until he parks something, read 9 reports 0 parked. Is a read that can only ever say 0 a
+   silent check (it reads green while not checking anything), or harmless?
+6. **The prompt's "Don't re-ask what I've parked"** sits beside "Skip anything waiting on me … one
+   I've said I'm undecided on or not doing right now". The second asks a session to read his past
+   answers ("not now") as a reason to skip, which is close to the inference he forbade for parking.
+   Do the two lines contradict `COMMUNICATION.md`'s "never turns a past answer … into a park"?
+7. **The rename's targets moved again.** `work-run` was itself retired for `skills/work/` and
+   `/atelier:work run` by `450/020`. `tools/test_subject_skills.py` lists `work-run` among RETIRED
+   names. Is the test that guards "no alias" now in `test_subject_skills`, and does
+   `test_work_run_single_source.py` still test what its name says?
+8. **Check 16's number retired.** `180/250` says `ccclose` check 16 is "withdrawn (number retired,
+   history kept in its design doc)". Do the manual, `--help`, `--json` consumers and any record that
+   compares check counts still agree on the numbering?
+9. **The re-check line in the prompt** names `CCOPEN_RECHECK_MIN`, an environment variable. The
+   prompt is his text, pasted as a session's opening message; is an instrument's variable name in it
+   a fact that will drift (one fact, one home, V4)?
+
+## Facts (3)
+
+- At `78bf586e`, `instruments/ccopen` `--help` (lines ~54-61) says "busy while the 5- or 15-minute
+  average is at or over $CCOPEN_MAX_LOAD, default the core count"; `CONCURRENCY.md` ~1395-1410 says
+  the same in prose.
+- `git grep -n -E "queue-run|work-run"` outside records at `78bf586e` returned hits in
+  `.atelier-floor.json`, `.spellscanignore`, a decision record, `CONCURRENCY.md` (two session-file
+  links), `ECONOMICS.md` ~287, `RECORD.md` ~229, `REVIEW.md` ~173, `ccclose.design.md`,
+  `skills/work/run.md` line 3, `tools/test_leakscan.py` and `tools/test_subject_skills.py`; the
+  brief-writer did not sort them.
+- The brief-writer's first run of the two node suites, under load 114 and then over 300, was cut
+  at a 10-minute background limit before `ccclose.test.js` finished; it re-ran them one after the
+  other with a longer limit, waiting for other workers' copies in the same worktree to end first.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+Appended verbatim by the orchestrator at the fold; no token in it needed a placeholder; one line carries a `datescan:allow` marker (form only).
+
+# Review log — atelier 160/1780 (run start gates, parked mark, asks withdrawn, work-run rename)
+
+Reviewer: Fable (`claude-fable-5-2`). Worktree: the pass's own review worktree
+(`atelier-160-1780-1141`). HEAD pinned `84ded72b`. Log started 2026-12-20T11:44Z (`date -u`).
+Commands, files and evidence only. The verdict is in the brief.
+
+## Act 1
+
+- 2026-12-20T11:44Z `uptime`: load averages 21.86 22.49 25.94 (12 cores). `date -u` read.
+- Read the brief whole (306 lines), `docs/reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md`.
+- Read `docs/method/REVIEW.md` lines 446-668 (standing checklist V1-V7, lifecycle, verdict words,
+  method record) and 801-890 (issue vs risk, the five fixed-before-use kinds).
+  Verdict words: new words bind from 2026-12-13; a brief written before then may ask for the old
+  ones. This brief (2026-11-29) asks PASS / PASS-WITH-FINDINGS / FAIL; I give both.
+- Session-log step of the repo read order skipped (rule 2).
+- Ancestor checks: `git merge-base --is-ancestor <c> HEAD` for dae1786d 3e12a29c 8fedad63 577d3337
+  85da9586: all exit 0.
+- Scratch dir made with `mktemp -d /tmp/sg1780.XXXXXX` (deleted at the end of the pass).
+- Body-free reads, `python3 tools/coldsweep.py --root . --commit <sha> --path ...` to scratch files:
+  dae1786d (paths as the brief gives, 538 lines), 3e12a29c (--path instruments, 1150 lines),
+  8fedad63 / 577d3337 / 85da9586 (--path docs/method --path instruments; 254 / 166 / 448 lines).
+  All exit 0. Read dae1786d's COMMUNICATION, CONCURRENCY, prompt and legend hunks in full.
+- `git log --format='%h %ad %s' 69dbeb3b..HEAD -- <ccopen, its test, manual, prompt,
+  COMMUNICATION.md, roadmap/README.md>`: besides the five named content commits, the range holds
+  `222aaf8c` (17:02Z 2026-11-24, "board 180/220: no session marks work parked...") and `3386186c`
+  (17:43Z, "board, COMMUNICATION: restore the parked status; only he parks work"). Their stats
+  (coldsweep --commit, body-free): each changes `docs/method/COMMUNICATION.md` and
+  `docs/roadmap/README.md`. The brief lists 222aaf8c as a "board or session-log commit" (barred)
+  and does not name 3386186c at all. CANDIDATE (brief framing): two doctrine commits missed.
+  Read both commits' docs/method + docs/roadmap/README.md hunks body-free (coldsweep left the
+  intent record and the session file out). Disclosed in the verdict. The removed lines of
+  3386186c quote his earlier words (the "don't mark parked at all" correction), met there.
+- Later commits met on the delta paths (subjects only): bfa38582, 10b32435, f0661fd6, 149966bd,
+  fb3b7dc5, fe581458, 8124b8db, d2c1b83f (ccopen takes machine reading from ccfleet, 490/120),
+  58b79a54, 71414d39, 93afa05e, 7f04db9b and merges; ccclose: 1de3ef1f, 9e42ddcb, 3b41d60a,
+  36d5a588, cff1ec94, afd5cb11, 1168c39a, 6a6e13e0 and others (list in the verdict).
+- Read at HEAD: prompt whole (176 lines); CONCURRENCY.md 1410-1450; COMMUNICATION.md 396-462;
+  roadmap/README.md 36-60 (the legend; author-written board-store file, disclosed);
+  instruments/ccopen 1-140 and 686-951; instruments/ccclose 1345-1580;
+  ccopen.design.md 160-215; man/ccopen.1 225-300.
+- coldsweep tree sweep, the brief's command verbatim (four --also-exclude, the brief's pattern):
+  exit 0, 204 hits over 948 files, 1160 excluded. Hit lines in other board items seen as hit
+  lines only (records).
+- `grep -n -i 'check 16|oldest ask|...'` over instruments, skills, docs/method, docs/build:
+  residue: `instruments/ccopen.design.md:204` still says unparked asks "belong to ccclose's
+  oldest-asks check, which shares the parsing" (blame 3e12a29c; 85da9586 did not touch the
+  design note). CANDIDATE (A4 residue, V3).
+- `git blame -s -L 283,288 instruments/man/ccopen.1`: lines 285-287 "(the principal was asked and
+  said not now, undecided or hold; ...)" are 3e12a29c's; legend at HEAD (3386186c) says a park is
+  never written from those past answers. `instruments/ccclose:1357` comment likewise ("he was
+  asked and said not now"). CANDIDATE (V3/V5: the corrected-away definition survives in the
+  manual and the parsing home's comment).
+- `uptime` 11.08 17.20 22.94; `pgrep -fl 'node --test'` none from this worktree.
+  `nice -n 10 node --test instruments/ccopen.test.js`: exit 0; tests 69, pass 69, fail 0;
+  476 s (11:48:20Z to 11:56:17Z). The brief's figure was 50 tests at 78bf586e; later commits
+  added tests.
+- ccclose suite started detached (`nice -n 10 node --test instruments/ccclose.test.js`), because
+  the harness cuts a foreground command at 10 minutes and ccopen's suite alone took 8; one heavy
+  process at a time is kept (only greps and file reads beside it). Deviation from "foreground",
+  disclosed.
+- A2 probe. Scratch script `drive.js` requires `instruments/ccopen` from the worktree and calls
+  `readLoad(env, machine)` with constructed values (12 cores):
+  5m 11.99/15m 11.99 -> pass (quiet); 5m 12.00/15m 11.99 -> warn busy; 5m 11.99/15m 12.00 -> warn
+  busy (the dip); 12/12 -> busy; 1m 500 with 5m/15m at 1 -> quiet; all zero -> quiet.
+  SOUND: code matches manual, design note, CONCURRENCY.md 1427-1429 and the prompt.
+- Lens 4 probe, same script. `CCOPEN_MAX_LOAD`: "1" busy, "999" quiet; "0", "-5", "abc", "",
+  "1e999", "Infinity", "NaN", "12abc", an Arabic-Indic digit, "8\n9", ESC+"[31m5" all ignored
+  (threshold stays the core count; the line says "is not a positive number: ignored" where the
+  value was non-empty); " 8 " -> 8; "0x10" -> 16 and "1e3" -> 1000 (JavaScript `Number` forms
+  accepted); "1e308" -> threshold 1e+308 (quiet by load always); "0.0001" -> busy always.
+  `CCOPEN_RECHECK_MIN`: "20" -> 20; "0", "-1", "x", "Infinity" ignored -> 30; "1e9" -> 1000000000
+  min accepted; "0.001" accepted; "241" accepted (past the prompt's four hours). No upper or
+  lower bound. CANDIDATE (minor risk).
+  Printing: `clip()` (ccclose 132-135) flattens whitespace and clips to 20 chars, so a newline
+  cannot forge a line; ESC and BEL bytes pass through raw into the load line (drive2.js).
+  CANDIDATE (minor, output encoding).
+  Seam: `CCOPEN_LOADAVG=0,0,0` given beside a machine reading of load 50/50/50 prints "quiet:
+  load 1m 0.00 ... read by ccfleet status" with nothing saying the seam supplied the figures.
+  A junk seam value falls back to the real reading silently (fails safe). CANDIDATE (V1).
+  Memory: mem 24% free with `CCOPEN_MAX_LOAD=999` -> busy (busy_by memory): the override the
+  doctrine names no longer forces a start on its own. Written by d2c1b83f (490/120), a later
+  commit; `coldsweep --commit d2c1b83f --path docs/method`: no docs/method file touched, so
+  CONCURRENCY.md 1427-1442 still describes a load-only gate. CANDIDATE (V3/V5, later commit).
+- A1 probe: `grep -rn -l 'machine busy|recheck_min|readLoad|CCOPEN_MAX_LOAD|CCOPEN_RECHECK_MIN|
+  CCOPEN_MIN_MEM_PCT'`: live surfaces are ccopen, its test, design note, manual, the prompt and
+  CONCURRENCY.md only; `skills/work/plan.md:45` names the wait in words. No other tool reads the
+  load verdict. SOUND (A1 holds: only the prompt and CONCURRENCY act on it, at start).
+  NOTE: this was a hand-written grep, not coldsweep; its `-l` output listed the NAMES of some
+  barred files (session files, review briefs, board items incl. the three intent records). No
+  content of them was printed or read. Disclosed in the verdict.
+- Writers of the mark: `grep -rln PARKED instruments tools skills commands templates docs/build
+  docs/method`: ccopen's and ccclose's tests, ccclose (parser), ccopen.design.md, man/ccopen.1,
+  COMMUNICATION.md. No tool writes a PARKED line; no scanner validates one. SOUND (no code path
+  infers a park) / CANDIDATE (nothing warns on a mis-shaped one).
+- Legend mirrors: `coldsweep --also-exclude docs/roadmap "no more work owed|tri-state|parked by
+  the principal|..."` and `grep -rn '💤|PARKED|parked' docs/build skills commands ADOPT.md
+  README.md TOOLBOX.md`: the child board template `docs/build/templates/docs/roadmap/README.md`
+  (lines 27-41, last changed 8fcc5ee7 2026-11-20) carries the tri-state, ⏳ and 🎯 and NO 💤 PARKED.
+  CANDIDATE (V3: the mark's grammar and its "never on a session's reading" rule are not in the
+  child legend, while the prompt and ccopen act on parks in every child).
+- "park" as a verb: `grep -n -i '\bpark'` over the method docs: COMMUNICATION.md 408 ("Park and
+  proceed"), 420-421 ("parked-asks cadence", "park what needs him"), CONCURRENCY.md 1421 ("park
+  what does") tell a SESSION to park; COMMUNICATION.md 432-438 says a session never parks.
+  CANDIDATE (V5: one verb, opposite permissions, 12 lines apart).
+- A3 probes. Scratch script `park.js` builds scratch git repos under the scratch dir (global and
+  system git config pointed at /dev/null), each with a generated-index per-item board, and calls
+  `cc.board`, `cc.boardWaiting`, `cc.parkChanges` from the worktree's `instruments/ccclose`:
+  a. park, nothing since -> parked=1 changed=[]            (sound)
+  a2. an uncited item added -> changed=[]                    (sound)
+  b. his answer on a new line -> changed own x1              (sound)
+  b2. read again after another commit -> STILL changed own x1 (a changed park never clears)
+  c. a typo fix in the parked file -> changed own x1         (over-wake; the manual says so)
+  d. the cited item only CLAIMED -> changed cited x1         (over-wake)
+  e. his answer on a line that names the 💤 PARKED mark -> changed=[]   (MISSED wake)
+  f. his answer appended to the park line itself -> changed=[]          (MISSED wake)
+  g. answer, then section folder renamed -> changed=[] unknown=0        (MISSED wake)
+  g2. answer, then item file renamed -> changed=[] unknown=0            (MISSED wake)
+  k. the review it waits on lands under docs/reviews -> changed=[]      (not woken)
+  i. parked item closed -> not counted (sound)
+  Cause of e/f/g: the park commit is `git log -1 -G'💤 PARKED' -- <file>` (ccclose 1541): the
+  newest commit whose diff of that path has the string on any added or removed line.
+  man/ccopen.1 (honest limits) says a renumbered item "reads as unplaced"; g shows unknown=0.
+  `git log --since=2026-11-24 --diff-filter=R -M -- docs/roadmap`: 0 renames, so g is unevidenced
+  in practice.
+  Line shapes through `cc.parkOf`: indented or column-0 line -> a park; a list bullet
+  (`- 💤 PARKED ...`), bold, blockquote, colon after PARKED, `<date>` in angle brackets, on the
+  state line, lower case, struck through -> null (silently no park); an impossible date
+  (2026-13-45) and a line with no words -> accepted as a park. <!-- datescan:allow: the reviewer's deliberately invalid probe date, quoted verbatim from its log -->
+  CANDIDATE (MODERATE): missed wakes e/f; silent near-miss shapes; no unpark form.
+- `coldsweep ... "unpark"`: COMMUNICATION.md 435 and the legend line 50 say "until he unparks
+  it"; no surface says how an unpark is written or read.
+- Live, read-only, `--no-fetch` (so no git write at all; the fetch path is covered by the suite),
+  2026-12-20T11:59Z, `uptime` 16.62 20.49 23.17; fields allowlisted through a scratch `pick.js`:
+  `instruments/ccopen --no-fetch --json`: exit 1 (recover-first on residue unrelated to the
+  delta: "2 quiet claims, 2 worktrees left, 2 branches left"); load: warn, busy, 5m 20.80 /
+  15m 23.26 on 12 cores, threshold 12.00 from core count, memory 64% free, busy_by [load];
+  waiting: pass, open 288, 🎯 116, parked 0, changed 0.
+  `CCOPEN_MAX_LOAD=1`: busy (threshold 1.00 from $CCOPEN_MAX_LOAD). `CCOPEN_MAX_LOAD=999`:
+  quiet (threshold 999.00). Both sides of the gate seen. Live read: 1 other session, 2 agents.
+- 🎯 re-derived by hand: `git grep -h -E '^- \[[ ~]\][^A-Za-z0-9`\[]*🎯' HEAD --
+  'docs/roadmap/[0-9]*/[0-9]*.md' | wc -l` = 116. Matches ccopen's 116.
+- Has a park ever been written? `git log -G'^[ \t]*💤 PARKED [0-9]{4}' -- 'docs/roadmap/[0-9]*'`:
+  0 commits; `git grep -c` at origin/main: 0 files. The mark has never been used on this board.
+- `instruments/ccclose --help`: exit 0, 24 lines, no check-16, oldest-asks or chipping wording.
+- Withdrawal completeness: functions 3e12a29c/577d3337 added for the round (`itemAges`,
+  `ageWords`, `OLDEST_N`, `checkOldestAsks`) are all removed by 85da9586; `grep` at HEAD over
+  instruments, skills, commands: none left. ccclose.design.md 162 keeps row 16 struck through as
+  withdrawn (a record, sound). SOUND, with the one design-note residue above.
+- `mandoc -T lint -W style instruments/man/ccopen.1 instruments/man/ccclose.1`: exit 0, no output.
+- `cd tools && nice -n 10 /usr/bin/python3 -m unittest test_work_run_single_source`: 13 tests OK,
+  exit 0. `... test_templates`: 71 tests OK (11.1 s), exit 0 (58 at the brief's HEAD).
+- skills/work/run.md 5-73 read: the skill holds no rule, it runs the prompt. No doctrine or skill
+  text says HOW a session waits out the re-check interval (grep for wakeup/sleep in the method
+  docs: none on the gate).
+- 8fedad63 changed lines outside the tests read: the flip from "busy needs both" to "quiet needs
+  both"; the re-check variable; CONCURRENCY and prompt wording.
+- Refused tool call: Bash `sleep 45; ...` (to wait on the detached ccclose suite) was blocked by the harness (foreground sleep). Carried on with other reads; the suite's exit is notified.
+- ccclose suite (detached): exit 0; tests 198, pass 198, fail 0; 658 s (165 at the brief's HEAD).
+- Mutation probes, scratch copy of `instruments/` and `tools/` only (`mutate.py`, each mutation
+  one line, run with `nice -n 10 node --test --test-name-pattern '<load:|waiting:>'
+  instruments/ccopen.test.js` in the scratch copy; the worktree's files were never edited,
+  `git status --porcelain` empty afterwards):
+  M1 loadBusy `||` -> `&&`: KILLED (1 test red). M2 `>=` -> `>`: KILLED. M3 `maxNum > 0` guard
+  dropped: SURVIVED (5 pass). M10 default re-check 60: KILLED (3 red).
+  M4 park commit counted as a change: KILLED (4 red). M5 cited items never wake: KILLED.
+  M6 date tie, earlier line wins (`>=` -> `>` in parkOf): SURVIVED in ccopen's waiting tests and
+  in ccclose's 'board helpers' test. M7 changed park passes: KILLED (3 red). M8 `notChecked = 0`:
+  SURVIVED. M9 park commit = the commit that added the file: KILLED (1 red).
+  7 of 10 killed. CANDIDATE (minor): three untested rules.
+- `nice -n 10 instruments/ccclose --json` live on this session, fields allowlisted (check id,
+  label, status): 16 checks (worktrees, branches, pushed, prs, session-record, board, claims,
+  floor, reviews, bypasses, tree, subagents, scratch, pin, launched, startup); none is an asks
+  check; exit 1 on this session's own state (no session file; a subagent running; floor read of a
+  sha that may be another session's). ccclose.design.md rows 14-17: row 16 struck through as
+  withdrawn, 17 is the startup check. SOUND (A4).
+- `git blame -s` on prompt 9-13, 57-60, 98-104, 144-148; COMMUNICATION 432-440; legend 45-51;
+  CONCURRENCY 1427-1442: prompt 57-60 are dae1786d (unchanged by the corrections 222aaf8c,
+  3386186c); COMMUNICATION 432-440 and legend 45-51 are 3386186c; CONCURRENCY 1428-1434 8fedad63,
+  rest dae1786d. CANDIDATE (V5): the prompt's skip bullet vs the corrected doctrine.
+- `git diff-tree --no-commit-id --name-status -r dae1786d` (names only): 22 files; no session
+  file, changelog or decision record among them. SOUND (A5: no record rewritten).
+- Sweeps for stale mirrors: `grep -rn -i "mid-turn or between|won't be here|several hours|closing
+  paragraph|re-check hourly|once an hour|hourly"` over method docs, templates, skills, ccopen and
+  its docs: no stale gate or ask-timing wording left. SOUND (V3 for those).
+- Shell reach (lens 4): ccclose 114-128 `run()` is `spawnSync(cmd, args)` with an argument array,
+  no `shell: true` anywhere in ccopen or ccclose (`grep -n 'shell: *true|execSync(|exec('`:
+  only RegExp `.exec` hits). SOUND.
+- `python3 tools/checklist.py --brief <brief> --commit 85da9586`: exit 0; 7 shared lines, 0 local.
+- Floor scanners at HEAD, `--root . .`: stampscan exit 0; blockscan exit 0; pointerscan exit 0;
+  pathscan exit 1 (106 tree-wide findings, heuristic; none on a delta file; its output printed
+  one finding line of barred item 160/1780, a path on its line 18, disclosed); quotescan needs
+  --range / --message-file (commit messages): NOT RUN, bodies are barred.
+- Headings reached: COMMUNICATION.md:389 `## When to ask`; CONCURRENCY.md:940 `## Orchestrated
+  queue runs`; CONCURRENCY.md:877 `## Surviving an interrupted session`.
+- Act 1 written to the brief below a `---` divider; Status line updated. Checks on the brief:
+  datescan exit 0 (after replacing one ISO-shaped probe date that it flagged), wrapscan exit 0
+  (docs/reviews is in .wrapscanignore; my own check: no verdict line over 100 characters; the
+  over-100 lines left are the brief-writer's own), spellscan exit 0, reviewscan exit 0.
+- Findings as written: SG1-SG16 (0 MAJOR, 5 MODERATE, 8 minor, 3 notes). Verdict: Sound with
+  findings (PASS-WITH-FINDINGS).
+- Scratch dir kept until act 2 ends (it holds the saved diffs and probes), then deleted.
+- 2026-12-20 ~12:30Z: act 1 saved; stopping for the orchestrator's commit and release.
+- Live captures (ccopen/ccclose JSON), the scratch boards and the mutation copy deleted from scratch; saved body-free diffs and probe scripts kept for act 2.
+
+## Act 2
+
+- 2026-12-20T12:21Z: release message received from the orchestrator: act 1 committed unrevised as 939ff0e0; the held sibling's path given; the barred records opened per the brief's phase 2; no fold and no deletion of the held copy by me.
+- `git rev-parse --short HEAD` = 939ff0e0; `git status --porcelain` empty; `git diff --stat
+  84ded72b HEAD -- <brief>`: 407 insertions, 2 deletions (act 1 as I wrote it). Sibling opened
+  only after this check.
+- Read the held sibling whole (56 lines: 9 questions, 3 facts). Not copied, moved or deleted.
+- Read item `160/1780` whole (51 lines): the author's "what to test hardest" list, the pick, the
+  widening, the claim.
+- Read `180/220` whole (158 lines): his commission and reasons verbatim, his picks, the build
+  account, the first-run figures (load 3.75 on 12 cores quiet; 107 asks, 0 parked), the two
+  corrections on the parked mark, the one-question change, the close.
+  Evidence used: his re-check sentence runs on past "dip" ("and time for CPU and memory cooling
+  etc to take effect"); his commission says "pause for 3 or 4 hours ... Check each hour"; the
+  one-worker fall-back appears only as part of the drafted option he picked; "shape built" item 3
+  puts the park "on the item's state line"; "the reads stand as built" after the correction.
+- Read `180/230` (29 lines) and `180/250` (34 lines) whole.
+- Read the authoring session file `docs/sessions/2026-11-24-0127-...` whole (116 lines). No other
+  session file opened.
+- `git log -1 --format=%B` for dae1786d 3e12a29c 8fedad63 222aaf8c 3386186c 577d3337 85da9586:
+  bodies screened. dae1786d's body says an alias skill keeps the old command until 2026-12-24.
+- `git log --diff-filter=AMD --name-status dae1786d^..HEAD -- skills/queue-run/SKILL.md`: modified
+  by dae1786d (14:36Z), deleted by ee6f384f (15:16Z, "skills: no alias for /atelier:queue-run...",
+  cites 450/020). A third content commit outside the brief's list; at HEAD no alias. SOUND at
+  HEAD; extends SG16.
+- Sibling Q7: `tools/test_work_run_single_source.py:24` reads `skills/work/run.md`;
+  `tools/test_subject_skills.py:28-30` RETIRED lists work-run and queue-run. SOUND.
+- Sibling Q8: `man/ccclose.1:34` "sixteen checks"; `ccclose.design.md:165` "Sixteen checks run: 1
+  to 15, and 17"; live --json listed 16. SOUND.
+- Sibling Q9: `grep -n '30 min|default 30|: 30;|Default: 30'`: the default stands in the prompt
+  (line 10), CONCURRENCY.md 1431-1432, ccopen 64, 692, 770, ccopen.design.md 188, man/ccopen.1 249
+  and 400. FINDING formed at reconcile (SG18, V4).
+- `grep -rn -i cooling docs/method instruments/ccopen instruments/ccopen.design.md
+  instruments/man/ccopen.1`: no hit. With the cut quote at ccopen 694-695 and design note
+  189-191: FINDING formed at reconcile (SG17). COMMUNICATION.md 446-449 and 456-457 are cut
+  quotes too (compared with 180/220 and 180/250).
+- SG19 (note) formed at reconcile from sibling Q2: CONCURRENCY.md 1434-1436 states the fall-back
+  without saying it is a pick.
+- Act-1 findings re-weighed against the records: no severity changed; SG4 and SG15 narrowed, SG2
+  and SG14 strengthened, SG16 extended; the rest unchanged.
+- `### Reconcile` appended beneath the verdict; Status line updated. A Python comparison of the
+  text from the `---` divider to the end of act 1 against `git show HEAD:<brief>`: identical, so
+  no act-1 text was revised.
+- Checks on the brief after act 2: datescan exit 0, wrapscan exit 0 (my own check: no line over
+  100 characters below the divider), spellscan exit 0, reviewscan exit 0, leakscan exit 0,
+  secretscan exit 0, pathscan exit 0, pointerscan exit 0.
+- No tool call was refused in act 2. No test suite was run in act 2 (nothing new needed one).
+- Final line: Sound with findings (PASS-WITH-FINDINGS), 0 MAJOR, 5 MODERATE, 10 minor, 4 notes
+  (SG1-SG19). The sibling is NOT folded in and the held copy is NOT deleted: the orchestrator's.
+- Scratch folder deleted (`rm -rf`), no other scratch made. Worktree: one modified file, the
+  brief; nothing committed by me.
