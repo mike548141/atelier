@@ -3802,7 +3802,15 @@ def render(results: list[Result], plane: str) -> str:
         # Only the marks that mean LESS than these are overridden: ❌ and the
         # expiry 🔴 already say something worse, and keep the line.
         advisory_note = ""
-        if r.advisory > 0:
+        if r.advisory > 0 and r.state == "advisory":
+            # A softened check already passes every finding, so the count is
+            # only the scanner's own report-only tier, and 🟡 would hide the
+            # softened ⚠️ under the word "advisory" with a second meaning
+            # (DQ3, 160/988). Say what the number counts; keep the mark.
+            advisory_note = (f"🟡 {r.advisory} on the scanner's own "
+                             "report-only list; its softened findings are not "
+                             "in this count")
+        elif r.advisory > 0:
             advisory_note = (f"🟡 {r.advisory} advisory finding(s) — reported, "
                              "not blocking")
             if mark not in ("❌", "🔴"):

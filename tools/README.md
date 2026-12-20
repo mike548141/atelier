@@ -1831,11 +1831,18 @@ unseen. Now every check runs on it; each hit is listed in a `🟡 REPORT-ONLY
 FINDINGS` block, counted on a line printed on every run, zero included
 (`datescan advisory: N finding(s) — reported, not blocking.`), and carried on
 the floor board as `🟡 datescan enforced`. None of them moves the exit code.
+Two kinds of dating on a `>` line still print nothing: a `>` line indented
+four or more columns (a quote nested under a list item) is read as indented
+code first, and a bare "today" is not reported anywhere (below).
 Code inside or beside a blockquote stays exempt, and an allow-marker or a
 `.datescanignore` glob exempts a report-only hit as it does a blocking one.
 
-Nothing that blocks stops blocking: `test_datescan.BlockingSetPinned` pins
-every check that blocked. A bare "today" with no date cue still passes
+Nothing that blocks stops blocking, as far as `test_datescan.BlockingSetPinned`
+can see: it pins one fixture per check that blocked, plus the edges a one-line
+narrowing would move (`>` after a list marker, in a heading, in a table row and
+mid-line; each "today" cue and its window; both slash-date field orders and a
+two-digit year). A narrowing it has no fixture for can still pass it. A bare
+"today" with no date cue still passes
 unreported: across the estate it is about 2,650 hits, nearly all the
 "currently" sense, so a report of it would be a flood. `--json` keeps `clean`
 and `findings` for blocking findings and adds `blocked`, `counts` and
@@ -1932,8 +1939,9 @@ that need part-of-speech tagging to call correctly, and a bare heuristic would
 false-flag every `LICENSE` heading and `SPDX-License-Identifier` — the honest
 call is to leave them to review, documented in-header.
 
-Exemptions mirror datescan (fenced/inline code, blockquotes, quote-flanked
-MENTION) plus two this class needs: URL/path tokens (slash-detected, so
+Exemptions are fenced/inline code, blockquotes and quote-flanked MENTION
+(datescan's set before it began reading blockquotes, 115/090; spellscan still
+skips them) plus two this class needs: URL/path tokens (slash-detected, so
 `actions/upload-artifact` is exempt for free) and a small `ALLOWLIST_PHRASES`
 for bare-prose API terms (`artifact attestations`, `upload-artifact`…);
 ALL-CAPS tokens read as identifiers/filenames. Honest limit: a legitimate

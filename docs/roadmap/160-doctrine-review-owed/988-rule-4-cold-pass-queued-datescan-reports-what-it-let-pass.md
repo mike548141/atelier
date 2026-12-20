@@ -53,3 +53,15 @@
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): DQ4 — the same fault as
         `160/860` AV1, repaired once there: a second count line forged by a file name
         reads -1 (🔴), not zero. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): DQ1 DQ3 DQ5
+        DQ6 DQ8 DQ9 DQ10 — `BlockingSetPinned` pins nine edge fixtures, each
+        killing one of the nine surviving narrowings (checked by mutation),
+        and the four surfaces say it pins fixtures, not every check (DQ1); a
+        softened check's board line keeps ⚠️ and says its count is the
+        report-only list only (DQ3); the docstring and README name the two
+        `>` cases that still print nothing (DQ5); tests pin `blocked` under
+        `--warn` and the `--warn` notice on a report-only run (DQ6); the
+        spellscan README no longer says it mirrors datescan's blockquote
+        rule (DQ8); the count line is built by `report.advisory_count_line`,
+        pinned in `test_report` (DQ9); any response but `advisory` blocks
+        (DQ10). Re-check owed, in a drain he orders.

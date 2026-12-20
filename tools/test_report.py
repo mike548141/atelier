@@ -155,12 +155,13 @@ class TestBrokenScanLines(unittest.TestCase):
     def test_advisory_count_line_is_the_wording_floor_reads(self):
         """RT6 (160/730): one home for the line `floor.advisory_count_rx`
         parses; secretscan, leakscan and licenscan all build it here."""
+        import datescan
         import floor
         import leakscan
         import licenscan
         import secretscan
         for name, mod in (("secretscan", secretscan), ("leakscan", leakscan),
-                          ("licenscan", licenscan)):
+                          ("licenscan", licenscan), ("datescan", datescan)):
             for n in (0, 1, 77):
                 line = report.advisory_count_line(name, n)
                 self.assertEqual(line, mod.advisory_count_line(n))

@@ -97,7 +97,11 @@ invented:
   four dating cues for "today", the four non-ISO shapes and the invalid ISO
   date that blocked when this was built. It asserts that the term list is
   unchanged, that each fixture still blocks with exit 1 and reports nothing,
-  and that only the same fixture behind `>` reports.
+  and that only the same fixture behind `>` reports. Since 2026-12-20 it also
+  pins the edges a one-line narrowing would move (`160/988` DQ1): `>` after a
+  list marker, in a heading, in a table row and mid-line; each "today" cue and
+  its window; both slash-date field orders and a two-digit year. It holds
+  fixtures, so a narrowing it has no fixture for can still pass it.
 
 ## 6. Costs and residuals
 

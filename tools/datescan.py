@@ -73,7 +73,11 @@ same shape as the sibling scanners:
     exempt from blocking, house callouts included, and that is a real gap,
     not a stated limit that turned out narrower in practice. What closed the
     SILENT half of it is the report-only tier below: the gap still cannot
-    block, but it can no longer pass unseen.
+    block, and a `>` line's dating is now listed, with two exceptions that
+    still print nothing anywhere (DQ5, 160/988): a `>` line indented four
+    or more columns (a quote nested under a list item) is read as indented
+    code first and skipped, and a bare "today" with no date cue is not
+    reported on any line (see REPORT-ONLY below).
 
   * PROSE *ABOUT* RELATIVE TIME — the hard exemption, because "this rule bans
     the word today" and "the meeting is today" are structurally identical to
@@ -123,7 +127,11 @@ listed one, some a record's own date a day ahead and most a local day named with
 no zone. CI cannot ask (its clock is UTC, and a committed line's moment is gone).
 The bare "today" below is NOT reported: measured across the estate it is
 ~2,650 hits, overwhelmingly the "currently" sense, a flood rather than a
-reading. `test_datescan.BlockingSetPinned` pins what blocks. Design and
+reading. `test_datescan.BlockingSetPinned` pins one fixture per check that
+blocked, and the edges a one-line narrowing would move: `>` after a list
+marker, in a heading, in a table row and mid-line, each "today" cue and its
+window, both slash-date field orders and a two-digit year (DQ1, 160/988). A
+narrowing it has no fixture for can still pass it. Design and
 residuals: `datescan.off-rules.design.md`.
 
 STATED RESIDUAL, HONESTLY (do not round this to "solved"):
@@ -479,7 +487,9 @@ class Finding:
 
     @property
     def blocks(self) -> bool:
-        return self.response == RESPONSE_BLOCK
+        # Anything but the one report-only value blocks, so a misspelt or
+        # missing response fails safe into the gate (DQ10, 160/988).
+        return self.response != RESPONSE_ADVISORY
 
 
 def _content_lines(text: str):
@@ -926,7 +936,7 @@ def advisory_count_line(n: int) -> str:
     `secretscan.advisory_count_line` gives: a line printed only when non-zero
     makes "no line" mean both "nothing found" and "the wording drifted", and
     `tools/floor.py` reads this line for its board."""
-    return f"  {ADVISORY_COUNT_PREFIX} {n} finding(s) — reported, not blocking."
+    return report.advisory_count_line("datescan", n)   # one home (DQ9)
 
 
 def render_advisory(advisory: list[Finding]) -> list[str]:

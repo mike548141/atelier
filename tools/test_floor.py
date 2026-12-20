@@ -2261,6 +2261,19 @@ class ThirdRenderStateTest(unittest.TestCase):
         for word in ("enforced", "warn-only", "advisory"):
             self.assertIn(word, board)
 
+    def test_a_softened_check_with_a_count_keeps_its_mark_and_says_what_it_counts(self):
+        """DQ3 (160/988): a softened datescan with one report-only hit and
+        three softened ones printed `🟡 ... 1 advisory finding(s)`, the word
+        "advisory" twice with two meanings and the softened ⚠️ gone."""
+        board = floor.render(
+            [floor.Result("datescan", "advisory", 0, reason="re-baselining dates",
+                          review_by="2999-01-01", advisory=1)], "hook")
+        line = next(ln for ln in board.splitlines() if "datescan" in ln)
+        self.assertIn("⚠️", line)
+        self.assertNotIn("advisory finding(s)", line)
+        self.assertIn("1 on the scanner's own report-only list", line)
+        self.assertIn("softened findings are not in this count", line)
+
     def test_a_warn_only_line_says_it_can_never_block(self):
         """The mark alone is not enough — an icon is a convention a reader has
         to have been taught. The words carry it for a first-time reader."""

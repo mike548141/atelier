@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `datescan`'s pin covers its edges and the board says what a softened count counts, `160/988` DQ1 DQ3 DQ5 DQ6 DQ8 DQ9 DQ10)
+- **The defects.** `BlockingSetPinned` held one fixture per check, so nine one-line narrowings of what blocks
+  left the suite green, while four surfaces said it pinned every check. A softened check's board line said
+  "advisory" twice with two meanings and lost its ⚠️. The docstring and README overstated what a blockquote
+  now shows; two branches had no test; a README mirror and the count line's private spelling had drifted;
+  a misspelt `response` reported instead of blocking.
+- **The repairs.** Nine edge fixtures pin the blockquote predicate, the cues, the cue window and the date
+  shapes, and the wording says fixtures; the softened line keeps ⚠️ and names its count; the two silent
+  `>` cases are named; tests pin `blocked` under `--warn` and the notice; the count line comes from
+  `report.advisory_count_line`; any response but `advisory` blocks.
+- **Adopter action.** None. Nothing that blocked stops blocking.
 ### Fixed (2026-12-20 — a running pass keeps its `⏳`, and the board legend says what the index does, `160/1670` BI3 BI4 BI6 BI7)
 - **The review claim step** (`skills/review/orchestrator-prompt.md`) took `⏳` off when it claimed a pass,
   so the review count fell while the pass ran, against the legend's "a pass running under a claim keeps

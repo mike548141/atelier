@@ -580,6 +580,22 @@ BLOCKING_AT_115_090 = (
     ("invalid-iso-date", "Bogus date 2026-13-40 here."),
 )
 
+# DQ1 (160/988): the edges a one-line narrowing would move. The fixtures above
+# hold no `>` and sit in the middle of each check, so a widened `_is_blockquote`
+# or a narrowed cue, window or date shape left them green. Each line below
+# blocked when this was added; each names the mutation it kills.
+BLOCKING_EDGES = (
+    ("relative-time-word", "- > due next week"),                # `>` after a list marker
+    ("relative-time-word", "# Heading, due next week"),         # a heading line
+    ("relative-time-word", "| a > b | due next week |"),        # a table row
+    ("relative-time-word", "a > b, due next week."),            # `>` in the first eight characters
+    ("relative-time-word", "A ratio > 1, due next week."),      # ` > ` mid-line
+    ("relative-time-word", "A dating slip today, all fields."),  # the `dating` cue
+    ("relative-time-word", "Dated and checked by hand twice: today."),  # the 40-character cue window
+    ("non-iso-date", "Filed on 07/23/2026 by hand."),           # month-first slash date
+    ("non-iso-date", "Filed on 23/07/26 by hand."),             # two-digit-year slash date
+)
+
 
 class _Cli(unittest.TestCase):
     def setUp(self):
@@ -650,8 +666,25 @@ class BlockingSetPinned(_Cli):
                 self.assertEqual(0, out["counts"]["advisory"])
                 self.assertTrue(out["blocked"])
 
+    def test_every_edge_fixture_blocks_and_reports_nothing(self):
+        for kind, text in BLOCKING_EDGES:
+            with self.subTest(text=text):
+                found = scan(text)
+                self.assertIn(kind, [f.kind for f in found if f.blocks])
+                self.assertEqual([], advisory(text))
+
     def test_a_finding_that_does_not_say_blocks(self):
         self.assertTrue(ds.Finding("p", 1, "relative-time-word", "x", "d").blocks)
+
+    def test_a_misspelt_or_missing_response_blocks(self):
+        """DQ10: only the one report-only value reports; anything else fails
+        safe into the gate."""
+        for response in ("advisroy", None, "", "ADVISORY"):
+            with self.subTest(response=response):
+                self.assertTrue(ds.Finding("p", 1, "relative-time-word", "x",
+                                           "d", response=response).blocks)
+        self.assertFalse(ds.Finding("p", 1, "relative-time-word", "x", "d",
+                                    response=ds.RESPONSE_ADVISORY).blocks)
 
     def test_only_a_blockquoted_line_builds_a_report_only_finding(self):
         # Every pinned fixture, written as prose, blocks and reports nothing;
@@ -708,6 +741,26 @@ class BlockquoteReports(_Cli):
         self.assertTrue(out["clean"])
         self.assertFalse(out["blocked"])
         self.assertEqual([], out["findings"])
+
+    def test_json_blocked_is_false_under_warn(self):
+        """DQ6: `blocked` says what stopped the commit, and `--warn` stops
+        nothing, though the finding is live."""
+        rc, out = self.run_json("It landed last week.", "--warn")
+        self.assertEqual(0, rc)
+        self.assertFalse(out["clean"])
+        self.assertFalse(out["blocked"])
+        self.assertEqual(1, out["counts"]["blocking"])
+
+    def test_the_warn_notice_speaks_only_when_something_would_block(self):
+        """DQ6: a report-only run under `--warn` prints no "not blocking this
+        build" notice, because nothing would have blocked it."""
+        import report
+        rc, out = self.run_cli("> it shipped yesterday", "--warn")
+        self.assertEqual(0, rc)
+        self.assertNotIn(report.WARN_NOTICE.strip(), out)
+        rc, out = self.run_cli("It landed last week.", "--warn")
+        self.assertEqual(0, rc)
+        self.assertIn(report.WARN_NOTICE.strip(), out)
 
     def test_warn_still_exits_zero_and_still_counts(self):
         rc, out = self.run_cli("> it shipped yesterday\nfiled tomorrow", "--warn")
