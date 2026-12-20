@@ -14,3 +14,9 @@
       `instruments/ccclose`'s own lines are read under `160/2180`.
       *Siblings:* `160/1240` and `160/2200` hold earlier commits to `instruments/ccarchive`.
       *Intent record:* [`020-ccarchive-encryption-at-rest-build-not-started.md`](../210-instruments-open-features/020-ccarchive-encryption-at-rest-build-not-started.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1623-ccarchive-encryption-at-rest-cold.md`](../../reviews/2026-12-20-1623-ccarchive-encryption-at-rest-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (Opus 5.5) started by a fleet health
+        sweep (orchestrator session `5ec7b52c`); both are barred from the pass, as are queue run
+        `4817868d` and its workers. Delta pinned to `3ceef0da`, `da7c3036`, `85eec443`,
+        `95f56c86`, `d2c36bee`, `cc620409` and `6cea05bf` (the last, two test lines after the
+        pointer, read as in scope). Queued, waiting on the principal's approval of the review tier.
