@@ -69,3 +69,10 @@ its one non-zero exit is `test_support_verdict.py`, a helper that holds no tests
   row 12.
 - **Why it stopped:** economics. The run was past four hours and its context had been compacted more than
   once; the remaining work is many small items that a fresh session does as well for less.
+
+## The close walk-through (2026-12-15 to 2026-12-20)
+
+Three questions were put after the close. His answers: all 700 plain repairs, serious first (`420/060`);
+the session guard waits for its review (`320/990`); and on naming private repos he gave a ruling in his own
+words, then set it aside as needing more nuance (`320/950`). He then asked for every remaining question on
+the board so the session could close: twenty, in `420/070`, each with its item and a recommendation.
