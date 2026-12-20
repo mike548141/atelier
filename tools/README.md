@@ -445,13 +445,19 @@ c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-
   session is the transcript id (`$CLAUDE_CODE_SESSION_ID`) or `human`. These
   are not a reason: a line that holds only them is still unreasoned, and a
   stanza of them over lines needing their own reason still counts as one
-  blanket. A `by=` that doesn't read as the whole form, an unknown kind or a
-  bad date is a config error, never a quiet pass. `--binary-entries` prints
-  the note on every line (`by=agent` with the session id inside a Claude
+  blanket. A `by=` that doesn't read as the whole form, an unknown kind, a
+  date not written `YYYY-MM-DD`, or two different who/whens for one line (one
+  trailing, one in the stanza) is a config error, never a quiet pass. The three
+  fields are the writer's word, checked for form only, never for truth: the gate
+  does not establish that a `principal-ruled` line was ruled; the exception
+  register (`110/100`) is where a grant would be verified (`160/1080` WM9).
+  `--binary-entries` prints the note on every line (`by=agent` with the session id inside a Claude
   session; `by=CHOOSE` otherwise, which is refused until a person picks).
   **A line written before this, with a reason and no who/when, still loads and
-  prints a warning that names its line and never blocks.** No date turns that
-  warning into a block: whether and when it should is Mike's to rule. It is the
+  prints a warning that names its line and never blocks**, unless its reason
+  happens to hold a `by=` token (`supplied by=vendor`): that reads as the
+  start of a who/when, so the line is a config error that names the fix
+  (`160/1080` WM10). No date turns that warning into a block: whether and when it should is Mike's to rule. It is the
   minimum his answer needed; the held exception register (`110/100`) would
   carry the same three fields as `file` entries.
 - **One-time, because the entry is tied to the hash.** If the file changes it
@@ -637,7 +643,9 @@ c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-
   values are matched by the text rules, which do not understand them. The
   contents of an ICC block, which are named by presence and never read. JPEG segments after the first start-of-scan, JPEG
   APPn segments other than APP1, APP2 (ICC) and APP13, and bytes after a
-  format's end marker.
+  format's end marker. A Git LFS pointer: a tracked text file that publishes a
+  binary to the same remote, which leakscan reads as text and never gates
+  (`160/1080` WM7).
 - **Which files are gated.** In a git work tree, a whole-tree scan gates the
   files `git ls-files` lists. It counts untracked binaries such as `.DS_Store`
   as "not gated" in the summary. Outside git, every binary is gated. The
@@ -680,7 +688,8 @@ There was never a flag, env var or config key that moved it, and there is none
 that softens the gate now. floor.py refuses any `flags` argument that is, or abbreviates, a mode flag
 (`--binary-entries`, `--selftest`, `--warn`, `--json`, `--check`) or one that
 re-aims the check (`--root`, `--terms`, `--staged`), and any `scope` path
-starting with `-`. Those were the only *unrecorded* ways to skip the gate: a
+starting with `-`. Those were the only *unrecorded* ways to skip the gate,
+setting aside a Git LFS pointer, which the gate never reads (above): a
 reasoned floor `scope` that leaves a tree out is still on the record, and
 declared, not quiet. (A `.leakscanignore` glob used to be a second one; it no
 longer is, above.) leakscan's floor entry still has no advisory form.

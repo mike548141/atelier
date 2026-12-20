@@ -646,8 +646,9 @@ asking someone to retype what `git blame` already knows, and it would go stale.
 session id, and whether he ruled or an agent chose) and when, and measured that
 git cannot name either. For `.leakscanbinaries` he answered on 2026-11-08 that
 each line records who allowed it and when, so its lines carry `by=`, `session=`
-and `on=` beside the reason. Everything else here is as written until the
-exception register (`110/100`) replaces it.
+and `on=` beside the reason. Those fields are the writer's word, checked for form
+only: the register is where a grant would be verified. Everything else here is as
+written until the exception register (`110/100`) replaces it.
 
 The requirement is therefore: **a reason, in the declaration, on the line or in
 the file a reviewer reads** — and never in a location the exemption itself makes

@@ -54,3 +54,20 @@
       reason containing `by=` is now a config error): take or leave.
       *Routing:* fixes land in atelier `tools/leakscan.py` and `tools/README.md`; WM3 with
       `160/650`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): WM1 — `on=`
+        is anchored to `YYYY-MM-DD` before the parse, so `20261109` and
+        `2026-W46-1` are refused on every interpreter. WM2 — the staged
+        manifest read anchors its pathspec at the repo root
+        (`:(top,literal)`), with a subdirectory test. WM4 — a test that
+        `--binary-entries` lists a glob-ignored tracked binary. WM5 — two
+        different who/whens for one line are a config error. WM7 — Git LFS
+        pointers named in "What it can't see" and beside the "only
+        unrecorded ways" sentence. WM8 — the tracked test runs before the
+        binary read. WM9 — README and `GUARDS.md` say the fields are checked
+        for form, not truth. WM10 — the README's old-line sentence names the
+        `by=` corner. Probed 24 child repos read-only, before and after: 24
+        give the same exit code and the same finding count. Re-check owed, in
+        a drain he orders.
+      - Not built 2026-12-20: WM1's second half (refusing an `on=` later than
+        today) — a choice: it would newly refuse a manifest the text does not
+        say is wrong. WM3 stays a choice, with `160/650`.

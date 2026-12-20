@@ -2473,6 +2473,17 @@ class BinaryGate(_TreeCase):
         self.assertEqual([], self.scan(tally=tally))
         self.assertEqual(1, tally.binaries_by_manifest)
 
+    def test_the_listing_names_a_glob_ignored_tracked_binary(self):
+        # 160/1080 WM4: the claim that `--binary-entries` lists a binary under
+        # a glob had no test; a listing that went back to skipping ignored
+        # files would have left the suite green.
+        self.put("vendor/font.woff", self.BLOB)
+        self.put(".leakscanignore", "vendor/  # third-party fonts, not ours\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, ls.main(["--root", str(self.tmp), "--binary-entries"]))
+        self.assertIn(f"{_sha(self.BLOB)}  vendor/font.woff", _bare(out.getvalue()))
+
     def test_an_ignore_glob_still_exempts_text_and_is_counted(self):
         self.put("vendor/readme.txt", "plain text, third party\n")
         self.put("vendor/a.bin", b"\x00ignored but gated")
@@ -3764,6 +3775,20 @@ class BinaryGitTracking(_TreeCase):
         self.assertIn("differs from its staged copy", out)
 
 
+    def test_staged_manifest_is_read_from_a_subdirectory_too(self):
+        # 160/1080 WM2: a bare pathspec is cwd-relative, so from `img/` the
+        # staged manifest was not found and the run said, wrongly, "not staged".
+        data = self.put("img/f.bin", b"\x00\x01img")
+        self.manifest(f"{_sha(data)}  img/f.bin  # reviewed fixture\n")
+        self.git("add", ".")
+        out, err = io.StringIO(), io.StringIO()
+        with _chdir(self.tmp / "img"), _on(_CUTOFF), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = ls.main(["--staged", "--root", str(self.tmp), "--terms", str(self.terms)])
+        text = out.getvalue() + err.getvalue()
+        self.assertEqual(0, rc, text)
+        self.assertNotIn("not staged", text)
+
     def test_staged_manifest_a_staged_removal_of_the_manifest_leaves_no_entries(self):
         data = self.put("ok.bin", b"\x00\x01ok")
         self.manifest(f"{_sha(data)}  ok.bin  # reviewed fixture\n")
@@ -4167,10 +4192,25 @@ class BinaryProvenance(_TreeCase):
                           ("by=robot session=human on=2026-11-09", "not a kind of grant"),
                           ("by=agent session=x on=2026-11-09", "not a session id"),
                           ("by=agent session=human on=2026-13-45", "not a YYYY-MM-DD date"),
-                          ("by=CHOOSE session=human on=2026-11-09", "not a kind of grant")):
+                          ("by=CHOOSE session=human on=2026-11-09", "not a kind of grant"),
+                          # 160/1080 WM1: forms 3.11+ `fromisoformat` takes
+                          # and 3.9 refuses, refused on every interpreter
+                          ("by=agent session=human on=20261109", "not a YYYY-MM-DD date"),
+                          ("by=agent session=human on=2026-W46-1", "not a YYYY-MM-DD date")):
             with self.subTest(why), self.assertRaises(ls.BinaryManifestError) as cm:
                 self.write(f"{d}  a.bin  # {why} the reason\n")
             self.assertIn(note, str(cm.exception))
+
+    def test_two_different_who_and_whens_for_one_line_are_a_config_error(self):
+        # 160/1080 WM5: the trailing one used to win, silently.
+        d = _sha(self.BLOB)
+        other = "by=principal-ruled session=human on=2026-11-01"
+        with self.assertRaises(ls.BinaryManifestError) as cm:
+            self.write(f"# {other}\n{d}  a.bin  # {self.PROV} our own diagram\n")
+        self.assertIn("two different who/whens", str(cm.exception))
+        # the same one in both places is not a contradiction
+        e = self.write(f"# {self.PROV}\n{d}  a.bin  # {self.PROV} our own diagram\n")
+        self.assertEqual("agent", e["a.bin"].prov.by)
 
     def test_the_blanket_check_compares_reasons_not_who_and_when(self):
         # One stanza over a file line and its set line is one blanket reason

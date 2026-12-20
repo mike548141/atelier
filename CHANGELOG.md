@@ -23,6 +23,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `220/060` no longer treats `plainscan` as live (RC12).
 - **Adopter action.** None; the floor carries the change.
 
+### Fixed (2026-12-20 — `leakscan`'s binary manifest: one date form, one who/when, a subdirectory run, `160/1080`)
+- **One date form.** `on=` is checked as `YYYY-MM-DD` before it is parsed, so `20261109` and `2026-W46-1`,
+  which newer Pythons accept and 3.9 refuses, are a config error on every interpreter (WM1).
+- **One who/when.** A line whose trailing note and stanza carry two different who/whens was loaded with the
+  trailing one winning silently; it is now a config error (WM5).
+- **A subdirectory run.** The hook's staged-manifest read used a cwd-relative pathspec, so a run from a
+  subdirectory read no manifest and said, wrongly, that it was not staged; it is anchored at the repo root
+  (WM2). An untracked ignored file is skipped before it is opened (WM8).
+- **Tests and words.** A test that `--binary-entries` lists a glob-ignored binary (WM4). The README names Git
+  LFS pointers as unread (WM7), says the three fields are checked for form, not truth (WM9, and `GUARDS.md`),
+  and names the old-line corner where a reason holds `by=` (WM10).
+- **Not changed.** Refusing a future `on=` date (WM1's second half) and the default kind an agent records
+  (WM3) are choices.
+- **Adopter action.** None expected; a manifest with a non-`YYYY-MM-DD` date or two different who/whens on one
+  line now fails to load, with a message naming the line.
+
 ### Fixed (2026-12-20 — `secretscan`: an encrypted key under a public label is flagged, the PEM buffer is bounded, an OPENSSH body is read in an exempt file, `160/1030`, `160/1040`)
 - **A public PEM body has a public shape.** The carve-out took any body whose first element was a `SEQUENCE`,
   which an encrypted PKCS#8 key (`SEQUENCE, OCTET STRING`) also has, so one relabelled `CERTIFICATE` or

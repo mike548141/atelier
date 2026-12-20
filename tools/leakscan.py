@@ -1414,6 +1414,7 @@ PROVENANCE_KINDS = ("principal-ruled", "principal-answer", "agent")
 _PROVENANCE_RX = re.compile(
     r"\bby=(?P<by>\S+)\s+session=(?P<session>\S+)\s+on=(?P<on>\S+)")
 _SESSION_RX = re.compile(r"^(?:human|[A-Za-z0-9][A-Za-z0-9._-]{3,63})$")
+_ISO_DAY_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PROVENANCE_FORM = "by=<principal-ruled|principal-answer|agent> session=<id|human> on=<YYYY-MM-DD>"
 PROVENANCE_RULE = "binary-no-provenance"
 
@@ -1435,7 +1436,12 @@ def split_provenance(text: str) -> tuple["Provenance | None", str, str | None]:
     if not _SESSION_RX.match(m.group("session")):
         return None, text, (f"session={m.group('session')} is not a session id "
                             "(4–64 letters, digits, '.', '_' or '-') or 'human'")
+    # The form is anchored before the parse (160/1080 WM1): on Python 3.11+
+    # `fromisoformat` also takes `20261109` and `2026-W46-1`, so a manifest
+    # could load on CI and be a config error under an older hook interpreter.
     try:
+        if not _ISO_DAY_RX.match(m.group("on")):
+            raise ValueError(m.group("on"))
         datetime.date.fromisoformat(m.group("on"))
     except ValueError:
         return None, text, f"on={m.group('on')} is not a YYYY-MM-DD date"
@@ -1544,6 +1550,11 @@ def _line_reason(trailing: str, stanza: str | None
         s_prov, s_rest, bad = split_provenance(stanza)
     if bad:
         return None, None, bad
+    if prov is not None and s_prov is not None and prov != s_prov:
+        # Two who/whens for one line, unequal: neither may win silently
+        # (160/1080 WM5), as two reasons are already refused.
+        return None, None, ("two different who/whens for one line (one on the "
+                            "line, one in the stanza above): keep one")
     if t_rest:
         reason: str | None = t_rest
     elif stanza is not None and (s_rest or stanza == ""):
@@ -3421,8 +3432,10 @@ def scan_paths(paths: list[Path], root: Path,
             # glob is path-wide and blind to content, so it cannot be the
             # hatch for a binary. A tracked binary under a glob is gated like
             # any other; everything else the glob skips stays skipped.
-            if not _looks_binary_file(p) or (tracked is not None
-                                             and rel not in tracked):
+            # The tracked test first, so an untracked ignored file is skipped
+            # without a read (160/1080 WM8).
+            if (tracked is not None and rel not in tracked) \
+                    or not _looks_binary_file(p):
                 if tally is not None:
                     tally.files_by_glob += 1
                 continue
@@ -3623,7 +3636,11 @@ def _staged_manifest(root: Path, dest: Path) -> dict[str, BinaryEntry]:
     the same bytes. A working copy that differs from the staged one is said so
     on stderr, because the verdict is then not the one the person is looking
     at."""
-    r = subprocess.run(["git", "ls-files", "--stage", "--", BINARY_MANIFEST],
+    # `:(top,literal)` anchors the pathspec at the repo root whatever the cwd
+    # (160/1080 WM2: a bare pathspec is cwd-relative, so a run from a
+    # subdirectory read no manifest and said, wrongly, it was not staged).
+    r = subprocess.run(["git", "ls-files", "--stage", "--",
+                        f":(top,literal){BINARY_MANIFEST}"],
                        capture_output=True, check=True)
     working = root / BINARY_MANIFEST
     if not r.stdout.strip():
