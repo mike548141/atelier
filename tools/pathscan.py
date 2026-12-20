@@ -173,7 +173,8 @@ sharp honest one):
      A `..` token that resolves nowhere above gets one more try through
      `estate.landings` (`320/180`, `320/660`): read from the main checkout
      when the scan runs in a linked worktree, and under each repo-holding
-     folder when `ATELIER_ESTATE_ROOT` is set. So `../<sibling>/x.md` gives
+     folder when the estate root is set (`ATELIER_ESTATE_ROOT`, or else the
+     git config `hooks.atelierEstateRoot`). So `../<sibling>/x.md` gives
      the same answer from a worktree as from the main checkout.
 
   6. A repo may DECLARE EXTRA RESOLUTION ROOTS in `.atelier-floor.json`,

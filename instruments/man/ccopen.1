@@ -438,9 +438,12 @@ The pin read's time limit, in seconds.
 Default: 20.
 .TP
 .B ATELIER_ESTATE_ROOT
-Where the pin read looks for an
+The estate root: where the pin read looks for an
 .I atelier
-checkout when it has no better answer.
+checkout, and in its group folders, when it has no better answer.
+The git config
+.B hooks.atelierEstateRoot
+carries the same setting when this is unset.
 .TP
 .B HOME
 Where the transcripts are found.

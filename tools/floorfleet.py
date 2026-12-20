@@ -957,7 +957,9 @@ def _live_yaml(text: str) -> str:
 
 def main_checkout(repo: Path) -> Path:
     """The main checkout behind `repo`, which IS `repo` unless it is a worktree.
-    `estate.main_checkout`, the one shared answer (`320/180`)."""
+    `estate.main_checkout`, the one shared answer (`320/180`). For a submodule's or a bare repo's worktree it now returns the path
+    given, where the earlier copy here returned the common dir's parent (a
+    folder that is not a checkout): the safer answer, and a change (SB13)."""
     return estate.main_checkout(repo)
 
 
@@ -2265,7 +2267,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--atelier", help="path to atelier (default: this checkout)")
     p.add_argument("--root", action="append",
                    help="search root for discovery (repeatable; default: "
-                        "ATELIER_ESTATE_ROOT, else atelier's parent dir)")
+                        "ATELIER_ESTATE_ROOT or git config hooks.atelierEstateRoot, "
+                        "else atelier's parent dir)")
     p.add_argument("--child", action="append", help="report only this child path")
     p.add_argument("--remote", action="store_true",
                    help="read each repo's default branch from GitHub via gh")

@@ -126,3 +126,8 @@
         the children's own `../atelier` references stay with `320/660`.
       🔒 CLAIMED 2026-11-16T11:22Z (claimed 2026-11-16-1122, wt: qr-78ca-record) by queue-run
       session 78ca9153 (Opus 5.5, principal-opened).
+      - Noted 2026-12-20 (`160/1360` SB8, under 420/060): one part of this item's symptom
+        is not closed. A token naming an ignored, untracked path present only in the main
+        checkout (`.claude/worktrees/`) still resolves there and not from a worktree, so
+        the two disagree over byte-identical files. It is not a `..` token; `estate.py`'s
+        stated residual now names it.

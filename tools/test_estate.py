@@ -230,6 +230,53 @@ class GroupedLayout(Fixture):
                          ["outside-root"])
 
 
+class UntestedBehaviours(Fixture):
+    """`160/1360` SB6: three behaviours a scratch-copy mutation broke with the
+    suite still green. The grouped layout, with the sibling in another group
+    so no physical path reaches it."""
+
+    def setUp(self):
+        super().setUp()
+        self.child = self.parent / "themeA" / "child"
+        (self.child / "docs").mkdir(parents=True)
+        (self.child / ".git").mkdir()
+        other = self.parent / "themeB"
+        other.mkdir()
+        self.sibling.rename(other / "sibling")
+        self.sibling = other / "sibling"
+
+    def test_a_multi_climb_token_does_not_land_under_the_root(self):
+        self.env[estate.ENV_VAR] = str(self.parent)
+        os.environ[estate.ENV_VAR] = str(self.parent)
+        self.assertEqual(
+            estate.landings(self.child, self.child / ".." / ".." / "sibling"
+                            / "docs" / "target.md"), [])
+        self.assertTrue(estate.landings(
+            self.child, self.child / ".." / "sibling" / "docs" / "target.md"))
+
+    def test_a_token_read_from_the_files_own_folder_lands(self):
+        (self.child / "docs" / "notes").mkdir()
+        (self.child / "docs" / "a.md").write_text("nothing here\n")
+        (self.child / "docs" / "notes" / "b.md").write_text(
+            "See `../../../sibling/docs/target.md` for the rule.\n")
+        self.env[estate.ENV_VAR] = str(self.parent)
+        self.assertEqual(self.scan("pathscan", self.child)[1]["findings"], [])
+
+    def test_a_token_read_from_the_docs_folder_lands(self):
+        (self.child / "docs" / "notes").mkdir()
+        (self.child / "docs" / "a.md").write_text("nothing here\n")
+        (self.child / "docs" / "notes" / "b.md").write_text(
+            "See `../../sibling/docs/target.md` for the rule.\n")
+        self.env[estate.ENV_VAR] = str(self.parent)
+        self.assertEqual(self.scan("pathscan", self.child)[1]["findings"], [])
+
+    def test_a_changed_environment_is_a_new_view(self):
+        token = self.child / ".." / "sibling" / "docs" / "target.md"
+        self.assertEqual(estate.landings(self.child, token), [])
+        os.environ[estate.ENV_VAR] = str(self.parent)
+        self.assertTrue(estate.landings(self.child, token))
+
+
 class DiscoverWalksGroups(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp()).resolve()
@@ -294,6 +341,30 @@ class DiscoverWalksGroups(unittest.TestCase):
         with mock.patch.dict(os.environ, {estate.ENV_VAR: str(self.base)}):
             names, _ = self.discover(grouped=False)
         self.assertEqual(names, {"standalone"})
+
+    def test_a_symlink_alias_beside_its_repo_counts_once(self):
+        (self.base / "alias").symlink_to(self.base / "themeB" / "alpha")
+        with mock.patch.dict(os.environ, {estate.ENV_VAR: str(self.base)}):
+            names, err = self.discover()
+        self.assertEqual(len(names), 3, names)  # alpha once, by either name
+        self.assertIn("4 are git repos, 3 carry an atelier pin", err)
+
+    def test_a_folder_name_cannot_forge_a_line(self):
+        (self.base / "bad\npins: forged").mkdir()
+        with mock.patch.dict(os.environ, {estate.ENV_VAR: str(self.base)}):
+            _, err = self.discover()
+        self.assertNotIn("\npins: forged", err)
+        self.assertIn("bad?pins: forged (0)", err)
+
+    def test_pins_and_estate_agree_on_what_a_group_folder_is(self):
+        view = estate._View(self.base)
+        view.estate_root = self.base
+        groups = {p.name for p in view.repo_parents()[1:]}
+        with mock.patch.dict(os.environ, {estate.ENV_VAR: str(self.base)}):
+            _, err = self.discover()
+        walked = set(re.findall(r"(\w+) \(\d+\)", err.split("walked", 1)[1]
+                                .split(";", 1)[0]))
+        self.assertEqual(groups, walked)
 
     def test_atelier_in_a_group_is_not_its_own_child(self):
         moved = self.base / "themeB" / "atelier"

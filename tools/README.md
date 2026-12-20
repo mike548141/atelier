@@ -1275,7 +1275,8 @@ python3 tools/pins.py --floor --child . # a child's own floor-copy verdict, offl
 python3 tools/pins.py --selftest         # prove the parse + classification offline
 ```
 
-The default search root is `ATELIER_ESTATE_ROOT` when set (see `estate.py`), else
+The default search root is the estate root when set (`ATELIER_ESTATE_ROOT`, or
+else the git config `hooks.atelierEstateRoot`; see `estate.py`), else
 the folder holding atelier's main checkout. With the setting on, a directory
 under a search root that is not a repo is treated as a group folder and walked
 one level deeper, and only one: repos are never descended into, and hidden or
@@ -2111,7 +2112,8 @@ relative to the referencing file, and relative to its enclosing `docs/`, with
 `.md`/`.markdown` appended under the directory-index convention. A `..` token
 that resolves nowhere else is read through `estate.py`, so `../<sibling>/x.md`
 gives the same answer from a linked worktree as from the main checkout, and from
-a repo in a group folder when `ATELIER_ESTATE_ROOT` is set (`320/180`, `320/660`).
+a repo in a group folder when the estate root is set (`ATELIER_ESTATE_ROOT`, or
+else `hooks.atelierEstateRoot`; `320/180`, `320/660`).
 
 Registry-promoted 2026-08-05 (PS5): it runs warn-only on every child's hook
 and CI through the floor — the `--warn` sits in the registry template as one

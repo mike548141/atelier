@@ -51,3 +51,19 @@
       quoting. These are queue-run work once SB1 is ruled, since they touch
       the same scanners. SB10 and SB11 are counsel for when the child half of
       `320/660` is designed. Nothing applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): SB2 SB3 SB4 SB5 SB6 SB7
+        SB8 SB9 SB11 SB12 SB13 — `estate.py` names the `--separate-git-dir` case (SB2),
+        states the cost as two git runs per root and when `linkscan` pays them (SB3), and
+        separates its "estate root" from `PROPAGATION.md`'s (SB11); every `--help`, the
+        `pathscan` docstring and the README name both carriers (SB4); `ccclose` reads the
+        setting as `estate.py` does, both carriers and the group folders, in one stated
+        copy with a test, and its and `ccopen`'s man pages say so (SB5); three tests pin
+        the single climb, the file and docs anchors and the cache key, each failing under
+        its mutation (SB6); the `pins` funnel counts each repo once (SB7); the
+        ignored-path disagreement is named in `estate.py` and on `320/180` (SB8); folder
+        names on `pins`'s stderr cannot forge a line (SB9); `pins` takes its group-folder
+        test from `estate.is_group_folder` (SB12); the two `main_checkout` wrappers name
+        their behaviour change (SB13). Re-check owed, in a drain he orders.
+      - Not built 2026-12-20: SB1 and SB10, choices as sorted. Left open inside SB5: which
+        of the other `--git-common-dir` readers want the main checkout, which the verdict
+        left to the applier and the text does not settle.

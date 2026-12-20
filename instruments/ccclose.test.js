@@ -2693,6 +2693,22 @@ test('check 14: the checkout this script lives in is used when nothing names one
   assert.ok(at.dir && fs.existsSync(path.join(at.dir, 'tools', 'pins.py')), JSON.stringify(at));
 });
 
+// 160/1360 SB5: the estate root means what tools/estate.py says it means: the
+// environment, else the git config, and group folders under it are searched.
+test('check 14: the estate root is read from either carrier, with its group folders', () => {
+  const w = world();
+  const root = childFixture(w, 'abcdef0123456789', filledFloor(FLOOR, 'abcdef0123456789'));
+  const est = path.join(w.base, 'estate-root');
+  for (const d of ['themeA', 'themeB', '.hidden', 'arepo/.git']) fs.mkdirSync(path.join(est, d), { recursive: true });
+  fs.symlinkSync(path.join(est, 'themeA'), path.join(est, 'linked'));
+  const want = ['atelier', 'themeA/atelier', 'themeB/atelier'].map((x) => path.join(est, x));
+  const repo = { commonDir: path.join(root, '.git'), root };
+  assert.deepStrictEqual(cc.estateCandidates(repo, { ATELIER_ESTATE_ROOT: est }), want);
+  execFileSync('git', ['-C', root, 'config', 'hooks.atelierEstateRoot', est], { env: w.env });
+  assert.deepStrictEqual(cc.estateCandidates(repo, {}), want, 'the git config carrier');
+  assert.deepStrictEqual(cc.estateCandidates(repo, { ATELIER_ESTATE_ROOT: 'relative/path' }), [], 'not an absolute directory');
+});
+
 // --- check 15: launched work finished (210/460) -----------------------------
 //
 // The process table is a fixture: <base>/ps.txt, printed by the CCCLOSE_PS stub

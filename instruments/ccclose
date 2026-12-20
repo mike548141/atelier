@@ -2231,8 +2231,40 @@ function claudeMdText(root) {
 // The atelier checkout to measure against, as { dir } or { why }. $CCCLOSE_ATELIER
 // wins and is never second-guessed: if it is set and wrong, that is the answer.
 // Otherwise the checkout this script lives in (its MAIN checkout, from a
-// worktree too), then $ATELIER_ESTATE_ROOT/atelier, then a sibling of the repo
-// under check.
+// worktree too), then atelier under the estate root and its group folders, then
+// a sibling of the repo under check.
+//
+// The estate root means what tools/estate.py root_setting means (160/1360
+// SB5): $ATELIER_ESTATE_ROOT, else the git config hooks.atelierEstateRoot as
+// seen from the repo, an absolute directory only; and a group folder is what
+// estate.is_group_folder says, a directory under it that is not hidden, not a
+// symlink and not a repo. JavaScript cannot import the Python, so this is a
+// copy of that one meaning; ccclose.test.js pins it, check 14.
+function estateRoot(repo, env = process.env) {
+  let value = env.ATELIER_ESTATE_ROOT || '';
+  if (!value) {
+    const r = run('git', ['--no-optional-locks', '-C', repo.root, 'config', '--get', 'hooks.atelierEstateRoot'], repo.root, 5000);
+    value = r.ok ? r.out.trim() : '';
+  }
+  if (!value) return null;
+  const p = value.replace(/^~(?=$|\/)/, os.homedir());
+  return path.isAbsolute(p) && isDir(p) ? p : null;
+}
+
+function estateCandidates(repo, env = process.env) {
+  const root = estateRoot(repo, env);
+  if (!root) return [];
+  const out = [path.join(root, 'atelier')];
+  let ents = [];
+  try { ents = fs.readdirSync(root, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); } catch { ents = []; }
+  for (const e of ents) {
+    if (!e.isDirectory() || e.isSymbolicLink() || e.name.startsWith('.')) continue;
+    if (fs.existsSync(path.join(root, e.name, '.git'))) continue;
+    out.push(path.join(root, e.name, 'atelier'));
+  }
+  return out;
+}
+
 function locateAtelier(repo, env = process.env) {
   const has = (d) => isFile(path.join(d, 'tools', 'pins.py'));
   if (env.CCCLOSE_ATELIER) {
@@ -2246,8 +2278,7 @@ function locateAtelier(repo, env = process.env) {
     if (has(d)) return { dir: d };
     tried.push(d);
   }
-  const cands = [];
-  if (env.ATELIER_ESTATE_ROOT) cands.push(path.join(env.ATELIER_ESTATE_ROOT, 'atelier'));
+  const cands = estateCandidates(repo, env);
   const main = repo.commonDir ? path.dirname(repo.commonDir) : repo.root;
   cands.push(path.join(path.dirname(main), 'atelier'));
   for (const d of cands) { if (has(d)) return { dir: d }; tried.push(d); }
@@ -4669,7 +4700,7 @@ async function main() {
   process.exit(r.verdict.fail ? 1 : 0);
 }
 
-module.exports = { REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, deleteRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
+module.exports = { estateCandidates, REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, deleteRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
   repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP, tildePath };

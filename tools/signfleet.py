@@ -312,7 +312,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--atelier", help="atelier repo path (default: the repo this script lives in)")
     ap.add_argument("--root", action="append",
                     help="search root for discovery (repeatable; default: "
-                         "ATELIER_ESTATE_ROOT, else atelier's parent dir)")
+                         "ATELIER_ESTATE_ROOT or git config hooks.atelierEstateRoot, "
+                         "else atelier's parent dir)")
     ap.add_argument("--child", action="append",
                     help="report only this child repo (repeatable; bypasses discovery)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")

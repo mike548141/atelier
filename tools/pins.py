@@ -465,7 +465,9 @@ def main_checkout(repo: Path) -> Path:
     (2026-08-22): `pins` run from a worktree resolved `resolve_atelier()` to the
     WORKTREE (its own `--show-toplevel`), so `discover()` walked the worktree's
     parent directory instead of atelier's, and silently reported that wrong
-    denominator as the whole fleet."""
+    denominator as the whole fleet. For a submodule's or a bare repo's worktree it now returns the path
+    given, where the earlier copy here returned the common dir's parent (a
+    folder that is not a checkout): the safer answer, and a change (SB13)."""
     return estate.main_checkout(repo)
 
 
@@ -792,6 +794,15 @@ def _pinned_child(d: Path, found: dict[str, Path], stamped: bool = False) -> boo
     return qualifies
 
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def _safe(name: str) -> str:
+    """A folder name as printed on stderr: control and bidi characters become
+    `?`, so a name cannot forge a second `pins:` line (`160/1360` SB9)."""
+    return _CONTROL.sub("?", name)
+
+
 def _names(items: list[str], limit: int = 12) -> str:
     shown = ", ".join(items[:limit])
     extra = len(items) - limit
@@ -832,8 +843,20 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
         except OSError as e:
             print(f"pins: warning — cannot read search root {root}: {e}", file=sys.stderr)
             continue
-        git_repos = 0
-        pinned = 0
+        # The funnel counts each repo once, by where it really is, so a
+        # symlink alias beside the repo it names is not two (`160/1360` SB7).
+        repos_seen: set[str] = set()
+        pinned_seen: set[str] = set()
+
+        def reach(repo: Path) -> bool:
+            key = str(repo.resolve())
+            if key in repos_seen:
+                return False
+            repos_seen.add(key)
+            if _pinned_child(repo, found, stamped):
+                pinned_seen.add(key)
+            return True
+
         walked: list[str] = []
         skipped: list[str] = []
         not_repos = 0
@@ -841,20 +864,19 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
             if d.resolve() == home:
                 continue
             if (d / ".git").exists():
-                git_repos += 1
-                pinned += _pinned_child(d, found, stamped)
+                reach(d)
                 continue
             if not grouped:
                 continue
-            if d.name.startswith(".") or d.is_symlink():
-                skipped.append(d.name)
+            if not estate.is_group_folder(d):
+                skipped.append(_safe(d.name))
                 continue
             try:
                 inside = sorted(p for p in d.iterdir() if p.is_dir())
             except OSError as e:
-                print(f"pins: warning — cannot read group folder {d}: {e}",
-                      file=sys.stderr)
-                skipped.append(d.name)
+                print(f"pins: warning — cannot read group folder "
+                      f"{_safe(str(d))}: {e}", file=sys.stderr)
+                skipped.append(_safe(d.name))
                 continue
             repos_here = 0
             for c in inside:
@@ -863,10 +885,10 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
                 if not (c / ".git").exists():
                     not_repos += 1
                     continue
-                repos_here += 1
-                pinned += _pinned_child(c, found, stamped)
-            git_repos += repos_here
-            walked.append(f"{d.name} ({repos_here})")
+                repos_here += reach(c)
+            walked.append(f"{_safe(d.name)} ({repos_here})")
+        git_repos = len(repos_seen)
+        pinned = len(pinned_seen)
         if not quiet:
             print(f"pins: searched {root} — {len(entries)} entries, "
                  f"{git_repos} are git repos, {pinned} carry an atelier pin",
@@ -1341,7 +1363,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--atelier", help="atelier repo path (default: the repo this script lives in)")
     ap.add_argument("--root", action="append",
                     help="search root for discovery (repeatable; default: "
-                         "ATELIER_ESTATE_ROOT, else atelier's parent dir)")
+                         "ATELIER_ESTATE_ROOT or git config hooks.atelierEstateRoot, "
+                         "else atelier's parent dir)")
     ap.add_argument("--child", action="append",
                     help="report only this child repo, a path or a bare name (a name that is "
                          "no directory here is looked up under --root, else atelier's "

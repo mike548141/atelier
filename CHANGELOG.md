@@ -5,6 +5,25 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the estate setting means one thing everywhere, and its helper says what it does, `160/1360` SB2 to SB9, SB11 to SB13)
+- **One meaning in `ccclose`.** `ccclose` (and `ccopen` through it) read the estate root from the
+  environment only and looked only at `<root>/atelier`. It now reads it as `estate.py` does, the
+  environment and then `hooks.atelierEstateRoot`, and looks in the group folders too (SB5). Every `--help`,
+  `pathscan`'s docstring and the README name both carriers (SB4).
+- **`pins` counts and prints honestly.** A symlink alias beside the repo it names counted as two repos in
+  the funnel while listed once; each repo now counts once (SB7). A folder name with a newline or control
+  character could forge a `pins:` line on stderr; such characters print as `?` (SB9). The group-folder test
+  is `estate.is_group_folder`, shared with the layout views (SB12).
+- **`estate.py` says what it does.** The cost is two git runs per root, not one (SB3); a
+  `--separate-git-dir` worktree (SB2) and an ignored path present only in the main checkout (SB8, also noted
+  on `320/180`) are named residuals; its "estate root" is told apart from `PROPAGATION.md`'s (SB11). The
+  `main_checkout` wrappers in `pins` and `floorfleet` say that a submodule's or bare repo's worktree now
+  gets the path given (SB13). Three new tests pin the single climb, the file and docs anchors and the
+  view's cache key (SB6).
+- **Not changed.** What counts as a group folder (SB1) and the scanner's layout model (SB10) are choices
+  still open.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `ccclose`'s agent check says what decides it, and its census has one home, `160/1260`, `160/1350`)
 - **An error launch is not a report.** A foreground agent whose launch `tool_result` was an error, with
   no notification, read `reported`, a pass. It now warns: the harness's own result says it reported
@@ -54,6 +73,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   2026-09-25 entry no longer says `010/030` was corrected about where the stop lived (IDS4).
 - **Adopter action.** None. The child template's copy of the backstop sentence is not changed here: it
   is stamped into every repo and waits for the shared-text batch.
+
 ### Fixed (2026-12-20 — `cclive` reads a claim's stamp as boards write it, and prints names safely, `160/1290` LV4, LV6 to LV9, LV11 to LV13)
 - **The stamp reader.** A session id or `wt:` wrapped onto the next line was missed, so a live claim read
   quiet (LV4); a commit SHA before the session id was taken as the session (LV12); and a title saying

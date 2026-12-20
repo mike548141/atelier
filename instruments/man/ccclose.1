@@ -499,7 +499,14 @@ The atelier checkout is
 if set; otherwise the main checkout of the atelier this
 .B ccclose
 belongs to, then
-.IB $ATELIER_ESTATE_ROOT /atelier \fR,
+.I atelier
+under the estate root and then in each of its group folders (the estate root is
+.BR $ATELIER_ESTATE_ROOT ,
+or else the git config
+.BR hooks.atelierEstateRoot ,
+as
+.B tools/estate.py
+reads it),
 then a sibling of the repo named
 .IR atelier .
 This is the one check that touches the network and writes anything:
@@ -1208,9 +1215,12 @@ The pin check's time limit, in seconds.
 Default: 20.
 .TP
 .B ATELIER_ESTATE_ROOT
-Where the pin check looks for an
+The estate root: where the pin check looks for an
 .I atelier
-checkout when it has no better answer.
+checkout, and in its group folders, when it has no better answer.
+The git config
+.B hooks.atelierEstateRoot
+carries the same setting when this is unset.
 .SH EXAMPLES
 Check the current session's close, from the repo it worked in:
 .PP
