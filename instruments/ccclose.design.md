@@ -144,15 +144,15 @@ and an absent input never crashes the run.
 
 | # | Check | Reads | ❌ when | ➖ when |
 |---|---|---|---|---|
-| 1 | Worktrees put away | `git worktree list`, each admin dir's creation time | a linked worktree created inside the window still exists | not a git repo |
-| 2 | Branches put away | local branches, tip commit time | a non-default branch whose tip is inside the window still exists (merged-but-not-deleted counts: CONCURRENCY § *Every branch ends put away*) | not a git repo |
+| 1 | Worktrees put away | `git worktree list`, each admin dir's creation time | a linked worktree created inside the window still exists (a path under the home prints as `~/…`, as in the block: `160/920` CV4) | not a git repo |
+| 2 | Branches put away | local branches, tip commit time, and the first entry of each one's reflog (its creation) | a non-default branch whose tip is inside the window, or that was created inside it at an older tip (`160/870` CL19), still exists (merged-but-not-deleted counts: CONCURRENCY § *Every branch ends put away*) | not a git repo |
 | 3 | Commits pushed | commits in the window that no remote-tracking ref contains | any | no remote |
 | 4 | PRs merged | `gh pr list --state open`, to the end of the list or 1000, and it says when it was cut (`350/020`) | an open PR created in the window, or headed by one of this session's branches | no GitHub remote |
 | 5 | Session record | commits in the window touching the session folder (`docs/sessions/`); a commit to the retired one-file index no longer counts (the grace ended 2026-12-04, `010/290`) | no session file written in the window, or written but not committed | no session log in the repo |
-| 6 | Board rebuilt | the board's own check (`board.py --check`) | the generated index is stale | no generated board |
-| 7 | No live claim | `[~]` lines in the board's item files; a file it did not read (over 1 MiB, unreadable) is named and turns ✅ to ⚠️ (`350/020`) | a `[~]` naming this session's id prefix, or dated inside the window | no board |
-| 8 | Floor at the pushed head | `gh run list --commit <full sha>` | a failed run, or a **cancelled** one (not a pass: RECORD § the floor at head) | nothing from the window reached the default branch; no workflows |
-| 9 | Reviews queued | doctrine/tool paths changed in the window, and `⏳` lines added to the board in the window | never; a miss is ⚠️ | no board; no doctrine/tool paths in the repo |
+| 6 | Board rebuilt | the board's own check (`python3 -B board.py --check`) | it exits 1: a stale index or an item-grammar problem, which its lines name (`160/870` CL14) | no generated board |
+| 7 | No live claim | `[~]` lines in the board's item files; a file it did not read (over 1 MiB, unreadable) is named and turns ✅ to ⚠️ (`350/020`); with no window, any live claim the id did not match is ⚠️, id given or not (`160/870` CL3) | a `[~]` naming this session's id prefix, or dated inside the window | no board |
+| 8 | Floor at the pushed head | `gh run list --commit <full sha>` | a failed run, or a **cancelled** one (not a pass: RECORD § the floor at head); a skipped, neutral or unknown conclusion is ⚠️, since it ran nothing to pass (`160/870` CL11) | nothing from the window reached the default branch; no workflows |
+| 9 | Reviews queued | doctrine/tool paths changed in the window, and net-new `⏳` lines on the board in the window (per commit and file, added less removed: an edited or moved pointer is not new, `160/870` CL5) | never; a miss is ⚠️ | no board; no doctrine/tool paths in the repo |
 | 10 | Workaround-shaped commands | the transcript's shell commands | never; any hit is ⚠️ | no transcript |
 | 11 | Working tree clean | `git status` | never; dirty is ⚠️ | not a git repo |
 | 12 | Subagents finished | the session's `subagents/` directory beside its transcript, and the parent transcript's `<task-notification>`s and `tool_result`s | an agent with no finished final turn and no completed, killed or stopped notification | no transcript; no `subagents/` directory |
@@ -173,9 +173,16 @@ unreadable-table state only warn, as set out under it):
   defect the tool can prove.
 - **Workarounds (10).** Mike named "no work arounds when issues come up like
   contention on commits". The tool lists the commands shaped like one
-  (`--no-verify`, signing switched off, force pushes, `reset --hard`, bare
-  `git stash`, `git add -A`, removing an `index.lock`, `gh pr merge --admin`,
-  hooks redirected). Some are legitimate. It lists them; the session answers.
+  (`--no-verify` or `git commit -n`, signing switched off, force pushes,
+  `reset --hard`, `--autostash`, a wholesale `git checkout -- .` or
+  `git restore .`, `git clean`, bare `git stash`, `git stash -u` or `drop`,
+  `git branch -D`, `git worktree remove --force`, `git add -A`, removing an
+  `index.lock`, `gh pr merge --admin`, hooks redirected). The contention shapes
+  are the ones the house names: autostash (`CLAUDE.md`'s read order), the
+  wholesale revert that destroyed a sibling's work (`CONCURRENCY.md`), and
+  forced removal (`160/870` CL7). Setting `gpg.format=ssh` turns SSH signing on
+  (ADR 0007), so only another format counts as signing switched off. Some are
+  legitimate. It lists them; the session answers.
   One shape spans two calls: a **refused delete re-routed** *(added
   2026-11-03, board item 180/180)*. A session whose `rm` was refused by a deny
   rule then deleted the same files with a Python `shutil.rmtree`. A Bash
@@ -251,15 +258,29 @@ a `<status>` (`completed`, `killed`, `stopped` or `failed`), carried in an `atta
 record of type `queued_command`, in a `queue-operation` enqueue, or in a plain
 `user` record. The same notification usually arrives in more than one shape;
 the latest per agent governs. A text counts only when it opens with the tag, so
-a record that merely quotes one is not a notification. A **foreground** agent's
+a record that merely quotes one is not a notification. That test is an exact
+prefix: every carrier in the store opens with the tag today, but a harness that
+put a banner before it would turn every background agent into ⚠️ silently
+(`160/920` CV9). A **foreground** agent's
 end is instead the `tool_result` on its launch's `toolUseId`; for a background
-agent that same `tool_result` is only "launched", and does not count.
+agent that same `tool_result` is only "launched", and does not count. A nested
+foreground agent's launch result lands in its parent agent's file, not the
+session transcript, so the other agents' files are read for it too
+(`160/920` CV6).
+
+The meta's fields are not fixed (`160/920` CV1). A census of 3,084 metas found
+`requestShape` absent on 1,318 (older sessions) and a harness-written
+`finished` flag on 382. A meta with no `requestShape` has an unknown shape, and
+the line says so rather than reading it as background (CV11). A `finished: true`
+flag over a transcript that stops short of `end_turn` is said beside the
+verdict, and the verdict is still the transcript's: the flag is absent on a
+live agent, so it is not read as the end.
 
 | State | When |
 |---|---|
-| ✅ reported | finished, and a `completed` notification (or, foreground, the `tool_result`) |
+| ✅ reported | finished, and a `completed` notification (or, foreground, the `tool_result`). Also a `completed` notification with no record of the agent after it, whatever its last record is: the harness's own word, and a streamed partial (`stop_reason: null`) after the last tool call does not undo it. A census found 118 such agents, each a ⚠️ no session could clear (`160/920` CV16). |
 | ✅ stopped on purpose | a `killed` or `stopped` notification, whatever the transcript says. Named, never hidden: an orchestrator that stops a duplicate is doing right. |
-| ⚠️ unconsumed | finished by its own transcript, but the parent has no notification: the result was never read. Also a `completed` notification over a transcript that stops short of `end_turn`, and a status the tool does not know. |
+| ⚠️ unconsumed | finished by its own transcript, but the parent has no notification: the result was never read. Also a status the tool does not know. |
 | ❌ failed | a `failed` notification with no record of the agent after it, whatever the agent's own transcript or launch `tool_result` says (records after it are a resume, judged as below: `160/1350` FA1): the parent's own word that it died. A census of 3,587 agents found 50 so recorded, none ending on `end_turn`. Its own count, never folded into cut or unknown (210/400). |
 | ❌ still running | no finished final turn and no notification, but the agent's own transcript is still growing: its last record is at most 10 minutes old by the clock (`FRESH_MS`), and the parent has recorded nothing more than 10 minutes after it. Also an agent resumed after its `completed` or `failed` notification that is growing again. |
 | ❌ cut mid-flight | no finished final turn and no completed, killed or stopped notification. Also an agent resumed after its `completed` or `failed` notification (records later than the notification) and cut again; one resumed after `failed` that then finished is ⚠️, its result never consumed. |
@@ -598,9 +619,17 @@ each is found by looking:
   beside a `roadmap/` item store; a hand-kept `ROADMAP.md` has claims but
   nothing to rebuild;
 - `board.py` is the repo's own `tools/board.py` if it has one, else the copy
-  beside ccclose in atelier (children call atelier's tools, ADR 0008);
+  beside ccclose in atelier (children call atelier's tools, ADR 0008). That is
+  the reverse of the commit hook's order (`ATELIER_TOOLS`, then
+  `hooks.atelierTools`, then in-repo), and it means a check of a repo runs that
+  repo's code; the man page's NOTES say so (`160/870` CL10). The order is
+  unchanged here: whether to change it is the principal's call;
 - the doctrine/tool paths are whichever of `docs/method/`, `docs/build/`,
-  `docs/decisions/`, `tools/`, `instruments/`, `skills/`, `commands/` exist.
+  `docs/decisions/`, `tools/`, `instruments/`, `skills/`, `commands/`,
+  `.github/workflows/`, `.githooks/`, `.atelier-floor.json`, `CLAUDE.md` and
+  `docs/roadmap/README.md` exist: doctrine by function, as `REVIEW.md` rule 3
+  defines it, so the CI gate, the hook, the floor declaration that scopes them,
+  the onramp and the board's legend count (`160/870` CL12).
 
 ## 8. Read-only and network
 
@@ -610,8 +639,16 @@ refreshes the index under `index.lock`, and on a shared checkout that write can
 collide with a peer's commit. *(Added in the build.)* It does not `git fetch`, so "pushed" means "contained in a remote-tracking ref as
 of the last fetch", and the output says so. The only network is `gh`, only when
 `gh` is on `PATH` and `gh auth status` succeeds; otherwise checks 4 and 8 are
-⚠️ unknown. `board.py --check` is the one subprocess outside git and gh, and it
-only reads.
+⚠️ unknown, and the line says why: not installed, not authenticated, or no
+answer within 20 s, which is never written as "not installed" (`160/870` CL22,
+`160/920` CV3). `board.py --check` is the one subprocess outside git and gh. It
+writes nothing to `.git`, and it runs under `python3 -B`, because otherwise the
+modules it imports leave `__pycache__` in the checked repo, which reads as dirty
+where it is not ignored (`160/870` CL10).
+
+Where to run it: from the main checkout, or with `--root` from elsewhere. Run
+from inside a worktree the session made, check 1 always fails, since that
+worktree still exists (`160/870` CL21).
 
 ## 9. What the prompt asks in words: four listings
 
@@ -637,11 +674,16 @@ a fresh ask). The session answers each: *done*, *queued* with its board item, or
 
 A **`[close]`** tag marks each prompt the old close-keyword heuristic would have
 listed, so that signal is not lost. A sentence is tagged when it has a strong
-close phrase ("close out", "ready to close", "before you finish", "tidy up",
-"wrap up", "leave … clean"), or both a cue ("make sure", "remember to", "check
-that", "record", "update") and an object ("session log", "roadmap", "board",
-"changelog", "worktree", "branch", "PR", "push", "learnings", "defects",
-"evidence", "assumptions", "decisions", "questions"). It errs towards tagging. The
+close phrase ("close out", "close the session", "close it out", "ready to
+close", "before you finish", "wrap up", "finish up", "done for today", "are we
+done", "anything left owing", "merge the PR", "leave … clean"), or both a cue
+("make sure", "remember to", "check that", "record", "update", "tidy up",
+"clean up") and an object ("session log", "roadmap", "board", "changelog",
+"worktree", "branch", "PR", "push", "learnings", "defects", "evidence",
+"assumptions", "decisions", "questions", "floor"), or is a question opening on
+is, are, did, have or has that names an object ("is the floor green?"). "Tidy
+up" and "clean up" count only beside an object: alone they are as often about
+code (`160/870` CL6). It errs towards tagging. The
 JSON `asked` field is that old list, unchanged; `askedAll` is the new one
 (`total`, `closeShaped`, `items`).
 
@@ -749,7 +791,11 @@ content, uncapped counts beside the capped lists, and only ever gains fields:
 the new counts are `verdict.prompts`, `openQuestions`, `liveSessions`,
 `otherRepos`, `otherRepoFail` and `otherRepoWarn`, and the new top-level keys
 `askedAll`, `questions`, `otherRepos` and `liveSessions`. The verdict's `fail`
-now includes a failing check in another repo. Exit `0` when no check fails
+now includes a failing check in another repo. A run where nothing fails or
+warns over a folder that is not a git repo, or with no session window, reads
+`➖ nothing applicable to check (…), so not a ready verdict`, not "ready to
+close"; and a transcript with no assistant record prints its models as `none`,
+since the figure was read (`160/870` CL20). Exit `0` when no check fails
 (here or in another repo), `1` when any fails, `2` on a usage error.
 
 ## 11. Not mechanised, and said so
@@ -895,7 +941,9 @@ prints one line, "N worktree adds not resolved", so a short list says so
   or not). Worktrees born in the window and branches with a tip in it are
   added, since those still exist and the repo can show them.
 - **Agents.** Check 12's per-agent reads, uncapped, because an identifier list
-  that stops at 25 stops being a record. A sub-line beneath it, *other launched
+  that stops at 25 stops being a record. With none, it says `0 · none launched`
+  for an empty `subagents/` directory and `0 · no agents directory` when there
+  is none, the two facts check 12 tells apart as ✅ and ➖ (`160/920` CV12). A sub-line beneath it, *other launched
   work*, carries check 15's counts (zeros included) and every item, uncapped
   (210/460): the field set stays seven, and `--identifiers --json` gains a
   `launched` key beside `agents`. `RECORD.md`'s Agents line says it covers

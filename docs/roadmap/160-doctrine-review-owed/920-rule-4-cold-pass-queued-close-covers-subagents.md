@@ -40,3 +40,18 @@
         as `160/870` CL1, repaired once there: ccclose walks the history with
         `--since-as-filter`, so a back-dated commit no longer hides window commits.
         Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CV3 — the same fault as
+        `160/870` CL22, repaired once there: a gh that does not answer in 20 s is written as
+        that, never as "not installed", in the checks and the identifiers block. Re-check
+        owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CV1 CV4 CV6 CV9 CV10 CV11
+        CV12 CV14 CV15 CV16 — check 12 says when the meta's `finished` flag disagrees with
+        the transcript (CV1) and calls a meta with no `requestShape` shape-unknown rather
+        than background (CV11); reads a nested foreground agent's launch result from the
+        other agents' files (CV6); reads a `completed` notice with nothing after it as
+        reported, by notification, over a trailing partial (CV16); the agents field tells
+        "no agents directory" from "none launched" (CV12); the `~/` rewrite matches a home
+        with a trailing separator or a link, and check 1 uses it too (CV4); the design note
+        names the carrier prefix's fragility (CV9); fixtures for the store's real cut shapes
+        (`tool_use`, `max_tokens`) and meta shapes (CV10, CV14), and for a closed item
+        reworded in the window (CV15). Re-check owed, in a drain he orders.

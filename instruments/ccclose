@@ -118,8 +118,10 @@ function run(cmd, args, cwd, timeout = 30000) {
       cwd, encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-  } catch (e) { return { ok: false, code: null, out: '', err: String(e && e.message) }; }
-  if (r.error) return { ok: false, code: null, out: r.stdout || '', err: String(r.error.message) };
+  } catch (e) { return { ok: false, code: null, out: '', err: String(e && e.message), errCode: (e && e.code) || null }; }
+  // errCode tells a missing binary (ENOENT) from a timeout (ETIMEDOUT): both
+  // leave code null, and they are different facts (160/870 CL22).
+  if (r.error) return { ok: false, code: null, out: r.stdout || '', err: String(r.error.message), errCode: r.error.code || null };
   return { ok: r.status === 0, code: r.status, out: r.stdout || '', err: r.stderr || '' };
 }
 // --no-optional-locks: `git status` otherwise refreshes the index under
@@ -165,30 +167,44 @@ function stripWrappers(text) {
 }
 
 // The close-out ask heuristic (design note §9). A sentence is listed when it
-// has a strong close phrase, or both a cue and an object. It errs towards
-// listing: a missed ask is the costly error.
-const STRONG = /\b(close[- ]?out|closing out|ready to close|before (?:you )?(?:close|closing|finish|finishing|stop|stopping|wrap)|at (?:the )?close|wrap(?:ping)? up|tidy[- ]?up|clean[- ]?up|leave (?:it |things |everything |the \w+ )?(?:clean|tidy))\b/i;
-const CUE = /\b(make sure|ensure|remember to|don'?t forget|do not forget|check (?:that|whether|for|if)|before you|at the end|when (?:you'?re|you are|it'?s) (?:done|finished)|close|closing|record(?:ed|s)?|log(?:ged)?|update[ds]?)\b/i;
+// has a strong close phrase, or both a cue and an object, or is a question
+// that opens on is/are/did/have/has and names an object. It errs towards
+// listing: a missed ask is the costly error. "Clean up" and "tidy up" count
+// only beside an object: alone they are as often about code (160/870 CL6).
+const STRONG = /\b(close[- ]?out|closing out|close it out|clos(?:e|ing)\b.{0,20}\bsession|ready to close|before (?:you )?(?:close|closing|finish|finishing|stop|stopping|wrap)|at (?:the )?close|wrap(?:ping)? up|finish(?:ing)? up|done for (?:today|the day)|are we (?:done|finished)|(?:anything|nothing) (?:left )?owing|merge (?:the |this |that |my |your |our )?(?:PR|pull request)s?|leave (?:it |things |everything |the \w+ )?(?:clean|tidy))\b/i;
+const CUE = /\b(make sure|ensure|remember to|don'?t forget|do not forget|check (?:that|whether|for|if)|before you|at the end|when (?:you'?re|you are|it'?s) (?:done|finished)|close|closing|record(?:ed|s)?|log(?:ged)?|update[ds]?|tidy[- ]?up|clean[- ]?up)\b/i;
 const OBJECT = /\b(session (?:log|record|entry)|sessions\.md|roadmap|board|changelog|worktrees?|branch(?:es)?|PRs?|pull requests?|merged?|push(?:ed)?|learnings?|defects?|evidence|assumptions?|decisions?|questions?|rulings?|follow-?ups?|memory|reviews?|floor)\b/i;
+const QUESTION = /^(?:is|are|did|have|has)\b/i;
 function askSentences(text) {
   const out = [];
   for (const raw of text.split(/\n+|(?<=[.!?])\s+/)) {
     const s = raw.trim();
     if (s.length < 3) continue;
-    if (STRONG.test(s) || (CUE.test(s) && OBJECT.test(s))) out.push(s);
+    if (STRONG.test(s) || (CUE.test(s) && OBJECT.test(s)) || (QUESTION.test(s) && OBJECT.test(s))) out.push(s);
   }
   return out;
 }
 
 // Shell commands shaped like a workaround (Mike: "no work arounds when issues
 // come up like contention on commits"). Listed, never judged: some are fine.
+// The contention shapes are the ones the house names: autostash (CLAUDE.md's
+// read order), a wholesale revert or clean that destroys a sibling's in-flight
+// work (CONCURRENCY.md), a stash that shelves or drops more than a tagged push,
+// and forced branch and worktree removal. Setting gpg.format to ssh turns SSH
+// signing on (ADR 0007), so only another format is listed (160/870 CL7).
 const BYPASSES = [
-  ['hooks skipped', /--no-verify\b/],
-  ['signing switched off', /--no-gpg-sign\b|commit\.gpgsign=false|gpg\.format=\S*\s/],
+  ['hooks skipped', /--no-verify\b|\bgit\b[^|;&"']*\bcommit\b[^|;&"']*\s-[A-Za-z]*n[A-Za-z]*\b/],
+  ['signing switched off', /--no-gpg-sign\b|commit\.gpgsign=false|gpg\.format=(?!ssh\b)\S*\s/],
   ['hooks redirected', /core\.hooksPath\s*=/],
   ['force push', /\bgit\b[^|;&]*\bpush\b[^|;&]*(?:\s-f\b|--force\b|--force-with-lease\b)/],
   ['hard reset', /\bgit\b[^|;&]*\breset\b[^|;&]*--hard\b/],
+  ['autostash', /--autostash\b/],
+  ['wholesale revert', /\bgit\b[^|;&]*\b(?:checkout|restore)\s+(?:-\S+\s+)*(?:--\s+)?\.(?=\s|$|[;&|])/],
+  ['untracked files cleaned', /\bgit(?:\s+(?:-[Cc]|-c)\s+\S+)*\s+clean\b/],
   ['bare stash', /\bgit\s+stash(?:\s+(?:pop|push)?\s*)?(?:$|[;&|])/],
+  ['stash shelving untracked or dropped', /\bgit\s+stash\s+(?:-u\b|--include-untracked\b|drop\b)/],
+  ['branch force-deleted', /\bgit\b[^|;&]*\bbranch\s+(?:-\S+\s+)*-D\b/],
+  ['worktree force-removed', /\bgit\b[^|;&]*\bworktree\s+remove\b[^|;&]*(?:--force\b|\s-f\b)/],
   ['stage everything', /\bgit\s+add\s+(?:-A\b|--all\b|\.(?:\s|$))/],
   ['lock file removed', /\brm\b[^|;&]*index\.lock\b/],
   ['protection bypassed', /\bgh\s+pr\s+merge\b[^|;&]*--admin\b/],
@@ -300,10 +316,19 @@ function shellWords(s) {
 
 // The block is pasted into records that may be public, so a path under the
 // home directory prints as ~/… and the account name stays out (RECORD.md,
-// the record is public). --json keeps the absolute path.
+// the record is public). --json keeps the absolute path. The home is matched
+// as given and resolved (a trailing separator dropped, a symlink followed), and
+// so is the path, so neither spelling defeats the rewrite (160/920 CV4).
 const tildePath = (p) => {
-  const h = os.homedir();
-  return p === h ? '~' : p.startsWith(h + path.sep) ? '~' + p.slice(h.length) : p;
+  if (typeof p !== 'string' || !p) return p;
+  const homes = [...new Set([path.resolve(os.homedir()), safeReal(os.homedir())])].filter((h) => h.length > 1);
+  for (const q of path.isAbsolute(p) ? [...new Set([p, path.resolve(p), safeReal(p)])] : [p]) {
+    for (const h of homes) {
+      if (q === h) return '~';
+      if (q.startsWith(h + path.sep)) return '~' + q.slice(h.length);
+    }
+  }
+  return p;
 };
 
 const unquote = (x) => x.replace(/^(["'])(.*)\1$/, '$2');
@@ -1080,18 +1105,18 @@ function checkWorktrees(repo, w) {
   if (wts === null) return check('worktrees', L, 'warn', 'git worktree list failed');
   if (!wts.length) return check('worktrees', L, 'pass', 'no linked worktrees');
   if (!w) return check('worktrees', L, 'warn', `${wts.length} linked worktree(s); ${NO_WINDOW}`,
-    wts.map((e) => `${e.path} (${e.branch || '?'})`));
+    wts.map((e) => `${tildePath(e.path)} (${e.branch || '?'})`));
   const mine = wts.filter((e) => e.born !== null && e.born >= w.first && e.born <= w.last);
   const unknown = wts.filter((e) => e.born === null);
   const others = wts.length - mine.length - unknown.length;
   if (mine.length) {
     return check('worktrees', L, 'fail',
       `${mine.length} created in the window still exist · ${others} other(s) not attributed`,
-      mine.map((e) => `${e.path} (${e.branch || '?'})`));
+      mine.map((e) => `${tildePath(e.path)} (${e.branch || '?'})`));
   }
   if (unknown.length) {
     return check('worktrees', L, 'warn', `${unknown.length} with no readable creation time · ${others} other(s) not attributed`,
-      unknown.map((e) => `${e.path} (${e.branch || '?'})`));
+      unknown.map((e) => `${tildePath(e.path)} (${e.branch || '?'})`));
   }
   return check('worktrees', L, 'pass', `none created in the window remain · ${others} other(s) not attributed`);
 }
@@ -1099,8 +1124,24 @@ function checkWorktrees(repo, w) {
 function sessionBranches(repo, w) {
   const r = git(repo.root, ['for-each-ref', 'refs/heads', '--format=%(refname:short)%09%(committerdate:unix)%09%(objectname)']);
   if (!r.ok) return null;
-  return lines(r.out).map((l) => { const [name, ct, sha] = l.split('\t'); return { name, ct: Number(ct), sha }; })
+  return lines(r.out).map((l) => { const [name, ct, sha] = l.split('\t'); return { name, ct: Number(ct), sha, born: branchBorn(repo, name) }; })
     .filter((b) => b.name !== repo.defaultBranch);
+}
+// When a branch was created: the first entry of its reflog, read from the file
+// (one read, no git call per branch). A branch made in the window at an old
+// tip has no commit dated in it, and only this says it is the session's
+// (160/870 CL19). null when there is no reflog to read.
+const REFLOG_FIRST = /^[0-9a-f]+ [0-9a-f]+ [^\n]*? (\d+) [+-]\d{4}(?:\t|$)/;
+function branchBorn(repo, name) {
+  if (!repo.commonDir) return null;
+  try {
+    const fd = fs.openSync(path.join(repo.commonDir, 'logs', 'refs', 'heads', name), 'r');
+    const buf = Buffer.alloc(4096);
+    const n = fs.readSync(fd, buf, 0, buf.length, 0);
+    fs.closeSync(fd);
+    const m = REFLOG_FIRST.exec(buf.toString('utf8', 0, n).split('\n')[0]);
+    return m ? Number(m[1]) : null;
+  } catch { return null; }
 }
 
 function checkBranches(repo, w) {
@@ -1110,14 +1151,14 @@ function checkBranches(repo, w) {
   if (all === null) return check('branches', L, 'warn', 'git for-each-ref failed');
   if (!all.length) return check('branches', L, 'pass', `no branch besides ${repo.defaultBranch || 'the default'}`);
   if (!w) return check('branches', L, 'warn', `${all.length} branch(es) besides the default; ${NO_WINDOW}`, all.map((b) => b.name));
-  const mine = all.filter((b) => inWindow(b.ct, w));
+  const mine = all.filter((b) => inWindow(b.ct, w) || (b.born !== null && inWindow(b.born, w)));
   const target = repo.remoteRef || (repo.defaultBranch ? `refs/heads/${repo.defaultBranch}` : null);
-  if (!mine.length) return check('branches', L, 'pass', `none with a tip in the window · ${all.length} other(s) not attributed`);
+  if (!mine.length) return check('branches', L, 'pass', `none created or with a tip in the window · ${all.length} other(s) not attributed`);
   const items = mine.map((b) => {
     const merged = target && git(repo.root, ['merge-base', '--is-ancestor', b.sha, target]).ok;
-    return `${b.name} (${merged ? 'merged, not deleted' : 'not merged'})`;
+    return `${b.name} (${merged ? 'merged, not deleted' : 'not merged'}${inWindow(b.ct, w) ? '' : '; created in the window at an older tip'})`;
   });
-  return check('branches', L, 'fail', `${mine.length} with a tip in the window still exist · ${all.length - mine.length} other(s) not attributed`, items);
+  return check('branches', L, 'fail', `${mine.length} created or with a tip in the window still exist · ${all.length - mine.length} other(s) not attributed`, items);
 }
 
 function checkPushed(repo, w) {
@@ -1133,10 +1174,15 @@ function checkPushed(repo, w) {
 }
 
 // gh, if present and authenticated. Returns the binary or a reason string.
-function ghReady(repo) {
+function ghReady(repo, timeout = 20000) {
   const bin = process.env.CCCLOSE_GH || 'gh';
-  const r = run(bin, ['auth', 'status'], repo.root, 20000);
-  if (r.code === null) return { reason: 'gh is not installed' };
+  const r = run(bin, ['auth', 'status'], repo.root, timeout);
+  // Only a missing binary is "not installed": a gh that did not answer is
+  // written as that, never as absence, since the identifiers block carries the
+  // reason into a durable record (160/870 CL22, 160/920 CV3).
+  if (r.code === null && r.errCode === 'ENOENT') return { reason: 'gh is not installed' };
+  if (r.code === null && r.errCode === 'ETIMEDOUT') return { reason: `gh did not answer \`gh auth status\` in ${Math.round(timeout / 1000)} s` };
+  if (r.code === null) return { reason: `gh could not be run (${clip(r.err || r.errCode || 'no reason given', 80)})` };
   if (!r.ok) return { reason: 'gh is not authenticated' };
   return { bin };
 }
@@ -1262,9 +1308,14 @@ function checkBoard(repo, b) {
   if (!b.generated || !b.items) return check('board', L, 'na', `${b.index} is hand-kept, so there is nothing generated to rebuild`);
   const tool = boardTool(repo);
   if (!tool) return check('board', L, 'warn', 'unknown — board.py not found in the repo or beside ccclose');
-  const r = run('python3', [tool, '--check', '--root', repo.root], repo.root, 120000);
+  // -B: board.py and the modules it imports would otherwise leave __pycache__
+  // in the checked repo, a write that reads as dirty where it is not ignored
+  // (160/870 CL10). The tool runs code: the repo's own board.py first, so the
+  // man page's NOTES say whose code a check of an unfamiliar repo executes.
+  const r = run('python3', ['-B', tool, '--check', '--root', repo.root], repo.root, 120000);
   if (r.code === 0) return check('board', L, 'pass', `${b.index} matches ${b.items}/ (board.py --check)`);
-  if (r.code === 1) return check('board', L, 'fail', `${b.index} is stale against ${b.items}/ (board.py --check)`,
+  // Exit 1 is a stale index or a problem in an item's grammar; the lines say which (CL14).
+  if (r.code === 1) return check('board', L, 'fail', `board.py --check failed (a stale ${b.index} or item problems in ${b.items}/); see the lines`,
     lines(r.out + r.err).slice(0, 5).map((l) => clip(l, 120)));
   return check('board', L, 'warn', `unknown — board.py --check could not run (${r.code === null ? 'python3 missing or timed out' : `exit ${r.code}`})`);
 }
@@ -1347,7 +1398,10 @@ function checkClaims(repo, w, b, sid) {
     : '';
   const out = (...a) => ({ ...check('claims', L, ...a), unread: unread.slice(0, CAP), unreadTotal: unread.length });
   if (mine.length) return out('fail', `${mine.length} [~] claim(s) of this session's still live · ${others.length} other(s) not attributed${note}`, mine, mine.length);
-  if (!w && !sid8 && others.length) return out('warn', `${others.length} live [~] claim(s); ${NO_WINDOW}${note}`, others, others.length);
+  // With no window the date rule cannot run, so a claim the id prefix did not
+  // match may still be this session's: unknown, never a pass, whether or not an
+  // id was given (160/870 CL3).
+  if (!w && others.length) return out('warn', `${others.length} live [~] claim(s); ${NO_WINDOW}${note}`, others, others.length);
   return out(unread.length ? 'warn' : 'pass', `none of this session's${unread.length ? ' in what was read' : ''} · ${others.length} other live claim(s) not attributed${note}`);
 }
 
@@ -1643,17 +1697,29 @@ function checkFloor(repo, w, gh, attrib) {
   }
   const pending = rs.filter((r) => runState(r) === 'pending');
   if (pending.length) return check('floor', L, 'warn', `${short(sha)}${moved}: ${pending.length} run(s) pending`, items);
+  // A skipped or neutral run is not a failure, but it ran nothing, so it is no
+  // evidence the floor passed at this sha (160/870 CL11). runState still reads
+  // it green, as ccopen does: only this check's pass asks more of it.
+  const idle = rs.filter((r) => runState(r) === 'green' && r.conclusion !== 'success');
+  if (idle.length) return check('floor', L, 'warn', `${short(sha)}${moved}: ${idle.length} run(s) skipped or neutral, which ran nothing to pass`, items);
   if (rs.every((r) => runState(r) === 'green')) return check('floor', L, 'pass', `${short(sha)}${moved}: ${rs.length} workflow(s) green`, items);
   return check('floor', L, 'warn', `${short(sha)}${moved}: a conclusion ccclose does not know`, items);
 }
 
-const DOCTRINE_TOOL_DIRS = ['docs/method', 'docs/build', 'docs/decisions', 'tools', 'instruments', 'skills', 'commands'];
+// Doctrine by function, as REVIEW.md rule 3 defines it: prose, ADRs, validators,
+// a CI gate, templates and skills. So besides the doctrine and tool folders, the
+// CI workflows, the commit hook, the floor declaration that scopes them, the
+// session onramp and the board's legend (160/870 CL12).
+const DOCTRINE_TOOL_DIRS = ['docs/method', 'docs/build', 'docs/decisions', 'tools', 'instruments', 'skills', 'commands',
+  '.github/workflows', '.githooks'];
+const DOCTRINE_FILES = ['.atelier-floor.json', 'CLAUDE.md', 'docs/roadmap/README.md'];
 function checkReviews(repo, w, b) {
   const L = 'Reviews queued where owed';
   if (!repo.isGit) return check('reviews', L, 'na', NOT_GIT);
   if (!b) return check('reviews', L, 'na', 'no board to queue a review on');
   const dirs = DOCTRINE_TOOL_DIRS.filter((d) => isDir(path.join(repo.root, d)));
-  if (!dirs.length) return check('reviews', L, 'na', 'no doctrine or tool paths in this repo');
+  const files = DOCTRINE_FILES.filter((f) => isFile(path.join(repo.root, f)));
+  if (!dirs.length && !files.length) return check('reviews', L, 'na', 'no doctrine or tool paths in this repo');
   if (!w) return check('reviews', L, 'warn', NO_WINDOW);
   const r = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '--name-only']);
   if (!r.ok) return check('reviews', L, 'warn', 'git log failed');
@@ -1661,19 +1727,29 @@ function checkReviews(repo, w, b) {
   let ct = 0;
   for (const l of lines(r.out)) {
     if (l.startsWith('@@')) { ct = Number(l.slice(2)); continue; }
-    if (inWindow(ct, w) && dirs.some((d) => l.startsWith(d + '/'))) touched.add(l);
+    if (inWindow(ct, w) && (dirs.some((d) => l.startsWith(d + '/')) || files.includes(l))) touched.add(l);
   }
   if (!touched.size) return check('reviews', L, 'pass', 'no doctrine or tool path changed in the window');
   const boardPaths = [b.index, ...(b.items ? [b.items] : [])];
   const p = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '-p', '--', ...boardPaths], 120000);
   if (!p.ok) return check('reviews', L, 'warn', `unknown — ${touched.size} doctrine/tool path(s) changed, and the board's history could not be read`, [...touched]);
+  // Net-new ⏳ lines only: per commit and file, the ⏳ lines added less those
+  // removed. An edited pointer (closed with its ⏳ kept) is a - and a + line,
+  // and a rebuild that reorders the index moves lines: neither queues a review
+  // (160/870 CL5).
   let pointers = 0;
   ct = 0;
+  let net = 0;
+  const settle = () => { if (net > 0) pointers += net; net = 0; };
   for (const l of p.out.split('\n')) {
-    if (l.startsWith('@@') && /^@@\d+$/.test(l)) { ct = Number(l.slice(2)); continue; }
-    if (inWindow(ct, w) && l.startsWith('+') && !l.startsWith('+++') && l.includes('⏳')) pointers++;
+    if (l.startsWith('@@') && /^@@\d+$/.test(l)) { settle(); ct = Number(l.slice(2)); continue; }
+    if (l.startsWith('diff --git ')) { settle(); continue; }
+    if (!inWindow(ct, w) || !l.includes('⏳')) continue;
+    if (l.startsWith('+') && !l.startsWith('+++')) net++;
+    else if (l.startsWith('-') && !l.startsWith('---')) net--;
   }
-  if (pointers) return check('reviews', L, 'pass', `${touched.size} doctrine/tool path(s) changed · ${pointers} ⏳ line(s) added to the board`);
+  settle();
+  if (pointers) return check('reviews', L, 'pass', `${touched.size} doctrine/tool path(s) changed · ${pointers} new ⏳ line(s) on the board (edited and moved lines not counted)`);
   return check('reviews', L, 'warn',
     `${touched.size} doctrine/tool path(s) changed and no ⏳ landed — owed unless the work is self-verifying (REVIEW.md § calibrate to risk); say which`,
     [...touched], touched.size);
@@ -1712,14 +1788,20 @@ const FRESH_MS = 600000;
 // One agent's own transcript: the last assistant record's stop_reason (the
 // streamed partials before it carry null) and what that record held. A SendMessage
 // resume appends to the same file, so the LAST assistant record is the final turn.
+// `results` holds the tool_use ids this agent got results for: a nested
+// foreground agent's launch result lands in its parent agent's file, not the
+// session transcript (160/920 CV6).
 async function readAgent(file) {
-  const a = { stop: null, blocks: [], lastTs: null, assistants: 0 };
+  const a = { stop: null, blocks: [], lastTs: null, assistants: 0, results: new Set() };
   const rl = store.lineReader(file);
   for await (const ln of rl) {
     if (!ln.trim()) continue;
     let o = store.parseRecord(ln); if (!o) continue;
     const ms = o.timestamp ? Date.parse(o.timestamp) : NaN;
     if (Number.isFinite(ms) && (a.lastTs === null || ms > a.lastTs)) a.lastTs = ms;
+    if (o.type === 'user' && o.message && Array.isArray(o.message.content)) {
+      for (const b of o.message.content) if (b && b.type === 'tool_result' && b.tool_use_id) a.results.add(b.tool_use_id);
+    }
     if (o.type !== 'assistant' || !o.message) continue;
     a.assistants++;
     a.stop = o.message.stop_reason === undefined ? null : o.message.stop_reason;
@@ -1745,11 +1827,25 @@ function runningVerdict(a, parent, now) {
 
 // The verdict on one agent, from its own transcript and the parent's record.
 // `now` is the clock the freshness test reads (a seam for the tests).
-function judgeAgent(a, parent, now = Date.now()) {
+//
+// The meta's shape fields have moved between releases (160/920 CV1): older
+// agents carry no requestShape, so their shape is said to be unknown rather
+// than read as background (CV11); and the harness's own `finished` flag can
+// disagree with the transcript, which the line then says. `nestedResults`
+// holds the tool_result ids read in the other agents' files, where a nested
+// foreground agent's end lands (CV6).
+function judgeAgent(a, parent, now = Date.now(), nestedResults = null) {
   const finished = a.stop === 'end_turn';
   const note = parent.notes.get(a.id) || null;
-  const foreground = a.meta.requestShape === 'foreground';
-  const hasResult = foreground && !!a.meta.toolUseId && parent.toolResults.has(a.meta.toolUseId);
+  const shape = a.meta.requestShape;
+  const foreground = shape === 'foreground';
+  const shapeKnown = shape === 'foreground' || shape === 'background';
+  const tu = a.meta.toolUseId;
+  const inParent = !!tu && parent.toolResults.has(tu);
+  const inNested = !!tu && !inParent && !!nestedResults && nestedResults.has(tu);
+  const hasResult = foreground && (inParent || inNested);
+  const flagSays = a.meta.finished === true && !finished
+    ? '; the harness marks it finished, which its transcript does not show' : '';
   if (note && STOP_STATUS.has(note.status)) {
     return { state: 'stopped', status: 'pass', end: `stopped on purpose (${note.status} notification)` };
   }
@@ -1769,7 +1865,7 @@ function judgeAgent(a, parent, now = Date.now()) {
   }
   if (hasResult) {
     return { state: 'reported', status: 'pass',
-      end: `reported (tool_result on the launch${finished ? '' : '; its own transcript stops short of end_turn'})` };
+      end: `reported (tool_result on the launch${inNested ? ', in its parent agent\'s transcript' : ''}${finished ? '' : '; its own transcript stops short of end_turn'})` };
   }
   if (note && note.status === 'completed') {
     if (finished) return { state: 'reported', status: 'pass', end: 'reported (completed notification)' };
@@ -1777,22 +1873,27 @@ function judgeAgent(a, parent, now = Date.now()) {
     // the notification mean a resume that was then cut.
     const resumed = note.ts !== null && a.lastTs !== null && a.lastTs > note.ts;
     if (resumed) { const run = runningVerdict(a, parent, now); if (run) return run; }
+    // No record after it: the harness's own completed notice is the end, and
+    // a last record that is a streamed partial (stop_reason null) does not
+    // undo it. A census found 118 such agents, each a ⚠️ no session could
+    // clear (160/920 CV16).
     return resumed
       ? { state: 'cut', status: 'fail', end: 'resumed after its completed notification and cut mid-flight' }
-      : { state: 'unconsumed', status: 'warn', end: 'a completed notification, but its own transcript stops short of end_turn' };
+      : { state: 'reported', status: 'pass', end: `reported by notification (completed; its own transcript's last record has stop_reason ${a.stop === null ? 'null' : a.stop}, and nothing follows the notice)` };
   }
   if (note) {
     return { state: 'unconsumed', status: 'warn', end: `notified with status "${note.status}", which ccclose does not know` };
   }
   if (finished) {
-    return { state: 'unconsumed', status: 'warn',
-      end: `finished, but the parent has no ${foreground ? 'tool_result' : 'notification'} (result never consumed)` };
+    const missing = shapeKnown ? (foreground ? 'tool_result' : 'notification')
+      : 'notification (the launch shape is unknown: the meta has no requestShape, so a tool_result on the launch cannot be read as the end)';
+    return { state: 'unconsumed', status: 'warn', end: `finished, but the parent has no ${missing} (result never consumed)` };
   }
   const run = runningVerdict(a, parent, now);
   if (run) return run;
   const last = a.blocks.includes('tool_use') ? 'last turn is a tool_use with no result after it'
     : a.assistants ? `last turn has stop_reason ${a.stop === null ? 'null' : a.stop}` : 'no assistant turn yet';
-  return { state: 'cut', status: 'fail', end: `cut mid-flight: ${last}` };
+  return { state: 'cut', status: 'fail', end: `cut mid-flight: ${last}${flagSays}` };
 }
 
 async function checkSubagents(file, t, all = false) {
@@ -1803,13 +1904,21 @@ async function checkSubagents(file, t, all = false) {
   if (!sub) return { ...check('subagents', L, 'na', 'not applicable — no subagents/ directory beside the transcript'), counts: { agents: 0, ...zero }, agents: [] };
   if (!t) return { ...check('subagents', L, 'warn', 'unknown — the transcript could not be read, so no agent\'s end can be matched to a notification'), counts: null, agents: [] };
   const agents = [];
+  const read = [];
   for (const al of sub.logs) {
+    let own;
+    try { own = await readAgent(al.file); } catch { own = { stop: null, blocks: [], lastTs: null, assistants: 0, results: new Set() }; }
+    read.push({ al, own });
+  }
+  // Every tool_result id read in an agent's file. An agent's own launch result
+  // is never in its own file, so one union serves every agent.
+  const nested = new Set();
+  for (const x of read) for (const r of x.own.results) nested.add(r);
+  for (const { al, own } of read) {
     const id = al.id;
     const meta = store.subagentMeta(al);
-    let own;
-    try { own = await readAgent(al.file); } catch { own = { stop: null, blocks: [], lastTs: null, assistants: 0 }; }
     const a = { id, meta, ...own };
-    const j = judgeAgent(a, t);
+    const j = judgeAgent(a, t, Date.now(), nested);
     agents.push({
       id, short: id.slice(0, SHORT), description: typeof meta.description === 'string' ? meta.description : null,
       requestShape: meta.requestShape || null, model: meta.model || null, ...j,
@@ -3775,7 +3884,8 @@ async function collectIdentifiers(g) {
     board,
     worktrees: identifiersWorktrees({ repo, w, t, branches }),
     agents: sub.counts
-      ? { known: true, counts: sub.counts, items: sub.agents.map((a) => ({ id: a.id, short: a.short, description: a.description, end: a.end })) }
+      ? { known: true, counts: sub.counts, directory: sub.status !== 'na',
+        items: sub.agents.map((a) => ({ id: a.id, short: a.short, description: a.description, end: a.end })) }
       : { known: false, why: sub.summary },
     launched: launchedIdentifiers(checkLaunched(t, g.sessionId, g.procs)),
     // The string stays (a field is never changed, only added to): the repo
@@ -3865,7 +3975,9 @@ function renderIdentifiers(r) {
   // Agents
   const a = r.agents;
   if (!a.known) o.push(`- **Agents**: ${BY_HAND(a.why)}`);
-  else if (!a.counts.agents) o.push('- **Agents**: 0 · none launched');
+  // An empty subagents/ directory and none at all are different facts, as
+  // check 12 says (✅ and ➖); the field says which (160/920 CV12).
+  else if (!a.counts.agents) o.push(a.directory === false ? '- **Agents**: 0 · no agents directory' : '- **Agents**: 0 · none launched');
   else {
     const k = a.counts;
     list(`- **Agents**: ${k.agents} · ${k.reported} reported · ${k.stopped} stopped on purpose · ${k.unconsumed} result never consumed · ${k.running} still running · ${k.cut} cut mid-flight · ${k.failed} failed`,
@@ -4129,7 +4241,7 @@ function otherLiveSessions(g, others) {
 // Computed once per run (both forms print it) and kept on the gathered facts.
 async function readExtras(g) {
   if (g.extras) return g.extras;
-  const other = otherReposTouched(g.t, g.repo, g.w, g.sessionId);
+  const other = otherReposTouched(g.t, g.repo, g.w, g.claimId);
   const live = otherLiveSessions(g, other);
   g.extras = { other, live };
   return g.extras;
@@ -4157,8 +4269,13 @@ async function gather(opts) {
   // with --session keeps its transcript's own end.
   const live = !!sid && sid === process.env.CLAUDE_CODE_SESSION_ID;
   const w = t && t.first !== null ? { first: t.first, last: live ? Math.max(t.last, Date.now()) : t.last } : null;
-  const sessionId = sid && (sid.includes('/') || sid.endsWith('.jsonl'))
-    ? path.basename(sid).replace(/\.jsonl$/, '') : sid;
+  const fromPath = !!sid && (sid.includes('/') || sid.endsWith('.jsonl'));
+  const sessionId = fromPath ? path.basename(sid).replace(/\.jsonl$/, '') : sid;
+  // The id the claims check matches by prefix. A transcript named by path gives
+  // its file name, which is a session id only when it looks like one (a hex or
+  // UUID head): a name like 2026-10-17-notes would seed the prefix with a date
+  // and claim another session's work (160/870 CL13).
+  const claimId = fromPath && !/^[0-9a-f]{8}/i.test(sessionId || '') ? null : sessionId;
   const repo = repoFacts(path.resolve(opts.root || process.cwd()));
   const b = repo.isGit ? board(repo) : null;
   const needGh = repo.isGit && repo.github;
@@ -4166,7 +4283,7 @@ async function gather(opts) {
   const branches = repo.isGit ? sessionBranches(repo, w) : null;
   // The process table (check 15); read once for both forms.
   const procs = sessionId ? readProcs() : null;
-  return { sid, source, file, t, readErr, live, w, sessionId, repo, b, gh, branches, procs };
+  return { sid, source, file, t, readErr, live, w, sessionId, claimId, repo, b, gh, branches, procs };
 }
 
 // The commit tiers, read only when the floor check will use them: they read
@@ -4186,7 +4303,7 @@ async function collect(opts, gathered) {
     checkPrs(repo, w, gh, branches),
     checkSessionRecord(repo, w),
     checkBoard(repo, b),
-    checkClaims(repo, w, b, sessionId),
+    checkClaims(repo, w, b, g.claimId),
     checkFloor(repo, w, gh, await floorAttribution(g)),
     checkReviews(repo, w, b),
     checkBypasses(t),
@@ -4216,7 +4333,12 @@ async function collect(opts, gathered) {
   };
   const looks = v.warn + otherWarn + (openQuestions || 0) + (v.liveSessions || 0);
   v.status = v.fail ? 'fail' : looks ? 'warn' : 'pass';
-  v.line = `${ICON[v.status]} ${v.fail ? 'not ready to close' : looks ? 'no check fails; some need a look' : 'ready to close'}`
+  // Over a folder that is not a repo, or with no session to attribute by, a
+  // clean run read next to nothing: it says so rather than "ready" (160/870 CL20).
+  const thin = v.status === 'pass' && (!repo.isGit || !w);
+  const head = thin ? `${ICON.na} nothing applicable to check (${!repo.isGit ? 'not a git repository' : 'the session is unknown'}), so not a ready verdict`
+    : `${ICON[v.status]} ${v.fail ? 'not ready to close' : looks ? 'no check fails; some need a look' : 'ready to close'}`;
+  v.line = head
     + ` · ${v.fail} fail · ${v.warn} unknown or partial · ${v.pass} pass · ${v.na} not applicable`
     + ` · ${v.prompts === null ? 'prompts unknown' : `${v.prompts} prompt(s) to answer (${v.asks} close-shaped)`}`
     + ` · ${openQuestions === null ? 'questions unknown' : `${openQuestions} unanswered question(s)`}`
@@ -4276,7 +4398,8 @@ function render(r) {
     ? `${r.repo.root} · ${r.repo.branch || '(detached)'} @ ${short(r.repo.head)} · default ${r.repo.defaultBranch || 'unknown'}`
     : `${r.repo.root} — not a git repository`);
   row('Commits', `${num(r.commits.inWindow)} in the window · ${num(r.commits.notOnRemote)} on no remote (as of the last fetch)`);
-  row('Prompts', `${num(r.prompts.turn)} turn · ${num(r.prompts.midTurn)} mid-turn · models ${r.models && r.models.length ? r.models.join(', ') : 'unknown'}`);
+  // An empty model list was read (no assistant turn): none, not unknown (CL20).
+  row('Prompts', `${num(r.prompts.turn)} turn · ${num(r.prompts.midTurn)} mid-turn · models ${!r.models ? 'unknown' : r.models.length ? r.models.join(', ') : 'none (no assistant turn)'}`);
   row('Heuristic', HEURISTIC);
   out.push('');
   out.push('Checks');
@@ -4384,6 +4507,6 @@ async function main() {
 module.exports = { REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, deleteRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
-  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };
+  repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP, tildePath };
 
 if (require.main === module) main();

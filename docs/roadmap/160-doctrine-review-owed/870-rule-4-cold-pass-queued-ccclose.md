@@ -64,3 +64,27 @@
         takes the newest window commit the session's own commit commands confirm, and
         says the sha may be a peer's when none is confirmed and more than one reached
         the ref. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CL3 CL5 CL6 CL7 CL10 CL11
+        CL12 CL13 CL14 CL18 CL19 CL20 CL21 CL22 — ccclose now warns on claims whenever the
+        window is unknown (CL3); counts only net-new ⏳ lines (CL5); lists the plain close
+        phrasings and question-form checks, and tidy/clean up only beside an object (CL6);
+        lists `commit -n`, autostash, wholesale revert, `git clean`, `stash -u`/`drop`,
+        `branch -D` and forced worktree removal, and no longer calls SSH signing "switched
+        off" (CL7); runs board.py under `python3 -B`, with a NOTES trust sentence (CL10);
+        warns on a skipped, neutral or unknown floor conclusion (CL11); counts the CI
+        workflows, the hook, `.atelier-floor.json`, `CLAUDE.md` and the board legend as
+        doctrine paths (CL12); seeds the claim prefix from a path-named transcript only
+        when its name looks like a session id (CL13); words board.py's exit 1 as "stale
+        index or item problems" (CL14); fails a branch created in the window at an old
+        tip, by its reflog (CL19); says "nothing applicable to check" over a non-repo or
+        no window, and "none" for an empty model list (CL20); the man page and design say
+        to run it from the main checkout (CL21); a gh that does not answer is said to be
+        slow, never "not installed" (CL22, the same fault as `160/920` CV3). CL18: tests
+        for the index lock, unknown conclusions, both window bounds and claims with no
+        window, each checked to fail on its mutation. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CL17 — the 2026-10-16
+        CHANGELOG entry now says ccclose was installed the same day (`09a61b4`). Re-check
+        owed, in a drain he orders.
+      - Not built 2026-12-20 under 420/060: CL10's resolution order — a choice: running
+        atelier's board.py before the repo's own changes whose code a check executes;
+        the order is documented and left for his ruling.

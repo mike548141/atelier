@@ -102,11 +102,22 @@ A linked worktree whose admin directory was created inside the window and
 still exists fails.
 Creation time is the directory's birth time; where the filesystem records
 none, the worktree's age is unknown and the check warns.
+A path under the home directory prints as
+.IR ~/\&... ,
+as in the identifiers block.
+Run from inside a worktree the session made, this check always fails, since
+that worktree still exists: run the close check from the main checkout, or
+another directory with
+.BR \-\-root ,
+after leaving and removing the worktree.
 .TP
 .B Branches put away
 A local branch other than the default whose tip is inside the window fails,
 whether or not it was merged: a landed branch is deleted, so a merged branch
 that still exists is not put away.
+So does one created inside the window at an older tip, by the first entry of
+its reflog; it is marked
+.IR "created in the window at an older tip" .
 Each is listed as
 .I merged, not deleted
 or
@@ -161,7 +172,10 @@ runs
 .I tools/board.py
 if it has one, else the copy in the atelier checkout
 .B ccclose
-lives in) and fails when the index is stale.
+lives in) under
+.B python3 \-B
+and fails when it exits 1: a stale index, or a problem in an item's grammar,
+which the listed lines name.
 A hand-kept board has nothing to rebuild and is not applicable.
 .TP
 .B No live claim left
@@ -172,6 +186,12 @@ carries a
 .I claimed YYYY-MM-DD-HHMM
 time inside the window.
 Other live claims are counted, not failed.
+With no window (no transcript) the time cannot be read, so live claims the
+id prefix did not match warn, whether or not an id was given.
+A transcript named by a path matches the prefix only when its file name looks
+like a session id (a hex or UUID head), so a name such as
+.I 2026-10-17-notes
+does not claim by date.
 A board file over 1 MiB, one that cannot be read, a folder that cannot be
 listed, and any past the first 5000 are not read for claims.
 The line then says how many, which and why, and a pass becomes a warning.
@@ -199,24 +219,56 @@ A failed run fails, and so does a
 .B cancelled
 one: a cancelled run is not a pass, so re-run it on that sha.
 A run still in progress warns as pending.
+A
+.B skipped
+or
+.B neutral
+run warns: it failed nothing, but it ran nothing to pass either.
+A conclusion
+.B ccclose
+does not know warns.
 No run at all warns.
 .TP
 .B Reviews queued where owed
 When a doctrine or tool path changed in the window (whichever of
 .IR docs/method/ ", " docs/build/ ", " docs/decisions/ ", " tools/ ,
-.IR instruments/ ", " skills/ ", " commands/
-the repo has), a line carrying the review-queued marker
+.IR instruments/ ", " skills/ ", " commands/ ,
+.IR .github/workflows/ ", " .githooks/ ,
+.IR .atelier-floor.json ", " CLAUDE.md
+and
+.I docs/roadmap/README.md
+the repo has: doctrine by function, as REVIEW.md rule 3 defines it), a new
+line carrying the review-queued marker
 .B \[u23F3]
 must have been added to the board in the window.
+New is net: per commit and file, marker lines added less those removed, so an
+edited pointer (closed with its marker kept) or a rebuild that moves lines
+queues nothing.
 A miss only warns, because whether work earns a review is a judgement:
 self-verifying work over reviewed machinery does not.
 The session says which.
 .TP
 .B Workaround-shaped commands
 The transcript's shell commands are read for the shapes of a workaround:
-hooks skipped, signing switched off, hooks redirected, a force push, a hard
-reset, a bare
+hooks skipped
+.RB ( \-\-no\-verify ", or " "git commit \-n" ),
+signing switched off (setting
+.B gpg.format
+to
+.B ssh
+turns SSH signing on, so only another format counts), hooks redirected, a
+force push, a hard reset,
+.BR \-\-autostash ,
+a wholesale revert
+.RB ( "git checkout \-\- ." " or " "git restore ." ),
+.BR "git clean" ,
+a bare
 .BR "git stash" ,
+.B git stash \-u
+or
+.BR "git stash drop" ,
+.BR "git branch \-D" ,
+.BR "git worktree remove \-\-force" ,
 staging everything, removing an
 .IR index.lock ,
 and
@@ -283,6 +335,16 @@ carried in a queued-command attachment, a queue enqueue or a plain user
 record (all three occur), or, for a foreground agent, the
 .B tool_result
 on its launch.
+A nested foreground agent's launch result lands in its parent agent's
+transcript, so the other agents' files are read for it too.
+The text is a notification only when it opens with the tag; a harness that
+put anything before it would turn every background agent into a warning.
+The meta's fields have changed between releases: an older meta with no
+.B requestShape
+has an unknown launch shape, which the line says, and a
+.B finished
+flag the transcript does not bear out is said beside the verdict, not
+read in its place.
 .RS
 .IP "pass"
 Finished and reported, or stopped on purpose (a
@@ -290,6 +352,11 @@ Finished and reported, or stopped on purpose (a
 or
 .B stopped
 notification).
+A
+.B completed
+notification with no record of the agent after it is reported too, by
+notification, even when the agent's last record is a streamed partial short of
+.BR end_turn .
 A stopped agent is named in the list, never hidden.
 .IP "warn"
 Finished by its own transcript, but the parent has no notification: the
@@ -725,11 +792,16 @@ At most 40 are listed, and the whole count prints.
 A
 .B [close]
 tag marks the prompts that the older close-keyword heuristic would have
-listed: a sentence with a strong close phrase (close out, ready to close,
-before you finish, tidy up, wrap up, leave it clean), or both a cue (make
-sure, remember to, check that, record, update) and an object (session log,
-roadmap, board, changelog, worktree, branch, PR, push, learnings, defects,
-evidence, assumptions, decisions, questions).
+listed: a sentence with a strong close phrase (close out, close the session,
+close it out, ready to close, before you finish, wrap up, finish up, done for
+today, are we done, anything left owing, merge the PR, leave it clean), or
+both a cue (make sure, remember to, check that, record, update, tidy up, clean
+up) and an object (session log, roadmap, board, changelog, worktree, branch,
+PR, push, learnings, defects, evidence, assumptions, decisions, questions,
+floor), or a question opening on is, are, did, have or has that names an
+object (\(lqis the floor green?\(rq).
+Tidy up and clean up count only beside an object, since alone they are as
+often about code.
 It errs towards listing, and it does not judge whether an ask was met.
 .PP
 .B Questions put to the principal
@@ -999,6 +1071,13 @@ Worktrees born inside the window and branches with a tip inside it are added.
 .B Agents
 How many subagents the session launched, how each ended (the same six counts,
 failed included), and each one's short id and description.
+None at all prints
+.I "0 \[u00B7] none launched"
+for an empty
+.I subagents/
+directory and
+.I "0 \[u00B7] no agents directory"
+when there is none, the two facts check 12 tells apart.
 The list is whole, not capped.
 A sub-line,
 .BR "other launched work" ,
@@ -1139,6 +1218,10 @@ ccclose \-\-identifiers
 .B 0
 No check failed.
 Some may warn or be unknown; the verdict line says so.
+Over a folder that is not a git repository, or with no session window, a run
+where nothing fails or warns says
+.I nothing applicable to check
+rather than ready to close.
 .B \-\-identifiers
 always exits 0.
 .TP
@@ -1170,7 +1253,19 @@ and only when
 .B gh
 is installed and
 .B gh auth status
-succeeds; otherwise the pull request and floor checks are unknown.
+succeeds; otherwise the pull request and floor checks are unknown, and the
+line says why: not installed, not authenticated, or no answer within
+20 seconds, which is never written as \(lqnot installed\(rq.
+.PP
+The board check runs code: the repo's own
+.I tools/board.py
+when it has one, else atelier's.
+Run against a repo you do not trust, that is the repo's code running as you.
+It runs under
+.B python3 \-B
+so it leaves no
+.I __pycache__
+behind.
 The pin check also needs network for pins.py's fetch, and says "no result"
 when it cannot.
 .PP

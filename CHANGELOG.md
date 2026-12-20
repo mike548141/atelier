@@ -5,6 +5,37 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `ccclose` reads claims, reviews, the floor, branches, agents and gh as its pages say, `160/870`, `160/920`)
+- **Fourteen places the close checker said less, or other, than it read.** With no transcript, live claims
+  now warn whether or not an id was given (CL3); an edited or moved ⏳ line no longer counts as a new review
+  pointer (CL5); the CI workflows, the hook, `.atelier-floor.json`, `CLAUDE.md` and the board legend count as
+  doctrine paths, as REVIEW.md rule 3 defines them (CL12); a skipped, neutral or unknown floor conclusion
+  warns, since it ran nothing to pass (CL11); a branch created in the window at an older tip fails, read from
+  its reflog (CL19); board.py runs under `python3 -B` so it leaves no bytecode, and its exit 1 is worded as a
+  stale index or item problems (CL10, CL14); a path-named transcript seeds the claim prefix only when its name
+  looks like a session id (CL13); a run over a folder that is not a repo says "nothing applicable to check",
+  not "ready to close" (CL20); a `gh` that does not answer in 20 s is said to be slow, never "not installed"
+  (CL22 = CV3).
+- **The two keyword lists catch what the house names.** The ask heuristic lists "close the session", "close
+  it out", "finish up", "are we done", "merge the PR" and question-form checks such as "is the floor green?",
+  and "clean up" or "tidy up" only beside an object (CL6). The workaround list adds `git commit -n`,
+  `--autostash`, a wholesale `checkout -- .` or `restore .`, `git clean`, `git stash -u` or `drop`,
+  `git branch -D` and `git worktree remove --force`, and no longer calls `gpg.format=ssh` "signing switched
+  off" (CL7).
+- **Check 12 reads the store's real agent shapes.** A `completed` notification with nothing after it is
+  reported, even over a trailing streamed partial (CV16); a nested foreground agent's result is read from its
+  parent agent's file (CV6); a meta with no `requestShape` is said to be of unknown shape (CV11), and a
+  `finished` flag the transcript does not bear out is said (CV1). The identifiers block tells "no agents
+  directory" from "none launched" (CV12), and its `~/` rewrite, now also used by check 1, survives a home
+  spelled with a trailing slash or through a link (CV4).
+- **Tests and pages.** New tests fail on the old code for each behaviour above; guards for the index lock,
+  both window bounds and a reworded closed item were each checked to fail on their mutation (CL18, CV10, CV14,
+  CV15). The man page, design note and README say all of it, including where to run the check from (CL21),
+  whose code the board check runs, and the carrier prefix's fragility (CV9). The 2026-10-16 entry now says
+  ccclose was installed the same day (CL17).
+- **Adopter action.** None. Some closes that read ✅ will now read ⚠️ (a skipped floor run, a doctrine path
+  in the CI or hook, a claim with no window) or ❌ (a branch created in the window and left).
+
 ### Fixed (2026-12-20 — `ccarchive` catches a rollback behind a re-pointed destination, `160/1240` CB1)
 - **The rollback record can no longer be lost by moving the archive folder.** The local record of the last
   save was filed under the destination's resolved path. A writer to the volume could rename the archive
@@ -3795,7 +3826,9 @@ made firm for every child**.
   input prints "not applicable" rather than a pass. Attribution is by the
   transcript window, and that heuristic is printed on every run. Design note
   `instruments/ccclose.design.md`, man page `ccclose(1)`. Not yet installed
-  onto the machine's path.
+  onto the machine's path when this entry was written; installed the same day
+  (`09a61b4`, with its expected-toolbox row). *(Amended 2026-12-20, `160/870`
+  CL17.)*
 
 ### Fixed (2026-10-16 — the floor's advisory count, `115/320`)
 - `floor.py` reads a scanner's advisory count only from that scanner's own

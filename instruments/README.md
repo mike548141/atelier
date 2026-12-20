@@ -535,8 +535,9 @@ changed shell start-up file warns. It reads commands, not the machine, so a scri
 whose body does the installing is missed, and it says so.
 Both it and `ccopen` read open PRs to the end of the list, or say it was cut at 1000,
 and a board file too large to read is named rather than skipped (`350/020`).
-`gh` is optional (those checks read unknown without it), and `python3` runs the
-board's own `--check`. Its identifiers block (`--identifiers`, and the tail of a
+`gh` is optional (those checks read unknown without it, and say whether it is
+missing, signed out or too slow to answer), and `python3 -B` runs the board's own
+`--check`, the repo's copy first, so checking a repo runs its code. Its identifiers block (`--identifiers`, and the tail of a
 plain run) credits a commit as fact only when a `git commit` command of the
 session or its subagents made it: the command's subject, repo, result (not an
 error) and time must all fit the commit, one command to one commit, and a

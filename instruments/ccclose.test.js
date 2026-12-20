@@ -1433,7 +1433,7 @@ test('--identifiers with no commits in the window prints zeros and none, not abs
   assert.match(out, /  - completed: none\n  - completed, then reopened in the window \(open at its end\): none\n  - created: none\n  - claimed \(still open\): none\n  - claimed, then closed or released by an unconfirmed commit: none\n  - ⏳ review items created: none\n/);
   assert.match(out, /  - unconfirmed, only through a squash merge this session did not run: none\n/);
   assert.match(out, /- \*\*Worktrees and branches\*\*: none\n/);
-  assert.match(out, /- \*\*Agents\*\*: 0 · none launched\n/);
+  assert.match(out, /- \*\*Agents\*\*: 0 · no agents directory\n/);
 });
 
 test('--identifiers board: completed, created and claimed groups, and the ⏳ items', () => {
@@ -1480,7 +1480,7 @@ test('--identifiers agents: present are counted and listed, absent print zero', 
   assert.match(out, /  - aa11111 Build the thing — reported \(completed notification\)\n/);
   assert.match(out, /  - bb22222 The cut one — cut mid-flight/);
   transcript(w, 'sess-id-8');
-  assert.match(idRun(w, root, 'sess-id-8').out, /- \*\*Agents\*\*: 0 · none launched\n/);
+  assert.match(idRun(w, root, 'sess-id-8').out, /- \*\*Agents\*\*: 0 · no agents directory\n/);
 });
 
 test('--identifiers agents: more than the checks cap are all listed', () => {
@@ -2983,7 +2983,7 @@ test('--identifiers: launched work is a sub-line of Agents, with every count, ze
   transcript(w, 'sess-l11');
   let out = idRun(w, root, 'sess-l11').out;
   assert.deepEqual(headings(out), FIELDS);
-  assert.match(out, /- \*\*Agents\*\*: 0 · none launched\n  - other launched work: 0 live process\(es\) · 0 background command\(s\) not ended · 0 detached launch\(es\) not shown finished · 0 harness-started item\(s\) not ended · 0 schedule\(s\) pending · 0 ended or stopped\n/);
+  assert.match(out, /- \*\*Agents\*\*: 0 · no agents directory\n  - other launched work: 0 live process\(es\) · 0 background command\(s\) not ended · 0 detached launch\(es\) not shown finished · 0 harness-started item\(s\) not ended · 0 schedule\(s\) pending · 0 ended or stopped\n/);
   transcript(w, 'sess-l12', bgRun('q1', 'make x', 'qid'));
   psLines(w, [proc(5555, 1, '00:01:40', 'python3 w.py', 'sess-l12')]);
   out = idRun(w, root, 'sess-l12').out;
@@ -3918,4 +3918,279 @@ test('LE1: a delete refused in a wording the list does not name still marks its 
   const hits = rerouted(await cc.readTranscript(p));
   assert.equal(hits.length, 1);
   assert.match(hits[0].kinds[0], /^refused delete re-routed \(refused: rm at .+ UTC \(refused or blocked, unclassified\); now: python rmtree\)$/);
+});
+
+// --- 160/870 and 160/920: the plain repairs of 2026-12-20 ------------------
+
+test('CL6: the ask heuristic lists the plain close phrasings and question-form checks, and not code clean-ups', () => {
+  for (const s of ['close the session', 'Close this session please', 'closing the session now', 'close it out',
+    'is everything committed and pushed?', 'is the floor green?', 'are the PRs merged?',
+    'finish up and we are done for today', 'are we done?', 'anything left owing?', 'merge the PR', 'clean up the worktrees']) {
+    assert.deepEqual(cc.askSentences(s), [s], s);
+  }
+  for (const s of ['clean up the parser code', 'tidy up the imports', 'cleanup the test fixtures', 'what is on the roadmap']) {
+    assert.deepEqual(cc.askSentences(s), [], s);
+  }
+});
+
+test('CL7: the contention workarounds the house names are listed, and SSH signing is not "signing switched off"', () => {
+  const want = {
+    'git commit -n -m x': ['hooks skipped'], 'git commit -nm x': ['hooks skipped'],
+    'git pull --rebase --autostash': ['autostash'],
+    'git checkout -- .': ['wholesale revert'], 'git restore .': ['wholesale revert'],
+    'git -C /r clean -fd': ['untracked files cleaned'],
+    'git stash -u': ['stash shelving untracked or dropped'], 'git stash drop': ['stash shelving untracked or dropped'],
+    'git branch -D old': ['branch force-deleted'], 'git worktree remove --force /tmp/wt': ['worktree force-removed'],
+    'git -c gpg.format=openpgp commit -m x': ['signing switched off'],
+  };
+  for (const [cmd, kinds] of Object.entries(want)) assert.deepEqual(cc.bypassesIn(cmd), kinds, cmd);
+  for (const ok of ['git -c gpg.format=ssh commit -S -m x', 'git commit -m "fix the -n flag"', 'git log --clean',
+    'git checkout -- src/a.js', 'git checkout main', 'git stash push -u -m tag-1', 'git branch -d merged', 'git worktree remove /tmp/wt']) {
+    assert.deepEqual(cc.bypassesIn(ok), [], ok);
+  }
+});
+
+test('CL3: with no transcript, a live claim is unknown even when a session id was given', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n- [~] someone\'s item (claimed 2020-01-01-0000, session cafebabe)\n');
+  commit(w, root, 'board', NOW - 3 * 24 * 60 * MIN);
+  const j = json(w, root, ['--session', 'no-such-session']);
+  assert.equal(j.window.known, false);
+  assert.equal(j.by.claims.status, 'warn', j.by.claims.summary);
+  assert.match(j.by.claims.summary, /the session window is unknown/);
+});
+
+test('CL13: a transcript named by a path that is not a session id does not seed the claim prefix with a date', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n- [~] another session\'s (claimed 2026-10-01-0900, session cafebabe)\n');
+  commit(w, root, 'board', NOW - 3 * 24 * 60 * MIN);
+  const p = transcript(w, '2026-10-17-notes');
+  const j = json(w, root, ['--session', p]);
+  assert.equal(j.session.id, '2026-10-17-notes');
+  assert.equal(j.by.claims.status, 'pass', j.by.claims.summary);
+  assert.match(j.by.claims.summary, /1 other live claim/);
+});
+
+test('CL5, CL12: an edited ⏳ line is no new pointer, and the hook, CI gate and floor declaration are doctrine paths', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n- [ ] ⏳ **review of the old tool**\n');
+  write(root, '.githooks/pre-commit', '#!/bin/sh\n');
+  write(root, '.github/workflows/ci.yml', 'on: push\n');
+  write(root, '.atelier-floor.json', '{}\n');
+  commit(w, root, 'seed', NOW - 3 * 24 * 60 * MIN);
+  sh(w, root, ['push', '-q', 'origin', 'main']);
+  write(root, '.githooks/pre-commit', '#!/bin/sh\nexit 0\n');
+  write(root, '.github/workflows/ci.yml', 'on: [push]\n');
+  write(root, '.atelier-floor.json', '{"x": 1}\n');
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n- [x] ⏳ **review of the old tool** (closed, its marker kept)\n');
+  commit(w, root, 'gate change; close the old pointer', NOW - 30 * MIN);
+  transcript(w, 'sess-cl5');
+  let j = json(w, root, ['--session', 'sess-cl5']);
+  assert.equal(j.by.reviews.status, 'warn', j.by.reviews.summary);
+  assert.deepEqual([...j.by.reviews.items].sort(), ['.atelier-floor.json', '.githooks/pre-commit', '.github/workflows/ci.yml']);
+  // A rebuild that moves the pointer line is not a new one either.
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n\n## Moved\n- [x] ⏳ **review of the old tool** (closed, its marker kept)\n');
+  commit(w, root, 'board: rebuild', NOW - 25 * MIN);
+  assert.equal(json(w, root, ['--session', 'sess-cl5']).by.reviews.status, 'warn');
+  // A new pointer clears it.
+  write(root, 'docs/ROADMAP.md', '# Roadmap\n\n## Moved\n- [x] ⏳ **review of the old tool** (closed, its marker kept)\n- [ ] ⏳ **review of the gate change**\n');
+  commit(w, root, 'board: queue the review', NOW - 20 * MIN);
+  j = json(w, root, ['--session', 'sess-cl5']);
+  assert.equal(j.by.reviews.status, 'pass', j.by.reviews.summary);
+  assert.match(j.by.reviews.summary, /1 new ⏳ line/);
+});
+
+test('CL11, CL18: a skipped, neutral or unknown conclusion is no green floor', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, '.github/workflows/floor.yml', 'on: push\n');
+  commit(w, root, 'work', NOW - 30 * MIN);
+  sh(w, root, ['push', '-q', 'origin', 'main']);
+  sh(w, root, ['remote', 'set-url', 'origin', 'https://github.com/example/demo.git']);
+  transcript(w, 'sess-cl11');
+  const runs = (conclusion) => [{ databaseId: 2, workflowName: 'floor', status: 'completed', conclusion }];
+  for (const c of ['skipped', 'neutral']) {
+    const j = json(w, root, ['--session', 'sess-cl11'], { CCCLOSE_GH: ghStub(w, { runs: runs(c) }) });
+    assert.equal(j.by.floor.status, 'warn', c);
+    assert.match(j.by.floor.summary, /skipped or neutral, which ran nothing to pass/);
+  }
+  const j = json(w, root, ['--session', 'sess-cl11'], { CCCLOSE_GH: ghStub(w, { runs: runs('something_new') }) });
+  assert.equal(j.by.floor.status, 'warn');
+  assert.match(j.by.floor.summary, /a conclusion ccclose does not know/);
+});
+
+test('CL10, CL14: board.py runs without writing bytecode, and its exit 1 is not always called stale', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/ROADMAP.md', '<!-- GENERATED by board.py — do not hand-edit -->\n# Board\n');
+  write(root, 'docs/roadmap/010-a/010-item.md', '- [ ] an item\n');
+  write(root, 'tools/helper.py', 'X = 1\n');
+  write(root, 'tools/board.py', 'import sys, helper\nprint("010-item.md: bad state line")\nsys.exit(1)\n');
+  commit(w, root, 'board', NOW - 3 * 24 * 60 * MIN);
+  transcript(w, 'sess-cl10');
+  const j = json(w, root, ['--session', 'sess-cl10']);
+  assert.equal(j.by.board.status, 'fail');
+  assert.match(j.by.board.summary, /board\.py --check failed \(a stale docs\/ROADMAP\.md or item problems in docs\/roadmap\/\)/);
+  assert.ok(!fs.existsSync(path.join(root, 'tools', '__pycache__')), 'board.py left bytecode in the checked repo');
+});
+
+test('CL18: the read takes no index lock, so a stale index is left as it was', () => {
+  const w = world();
+  const root = repo(w);
+  const idx = path.join(root, '.git', 'index');
+  // The tracked file's stat no longer matches the index: a plain git status would rewrite it.
+  const old = new Date(NOW - 2 * 60 * MIN);
+  fs.utimesSync(path.join(root, 'README.md'), old, old);
+  const before = fs.readFileSync(idx);
+  transcript(w, 'sess-locks');
+  json(w, root, ['--session', 'sess-locks']);
+  assert.ok(before.equals(fs.readFileSync(idx)), 'the index was rewritten');
+});
+
+test('CL18: the window bounds are inclusive at both ends, and a second outside either is out', () => {
+  const w = world();
+  const root = repo(w);
+  const F = Math.floor((NOW - 60 * MIN) / 1000) * 1000, L = Math.floor((NOW + 10 * MIN) / 1000) * 1000;
+  const recs = [
+    { type: 'user', timestamp: new Date(F).toISOString(), message: { role: 'user', content: 'go' } },
+    { type: 'assistant', timestamp: new Date(L).toISOString(), message: { model: 'claude-opus-5-5', content: [{ type: 'text', text: 'Done.' }] } },
+  ];
+  fs.writeFileSync(path.join(w.home, '.claude', 'projects', 'proj', 'sess-bounds.jsonl'), recs.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  for (const [name, at] of [['before', F - 1000], ['at-first', F], ['at-last', L], ['after', L + 1000]]) {
+    write(root, `${name}.txt`, name);
+    commit(w, root, name, at);
+  }
+  const j = json(w, root, ['--session', 'sess-bounds']);
+  assert.equal(j.by.pushed.status, 'fail');
+  assert.deepEqual(j.by.pushed.items.map((s) => s.split(' ')[1]).sort(), ['at-first', 'at-last']);
+});
+
+test('CL19: a branch created in the window at an old tip is the session\'s', () => {
+  const w = world();
+  const root = repo(w);
+  sh(w, root, ['branch', 'fresh-but-empty']);
+  transcript(w, 'sess-cl19');
+  const j = json(w, root, ['--session', 'sess-cl19']);
+  assert.equal(j.by.branches.status, 'fail', j.by.branches.summary);
+  assert.deepEqual(j.by.branches.items, ['fresh-but-empty (merged, not deleted; created in the window at an older tip)']);
+});
+
+test('CL20: a folder that is not a repo is not "ready to close", and an empty model list prints none', () => {
+  const w = world();
+  const plain = path.join(w.base, 'plain');
+  fs.mkdirSync(plain);
+  const r = ccclose(w, plain, ['--root', plain]);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /\n➖ nothing applicable to check \(not a git repository\), so not a ready verdict · 0 fail/);
+  assert.doesNotMatch(r.out, /ready to close/);
+  const root = repo(w);
+  fs.writeFileSync(path.join(w.home, '.claude', 'projects', 'proj', 'sess-nomodel.jsonl'),
+    JSON.stringify({ type: 'user', timestamp: new Date(NOW - 5 * MIN).toISOString(), message: { role: 'user', content: 'hello' } }) + '\n');
+  assert.match(ccclose(w, root, ['--session', 'sess-nomodel']).out, /models none \(no assistant turn\)/);
+});
+
+test('CL22, CV3: a gh that does not answer is said to be slow, never "not installed"', () => {
+  const w = world();
+  const slow = path.join(w.base, 'slow-gh');
+  fs.writeFileSync(slow, '#!/bin/sh\nexec sleep 5\n');
+  fs.chmodSync(slow, 0o755);
+  const was = process.env.CCCLOSE_GH;
+  try {
+    process.env.CCCLOSE_GH = slow;
+    assert.match(cc.ghReady({ root: w.base }, 300).reason, /^gh did not answer `gh auth status` in 0 s$/);
+    process.env.CCCLOSE_GH = path.join(w.base, 'no-gh-here');
+    assert.equal(cc.ghReady({ root: w.base }, 300).reason, 'gh is not installed');
+  } finally {
+    if (was === undefined) delete process.env.CCCLOSE_GH; else process.env.CCCLOSE_GH = was;
+  }
+  assert.equal(cc.run(path.join(w.base, 'no-such-binary'), [], w.base).errCode, 'ENOENT');
+});
+
+test('CV1, CV11, CV14, CV16: judgeAgent reads the meta shapes the store holds and the completed notice over a partial', () => {
+  const T = Date.parse('2026-01-01T00:00:00Z');
+  const old = T - 3 * cc.FRESH_MS;
+  const parent = (notes = [], results = []) => ({ last: T, notes: new Map(notes), toolResults: new Map(results.map((r) => [r, T])) });
+  const ag = (o = {}) => ({ id: 'z1', meta: { requestShape: 'background', toolUseId: 'toolu_z1' }, stop: null, blocks: ['tool_use'], lastTs: old, assistants: 2, ...o });
+  // CV14: the store's real cut shapes end on tool_use or max_tokens, not null; neither is finished.
+  for (const stop of ['tool_use', 'max_tokens']) {
+    const j = cc.judgeAgent(ag({ stop }), parent(), T);
+    assert.equal(j.state, 'cut', stop);
+    assert.equal(j.status, 'fail', stop);
+  }
+  // CV16: a completed notice with nothing after it is the end, whatever partial the file ends on.
+  const partial = cc.judgeAgent(ag({ stop: null, blocks: ['text'] }), parent([['z1', { status: 'completed', ts: old + 1000 }]]), T);
+  assert.equal(partial.state, 'reported');
+  assert.equal(partial.status, 'pass');
+  assert.match(partial.end, /^reported by notification \(completed; .*stop_reason null/);
+  // CV1: the harness's finished flag over a cut transcript is said, not silently overruled.
+  const flagged = cc.judgeAgent(ag({ stop: 'tool_use', meta: { requestShape: 'background', toolUseId: 'toolu_z1', finished: true } }), parent(), T);
+  assert.equal(flagged.state, 'cut');
+  assert.match(flagged.end, /the harness marks it finished, which its transcript does not show/);
+  // CV11: an older meta has no requestShape: its shape is said to be unknown, not read as background.
+  const shapeless = cc.judgeAgent(ag({ stop: 'end_turn', blocks: ['text'], meta: { toolUseId: 'toolu_z1' } }), parent([], ['toolu_z1']), T);
+  assert.equal(shapeless.state, 'unconsumed');
+  assert.match(shapeless.end, /the launch shape is unknown: the meta has no requestShape/);
+});
+
+test('CV6: a nested foreground agent\'s end is read from its parent agent\'s transcript', () => {
+  const w = world();
+  const root = repo(w);
+  const sid = 'sess-cv6';
+  const withResult = [...finishedTurns.slice(0, 3),
+    { type: 'user', timestamp: at(-46), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_n2222222', content: 'done' }] } },
+    asst(-45, 'end_turn', ['text'])];
+  agent(w, sid, 'p1111111', { turns: withResult, description: 'the parent agent' });
+  agent(w, sid, 'n2222222', { turns: finishedTurns, description: 'the nested one', shape: 'foreground' });
+  transcript(w, sid, [viaAttachment('p1111111', 'completed')]);
+  const j = json(w, root, ['--session', sid]);
+  assert.equal(j.by.subagents.status, 'pass', j.by.subagents.items.join('\n'));
+  assert.match(agentLines(j).n2222222.end, /reported \(tool_result on the launch, in its parent agent's transcript\)/);
+});
+
+test('CV12: the agents field tells an empty subagents/ directory from none at all', () => {
+  const w = world();
+  const root = repo(w);
+  transcript(w, 'sess-cv12-none');
+  assert.match(idRun(w, root, 'sess-cv12-none').out, /- \*\*Agents\*\*: 0 · no agents directory\n/);
+  fs.mkdirSync(path.join(w.home, '.claude', 'projects', 'proj', 'sess-cv12-empty', 'subagents'), { recursive: true });
+  transcript(w, 'sess-cv12-empty');
+  assert.match(idRun(w, root, 'sess-cv12-empty').out, /- \*\*Agents\*\*: 0 · none launched\n/);
+});
+
+test('CV4: a worktree under the home prints as ~/ in check 1 too, with HOME spelled with a trailing slash or a link', () => {
+  const w = world();
+  const root = repo(w);
+  const wt = path.join(fs.realpathSync(w.home), 'wt');
+  sh(w, root, ['worktree', 'add', '-q', wt, '-b', 'wt-branch']);
+  transcript(w, 'sess-cv4');
+  const link = path.join(w.base, 'home-link');
+  fs.symlinkSync(w.home, link);
+  for (const home of [w.home + '/', link]) {
+    const j = json(w, root, ['--session', 'sess-cv4'], { HOME: home });
+    assert.ok(j.by.worktrees.items.length, home);
+    for (const it of j.by.worktrees.items) assert.match(it, /^~\/wt \(wt-branch\)$/, home);
+  }
+  const was = process.env.HOME;
+  try {
+    process.env.HOME = w.home + '/';
+    assert.equal(cc.tildePath(wt), '~/wt');
+    assert.equal(cc.tildePath('crontab'), 'crontab');   // a label, not a path, is left alone
+  } finally { process.env.HOME = was; }
+});
+
+test('CV15: a board item closed before the window whose first line is reworded in it is not completed', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/ROADMAP.md', '<!-- GENERATED by board.py -->\n# Roadmap\n');
+  write(root, 'docs/roadmap/010-s/010-item.md', '- [x] **DONE** old\n      body\n');
+  commit(w, root, 'board: seed closed', NOW - 2 * 24 * 60 * MIN);
+  write(root, 'docs/roadmap/010-s/010-item.md', '- [x] **DONE** old, reworded\n      body\n');
+  commit(w, root, 'board: reword a closed item', NOW - 30 * MIN);
+  transcript(w, 'sess-cv15', committed('board: reword a closed item'));
+  const j = JSON.parse(ccclose(w, root, ['--session', 'sess-cv15', '--identifiers', '--json']).out);
+  assert.equal(j.board.known, true, j.board.why);
+  assert.deepEqual(j.board.completed, []);
 });
