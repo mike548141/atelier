@@ -279,7 +279,9 @@ Some are legitimate, so a hit only warns; each is listed for the session to
 answer.
 .IP
 One shape is read across calls: a
-.BR "refused delete re-routed" .
+.BR "delete by a route no refused delete used" .
+It compares routes, never the files a command names, so it is not proof that
+the same files were reached.
 A delete whose result is a refusal (a deny rule, the auto-mode classifier,
 the principal rejecting the call, a block for safety, or a compound command
 whose parts needed an approval) marks its route as refused.
@@ -287,10 +289,17 @@ So does any other error result on a delete that is not a failed run (the
 harness's own guards and a hook block word it otherwise); it is labelled
 .BR "refused or blocked, unclassified" .
 A later delete flags when it uses only routes no refused call used.
-The routes are
+The routes, copied from the code's
+.B DELETE_ROUTES
+list, which is their one home, are
 .BR rm ,
-.BR rmdir ,
-.BR unlink ,
+.BR rmdir
+and
+.BR unlink
+(by name or by path, such as
+.BR /bin/rm ,
+and at the end of a command, such as
+.BR "xargs rm" ),
 .BR "find \-delete" ,
 Python's
 .BR rmtree ,

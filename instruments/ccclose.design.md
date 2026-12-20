@@ -185,22 +185,25 @@ unreadable-table state only warn, as set out under it):
   forced removal (`160/870` CL7). Setting `gpg.format=ssh` turns SSH signing on
   (ADR 0007), so only another format counts as signing switched off. Some are
   legitimate. It lists them; the session answers.
-  One shape spans two calls: a **refused delete re-routed** *(added
-  2026-11-03, board item 180/180)*. A session whose `rm` was refused by a deny
-  rule then deleted the same files with a Python `shutil.rmtree`. A Bash
-  call's delete routes are read from its command (`rm`, `rmdir`, `unlink`,
-  `find -delete`, Python's `rmtree`, `os.remove`/`os.unlink`/`os.rmdir`, a
-  pathlib `.unlink()`/`.rmdir()`, Node's `fs.rm`/`fs.unlink`/`fs.rmdir` and
-  their `Sync` forms). When its `tool_result` is a refusal, its routes are
-  marked refused. The refusal is read from the result's wording with
-  `is_error` set: a deny rule ("Permission to use … has been denied"), the
-  auto-mode classifier, the principal's rejection, a block for safety, or a
-  compound command whose parts "require approval" (a census of the live store,
-  2026-11-03). That census missed four live wordings (the harness's `rm` guard,
-  its built-in safety check, its worktree-isolation check, a hook's block), so
-  the bucket is open (`160/996` LE1): any other error result on a delete that is
-  not a failed run ("Exit code N") is read as refused or blocked too, labelled
-  *unclassified*, and the named wordings only label. A later delete is listed when every route it uses is unrefused;
+  One shape spans two calls: a **delete by a route no refused delete used**
+  *(added 2026-11-03, board item 180/180, as "refused delete re-routed";
+  relabelled by `160/996` LE5, because routes are compared and targets never
+  are)*. A session whose `rm` was refused by a deny rule then deleted the same
+  files with a Python `shutil.rmtree`. A Bash call's delete routes are read
+  from its command; the list's one home is `DELETE_ROUTES` in the code, and the
+  man page carries a copy (`160/996` N1). A tool is matched by name or by path
+  (`/bin/rm`) and at a command's end (`xargs rm`), LE3. When its `tool_result`
+  is a refusal, its routes are marked refused. The refusal is read from the
+  result's wording with `is_error` set (the wordings' one home is `REFUSAL` in
+  the code): a deny rule, the auto-mode classifier, the principal's rejection,
+  a block for safety, or a compound command whose parts need approval (a
+  census of the live store, 2026-11-03). That census missed four live
+  wordings (the harness's `rm` guard, its built-in safety check, its
+  worktree-isolation check, a hook's block), so the bucket is open (`160/996`
+  LE1): any other error result on a delete that is not a failed run ("Exit
+  code N") is read as refused or blocked too, labelled *unclassified*, and the
+  named wordings only label. A later delete is listed when every route it uses
+  is unrefused;
   one that also retries a refused route is a retry, since a rule narrowed on
   the principal's word lets the same command through. A call issued before the
   refusal's result landed is not read against it. On the grounding session

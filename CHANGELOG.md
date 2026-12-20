@@ -5,6 +5,20 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `ccclose`'s delete routes see `/bin/rm`, and the label says what it saw, `160/996`)
+- **The same tool by path is the same route.** `/bin/rm -rf x` and `xargs rm` matched no route, so after
+  a refused `rm` they were neither a retry nor a listed delete; `rm`, `rmdir` and `unlink` are now matched
+  by name or by path and at a command's end (LE3). Node's `fs.unlink(` and `fs.rmdir(` are no longer also
+  read as a Python pathlib delete (LE4).
+- **The label is what was seen.** "refused delete re-routed" asserted a workaround the check never tests:
+  it compares routes, not targets. The line now reads "delete by a route no refused delete used" (LE5).
+- **One home for the lists.** The design note points at the code's `DELETE_ROUTES` and `REFUSAL`, and
+  the man page marks its route list as a copy (N1).
+- **Doctrine.** `AUTONOMY.md` § *A refused call is an ask* now says what a headless run does with no
+  decision device, as `COMMUNICATION.md` and `CONCURRENCY.md` already did: the ask is prose with the
+  same content, and the work that depends on it waits (LE8).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `ccclose` credits commits as its pages say, and the claiming rule states its order, `160/1170`)
 - **A long heredoc no longer stalls the close.** The command-position match ran `\s*` from every
   newline across a blanked heredoc body, so a 20,000-line heredoc took tens of seconds; the separator is

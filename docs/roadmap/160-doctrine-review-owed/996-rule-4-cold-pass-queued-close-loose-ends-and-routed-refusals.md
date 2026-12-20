@@ -64,3 +64,10 @@
         result that is not a failed run (`Exit code N`) marks its routes refused,
         labelled unclassified when no named wording matches; the four missed wordings
         are pinned as fixtures. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LE3 LE4 LE5 LE8 N1 — `rm`,
+        `rmdir` and `unlink` match by path and at a command's end (LE3); the pathlib route
+        skips `fs.` and `fs.promises.` (LE4); the label reads "delete by a route no refused
+        delete used" on the check and both pages (LE5; the optional same-target comparison
+        is not built); `AUTONOMY.md` gives the no-device fallback the other two sections
+        give (LE8); the design note points at `DELETE_ROUTES` and `REFUSAL`, the man page
+        marks its copy (N1). LE2 stays a choice. Re-check owed, in a drain he orders.

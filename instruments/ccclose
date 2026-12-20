@@ -78,7 +78,7 @@ OPTIONS
 
 Checks worktrees, branches, pushes, PRs, the session record, the board, live
 claims, the floor at the pushed head, review pointers, workaround-shaped
-commands (a refused delete re-routed among them), the working tree, subagents,
+commands (a delete after a refused one, by another route, among them), the working tree, subagents,
 the scratch folder, in a repo that pins atelier the pin and floor copy (runs
 pins.py: it fetches the atelier checkout's origin), anything else the
 session launched still running (reads the process table; fails closed), any
@@ -221,14 +221,20 @@ function bypassesIn(command) {
 // retry by a refused route is not (a rule narrowed on the principal's word lets
 // the same command through, and that is no workaround). The flag does not
 // expire: the transcript does not record a rule being changed.
+// The one home of the route list; the design note points here and the man page
+// carries a copy (160/996 N1). A tool is matched by name or by path (`/bin/rm`,
+// `./rm`) and at the end of a command (`xargs rm`), since a deny rule on `rm`
+// is matched by prefix and `/bin/rm` is its textbook evasion (160/996 LE3). A
+// pathlib `.unlink(` is not Node's `fs.unlink(` (LE4).
+const TOOL_AT = (name) => new RegExp(`(?<![\\w./-])(?<!\\bgit\\s+)(?:/(?:[\\w.-]+/)*|\\./)?${name}(?=\\s|$|[;&|)])`);
 const DELETE_ROUTES = [
-  ['rm', /(?<![\w./-])(?<!\bgit\s+)rm\s/],
-  ['rmdir', /(?<![\w./-])rmdir\s/],
-  ['unlink', /(?<![\w./-])unlink\s/],
+  ['rm', TOOL_AT('rm')],
+  ['rmdir', TOOL_AT('rmdir')],
+  ['unlink', TOOL_AT('unlink')],
   ['find -delete', /\bfind\s[^;&|\n]*\s-delete\b/],
   ['python rmtree', /\brmtree\s*\(/],
   ['python os delete', /\bos\.(?:remove|unlink|rmdir|removedirs)\s*\(/],
-  ['python pathlib delete', /(?<!\bos)\.(?:unlink|rmdir)\s*\(/],
+  ['python pathlib delete', /(?<!\bos)(?<!\bfs)(?<!\bfs\.promises)\.(?:unlink|rmdir)\s*\(/],
   ['node fs delete', /\b(?:rmSync|unlinkSync|rmdirSync)\s*\(|\bfs(?:\.promises)?\.(?:rm|unlink|rmdir)\s*\(/],
 ];
 function deleteRoutes(command) {
@@ -1097,7 +1103,9 @@ async function readTranscript(file) {
           const fresh = routes.filter((r) => !t.refused.has(r));
           if (t.refused.size && fresh.length === routes.length) {
             const was = [...t.refused].map(([r, { at, how }]) => `${r}${at === null ? '' : ` at ${utc(at)} UTC`}${how === 'unclassified' ? ' (refused or blocked, unclassified)' : ''}`).join(', ');
-            hit.push(`refused delete re-routed (refused: ${was}; now: ${fresh.join(', ')})`);
+            // Labelled as what was seen: routes are compared, never targets, so
+            // this is not proof the same files were reached (160/996 LE5).
+            hit.push(`delete by a route no refused delete used (refused: ${was}; now: ${fresh.join(', ')})`);
           }
           if (b.id) t.delPend.set(b.id, { routes, ts: Number.isFinite(ms) ? ms : null });
         }

@@ -177,11 +177,14 @@ does not reach the effect it blocked through another tool: a refused `rm` is
 not done again as a Python `shutil.rmtree`, a `find -delete` or an `unlink`.
 It puts the refusal to the principal through the decision device
 (`COMMUNICATION.md` § *Asking for a ruling*): what it tried, what was
-refused, and what it would do with a yes. Work that does not depend on it
-carries on. From inside a session the agent cannot know that a rule is a
-mistake, so a wrong rule is fixed at its source, on his word, and the same
-call made after he has changed it is no workaround. `ccclose`'s
-*Workaround-shaped commands* check lists a delete re-routed after a refusal.
+refused, and what it would do with a yes. Where the harness has no device, a
+headless run, the ask is prose with the same content, as that section and
+`CONCURRENCY.md`'s report list say, and the work that depends on it waits.
+Work that does not depend on it carries on. From inside a session the agent
+cannot know that a rule is a mistake, so a wrong rule is fixed at its source,
+on his word, and the same call made after he has changed it is no workaround.
+`ccclose`'s *Workaround-shaped commands* check lists a later delete by a route
+no refused delete used.
 (Grounded 2026-10-18, `180/180`: a session told to tidy its scratch folder
 reported *"The delete command I'd been using was blocked, but a Python delete
 worked"*. The block was an over-broad deny rule in the principal's settings,

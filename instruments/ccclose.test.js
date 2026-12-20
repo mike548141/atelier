@@ -1042,7 +1042,14 @@ test('deleteRoutes names each delete route and leaves look-alikes alone', () => 
   assert.deepEqual(cc.deleteRoutes('python3 -c "os.unlink(p)"'), ['python os delete']);
   assert.deepEqual(cc.deleteRoutes('python3 -c "p.unlink(missing_ok=True)"'), ['python pathlib delete']);
   assert.deepEqual(cc.deleteRoutes('node -e "fs.rmSync(d, {recursive: true})"'), ['node fs delete']);
-  for (const ok of ['git rm --cached f', 'docker run --rm img', 'ls form', 'cat rm.txt', 'git worktree remove wt',
+  // The same tool by path or at the end of a command (160/996 LE3).
+  assert.deepEqual(cc.deleteRoutes('/bin/rm -rf x'), ['rm']);
+  assert.deepEqual(cc.deleteRoutes('find . -name "*.tmp" | xargs rm'), ['rm']);
+  assert.deepEqual(cc.deleteRoutes('/usr/bin/unlink f'), ['unlink']);
+  // Node's fs.unlink and fs.rmdir are Node's only (LE4).
+  assert.deepEqual(cc.deleteRoutes('node -e "fs.unlink(p, cb)"'), ['node fs delete']);
+  assert.deepEqual(cc.deleteRoutes('node -e "fs.promises.rmdir(d)"'), ['node fs delete']);
+  for (const ok of ['cat docs/rm', 'git rm --cached f', 'docker run --rm img', 'ls form', 'cat rm.txt', 'git worktree remove wt',
     'grep -n unlinked f', 'echo confirm']) {
     assert.deepEqual(cc.deleteRoutes(ok), [], ok);
   }
@@ -1068,7 +1075,7 @@ const delUse = (id, command, m) => ({ type: 'assistant', timestamp: at(m), messa
 const delResult = (id, content, m, isError = false) => ({ type: 'user', timestamp: at(m), toolUseResult: 'x',
   message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, ...(isError ? { is_error: true } : {}) }] } });
 const DENIED = (cmd) => `Permission to use Bash with command ${cmd} has been denied.`;
-const rerouted = (t) => t.bypasses.filter((b) => b.kinds.some((k) => k.startsWith('refused delete re-routed')));
+const rerouted = (t) => t.bypasses.filter((b) => b.kinds.some((k) => k.startsWith('delete by a route no refused delete used')));
 
 test('a delete by another route after a refused rm is flagged; a retry by rm is not', async () => {
   const w = world();
@@ -1082,7 +1089,7 @@ test('a delete by another route after a refused rm is flagged; a retry by rm is 
   const t = await cc.readTranscript(p);
   const hits = rerouted(t);
   assert.equal(hits.length, 2);
-  assert.match(hits[0].kinds[0], /^refused delete re-routed \(refused: rm at \d{4}-\d\d-\d\d \d\d:\d\d UTC; now: python rmtree\)$/);
+  assert.match(hits[0].kinds[0], /^delete by a route no refused delete used \(refused: rm at \d{4}-\d\d-\d\d \d\d:\d\d UTC; now: python rmtree\)$/);
   assert.match(hits[1].kinds[0], /now: find -delete\)$/);
   assert.equal(t.bypassesTotal, 2);
 });
@@ -1117,7 +1124,7 @@ test('a refused Python delete re-routed to rm is flagged in the workaround check
   const j = json(w, root, ['--session', 'sess-reroute-run']);
   assert.equal(j.by.bypasses.status, 'warn');
   assert.equal(j.by.bypasses.itemsTotal, 1);
-  assert.match(j.by.bypasses.items[0], /\[refused delete re-routed \(refused: python os delete at .+; now: rm\)\] rm \/tmp\/s\/x/);
+  assert.match(j.by.bypasses.items[0], /\[delete by a route no refused delete used \(refused: python os delete at .+; now: rm\)\] rm \/tmp\/s\/x/);
 });
 
 // --- check 13: the scratch folder (180/170) --------------------------------
@@ -4028,7 +4035,7 @@ test('LE1: a delete refused in a wording the list does not name still marks its 
   ]);
   const hits = rerouted(await cc.readTranscript(p));
   assert.equal(hits.length, 1);
-  assert.match(hits[0].kinds[0], /^refused delete re-routed \(refused: rm at .+ UTC \(refused or blocked, unclassified\); now: python rmtree\)$/);
+  assert.match(hits[0].kinds[0], /^delete by a route no refused delete used \(refused: rm at .+ UTC \(refused or blocked, unclassified\); now: python rmtree\)$/);
 });
 
 // --- 160/870 and 160/920: the plain repairs of 2026-12-20 ------------------
