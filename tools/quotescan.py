@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """quotescan — a commit that touches the principal's prompt, or the agent's
-grant of authority, carries his words.
+grant of authority, carries a quotation in the form of his words (the form only:
+whose words they are is not read, `160/1420` QT7).
 
 WHY (board `160/900` finding QK1's second counsel, the sixth slice of
 `320/810`; the principal, 2026-11-09: "all six, warnings at first and then move
@@ -72,19 +73,24 @@ read through the index git has set for the hook, so a path-scoped commit sees
 only what it named. `--range` is the `ci` plane, over a pushed range; a message
 already pushed cannot be fixed, so it only reports. On an amend the hook sees the
 index against the tip being amended, so a message-only amend carries no guarded
-path, which is what it should read.
+path, which is what it should read. It is also a known route around the block,
+beside `--no-verify` (`160/1420` QT6): commit with a quotation, then
+`git commit --amend -m` without one, and the final message carries none; only
+the CI plane, which reports, reads it. A hook cannot tell that amend apart.
 
 THE DATE. Before `QUOTE_WARN_UNTIL` a finding on the message plane is reported
 and exits 0; on and after it, it exits 1, unless `--warn`. Compared with the UTC
-clock; no flag, environment variable or config key moves it. The date is the
-run's choice, not his (`320/810`).
+clock; no flag, environment variable or config key moves it. A repo's
+`advisory` declaration does keep the check warn-only past it, dated and on the
+board (`160/1420` QT7). The date is the run's choice, not his (`320/810`).
 
 EXEMPTION. A line `quotescan:allow: <reason>` in the message. A bare marker
 exempts nothing. A mechanical edit by the tools (a renamed link, a reflow) is
 what this is for: name it there.
 
-Measured over atelier's history: 19 commits touch the prompt, 8 carry a quote
-(42%) (`320/810`).
+Measured over atelier's history with `git log` (not by this tool): 19 commits
+touch the prompt, 8 carry a quote (42%) (`320/810`). One of the 19 is a merge,
+which the CI plane reads since `160/1420` QT5.
 The authority surfaces, over atelier's 2,465 commits on 2026-11-16: 47 change
 one, 21 carry a quote or a marker (`115/110`).
 

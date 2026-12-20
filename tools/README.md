@@ -2547,7 +2547,13 @@ bodies, and exits `0` whatever it finds, `2` if the log cannot be read. It is th
 pre-flip sizing tool `320/550` asks for: a hit in an existing message cannot be
 fixed without rewriting history, so this says how big the job is before a repo
 goes public. A marker in a message exempts nothing, and authorship trailers
-(`Co-Authored-By:` and the like) are skipped. It is not on the
+(`Co-Authored-By:` and the like) are skipped. It reads leakscan's rules, not
+`secretscan`'s shapes, so a credential pasted into a commit body is not sized
+here (`160/1420` QT13). The default reads every local ref, stashes, unpushed
+branches and remote-tracking refs included, which over-counts the pushed set and
+misses refs never fetched (QT11). `REVS` is read as revisions only: an option or a
+path is refused, exit `2` (QT4, QT14). `--json`'s `clean` here means no findings,
+since this mode never blocks (QT8). It is not on the
 commit-message plane: there `namescan` reads the message being written, body
 included.
 
@@ -2617,10 +2623,19 @@ is the run's choice) a finding on the message plane is reported and exits `0`; o
 and after it, it exits `1`, unless `--warn`. The floor board prints the message
 plane `⏳ warns until 2027-05-31` until then, read from the constant. A line
 `quotescan:allow: <reason>` exempts it; a bare marker exempts nothing. Measured
-over atelier: 19 commits touch the prompt and 8 carry a quote (42%), so about 1 in 120
-commits meets it. Exit codes: `0` nothing blocking (an authority finding never
+over atelier with `git log`: 19 commits touch the prompt and 8 carry a quote (42%),
+so about 1 in 120 commits meets it. One of the 19 is a merge, read on the CI plane
+by its own change (the paths it changed against every parent, `160/1420` QT5). A
+message-only `git commit --amend -m` that drops the quotation is a known route
+around the block, beside `--no-verify`: only the CI plane, which reports, sees it
+(QT6). A repo's `advisory` declaration keeps the check warn-only past the date. Exit codes: `0` nothing blocking (an authority finding never
 blocks) · `1` a prompt finding on the message plane on or after the date · `2`
-the scan is broken.
+the scan is broken, which includes a range or a commit git cannot read, and a
+`--range` that is an option or a path rather than revisions (`160/1420` QT4, QT14).
+On a depth-1 clone the boundary commit "touches" every file, so a shallow CI
+reports every push as an unquoted change; atelier's workflow fetches full history
+(QT12). `--json`'s `clean` means nothing blocking, as the exit code does; a CI
+run with findings is `"clean": true` and lists them (QT8).
 
 **The authority surfaces (board `115/110`).** `AUTONOMY.md`'s always-confirm
 floor forbids *widening your own authority*, and an agent editing its own grant

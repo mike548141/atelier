@@ -52,3 +52,6 @@
         (pull-request titles, refs named at push or renamed, rebase and cherry-pick replays,
         clones without the hook). Reading any of them is the unread-places half, under his open
         choice 2 (420/060), not built; no date changed. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): NS7 — `commitmsg.commits` reads
+        a `--range` spec as revisions only (`--end-of-options <spec> --`); the same fault as
+        `160/1420` QT4, fixed once there. Re-check owed, in a drain he orders.

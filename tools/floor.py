@@ -1773,7 +1773,7 @@ SCANNERS: tuple[Scanner, ...] = (
         ci=["--warn", "--range", "pushed", "--root", "{root}"],
         advisory=["--warn", "--message-file", "{msgfile}", "--root", "{root}"],
         why="a commit touching the principal's prompt, or the agent's grant of "
-            "authority, carries his words",
+            "authority, carries a quotation in the form of his words",
         advisory_count=True,
         warn_until="QUOTE_WARN_UNTIL",
         declares=Declares(

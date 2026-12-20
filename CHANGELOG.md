@@ -5,6 +5,20 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the commit-message readers take revisions only, see a merge's own change and keep a whole message, `160/1420` QT4 to QT14 less QT3, `160/1410` NS7)
+- **The defects.** A spec that looked like an option reached `git log` as one: `--output=<file>` wrote a
+  file and the run reported clean, and a path such as `.` quietly simplified history. A merge's own change
+  was invisible on the CI plane, and a commit git could not read counted as touching nothing. A `\x01` byte
+  cut a message short. `quotescan`'s text overclaimed (a `git log` count as its own, "carries his words" of
+  a form check, a date "no config moves"), its amend route was unnamed, two JSON `clean`s meant different
+  things unsaid, and `leakscan --messages` did not say what `--all` reads or that it reads no secret shapes.
+- **The repairs.** `commitmsg.commits` passes `--end-of-options <spec> --` (the tool's own `--all` aside)
+  and parts records by NUL; `commit_files` uses `diff-tree -c` and raises on failure, so a broken read
+  exits 2. The docstring, README and floor `why` say what is true. Tests pin each repair and the gaps QT10
+  named.
+- **Not built.** QT3 (which trailer identities go unscanned) and QT1 (the date) are his choices.
+- **Adopter action.** None found: a probe of every child repo moved no exit code and no finding count.
+
 ### Fixed (2026-12-20 — the strict ignore loader says what it does and its tests can see it, `160/1850` PF1 PF2 PF3 PF5 PF6)
 - **The defects.** No test could see `publishscan` lose its case-sensitive match on a POSIX host. `file_only`
   claimed only a regular file counts, though a symlink to one is read. `tools/README.md` gave one ignore-file

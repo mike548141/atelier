@@ -24,9 +24,10 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-_NUL = "\x00"
-_FIELD = "\x01"
-_LOG_FORMAT = "--format=%H%x00%B%x01"  # git writes the two separator bytes itself
+# One record per commit, the sha on its first line and the message after it,
+# records parted by NUL (`-z`): the one byte git refuses in a message, where a
+# `\x01` separator cut a message that carried one (160/1420 QT9).
+_LOG_FORMAT = "--format=%H%n%B"
 SHA_RX = re.compile(r"^[0-9a-f]{40,64}$")
 
 
@@ -118,17 +119,24 @@ class Commit:
 def commits(root: Path, spec: str) -> list[Commit]:
     """Every commit in `spec`, newest first. Raises RuntimeError if git cannot
     read the range: a range nobody could read is not a clean range. An empty
-    `spec` is `pushed_range` saying there is nothing here to read."""
+    `spec` is `pushed_range` saying there is nothing here to read.
+
+    `spec` is read as revisions only: it follows `--end-of-options` and is
+    followed by `--`, so `--output=<file>` cannot make `git log` write a file
+    or `--since=` read nothing and report clean (`160/1420` QT4, `160/1410`
+    NS7), and a path such as `.` is refused rather than quietly simplifying
+    history (`160/1420` QT14). `--all` alone is passed as the option it is:
+    leakscan's own default."""
     if not spec:
         return []
-    out = _git(root, "log", _LOG_FORMAT, spec)
+    revs = ["--all"] if spec == "--all" else ["--end-of-options", spec]
+    out = _git(root, "log", "-z", _LOG_FORMAT, *revs, "--")
     if out.returncode != 0:
         raise RuntimeError(f"git log {spec} failed: {out.stderr.strip()}")
     found: list[Commit] = []
-    for record in out.stdout.split(_FIELD):
-        record = record.lstrip()
-        if _NUL in record:
-            sha, message = record.split(_NUL, 1)
+    for record in out.stdout.split("\0"):
+        sha, _, message = record.lstrip("\n").partition("\n")
+        if SHA_RX.match(sha):
             # As stored: git's cleanup already ran, so a `#` line here landed
             # (`160/1390` MP1, `160/1420` QT2, `160/1410` NS9).
             found.append(Commit(sha, message.rstrip()))
@@ -138,12 +146,17 @@ def commits(root: Path, spec: str) -> list[Commit]:
 def commit_files(root: Path, sha: str) -> list[str]:
     """The paths one commit changed, deletions included. Only a full sha is
     passed to git, followed by `--`, so nothing read from a log can reach it
-    as an option (160/1390 MP8)."""
+    as an option (160/1390 MP8). For a merge, the paths it changed against
+    every parent (`-c`): the merge's own change, which no single-parent
+    commit carries (160/1420 QT5). Raises RuntimeError when git cannot read
+    the commit: an unread commit is not one that touched nothing."""
     if not SHA_RX.match(sha):
         raise RuntimeError(f"not a commit id: {sha[:60]!r}")
-    out = _git(root, "diff-tree", "--no-commit-id", "--name-only", "--no-renames",
-               "-r", "-z", "--root", sha, "--")
-    return [p for p in out.stdout.split("\0") if p] if out.returncode == 0 else []
+    out = _git(root, "diff-tree", "-c", "--no-commit-id", "--name-only",
+               "--no-renames", "-r", "-z", "--root", sha, "--")
+    if out.returncode != 0:
+        raise RuntimeError(f"git diff-tree {sha[:12]} failed: {out.stderr.strip()}")
+    return [p for p in out.stdout.split("\0") if p]
 
 
 def show(root: Path, rev_path: str) -> str | None:

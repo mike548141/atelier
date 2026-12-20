@@ -599,6 +599,37 @@ class CommitMessages(unittest.TestCase):
         self.assertEqual(self._run("--messages", "--staged")[0], 2)
         self.assertEqual(self._run("--messages", "HEAD", "somepath")[0], 2)
 
+    def test_the_default_reads_every_ref(self):
+        """160/1420 QT10: the `--all` default, pinned."""
+        self._commit("a", "clean title")
+        subprocess.run(["git", "-C", str(self.root), "checkout", "-q", "-b", "side"],
+                       check=True, capture_output=True)
+        self._commit("b", "names zephyrquill")
+        subprocess.run(["git", "-C", str(self.root), "checkout", "-q", "main"],
+                       check=True, capture_output=True)
+        rc, out = self._run("--messages")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("1 finding(s) in 1 of 2", out)
+
+    def test_messages_with_findings_counts_messages_not_findings(self):
+        """160/1420 QT10: two hits in one message is one message."""
+        self._commit("a", "zephyrquill title\n\nand zephyrquill again")
+        self._commit("b", "clean title")
+        rc, out = self._run("--messages", "--json")
+        self.assertEqual(rc, 0, out)
+        d = json.loads(out)
+        self.assertEqual((d["messages"], d["messages_with_findings"]), (2, 1))
+        self.assertEqual(len(d["findings"]), 2)
+        self.assertNotIn("zephyrquill", out, "the JSON never carries the term")
+
+    def test_an_option_or_a_path_as_revs_is_refused(self):
+        """160/1420 QT4 and QT14: never handed to `git log` as an option."""
+        self._commit("a", "x")
+        written = self.root / "written.txt"
+        self.assertEqual(self._run(f"--messages=--output={written}")[0], 2)
+        self.assertFalse(written.exists())
+        self.assertEqual(self._run("--messages", ".")[0], 2)
+
 
 class RequireTerms(unittest.TestCase):
     """Review B5: to automation, a degraded structural-only exit-0 pass is

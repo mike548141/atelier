@@ -55,3 +55,25 @@
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QT2 — `commitmsg.commits()`
         reads history as stored, so a `#` line and anything after a scissors line are scanned;
         the same fault as `160/1390` MP1, fixed once there. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QT4 and QT14 —
+        `commitmsg.commits` reads a spec as revisions only (`--end-of-options <spec> --`), so an
+        option cannot make `git log` write a file or read nothing, and a path is refused (exit 2);
+        QT4 is the same fault as `160/1410` NS7, fixed once here. QT5 — `commit_files` reads a
+        merge's own change (`diff-tree -c`) and raises when git cannot read a commit. QT9 — the
+        log is parted by NUL (`-z`), so a `\x01` byte no longer cuts a message. Probed over 24
+        child repos (quotescan and namescan over each one's recent range, and
+        `leakscan --messages`): no exit code and no finding count moved. Re-check owed, in a
+        drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15), wording and tests: QT6 (the
+        message-only amend named as a known route, beside `--no-verify`), QT7 (a), (b), (c), (e)
+        (the 19-commit count is `git log`'s, exit 2 now covers what it claimed, the floor `why`
+        and docstring say form, an `advisory` declaration keeps it warn-only past the date; (d)
+        is a dated CHANGELOG entry, left as written), QT8 (each JSON `clean` defined where it is
+        used), QT10 (tests pin the `--all` default, `messages_with_findings` as a count of
+        messages, the redacted JSON excerpt, a merge's own change, the option and path refusals),
+        QT11, QT12 and QT13 (the README says what `--all` reads, the depth-1 clone noise, and
+        that `--messages` reads no secret shapes). Re-check owed, in a drain he orders.
+      - Not built 2026-12-20: QT3 is a choice — which identities an authorship trailer may
+        carry unscanned is a question about the published-identity list (`PERSONAL-DATA.md`), and
+        both of the counsel's routes change what is reported. QT1 stays his, under choice 2
+        (420/060).

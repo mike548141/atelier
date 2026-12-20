@@ -141,6 +141,46 @@ class RepoTest(unittest.TestCase):
         self.assertIn("no commits", note)
         self.assertEqual(c.commits(self.root, spec), [])
 
+    def _git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def test_a_control_byte_in_a_message_does_not_cut_it(self):
+        """160/1420 QT9: `\x01` was the record separator."""
+        (self.root / "h").write_text("1\n", encoding="utf-8")
+        self._git("add", "h")
+        self._git("commit", "-q", "-m", "title\n\nbefore \x01 after the byte")
+        self._commit("b", "2\n")
+        got = c.commits(self.root, "HEAD~1")
+        self.assertEqual(len(got), 1)
+        self.assertIn("after the byte", got[0].message)
+
+    def test_an_option_or_a_path_is_not_read_as_a_range(self):
+        """160/1420 QT4 and QT14, 160/1410 NS7."""
+        self._commit("a", "1\n")
+        out = self.root / "written.txt"
+        for spec in (f"--output={out}", "--since=2999-01-01", "."):
+            with self.subTest(spec=spec), self.assertRaises(RuntimeError):
+                c.commits(self.root, spec)
+        self.assertFalse(out.exists())
+        self.assertEqual(len(c.commits(self.root, "--all")), 1)
+
+    def test_a_merge_s_own_change_is_read_and_a_failure_is_not_silence(self):
+        """160/1420 QT5."""
+        self._commit("a", "1\n")
+        self._git("checkout", "-q", "-b", "side")
+        self._commit("b", "2\n")
+        self._git("checkout", "-q", "main")
+        self._commit("c", "3\n")
+        subprocess.run(["git", "-C", str(self.root), "merge", "-q", "--no-commit",
+                        "side"], capture_output=True)
+        (self.root / "a").write_text("changed in the merge\n", encoding="utf-8")
+        self._git("add", "a")
+        self._git("commit", "-q", "-m", "merge side")
+        self.assertEqual(c.commit_files(self.root, self._git("rev-parse", "HEAD")), ["a"])
+        with self.assertRaises(RuntimeError):
+            c.commit_files(self.root, "0" * 40)
+
     def test_commit_files_takes_only_a_full_sha(self):
         """160/1390 MP8: nothing parsed from a log reaches git as an option."""
         for bad in ("--output=x", "HEAD", "abc123"):
