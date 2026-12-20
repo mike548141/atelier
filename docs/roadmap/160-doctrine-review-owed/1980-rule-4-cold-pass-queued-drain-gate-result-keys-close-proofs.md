@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: the drain's live gate, per-brief result
+- [~] **Rule-4 cold pass queued: the drain's live gate, per-brief result
       files, per-unit launch proofs and the drain's per-session close check
       (`210/730` gaps 2, 3, 5; `210/740`).** `ccfleet` paces every review
       drain and writes the verdict files its close counts; `ccclose` decides
@@ -72,3 +72,14 @@
       `5ceec9c9`); neither wrote any part of the delta, and both are barred
       from running the pass. No pass run: queued, waiting on the
       principal's approval of the review tier.
+      - [~] **Claimed 2026-12-20T12:39Z** for the 2026-12-21 NZDT weekly drain, under the principal's
+        drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a time for now
+        but we will ramp that up shortly I think"* (widened about 00:10 NZDT; those words are in the
+        drain's private record). That order is the approval of the review tier this item and its
+        brief wait on. Orchestrator: headless Opus 5.5 session 9c4a0a54, started for this pass by
+        drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; it is a rule-4 off-tier orchestrator,
+        holds the context partition, commits the records and forms no finding and writes no
+        severity. Neither it nor the drain session wrote the brief or the delta, and neither was
+        started by a barred session. Reviewer: one fresh Fable subagent (the newest version; its
+        exact model id goes in the verdict as it reports it). The held sibling is outside the repo
+        (it was never committed) and is released only after act 1 is committed.
