@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
+- [ ] 🎯 **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
       sessions a usage limit stopped (`210/670`).** It acts unattended at a
       reset: it decides the budget is back and tells sessions to resume and
       spend it. The item itself requires a cold review before it is used
@@ -50,3 +50,26 @@
         delta, and neither was started by a barred session. Reviewer: one fresh Fable subagent (the
         newest version; its exact model id goes in the verdict as it reports it). The held sibling
         is outside the repo (it was never committed) and is released only after act 1 is committed.
+      - [ ] 🎯 **PASS RAN 2026-12-20 UTC** (Fable, `claude-fable-5-2`; acts 1 and 2 at HEAD
+        `c2440b4f`, act 1 committed unrevised as `8bcd97d7` before the sibling opened). Verdict:
+        **Not ready to use (FAIL), 1 MAJOR · 5 MODERATE · 5 minor · 3 notes (`LW1`–`LW14`)**.
+        Standing MAJOR: `LW1`, the name handed to the relay is not the address of most live
+        sessions (most registry names are now titles that fail `NAME_OK`), and a `NOT LISTED`
+        answer is recorded done and shown as woken. Sound per the verdict: detection, the idle
+        path, the probe's reading of a refusal (29 captured real refusals all read as refused),
+        the exited-session path, and no installer of any kind. **Owed to the principal (rule 3,
+        every finding is his to decide; nothing applied):** `LW1` (MAJOR); the MODERATEs `LW2` an
+        exited stop's name held by a live session gets its wake, `LW3` a check in flight outlives
+        the stop file and a killed watcher's relay runs on (reproduced), `LW4` one probe speaks for
+        every stop's limit, `LW5` the tool list as a boundary under `bypassPermissions` has never
+        been run, `LW6` "resume as planned" against the rule that a drain resumes on his word only
+        (his word on what a wake after a weekly reset licenses); then the minors `LW7`–`LW10` and
+        `LW14` and notes `LW11`–`LW13` as the verdict lists them; and his word on whether the man
+        page's `nohup … &` example is inside his rule on background items. Not to be started live
+        before `LW1` is settled; a re-check of the MAJOR's fix is owed. Routing: the fixes are Opus
+        build work on `instruments/cclimitwatch`, its tests and man page, after his ruling; `LW5`
+        needs one supervised call. Outside this pass, recorded in the verdict and filed nowhere:
+        the title hook makes bare messaging names stop resolving for every sender. Orchestrated by
+        a headless Opus 5.5 session started by drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3
+        (off-tier, formed no finding); sibling and review log folded into the brief:
+        [verdict, reconcile, folded sibling and review log](../../reviews/2026-12-06-0314-cclimitwatch-cold.md).
