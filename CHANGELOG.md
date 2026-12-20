@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — two close-rule sentences say what is true on a split board, `160/540` HM5 HM6 HM10)
+- **The defects.** `RECORD.md`'s floor-at-head rule said CI alone runs reviewscan and the harvest gate a
+  pushed `[x]` trips; on a split board the hook runs both on what it stages, and the index never writes
+  `[x]` (HM5). `CONCURRENCY.md` said the closing litany binds in the child `CLAUDE.md` block, which only
+  points at `RECORD.md` (HM6). `010/040`'s "nothing to fix" did not say what its word-led sweep could not
+  see (HM10).
+- **The repair.** The rule now says CI reads the whole tree and runs where no hook is installed, with the
+  two CI-only checks scoped to a monolithic board with no hook; the litany line says "binds in
+  `RECORD.md`, which the child `CLAUDE.md` block points at"; `010/040` has an addendum naming the two
+  residues `200/100` C3 fixed and `160/540` HM4.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `board --staged` names a conflict, an unstaged add and a failed listing, `160/390` SG4 SG5 SG6 SG9)
 - **The defects.** On the hook's plane a conflicted item file was listed once per merge stage, so the check
   said its number was "used 3 times" with three "no state line" findings; an `add -N` item read as "no

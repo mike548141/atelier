@@ -18,3 +18,14 @@
       when `010/030` lands: `CONCURRENCY.md` § *Orchestrated queue runs*'s
       "the roadmap harvest" in the close litany, which becomes a no-op on a
       split board rather than a wrong instruction.
+
+      **Addendum 2026-12-20 (`160/540` HM10): what this sweep could not see.**
+      It was word-led (`ROADMAP-DONE`, `harvest`) and accepted a hit that
+      read as history, a scanner's subject, or current for the children. Two
+      residues the 2026-08-15 board-store pass had handed it were live
+      contradictions on that basis: `skills/queue-run/SKILL.md`'s "roadmap
+      harvest" and `CONCURRENCY.md`'s "the roadmap harvest", both fixed on
+      2026-10-03 by `200/100` C3 (`b218f1e`). The template `ROADMAP.md`
+      header was passed the same way, and its trigger disagrees with the
+      gate (`160/540` HM4). So "nothing to fix" above means nothing the
+      words found, not that the surfaces were right.

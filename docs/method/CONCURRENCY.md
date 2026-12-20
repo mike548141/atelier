@@ -1475,8 +1475,8 @@ for them):
 - **The closing litany is not restated here.** What a per-item close *contains* —
   the session record, the roadmap close (a harvest on a monolithic board),
   review-queued-if-owed, the push —
-  already binds in `RECORD.md` and the child `CLAUDE.md` block. This section (and
-  a run prompt) **point at it, never restate it**: that restatement is the exact
-  drift the capture named — an operating pattern re-teaching the standing rules it
-  should inherit. A run inherits the close discipline; it does not carry its own
-  copy.
+  already binds in `RECORD.md`, which the child `CLAUDE.md` block points at.
+  This section (and a run prompt) **point at it, never restate it**: that
+  restatement is the exact drift the capture named — an operating pattern
+  re-teaching the standing rules it should inherit. A run inherits the close
+  discipline; it does not carry its own copy.

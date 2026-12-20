@@ -45,3 +45,10 @@
             under-reads it as possibly intended; HM10 (note) formed at
             reconcile. Findings are the principal's to decide (rule 3); nothing
             was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): HM5 — `RECORD.md`'s
+        floor-at-head rule says CI reads the whole tree and runs where no hook is installed,
+        and scopes reviewscan and the harvest gate to a monolithic board with no hook; HM6 —
+        `CONCURRENCY.md` says the litany binds in `RECORD.md`, which the child `CLAUDE.md`
+        block points at; HM10 — an addendum under `010/040` names the two residues C3 fixed
+        and HM4. Re-check owed, in a drain he orders.
+      - Not built: HM2 and HM7 are choices (420/060).

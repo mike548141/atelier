@@ -216,9 +216,11 @@ stopped instead of re-deriving it:
       resumed.)
     - **When the close pushes, the evidence is the *floor at head*, not the
       local scan.** "Scanners green locally" is not "floor green at head": CI
-      runs checks a local scan does not — reviewscan over what the push itself
-      queued, the harvest gate a pushed `[x]` trips — so a tree that scanned
-      clean can still red the floor once pushed. An all-clear that closes with a
+      reads the whole tree where the hook reads only what each commit stages,
+      and runs where a repo has no hook installed — on a monolithic board with
+      no hook, reviewscan over what the push itself queued and the harvest gate
+      a pushed `[x]` trips are CI's alone — so a tree that scanned clean can
+      still red the floor once pushed. An all-clear that closes with a
       push therefore carries the *pushed* floor run's result, or names it as
       pending ("green locally, floor run pending"); "all green" asserted before
       the head run reports is a claim past its evidence. `ccci wait` reads that
