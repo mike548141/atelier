@@ -43,7 +43,7 @@ line off the worktree and baked it into the committed index — because both are
 content the INDEX never had. A sibling's UNSTAGED line is what that guards: a
 sibling's STAGED line is this commit's content whoever staged it, so it is
 baked and accepted by construction, and `git diff --cached` before the commit
-is the check for it (CONCURRENCY.md § The trigger). `rebuild --from-index`
+is the check for it (CONCURRENCY.md § The trigger). `--rebuild --from-index`
 (below) is the matching write-side fix: it regenerates from the same plane,
 so a claimer at a dirty primary checkout (CONCURRENCY.md § Claiming work)
 never absorbs a sibling's unstaged line into the file it is about to stage.
@@ -121,7 +121,7 @@ the comparison: the built-index side reads item files via `git show :path`,
 and the against side reads the committed `docs/ROADMAP.md` the same way,
 so the question answered is "does what's about to be committed already
 agree with itself" — never "does the working directory agree with itself",
-which is the question that let both slips through. `rebuild --from-index`
+which is the question that let both slips through. `--rebuild --from-index`
 is the write-side twin, for regenerating cleanly at a dirty primary checkout.
 What is NOT claimed: this does not protect a commit that stages BOTH a stale
 item edit and a stale index together in one deliberate act — that is not a
@@ -129,7 +129,7 @@ plane confusion, it is just a wrong commit, and no check on which plane to
 read defends against staging the wrong content on purpose.
 
 LIVE RESIDUALS (named by the 2026-09-25 cold pass, BA7). (1) A sibling's
-STAGED state line is baked by `rebuild --from-index` and accepted by
+STAGED state line is baked by `--rebuild --from-index` and accepted by
 `--check --staged`, because it is the commit's own staged content; the hook
 does block a pathspec commit that carries the baked index line without its
 item. (2) At a dirty checkout the worktree `--check` reds and prints the plain

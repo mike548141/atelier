@@ -5,6 +5,23 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `ccclose` credits commits as its pages say, and the claiming rule states its order, `160/1170`)
+- **A long heredoc no longer stalls the close.** The command-position match ran `\s*` from every
+  newline across a blanked heredoc body, so a 20,000-line heredoc took tens of seconds; the separator is
+  now followed by blanks only, and the same in the two `cd` readers (IDS1).
+- **A variable the command assigned places its commit.** `W=…; git -C "$W" commit` and `cd "$W"` printed
+  the commit as unconfirmed because the run directory never read a variable. A literal assigned earlier
+  in the same command is now read; one from an earlier command is not, and the "does not fit" note and
+  both pages say so (IDS2).
+- **A quoted commit command is no evidence wherever the quote opens.** `sh -c "cd x; git commit …"`, a
+  grep pattern with `; git commit` in it, and a comment put `git` in command position; quotes and
+  comments are now tracked, so they run nothing, as the pages already said (IDS3).
+- **Doctrine.** `CONCURRENCY.md`'s dirty-tree backstop points at the claim's one sanctioned touch
+  (IDS5), and the claim at a dirty checkout gives its order: stage the item, rebuild `--from-index`,
+  stage the index (IDS7). `board.py`'s docstring spells `--rebuild --from-index` throughout (IDS8). The
+  2026-09-25 entry no longer says `010/030` was corrected about where the stop lived (IDS4).
+- **Adopter action.** None. The child template's copy of the backstop sentence is not changed here: it
+  is stamped into every repo and waits for the shared-text batch.
 ### Fixed (2026-12-20 — `cclive` reads a claim's stamp as boards write it, and prints names safely, `160/1290` LV4, LV6 to LV9, LV11 to LV13)
 - **The stamp reader.** A session id or `wt:` wrapped onto the next line was missed, so a live claim read
   quiet (LV4); a commit SHA before the session id was taken as the session (LV12); and a title saying
@@ -2776,9 +2793,10 @@ wants; a different item beside a live peer is claimed with `--rebuild --from-ind
 pathspec. The old stop and its "stricter than its cause" paragraph are gone; a peer's
 staged entries and a monolithic board are named as the cases it does not cover.
 - **The 2026-09-25 cold pass's other findings.** BA1: the sibling case now has its
-  operative sentence in CF3's branch list, and the ADR, `010/020` and `010/030` are
-  corrected to say the stop had lived in an interim sentence the 2026-09-20 sweep
-  deleted. BA3: the surfaces say *unstaged* where that is the guarantee, and state that
+  operative sentence in CF3's branch list, and the ADR and `010/020` are corrected to say
+  the stop had lived in an interim sentence the 2026-09-20 sweep deleted (`010/030`'s
+  edit in that commit is BA5's superseded gate note; corrected 2026-12-20, `160/1170`
+  IDS4). BA3: the surfaces say *unstaged* where that is the guarantee, and state that
   a peer's *staged* line is this commit's content. BA4: `--rebuild` is the one spelling.
   BA5: this closure of BS1's residual (2026-09-20, `010/020`) was never logged; it is
   here. BA6: the docstring of `tools/board.py` is canonical and the README, roadmap

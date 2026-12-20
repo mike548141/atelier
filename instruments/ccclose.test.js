@@ -2157,7 +2157,7 @@ test('IE1/IE11: a peer\'s commit with the session\'s own subject, made at anothe
   // The peer's commit sits between the two, so first^..last would name three.
   assert.equal(j.commits.unbroken, false);
   assert.equal(j.commits.range, null);
-  assert.match(idRun(w, root, 'sess-ie1').out, /  - [0-9a-f]+: its subject matches a command of the session that does not fit \(failed, another repo, or another time\)\n/);
+  assert.match(idRun(w, root, 'sess-ie1').out, /  - [0-9a-f]+: its subject matches a command of the session that does not fit \(failed, another repo or a directory named by a variable an earlier command set, or another time\)\n/);
 });
 
 test('IE1: one command confirms at most one commit, even when two commits fall in its span with that subject', () => {
@@ -2233,6 +2233,34 @@ test('IE4: commit text that runs nothing is no evidence (heredoc body, grep patt
   assert.deepEqual(f('GIT_EDITOR=true git commit -q -m "a: env prefix"'), ['a: env prefix']);
   // A heredoc that carries the commit's own message still counts, and a later real commit too.
   assert.deepEqual(f('cat > n <<\'EOF\'\ngit commit -m "no: quoted"\nEOF\ngit commit -q -m "yes: real"'), ['yes: real']);
+});
+
+test('IDS3: a commit command inside a quoted string or a comment is no evidence, wherever the quote opens (160/1170)', () => {
+  const f = cc.commitSubjectsIn;
+  assert.deepEqual(f('sh -c "cd x; git commit -q -m \'a: in sh -c\'"'), []);
+  assert.deepEqual(f('grep "x; git commit -q -m q" notes.md'), []);
+  assert.deepEqual(f('true # git commit -q -m "a: in a comment"'), []);
+  // An apostrophe in a comment does not open a quote over the next line.
+  assert.deepEqual(f('echo hi # don\'t\ngit commit -q -m "c: real"'), ['c: real']);
+  // A $( … ) inside double quotes is code.
+  assert.deepEqual(f('X="$(git commit -q -m \'d: in a substitution\')"').length, 1);
+});
+
+test('IDS1: a commit after a long heredoc is read in linear time (160/1170)', () => {
+  const body = Array.from({ length: 20000 }, (_, i) => `line ${i} of text`).join('\n');
+  const t0 = Date.now();
+  assert.deepEqual(cc.commitSubjectsIn(`cat > /tmp/f <<'EOF'\n${body}\nEOF\ngit commit -q -m "a: b"`), ['a: b']);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+});
+
+test('IDS2: a cd or -C through a variable the same command assigned resolves (160/1170)', () => {
+  const k = (c) => cc.commitCommandsIn(c, '/r').map((x) => x.dir);
+  assert.deepEqual(k('W=/w/x; git -C "$W" commit -q -m "a: b"'), ['/w/x']);
+  assert.deepEqual(k('W=/w/x && cd "$W" && git commit -q -m "a: b"'), ['/w/x']);
+  // Not assigned here, a prefix only, or reassigned from a substitution: unknown.
+  assert.deepEqual(k('git -C "$W" commit -q -m "a: b"'), [null]);
+  assert.deepEqual(k('W=/w/x git -C "$W" commit -q -m "a: b"'), [null]);
+  assert.deepEqual(k('W=/w/x; W=$(pwd); git -C "$W" commit -q -m "a: b"'), [null]);
 });
 
 test('IE4: a heredoc that quotes a commit command does not confirm a peer\'s commit with that subject', () => {

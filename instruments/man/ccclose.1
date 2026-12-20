@@ -942,12 +942,16 @@ paragraph, its lines joined, as git reads it); the repo it ran in (its cwd, a
 .B cd
 or a
 .B \-C
-resolves into this repo or one of its worktrees); its result (not an error:
+resolves into this repo or one of its worktrees, a variable in it read only
+from a literal assignment earlier in the same command); its result (not an
+error:
 a command that failed for any reason counts for nothing); and the time (the
 commit was made while the command ran).
 Each command confirms at most one commit.
-A commit command only quoted in a heredoc, a grep pattern or an echo runs
-nothing and is no evidence.
+A commit command inside a heredoc body, a quoted string (a grep pattern, an
+echo, an
+.B "sh \-c"
+script) or a comment runs nothing and is no evidence.
 This house commits with
 .BR \-q ,
 so the message is in the transcript but the sha is not;

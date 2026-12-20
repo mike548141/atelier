@@ -76,7 +76,8 @@ nothing errors. The three cues:
   make assumes another session is live and moves itself to a worktree. Never
   work around a stranger's in-flight edits and never absorb them into a
   commit — that silently merges two intentions, the exact clobbering this
-  doctrine exists to prevent.
+  doctrine exists to prevent. (The claim's one touch is the exception:
+  § Claiming work.)
 - **Ask, when a channel exists:** where sessions can message each other, a
   session enumerates its live peers at open and asks (§ The channel), and asks
   the owner before it works around what it meets (§ Talk first). A peer's
@@ -473,13 +474,16 @@ to the options offered: *"Stop only for the same item"*):
   the next open item (which this rule then tests in turn), touch nothing.
 - **Anything else is dirty**: another item's state line, any other file, and on
   a split board the generated index with them. Claim anyway: stage your item's
-  file and the index, regenerated with `tools/board.py --rebuild --from-index`
-  so the sibling's unstaged line cannot reach it, and commit by pathspec (§ The
-  trigger). It is the one sanctioned touch inside another session's tree, safe
-  because it stages only your own hunks. The index is generated, so if the
-  stranger had rebuilt it on disk their copy is rewritten and nothing of theirs
-  is lost; they rebuild again. Two sessions on different items is the designed
-  case (§ On a split board), not a collision.
+  file first, then regenerate the index with
+  `tools/board.py --rebuild --from-index` (it reads the staged claim, and the
+  sibling's unstaged line cannot reach it), then stage the index, and commit by
+  pathspec (§ The trigger). Rebuilt before the item is staged, the index lacks
+  the claim and the hook refuses the commit. It is the one sanctioned touch
+  inside another session's tree, safe because it stages only your own hunks.
+  The index is generated, so if the stranger had rebuilt it on disk their copy
+  is rewritten and nothing of theirs is lost; they rebuild again. Two sessions
+  on different items is the designed case (§ On a split board), not a
+  collision.
 - **Something staged that is not yours** is a different case, the shared
   index's (§ The trigger): a regenerated index carries a peer's staged state
   line, and the hook refuses the pathspec commit that would carry it without

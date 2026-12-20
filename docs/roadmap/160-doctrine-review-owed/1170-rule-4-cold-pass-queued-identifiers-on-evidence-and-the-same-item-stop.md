@@ -60,3 +60,15 @@
       *Routing:* one atelier session takes the approved `ccclose` fixes (`IDS1`–`IDS3`,
       `IDS9`) and the doctrine wording (`IDS4`–`IDS8`); `IDS5`'s fix also touches the stamped
       child template.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): IDS1 IDS2 IDS3 IDS4 IDS7
+        IDS8 — the command-position and `cd` regexes take blanks only after a separator
+        (IDS1); a `cd`/`-C` variable assigned a literal earlier in the same command resolves,
+        and the note and pages name the cross-command limit (IDS2); quotes and comments are
+        tracked, so a quoted commit command is no evidence wherever its quote opens (IDS3);
+        the 2026-09-25 CHANGELOG entry names the edits made (IDS4); `CONCURRENCY.md` gives
+        the claim's order (IDS7); `board.py`'s docstring spells `--rebuild --from-index`
+        (IDS8). Re-check owed, in a drain he orders.
+      - IDS5, 2026-12-20: repaired in `CONCURRENCY.md` (the backstop bullet points at the
+        claim's one touch). Not built in `docs/build/templates/CLAUDE.md`: that sentence is
+        stamped into every repo, so it joins the held shared-text batch (one pin bump), the
+        principal's to order. IDS6 and IDS9 stay his choices.

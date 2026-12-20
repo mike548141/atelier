@@ -381,7 +381,7 @@ const LOOP_CLOSE = /(?<=^|[;&|(){}\n])[ \t]*done(?![\w-])/g;
 const WT_COMBOS = 200;
 
 // The shape of a command's code (its heredoc bodies already blanked): which
-// offsets are quoted text, and the spans of its unquoted ( … ) groups, a
+// offsets are quoted text or a comment, and the spans of its unquoted ( … ) groups, a
 // $( … ) inside double quotes included, [open, close] (close Infinity if never
 // closed). Quote tracking is the shell's, minus the rarer forms ($'…', nested
 // backticks); a form it misreads errs toward the count, never a guessed path.
@@ -400,6 +400,10 @@ function shellShape(code) {
       continue;
     }
     if (c === '\\') { i++; continue; }
+    if (c === '#' && (i === 0 || /[\s;&|(]/.test(code[i - 1]))) {
+      for (; i < code.length && code[i] !== '\n'; i++) quoted[i] = 1;
+      continue;
+    }
     if (c === "'" || c === '"') { quoted[i] = 1; modes.push(c); continue; }
     if (c === '(') { open.push([i, modes.length]); continue; }
     if (c === ')' && open.length) {
@@ -580,30 +584,45 @@ function codeOf(command, bodies = null) {
 }
 const GIT_OPTS = '(?:(?:-[Cc]|-c)\\s+(?:"[^"]*"|\'[^\']*\'|\\S+)\\s+|--no-pager\\s+)*';
 const GIT_CMD = new RegExp(
-  '(?:^|[\\n;&|(]\\s*|\\b(?:then|do|else)\\s+)(?:[A-Za-z_]\\w*=\\S*\\s+)*'
+  '(?:^|[\\n;&|(][ \\t]*|\\b(?:then|do|else)\\s+)(?:[A-Za-z_]\\w*=\\S*\\s+)*'
   + '(?:(?:command|time|exec|env|nice(?:\\s+-n\\s*-?\\d+)?)\\s+)*git\\s+(' + GIT_OPTS + ')'
   + '(commit|merge|rebase|pull)\\b', 'g');
-// [{ at, end, sub, opts }]: `at` is the match offset, `end` just past the subcommand.
+// [{ at, gitAt, end, sub, opts }]: `at` is the match offset, `gitAt` the `git`
+// word's, `end` just past the subcommand.
+// The separator is followed by [ \t]*, never \s*: a blanked heredoc body is a
+// run of blank lines, and \s* from every newline across it was quadratic
+// (160/1170 IDS1). A `git` word inside quotes (an `sh -c "…"` string, a grep
+// pattern, an echo's argument) or a comment runs nothing here (IDS3).
 function gitCommands(command) {
   if (!command.includes('git')) return [];
   const code = codeOf(command);
-  return [...code.matchAll(GIT_CMD)].map((m) => ({ at: m.index, end: m.index + m[0].length, sub: m[2], opts: m[1] || '', code }));
+  const sh = shellShape(code);
+  const out = [];
+  for (const m of code.matchAll(GIT_CMD)) {
+    const gitAt = m.index + m[0].lastIndexOf('git', m[0].length - m[2].length - (m[1] || '').length);
+    if (sh.quoted[gitAt]) continue;
+    out.push({ at: m.index, gitAt, end: m.index + m[0].length, sub: m[2], opts: m[1] || '', code });
+  }
+  return out;
 }
 // The directory words of the `git -C <dir>` options, in order.
 const cDirs = (opts) => [...opts.matchAll(/(?:^|\s)-C\s+("[^"]*"|'[^']*'|\S+)/g)].map((x) => x[1].replace(/^(["'])(.*)\1$/, '$2'));
 // The last `cd <dir>` before an offset, as a word (or null).
 function cdBefore(code, at) {
   let word = null;
-  for (const m of code.slice(0, at).matchAll(/(?:^|[\n;&|(]\s*)cd\s+("[^"]*"|'[^']*'|[^\s;&|()]+)/g)) word = m[1].replace(/^(["'])(.*)\1$/, '$2');
+  for (const m of code.slice(0, at).matchAll(/(?:^|[\n;&|(][ \t]*)cd\s+("[^"]*"|'[^']*'|[^\s;&|()]+)/g)) word = m[1].replace(/^(["'])(.*)\1$/, '$2');
   return word;
 }
 // Where a command ran: the record's cwd, moved by a preceding `cd` and then by
-// each `-C`. null when any step cannot be resolved to an absolute path.
-function runDir(cwd, cdWord, cs) {
+// each `-C`. null when any step cannot be resolved to an absolute path. A
+// `$NAME` in a step is read from `vars`, the literal assignments the same
+// command made before it (160/1170 IDS2); one assigned in an earlier command
+// is not read, so its commit stays unconfirmed.
+function runDir(cwd, cdWord, cs, vars = new Map()) {
   let d = typeof cwd === 'string' && cwd ? cwd : null;
   for (const w of [cdWord, ...cs]) {
     if (w === null) continue;
-    d = resolvePath(w, d, new Map(), null);
+    d = resolvePath(w, d, vars, null);
     if (d === null) return null;
   }
   return d;
@@ -616,9 +635,16 @@ function runDir(cwd, cdWord, cs) {
 // only carry a subject another command of the session already gave.
 function commitCommandsIn(command, cwd) {
   const out = [];
-  for (const g of gitCommands(command)) {
+  const gs = gitCommands(command);
+  const assigns = gs.length && command.includes('=') ? assignmentsIn(command) : [];
+  for (const g of gs) {
     const rest = command.slice(g.end);
-    const dir = runDir(cwd, cdBefore(g.code, g.at), cDirs(g.opts));
+    const vars = new Map();
+    for (const a of assigns) {
+      if (a.end > g.gitAt || !a.standalone || !inScope(a, g.gitAt)) continue;
+      if (a.value === null) vars.delete(a.name); else vars.set(a.name, a.value);
+    }
+    const dir = runDir(cwd, cdBefore(g.code, g.at), cDirs(g.opts), vars);
     const base = { at: g.at, sub: g.sub, dir, subject: null, rewrite: false };
     if (g.sub === 'rebase') { out.push({ ...base, rewrite: true }); continue; }
     if (g.sub === 'pull') {
@@ -3867,7 +3893,7 @@ function attributeCommits(repo, w, ev) {
       continue;
     }
     if (own.has(subj) && rewrites.some((e) => fitsSpan(x.ct, e))) { confirmed.push({ ...x, via: 'rewrite of an own commit' }); continue; }
-    unconfirmed.push(seen.has(subj) ? { ...x, note: 'its subject matches a command of the session that does not fit (failed, another repo, or another time)' } : x);
+    unconfirmed.push(seen.has(subj) ? { ...x, note: 'its subject matches a command of the session that does not fit (failed, another repo or a directory named by a variable an earlier command set, or another time)' } : x);
   }
   return { known: true, confirmed, unconfirmed, leftOut, unreadable: ev.unreadable };
 }
@@ -4213,7 +4239,7 @@ function questionEntries(t) {
 
 // --- the directories a session worked in -------------------------------------
 
-const CD_RE = /(?:^|[\n;&|(]\s*)cd\s+("[^"]*"|'[^']*'|[^\s;&|()]+)/g;
+const CD_RE = /(?:^|[\n;&|(][ \t]*)cd\s+("[^"]*"|'[^']*'|[^\s;&|()]+)/g;
 const GIT_C_RE = /\bgit\s+(?:[^|;&\n]*?\s)?-C\s+("[^"]*"|'[^']*'|[^\s;&|]+)/g;
 const DIRS_CAP = 2000;
 // A Bash record's cwd, each `cd <dir>` and `git -C <dir>` in the command (a

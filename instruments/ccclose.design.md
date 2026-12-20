@@ -1017,14 +1017,19 @@ Options weighed:
   fits it on all four: the subject (whitespace-collapsed; a message's first
   paragraph, its lines joined, as git reads %s); the repo (the record's cwd, a
   preceding `cd` and each `-C` resolve into the repo, a linked worktree of it, or
-  a worktree the session added, or into a directory sharing its git common dir);
+  a worktree the session added, or into a directory sharing its git common dir;
+  a `$NAME` in a `cd` or `-C` is read from a literal assignment earlier in the
+  same command, and one assigned in an earlier command is not, so that commit
+  stays unconfirmed, `160/1170` IDS2);
   the result (the tool_result is not an error: a command that fails for any
   reason, `&& git push` included, counts for nothing, which errs towards
   unconfirmed); and the time (the commit's committer second falls inside the
   span from the command's tool_use record to its tool_result, a second of slack
   each side). Each command confirms at most one commit. A git word counts only
-  in command position, so a commit command quoted in a heredoc body, a grep
-  pattern, an echo or an `sh -c` string runs nothing and is no evidence. A
+  in command position and outside quotes and comments, so a commit command in a
+  heredoc body, a grep pattern, an echo or an `sh -c` string runs nothing and is
+  no evidence, wherever its quote opens (`160/1170` IDS3); a `$( … )` inside
+  double quotes is code and is read. A
   rebase, a `pull --rebase` or an amend with no message re-commits the session's
   own commits; a copy made inside such a command's span confirms only if its
   subject is one the session already gave a commit command. A commit whose
