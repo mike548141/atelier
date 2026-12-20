@@ -39,18 +39,22 @@ to the next heading that starts with `## `, or to the end of the file. Read that
 section only, and do nothing the rest of the prompt says: it is a queue run's
 brief, not this session's.
 
-**Read the committed copy, never the working file.** Committed text has met
-the pre-commit hook and the principal's say-so to commit it; it has not
-necessarily met the tests or a review. An edit still in the working tree has
-met neither, so it is not run. Do this before anything else:
+**Read the committed copy, never the working file.** Committed text has a
+commit behind it: a diff, an author and a time that the hook, the tests and a
+reader can be pointed at. It has not necessarily met any of them. An edit
+still in the working tree has none of that, so it is not run. Do this before
+anything else:
 
-1. If `${CLAUDE_PLUGIN_ROOT}` is the top of a git checkout (`git -C
-   "${CLAUDE_PLUGIN_ROOT}" rev-parse --show-toplevel` prints that same
-   folder; a root reached through a symbolic link prints the link's target,
-   which is still the same folder), read the prompt with `git -C
+1. If `${CLAUDE_PLUGIN_ROOT}` is in a git checkout that tracks the prompt
+   (`git -C "${CLAUDE_PLUGIN_ROOT}" ls-files --error-unmatch
+   docs/method/session-open/session-open-prompt.md` succeeds, which also
+   holds for a root reached through a symbolic link, given in another case,
+   or inside a larger checkout), read the prompt with `git -C
    "${CLAUDE_PLUGIN_ROOT}" show
-   HEAD:docs/method/session-open/session-open-prompt.md`, and do not open the
-   working file.
+   HEAD:./docs/method/session-open/session-open-prompt.md`, and do not open
+   the working file. Name in your reply the commit it was read from (`git -C
+   "${CLAUDE_PLUGIN_ROOT}" log -1 --format=%h --
+   docs/method/session-open/session-open-prompt.md`).
 2. Then run `git -C "${CLAUDE_PLUGIN_ROOT}" status --porcelain --
    docs/method/session-open/session-open-prompt.md`. If it prints anything,
    edits to the prompt are pending: say so in the first lines of your reply
@@ -59,9 +63,10 @@ met neither, so it is not run. Do this before anything else:
    this in every session that closes until it is committed or dropped, so
    report it as found and leave it alone. Committing the edit, on the
    principal's say-so, is what makes it run; you do not commit it.
-3. If the plugin is not a git checkout (an install from GitHub is a copy of
-   one commit, so there is no pending edit to run), or `git show` fails, read
-   the file at the path above and say which of the two applied.
+3. If the plugin is not in a checkout that tracks the prompt (an install
+   from GitHub is a copy of one commit, so there is no pending edit to run),
+   or `git show` fails, read the file at the path above and say which of the
+   two applied.
 
 What the committed copy is depends on the install, and neither is a check
 that the text has landed. With the plugin installed in place (pointed at a

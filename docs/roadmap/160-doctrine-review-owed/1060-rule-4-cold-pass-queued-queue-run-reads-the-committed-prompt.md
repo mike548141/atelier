@@ -75,3 +75,11 @@
         QC6 is a choice. Noted, not changed: `skills/session/close.md` carries the old
         step 1 and the old reason sentence ("as `work run` does it"), outside this pass's
         delta.
+      - Follow-up 2026-12-20 under 420/060, same run: QC7's new step 1 named git
+        commands (`ls-files --error-unmatch`, `show HEAD:./`, `log -1`) that the work
+        router's `allowed-tools` did not pre-approve, and broke `test_subject_skills`
+        (PK15 pinned the old text). The work and session routers now grant those reads
+        in place of `rev-parse --show-toplevel` and `show HEAD:<path>`, read-only on the
+        plugin's own checkout as before; `close.md` takes the same step 1, step 3 and
+        reason (QC2, QC7); a new test fails if either action names a plugin-root git
+        command its router does not grant. Re-check owed, in a drain he orders.

@@ -2,7 +2,7 @@
 name: work
 description: Work sessions on the board's queue. Pass the action as the first argument. run: run a work session from the principal's session-open prompt, draining the shared roadmap queue as an orchestrator, with any brief typed after it ("progress any work you can", "drain the queue", "keep the plan busy"). plan: show what a work run would do (the opening checks, what is buildable and in what order, what it would ask) and claim or start nothing ("what would a run do", "plan the work"). A bare /atelier:work shows this menu and runs nothing.
 argument-hint: "run | plan"
-allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/instruments/atelier-menu/menu.py" work), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" rev-parse --show-toplevel), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" show HEAD:docs/method/session-open/session-open-prompt.md), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" status --porcelain -- docs/method/session-open/session-open-prompt.md)
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/instruments/atelier-menu/menu.py" work), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" ls-files --error-unmatch docs/method/session-open/session-open-prompt.md), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" show HEAD:./docs/method/session-open/session-open-prompt.md), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" log -1 --format=%h -- docs/method/session-open/session-open-prompt.md), Bash(git -C "${CLAUDE_PLUGIN_ROOT}" status --porcelain -- docs/method/session-open/session-open-prompt.md)
 ---
 
 <!--

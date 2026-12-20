@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the routers grant the git reads `work run` now names; `close.md` reads the same way, `160/1060` QC2 QC7)
+- **The grant matched the old step 1.** `skills/work/run.md` now finds the committed prompt with
+  `git ls-files --error-unmatch`, reads it with `show HEAD:./…` and names its commit with `log -1`.
+  The `work` and `session` routers still pre-approved only `rev-parse --show-toplevel` and
+  `show HEAD:…`, so a session without its own grant was asked for, or refused, each new read. Both
+  routers now grant the three reads in place of the old two; every one is read-only on the plugin's
+  own checkout. `skills/session/close.md` takes the same step 1, step 3 and reason, which it says it
+  shares with `work run`. A new test in `tools/test_subject_skills.py` fails when an action names a
+  plugin-root git command that its router does not grant.
+- **Adopter action.** None; the plugin carries the change.
+
 ### Fixed (2026-12-20 — `sweepscan` exempts the merge it says it exempts, `160/1400` SV2 SV5 SV6)
 - **A clean merge.** Git runs `pre-merge-commit`, not `pre-commit`, for a merge it writes itself, and
   `MERGE_HEAD` is not there yet, so a clean `git merge --no-ff` warned "takes the whole index" although the

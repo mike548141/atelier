@@ -39,8 +39,9 @@ RECORDS = ("docs/method/census/",)
 
 ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 PROMPT_REF = "docs/method/session-open/session-open-prompt.md"
-_GIT_READS = [f'Bash(git -C "{ROOT_VAR}" rev-parse --show-toplevel)',
-              f'Bash(git -C "{ROOT_VAR}" show HEAD:{PROMPT_REF})',
+_GIT_READS = [f'Bash(git -C "{ROOT_VAR}" ls-files --error-unmatch {PROMPT_REF})',
+              f'Bash(git -C "{ROOT_VAR}" show HEAD:./{PROMPT_REF})',
+              f'Bash(git -C "{ROOT_VAR}" log -1 --format=%h -- {PROMPT_REF})',
               f'Bash(git -C "{ROOT_VAR}" status --porcelain -- {PROMPT_REF})']
 
 
@@ -770,9 +771,31 @@ class TheReviewTextsStayInStep(unittest.TestCase):
         self.assertIn("another `--day`", flat)
 
     def test_work_run_step_one_handles_a_symbolic_link(self):
-        """PK15, as close.md learned it."""
-        flat = self.flat("skills/work/run.md")
-        self.assertIn("a root reached through a symbolic link prints the link's target", flat)
+        """PK15, as close.md learned it; read by ls-files since 160/1060 QC7,
+        which also holds for a nested or re-cased root."""
+        for path in ("skills/work/run.md", "skills/session/close.md"):
+            with self.subTest(path=path):
+                flat = self.flat(path)
+                self.assertIn("which also holds for a root reached through a "
+                              "symbolic link", flat)
+                self.assertIn("ls-files --error-unmatch", flat)
+                self.assertIn("show HEAD:./docs/method/session-open/", flat)
+                self.assertNotIn("rev-parse --show-toplevel", flat)
+
+    def test_every_git_command_the_prompt_reads_name_is_granted(self):
+        """160/1060 QC7 changed run.md's commands and left the routers'
+        grants on the old ones; each `git -C "${CLAUDE_PLUGIN_ROOT}" ...` a
+        session or work action names must be one its router pre-approves."""
+        import re
+        for subject, action in (("work", "run.md"), ("session", "close.md")):
+            with self.subTest(action=action):
+                text = (ROOT / "skills" / subject / action).read_text()
+                flat = re.sub(r"\s+", " ", text)
+                cmds = set(re.findall(r'`(git -C "\$\{CLAUDE_PLUGIN_ROOT\}" [^`]+)`', flat))
+                self.assertTrue(cmds)
+                granted = {g[len("Bash("):-1] for g in expected_grant(subject)
+                           if g.startswith("Bash(git ")}
+                self.assertEqual(cmds - granted, set())
 
     def test_the_fold_keys_its_run_twice_check_on_a_date_free_heading(self):
         """PK16 R5, PK18."""
