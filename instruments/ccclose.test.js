@@ -4073,7 +4073,9 @@ test('CL19: a branch created in the window at an old tip is the session\'s', () 
   const root = repo(w);
   sh(w, root, ['branch', 'fresh-but-empty']);
   transcript(w, 'sess-cl19');
-  const j = json(w, root, ['--session', 'sess-cl19']);
+  // The branch is made at the real clock, so the session is live: its window
+  // runs to now however long the suite has run.
+  const j = json(w, root, ['--session', 'sess-cl19'], { CLAUDE_CODE_SESSION_ID: 'sess-cl19' });
   assert.equal(j.by.branches.status, 'fail', j.by.branches.summary);
   assert.deepEqual(j.by.branches.items, ['fresh-but-empty (merged, not deleted; created in the window at an older tip)']);
 });
@@ -4169,7 +4171,8 @@ test('CV4: a worktree under the home prints as ~/ in check 1 too, with HOME spel
   const link = path.join(w.base, 'home-link');
   fs.symlinkSync(w.home, link);
   for (const home of [w.home + '/', link]) {
-    const j = json(w, root, ['--session', 'sess-cv4'], { HOME: home });
+    // The worktree is made at the real clock: a live session's window runs to now.
+    const j = json(w, root, ['--session', 'sess-cv4'], { HOME: home, CLAUDE_CODE_SESSION_ID: 'sess-cv4' });
     assert.ok(j.by.worktrees.items.length, home);
     for (const it of j.by.worktrees.items) assert.match(it, /^~\/wt \(wt-branch\)$/, home);
   }
