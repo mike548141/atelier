@@ -2276,9 +2276,12 @@ comment near its head, invisible when rendered:
 <!-- indexscan:maps dir=. match=*.py exclude=test_*.py -->
 ```
 
-`dir=` is relative to the index file (`.` for an index inside the directory it
-maps) and must stay inside `--root`. `match=` and `exclude=` are
-comma-separated globs on each **entry's name**; an entry is a file or a
+The first line is an example, not atelier's own sessions declaration, which
+carries no `before=`. `dir=` is relative to the index file (`.` for an index
+inside the directory it maps) and must stay inside `--root`, through a symlink
+too (exit 2 otherwise). `match=` and `exclude=` are comma-separated globs on
+each **entry's name**, with no braces (`{a,b}.md` is refused, exit 2, since a
+glob here would split it into two that match nothing); an entry is a file or a
 subdirectory directly inside `dir`, so an instrument that is a folder is one
 entry. `before=` is the frozen-record precedent: an entry whose name starts
 with an ISO date earlier than it is blameless, both for being listed and for the
@@ -2286,18 +2289,28 @@ date rule below (a line that links one is not date-checked, and counts under
 `by_before` when it would have fired, because every remedy for it edits a frozen
 record). The index file itself is always excluded. A file with no declaration is
 never checked, so the scanner cannot red a repo that has not declared one — an
-undeclared tree prints that it checked nothing and exits 0.
+undeclared tree prints that it checked nothing and exits 0. The one exception:
+a line that *starts* like a declaration (`<!-- indexscan:maps` at a line start,
+outside a fence) in any Markdown file must parse, or the scan exits 2, and the
+floor blocks on that on both planes even in a repo that never adopted the
+guard. A file that must quote the raw syntax at a line start goes in
+`.indexscanignore`. The summary line counts declarations whose `match=` finds
+nothing in a non-empty directory, so a dead glob shows as a number.
 
 **Listed** means a Markdown link (inline or a reference definition) resolving
 to the entry or into it, or an inline code span (whole, or its first word)
 naming it relative to the mapped directory, the index's directory or the root.
-Fenced code is skipped: a usage example is not a catalogue entry.
+Fenced code is skipped: a usage example is not a catalogue entry. Only fences:
+an indented code block or an HTML comment counts as listed, and an
+angle-bracket destination holding a space (`[e](<x/e f.md>)`) is not read.
 
 **Exemptions** are counted on every run, known zeros included. An allow marker
 lives **in the index**, where its readers see it: an HTML comment carrying
 `indexscan:allow:` then the entry's name then a reason. One marker exempts one
-entry; with no reason after the name it exempts nothing. A marker that exempts
-nothing — its entry is now listed, gone, or outside every `match=` — is
+entry; with no reason after the name it exempts nothing. A name unlisted in two
+mapped directories needs a marker each. A marker that exempts nothing — its
+entry is now listed, gone, outside every `match=`, or already exempted by
+another marker naming it — is
 reported as `stale-allow`, so a deferment written as "entry owed by finding X"
 announces itself the day the entry lands. `.indexscanignore` exempts a file
 from being read for declarations (a fixture tree quoting the syntax raw), each

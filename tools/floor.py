@@ -1554,10 +1554,15 @@ SCANNERS: tuple[Scanner, ...] = (
         # that no dated index line predates the file it links (the date rule,
         # `320/430`: the `why` below is what `--list` and a CI annotation print,
         # so it names both).
-        # OPT-IN PER INDEX — an index with no `indexscan:maps` declaration is
+        # ADOPTED PER INDEX — an index with no `indexscan:maps` declaration is
         # never read as one, so this line reaches every child on its next run
         # and checks nothing there until the child declares an index
-        # (`test_indexscan.py` pins the undeclared-repo pass at exit 0).
+        # (`test_indexscan.py` pins the undeclared-repo pass at exit 0). Not
+        # the registry's `opt_in`, which stays False: that word means a check
+        # a repo turns on in its floor file, and this one is on everywhere
+        # (IX8 (e), 160/700). One exception to "checks nothing": a line that
+        # starts like a declaration must parse, or the scan exits 2 and blocks
+        # (IX10).
         # Whole tree on both planes, like linkscan: the file that goes
         # unlisted is in the diff, the index that should name it often is not.
         # WARN-ONLY, adoption-first: `--warn` sits in the template exactly as

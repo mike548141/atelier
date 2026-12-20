@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `indexscan` stays inside `--root` and one marker exempts one entry, `160/700` IX2 IX3 IX5 IX8 IX10)
+- **The defects.** A committed symlink could lead a mapped `dir=` outside the repo, and the outside names were
+  printed as findings. One allow marker exempted a same-named entry in every mapped directory, and a second
+  marker for one entry was silently ignored. A glob with braces split into two that matched nothing and
+  passed clean; two declarations on one directory double-counted. `missing-dir` said "does not exist" of a
+  file, and the docstring, README and registry comment left out what a malformed declaration line does.
+- **The repairs.** A `dir=` that resolves outside `--root` exits 2; markers are spent one per entry and a
+  leftover is `stale-allow`; braces exit 2, and the summary counts declarations matching nothing in a
+  non-empty directory; entries count once; the wording says what counts as listed and that a line starting
+  like a declaration must parse or blocks.
+- **Adopter action.** None found: a probe of every child repo changed no exit code. A child with a duplicate
+  marker or a shared entry name may see a new warn-only finding.
+
 ### Fixed (2026-12-20 — `datescan`'s pin covers its edges and the board says what a softened count counts, `160/988` DQ1 DQ3 DQ5 DQ6 DQ8 DQ9 DQ10)
 - **The defects.** `BlockingSetPinned` held one fixture per check, so nine one-line narrowings of what blocks
   left the suite green, while four surfaces said it pinned every check. A softened check's board line said

@@ -217,6 +217,26 @@ class AllowMarker(Fixture):
         got, _ = self.scan()
         self.assertEqual(got, [("stale-allow", "nope.md")])
 
+    def test_one_marker_exempts_one_entry_not_its_namesake_elsewhere(self):
+        """IX3 (160/700): a name unlisted in two mapped directories needs a
+        marker each; the first marker used to exempt both."""
+        self.write("d/x/a.md")
+        self.write("d/y/a.md")
+        self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=*.md -->\n"
+                   "<!-- indexscan:maps dir=y match=*.md -->\n"
+                   "<!-- indexscan:allow: a.md owed by a fixture finding -->\n")
+        got, tally = self.scan()
+        self.assertEqual(got, [("unlisted", "d/y/a.md")])
+        self.assertEqual(tally.by_marker, 1)
+
+    def test_a_second_marker_for_one_entry_is_stale(self):
+        """IX3: a duplicate marker was silently ignored, never reported."""
+        self._index("<!-- indexscan:allow: b.md owed by one finding -->\n"
+                    "<!-- indexscan:allow: b.md owed by another finding -->")
+        got, tally = self.scan()
+        self.assertEqual(got, [("stale-allow", "b.md")])
+        self.assertEqual(tally.by_marker, 1)
+
     def test_the_shared_grammar_parses_it(self):
         self.assertEqual(indexscan.parse_allow("indexscan:allow: f.py why so"),
                          ("f.py", "why so"))
@@ -479,6 +499,7 @@ class Declarations(Fixture):
             "not key=value": "<!-- indexscan:maps dir=x match=* stray -->",
             "unclosed": "<!-- indexscan:maps dir=x match=*",
             "repeated key": "<!-- indexscan:maps dir=x dir=y match=* -->",
+            "braces": "<!-- indexscan:maps dir=x match={a,b}.md -->",
         }
         for label, line in cases.items():
             with self.subTest(label):
@@ -487,6 +508,56 @@ class Declarations(Fixture):
                 code, _, err = run(["--warn", "--root", str(self.root)])
                 self.assertEqual(code, 2, err)
                 self.assertIn("d/I.md:2", err)
+
+    def test_a_symlinked_dir_outside_root_exits_2_and_names_nothing(self):
+        """IX2 (160/700): `dir=` was contained textually only, so a committed
+        symlink inside the repo led the walk outside and printed the outside
+        directory's file names as findings."""
+        with tempfile.TemporaryDirectory() as outside:
+            Path(outside, "secret-name.md").write_text("x\n", encoding="utf-8")
+            (self.root / "d").mkdir(parents=True, exist_ok=True)
+            (self.root / "d" / "x").symlink_to(outside)
+            self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=*.md -->\n")
+            code, out, err = run(["--warn", "--root", str(self.root)])
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("d/I.md:2", err)
+            self.assertNotIn("secret-name", out + err)
+
+    def test_a_symlinked_dir_inside_root_is_still_mapped(self):
+        self.write("d/real/a.md")
+        (self.root / "d" / "x").symlink_to(self.root / "d" / "real")
+        self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=*.md -->\n")
+        got, _ = self.scan()
+        self.assertEqual(got, [("unlisted", "d/x/a.md")])
+
+    def test_a_dead_glob_on_a_non_empty_dir_is_a_visible_count(self):
+        """IX5: a declaration whose globs match nothing used to read as a
+        clean head with nothing to show for it."""
+        self.write("d/x/a.md")
+        self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=*.txt -->\n")
+        code, out, _ = run(["--root", str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("1 declaration(s) matching nothing in a non-empty "
+                      "directory", out)
+
+    def test_two_declarations_on_one_dir_count_each_entry_once(self):
+        """IX5: two declarations mapping one directory double-counted."""
+        self.write("d/x/a.md")
+        self.write("d/x/b.md")
+        self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=*.md -->\n"
+                   "<!-- indexscan:maps dir=x match=a* -->\n"
+                   "[a](x/a.md) [b](x/b.md)\n")
+        _, tally = self.scan()
+        self.assertEqual(tally.entries, 2)
+
+    def test_a_dir_that_is_a_file_says_so(self):
+        """IX8 (c): `missing-dir` said "does not exist" of a file."""
+        self.write("d/x")
+        self.write("d/I.md", "# i\n<!-- indexscan:maps dir=x match=* -->\n")
+        tally = indexscan.Tally()
+        findings = indexscan.scan_paths([self.root], self.root, tally)
+        self.assertEqual(["missing-dir"], [f.kind for f in findings])
+        self.assertIn("is a file", findings[0].detail)
 
     def test_an_unreasoned_ignore_glob_exits_2(self):
         self.write(".indexscanignore", "fixtures/\n")

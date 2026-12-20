@@ -697,7 +697,10 @@ class TestScannerLinePins(unittest.TestCase):
         t = m.Tally()
         self.assertEqual(t.summary(),
                          "  checked: 0 declaration(s) in 0 index file(s), 0 entr(ies) "
-                         "mapped, 0 dated index line(s) compared\n"
+                         "mapped, 0 dated index line(s) compared, "
+                         # 160/700 IX5: a dead glob shows as a number.
+                         "0 declaration(s) matching nothing in a non-empty "
+                         "directory\n"
                          # 115/130: the coverage line sits between the two.
                          "  coverage: 0 Markdown file(s) opened \u00b7 0 "
                          "declaration(s) checked \u2014 \u26a0\ufe0f scanned "

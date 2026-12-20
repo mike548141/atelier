@@ -66,8 +66,12 @@ carries either:
     `` `ccrepo` `` in a table cell.
 
 A usage example inside a fenced block is not a catalogue entry, so fences
-are skipped. Loose by design in the other direction: ANY such link or span
-counts, wherever it sits — a passing mention reads as an entry.
+are skipped. Only fences: an indented code block and an HTML comment are read
+like prose, so a link or span in either counts as listed (IX8, 160/700). A
+CommonMark angle-bracket destination holding a space, `[e](<x/e f.md>)`, is
+not read, so that entry stays unlisted. Loose by design in the other
+direction: ANY such link or span counts, wherever it sits — a passing mention
+reads as an entry.
 
 THE DATE RULE (kind `date-mismatch`). Opted into by the same declaration;
 an index whose lines carry no dates is never touched. It reads only the
@@ -124,7 +128,9 @@ subtraction is counted on the summary line, known zeros included:
         <!-- indexscan:allow: <entry> <reason> -->
     The shared grammar (`tools/allowmarker.py`, reason required); this
     scanner reads the reason's first word as the entry's name, so one
-    marker exempts exactly one entry (rule a). A marker naming no reason
+    marker exempts exactly one entry (rule a): an entry name unlisted in two
+    mapped directories needs a marker each, and a second marker naming an
+    entry another marker already exempts is `stale-allow` (IX3, 160/700). A marker naming no reason
     after the entry exempts nothing (rule c). A marker that exempts nothing
     — its entry is listed, gone, or outside every `match=` — is reported as
     `stale-allow`: an exemption that outlived its cause is drift too.
@@ -160,9 +166,15 @@ Exit codes (house contract):
   1  findings: an unlisted entry, a mapped directory that is gone, a
      misdated index line, a stale allow marker
   2  usage / config error — a malformed or unknown-key declaration, a `dir=`
-     escaping --root, a bad `before=` date, an unreasoned ignore glob, a path
-     that does not exist. NEVER downgraded by --warn: a declaration the
-     scanner cannot read is a check that is not running, not a clean pass.
+     escaping --root (textually or through a symlink), a glob with braces, a
+     bad `before=` date, an unreasoned ignore glob, a path that does not
+     exist. NEVER downgraded by --warn: a declaration the scanner cannot read
+     is a check that is not running, not a clean pass. So a line that merely
+     STARTS like a declaration, outside a fence in any Markdown file, blocks
+     on both floor planes in any repo, adopter or not (IX10, 160/700): a
+     half-typed or pasted placeholder declaration at a line start is read as
+     an attempt. A file that must quote the raw syntax goes in
+     `.indexscanignore`.
 
 Bounded: each file is read line by line (three times for a declaring index), a
 physical line past `MAX_LINE_CHARS` in chunks (a link straddling the cut is the
@@ -272,6 +284,9 @@ class Tally:
     by_before: int = 0
     files_by_glob: int = 0
     dated_lines: int = 0
+    # IX5 (160/700): declarations whose match= found nothing in a directory
+    # that has entries, so a dead glob shows as a number, not a clean head.
+    empty_matches: int = 0
     findings_over_cap: int = 0
     # 115/130 - coverage: every Markdown file opened to look for a declaration
     # (`indexes` above counts only those that declared one), so a tree where
@@ -341,7 +356,9 @@ class Tally:
     def summary(self) -> str:
         return (f"  checked: {self.declarations} declaration(s) in "
                 f"{self.indexes} index file(s), {self.entries} entr(ies) mapped, "
-                f"{self.dated_lines} dated index line(s) compared\n"
+                f"{self.dated_lines} dated index line(s) compared, "
+                f"{self.empty_matches} declaration(s) matching nothing in a "
+                f"non-empty directory\n"
                 + self.coverage() + "\n"
                 + report.suppressed_line(
                     [f"{self.by_marker} by allow-marker",
@@ -471,6 +488,13 @@ def _parse_decl(text: str, lineno: int, index_rel: str) -> Decl:
     def globs(key: str) -> tuple[str, ...]:
         if key not in fields:
             return ()
+        if "{" in fields[key] or "}" in fields[key]:
+            # IX5 (160/700): fnmatch has no braces, and `{a,b}.md` splits on
+            # its comma into two globs that match nothing: the silent
+            # narrowing the unknown-key error exists to refuse.
+            raise ConfigError(f"{where}: {key}={fields[key]!r} uses braces, "
+                              "which a glob here does not expand — list the "
+                              "globs with commas instead")
         out = tuple(g for g in fields[key].split(",") if g)
         if not out:
             raise ConfigError(f"{where}: {key}= names no glob")
@@ -488,7 +512,8 @@ def _parse_decl(text: str, lineno: int, index_rel: str) -> Decl:
 
 
 def discover(path: Path, index_rel: str, deferments: "list | None" = None
-             ) -> tuple[list[Decl], dict[str, int], list[tuple[int, str, str]]]:
+             ) -> tuple[list[Decl], dict[str, list[int]],
+                        list[tuple[int, str, str]]]:
     """Pass 1 over one Markdown file: its declarations, its unscoped allow
     markers (entry -> line) and the markers whose scope names a kind this
     scanner does not have, as `(line, kind, entry)`. Those exempt nothing and
@@ -499,7 +524,7 @@ def discover(path: Path, index_rel: str, deferments: "list | None" = None
     `deferments`, when given, collects the `review-by` of each marker read
     here (110/060 part 4); the caller keeps it only for a file that declares."""
     decls: list[Decl] = []
-    allows: dict[str, int] = {}
+    allows: dict[str, list[int]] = {}   # entry name -> marker lines (IX3)
     unknown: list[tuple[int, str, str]] = []
     for lineno, text, at_start in _unfenced(path):
         if "indexscan:" not in text:
@@ -515,7 +540,7 @@ def discover(path: Path, index_rel: str, deferments: "list | None" = None
         if hit[0]:
             unknown.append((lineno, hit[0], hit[1]))
         else:
-            allows.setdefault(hit[1], lineno)
+            allows.setdefault(hit[1], []).append(lineno)
     return decls, allows, unknown
 
 
@@ -526,6 +551,15 @@ def _entries(root: Path, mapped: str) -> set[str] | None:
     base = root / mapped if mapped else root
     if not base.is_dir():
         return None
+    # IX2 (160/700): `dir=` is refused textually when it climbs out of
+    # --root, but a committed symlink on the way could still lead outside,
+    # and the outside directory's names were printed as findings. Resolve,
+    # then contain.
+    try:
+        base.resolve().relative_to(root.resolve())
+    except ValueError:
+        raise ConfigError(f"dir={mapped or '.'!r} resolves outside --root "
+                          "through a symlink")
     names: set[str] = set()
     for p in filewalk.walk_files(base, SKIP_DIR_NAMES):
         try:
@@ -738,26 +772,33 @@ def _add(findings: list[Finding], tally: Tally, f: Finding) -> None:
 
 
 def check_index(path: Path, index_rel: str, decls: list[Decl],
-                allows: dict[str, int], root: Path, tally: Tally,
+                allows: dict[str, list[int]], root: Path, tally: Tally,
                 unknown: "Sequence[tuple[int, str, str]]" = ()) -> list[Finding]:
     findings: list[Finding] = []
     tally.indexes += 1
     candidates: dict[str, Decl] = {}       # repo-relative entry -> its declaration
     for d in decls:
         tally.declarations += 1
-        names = _entries(root, d.dir)
+        try:
+            names = _entries(root, d.dir)
+        except ConfigError as e:
+            raise ConfigError(f"{index_rel}:{d.line}: {e}")
         if names is None:
+            is_file = (root / d.dir).exists() if d.dir else False
             _add(findings, tally, Finding(
                 index_rel, d.line, "missing-dir", d.dir or ".",
-                "the declared directory does not exist — fix dir= or remove "
-                "the declaration"))
+                ("the declared directory is a file, not a directory"
+                 if is_file else "the declared directory does not exist")
+                + " — fix dir= or remove the declaration"))
             continue
+        matched = 0
         for name in sorted(names):
             entry = f"{d.dir}/{name}" if d.dir else name
             if entry == index_rel:
                 continue
             if not any(fnmatch.fnmatchcase(name, g) for g in d.match):
                 continue
+            matched += 1
             if any(fnmatch.fnmatchcase(name, g) for g in d.exclude):
                 tally.by_exclude += 1
                 continue
@@ -766,17 +807,23 @@ def check_index(path: Path, index_rel: str, decls: list[Decl],
                 if m and m.group(1) < d.before:
                     tally.by_before += 1
                     continue
-            tally.entries += 1
-            candidates.setdefault(entry, d)
+            if entry not in candidates:     # two declarations, one dir (IX5)
+                tally.entries += 1
+                candidates[entry] = d
+        if names and not matched:
+            tally.empty_matches += 1
     listed = _references(path, index_rel, {d.dir for d in decls}, set(candidates))
-    used: set[str] = set()
+    # IX3 (160/700): one marker exempts exactly one entry. A name unlisted in
+    # two mapped directories needs a marker each, and a second marker naming
+    # an entry another already exempts is left over, so reported stale.
+    unspent = {name: list(lines) for name, lines in allows.items()}
     for entry, d in sorted(candidates.items()):
         if entry in listed:
             continue
         name = posixpath.basename(entry)
-        if name in allows:
+        if unspent.get(name):
+            unspent[name].pop(0)
             tally.note_marker("unlisted")
-            used.add(name)
             continue
         _add(findings, tally, Finding(
             index_rel, d.line, "unlisted", entry,
@@ -790,12 +837,13 @@ def check_index(path: Path, index_rel: str, decls: list[Decl],
             f"this marker's scope {kind!r} names no kind indexscan has — it "
             f"exempts nothing; the unscoped form exempts an unlisted entry, "
             f"'{DATE_KIND}:' a misdated line — fix the scope or remove it"))
-    for name, line in sorted(allows.items(), key=lambda kv: kv[1]):
-        if name not in used:
-            _add(findings, tally, Finding(
-                index_rel, line, "stale-allow", name,
-                "this allow marker exempts nothing — the entry is listed, "
-                "gone, or outside every match= — remove it"))
+    for line, name in sorted((ln, n) for n, lines in unspent.items()
+                             for ln in lines):
+        _add(findings, tally, Finding(
+            index_rel, line, "stale-allow", name,
+            "this allow marker exempts nothing — the entry is listed, "
+            "gone, outside every match=, or already exempted by another "
+            "marker — remove it"))
     return findings
 
 
@@ -891,7 +939,8 @@ def _main(argv: list[str] | None = None) -> int:
             "checked": {"indexes": tally.indexes,
                         "declarations": tally.declarations,
                         "entries": tally.entries,
-                        "dated_lines": tally.dated_lines},
+                        "dated_lines": tally.dated_lines,
+                        "empty_matches": tally.empty_matches},
             "coverage": tally.coverage_json(),
             "suppressed": {"by_allow_marker": tally.by_marker,
                            "by_allow_marker_kind": dict(

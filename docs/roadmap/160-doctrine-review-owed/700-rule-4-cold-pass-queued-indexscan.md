@@ -44,3 +44,20 @@
             an entry's file is deleted; IX10 (minor) formed at reconcile.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): IX2 IX3 IX5
+        IX8 IX10 — a mapped `dir=` that resolves outside `--root` through a
+        symlink exits 2 and names nothing outside (IX2); one marker exempts
+        one entry, so a namesake in another mapped directory needs its own
+        and a duplicate marker is `stale-allow` (IX3); a glob with braces
+        exits 2, a declaration matching nothing in a non-empty directory is
+        counted on the summary line, and two declarations on one directory
+        count each entry once (IX5); the docstring and README say indented
+        code and HTML comments count as listed and a spaced angle-bracket
+        destination is not read, `missing-dir` says when the path is a file,
+        the README example's `before=` is marked as not atelier's, and the
+        registry comment no longer says "opt-in" beside `opt_in=False` (IX8
+        a, b, c, e, f; d and g left, harmless and immaterial as the reviewer
+        said); the README and docstring say a line that starts like a
+        declaration must parse or blocks, with `.indexscanignore` as the
+        escape (IX10). Probed 24 child repos with `--warn`: 24 exit the same
+        before and after. Re-check owed, in a drain he orders.
