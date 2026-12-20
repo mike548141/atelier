@@ -2534,6 +2534,19 @@ class FourthRenderStateTest(unittest.TestCase):
         self.assertEqual(_states("hook", cfg, INSIDE_EVERY_PERIOD)
                          ["attribscan"], "advisory")
 
+    def test_a_softened_attribscan_still_reads_the_push_on_ci(self):
+        """160/1330 AT4: a `--staged` form on CI read an empty diff."""
+        s = floor.BY_NAME["attribscan"]
+        self.assertIn("--staged", floor.advisory_form(s, "hook"))
+        ci = floor.advisory_form(s, "ci")
+        self.assertNotIn("--staged", ci)
+        self.assertIn("--warn", ci)
+        self.assertEqual(ci[ci.index("--range") + 1], "pushed")
+        self.assertEqual(s.ci[s.ci.index("--range") + 1], "pushed")   # AT5
+        for other in floor.SCANNERS:
+            if other.advisory_ci is None:
+                self.assertEqual(floor.advisory_form(other, "ci"), other.advisory)
+
     def test_the_board_prints_the_date_and_no_green_tick(self):
         board = floor.render([floor.Result(
             "attribscan", floor.WARNS_UNTIL, 0, warns_until="2027-02-08")],

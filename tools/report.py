@@ -920,6 +920,15 @@ def _diff_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k != "GIT_DIFF_OPTS"}
 
 
+def pinned_diff(root: Path, *args: str) -> subprocess.CompletedProcess:
+    """`git -C root diff <args>` with the pins and environment of
+    `STAGED_DIFF_CMD`, for a plane that compares two revisions: a user's
+    `diff.interHunkContext`, `diff.suppressBlankEmpty` or `GIT_DIFF_OPTS` then
+    cannot reshape the diff the reader parses (160/1330 AT7)."""
+    return subprocess.run(["git", "-C", str(root), *_DIFF_PINS, "diff", *args],
+                          capture_output=True, env=_diff_env())
+
+
 _HUNK_RX = re.compile(
     r"^@@ -\d+(?:,(?P<old_n>\d+))? \+(?P<new_start>\d+)(?:,(?P<new_n>\d+))? @@")
 

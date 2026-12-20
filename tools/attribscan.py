@@ -22,7 +22,8 @@ WHAT COUNTS. An attribution is, case-insensitively, the word `ruled` (never
 directive`, `the owner's ...`, `the principal's ...`; `he directed|instructed`;
 and, case-sensitively, a capitalised name's `ruling` or `directive`. Evidence,
 in the same block (the lines of the same paragraph or list item, at most three
-either side, inline code removed so an example in backticks is not a quote): a
+either side, inline code removed so an example in backticks is not a quote, its
+backticks paired over the paragraph so a span may wrap a line): a
 quotation in double quotes straight or curly, a `>` blockquote line, a citation
 (`ADR` and a number, `decisions/`, `sessions/`, `transcript`, `session` and a
 hex id, a board id such as `060/030`), or a demotion (`an agent's decision`, `the run's choice`, and the like:
@@ -30,7 +31,7 @@ hex id, a board id such as `060/030`), or a demotion (`an agent's decision`, `th
 `decision|choice|reading|call|judgement`).
 
 WHAT IT IGNORES, deliberately. Fenced code and inline code spans (a quoted
-example is not a claim). `>` blockquote lines as attributions (a blockquote is a
+example is not a claim). A symlinked file on the whole-tree plane. `>` blockquote lines as attributions (a blockquote is a
 quotation of somebody). `docs/ROADMAP.md` when `docs/roadmap/` exists (the
 board's generated index: its lines are the item files', and counting both would
 count one claim twice).
@@ -41,9 +42,15 @@ so a check that reddened on one would be a check nobody could clear.
   --staged       the hook plane: lines this commit adds, read against the index
                  copy of the file (context for the block comes from the whole
                  file, not only the added line).
-  --against REV  the CI plane (`harvestscan`'s convention): lines added between
-                 REV and HEAD. On the first commit `HEAD^` does not exist and the
-                 run passes and says so.
+  --range pushed the CI plane: lines the push adds, from the event's `before` or
+                 a pull request's base (`commitmsg.pushed_range`), so a push of
+                 three commits is not judged by its tip; `HEAD^` when no base
+                 is known, and it says so (160/1330 AT5).
+  --against REV  lines added between REV and HEAD. On the first commit `HEAD^`
+                 does not exist and the run passes and says so.
+An added line whose words the same diff also removes is old text, not judged
+again: a moved or renamed file, a split log, a re-wrapped paragraph (160/1330
+AT3). A line with a word changed is new text and is read.
   (neither)      whole tree, REPORT ONLY: exit 0 however many it finds, for
                  measuring what share of a repo's records carry the form.
 
@@ -66,7 +73,9 @@ it (`docs` by default, narrowed or widened by `.atelier-floor.json`).
 
 Exit codes: 0 nothing blocking (clean, a warning before the date, `--warn`, or
 any whole-tree run) · 1 a finding on the staged or CI plane on or after the
-date · 2 the scan itself is broken (a broken scan is not a pass).
+date · 2 the scan itself is broken (a broken scan is not a pass). `--json`'s
+`clean` says the same as the exit code, nothing blocking: a whole-tree run with
+findings is `"clean": true` and lists them under `findings` (160/1330 AT14).
 
 Stdlib-only, like every sibling.
 """
@@ -84,6 +93,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allowmarker  # noqa: E402
+import commitmsg  # noqa: E402
 import filewalk  # noqa: E402
 import report  # noqa: E402
 
@@ -118,8 +128,15 @@ _ROLE_RX = re.compile(
     r"\b(?:his|the\s+owner['’]s|the\s+principal['’]s)\s+"
     r"(?:ruling|instruction|directive)\b|\bhe\s+(?:directed|instructed)\b",
     re.IGNORECASE)
+# A capital and a letter, beyond ASCII (160/1330 AT10): `Ngāio`, `Ōtaki`,
+# `McDonald`. `re` has no Unicode-category class, so the capitals of Latin-1 and
+# Latin Extended-A are listed from `str.isupper`, and a letter is any word
+# character that is not a digit or `_`.
+_UP = "[A-Z" + "".join(chr(c) for c in range(0xC0, 0x250) if chr(c).isupper()) + "]"
+_LETTER = r"[^\W\d_]"
 # Case-sensitive on purpose: a capitalised word before `'s ruling` is a name.
-_NAME_RULING_RX = re.compile(r"\b[A-Z][a-z]+['’]s\s+(?:ruling|directive)\b")
+_NAME_RULING_RX = re.compile(
+    rf"\b{_UP}{_LETTER}+['’]s\s+(?:ruling|directive)\b")
 
 # A bare `ruled` is an attribution only when the same sentence names the
 # principal (a pronoun or role word; a name right before it; `ruled by Name`,
@@ -130,11 +147,11 @@ _NAME_RULING_RX = re.compile(r"\b[A-Z][a-z]+['’]s\s+(?:ruling|directive)\b")
 _PRINCIPAL_WORD_RX = re.compile(r"\b(?:he|him|his|himself|owner|principal)\b",
                                 re.IGNORECASE)
 _NAME_BEFORE_RX = re.compile(
-    r"(?<![\w'’-])([A-Z][A-Za-z]{2,})(?:\s+(?:and|&)\s+[A-Z][A-Za-z]+)?\s+"
+    rf"(?<![\w'’-])({_UP}{_LETTER}{{2,}})(?:\s+(?:and|&)\s+{_UP}{_LETTER}+)?\s+"
     r"(?:(?:\w+ly|also|then|later|had|has|have|first|again|already|just|now|"
     r"himself|herself)\s+)*$")
 _RULED_BY_NAME_RX = re.compile(
-    r"^ruled\s*(?:\(\s*)?(?:by\s+)?(?:the\s+)?([A-Z][A-Za-z]+)", re.IGNORECASE)
+    rf"^ruled\s*(?:\(\s*)?(?:by\s+)?(?:the\s+)?({_LETTER}{{2,}})", re.IGNORECASE)
 _RULED_DATED_RX = re.compile(r"^ruled(?:\s+on)?\s+\d{4}-\d\d-\d\d\b", re.IGNORECASE)
 _NOT_A_NAME = frozenset(n.lower() for n in (
     "Claude", "Fable", "Opus", "Sonnet", "Haiku", "Mythos", "Codex", "Gemini",
@@ -409,6 +426,32 @@ def _strip_code(text: str) -> str:
     return _INLINE_CODE_RX.sub(" ", text)
 
 
+def _blank(m: re.Match) -> str:
+    return re.sub(r"[^\n]", " ", m.group(0))
+
+
+def _code_free_lines(lines: list[str], fenced: set[int]) -> list[str]:
+    """Every line with its inline code spans blanked to spaces, the spans
+    paired over the whole paragraph rather than line by line, because a span
+    may wrap across a line break (160/1330 AT15): read one line at a time, the
+    closing backtick at the top of the next line pairs with the wrong opener
+    and an example of the grammar in backticks is read as prose. Lengths and
+    line breaks are kept, so an offset into a line means the same in both."""
+    out = list(lines)
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip() or i in fenced:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(lines) and lines[j + 1].strip() and j + 1 not in fenced:
+            j += 1
+        joined = _INLINE_CODE_RX.sub(_blank, "\n".join(lines[i:j + 1]))
+        out[i:j + 1] = joined.split("\n")
+        i = j + 1
+    return out
+
+
 def _quote_crosses_edge(text: str) -> bool:
     """An odd number of quote marks: a quotation opens or closes past the block
     (a long quotation of his words runs more lines than the window holds)."""
@@ -432,13 +475,17 @@ def _quote_opens_near(para: str, para_first_line: int, i: int) -> bool:
 
 
 def _has_evidence(block: list[str], sentence: str = "",
-                  quote_near: bool = False) -> bool:
+                  quote_near: bool = False,
+                  code_free: list[str] | None = None) -> bool:
+    """`code_free` is `block` with its inline code blanked (`_code_free_lines`);
+    without it each line is stripped on its own."""
     if any(_is_blockquote(ln) for ln in block):
         return True
     joined = "\n".join(block)
-    text = _strip_code(joined)
-    if any(_SHORT_QUOTE_RX.search(ln) and _SAID_RX.search(ln)
-           for ln in (_strip_code(x) for x in block)):
+    if code_free is None:
+        code_free = [_strip_code(x) for x in block]
+    text = "\n".join(code_free)
+    if any(_SHORT_QUOTE_RX.search(ln) and _SAID_RX.search(ln) for ln in code_free):
         return True
     if quote_near:
         return True
@@ -512,16 +559,19 @@ def _is_decision_record(path: str) -> bool:
     return "decisions" in path.replace("\\", "/").split("/")[:-1]
 
 
-def _first_claim(lines: list[str], i: int, fenced: set[int]
+def _first_claim(lines: list[str], i: int, fenced: set[int],
+                 code_free: list[str] | None = None
                  ) -> tuple[str, str, bool] | None:
     """(the attribution word of line `i` that is a claim, its sentence, whether
     a quotation of his opens near it), or None."""
-    text = _strip_code(lines[i])
+    if code_free is None:
+        code_free = _code_free_lines(lines, fenced)
+    text = code_free[i]
     cands = _candidates(text)
     if not cands:
         return None
     plo, phi = _para_range(lines, i, fenced)
-    stripped = [_strip_code(ln) for ln in lines[plo:phi + 1]]
+    stripped = code_free[plo:phi + 1]
     para = "\n".join(stripped)
     base = sum(len(x) + 1 for x in stripped[:i - plo])
     for kind, start, end, word in cands:
@@ -543,6 +593,7 @@ def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None,
         return []
     lines = text.splitlines()
     fenced = _fenced(lines)
+    code_free = _code_free_lines(lines, fenced)
     findings: list[Finding] = []
     for i, line in enumerate(lines):
         lineno = i + 1
@@ -550,17 +601,18 @@ def scan_text(text: str, path: str, lines_of_interest: set[int] | None = None,
             continue
         if i in fenced or _is_blockquote(line):
             continue
-        claim = _first_claim(lines, i, fenced)
+        claim = _first_claim(lines, i, fenced, code_free)
         if claim is None:
             continue
         word, sentence, quote_near = claim
         info: dict = {}
         lo, hi = _block_bounds(lines, i, info)
         block = lines[lo:hi + 1]
+        block_free = code_free[lo:hi + 1]
         # A block read past a colon or a heading may end inside a long quotation.
         quote_near = quote_near or (info.get("extended", False)
-                                    and _quote_crosses_edge(_strip_code("\n".join(block))))
-        if _has_evidence(block, sentence, quote_near):
+                                    and _quote_crosses_edge("\n".join(block_free)))
+        if _has_evidence(block, sentence, quote_near, block_free):
             continue
         if allowmarker.present(ALLOW_RX, "\n".join(block)):
             if marker_deferments is not None:
@@ -609,6 +661,71 @@ def _note_read(cov: dict | None, text: str) -> None:
         cov["lines"] = cov.get("lines", 0) + len(text.splitlines())
 
 
+_HUNK_COUNTS_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.split())
+
+
+def removed_text(raw: bytes) -> str:
+    """Every removed line of a `--unified=0` diff, whitespace collapsed and
+    joined by single spaces, in diff order: the text the diff takes away
+    (160/1330 AT3)."""
+    parts: list[str] = []
+    old_rem = new_rem = 0
+    for b in raw.split(b"\n"):
+        line = b.decode("utf-8", "replace")
+        if line.endswith("\r"):
+            line = line[:-1]
+        if old_rem or new_rem:
+            kind = line[:1]
+            if kind == "-" and old_rem:
+                old_rem -= 1
+                parts.append(_norm(line[1:]))
+            elif kind == "+" and new_rem:
+                new_rem -= 1
+            elif kind == " ":
+                old_rem, new_rem = max(old_rem - 1, 0), max(new_rem - 1, 0)
+            continue
+        m = _HUNK_COUNTS_RX.match(line)
+        if m:
+            old_rem = 1 if m.group(1) is None else int(m.group(1))
+            new_rem = 1 if m.group(2) is None else int(m.group(2))
+    return " ".join(p for p in parts if p)
+
+
+def drop_moved(linenos: set[int], text: str, removed: str) -> set[int]:
+    """`linenos` less the added lines whose text the same diff also removes:
+    a line moved to another file, a file renamed or split, or a paragraph
+    re-wrapped is old text, and "additions only" means it is not judged again
+    (160/1330 AT3). The test is on words, whitespace collapsed, so a line
+    re-wrapped from the end of one old line and the start of the next still
+    matches. An edited line, a single word changed, is new text and is read."""
+    if not removed:
+        return linenos
+    lines = text.splitlines()
+    kept = set()
+    for n in linenos:
+        t = _norm(lines[n - 1]) if 0 < n <= len(lines) else ""
+        if t and t in removed:
+            continue
+        kept.add(n)
+    return kept
+
+
+def _staged_removed(root: Path) -> str:
+    """The removed text of the staged change, every `.md` path and deletion
+    included, renames not followed (so a moved file's old lines are here)."""
+    out = report.pinned_diff(root, "--cached", "--unified=0", "--no-color",
+                             "--no-ext-diff", "--no-relative", "--no-renames",
+                             "--src-prefix=a/", "--dst-prefix=b/", "--", "*.md")
+    if out.returncode != 0:
+        raise ConfigError("git diff --cached failed: "
+                          f"{out.stderr.decode('utf-8', 'replace').strip()}")
+    return removed_text(out.stdout)
+
+
 def scan_staged(root: Path, paths: list[str],
                 cov: dict | None = None,
                 marker_deferments: list | None = None
@@ -620,6 +737,7 @@ def scan_staged(root: Path, paths: list[str],
         raise SystemExit(rc)
     findings: list[Finding] = []
     scanned = 0
+    removed: str | None = None
     for rel, linenos in sorted(kept.items()):
         if not rel.endswith(".md") or _is_generated_board(root, rel):
             continue
@@ -627,6 +745,9 @@ def scan_staged(root: Path, paths: list[str],
             text = stream.read().decode("utf-8", "replace")
         scanned += 1
         _note_read(cov, text)
+        if removed is None:
+            removed = _staged_removed(root)
+        linenos = drop_moved(linenos, text, removed)
         findings.extend(scan_text(text, rel, linenos, marker_deferments))
     return findings, scanned
 
@@ -651,15 +772,16 @@ def scan_against(root: Path, rev: str, paths: list[str],
         if rev == "HEAD^" and not _has_parent(root):
             return [], 0, "first commit: nothing to compare"
         raise ConfigError(f"cannot resolve revision {rev!r}; refusing to pass over it")
-    diff = _git(root, "diff", "--unified=0", "--no-ext-diff", "--no-color",
-                "--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
-                rev, "HEAD", "--", "*.md")
+    diff = report.pinned_diff(root, "--unified=0", "--no-ext-diff", "--no-color",
+                              "--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
+                              rev, "HEAD", "--", "*.md")
     if diff.returncode != 0:
         raise ConfigError(f"git diff failed: {diff.stderr.decode('utf-8', 'replace').strip()}")
     scopes = _rel_scopes(root, paths)
     added: dict[str, set[int]] = {}
     for rel, lineno, _text in report.parse_added_lines(diff.stdout):
         added.setdefault(rel, set()).add(lineno)
+    removed = removed_text(diff.stdout)
     findings: list[Finding] = []
     scanned = 0
     for rel, linenos in sorted(added.items()):
@@ -673,8 +795,24 @@ def scan_against(root: Path, rev: str, paths: list[str],
         scanned += 1
         text = show.stdout.decode("utf-8", "replace")
         _note_read(cov, text)
+        linenos = drop_moved(linenos, text, removed)
         findings.extend(scan_text(text, rel, linenos, marker_deferments))
     return findings, scanned, ""
+
+
+def scan_pushed(root: Path, paths: list[str], cov: dict | None = None,
+                marker_deferments: list | None = None
+                ) -> tuple[list[Finding], int, str]:
+    """The CI plane over the whole push (160/1330 AT5): the lines added since
+    the event's `before` (or a pull request's base), worked out as the message
+    plane's checks do (`commitmsg.pushed_range`). With no event, or a base not
+    in the clone, it reads `HEAD^` and says so; on a first commit, nothing."""
+    spec, why = commitmsg.pushed_range(root)
+    if not spec or spec == "HEAD":
+        return [], 0, "first commit: nothing to compare"
+    base = spec[:-len("..HEAD")] if spec.endswith("..HEAD") else "HEAD^"
+    findings, scanned, note = scan_against(root, base, paths, cov, marker_deferments)
+    return findings, scanned, (f"{why}; {note}" if why and note else why or note)
 
 
 def scan_tree(root: Path, paths: list[str],
@@ -692,9 +830,15 @@ def scan_tree(root: Path, paths: list[str],
     for target in targets:
         files = [target] if target.is_file() else filewalk.walk_files(target, _SKIP_DIRS)
         for path in files:
-            if path.suffix != ".md" or not path.is_file():
+            # A symlinked file is not read (160/1330 AT12): one pointing out of
+            # the repo has no repo path, and one pointing at an in-repo file
+            # would read that file under a `.md` name.
+            if path.suffix != ".md" or path.is_symlink() or not path.is_file():
                 continue
-            rel = path.resolve().relative_to(root).as_posix()
+            try:
+                rel = path.resolve().relative_to(root).as_posix()
+            except ValueError:
+                continue
             if _is_generated_board(root, rel):
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -718,9 +862,11 @@ def render(findings: list[Finding], *, blocking: bool, mode: str, scanned: int,
             NAME, f"{where}no attribution to the principal without his words "
                   f"({scanned} file(s) read)."))
     elif blocking:
+        # The CI plane blocks a build, not a commit (160/1330 AT14).
         lines.append(report.findings_head(
             NAME, len(findings), "unquoted attribution(s)",
-            " in added lines — commit blocked."))
+            " in added lines — commit blocked." if mode == "staged"
+            else " in added lines — blocked."))
     elif mode == "tree":
         lines.append(
             f"⚠ {NAME}: {len(findings)} unquoted attribution(s) in the tree "
@@ -729,12 +875,18 @@ def render(findings: list[Finding], *, blocking: bool, mode: str, scanned: int,
         lines.append(
             f"⚠ {NAME}: {len(findings)} unquoted attribution(s) in added lines "
             f"(warning; blocking from {until}).")
+    if findings and note:
+        lines.append(f"  ({note})")
     for f in findings[:MAX_LISTED]:
-        lines.append(f"  {f.path}:{f.line}  [{f.word}] {f.excerpt}")
+        # The path is tracked text a pull request can land, as the excerpt
+        # is (160/1330 AT6).
+        lines.append(f"  {report.safe_text(f.path)}:{f.line}  [{f.word}] {f.excerpt}")
     if len(findings) > MAX_LISTED:
         lines.append(report.over_cap_line(len(findings) - MAX_LISTED, MAX_LISTED))
     if findings:
-        lines.append("  Quote him, cite where his words live, say it is an "
+        # The citation first (160/1330 AT13): it puts no words of his
+        # beside his name in a public record.
+        lines.append("  Cite where his words live, quote him, say it is an "
                      "agent's decision, or add '"
                      f"<!-- {ALLOW_MARKER}: <reason> -->'.")
     return "\n".join(lines)
@@ -754,6 +906,9 @@ def _main(argv: list[str] | None) -> int:
                     help="the hook plane: lines this commit adds")
     ap.add_argument("--against", default=None, metavar="REV",
                     help="the CI plane: lines added between REV and HEAD")
+    ap.add_argument("--range", choices=["pushed"], default=None,
+                    help="the CI plane over the whole push: lines added since "
+                         "the event's base (HEAD^ when none is known)")
     ap.add_argument("--warn", action="store_true",
                     help="report findings but exit 0 for them")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
@@ -763,8 +918,9 @@ def _main(argv: list[str] | None) -> int:
 
     if args.selftest:
         return report.quiet_selftest(NAME, _selftest)
-    if args.staged and args.against is not None:
-        return report.broken(NAME, "--staged and --against are mutually exclusive")
+    if sum((args.staged, args.against is not None, args.range is not None)) > 1:
+        return report.broken(NAME, "--staged, --against and --range are mutually "
+                                   "exclusive")
 
     root = Path(args.root).resolve()
     rc = report.refuse_missing_root(NAME, root, args.root)
@@ -787,6 +943,9 @@ def _main(argv: list[str] | None) -> int:
     elif args.against is not None:
         findings, scanned, note = scan_against(root, args.against, args.paths, cov,
                                                   marker_deferments)
+        mode = "against"
+    elif args.range is not None:
+        findings, scanned, note = scan_pushed(root, args.paths, cov, marker_deferments)
         mode = "against"
     else:
         findings, scanned, touched = scan_tree(root, args.paths, cov, marker_deferments)

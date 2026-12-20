@@ -55,6 +55,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `remote.visibility` in `skills/repo/instance.yaml.example`. The rule itself is unchanged.
 - **Adopter action.** None.
 
+### Fixed (2026-12-20 — `attribscan` does not re-judge moved text, reads the whole push on CI, and its softened form reads something there, `160/1330` AT3 to AT10, AT12 to AT15)
+- **The defects.** "Additions only" did not hold: a moved, renamed or split record and a re-wrapped paragraph
+  were judged again as new lines. CI judged a push by its last commit, and the advisory form a child may
+  declare read the staged diff there, which on CI is empty. The CI diff took a user's diff settings and
+  `GIT_DIFF_OPTS`, and crashed where the staged plane read cleanly. A printed path could carry terminal
+  controls. A name with a macron or an inner capital was not read, a code span wrapped across a line was read
+  as prose, and a symlinked file crashed the whole-tree run or was read through. CI said "commit blocked", the
+  remedy led with "Quote him", and the README's copy of the grammar carried no stamp.
+- **The repairs.** An added line whose words the same diff also removes is not judged; a line with a word
+  changed still is. A new `--range pushed` reads from the event's base (`HEAD^` when none is known, and it
+  says so); the floor's CI form uses it, and a new per-plane `advisory_ci` gives the softened form the same
+  reach. The CI diff takes the staged plane's pins (`report.pinned_diff`). Paths pass through `safe_text`;
+  names read beyond ASCII; code spans pair over the paragraph; symlinked files are skipped. CI says
+  "blocked", the remedy leads with the citation, `--json`'s `clean` is defined, and the README copy is stamped.
+  A scope test and a moved-file test fill AT9's gaps. AT8's damaged heading had already gone.
+- **Not built.** AT1 (whether the date stands) and AT16 (one marker per block) change what blocks: his choice.
+- **Adopter action.** None: the check warns until 2027-02-08, so no exit code moves today.
+
 ### Fixed (2026-12-20 — `pathscan`, `linkscan` and `leakscan` end a line where `splitlines()` does, and the windowed path keeps its word, `160/640` BP1 to BP6, BP8 to BP11)
 - **The defects.** The streaming readers split on LF alone, so a lone-CR file was one line: in `pathscan` a
   fence at its top silenced it (60,000 findings became none), and in `linkscan` and `leakscan` one

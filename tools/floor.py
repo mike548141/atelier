@@ -614,6 +614,10 @@ class Scanner:
     # check. See the class docstring. Keyword-only in practice, so the
     # registry's existing positional entries need no edit.
     msg: list[str] | None = None
+    # The advisory form on the CI plane, where it differs from `advisory`: a
+    # form that reads the staged diff reads nothing on CI, whose index is HEAD
+    # (160/1330 AT4). None means `advisory` serves both planes.
+    advisory_ci: list[str] | None = None
     # What this check states about itself (`Declares`, above). None is
     # *missing*: the state a child's `local` check is in until it declares.
     declares: "Declares | None" = None
@@ -1610,8 +1614,10 @@ SCANNERS: tuple[Scanner, ...] = (
         "attribscan",
         # 320/100, slice 2 of 320/810 (the principal, 2026-11-09: "all six,
         # warnings at first and then move to blocking action"). Reads ADDED
-        # lines only on both planes, the hook against the index and CI against
-        # its parent (harvestscan's convention): a record's old `ruled` cannot
+        # lines only on both planes, the hook against the index and CI over the
+        # whole push (`--range pushed`, the message plane's convention, so a
+        # push of three commits is not judged by its tip alone, 160/1330 AT5;
+        # `HEAD^` where no base is known): a record's old `ruled` cannot
         # be fixed without rewriting the record, so history is measured
         # (`attribscan` with no plane flag, exit 0), never gated. The warning
         # period is ON THE DATE in attribscan (`ATTRIBUTION_WARN_UNTIL`), so
@@ -1622,11 +1628,14 @@ SCANNERS: tuple[Scanner, ...] = (
         # constant, so the board prints "warns until <date>" read from the
         # scanner, and `✅ enforced` from the day it blocks (115/550 item 1).
         hook=["--staged", "--root", "{root}", "{scope}"],
-        ci=["--against", "HEAD^", "--root", "{root}", "{scope}"],
+        ci=["--range", "pushed", "--root", "{root}", "{scope}"],
         # A child may soften it for adoption, with a why and a review-by, like
         # the other judgement-adjacent prose checks. A floor-level softening
-        # selects this argv on both planes; on CI that is an empty diff.
+        # selects `advisory` on the hook plane and `advisory_ci` on CI, which
+        # reads the push as the enforced form does (160/1330 AT4: a `--staged`
+        # form on CI read an empty diff and said nothing).
         advisory=["--warn", "--staged", "--root", "{root}", "{scope}"],
+        advisory_ci=["--warn", "--range", "pushed", "--root", "{root}", "{scope}"],
         why="an attribution to the principal carries a quotation of him, a "
             "citation of where he said it, or says it is an agent's decision",
         default_scope="docs",
@@ -1876,6 +1885,14 @@ def forbidden_flags(args: list[str]) -> list[str]:
     return bad
 
 BY_NAME = {s.name: s for s in SCANNERS}
+
+
+def advisory_form(scanner: Scanner, plane: str) -> list[str] | None:
+    """The argv a child's advisory declaration selects on `plane`: the entry's
+    `advisory_ci` on CI where it has one (160/1330 AT4), else `advisory`."""
+    if plane == "ci" and scanner.advisory_ci is not None:
+        return scanner.advisory_ci
+    return scanner.advisory
 # A check named here reads a signal that exists only inside a commit, so it has
 # no CI form by design. Named, not inferred from a None, so a dropped `ci=` on
 # any other entry still fails the selftest.
@@ -3505,7 +3522,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
         # report-only there and its advisory form has no message file to read,
         # so it keeps its CI argv.
         if state == "advisory" and not (plane == "ci" and scanner.msg is not None):
-            base = scanner.advisory
+            base = advisory_form(scanner, plane)
         else:
             base = scanner.template(plane)
 

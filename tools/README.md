@@ -2446,10 +2446,14 @@ than `overruled` or `ruled out`), `his ruling|instruction|directive`, `the owner
 - **A decision record is exempt**: a file with a `decisions` path component is the
   record of the decision, so it is never scanned.
 
-Beside it means the same list item (the innermost one; its whole length, up to 8
-lines either side) or, outside a list, the same paragraph, at most three lines
-either side. After a line ending in a colon, or when the claim is a heading, the
-block runs on across a blank line, up to 6 lines. Inline code is removed first.
+*A copy of the docstring's WHAT COUNTS in `tools/attribscan.py`, which is the
+source; copied 2026-12-20.* Beside it means the same list item (the innermost one;
+its whole length, up to 8 lines either side) or, outside a list, the same
+paragraph, at most three lines either side. After a line ending in a colon, or when
+the claim is a heading, the block runs on across a blank line, up to 6 lines.
+Inline code is removed first, its backticks paired over the whole paragraph, so a
+span that wraps across a line break is still code. A name may carry a macron or an
+inner capital (`Ngāio's ruling`, `McDonald's ruling`).
 Evidence is a double-quoted quotation (straight or curly; one of under six
 characters with no space counts only on a line with a cue such as `verbatim`,
 `answer` or `said`), a `>` blockquote line, a citation (`ADR` and a number, a
@@ -2471,7 +2475,8 @@ recognise.
 
 ```sh
 python3 tools/attribscan.py --staged --root . docs        # the hook plane: added lines
-python3 tools/attribscan.py --against HEAD^ --root . docs # the CI plane: added lines
+python3 tools/attribscan.py --range pushed --root . docs  # the CI plane: lines the push adds
+python3 tools/attribscan.py --against HEAD^ --root . docs # lines added since a revision
 python3 tools/attribscan.py --root . docs                 # whole tree: report only, exit 0
 python3 tools/attribscan.py --selftest
 ```
@@ -2482,14 +2487,21 @@ form exists to measure the share of a repo's records that carry the form, and
 never blocks. Measured 2026-11-09: 1,372 of 5,144 Markdown files across atelier
 and 21 children carry the form,
 and the highest single child share was a half, of two files: reported here, and
-no reason to gate history, since `--against HEAD^` reads only what a commit adds.
+no reason to gate history, since the planes read only what a commit adds. An added
+line whose words the same diff also removes is old text and is not judged again: a
+file moved or renamed, a log split into several files, a paragraph re-wrapped. A
+line with any word changed is new text and is read, so editing an old sentence
+re-judges it. The CI plane reads the whole push (the event's `before`, or a pull
+request's base, as the message-plane checks do), not its tip alone; with no event,
+or a base missing from the clone, it reads `HEAD^` and says so.
 
 Until `ATTRIBUTION_WARN_UNTIL` (**2027-02-08**, UTC, a constant no flag moves;
 the date is the run's choice, four weeks after blockscan's sub-section date) a
 finding on the staged or CI plane is reported and exits `0`. On and after it the
 finding exits `1`, unless `--warn` was given. Registered in `floor.py` for every
 child, like any registry line, with an `advisory` form a child can declare for
-adoption with a why and a review date. On the first commit of a repo `HEAD^` does
+adoption with a why and a review date; on CI that form reads the push like the
+enforced one, and only reports. A symlinked file is not read. On the first commit of a repo `HEAD^` does
 not exist and the run passes and says so; any other unresolvable revision is a
 broken scan (exit `2`). Until the date the floor board prints it `⏳ warns until
 2027-02-08`, read from the constant.

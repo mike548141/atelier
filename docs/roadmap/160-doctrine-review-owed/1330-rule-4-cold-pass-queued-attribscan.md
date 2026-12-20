@@ -42,3 +42,21 @@
       tests, the floor entry); AT6 is a shared path renderer in
       `tools/report.py` (sweeping `leakscan` too); AT8 repairs `CHANGELOG.md`
       headings; a fix to AT1–AT5 lands with its own cold pass.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): AT3 — an added line whose words
+        the same diff also removes (a moved, renamed or split file, a re-wrapped paragraph) is not
+        judged again, on both planes; an edited line still is. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): AT4 and AT5 — a new
+        `--range pushed` reads the whole push (the event's base, `HEAD^` when none is known); the
+        floor's CI form uses it, and a per-plane `advisory_ci` gives the softened form the same
+        reach on CI. No exit code moves before 2027-02-08. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): AT6 (paths through
+        `report.safe_text`), AT7 (the CI diff takes the staged plane's pins,
+        `report.pinned_diff`), AT9 (a CI-plane scope test and a moved-file test), AT10 (names
+        beyond ASCII), AT12 (symlinked files skipped), AT13 (the remedy leads with the citation),
+        AT14 (CI says "blocked"; `--json`'s `clean` defined; the README's grammar copy stamped),
+        AT15 (code spans paired over the paragraph). Re-check owed, in a drain he orders.
+      - Fixed or moot on re-check, 2026-12-20, at 7278aabb: AT8 — the empty 2026-11-10 heading
+        and its duplicate are gone from `CHANGELOG.md`.
+      - Not built 2026-12-20: AT16 is a choice — a marker that exempts one line instead of its
+        block changes what blocks from 2027-02-08, and the docstring states the block reach. AT1
+        stays his, under choice 2 (420/060); no date changed.

@@ -600,6 +600,140 @@ class CoverageLineTest(RepoFixture):
                          json.loads(out)["coverage"])
 
 
+class RepairsOf1330Test(RepoFixture):
+    """160/1330 AT3 to AT15, repaired 2026-12-20 under 420/060."""
+
+    OLD = "Old, he ruled 2026-01-01 that the probe stays.\n"
+
+    def _blocks(self, *argv):
+        return self.run_main(*argv, "--root", str(self.root), "docs",
+                             on=a.ATTRIBUTION_WARN_UNTIL)
+
+    def test_a_moved_file_is_not_judged_again_on_either_plane(self):  # AT3
+        self.write("docs/a.md", self.OLD)
+        self.commit_all()
+        self.git("mv", "docs/a.md", "docs/b.md")
+        code, out = self._blocks("--staged")
+        self.assertEqual(code, 0, out)
+        self.commit_all()
+        code, out = self._blocks("--against", "HEAD^")
+        self.assertEqual(code, 0, out)
+
+    def test_a_split_and_a_rewrap_are_not_judged_again(self):  # AT3
+        self.write("docs/log.md", "One.\n\n" + self.OLD + "\nTwo, he ruled 2026-01-02 so.\n")
+        self.commit_all()
+        self.write("docs/log.md", "One.\n")
+        self.write("docs/day1.md", "Old, he ruled 2026-01-01\nthat the probe stays.\n")
+        self.write("docs/day2.md", "Two, he ruled 2026-01-02 so.\n")
+        self.git("add", "-A")
+        code, out = self._blocks("--staged")
+        self.assertEqual(code, 0, out)
+        self.commit_all()
+        code, out = self._blocks("--against", "HEAD^")
+        self.assertEqual(code, 0, out)
+
+    def test_an_edited_line_is_still_read(self):  # AT3
+        self.write("docs/a.md", self.OLD)
+        self.commit_all()
+        self.write("docs/a.md", "Old, he ruled 2026-01-01 that the probe goes.\n")
+        self.git("add", "-A")
+        code, out = self._blocks("--staged")
+        self.assertEqual(code, 1, out)
+
+    def test_the_pushed_range_reads_every_commit_of_the_push(self):  # AT5
+        self.write("docs/a.md", "start\n")
+        self.commit_all()
+        base = subprocess.run(["git", "-C", str(self.root), "rev-parse", "HEAD"],
+                              capture_output=True, text=True).stdout.strip()
+        self.write("docs/a.md", "start\n\nHe ruled 2026-11-10.\n")
+        self.commit_all()
+        for n in (1, 2):
+            self.write(f"docs/c{n}.md", "clean\n")
+            self.commit_all()
+        code, out = self._blocks("--against", "HEAD^")
+        self.assertEqual(code, 0, out)
+        event = self.root / "event.json"
+        event.write_text(json.dumps({"before": base}))
+        with unittest.mock.patch.dict(os.environ, {"GITHUB_EVENT_PATH": str(event)}):
+            code, out = self._blocks("--range", "pushed")
+        self.assertEqual(code, 1, out)
+        self.assertIn("— blocked.", out)          # AT14: not "commit blocked" on CI
+        self.assertNotIn("commit blocked", out)
+
+    def test_the_pushed_range_with_no_event_reads_head_and_says_so(self):  # AT5
+        self.write("docs/a.md", "start\n")
+        self.commit_all()
+        self.write("docs/a.md", "start\n\nHe ruled 2026-11-10.\n")
+        self.commit_all()
+        with unittest.mock.patch.dict(os.environ, {"GITHUB_EVENT_PATH": ""}):
+            code, out = self._blocks("--range", "pushed")
+        self.assertEqual(code, 1, out)
+        self.assertIn("no pushed range known", out)
+
+    def test_the_against_plane_ignores_a_users_diff_settings(self):  # AT7
+        self.write("docs/a.md", "a\n\nb\n\nc\n\nd\n")
+        self.commit_all()
+        self.write("docs/a.md", "a\nHe ruled 2026-11-10.\nb\n\nc\nx\n\nd\n")
+        self.commit_all()
+        self.git("config", "diff.interHunkContext", "3")
+        self.git("config", "diff.suppressBlankEmpty", "true")
+        with unittest.mock.patch.dict(os.environ, {"GIT_DIFF_OPTS": "-u5"}):
+            code, out = self._blocks("--against", "HEAD^")
+        self.assertEqual(code, 1, out)
+
+    def test_the_against_plane_keeps_to_its_scope(self):  # AT9
+        self.write("docs/a.md", "start\n")
+        self.write("other/a.md", "start\n")
+        self.commit_all()
+        self.write("other/a.md", "start\n\nHe ruled 2026-11-10.\n")
+        self.commit_all()
+        code, out = self.run_main("--against", "HEAD^", "--root", str(self.root),
+                                  str(self.root / "docs"), on=a.ATTRIBUTION_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+
+    def test_a_printed_path_cannot_carry_a_control_character(self):  # AT6
+        self.write("docs/a\x1b[2J\u202e.md", "He ruled 2026-11-10.\n")
+        self.commit_all()
+        code, out = self.run_main("--root", str(self.root), "docs")
+        self.assertEqual(code, 0)
+        self.assertIn("unquoted attribution", out)
+        self.assertNotIn("\x1b", out)
+        self.assertNotIn("\u202e", out)
+
+    def test_the_remedy_leads_with_the_citation(self):  # AT13
+        self.write("docs/a.md", "He ruled 2026-11-10.\n")
+        self.commit_all()
+        _code, out = self.run_main("--root", str(self.root), "docs")
+        self.assertIn("  Cite where his words live, quote him,", out)
+
+    def test_a_symlinked_file_is_not_read(self):  # AT12
+        outside = tempfile.TemporaryDirectory(prefix="attribscan-out-")
+        self.addCleanup(outside.cleanup)
+        target = Path(outside.name) / "x.md"
+        target.write_text("He ruled 2026-11-10.\n")
+        self.write("docs/notes.txt", "He ruled 2026-11-10.\n")
+        (self.root / "docs" / "out.md").symlink_to(target)
+        (self.root / "docs" / "in.md").symlink_to(self.root / "docs" / "notes.txt")
+        code, out = self.run_main("--root", str(self.root), "docs")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unquoted attribution", out)
+
+
+class NameAndCodeSpanTest(unittest.TestCase):
+    def test_a_name_beyond_ascii_is_read(self):  # AT10
+        for text in ("See Ngāio's ruling on that.\n", "See McDonald's ruling on that.\n",
+                     "Ngāio ruled it on Monday.\n"):
+            with self.subTest(text=text):
+                self.assertEqual(len(_hits(text)), 1, text)
+        self.assertEqual(_hits("See the court's ruling.\n"), [])
+
+    def test_a_code_span_wrapped_across_a_line_is_still_code(self):  # AT15
+        text = ("The grammar reads `his\nruling` and `he ruled\n2026-08-23` as examples.\n")
+        self.assertEqual(_hits(text), [])
+        self.assertEqual(_hits("The grammar reads `his ruling` and `he ruled "
+                               "2026-08-23` as examples.\n"), [])
+
+
 class SelftestPin(unittest.TestCase):
     def test_selftest_passes(self):
         r = subprocess.run([sys.executable, a.__file__, "--selftest"],
