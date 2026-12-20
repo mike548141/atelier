@@ -456,7 +456,7 @@ line, so they overlap Open and Claimed.
 - [ ] [Hand-up: is used for a review waiting to run, a watch, and a plain…](roadmap/320-child-filed-findings-via-pointing-up/1120-hand-up-the-review-wait-mark-also-means-watch-and-wait.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [A review's effort setting is never named or read back, so a review…](roadmap/320-child-filed-findings-via-pointing-up/1200-hand-up-a-reviews-effort-setting-is-never-named-or-read-back.md)
 - [ ] [Hand-up: once a tree passes 50,000 findings, secretscan counts lines…](roadmap/320-child-filed-findings-via-pointing-up/1210-hand-up-secretscan-blocks-on-excused-lines-past-its-cap.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] [Hand-up: a check declaration's replay grammar (path::Class.test_name)…](roadmap/320-child-filed-findings-via-pointing-up/1220-hand-up-the-replay-grammar-cannot-name-a-module-level-test.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [ ] [Hand-up: a check declaration's replay grammar (path::Class.test_name)…](roadmap/320-child-filed-findings-via-pointing-up/1230-hand-up-the-replay-grammar-cannot-name-a-module-level-test.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
 ## Repo relationships beyond the parent/child tree (Mike commissioned, 2026-09-12)
 
