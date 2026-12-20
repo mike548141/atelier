@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `sweepscan` exempts the merge it says it exempts, `160/1400` SV2 SV5 SV6)
+- **A clean merge.** Git runs `pre-merge-commit`, not `pre-commit`, for a merge it writes itself, and
+  `MERGE_HEAD` is not there yet, so a clean `git merge --no-ff` warned "takes the whole index" although the
+  docstring, README and changelog said a merge is exempt. It is now read from `GIT_REFLOG_ACTION`, which
+  `git merge` and `git pull` set, and a test drives a real merge through that hook (SV2).
+- **A gone worktree.** A locked worktree whose directory was removed still counted as live, since git
+  prints no `prunable` for it; an entry whose directory is gone no longer counts (SV6).
+- **The measurement.** The docstring's figures are dated, "this month" is gone, and it says their method
+  was not recorded, beside a recount that gives the same direction (SV5).
+- **Adopter action.** None. The check is warn-only.
+
 ### Fixed (2026-12-20 — the estate setting means one thing everywhere, and its helper says what it does, `160/1360` SB2 to SB9, SB11 to SB13)
 - **One meaning in `ccclose`.** `ccclose` (and `ccopen` through it) read the estate root from the
   environment only and looked only at `<root>/atelier`. It now reads it as `estate.py` does, the

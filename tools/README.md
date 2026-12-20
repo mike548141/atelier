@@ -2393,11 +2393,12 @@ commit carried paths its author never chose, with the correct count on screen.
 Hook plane only: the signal is git's `GIT_INDEX_FILE`, which ends `index` for a
 plain commit, `index.lock` for `-a` or `-i`, and `next-index-<pid>.lock` for
 `git commit -- <paths>`, so only the last names its files. In a repo with more
-than one live worktree (bare and prunable entries do not count), any other form
-warns in one line and lands. `ATELIER_WHOLE_INDEX=1` declares the whole index:
-an environment variable, because git runs `pre-commit` before it writes the
-message and a trailer could not reach this plane. A merge, cherry-pick, revert
-or rebase is exempt.
+than one live worktree (bare and prunable entries do not count, nor one whose
+directory is gone), any other form warns in one line and lands.
+`ATELIER_WHOLE_INDEX=1` declares the whole index: an environment variable,
+because git runs `pre-commit` before it writes the message and a trailer could
+not reach this plane. A merge, cherry-pick, revert or rebase is exempt, a clean
+merge through `pre-merge-commit` included (read from `GIT_REFLOG_ACTION`).
 
 ```sh
 python3 tools/sweepscan.py --root .      # only meaningful inside a commit; otherwise clean

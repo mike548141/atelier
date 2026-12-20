@@ -64,3 +64,11 @@
         `rebase --continue` and a fresh commit that now warns, and a stopped
         rebase that still reads as replaying. Re-check owed, in a drain he
         orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): SV2 SV5 SV6 — a clean
+        merge through `pre-merge-commit` is exempt as the docstring says, read from
+        `GIT_REFLOG_ACTION` (`merge`, `pull`), with a test that drives a real `merge
+        --no-ff` through that hook (SV2); the measurement is dated, "this month" is gone,
+        and the docstring says the method was not recorded and gives the 2026-11-14
+        recount beside it (SV5); a worktree whose directory is gone does not count, locked
+        or not, with a test (SV6). SV3 and SV4 are choices. Re-check owed, in a drain he
+        orders.

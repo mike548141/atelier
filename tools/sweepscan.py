@@ -29,9 +29,13 @@ carry, because nothing records it. A session that exports it for good has
 turned the check off for itself, and this scanner cannot tell.
 
 WHAT IS IN SCOPE. A repo with more than one live worktree (`git worktree list`;
-bare and prunable entries do not count, so a removed worktree stops charging).
+bare and prunable entries do not count, nor does one whose directory is gone,
+so a removed worktree stops charging, locked or not).
 A merge, cherry-pick, revert or rebase is replaying commits already written, so
-it is exempt; `pre-merge-commit` hands over to this same hook.
+it is exempt; `pre-merge-commit` hands over to this same hook. A merge git
+writes itself, with no conflict, has no `MERGE_HEAD` at that moment, so it is
+read from `GIT_REFLOG_ACTION`, which `git merge` and `git pull` set for their
+hooks (`160/1400` SV2).
 
 WHAT IT DOES NOT DO. It does not make an index safe: a commit that names files
 it did not write still carries them (`CONCURRENCY.md`'s precondition stays
@@ -41,8 +45,13 @@ charges the tax, and two sessions in one checkout with no worktree slip through.
 
 NO DATE, AND WHY: THE MEASUREMENT (`320/060`). A commit's form is not in git
 history, so the measure is the session transcripts' `git commit` command lines,
-counts only: 88% of 2,510 in atelier and 97% of 3,530 in one child took the
-whole index, 46% and 79% this month. A check that fires on most commits is
+counts only, taken 2026-11-10: 88% of 2,510 in atelier and 97% of 3,530 in
+one child took the whole index, 46% and 79% from 2026-11-01. What counted as
+"named" and which files were read were not recorded, so those figures cannot
+be re-derived; a recount on 2026-11-14 (5,099 transcript files, every
+`git commit` line) gave 94% of 2,543 in atelier all time and 75% of 536 from
+2026-11-01, and the direction held in every slice (`160/1400` SV5). A check
+that fires on most commits is
 noise, not a gate, so this one is warn-only with no blocking date, on purpose,
 and that is a finding for the principal, not a default.
 
@@ -76,6 +85,9 @@ REPLAY_REFS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD")
 # commit read as replaying and printed a clean line (SV1, 160/1400). The
 # directory is there exactly while a rebase (or `git am`) is in progress.
 REBASE_STATE_DIRS = ("rebase-merge", "rebase-apply")
+# What `git merge` and `git pull` put first in GIT_REFLOG_ACTION for the
+# `pre-merge-commit` hook of a merge that needs no hand (SV2, 160/1400).
+MERGE_ACTIONS = ("merge", "pull")
 
 
 class ConfigError(RuntimeError):
@@ -89,7 +101,8 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 def live_worktrees(root: Path) -> int:
     """How many worktrees could a commit race with. Bare and prunable entries
-    do not count."""
+    do not count, nor does an entry whose directory is gone: git marks a
+    locked one so without `prunable` (`160/1400` SV6)."""
     out = _git(root, "worktree", "list", "--porcelain")
     if out.returncode != 0:
         raise ConfigError(f"git worktree list failed: {out.stderr.strip()}")
@@ -99,6 +112,8 @@ def live_worktrees(root: Path) -> int:
         if not lines or not lines[0].startswith("worktree "):
             continue
         if any(ln == "bare" or ln.split(" ", 1)[0] == "prunable" for ln in lines):
+            continue
+        if not Path(lines[0][len("worktree "):]).is_dir():
             continue
         live += 1
     return live
@@ -135,6 +150,8 @@ def judge(root: Path, env: dict[str, str]) -> tuple[bool, str]:
         return False, "one worktree"
     if env.get(MARKER_ENV):
         return False, f"{MARKER_ENV} is set: the whole index is declared"
+    if env.get("GIT_REFLOG_ACTION", "").split(" ", 1)[0] in MERGE_ACTIONS:
+        return False, "a merge git writes itself"
     if replaying(root):
         return False, "replaying commits already written"
     return True, f"{live} worktrees"

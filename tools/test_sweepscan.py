@@ -157,6 +157,30 @@ class CommitFormTest(Base):
         self.assertNotIn("replaying", r.stderr)
         self.assertIn("takes the whole index", r.stderr)
 
+    def test_a_clean_merge_through_pre_merge_commit_is_exempt(self):
+        # SV2 (160/1400): git runs pre-merge-commit, not pre-commit, for a
+        # merge it writes itself, and MERGE_HEAD is not there yet.
+        hook = self.repo / ".githooks" / "pre-merge-commit"
+        hook.write_text(HOOK, encoding="utf-8")
+        hook.chmod(0o755)
+        self.add_sibling()
+        (self.tmp / "w2" / "c").write_text("1\n", encoding="utf-8")
+        _git(self.tmp / "w2", "add", "c")
+        _git(self.tmp / "w2", "commit", "-q", "-m", "side", "--no-verify")
+        (self.repo / "a").write_text("main\n", encoding="utf-8")
+        _git(self.repo, "commit", "-q", "-am", "main", "--no-verify")
+        m = _git(self.repo, "merge", "--no-ff", "-m", "merge", "w2", env=self._env())
+        self.assertEqual(m.returncode, 0, m.stderr)
+        self.assertIn("a merge git writes itself", m.stderr + m.stdout)
+        self.assertNotIn("takes the whole index", m.stderr + m.stdout)
+
+    def test_a_locked_worktree_whose_directory_is_gone_does_not_count(self):
+        # SV6 (160/1400): git prints no `prunable` for a locked entry.
+        self.add_sibling()
+        _git(self.repo, "worktree", "lock", str(self.tmp / "w2"))
+        shutil.rmtree(self.tmp / "w2")
+        self.assertEqual(s.live_worktrees(self.repo), 1)
+
     def test_a_prunable_worktree_does_not_count(self):
         self.add_sibling()
         shutil.rmtree(self.tmp / "w2")
