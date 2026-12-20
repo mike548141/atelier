@@ -776,17 +776,24 @@ _HEX_CHARS = frozenset("0123456789abcdefABCDEF")
 
 def _phone_inside_hex_byte_field(m: "re.Match[str]") -> bool:
     r"""Roadmap 320/850. A device dump prints a property's raw bytes between
-    angle brackets, and a little-endian small integer there is eight to sixteen
+    angle brackets, and a little-endian small integer there is eight to fourteen
     hex digits that are all decimal digits with a tail of zeros, so it matched
-    the phone rule yet falls under the digest guard's 16-character floor. A match
-    is a byte field, not a phone, when it lies wholly inside `<` ... `>` and the
-    bracketed text is an even-length run of hex digits and nothing else.
+    the phone rule yet falls under the digest guard's 16-character floor (a
+    sixteen-run is at that floor, and the digest guard's). A match is a byte
+    field, not a phone, when it lies wholly inside `<` ... `>` and the bracketed
+    text is an even-length run of hex digits and nothing else. An even run of
+    eight digits, the filing's own shape, is safe to drop: no complete NZ number
+    has eight digits, and the phone pattern's three-digit tail is what admits
+    one (`160/1370` YB5).
 
     Only the exact bracket form is exempt, so the rule keeps reach everywhere
     else: a bracketed number with a space, dash, plus or paren in it is not a hex
     run, an odd-length run is not whole bytes, and a bracketed all-digit run of
     exactly ten characters that IS the match is the one unseparated mobile shape
-    that is also a whole number of bytes (five), so it is kept as a phone."""
+    that is also a whole number of bytes (five), so it is kept as a phone. Only
+    that exact span: with hex letters adjoining it inside the brackets the run
+    is longer than the match and passes, as a nine-digit number plus one hex
+    letter does (`160/1370` YB4)."""
     text = m.group(0)
     if not text.isdigit():      # a separator, `+` or paren is no hex digit
         return False

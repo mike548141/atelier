@@ -1521,6 +1521,16 @@ class PhoneInsideBracketedByteField(unittest.TestCase):
         # unseparated NZ mobile length; it is kept as a phone.
         self.assertIn("nz-phone", rules("contact <0215551234> today"))
 
+    def test_a_ten_digit_run_with_hex_beside_it_in_the_brackets_passes(self):
+        # 160/1370 YB4, the other direction: only the ten digits as the whole
+        # bracket are kept as a phone. With hex letters beside them inside the
+        # brackets the run is a longer byte field and passes. Not text anyone
+        # writes; pinned so the changelog's sentence has a test each way.
+        for field in ("ab0215551234cd", "a0215551234b"):
+            with self.subTest(field=field):
+                self.assertTrue(self._phone_matches(f"v = <{field}>"))
+                self.assertNotIn("nz-phone", rules(f"v = <{field}>"))
+
     def test_bracketed_odd_length_run_still_flags(self):
         # Nine digits is not whole bytes (a ten-digit run is the other case,
         # pinned above).

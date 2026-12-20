@@ -1063,7 +1063,7 @@ advisory-only findings. Escape hatches mirror leakscan's: `# secretscan:allow:
 noisy rule (a named rule, `assigned`, `high-entropy`, `low-variety-entropy`,
 or `exempt-private-key`) while keeping the rest. `assigned` and
 `assigned-secret` are one rule with two spellings, accepted in `--disable` and
-in a scoped marker alike. A true
+in a scoped marker alike, and counted once in the summary line. A true
 positive is never just exempted — **remove it, move it to the secret store, and
 rotate it.**
 

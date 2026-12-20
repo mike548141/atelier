@@ -1133,6 +1133,23 @@ class AssignedRuleHasTwoSpellings(unittest.TestCase):
         self.assertEqual(1, tally.unknown_scope_markers)
         self.assertIn("1 marker(s) naming no rule", tally.summary())
 
+    def test_a_marker_in_the_wrong_case_exempts_nothing_and_is_counted(self):
+        # 160/1370 YB3: the match is case-sensitive here, so the count is too.
+        # Before, `ASSIGNED` was counted as naming a rule while it exempted
+        # nothing; now the count and the match agree in both directions.
+        for spelling in ("ASSIGNED", "Assigned-Secret"):
+            with self.subTest(spelling=spelling):
+                fs, tally = self._run(spelling)
+                self.assertIn("assigned-secret", [f.rule for f in fs])
+                self.assertEqual(1, tally.unknown_scope_markers)
+
+    def test_both_spellings_disabled_together_count_as_one_rule(self):
+        # 160/1370 YB8: "2 rule(s) disabled" for one rule.
+        t = ss.Tally(disabled_rules=("assigned", "assigned-secret"))
+        self.assertIn("1 rule(s) disabled", t.summary())
+        t = ss.Tally(disabled_rules=("assigned", "high-entropy"))
+        self.assertIn("2 rule(s) disabled", t.summary())
+
     def test_another_rules_name_does_not_exempt_this_one(self):
         fs, _ = self._run("high-entropy")
         self.assertIn("assigned-secret", [f.rule for f in fs])

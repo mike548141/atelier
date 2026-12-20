@@ -322,7 +322,10 @@ class Tally:
         mechanisms append."""
         parts = [f"{self.marker_total} by allow-marker",
                  f"{self.files_by_glob} file(s) by .secretscanignore",
-                 f"{len(self.disabled_rules)} rule(s) disabled",
+                 # rules, not spellings: `assigned,assigned-secret` is one
+                 # (160/1370 YB8)
+                 f"{len({canonical_rule(r) for r in self.disabled_rules})} "
+                 "rule(s) disabled",
                  f"{self.fingerprints} public-key fingerprint(s)",
                  f"{self.public_key_spans} by public-key line",
                  f"{self.url_tokens} by published-url token",
@@ -1365,7 +1368,8 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                 allowmarker.record_marker_deferment(
                     tally.marker_deferments, ALLOW_RX, line, path, lineno)
             if (tally is not None and scope
-                    and allowmarker.names_no_rule(scope, ALL_RULES)):
+                    and allowmarker.names_no_rule(scope, ALL_RULES,
+                                                  case_sensitive=True)):
                 tally.note_unknown_scope()
 
         for pat, gate in named:
@@ -1521,7 +1525,9 @@ def canonical_rule(name: str) -> str:
 def _scope_exempts(scope: str | None, rule: str) -> bool:
     """Does a marker of this scope exempt a finding of `rule`? The unscoped
     form exempts every rule; a scoped one exempts the rule it names, in any
-    accepted spelling. Case-sensitive, exactly as before."""
+    accepted spelling. Case-sensitive, exactly as before, so the "naming no
+    rule" count is case-sensitive here too: `ASSIGNED` exempts nothing and is
+    counted as naming no rule (160/1370 YB3)."""
     return scope is not None and (scope == "" or canonical_rule(scope) == rule)
 
 

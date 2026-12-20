@@ -52,3 +52,16 @@
         item. YB6–YB8 and YB10 are notes; no action needed.
       Routing: fixes go to a fresh session, never the authoring session
       d0ca5d24 or what it started (rule 4).
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): YB1 — the
+        2026-11-09 CHANGELOG entry corrected in place: an exit code cannot
+        show a narrowing, the marker count is the measure, the planes were
+        not recorded. YB3 — `secretscan` counts a marker in the wrong case as
+        naming no rule, since it exempts nothing there (`names_no_rule` takes
+        `case_sensitive`); the docstring no longer claims every scanner
+        lower-cases. YB4 — the changelog sentence and docstring say only the
+        exact ten-digit bracket flags; a test pins the adjoined-hex case.
+        YB5 — the docstring says eight to fourteen, and why an even
+        eight-digit run is safe. YB8 — `assigned,assigned-secret` counts as
+        one rule disabled; the README's nested parenthesis is gone. YB10 — a
+        comment on the `test_allowmarker` case naming `320/840`. Re-check
+        owed, in a drain he orders.

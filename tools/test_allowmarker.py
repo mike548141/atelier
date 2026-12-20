@@ -697,6 +697,9 @@ class TestUnknownScopeTally(unittest.TestCase):
             ("leakscan", lambda t, tally: leakscan.scan_text("t", t, [], frozenset(), tally),
              "x  # leakscan:allow:ipv44: typo", "x  # leakscan:allow:ipv4: real"),
             ("secretscan", lambda t, tally: secretscan.scan_text("t", t, frozenset(), tally),
+             # `assigned`, the short spelling: before `320/840` this marker
+             # was counted as real while it exempted nothing; since then it
+             # exempts too, so the assertion holds by behaviour (160/1370 YB10)
              "x  # secretscan:allow:not-a-rule: typo", "x  # secretscan:allow:assigned: real"),
             ("spellscan", lambda t, tally: spellscan.scan_text("t", t, tally),
              "color <!-- spellscan:allow:colour: typo -->", "color <!-- spellscan:allow:color: real -->"),

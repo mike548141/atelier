@@ -326,15 +326,21 @@ def scopes_of(rx: "re.Pattern[str]", text: str, group: str | None = None) -> fro
     return frozenset(names.split(",")) if names else frozenset()
 
 
-def names_no_rule(scope, known) -> bool:
+def names_no_rule(scope, known, case_sensitive: bool = False) -> bool:
     """True when a marker's scope names something outside `known` (AM10): a
     typo or a rule that does not exist, which is silently inert in the
     rule-matching scanners. `scope` is a str (`""` = unscoped, names nothing) or
     a frozenset of names; None (no marker) names nothing. Matching is
-    case-insensitive on both sides, as the scanners that lower-case compare."""
+    case-insensitive on both sides by default, for the scanners whose markers
+    match a rule whatever its case. A scanner that compares a marker's scope
+    exactly (`secretscan`) passes `case_sensitive=True`, so a marker in the
+    wrong case, which exempts nothing there, is counted as naming no rule rather
+    than as a working one (160/1370 YB3)."""
     if scope is None or scope == "" or scope == frozenset():
         return False
     names = [scope] if isinstance(scope, str) else list(scope)
+    if case_sensitive:
+        return any(n not in known for n in names)
     low = {k.lower() for k in known}
     return any(n.lower() not in low for n in names)
 

@@ -23,6 +23,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `220/060` no longer treats `plainscan` as live (RC12).
 - **Adopter action.** None; the floor carries the change.
 
+### Fixed (2026-12-20 — the phone byte-field and rule-spelling repair says what it does, `160/1370`)
+- **`secretscan` counts a wrong-case marker.** Its markers match a rule's spelling exactly, so `ASSIGNED`
+  exempted nothing yet was counted as naming a rule; it is now counted as naming no rule (YB3).
+  `assigned,assigned-secret` in `--disable` counts as one rule disabled, not two (YB8).
+- **Words.** The 2026-11-09 entry's fleet sentence and ten-digit sentence are corrected in place (YB1, YB4);
+  the byte-field docstring gives the range as eight to fourteen and says why an even eight-digit run is safe
+  (YB5); a test pins a ten-digit run with hex beside it inside the brackets, which passes (YB4); a test comment
+  names `320/840` (YB10).
+- **Not changed.** Counting validator drops (YB2) and keeping both spellings (YB9) are choices.
+- **Adopter action.** None. The count line can rise by a marker written in the wrong case; no exit code moves.
+
 ### Fixed (2026-12-20 — `leakscan`'s binary manifest: one date form, one who/when, a subdirectory run, `160/1080`)
 - **One date form.** `on=` is checked as `YYYY-MM-DD` before it is parsed, so `20261109` and `2026-W46-1`,
   which newer Pythons accept and 3.9 refuses, are a config error on every interpreter (WM1).
@@ -2248,13 +2259,19 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
 
 ### Fixed (2026-11-09 — two child-filed scanner findings: `320/850` leakscan, `320/840` secretscan)
 Both change scanners children float on; no exit code moved in any of 30 child
-checkouts, probed old against new.
+checkouts, probed old against new. (Corrected 2026-12-20, `160/1370` YB1: an
+exit code cannot show a narrowing, since a line that moves from marked to
+unflagged moves none. The measure that can is the marker count, which fell from
+70 to 6 in one child; the planes probed were not recorded, and the 64 lines that
+moved were the child's own markers, not listed by the probe.)
 - **`nz-phone` no longer fires on a bracketed byte field (`320/850`).** A device
   dump prints raw property bytes between angle brackets, and a small integer
   there is hex digits that all happen to be decimal. A match wholly inside `<`
   and `>`, where the bracketed text is an even-length run of hex digits and
   nothing else, now passes. A bracketed number with a separator, an odd-length
-  run, and a bracketed unseparated ten-digit number still flag. One child's 64
+  run, and a bracketed unseparated ten-digit number that is the whole bracket
+  still flag (with hex letters beside it inside the brackets, it passes:
+  corrected 2026-12-20, `160/1370` YB4). One child's 64
   per-line allow-markers for this are now unused and can go on its next pin.
 - **`secretscan`'s assigned-value rule has one name everywhere (`320/840`).**
   Findings carry `assigned-secret` while `--disable` took `assigned`, so the
