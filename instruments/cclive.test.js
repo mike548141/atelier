@@ -761,3 +761,122 @@ test('LV2: a --json larger than a pipe buffer arrives whole through a pipe', () 
   const v = JSON.parse(r.out);
   assert.strictEqual(repoIn(v, 'alpha').claims.length, 400);
 });
+
+// --- 160/1290 repairs: LV4, LV6, LV7, LV8, LV11, LV12, LV13 ------------------
+
+test('LV4: a session id or wt: wrapped to the next physical line is still read', () => {
+  const out = [
+    grepRow(RM, 1, '- [~] 🎯 **A title** (claimed 2026-11-09-1312 for the long'),
+    grepRow(RM, 2, '      run, wt: wa-live; session aaaa1111, worker)'),
+  ].join('\n');
+  const [c] = cl.parseClaims(out, 'main', ITEMS, NOW);
+  assert.strictEqual(c.session, 'aaaa1111');
+  assert.strictEqual(c.worktree, 'wa-live');
+});
+
+test('LV12: a SHA before the session id is not read as the session', () => {
+  const [c] = cl.parseClaims(grepRow(RM, 1, '- [~] (claimed 2026-11-09-1312 at 3cf4041d, session aaaa1111) **T**'), 'main', ITEMS, NOW);
+  assert.strictEqual(c.session, 'aaaa1111');
+  const [d] = cl.parseClaims(grepRow(RM, 1, '- [~] (claimed 2026-11-09-1312 by bead1234) **T**'), 'main', ITEMS, NOW);
+  assert.strictEqual(d.session, 'bead1234', 'with no "session" word the first id still counts');
+});
+
+test('LV13: a title that says released leaves a held claim dated and counted', () => {
+  const left = cl.parseClaims(grepRow(RM, 1, '- [~] (claimed 2026-11-09-1312, session aaaa1111) **Ship the released-notes job**'), 'main', ITEMS, NOW);
+  assert.ok(left[0].dated);
+  assert.strictEqual(left[0].session, 'aaaa1111');
+  const indented = cl.parseClaims(grepRow(RM, 7, '  - [~] (claimed 2026-11-09-1312, session aaaa1111) **Ship the released-notes job**'), 'main', ITEMS, NOW);
+  assert.strictEqual(indented.length, 1);
+  // A release written inside the claim's own bracket, or a 🔓 before it, still voids it.
+  assert.ok(!cl.parseClaims(grepRow(RM, 1, '- [~] (claimed 2026-11-09-1312, released 2026-11-10) **T**'), 'main', ITEMS, NOW)[0].dated);
+  assert.ok(!cl.parseClaims(grepRow(RM, 1, '- [~] **T** 🔓 (claimed 2026-11-09-1312, session aaaa1111)'), 'main', ITEMS, NOW)[0].dated);
+});
+
+test('LV6: a repo directory name with terminal controls is printed made safe', () => {
+  const w = world();
+  repo(w, 'evil\u001b[31m‮name', { '020-a.md': '- [~] (claimed 2026-11-09-1312, wt: x) **T**\n' });
+  repo(w, 'quiet\u001b[2Jone');
+  const out = run(w, ['--root', w.estate]).out;
+  assert.ok(!out.includes('\u001b'), 'an escape reached the terminal');
+  assert.ok(!out.includes('‮'), 'a bidi override reached the terminal');
+  assert.match(out, /evil \[31m name {2}sessions/);
+});
+
+test('LV7: a quiet repo whose claims are unknown for another reason says which', () => {
+  const w = world();
+  const root = repo(w, 'alpha', { '020-a.md': '- [ ] **T**\n' });
+  sh(w, root, ['branch', '-q', '-m', 'main', 'trunk']);
+  sh(w, root, ['branch', '-q', 'other']);
+  sh(w, root, ['checkout', '-q', '--detach']);
+  const a = repoIn(view(w), 'alpha');
+  assert.strictEqual(a.claimCount, null);
+  assert.strictEqual(a.claimsWhy, 'no default-branch ref');
+  assert.ok(a.quiet);
+  assert.match(run(w, ['--root', w.estate]).out, /alpha\* \(no default-branch ref\)/);
+  repo(w, 'beta');
+  assert.match(run(w, ['--root', w.estate]).out, /beta\*(?! \()/);
+});
+
+test('LV11: lastWrittenAgoMs is never negative in --json', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  transcript(w, SID_A, [cwdLine(root)], -5 * MIN);
+  const a = repoIn(view(w), 'alpha');
+  assert.ok(a.sessions[0].lastWrittenAgoMs >= 0, String(a.sessions[0].lastWrittenAgoMs));
+});
+
+// LV8: end to end through real git, the shapes the scratch mutations broke unseen.
+test('LV8: a stamp wrapped onto later lines is read end to end through git grep', () => {
+  const w = world();
+  repo(w, 'alpha', {
+    '020-a.md': '- [~] 🎯 **A long title that wraps at the house width and keeps\n      going** (claimed 2026-11-09-1312 for the drain, wt: wa-live;\n      session aaaa1111)\n',
+  });
+  const [c] = repoIn(view(w), 'alpha').claims;
+  assert.ok(c.dated);
+  assert.strictEqual(c.session, 'aaaa1111');
+  assert.strictEqual(c.worktree, 'wa-live');
+});
+
+test('LV8: a cwd in a sibling whose name extends a worktree\'s is not that worktree', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  const wt = path.join(w.base, 'wt-live');
+  sh(w, root, ['worktree', 'add', '-q', '-b', 'x', wt]);
+  fs.mkdirSync(path.join(w.base, 'wt-live2'));
+  transcript(w, SID_A, [cwdLine(path.join(w.base, 'wt-live2'))], MIN);
+  const v = view(w);
+  assert.strictEqual(repoIn(v, 'alpha').sessionCount, 0);
+  assert.strictEqual(v.totals.elsewhereSessions, 1);
+});
+
+test('LV8: a worktree nested inside the primary takes its own sessions', () => {
+  const w = world();
+  const root = repo(w, 'alpha');
+  const wt = path.join(root, '.claude', 'worktrees', 'inner');
+  sh(w, root, ['worktree', 'add', '-q', '-b', 'inner', wt]);
+  transcript(w, SID_A, [cwdLine(wt, 'inner')], MIN);
+  const a = repoIn(view(w), 'alpha');
+  assert.deepStrictEqual(a.sessions[0].where, ['inner']);
+  assert.ok(a.worktrees.find((t) => t.name === 'inner').live);
+});
+
+test('LV8: a repo whose claim read fails is never quiet, and says why', () => {
+  const w = world();
+  const root = repo(w, 'alpha', { '020-a.md': '- [~] (claimed 2026-11-09-1312, wt: x) **T**\n' });
+  const tree = sh(w, root, ['rev-parse', 'HEAD^{tree}']);
+  fs.rmSync(path.join(root, '.git', 'objects', tree.slice(0, 2), tree.slice(2)));
+  const a = repoIn(view(w), 'alpha');
+  assert.strictEqual(a.claimCount, null);
+  assert.strictEqual(a.claimsWhy, 'git grep failed');
+  assert.ok(!a.quiet);
+});
+
+test('LV8: a claim naming a worktree with no live session reads quiet', () => {
+  const w = world();
+  const root = repo(w, 'alpha', { '020-a.md': '- [~] (claimed 2026-11-09-1312, wt: wt-idle, session dead9999) **T**\n' });
+  sh(w, root, ['worktree', 'add', '-q', '-b', 'idle', path.join(w.base, 'wt-idle')]);
+  transcript(w, SID_A, [cwdLine(root)], MIN);
+  const a = repoIn(view(w), 'alpha');
+  assert.strictEqual(a.claims[0].live, false);
+  assert.strictEqual(a.worktrees.find((t) => t.name === 'wt-idle').live, false);
+});

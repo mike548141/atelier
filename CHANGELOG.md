@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `cclive` reads a claim's stamp as boards write it, and prints names safely, `160/1290` LV4, LV6 to LV9, LV11 to LV13)
+- **The stamp reader.** A session id or `wt:` wrapped onto the next line was missed, so a live claim read
+  quiet (LV4); a commit SHA before the session id was taken as the session (LV12); and a title saying
+  "released" voided a held claim, or dropped an indented one (LV13). The id and worktree are now read from
+  the stamp onward across the paragraph, an id after the word "session" wins, and a release counts only
+  inside the claim's own bracket or as a 🔓 before it. `ccopen` and `ccclose` share this reader.
+- **What it prints.** A repo's directory name now goes through the same filter as every other field, so
+  terminal controls and bidi overrides are not printed (LV6). A quiet repo whose claims are unknown for a
+  reason other than "no board" says the reason (LV7). `lastWrittenAgoMs` in `--json` is never negative
+  (LV11).
+- **Tests and texts.** End-to-end fixtures through real git now cover the shapes the review's mutations
+  broke unseen (LV8). The man page says a stamp is read on the first five lines, the design note's status
+  and costs are true, and atelier's `CLAUDE.md` and the onramp skill say "under the estate roots" (LV9);
+  the floor block's copy of that sentence waits for the shared-text batch.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `ccclose` reads a worktree add's variables and loops as its pages say, `160/993`, `160/1010`)
 - **A name that changed or went away is unknown.** A worktree path built from `$W` was listed at an
   earlier literal even after `W=$(mktemp -d)`, `W=$OTHER`, `W+=…` or `unset W`, though the code said any
@@ -26,6 +42,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   committer date is when the session made the commit: a set committer date or a rebase moves it (WT7).
 - **Tests.** The `varsBefore` snapshot is pinned end to end (WT5); each other repair has a test that
   failed on the old code.
+
 ### Fixed (2026-12-20 — `/atelier:work run`'s committed read and its guard do what they say, `160/1060` QC1 to QC4, QC7, QC8, QC10)
 - **The guard pins the body.** `tools/test_work_run_single_source.py` passed a block if it held any of five
   anchor words, so a new rule that mentioned "the committed copy" passed, and only six file extensions were

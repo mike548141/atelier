@@ -42,3 +42,20 @@
         `process.exitCode` instead of calling `process.exit(0)`, so a `--json` larger
         than a pipe buffer arrives whole; LV1 is a choice and was not built. Re-check
         owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LV4 LV6 LV7 LV8 LV11 LV12
+        LV13 — the session and `wt:` are read from the stamp onward across the paragraph
+        (LV4); the repo name is printed through `printable` in the header and the quiet
+        line (LV6); a starred quiet repo prints its reason unless it is "no board" (LV7);
+        `lastWrittenAgoMs` is clamped at zero (LV11); an id after the word "session" wins
+        over an earlier SHA (LV12); a release is read only in the claim's own bracket or a
+        🔓 before it, not in the title (LV13); end-to-end fixtures through real git for a
+        wrapped stamp, a sibling-prefix cwd, a nested worktree, a failed claim read and a
+        claim naming an idle worktree, each failing under the review's mutation (LV8).
+        `ccopen` and `ccclose` share the reader; their tests pass. Re-check owed, in a drain
+        he orders.
+      - Repaired 2026-12-20, LV9 in part: the man page says five physical lines, the design
+        note's status and claim cost are true, and atelier's `CLAUDE.md` and the onramp
+        skill say "under the estate roots". The `pins.py` drift is moot on re-check (both
+        now walk the same way). Held: the same sentence in the stamped floor region
+        (`PROPAGATION.md`, `docs/build/templates/CLAUDE.md`) is text every repo copies, so
+        it waits for that batch and its pin bump.

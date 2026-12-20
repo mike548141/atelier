@@ -44,7 +44,7 @@ of what you stop and confirm, which this skill no longer restates. The grants in
 that file are the author's, to his own sessions; if your person is someone else,
 read `user-onramp.md` beside this file for what carries over. Then run
 `cclive` where it is installed: it shows every live session, claim and worktree
-on this machine, so you know who else is working before you touch anything
+under the estate roots, so you know who else is working before you touch anything
 (`docs/method/CONCURRENCY.md` § *Beyond the repo*).
 
 ## 3. Then read on demand

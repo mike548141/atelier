@@ -1,6 +1,7 @@
 # cclive — what any session on this machine is doing, holding or claimed on
 
-Status: **designed 2026-11-09, build follows this note.** Written before the
+Status: **designed 2026-11-09, and built from this note**; the man page,
+`instruments/man/cclive.1`, describes the tool as it is. Written before the
 build because nothing in `instruments/` or `tools/` has looked across repos at
 live work: `ccclose` reads one repo and one session, `pins` and `floorfleet` read
 doctrine state, and `CONCURRENCY.md` § *Claiming work* and § *The channel* both
@@ -48,7 +49,7 @@ another reason. So `cclive` writes nothing and asks no session to do anything ne
 | Source | How | Cost |
 |---|---|---|
 | Repos | One level under each search root, a directory with a `.git` entry, as `tools/pins.py discover` walks; with the estate setting on (`tools/estate.py`), a group folder is walked one level deeper | one `readdir` per root |
-| Claims | `git grep` for a `[~]` line in the repo's board **at the newest of the default branch and its `origin/` copy** (origin/HEAD's target, else `main`/`master`, else the checkout's own branch) | one spawn per repo |
+| Claims | `git grep` for a `[~]` line in the repo's board **at the newest of the default branch and its `origin/` copy** (origin/HEAD's target, else `main`/`master`, else the checkout's own branch) | two spawns per repo (`for-each-ref` for the ref, then the grep) |
 | Worktrees | `git worktree list --porcelain`, then `git log --no-walk` for last-commit ages; a repo with no `.git/worktrees` directory has only its primary checkout and spawns nothing | two spawns per repo with linked worktrees |
 | Registered sessions | `~/.claude/sessions/*.json`, Claude Code's own record of running sessions (490/080): listed while the pid is alive and was not reused, shown `quiet` with its quiet time when nothing was written lately. A missing or changed registry is said, and file times alone are read | one stat and read per record, one `ps` |
 | Live sessions | Mtime of `~/.claude/projects/*/*.jsonl` and `*/<session>/subagents/agent-*.jsonl` | one stat per recent file |

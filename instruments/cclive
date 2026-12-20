@@ -287,6 +287,9 @@ function parseWorktrees(out) {
 const CLAIM_STAMP = /\bclaimed\s+(\d{4})-(\d{2})-(\d{2})(?:[-T ](\d{2}):?(\d{2}))?/i;
 // 8 hex with at least one letter, so a compact date is not read as a session id.
 const SESSION_ID = /\b(?=[0-9]*[a-f])[0-9a-f]{8}\b/;
+// The same id after the word "session", preferred where one is written, so a
+// commit SHA earlier in the stamp is not read as the session (160/1290 LV12).
+const SESSION_NAMED = /\bsession\s+`?((?=[0-9]*[a-f])[0-9a-f]{8})\b/i;
 const CLAIM_WT = /\bwt:\s*`?([^\s,;)`]+)/;
 // tools/board.py's _BLOCK_START_RE: what ends an item's first paragraph.
 const BLOCK_START = /^(?:[-*+]|\d+[.)])(?:\s|$)|^>|^<!--|^```|^~~~|^#|^\|/;
@@ -344,15 +347,39 @@ function claimHeads(out, ref) {
   }
   return heads;
 }
+// The claim fragment on its line: from the stamp to the bracket that closes the
+// one opened before it, or to the end of the line when it is not bracketed. A
+// release is read here only, so a title that says "released" leaves a held
+// claim alone (160/1290 LV13); a 🔓 written just before the stamp still counts.
+function claimFragment(line, at) {
+  const before = line.slice(0, at);
+  const open = before.search(/\(\s*(?:[🔒🔓]\s*)?$/u);
+  if (open === -1) return line.slice(at);
+  let depth = 0;
+  for (let i = open; i < line.length; i++) {
+    if (line[i] === '(') depth++;
+    else if (line[i] === ')' && --depth === 0) return line.slice(at, i + 1);
+  }
+  return line.slice(at);
+}
+
+function released(line, m) {
+  return /🔓\s*\(?\s*$/u.test(line.slice(0, m.index)) || /released|🔓/iu.test(claimFragment(line, m.index));
+}
+
 function parseClaims(out, ref, items, now) {
   const claims = [];
   for (const h of claimHeads(out, ref)) {
-    const stampLine = h.paragraph.find((l) => CLAIM_STAMP.test(l) && !/released|🔓/i.test(l));
+    const si = h.paragraph.findIndex((l) => { const x = l.match(CLAIM_STAMP); return x !== null && !released(l, x); });
+    const stampLine = si === -1 ? null : h.paragraph[si];
     const m = stampLine ? stampLine.match(CLAIM_STAMP) : null;
     if (/^\s/.test(h.paragraph[0]) && !m) continue;
     const at = m ? Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0) : null;
-    const after = m ? stampLine.slice(m.index) : '';
-    const sid = after.match(SESSION_ID);
+    // The session and worktree are read from the stamp onward across the rest
+    // of the paragraph, since a stamp wraps at the house width (160/1290 LV4).
+    const after = m ? [stampLine.slice(m.index), ...h.paragraph.slice(si + 1).map((l) => l.trim())].join(' ') : '';
+    const named = after.match(SESSION_NAMED);
+    const sid = named ? [named[1]] : after.match(SESSION_ID);
     const wt = after.match(CLAIM_WT);
     claims.push({
       id: claimId(h.rel, h.line, items), path: h.rel, line: h.line,
@@ -725,7 +752,7 @@ function buildSessions(fresh, index, now, selfId) {
   for (const g of groups.values()) {
     const row = {
       session: g.session, short: g.short, where: g.where, branch: g.branch,
-      lastWrittenAt: iso(g.lastWrittenMs), lastWrittenAgoMs: now - g.lastWrittenMs,
+      lastWrittenAt: iso(g.lastWrittenMs), lastWrittenAgoMs: Math.max(0, now - g.lastWrittenMs),
       agents: g.agents, title: g.title, self: g.self, cwd: g.cwd,
       // quiet: in the registry with a live process but no transcript written
       // within the bound; lastWrittenAgoMs is then its last sign of life.
@@ -880,7 +907,7 @@ function render(v, all) {
 
   for (const r of v.repos) {
     if (r.quiet) continue;
-    out.push(`${r.name}  ${fieldLine(r)}`);
+    out.push(`${printable(r.name)}  ${fieldLine(r)}`);
     for (const e of r.errors) out.push(`  unread  ${e}`);
     for (const s of r.sessions) out.push(sessionLine(s));
     const dated = r.claims.filter((c) => c.dated);
@@ -898,9 +925,12 @@ function render(v, all) {
 
   const quiet = v.repos.filter((r) => r.quiet).sort((a, b) => a.name.localeCompare(b.name));
   if (quiet.length) {
-    const names = quiet.map((r) => `${r.name}${r.claimCount === null ? '*' : ''}`).join(', ');
+    // A starred repo's claims are unknown; the reason is printed beside it
+    // unless it is the common one, no board (160/1290 LV7).
+    const star = (r) => (r.claimCount === null ? (r.claimsWhy && r.claimsWhy !== 'no board' ? `* (${r.claimsWhy})` : '*') : '');
+    const names = quiet.map((r) => `${printable(r.name)}${star(r)}`).join(', ');
     out.push('');
-    out.push(`quiet  ${quiet.length} repos: sessions 0, no claim, no linked worktree${quiet.some((r) => r.claimCount === null) ? ' (* no board, so claims are unknown)' : ''}`);
+    out.push(`quiet  ${quiet.length} repos: sessions 0, no claim, no linked worktree${quiet.some((r) => r.claimCount === null) ? ' (* claims unknown: no board, unless another reason is given)' : ''}`);
     out.push(`       ${names}`);
   }
   out.push('');
