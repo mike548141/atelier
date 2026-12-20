@@ -1,14 +1,16 @@
 ---
 action: hook
-description: Install atelier's git pre-commit scan hook into this repository (secret · leak · link, fail-closed).
+description: Install atelier's git scan hooks (pre-commit, pre-merge-commit, commit-msg) into this repository (secret · leak · link, fail-closed).
 ---
 
-Install atelier's **git pre-commit hook** into the current repository. It blocks a
-commit that would put a plaintext secret or the shape of personal/estate data
-into history, or leave a broken internal link, and it **fails closed** — a
-missing scanner blocks the commit rather than waving it through.
+Install atelier's **git scan hooks** into the current repository: `pre-commit`, with
+`pre-merge-commit` beside it for a clean merge, and `commit-msg` for the checks that
+read a commit message. Together they block a commit that would put a plaintext
+secret or the shape of personal/estate data into history, or leave a broken
+internal link, and they **fail closed** — a missing scanner blocks the commit
+rather than waving it through.
 
-This is a *git* hook, not a Claude Code event hook: a plugin cannot install it
+These are *git* hooks, not Claude Code event hooks: a plugin cannot install them
 automatically. The hook files are **tracked in the repo** (`.githooks/`, ADR 0008
 decision 4), so they travel with a clone and stay current; git transports no
 config, so `core.hooksPath` still has to be set **once per clone / per machine**.

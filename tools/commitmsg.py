@@ -136,9 +136,13 @@ def commits(root: Path, spec: str) -> list[Commit]:
 
 
 def commit_files(root: Path, sha: str) -> list[str]:
-    """The paths one commit changed, deletions included."""
+    """The paths one commit changed, deletions included. Only a full sha is
+    passed to git, followed by `--`, so nothing read from a log can reach it
+    as an option (160/1390 MP8)."""
+    if not SHA_RX.match(sha):
+        raise RuntimeError(f"not a commit id: {sha[:60]!r}")
     out = _git(root, "diff-tree", "--no-commit-id", "--name-only", "--no-renames",
-               "-r", "-z", "--root", sha)
+               "-r", "-z", "--root", sha, "--")
     return [p for p in out.stdout.split("\0") if p] if out.returncode == 0 else []
 
 

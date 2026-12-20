@@ -141,6 +141,12 @@ class RepoTest(unittest.TestCase):
         self.assertIn("no commits", note)
         self.assertEqual(c.commits(self.root, spec), [])
 
+    def test_commit_files_takes_only_a_full_sha(self):
+        """160/1390 MP8: nothing parsed from a log reaches git as an option."""
+        for bad in ("--output=x", "HEAD", "abc123"):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                c.commit_files(Path("."), bad)
+
     def test_pushed_range_with_no_event(self):
         self._commit("a", "1\n")
         self.assertEqual(c.pushed_range(self.root, {})[0], "HEAD")

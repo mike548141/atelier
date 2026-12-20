@@ -38,7 +38,7 @@ placeholder (a dollar sign, then ARGUMENTS), it means those words.
 |---|---|---|
 | `create` | [`create.md`](create.md) | Scaffold a new repo (or standardise an existing one) to your house conventions |
 | `scan` | [`scan.md`](scan.md) | Run four of atelier's floor scanners (secret · leak · licence · link) by hand over this repo and report findings; the full floor is tools/floor.py. |
-| `hook` | [`hook.md`](hook.md) | Install atelier's git pre-commit scan hook into this repository (secret · leak · link, fail-closed). |
+| `hook` | [`hook.md`](hook.md) | Install atelier's git scan hooks (pre-commit, pre-merge-commit, commit-msg) into this repository (secret · leak · link, fail-closed). |
 
 **Check the first word before anything else.** It must be exactly one of the
 words in the table's first column, nothing else counts: not a synonym (for

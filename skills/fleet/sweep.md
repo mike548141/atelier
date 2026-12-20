@@ -93,8 +93,8 @@ words the one question to put first (board `210/750`).
    it shows the newest three runs of any branch or workflow, so a red run
    falls outside them in a repo with several workflows or a busy branch;
    per repo, whether the hook plane carries
-   `.githooks/commit-msg` (a repo without it skips commit-message checks
-   silently; the fix is a copy of `tools/commit-msg.sample`, and the same
+   `.githooks/commit-msg` (a repo without it runs no commit-message checks,
+   and its hook plane prints a line saying so on each commit; the fix is a copy of `tools/commit-msg.sample`, and the same
    for a `pre-commit` hook `floorfleet` calls `drifted`: a fresh copy of
    `tools/pre-commit.sample`); and the form of
    each record store (healthy item 6); and the machine's leftovers (healthy

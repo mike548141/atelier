@@ -46,3 +46,17 @@
         so git keeps them; `commit.cleanup` honoured), and reads history as stored; the same
         fault as `160/1420` QT2 and `160/1410` NS9. Probed before landing over 24 child repos,
         76 checks: no exit code and no finding count moved. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): MP2 — `forbidden_flags` judges
+        `-h`, `--help` and its prefixes, so a child's `flags` cannot turn a check into its usage
+        text; MP3 — a `scope` on a message-plane check is refused at load, since it could only
+        skip the check. Probed before landing over 24 child repos, 72 config loads (hook, ci and
+        msg planes): no exit code moved, and no child declares either. The counsel's further
+        step, failing a msg check that exits 0 without its count line, is not built. Re-check
+        owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): MP4 (the refusal test asserts
+        its own text and that nothing ran), MP5 (the `commit-msg` hook and its sample carry
+        pre-commit's `python3` remedy), MP7 (b) to (d) (the hook skill names all three hooks,
+        the sweep step says the hook plane prints a line, the hook header carries the trust
+        note; (a) was already met by `floorfleet`'s `MSG_SHIM_PATH`), MP8 (`commit_files`
+        passes only a full sha, then `--`), MP9 (the note's docstring says "on each commit").
+        Re-check owed, in a drain he orders.

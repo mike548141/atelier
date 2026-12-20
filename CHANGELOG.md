@@ -17,6 +17,20 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   behaviour changed.
 - **Adopter action.** None.
 
+### Fixed (2026-12-20 — a child's `flags` and `scope` cannot silence a commit-message check, and the `commit-msg` hook gives the remedy first, `160/1390` MP2 to MP5, MP7 to MP9)
+- **The defects.** A child's `flags: ["--help"]` turned a message check into its usage text, exit 0, and a
+  `scope` with a missing path skipped one as "no tree", though these checks read no tree. The refusal test
+  could not tell the floor's refusal from a scanner's. The `commit-msg` hook's missing-`python3` line gave
+  only the bypass, its header lacked pre-commit's trust note, the hook skill described one hook while it
+  installs three, and the sweep step called a missing hook silent. `commit_files` passed a parsed sha with
+  no `--`, and a docstring said "once" of a note printed on every commit.
+- **The repairs.** `forbidden_flags` judges `-h` and `--help`; `scope.namescan` and `scope.quotescan` are
+  refused at load; the test asserts the refusal's text and that nothing ran; the hook and its sample carry
+  the remedy and the trust note; the skill and the sweep step say what is true; `commit_files` takes a full
+  sha only, then `--`.
+- **Adopter action.** None found: a probe of every child repo's config moved no exit code. A child that
+  re-copies `tools/commit-msg.sample` gets the new remedy lines.
+
 ### Fixed (2026-12-20 — licenscan's advisory tier described as it behaves, `160/840` LA3 LA5 LA8)
 - **The defects.** Two licenscan comments and a README bullet still called an unknown declaration
   "friction", the word for exit 1, though it is advisory at exit 0. `/atelier:repo scan` read exit 0 as

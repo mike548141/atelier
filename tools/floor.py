@@ -1875,12 +1875,15 @@ def forbidden_flags(args: list[str]) -> list[str]:
     the only way to skip the gate it ends is a mode that never runs it. A
     `--name=value` spelling is judged by its name. No legitimate flag of any
     atelier scanner is a strict prefix of a forbidden one (checked when this
-    was written), so the prefix test refuses nothing real."""
+    was written), so the prefix test refuses nothing real. `-h` and `--help`
+    (and its prefixes) are judged too: a check handed one prints its usage,
+    reads nothing and exits 0 (160/1390 MP2)."""
     bad = []
     for a in args:
         name = a.split("=", 1)[0]
-        if len(name) > 2 and name.startswith("--") \
-                and any(f.startswith(name) for f in FORBIDDEN_FLAGS):
+        if name == "-h" or (len(name) > 2 and name.startswith("--")
+                            and any(f.startswith(name)
+                                    for f in (*FORBIDDEN_FLAGS, "--help"))):
             bad.append(a)
     return bad
 
@@ -2809,6 +2812,16 @@ class Config:
         # every plane and for softenable scanners too — the guard is reached only
         # by checks that have no advisory form.
         for name, sc in self.scope.items():
+            # A check that reads a commit message reads no tree: its templates
+            # carry no `{scope}`, so a scope here could only skip it, as "no
+            # <path> tree in this repo", over a message nobody read (160/1390
+            # MP3).
+            if name in MSG_CHECKS:
+                raise ConfigError(
+                    f"{CONFIG_NAME}: `scope.{name}` is refused — {name} reads "
+                    "a commit message, not a tree, so a scope cannot narrow "
+                    "it, only skip it. Remove the entry; to soften the check, "
+                    "declare it `advisory`.")
             for p in sc.paths:
                 _reject_escaping_scope(f"scope.{name}", p)
             # A1(b): narrowing a check that may NEVER be softened states why.
@@ -3373,7 +3386,8 @@ def moved_later(root: Path, cfg: Config) -> dict[str, str]:
 def commit_msg_hook_note(root: Path) -> str:
     """The sentence a clone with no commit-msg hook is told, or "" when it has
     one. A hook is per-clone and travels with nothing, so this is how a clone
-    that predates it finds out: on its own next commit, once, in a line.
+    that predates it finds out: in a line on each of its commits until the
+    hook is installed (160/1390 MP9).
     Nothing reaches into a clone to install it (`320/810`)."""
     if not any(s.msg is not None for s in SCANNERS):
         return ""

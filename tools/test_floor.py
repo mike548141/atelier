@@ -236,9 +236,16 @@ class MsgPlaneTest(unittest.TestCase):
         self.assertEqual(out, ["--message-file", "/tmp/m", "--root", "/repo"])
 
     def test_msg_plane_needs_the_message_file_and_refuses_it_elsewhere(self):
-        self.assertEqual(floor.main(["--plane", "msg", "--root", "."]), 1)
-        self.assertEqual(floor.main(["--plane", "hook", "--message-file", "x",
-                                     "--root", "."]), 1)
+        # 160/1390 MP4: the refusal itself, not a scanner's own complaint
+        # about an empty --message-file, is what returns 1.
+        for argv in (["--plane", "msg", "--root", "."],
+                     ["--plane", "hook", "--message-file", "x", "--root", "."]):
+            err = io.StringIO()
+            with unittest.mock.patch.object(floor, "run") as ran, \
+                    contextlib.redirect_stderr(err):
+                self.assertEqual(floor.main(argv), 1)
+            ran.assert_not_called()
+            self.assertIn("--message-file goes with --plane msg", err.getvalue())
 
     def test_list_on_the_msg_plane_runs_without_a_message_file(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -285,6 +292,20 @@ class MsgPlaneTest(unittest.TestCase):
     def test_a_child_cannot_reach_the_message_modes_through_flags(self):
         for flag in ("--messages", "--message-file", "--range"):
             self.assertEqual(floor.forbidden_flags([flag]), [flag])
+
+    def test_a_child_cannot_turn_a_check_into_its_usage_text(self):
+        """160/1390 MP2: `--help` prints usage, reads nothing and exits 0."""
+        for flag in ("-h", "--help", "--he", "--help=x"):
+            self.assertEqual(floor.forbidden_flags([flag]), [flag], flag)
+        with self.assertRaises(floor.ConfigError):
+            _cfg({"flags": {"namescan": {"args": ["--help"]}}})
+
+    def test_a_scope_on_a_message_check_is_refused(self):
+        """160/1390 MP3: a msg check reads no tree, so a scope can only skip it."""
+        for name in sorted(floor.MSG_CHECKS):
+            with self.subTest(name=name), self.assertRaises(floor.ConfigError) as cm:
+                _cfg({"scope": {name: {"paths": ["nosuchdir"], "why": "w"}}})
+            self.assertIn("reads a commit message", str(cm.exception))
 
     def test_commit_msg_note(self):
         with tempfile.TemporaryDirectory() as td:
