@@ -1,8 +1,10 @@
 # Cold review — a run's start gates, the parked mark, the asks backlog (withdrawn) and the rename to `work-run` (`160/1780`)
 
-**Status: BRIEF ONLY — the review has NOT run.**
+**Status: ACT 1 WRITTEN 2026-12-20 UTC — Sound with findings (PASS-WITH-FINDINGS): 0 MAJOR ·
+5 MODERATE · 8 minor · 3 notes (`SG1`–`SG16`). Act 2 (the reconcile) has not run; the deferred
+sibling is held outside the tree and unopened.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
-drain. Fable-gated: it waits for the principal's own drain.
+drain. Reviewed in the 2026-12-20 drain by a Fable session (`claude-fable-5-2`), HEAD `84ded72b`.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1780-rule-4-cold-pass-queued-run-start-gates-parked-asks-work-run.md`
 
 **Pass type:** doctrine and code cold pass, per `docs/method/REVIEW.md` rule 4. The principal's
@@ -304,3 +306,406 @@ append `### Reconcile` beneath your verdict, with notes against the sibling's qu
 "what to test hardest" list and the authors' account, each prompt edit tested against his words,
 any finding formed at reconcile marked as such, and the overall line restated. Never revise act-1
 text. Then fold the sibling in below the reconcile and delete the held copy.
+
+---
+
+# Verdict — act 1 (cold, sibling unopened)
+
+**Sound with findings** (the brief's word: **PASS-WITH-FINDINGS**) — 0 MAJOR · 5 MODERATE ·
+8 minor · 3 notes (16 findings, `SG1`–`SG16`). Verdict written 2026-12-20 UTC.
+
+In one paragraph: the start gate does what its four surfaces say, the oldest-asks round is fully
+out of the code and the close, and the rename left no dead command and rewrote no record. The
+weak part is the parked mark. Its change read can miss the principal's answer without a sign
+(`SG1`), a park written in the board's ordinary line shapes is not read at all (`SG2`), an unpark
+has no written form (`SG3`), and the manual still teaches the definition he corrected (`SG5`). No
+park has ever been written on this board (`SG14`), so none of that has bitten; `SG1`, `SG2` and
+`SG5` are the ones to settle before the first park is.
+
+## Provenance (V7)
+
+- **Reviewer:** Fable, the principal-named review tier, model id `claude-fable-5-2`, checked at
+  selection. A fresh session started for this pass alone.
+- **Spawned by** a headless orchestrator session (Opus 5.5), itself started by drain session
+  `ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3` (Opus 5.5). Both are rule-4 off-tier orchestrators: they
+  hold the context partition and commit the records, form no finding and write no severity.
+  Neither wrote the brief or the delta. I was not started or instructed by `b95c0d98` or its
+  worker, by `523be3be`, by anything they started, or by brief-writer `8a554ca5` or its workers.
+- **Order:** the principal's weekly drain order of 2026-12-20, about 10:30 UTC, verbatim: *"Start
+  with one review at a time for now but we will ramp that up shortly I think"*.
+- **Orchestrator's spawn facts, as given to me:** the board claim is commit `84ded72b` on `main`;
+  the barred set is the brief's list, unchanged; the act-2 release message is quoted at the fold.
+- **The spawn prompt, in summary:** where to work (this worktree, this brief, `REVIEW.md` for the
+  verdict shape, the session-log step skipped); one deviation from the brief (the orchestrator, not
+  the reviewer, folds the sibling in and deletes the held copy); the provenance above; the
+  partition (the sibling held outside the repo, released by message after act 1 is committed);
+  what I may write (this file, and a private review log opened at the fold); what I must not do
+  (no git write, live systems read-only, one niced suite at a time, no private name in a public
+  file); how to finish. It carried no account of the delta, no hypothesis and no finding.
+- **Review worktree:** `atelier-160-1780-1141`, a detached checkout. **HEAD pinned: `84ded72b`.**
+  Read-only to me except this file; `git status --porcelain` was empty before this verdict.
+- **UTC day:** 2026-12-20 (`date -u`), 11:44Z to about 12:30Z.
+
+### What I read, and what I did not
+
+- This brief whole. `REVIEW.md` lines 446-668 and 801-890. The session-log step of the read order
+  was skipped.
+- Each of the five content commits body-free through `tools/coldsweep.py --commit` (subject, stat,
+  diff; never the body). `docs/roadmap/README.md` (the legend, an author-written board file) was
+  read as the brief directs.
+- **Departure, disclosed.** `git log` on the delta's paths showed two more doctrine commits in the
+  range, `222aaf8c` and `3386186c` (`SG16`). The brief bars `222aaf8c` as a board commit. `git
+  blame` puts the park text at HEAD on `3386186c`, so I read both commits' `docs/method` and
+  legend hunks, body-free, through `coldsweep`, which left their intent-record and session-file
+  hunks out. The removed lines of `3386186c` quote an earlier correction of the principal's (that
+  no session should mark work parked at all); I met his words there, not in a barred record.
+- **Barred material met, by name only.** One hand-written `grep -l` (the A1 probe) listed the
+  names of some session files, review briefs and board items, the three intent records among
+  them; no line of them was printed. The brief's `coldsweep` tree sweep printed hit lines from
+  other board items (records); I used them only to sort A5. `pathscan`'s tree-wide run printed one
+  finding line from item `160/1780` (a path on its line 18). Nothing else of the barred set was
+  opened: no session file, no prior verdict, no commit body, no intent record, not the sibling.
+- **Later commits met on the delta's paths** (subjects only, through `git log`): `bfa38582`,
+  `10b32435`, `f0661fd6`, `149966bd`, `fb3b7dc5`, `fe581458`, `8124b8db`, `d2c1b83f`, `58b79a54`,
+  `71414d39`, `93afa05e`, `7f04db9b` and their merges on `ccopen`, the prompt, `COMMUNICATION.md`
+  and the legend; on `ccclose` also `1de3ef1f`, `9e42ddcb`, `3b41d60a`, `36d5a588`, `cff1ec94`,
+  `afd5cb11`, `1168c39a`, `6a6e13e0`, `5b6ad179`, `6a8f724d`, `712928fb`, `da7c3036`. Of these
+  only `d2c1b83f` changed a line of this delta's subject (`SG7`).
+
+## Method
+
+Order of work, each step for the lens or assumption named. Every command ran from the worktree
+root; the review log (opened at the fold) holds each one with its output.
+
+1. **Floor and tree.** Ancestor checks; body-free reads of the five commits; `git log` and `git
+   blame` on the delta's paths to attribute every line I question.
+2. **Lens 3, V3, V4, A4, A5.** The brief's `coldsweep` tree sweep (204 hits over 948 files);
+   targeted sweeps for the withdrawn wording, the legend's mirror copies, the verb "park", the word
+   "unpark", the old re-check wording and the old ask-timing wording.
+3. **Lens 2, A2, lens 4.** A scratch script calling `readLoad` from the worktree's `ccopen` with
+   constructed averages, hostile environment values and machine readings.
+4. **Lens 2, A3.** A scratch script building scratch git repos with per-item boards and calling
+   `board`, `boardWaiting`, `parkChanges` and `parkOf` from the worktree's `ccclose`: ten change
+   cases and thirteen line shapes. No `💤 PARKED` line was written outside those scratch repos.
+5. **A1.** A grep for every reader of the load verdict and every writer of the mark.
+6. **Re-run list** (ledger below), then **live reads**: `ccopen --no-fetch --json` three ways, and
+   `ccclose --help` and `ccclose --json`, with fields allowlisted before printing.
+7. **Mutation.** Ten one-line mutations on a scratch copy of `instruments/` and `tools/`, each run
+   against the `load:` or `waiting:` tests by `node --test --test-name-pattern`.
+8. **Floor scanners** at HEAD: `stampscan`, `blockscan`, `pointerscan` exit 0; `pathscan` exit 1
+   with 106 tree-wide findings, none on a file of this delta; `checklist.py` for the assembled
+   list.
+
+**Left out, and why.** `/security-review` (V6): discharged, it reads a session's pending diff and
+this worktree must stay clean; the code read was done by hand (lens 4). `quotescan`: NOT RUN, it
+scans commit messages, whose bodies are barred. `ccopen` with its fetch: NOT RUN live (`--no-fetch`
+used), because a fetch writes the shared remote-tracking refs and I was told to make no git
+write; the fetch path is covered by the suite. An idle-machine baseline for the load threshold:
+NOT RUN, the machine was never idle during the pass (`SG15`). Quote fidelity of the principal's
+words in the doctrine: not checkable in act 1 (the records are barred); carried to reconcile.
+`ccclose.test.js` ran detached, not in the foreground, because the harness cuts a foreground
+command at ten minutes; it was still the only heavy process. One tool call was refused (a
+foreground `sleep` to wait on that suite); I waited on the suite's exit line instead.
+
+## Re-run ledger (V2)
+
+Results at `84ded72b`, 2026-12-20 UTC; the brief's figure at `78bf586e` follows each in brackets.
+
+- Five ancestor checks: all exit 0 [all exit 0].
+- `nice -n 10 node --test instruments/ccopen.test.js`: exit 0 · 69 tests, 69 pass, 0 fail ·
+  476 s [50 pass].
+- `nice -n 10 node --test instruments/ccclose.test.js`: exit 0 · 198 tests, 198 pass, 0 fail ·
+  658 s [165 pass].
+- `mandoc -T lint -W style` on both manuals: exit 0, no output [the same].
+- `python3 -m unittest test_work_run_single_source`: exit 0 · 13 tests OK [13 OK].
+- `python3 -m unittest test_templates`: exit 0 · 71 tests OK [58 OK].
+- `instruments/ccopen --no-fetch --json`: exit 1, a recover-first on residue unrelated to the
+  delta. Machine load **busy**: 5m 20.80, 15m 23.26 on 12 cores, threshold 12.00 from the core
+  count, memory 64% free. Asks: 288 open items, 116 🎯, 0 parked, 0 changed
+  [busy; 104 🎯, 0 parked].
+- `CCOPEN_MAX_LOAD=1 instruments/ccopen --no-fetch --json`: busy, threshold 1.00 from
+  `$CCOPEN_MAX_LOAD` [busy].
+- `CCOPEN_MAX_LOAD=999 instruments/ccopen --no-fetch --json`: **quiet**, threshold 999.00
+  [quiet].
+- `instruments/ccclose --help`: exit 0; no check-16, oldest-asks or chipping wording [none].
+- `instruments/ccclose --json`, live on this session: 16 checks listed, none an asks check; it
+  ends with a verdict (exit 1 on this session's own state: no session file, a subagent still
+  running) [not run by the brief-writer].
+- 🎯 count re-derived by `git grep` on the open state lines at HEAD: 116, equal to `ccopen`'s
+  [104].
+
+The higher test counts are later commits' tests. `uptime` before the suites: 11.08 17.20 22.94.
+
+## The assumptions
+
+My own, named first, then the brief's.
+
+- **Own 1: the commit list is the delta.** Refuted: two doctrine commits are missing from it
+  (`SG16`).
+- **Own 2: "the commit that parked it" can be found from the file's history.** Refuted for three
+  ordinary edits (`SG1`).
+- **Own 3: a session that is told to park an item will write a line the parser reads.** Refuted
+  for the board's ordinary line shapes (`SG2`).
+- **Own 4: the load average tells "other sessions are working hard" from everything else.**
+  Unsettled; the instrument's manual says it cannot (`SG15`).
+- **A1 holds.** The load verdict's only readers are `ccopen` itself, its test, design note and
+  manual, the prompt (lines 9-13) and `CONCURRENCY.md` (1427-1442); `skills/work/plan.md:45` names
+  the wait in words. No instrument, skill or hook acts on it, and busy is a ⚠️ at exit 0, so it
+  blocks nothing but the start a session chooses to hold.
+- **A2 holds.** 5m 11.99 / 15m 11.99 → quiet; 12.00 / 11.99 → busy; 11.99 / 12.00 → busy; a
+  1-minute burst of 500 alone → quiet. The manual, the design note, `CONCURRENCY.md` 1428-1429 and
+  the prompt say the same. Mutations `M1` (both needed) and `M2` (`>` for `>=`) are killed.
+- **A3 holds in part.** No tool writes the mark and both doctrine homes forbid a session's own
+  park. The change read does **not** wake on exactly what the legend lists: it over-wakes
+  (`SG11`) and, worse, under-wakes (`SG1`).
+- **A4 holds, with one residue.** The four names the round added to `ccclose` (`itemAges`,
+  `ageWords`, `OLDEST_N`, `checkOldestAsks`) are gone; the prompt's close step says "This
+  session's questions only"; `ccclose --help` and its live check list carry no asks check; the
+  design table keeps row 16 struck through and number 17 follows it. Residue: `SG6`.
+- **A5 holds.** No live surface names `/atelier:queue-run` or `/atelier:work-run`; the command is
+  `/atelier:work run` and `tools/test_subject_skills.py` lists both old names as retired. Other
+  hits are the concept ("queue-run rhythm", "queue-run pattern", the section title *Orchestrated
+  queue runs*) or records (session-file names, the changelog, censuses, board items).
+  `dae1786d` touched 22 files; none is a session file, changelog entry or decision record.
+
+## Per-lens answers
+
+1. **Approach.** The load average against the core count is a fair first signal and the doctrine
+   labels it honestly as a principle, not a measurement. It is also unmeasured: nobody has shown
+   what it reads on this machine with sessions open and idle (`SG15`). A board mark is a workable
+   record of "he said park this" **only** if a session writes it in the one shape the parser
+   reads and only on his word; the first is unguarded (`SG2`) and the second is contradicted on
+   the manual (`SG5`). The mark has had no use (`SG14`).
+2. **Correctness.** Gate: sound, with a silent test seam (`SG8`), loose value parsing (`SG9`) and
+   a doctrine bullet a later commit outran (`SG7`). Parked read: `SG1`, `SG2`, `SG3`, `SG11`.
+   Withdrawal: complete in code (`SG6` apart). Tests: 7 of 10 mutations killed (`SG10`).
+3. **Completeness.** The gate, the ask timing and the withdrawal are swept to every mirror I
+   could find. The park is not: the manual and the parser's comment (`SG5`), the child board
+   template (`SG13`). The correction commits swept two files of at least five.
+4. **Security and privacy.** No value from the environment, the board or git reaches a shell:
+   every child process is `spawnSync` with an argument array, paths after `--`. Nothing is
+   written. `ccopen` prints ids, titles and (in JSON) park words from the repo's own pushed
+   board, so in a public repo it prints what is already public, and in a private one it prints to
+   the session only. Findings: `SG8`, `SG9`. `/security-review` discharged above.
+
+## Findings
+
+Each is the principal's to decide (rule 3). Counsel is labelled and sits beneath its finding.
+
+### SG1 — MODERATE · issue (silent) — the change read can miss his answer
+
+`parkChanges` takes "the commit that parked it" to be the newest commit whose diff of the file has
+`💤 PARKED` on any added or removed line (`instruments/ccclose:1541`, `git log -1 -G`). So a later
+commit that touches such a line becomes the park, and everything before it stops counting.
+Scratch-board probes, each a park followed by his answer:
+
+| Case | Read |
+| --- | --- |
+| answer on a new line | changed (sound) |
+| answer on a new line that names the mark ("the 💤 PARKED line above is spent") | **0 changed** |
+| answer appended to the park line itself | **0 changed** |
+| answer, then the item file or its section folder renamed | **0 changed**, 0 unplaced |
+
+The manual's limits section says a renumbered item "reads as unplaced"; it reads as freshly
+parked. Decided by: the legend (`docs/roadmap/README.md:49-51`, a park is skipped "until … its
+file … changes after the park; `ccopen` lists those"); V1 for the manual's claim; the brief's
+second risk (a park never woken is lost work). An issue, because the constructed case shows it,
+and of the silent kind: the line reads "0 changed since parked". No live instance: no park exists,
+and the board has had no rename since 2026-11-24. The suite's "a re-park resets what counts as
+changed" test pins the mechanism; no test covers these cases.
+*Counsel:* find the park commit from the newest park line's own text (its date and words), not
+from any line that names the mark; and treat a renamed file as changed or unplaced.
+
+### SG2 — MODERATE · issue (silent) — a park in an ordinary line shape is not a park
+
+`PARKED_LINE` (`instruments/ccclose:1395`) needs the mark to begin the line after spaces or tabs.
+Through `parkOf`: an indented or column-0 line is a park; a list bullet (`- 💤 PARKED …`), bold, a
+blockquote, a colon after `PARKED`, the date in angle brackets as the legend prints it, and the
+state line are all **no park**, and `ccopen` then counts the item as not parked with no warning.
+A line with no words after the date, and an impossible date (month 13, day 45), **are** parks. The
+legend says only "a line in the item's text" and `COMMUNICATION.md:433-434` "a `💤 PARKED <date>`
+line on the item"; only the manual says "beginning". `ccclose.test.js:3806` asserts the bullet
+form is not a park, so this is by design, and the design is not in the doctrine. No scanner reads
+the mark. Decided by: his reason for the rule (`COMMUNICATION.md:445-449`): a park that is not
+read is re-asked. An issue by constructed case, silent.
+*Counsel:* state the line shape in the legend, and have `ccopen` (or `pointerscan`) flag an open
+item that carries the mark in a shape it did not read, and a park with no quoted words.
+
+### SG3 — MODERATE · risk — an unpark has no written form, and a changed park never clears
+
+The legend and `COMMUNICATION.md:435` both say "until he unparks it". No surface says what a
+session writes when he does (`coldsweep "unpark"`: those two lines only), and the parser has no
+unpark to read: an open item stays parked while a parsed park line stands. Then either the
+recording commit names the mark and the park reads unchanged (`SG1`), or it does not and the item
+is listed as "changed since parked" at every later open: probe b2 shows a changed park still
+listed after further commits, with no way for a session to clear it short of his new park or an
+edit to the park line. Over time the ⚠️ becomes wallpaper. A risk: no park exists yet.
+*Counsel:* give the unpark a form the parser reads (a dated line, or striking the park line,
+which the parser already ignores), and say when a seen change stops being listed.
+
+### SG4 — MODERATE · risk — the prompt's skip bullet predates his corrections
+
+Prompt lines 57-60 (`dae1786d`, untouched since): skip anything "I've said I'm undecided on or not
+doing right now" unless something changed, ending "Don't re-ask what I've parked". That sentence's
+only antecedent is the past answers just named, which is the reading `COMMUNICATION.md:437-440`
+and the legend (`3386186c`) forbid: a past "not now" is never a park, "stays an answer", and "a
+session still reads it before putting the question again". The bullet writes no mark, so it does
+not instruct the worst failure; but with no time bound it has a session leave a months-old "not
+right now" alone for good, which is close to what he called out, while the doctrine lets the
+question be put again after reading. V5. A risk: no instance shown. It is his text, so this is
+for him, and reconcile tests it against his words.
+*Counsel:* he may want the last sentence to say whether "parked" there means the mark only.
+
+### SG5 — MODERATE · issue — the corrected-away definition survives on the instrument's surfaces
+
+`instruments/man/ccopen.1:285-287` defines a parked item as one where "the principal was asked
+and said not now, undecided or hold". `instruments/ccclose:1356-1358` calls the mark "the mark
+for 'he was asked and said not now'". Both are `3e12a29c`'s. The legend now says the mark is
+written only when he says to park the item and "never from his past answers ('not now', 'hold',
+'undecided')" (`3386186c`). The correction swept `COMMUNICATION.md` and the legend and not these.
+A third site: `ccopen` prints "parked items changed since you parked them" (`instruments/ccopen:
+846`) to the session that reads it, which did not park them and may not. Decided by V3 and V5.
+An issue (grep and blame show it). It matters more than a stale comment usually does: the manual
+is the one surface that gives the parser's grammar, so it is where a session told to park will
+look, and it teaches the inference he corrected twice.
+
+### SG6 — minor · issue — the design note still names the withdrawn check
+
+`instruments/ccopen.design.md:203-205`: unparked asks "belong to `ccclose`'s oldest-asks check,
+which shares the parsing". `85da9586` fixed the same sentence in `ccopen` and its manual and did
+not touch the design note. V3; the only residue of the round I found.
+
+### SG7 — minor · issue — the doctrine's gate bullet no longer describes the gate
+
+`d2c1b83f` (`490/120`, a later commit) made low free memory a second hold. `CONCURRENCY.md:
+1427-1442` still gives load alone and ends "`CCOPEN_MAX_LOAD` overrides it". Driven: 24% free
+memory with `CCOPEN_MAX_LOAD=999` reads busy. The prompt ("if it says the machine is busy") is
+unaffected. V3 and V5, attributed to `d2c1b83f`, which changed no file under `docs/method`.
+
+### SG8 — minor · issue — the test seam silently replaces the reading
+
+`CCOPEN_LOADAVG`, a test seam read from the real environment on every run, wins over the machine
+reading without a word: given `0,0,0` beside a machine reading of 50/50/50 the line prints "quiet:
+load 1m 0.00 …" and ends "read by ccfleet status". V1: the line names a source the figures did
+not come from. A junk seam value falls back to the real reading, which fails safe.
+*Counsel:* say on the line when a seam supplied the figures.
+
+### SG9 — minor · risk — the gate's settings are parsed loosely and echoed raw
+
+`CCOPEN_MAX_LOAD` and `CCOPEN_RECHECK_MIN` go through `Number()`: junk, zero, negatives and
+infinities are ignored and the line says so (sound). Accepted without bound: `0x10` (16), `1e3`,
+`1e308` (the load hold is then off), a re-check of `0.001` or `1e9` minutes, and 241 minutes,
+which is past the prompt's four hours. An ignored value is echoed through `clip()`, which
+flattens whitespace and cuts at 20 characters, so a newline cannot forge a line, but ESC and BEL
+bytes reach the terminal as they are. The environment is the operator's own, so this is hygiene
+(OWASP ASVS V5, input validation and output encoding), not a hole.
+
+### SG10 — minor · risk — three mutations survive
+
+Killed: both-needed (`M1`), `>` at the threshold (`M2`), the park commit counted as a change
+(`M4`), cited items never waking (`M5`), a changed park passing (`M7`), the park commit taken as
+the file's first commit (`M9`), a 60-minute default (`M10`). **Survived:** a zero or negative
+`CCOPEN_MAX_LOAD` taken as the threshold (`M3`); the earlier line winning a date tie, against the
+comment's "the later line winning a tie" (`M6`, in both suites); parks past the 200-item cap not
+counted as unchecked (`M8`). And no test covers `SG1`'s cases.
+
+### SG11 — minor · risk — three statements of what ends a park's skip
+
+The legend: any change to the item's file or a cited item's file. `COMMUNICATION.md:435-437`: his
+answer, a review returning, the waited-on item landing. The instrument: any commit touching those
+files, then advice to "read what changed … or the park stands". Probed: a typo fix in the parked
+file wakes it; a cited item merely claimed wakes it; a review landing under `docs/reviews/` does
+not. The manual owns up to the over-wake. V5; the session is left to reconcile the three.
+
+### SG12 — minor · risk — one verb, opposite permissions
+
+`COMMUNICATION.md:408` ("Park and proceed"), 420-421 ("parked-asks cadence", "park what needs
+him") and `CONCURRENCY.md:1421` ("park what does") tell a session to park questions. A few lines
+on (437-438), "A session never parks an item on its own judgement". The first is setting a
+question aside inside a run; the second is the board mark. Nothing on the page separates them,
+on the one subject he has corrected twice. V5.
+*Counsel:* a different verb for the session's own setting-aside.
+
+### SG13 — minor · risk — the child board legend has no parked mark
+
+`docs/build/templates/docs/roadmap/README.md:27-41` gives a child's board the tri-state, `⏳` and
+`🎯`, and nothing on `💤 PARKED`. `ccopen` reads the mark on any per-item board, the prompt and
+`skills/work/plan.md` tell every run to skip parked work, and `COMMUNICATION.md` sends the reader
+to `roadmap/README.md`, which in a child is this template. V3.
+
+### SG14 — note — the mark has never been used
+
+`git log -G` for a park line over the item files: 0 commits. Live: 116 open asks, 0 parked (104
+and 0 on 2026-11-29). Every claim about parks, mine included, rests on scratch boards. His stated
+problem, sessions looping on work he is undecided on, is carried for all 116 by the prompt's
+bullet alone; the instrument gives them a count.
+
+### SG15 — note — whether "quiet" is reachable in ordinary use is unmeasured
+
+Through this pass, with one other session and two agents live besides it, the 5-minute average
+ran from 17 to 49 on 12 cores, and the CPU was held to 57% of full speed. A run would have waited
+its four hours. That is the design while a drain runs. What nobody has recorded is the reading
+with sessions open and idle; if that sits at or over the core count, every run waits four hours
+for nothing, the brief's first risk. The printed advice also says "other sessions are working the
+machine hard", which the read cannot know (the manual says so). And no surface says how a session
+waits out the interval. Evidence that would raise this: a few gate readings on an idle machine.
+
+### SG16 — note — the brief's commit list misses two doctrine commits
+
+`222aaf8c` (2026-11-24 17:02Z) took the parked mark out of `COMMUNICATION.md` and the legend;
+`3386186c` (17:43Z) put it back as "only he parks". The brief lists the first as a board commit,
+barred, and does not name the second. The park text at HEAD is theirs, so the brief's "five
+content commits" would have left the worst-failure surface unattributed. The brief's framing is
+attackable (rule 1); I widened to both, as disclosed above.
+
+## The standing checklist
+
+- **V1.** Three claims stronger than their evidence: the manual's "reads as unplaced" (`SG1`),
+  "read by ccfleet status" under the seam (`SG8`), "`CCOPEN_MAX_LOAD` overrides it" (`SG7`). The
+  doctrine's "not a measured figure" is an honest label.
+- **V2.** Every line of the re-run list re-run; ledger above.
+- **V3.** Swept and sound: the ask timing, the re-check interval (no "hourly" left), the
+  withdrawal, the command name. Not swept: `SG5`, `SG6`, `SG7`, `SG13`.
+- **V4.** The gate: the prompt (his text) and one doctrine bullet; `skills/work/` holds no copy
+  and a test pins that. The park: three homes that have drifted (`SG5`, `SG11`).
+- **V5.** `SG4`, `SG11`, `SG12`. Cross-references checked for the rule reached:
+  `COMMUNICATION.md` → `roadmap/README.md` reaches the legend's park rule in atelier, and nothing
+  in a child (`SG13`); `COMMUNICATION.md` → "the orchestrated-run section of `CONCURRENCY.md`"
+  reaches the ask-timing bullet (1416-1426); `CONCURRENCY.md` → `COMMUNICATION.md` § *When to
+  ask* reaches the section (line 389); the prompt → § *Orchestrated queue runs* reaches the
+  heading (line 940). The legend's and the doctrine's `180/220` and `180/250` point at records
+  barred until phase 2; checked at reconcile.
+- **V6.** Done by hand, lens 4 above; `/security-review` discharged with grounds.
+- **V7.** Stated in the brief and above.
+
+## Per-commit ledger
+
+| Commit | Read body-free | Findings |
+| --- | --- | --- |
+| `dae1786d` | yes (17 files; 4 board files left out) | `SG4`, `SG12`, `SG13`; gate bullet sound |
+| `3e12a29c` | yes (8 files) | `SG1`, `SG2`, `SG5`, `SG6`, `SG8`, `SG10`, `SG11` |
+| `8fedad63` | yes | `SG9`, `SG10`; the flip to "quiet needs both" sound |
+| `577d3337` | yes | none; wholly withdrawn by `85da9586` |
+| `85da9586` | yes | `SG6` (the one site it missed) |
+| `222aaf8c` | yes, doctrine and legend hunks only | `SG16` |
+| `3386186c` | yes, doctrine and legend hunks only | `SG3`, `SG5` (its sweep), `SG11`, `SG16` |
+| `d2c1b83f` (later) | stat only; its code read at HEAD | `SG7` |
+
+## Follow-up checklist
+
+- [ ] `SG1` issue, silent: fix the park-commit rule, add the three cases as tests, correct the
+      manual's "unplaced" claim. Before the first park is written.
+- [ ] `SG2` issue, silent: state the line shape in the legend; flag an unread mark. Same timing.
+- [ ] `SG5` issue: correct the manual, the parser comment and the "since you parked them" line.
+- [ ] `SG3` risk: decide the unpark's form and when a seen change stops being listed.
+- [ ] `SG4` risk: the principal's, on his own text.
+- [ ] `SG6`, `SG7`, `SG8` issues, minor: one-line corrections each.
+- [ ] `SG9`–`SG13` risks, minor: board, low priority, with the evidence that would raise each.
+- [ ] `SG14`, `SG15`: nothing to fix; `SG15` names the measurement worth taking.
+- [ ] `SG16`: for whoever keeps the brief method.
+
+No MAJOR, so no re-check of fixes is owed under `REVIEW.md` § *When a finding is fixed before
+use*; each fix closes by being exercised.
+
+**Overall: Sound with findings (PASS-WITH-FINDINGS) — 0 MAJOR · 5 MODERATE · 8 minor · 3 notes.**
+Act 1 ends here; the sibling and the barred records are unopened.
