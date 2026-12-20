@@ -18,3 +18,9 @@
       its delta, so this is its own pass.
       *Intent record:*
       [`1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md`](1200-rule-4-cold-pass-queued-ccmail-cache-and-recorded-reach.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1326-ccmail-own-cache-and-install-recheck-cold.md`](../../reviews/2026-12-20-1326-ccmail-own-cache-and-install-recheck-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `eda9fccb`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass,
+        as are queue run `4817868d` and its workers. Delta pinned to `bcc6a2c9`, the `ccmail`
+        side of `f019f76d`, `286e331f` and one README paragraph of `9154e9c0`. Queued, waiting
+        on the principal's approval of the review tier; the held sibling is outside the tree.
