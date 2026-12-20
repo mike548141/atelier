@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
+- [~] **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
       from ISC, and reads Zlib (`320/890`).** A guard's recognition table
       changed, and a wrong signature is a silent misread (a licence named
       as another), so the change earns its own pass. The authoring session
@@ -24,3 +24,12 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md`](../../reviews/2026-11-29-1950-licenscan-cc0-0bsd-zlib-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
         for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - [~] **Claimed 2026-12-20T11:10Z** for the 2026-12-21 NZDT weekly drain, under the
+        principal's drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a
+        time for now but we will ramp that up shortly I think"*. Orchestrator: a headless Opus 5.5
+        session started for this pass by drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; it is
+        a rule-4 off-tier orchestrator, holds the context partition, commits the records and forms
+        no finding and writes no severity. Neither it nor the drain session wrote the brief or the
+        delta, and neither was started by a barred session. Reviewer: one fresh Fable subagent (the
+        newest version; its exact model id goes in the verdict as it reports it). The held sibling
+        is outside the repo (it was never committed) and is released only after act 1 is committed.
