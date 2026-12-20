@@ -29,8 +29,12 @@ worktree. No review-tier model was used, and no review, review-tier work or cold
   principal's approval of the review tier.
 - **Board:** `160/2190` carries the review line. Board index rebuilt (no change).
 - **CI:** `floor` at `a7362f5d` was cancelled, not failed: peer commits landed on top within
-  minutes, and the workflow cancels a superseded run (run 50642655889). The record commit's
-  own run is the one this session waits on.
+  minutes, and the workflow cancels a superseded run (run 50642655889). The record commit
+  `63458ee3` was cancelled the same way (run 50643328774). The first run over both, at
+  `61521073`, failed (run 50643576067): three `test_session_close_single_source` tests, the
+  same three that failed at `c8ad7c62` before this session's commits, after `33f85916`
+  changed `skills/session/close.md`. This session changed only markdown records and left the
+  break to its owner.
 
 ## Open
 
