@@ -41,3 +41,8 @@
             --public` command with no floor stop; step 5's "always a floor
             action" never reaches the command or the schema. Findings are the
             principal's to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): RM9 — REPO-STANDARD's
+        *Private-first* convention no longer cites the superseded `decisions/0003`; it names
+        the default's live homes, step 5 of *Process — a new repo* and the profile's
+        `remote.visibility`. RM1 to RM8 are choices (question 10), not built. Re-check owed,
+        in a drain he orders.

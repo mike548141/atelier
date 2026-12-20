@@ -258,7 +258,9 @@ applied to repo docs: a claim no stronger than its evidence — see
 - **Grounded, not invented** — see the file-set note; it applies to every doc,
   every commit message, every ROADMAP claim.
 - **Private-first** — new repos default private; widening audience is a floor
-  action (`method/AUTONOMY.md`, `decisions/0003`).
+  action (`method/AUTONOMY.md`). The default's live homes are step 5 of
+  *Process — a new repo* below and the profile's `remote.visibility`
+  (`skills/repo/instance.yaml.example`).
 - **Don't standardise a third-party repo.** Check the remote's owner before
   touching anything; a repo under someone else's org is not yours to reshape.
 - **An installed CLI ships both `--help` and a man page — different jobs, not

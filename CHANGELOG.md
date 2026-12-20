@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — REPO-STANDARD's *Private-first* convention grounded on a live home, `160/530` RM9)
+- **The defect.** The convention cited `decisions/0003`, which is superseded by 0005 and was about atelier's
+  own visibility, so a reader checking the ground of a live default landed on a dead decision.
+- **The repair.** It now names the default's live homes: step 5 of *Process — a new repo* and the profile's
+  `remote.visibility` in `skills/repo/instance.yaml.example`. The rule itself is unchanged.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `pathscan`, `linkscan` and `leakscan` end a line where `splitlines()` does, and the windowed path keeps its word, `160/640` BP1 to BP6, BP8 to BP11)
 - **The defects.** The streaming readers split on LF alone, so a lone-CR file was one line: in `pathscan` a
   fence at its top silenced it (60,000 findings became none), and in `linkscan` and `leakscan` one
