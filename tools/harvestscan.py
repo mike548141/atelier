@@ -426,9 +426,9 @@ def net_line_loss(root: Path, rels: tuple[str, ...],
 
 def _build_survivor_index(alive: list[list[str]]) -> dict[str, list[int]]:
     """Inverted index: word -> indices into `alive` of every survivor carrying
-    it. Built once per `vanished()` call (the survivor set is fixed across
-    every candidate checked against it) — this is the piece that turns the
-    O(candidates x survivors) scan into a lookup (020/400)."""
+    it. Built once per survivor set (`SurvivorIndex`), which is fixed across
+    every candidate in every file checked against it — this is the piece that
+    turns the O(candidates x survivors) scan into a lookup (020/400)."""
     index: dict[str, list[int]] = {}
     for i, words in enumerate(alive):
         for w in set(words):
@@ -470,7 +470,26 @@ def _candidate_bucket(finger_words: set[str],
     return bucket
 
 
-def vanished(old_text: str, alive: list[list[str]]) -> list[tuple[int, str]]:
+class SurvivorIndex:
+    """The survivor set's inverted index and per-survivor word sets, built
+    once and shared by every `vanished()` call against the same `alive`.
+
+    `scan()` and `replay()` call `vanished()` once per watched file, and on
+    the split board that is one call per item file (hundreds). Building the
+    index inside each call rebuilt it hundreds of times over the same
+    survivors, which made the bounded pass slower than the quadratic one it
+    replaced (HP1, 160/400). So a caller with many files builds this once
+    and passes it in."""
+
+    __slots__ = ("index", "sets")
+
+    def __init__(self, alive: list[list[str]]):
+        self.index = _build_survivor_index(alive)
+        self.sets = [set(words) for words in alive]
+
+
+def vanished(old_text: str, alive: list[list[str]],
+             built: SurvivorIndex | None = None) -> list[tuple[int, str]]:
     """Items in `old_text` with no sufficiently similar survivor anywhere.
 
     Pure, so the selftest drives it offline. `alive` is indexed once
@@ -488,9 +507,13 @@ def vanished(old_text: str, alive: list[list[str]]) -> list[tuple[int, str]]:
     cost of the bucketing itself, so `alive`'s sets are built once here
     instead, alongside the index. `similarity()` stays as-is (and is still
     what the selftest and the pure-function tests exercise directly) — this
-    is an internal fast path, not a change to what "similar enough" means."""
-    index = _build_survivor_index(alive)
-    alive_sets = [set(words) for words in alive]
+    is an internal fast path, not a change to what "similar enough" means.
+
+    `built`, when given, is a `SurvivorIndex` of this same `alive`, so a
+    caller checking many files indexes the survivors once (HP1)."""
+    if built is None:
+        built = SurvivorIndex(alive)
+    index, alive_sets = built.index, built.sets
     gone: list[tuple[int, str]] = []
     for line, marker, body in parse_items(old_text):
         if is_pointer(marker, body):
@@ -520,6 +543,7 @@ def scan(root: Path, rev: str,
     items parsed out of them. It is a side channel so the return value, which
     callers and tests compare, keeps its shape."""
     alive = survivors(root, stores, source, records)
+    built = SurvivorIndex(alive)        # once per scan, not per file (HP1)
     findings: list[dict] = []
     for rel in expand_records(root, records, rev):
         old = git_show(root, rev, rel)
@@ -528,7 +552,7 @@ def scan(root: Path, rev: str,
         if cov is not None:
             cov["files"] = cov.get("files", 0) + 1
             cov["items"] = cov.get("items", 0) + len(parse_items(old))
-        for line, body in vanished(old, alive):
+        for line, body in vanished(old, alive, built):
             findings.append({"file": rel, "line": line,
                              "excerpt": body[:160].strip()})
     return findings
@@ -577,12 +601,13 @@ def replay(root: Path, records: tuple[str, ...], stores: tuple[str, ...],
                 continue
         in_scope += 1
         alive = survivors(root, stores, rev, records)
+        built = SurvivorIndex(alive)    # once per revision (HP1)
         n = 0
         for rel in expand_records(root, records, parent):
             old = git_show(root, parent, rel)
             if old is None:
                 continue
-            n += len(vanished(old, alive))
+            n += len(vanished(old, alive, built))
         if n:
             fired += 1
             items += n

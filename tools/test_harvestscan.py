@@ -433,6 +433,38 @@ class SplitBoardTest(GitBackedTest):
             self.assertEqual(len(findings), 1,
                              "prose narration must not count as survival")
 
+    def test_the_survivor_index_is_built_once_per_scan_not_per_file(self):
+        """HP1 (160/400): `scan()` calls `vanished()` once per watched file,
+        and on the split board that is one call per item file. The index was
+        built inside each call, so a board of a few hundred item files rebuilt
+        it a few hundred times and the bounded pass ran slower than the
+        quadratic one it replaced. Counted, not timed, so the test reads the
+        same on any machine."""
+        with tempfile.TemporaryDirectory() as td:
+            root, g = self._repo(td)
+            sec = root / "docs" / "roadmap" / "10-track-a"
+            sec.mkdir(parents=True)
+            files = 120
+            for i in range(files):
+                (sec / f"{i:03d}-item.md").write_text(
+                    item(f"{ITEM} Variant number {i} of the item."))
+            g("add", "-A")
+            g("commit", "-qm", "start")
+            for i in range(0, files, 2):
+                (sec / f"{i:03d}-item.md").unlink()
+            real = harvestscan._build_survivor_index
+            builds = []
+            harvestscan._build_survivor_index = (
+                lambda alive: builds.append(1) or real(alive))
+            try:
+                cov: dict = {}
+                harvestscan.scan(root, "HEAD", cov=cov)
+            finally:
+                harvestscan._build_survivor_index = real
+            self.assertGreaterEqual(cov.get("files", 0), files,
+                                    "every item file was read")
+            self.assertEqual(1, len(builds), "one index build per scan")
+
 
 class RemovedSectionsIncident(GitBackedTest):
     """The 2026-07-25 incident (commit dd7fcb74, HV1's motivating case,

@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `harvestscan` indexes the survivors once per scan, `160/400` HP1)
+- **The survivor index was rebuilt for every watched file.** On the split board that is one rebuild per
+  item file (331 at the review), so the bounded pass ran slower than the quadratic one it replaced. `scan()`
+  now builds it once (`replay()` once per revision) and every file's check shares it. A test counts the
+  builds on a 120-file board: 120 before, 1 after. Verdicts are unchanged.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-21 — `secretscan` reads a one-line key in an exempt file, in linear time, `160/1040` XK1 XK2)
 - **A JSON-escaped private key in an exempt file is now read.** The one-line PEM path stripped `+` from
   the body before decoding, to undo `"..." + "..."` on one line; `+` is a base64 character, so nearly

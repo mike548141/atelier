@@ -1965,7 +1965,8 @@ incident that motivated it. Net, not delete-only: that incident was +48/−184.
 every candidate item against every survivor — O(items × survivors) in item
 count, and past useful at estate scale (measured: 500 items ~21s, 5,000 did
 not finish inside a 120s ceiling). It now builds an inverted word index over
-the survivor set once per call and, for each candidate, only checks the
+the survivor set once per scan (once per revision under `--replay`), shared
+by every watched file, and, for each candidate, only checks the
 survivors its own rarest words could possibly reach at the survival
 threshold — an exact prefix filter for a set-overlap join, not an
 approximation, so it cannot change a verdict. Worst case is bounded by the
