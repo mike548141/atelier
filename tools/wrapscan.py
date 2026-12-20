@@ -430,15 +430,12 @@ def _is_exempt(line: str, limit: int = LINE_LIMIT) -> bool:
 # two-plus orders of magnitude past `LINE_LIMIT` (85) — real content is never
 # truncated; it exists to bound the pathological case (one absurd multi-MB
 # "line") to a fixed, cheap constant instead of letting it scale with the
-# file. HONEST RESIDUAL: for a truncated line, `length`/`excerpt` reflect
-# only the retained PREFIX, not the true physical line — the reported column
-# count would undercount and a tail-dependent exemption (the single-
-# unbreakable-token check, the marker-padding check) is judged on that same
-# prefix. Both directions are accepted trade-offs for an input class that
-# does not occur in real wrapped prose (see the module header's own
-# "STATED RESIDUAL, HONESTLY" style) — the property this fix guarantees is
-# bounded memory and linear time, not perfect precision on an adversarial
-# multi-MB single line.
+# file. A truncated line is a finding (160/370 BL1): its tail-dependent
+# exemptions (the single-unbreakable-token check, the marker-padding check)
+# were judged on the retained PREFIX and passed an 8,300-character token
+# followed by prose, so they no longer apply to it; the exemptions its start
+# decides (code, table row, heading, link definition) still do. RESIDUAL: the
+# reported column count is the cap, not the true length, and says so.
 _READ_CHUNK_BYTES = 1 * 1024 * 1024
 _MAX_LINE_BYTES = 8 * 1024
 
@@ -507,7 +504,8 @@ def _content_lines_from_physical(physical, tally: "Tally | None" = None):
     """Streaming equivalent of `_content_lines`: same fence-pairing state
     machine, sourced from `_iter_physical_lines` instead of a whole-file
     `text.splitlines()` list (020/380). A truncated over-long line is scanned
-    only up to the cap; the truncation is counted, never silent."""
+    only up to the cap; the truncation is counted, never silent, and travels
+    with the line so the scan fails closed on it (160/370 BL1)."""
     in_fence = False
     fence_char = ""
     fence_len = 0
@@ -530,7 +528,9 @@ def _content_lines_from_physical(physical, tally: "Tally | None" = None):
             fence_char = m.group(1)[0]
             fence_len = len(m.group(1))
             continue
-        yield lineno, line
+        # 160/370 BL1: the truncation travels with the line, so the scan can
+        # fail closed on it instead of passing a tail it never read.
+        yield lineno, line, truncated
 
 
 def scan_text(path: str, text: str, limit: int = LINE_LIMIT,
@@ -558,7 +558,9 @@ def scan_file(path: Path, rel: str, limit: int = LINE_LIMIT,
 def _scan_numbered_lines(path: str, numbered_lines, limit: int = LINE_LIMIT,
                          tally: "Tally | None" = None) -> list[Finding]:
     findings: list[Finding] = []
-    for lineno, line in numbered_lines:
+    for item in numbered_lines:
+        lineno, line = item[0], item[1]
+        truncated = len(item) > 2 and item[2]
         allowed = parse_allow(line)
         if allowed and tally is not None:
             allowmarker.record_marker_deferment(
@@ -572,6 +574,20 @@ def _scan_numbered_lines(path: str, numbered_lines, limit: int = LINE_LIMIT,
         if allowed:
             if tally is not None:
                 tally.by_marker += 1
+            continue
+        if truncated:
+            # 160/370 BL1: a line past the read cap is over the limit by
+            # definition. Only the exemptions its start decides still apply;
+            # the unbreakable-token and marker-padding ones read the tail,
+            # which was never read, and on the prefix alone they passed an
+            # 8,300-character token followed by prose.
+            if (_is_indented_code(line) or _is_table_row(line)
+                    or _is_heading(line) or _is_ref_link_definition(line)):
+                continue
+            findings.append(Finding(
+                path, lineno, length, line[:97] + "...",
+                f"more than {_MAX_LINE_BYTES} columns (only that much was read), "
+                f"over the {limit}-column house limit — wrap it"))
             continue
         if _is_exempt(line, limit):
             continue
@@ -790,6 +806,8 @@ def _main(argv: list[str] | None = None) -> int:
                 "by_allow_marker": tally.by_marker,
                 "files_by_ignore_glob": tally.files_by_glob,
             },
+            # 160/370 BL1: what the prose tally shows, for a machine reader.
+            "lines_truncated": tally.lines_truncated,
             "deferments": allowmarker.deferments_dict(
                 tally.deferments + tally.marker_deferments),
             "coverage": report.coverage_dict(tally.files_opened,

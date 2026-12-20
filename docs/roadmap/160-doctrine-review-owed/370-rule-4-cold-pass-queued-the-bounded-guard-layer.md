@@ -73,3 +73,18 @@
         skip. BL13 — the overlap fixtures it asks for are in the suite under
         SP4 and BL3; the truncation-tail fixture goes with BL1. Re-check owed,
         in a drain he orders.
+      - Repaired in part 2026-12-20 under 420/060 (approved 2026-12-15): BL1 —
+        `datescan` and `wrapscan` fail closed on a content line past the
+        8 KiB read cap (a finding of its own in `datescan`, a wrap finding in
+        `wrapscan`, whose prefix-judged exemptions no longer apply to it), and
+        `datescan`, `spellscan` and `wrapscan` put `lines_truncated` in their
+        `--json`; tests fail on the old code. Probed the CI plane of 24 child
+        repos with each one's own rendered argv: 0 change exit code for
+        `datescan` and `wrapscan`. **Not landed: `spellscan`'s fail-closed
+        half** — it would newly fail 1 of 24 child repos (one over-long line
+        in a doc inside its enforced scope), so it waits for that line to be
+        fixed or for his call. Not built: `stampscan`'s half (it is warn-only;
+        a region with a truncated line still compares on the prefix). BL12
+        not built: a choice — both counsels change when the suite goes red on
+        a timeout (a skip in place of a failure, or a ceiling that moves with
+        the host). Re-check owed, in a drain he orders.

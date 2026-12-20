@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `datescan` and `wrapscan` fail closed on a line past the read cap, `160/370` BL1, in part)
+- **The defect.** A line longer than 8 KiB is read only up to the cap, so a relative-time word or a wrap
+  violation past it was never seen while the scan exited 0, and `wrapscan` passed an 8,300-character token
+  followed by prose because its exemption was judged on the prefix. The only trace was a prose tally line.
+- **The repair.** A content line past the cap is now a finding: `over-long-line` in `datescan` (blocking,
+  reporting on a blockquote), a wrap finding in `wrapscan` (unless its start makes it code, a table row, a
+  heading or a link definition). A scoped marker in the read part or an ignore glob exempts it.
+  `datescan`, `spellscan` and `wrapscan` put `lines_truncated` in `--json`.
+- **Held.** `spellscan`'s fail-closed half would newly fail one child repo and is not landed; `stampscan`'s
+  is not built.
+- **Adopter action.** None found: a probe of every child repo's CI scope changed no exit code. A repo that
+  later commits a doc line over 8 KiB in scope gets a finding naming it.
+
 ### Fixed (2026-12-20 — the bounded guard layer counts and says what it does, `160/370` BL3 BL4 BL5 BL6 BL7 BL8 BL13)
 - **`leakscan` seam.** A token in the first window of an over-long line was listed twice and two tokens
   with one redacted shape collapsed; windows now dedupe by offset, as `secretscan`'s do (BL3).

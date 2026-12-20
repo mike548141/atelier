@@ -178,7 +178,7 @@ bound gives up:
 |---|---|---|---|
 | `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed |
 | `linkscan`, `pathscan`, `reviewscan` | the same windows, smaller | 256 KiB window, 4 KiB overlap | a link or path whose syntax straddles one cut can be missed; `linkscan` lists a broken link inside the overlap twice |
-| `datescan`, `spellscan`, `wrapscan`, `stampscan`, `sizescan` | an over-long line truncated | 8 KiB per line | the tail past 8 KiB is not read; each counts it as `over-long line(s) scanned truncated` (`sizescan` does not: its patterns sit at line start) |
+| `datescan`, `spellscan`, `wrapscan`, `stampscan`, `sizescan` | an over-long line truncated | 8 KiB per line | the tail past 8 KiB is not read; each counts it as `over-long line(s) scanned truncated` (`sizescan` does not: its patterns sit at line start). `datescan` and `wrapscan` also fail closed: a content line past the cap is a finding (`over-long-line`, or a wrap finding), exempted by a marker in the read part or an ignore glob (`160/370` BL1); `spellscan` and `stampscan` only count it |
 | `licenscan` | a file truncated | 8 MiB per file | the rest of the file is not read, counted as `file(s) over 8 MiB scanned truncated` |
 | `pins`, `floorfleet`, `signfleet` | a child's config file refused over a cap | 2 MiB per file | the file is not read; each warns |
 

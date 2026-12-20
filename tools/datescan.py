@@ -287,7 +287,15 @@ class Tally:
 
 
 # What a marker's scope may name (160/480 AM10): the finding kinds below.
-FINDING_KINDS = frozenset({"relative-time-word", "non-iso-date", "invalid-iso-date", "local-date"})
+FINDING_KINDS = frozenset({"relative-time-word", "non-iso-date", "invalid-iso-date", "local-date",
+                           "over-long-line"})
+
+# 160/370 BL1: a content line longer than the read cap (`_MAX_LINE_BYTES`) is
+# read only up to it, so a relative-time word or a date past the cap was never
+# seen while the scan exited 0. The scan now fails closed on such a line with a
+# finding of its own kind, blocking like the others (reporting on a blockquote),
+# exempted the usual ways: a scoped marker in the read part, or an ignore glob.
+OVER_LONG_KIND = "over-long-line"
 
 # Only these extensions are scanned — dated records are Markdown prose, not
 # code or config. Matches linkscan's MARKDOWN_SUFFIXES.
@@ -671,7 +679,8 @@ def _content_lines_from_physical(physical, tally: "Tally | None" = None):
     """Streaming equivalent of `_content_lines`: same fence-pairing state
     machine, sourced from `_iter_physical_lines` instead of a whole-file
     `text.splitlines()` list (020/380). A truncated over-long line is scanned
-    only up to the cap; the truncation is counted, never silent."""
+    only up to the cap; the truncation is counted, never silent, and travels
+    with the line so the scan fails closed on it (160/370 BL1)."""
     in_fence = False
     fence_char = ""
     fence_len = 0
@@ -694,7 +703,9 @@ def _content_lines_from_physical(physical, tally: "Tally | None" = None):
             fence_char = m.group(1)[0]
             fence_len = len(m.group(1))
             continue
-        yield lineno, line
+        # 160/370 BL1: the truncation travels with the line, so the scan can
+        # fail closed on it instead of passing a tail it never read.
+        yield lineno, line, truncated
 
 
 def scan_text(path: str, text: str, tally: "Tally | None" = None) -> list[Finding]:
@@ -772,7 +783,9 @@ def _scan_numbered_lines(path: str, numbered_lines, tally: "Tally | None" = None
     # Line -> allowance scope. Recorded, not acted on: the finding forms first
     # so the exemption can be counted (rule b, find first and subtract second).
     allow_by_line: dict[int, str] = {}
-    for lineno, raw_line in numbered_lines:
+    for item in numbered_lines:
+        lineno, raw_line = item[0], item[1]
+        truncated = len(item) > 2 and item[2]
         scope = parse_allow(raw_line)
         if scope is not None:
             allow_by_line[lineno] = scope
@@ -797,6 +810,13 @@ def _scan_numbered_lines(path: str, numbered_lines, tally: "Tally | None" = None
         for kind, match, detail in _line_hits(line):
             findings.append(Finding(path, lineno, kind, match, detail,
                                     response=response, where=where))
+        if truncated:
+            findings.append(Finding(
+                path, lineno, OVER_LONG_KIND, f"over {_MAX_LINE_BYTES} characters",
+                f"only the first {_MAX_LINE_BYTES} characters of this line were "
+                "read, so the rest is unchecked — break the line, or exempt "
+                "the file with a .datescanignore glob",
+                response=response, where=where))
         if local_day and not _ZONE_NAMED_RX.search(line):
             findings.extend(
                 Finding(path, lineno, "local-date", local_day, _LOCAL_DETAIL,
@@ -1072,6 +1092,8 @@ def _main(argv: list[str] | None = None) -> int:
                 "markers_naming_no_rule": tally.unknown_scope_markers,
                 "files_by_ignore_glob": tally.files_by_glob,
             },
+            # 160/370 BL1: what the prose tally shows, for a machine reader.
+            "lines_truncated": tally.lines_truncated,
             "deferments": allowmarker.deferments_dict(
                 tally.deferments + tally.marker_deferments),
             "coverage": report.coverage_dict(tally.files_opened,

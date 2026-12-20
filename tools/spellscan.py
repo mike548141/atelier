@@ -913,6 +913,10 @@ def _main(argv: list[str] | None = None) -> int:
                 "markers_naming_no_rule": tally.unknown_scope_markers,
                 "files_by_ignore_glob": tally.files_by_glob,
             },
+            # 160/370 BL1: what the prose tally shows, for a machine reader.
+            # The fail-closed finding datescan and wrapscan now raise is held
+            # here: a probe found it would newly fail one child repo.
+            "lines_truncated": tally.lines_truncated,
             "deferments": allowmarker.deferments_dict(
                 tally.deferments + tally.marker_deferments),
             "coverage": report.coverage_dict(tally.files_opened,

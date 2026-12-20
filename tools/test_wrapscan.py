@@ -764,5 +764,40 @@ class WrapscanVerdict(ThreeStateVerdict, unittest.TestCase):
         self.assertIn("1 file(s) by .wrapscanignore", out.splitlines()[0])
 
 
+class OverLongLineFailsClosed(unittest.TestCase):
+    """160/370 BL1: an 8,300-character unbreakable token followed by prose
+    was a finding before the 8 KiB read cap and clean after it, because the
+    exemption was judged on the prefix. A line past the cap is now a finding,
+    unless its start alone exempts it."""
+
+    def scan(self, text):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        p = tmp / "note.md"
+        p.write_text(text)
+        return ws.scan_file(p, "note.md")
+
+    def test_a_token_past_the_cap_then_prose_is_a_finding(self):
+        fs = self.scan("x" * 8300 + " and then some ordinary prose\n")
+        self.assertEqual(1, len(fs))
+        self.assertIn("more than", fs[0].detail)
+
+    def test_a_heading_or_table_row_past_the_cap_stays_exempt(self):
+        self.assertEqual([], self.scan("# " + "h" * 8300 + "\n"))
+        self.assertEqual([], self.scan("| " + "c" * 8300 + " |\n"))
+
+    def test_the_json_carries_the_truncation_count(self):
+        import contextlib
+        import io
+        import json
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "note.md").write_text("y" * 8300 + " prose\n")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ws.main(["--root", str(tmp), "--json", str(tmp)])
+        self.assertEqual(1, json.loads(buf.getvalue())["lines_truncated"])
+
+
 if __name__ == "__main__":
     unittest.main()

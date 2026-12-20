@@ -499,7 +499,11 @@ class BoundedMemory(unittest.TestCase):
 
     @staticmethod
     def _build_one_line(target_bytes: int, path: Path) -> None:
+        # 160/370 BL1: a line past the read cap is now a finding of its own,
+        # so the fixture carries the scoped marker that exempts it, in the
+        # part that is read. The whole line is still streamed past.
         with open(path, "w") as f:
+            f.write("<!-- datescan:allow:over-long-line: memory fixture --> ")
             f.write("x" * target_bytes)
             f.write("\n")
 
@@ -963,6 +967,42 @@ class DatescanVerdict(ThreeStateVerdict, unittest.TestCase):
         rc, out = self.run_scan(files)
         self.assertEqual(0, rc)
         self.assertIn("1 file(s) by .datescanignore", out.splitlines()[0])
+
+
+class OverLongLineFailsClosed(unittest.TestCase):
+    """160/370 BL1: a relative-time word past the 8 KiB read cap was never
+    seen and the scan exited 0. Such a line is now a finding of its own."""
+
+    def scan(self, text, *extra):
+        import contextlib
+        import io
+        import json
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "docs").mkdir()
+        (tmp / "docs" / "note.md").write_text(text)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), \
+                contextlib.redirect_stderr(io.StringIO()):
+            rc = ds.main(["--root", str(tmp), "--json", *extra,
+                          str(tmp / "docs")])
+        return rc, json.loads(buf.getvalue())
+
+    def test_evidence_past_the_cap_is_no_longer_a_pass(self):
+        rc, out = self.scan("word " * 1700 + "yesterday\n")
+        self.assertEqual(1, rc)
+        self.assertEqual(["over-long-line"], [f["kind"] for f in out["findings"]])
+        self.assertEqual(1, out["lines_truncated"])
+
+    def test_a_scoped_marker_in_the_read_part_exempts_it(self):
+        rc, out = self.scan("<!-- datescan:allow:over-long-line: fixture --> "
+                            + "word " * 1700 + "\n")
+        self.assertEqual(0, rc)
+        self.assertEqual(1, out["suppressed"]["by_allow_marker"])
+
+    def test_a_short_line_is_untouched(self):
+        rc, out = self.scan("a short clean line\n")
+        self.assertEqual((0, 0), (rc, out["lines_truncated"]))
 
 
 if __name__ == "__main__":
