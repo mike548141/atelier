@@ -160,3 +160,11 @@
       requirement. review: not warranted — a restatement of practice already in the skill,
       which is the surface a resume follows. Still owed here: the rule-4 passes `160/1490`
       and `160/1630`.
+      ⏳ **Review:** brief written 2026-12-20 UTC by a fleet brief-writer (transcript id
+      `60e76294`, started by orchestrator session `5ec7b52c`, a fleet health sweep):
+      [`2026-12-20-1638-paused-pass-recorded-not-failed-cold.md`](../../reviews/2026-12-20-1638-paused-pass-recorded-not-failed-cold.md),
+      a rule-4 doctrine pass on (d), the paused-pass paragraph `3b251fb6` landed in
+      `docs/method/REVIEW.md` after the 2026-12-13 pass, and the two lines it edited above it.
+      Queued, waiting on the principal's approval of the review tier. The pass the 2026-12-14
+      line names as still owed already ran: `160/1630` was folded into `160/1490`, whose pass ran
+      2026-12-13 and whose findings `PT1`–`PT16` wait on his rulings there.
