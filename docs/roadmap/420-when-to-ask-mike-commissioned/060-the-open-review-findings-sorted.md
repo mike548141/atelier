@@ -1,4 +1,4 @@
-- [ ] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices**
+- [~] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices** (claimed 2026-12-20-1055 for the 22 serious repairs then groups 1 to 3, session b961d970, wt: work-atelier-1-1047; the shared-text batch and `1240` `CB3` are not claimed)
 
       Reviewers' findings on atelier's rules and tools, sorted on 2026-12-14 by
       queue run 4817868d so that no later session has to do it again. **Nothing
