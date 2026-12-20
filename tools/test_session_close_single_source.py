@@ -49,7 +49,7 @@ norm, flatten, copied_sentences, skill_body = (
 
 # The pinned body (test_action_body_is_pinned): set in the commit that last
 # changed close.md's body, deliberately.
-BODY_SHA256 = "5b8e9ca39fa0865e0b78f51fd2f7579040efe0d647e5db539b375446b2f04e3d"
+BODY_SHA256 = "2e747aa4cab14c5777f1bb741d1508127e9060624d3f1cf97397d1468cb62f67"
 
 
 def section(text: str) -> str:
@@ -170,7 +170,9 @@ class SessionCloseSingleSource(unittest.TestCase):
     def test_action_reads_the_committed_copy_not_the_working_file(self):
         flat = norm(flatten(SKILL.read_text(encoding="utf-8")))
         self.assertIn("committed copy", flat)
-        self.assertIn('git -C "${CLAUDE_PLUGIN_ROOT}" show HEAD:' + REF, flat)
+        # 160/1060 QC7: read as work run does, by ls-files and HEAD:./
+        self.assertIn('git -C "${CLAUDE_PLUGIN_ROOT}" ls-files --error-unmatch ' + REF, flat)
+        self.assertIn('git -C "${CLAUDE_PLUGIN_ROOT}" show HEAD:./' + REF, flat)
         self.assertIn("do not open the working file", flat)
 
     def test_action_warns_when_an_edit_to_the_prompt_is_pending(self):
@@ -181,7 +183,7 @@ class SessionCloseSingleSource(unittest.TestCase):
 
     def test_action_says_what_happens_without_a_checkout(self):
         flat = norm(flatten(SKILL.read_text(encoding="utf-8")))
-        self.assertIn("not a git checkout", flat)
+        self.assertIn("not in a checkout that tracks the prompt", flat)
         self.assertIn("say which of the two applied", flat)
 
     def test_action_fails_loudly_when_the_heading_is_gone(self):
