@@ -1,4 +1,4 @@
-- [~] **Rule-4 cold pass queued: the drain's live gate, per-brief result
+- [ ] 🎯 **Rule-4 cold pass queued: the drain's live gate, per-brief result
       files, per-unit launch proofs and the drain's per-session close check
       (`210/730` gaps 2, 3, 5; `210/740`).** `ccfleet` paces every review
       drain and writes the verdict files its close counts; `ccclose` decides
@@ -83,3 +83,26 @@
         started by a barred session. Reviewer: one fresh Fable subagent (the newest version; its
         exact model id goes in the verdict as it reports it). The held sibling is outside the repo
         (it was never committed) and is released only after act 1 is committed.
+      - [ ] 🎯 **PASS RAN 2026-12-20 UTC** (Fable, `claude-fable-5-2`; HEAD pinned at `465223bc`,
+        act 1 committed unrevised as `494278df` before the sibling opened). Verdict: **Not ready to
+        use (FAIL in the brief's words), 1 MAJOR · 4 MODERATE · 11 minor · 6 notes (`DG1`–`DG22`,
+        `DG22` formed at reconcile).** **Standing MAJOR:** `DG1`, reproduced live: check 15 takes a
+        `pgrep -f` pattern no process can match (a `nohup` lead, a redirect, an assignment) as proof
+        a launch is gone, and passed with the reviewer's own detached `sleep` alive (introduced by
+        `05802db4`, before this delta and in `160/1710`'s delta; `36d5a588` extends it to
+        multi-launch commands). **Owed to the principal (rule 3, every finding is his to decide;
+        nothing applied):** `DG1` first, then `DG2`–`DG4` with it (one proof clears several units;
+        a loop is not "pids only"; the label and session ties are looser than documented), `DG5`
+        (a `ccfleet` resume or fold writes the newest result file whatever brief it records), then
+        the minors and notes `DG6`–`DG22` as the verdict lists them; and where `DG1`'s fix is owned,
+        here or in `160/1710`. Reviewer's counsel: decide `DG1` before check 15's ✅ is next relied
+        on for a detached launch. Routing: fixes are Opus build work on `ccclose`, `ccfleet`, their
+        manuals and design note, `run.md` step 6 and the changelog, after his ruling; `DG19` to the
+        passes that own `ccfleet close` and the later `ccclose` tests; `DG22` (the pointer carried
+        the authors' account) at this item's close. Outside the delta, the reviewer saw
+        `tools/test_subject_skills.py` fail one test at `494278df` (the work-run skill's symlink
+        case), for that skill's owner. NOT DONE, disclosed: at act 2 the 312 prior verdicts were
+        searched on each finding's terms, not each read whole. Orchestrated by headless Opus 5.5
+        session 9c4a0a54, started by drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3
+        (off-tier, formed no finding); sibling and review log folded into the brief:
+        [verdict, reconcile, folded sibling and review log](../../reviews/2026-12-06-0150-drain-gate-result-keys-close-proofs-cold.md).
