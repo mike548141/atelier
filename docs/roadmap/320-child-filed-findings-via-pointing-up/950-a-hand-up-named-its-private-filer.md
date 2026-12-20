@@ -64,3 +64,10 @@
       - **Left:** his answer; then the build (about one session, warn first),
         the live-surface clean-up (108 lines at most), a cold review before it
         blocks, and the pull-request-body check as its own slice.
+      ⚖️ **The principal's ruling, 2026-12-20 (queue run 4817868d, close walk-through; typed in his own words
+      to the question "May atelier, which is public, keep naming your private repos in new writing?",
+      offered with three options), verbatim:** *"Never name any child repo that is private and correct where
+      they have been named in the past"*. So: no private child repo is named in atelier from now on, the
+      origin repo included (the design's option B exception does not stand), and past naming is corrected.
+      What "the past" reaches, the tracked files and records only or also the published git history, is
+      asked next and recorded here.

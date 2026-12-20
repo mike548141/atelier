@@ -286,3 +286,8 @@
         the cloud login.
       - `320/430`: whether the narrowed check is accepted and the item stays
         closed.
+      💬 **The principal's answer, 2026-12-15 (queue run 4817868d, close walk-through, AskUserQuestion; an
+      answer to options Claude wrote, not a ruling):** *"Fix all, serious first (Recommended)"*. So all 700 plain
+      repairs may be built, serious first, each checked against the code of the day before it is touched, and a
+      repair that will newly stop commits probed across the estate first. The re-checks it earns run only in a
+      drain he orders. The 205 choices and the 19 held are not covered.

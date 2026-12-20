@@ -164,3 +164,6 @@
 
       Why the floor misses it: the tests and the replay hold shapes already seen, a missed
       kill looks like any other call, and no test opens the real dialog.
+      💬 **The principal's answer, 2026-12-15 (queue run 4817868d, close walk-through, AskUserQuestion; an
+      answer, not a ruling):** *"After its review (Recommended)"*. The guard stays off until its cold pass
+      (`160/2160`) has run in a drain he orders; then switching it on is put to him again, with the steps.
