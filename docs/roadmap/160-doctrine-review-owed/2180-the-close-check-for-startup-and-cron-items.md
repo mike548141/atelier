@@ -10,3 +10,9 @@
       `instruments/man/ccclose.1` and the lines of `instruments/ccclose` that read an encrypted
       archive file, in the commits that build `210/020`; the reader itself is `160/2240`.
       *Intent record:* [`670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md`](../210-instruments-open-features/670-a-watcher-that-wakes-sessions-a-usage-limit-stopped.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1503-ccclose-startup-and-cron-check-cold.md`](../../reviews/2026-12-20-1503-ccclose-startup-and-cron-check-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `f60c38a8`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        Delta pinned to `93afa05e`, and the `ccclose` lines of `da7c3036` and `d2c36bee` (the
+        pointer commits `64ff241a` and `cc620409` are board only). Queued, waiting on the
+        principal's approval of the review tier; the held sibling is outside the tree.
