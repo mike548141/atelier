@@ -55,3 +55,6 @@
         names the carrier prefix's fragility (CV9); fixtures for the store's real cut shapes
         (`tool_use`, `max_tokens`) and meta shapes (CV10, CV14), and for a closed item
         reworded in the window (CV15). Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CV7 — `CONCURRENCY.md`'s
+        close-out measurement names the reader of "the live agent list": `ccclose`'s
+        *Subagents finished* check. Re-check owed, in a drain he orders.

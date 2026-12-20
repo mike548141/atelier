@@ -5,6 +5,12 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `CONCURRENCY.md` names the reader of the live agent list, `160/920` CV7)
+- **One fact, one phrasing.** The close-out measurement named "the live agent list" without saying what
+  reads it; there is no harness command for it, and `RECORD.md` names `ccclose`'s check. It now says
+  `ccclose`'s *Subagents finished* check reads it. Nothing else in the rule changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `ccclose` reads claims, reviews, the floor, branches, agents and gh as its pages say, `160/870`, `160/920`)
 - **Fourteen places the close checker said less, or other, than it read.** With no transcript, live claims
   now warn whether or not an id was given (CL3); an edited or moved ⏳ line no longer counts as a new review

@@ -307,7 +307,8 @@ enough.
   nothing is indistinguishable from a command that produced nothing, so
   filtering output is not reading it. The costliest case is close-out:
   *"nothing of mine is outstanding"* is measured at that moment — `git status`,
-  `git worktree list`, a claim grep, the live agent list — never recalled from
+  `git worktree list`, a claim grep, the live agent list (`ccclose`'s
+  *Subagents finished* check reads it) — never recalled from
   what the session believes it did, because a close-out miss is the one nobody
   is left to catch. (Three sessions in one private child, one evening,
   2026-09-06: two `index.lock` collisions, an untracked-path commit refusal and
