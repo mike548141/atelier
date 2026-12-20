@@ -38,3 +38,7 @@
       `LV8`, then `LV6`, `LV7`, `LV9`, `LV12`, `LV13`; notes `LV10`,
       `LV11`, `LV14` need no ruling. Routing: a build session in atelier
       applies what he rules, then a fresh cold re-check of the reader.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LV2 — cclive sets
+        `process.exitCode` instead of calling `process.exit(0)`, so a `--json` larger
+        than a pipe buffer arrives whole; LV1 is a choice and was not built. Re-check
+        owed, in a drain he orders.

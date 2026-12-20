@@ -24,6 +24,11 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. The rule stays advisory: the exit code does not move. Over 24 child repos the
   exit code and the advisory count were the same before and after.
 
+### Fixed (2026-12-20 — `cclive --json` arrives whole through a pipe, `160/1290` LV2)
+- `cclive` called `process.exit(0)` straight after writing, and on macOS a pipe is written
+  asynchronously, so a `--json` over 64 KiB was cut short and `cclive --json | jq` failed. It now sets
+  the exit code and lets the write drain. **Adopter action.** None.
+
 ### Changed (2026-12-14 — `/atelier:repo create` and `hook` after a real run, `260/030`)
 - The scaffold was run end to end for the first time, in bundled mode from a stand-in plugin install, then
   through a plugin update. The skill text now says what the run showed: the plugin carries no `version`

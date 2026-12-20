@@ -745,3 +745,19 @@ test('the estate setting means what estate.root_setting means: the environment, 
   assert.strictEqual(python(env), dir);
   assert.strictEqual(cl.estateSetting({ ...env, ATELIER_ESTATE_ROOT: path.join(dir, '..') }).path, path.join(dir, '..'), 'the environment wins');
 });
+
+// 160/1290 LV2: process.exit right after the write dropped the unflushed tail of
+// a large --json on a pipe (macOS writes pipes asynchronously). The output is
+// read here through a pipe, as a consumer such as `| jq` reads it.
+test('LV2: a --json larger than a pipe buffer arrives whole through a pipe', () => {
+  const w = world();
+  const items = {};
+  const long = 'a long item title that pads the view '.repeat(4);
+  for (let i = 0; i < 400; i++) items[`${String(1000 + i)}-item.md`] = `- [~] **${long}${i}** (claimed 2026-11-01-0000, wt: x${i})\n`;
+  repo(w, 'alpha', items);
+  const r = run(w, ['--root', w.estate, '--json']);
+  assert.strictEqual(r.code, 0, r.err);
+  assert.ok(Buffer.byteLength(r.out) > 65536, `fixture too small: ${Buffer.byteLength(r.out)} bytes`);
+  const v = JSON.parse(r.out);
+  assert.strictEqual(repoIn(v, 'alpha').claims.length, 400);
+});
