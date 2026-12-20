@@ -15,3 +15,9 @@
       [`../350-verification-must-be-exact-not-probable-mike-comm/010-decide-the-rule-then-sweep-for-discounted-checks.md`](../350-verification-must-be-exact-not-probable-mike-comm/010-decide-the-rule-then-sweep-for-discounted-checks.md)
       and
       [`../440-economics-effective-then-efficient-mike-commissioned/010-update-economics-effective-then-efficient-and-count-real-spend.md`](../440-economics-effective-then-efficient-mike-commissioned/010-update-economics-effective-then-efficient-and-count-real-spend.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1324-effective-then-efficient-compare-in-full-cold.md`](../../reviews/2026-12-20-1324-effective-then-efficient-compare-in-full-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `4571bcb5`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        Delta pinned to `e6033354` (the pointer commit `3a6da9af` is board only). Queued,
+        waiting on the principal's approval of the review tier; the held sibling is outside the
+        tree.
