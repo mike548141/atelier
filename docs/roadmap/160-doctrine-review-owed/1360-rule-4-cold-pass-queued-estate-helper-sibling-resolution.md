@@ -67,3 +67,9 @@
       - Not built 2026-12-20: SB1 and SB10, choices as sorted. Left open inside SB5: which
         of the other `--git-common-dir` readers want the main checkout, which the verdict
         left to the applier and the text does not settle.
+      - 🚩 Flagged 2026-12-20 by the run that landed it (b961d970): SB5 was sorted by
+        420/060 as a **choice**, not a repair, and the worker built its `ccclose` half
+        anyway (`fe56642e`: `ccclose` now reads `ATELIER_ESTATE_ROOT` as `estate.py`
+        does, which widens where it looks for an atelier checkout). It newly blocks
+        nothing, but it sits outside the 2026-12-15 approval. 🎯 Owed ask: keep it, or
+        revert the SB5 half of `fe56642e`.

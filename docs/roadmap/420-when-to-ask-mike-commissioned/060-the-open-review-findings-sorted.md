@@ -1,4 +1,4 @@
-- [~] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices** (claimed 2026-12-20-1055 for the 22 serious repairs then groups 1 to 3, widened 2026-12-20-1645 to groups 9 and 10 and 2026-12-20-1815 to groups 6, 7 and 8, session b961d970, wt: work-atelier-1-1047; the shared-text batch and `1240` `CB3` are not claimed)
+- [ ] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices**
 
       Reviewers' findings on atelier's rules and tools, sorted on 2026-12-14 by
       queue run 4817868d so that no later session has to do it again. **Nothing
@@ -291,3 +291,27 @@
       repairs may be built, serious first, each checked against the code of the day before it is touched, and a
       repair that will newly stop commits probed across the estate first. The re-checks it earns run only in a
       drain he orders. The 205 choices and the 19 held are not covered.
+      - **Progress, 2026-12-20 (queue run b961d970, Opus workers, no review run).** Landed on
+        `main`, each checked against the code of the day first, each id's outcome on its own
+        160 item: 21 of the 22 serious repairs, and groups 1, 2, 3, 6, 8, 9 and 10. Every
+        repair's re-check is owed, in a drain he orders. Not landed, with the reason on the
+        item:
+        - `1340` `PN2` (serious): the fix fails one child, whose list is an empty
+          "nothing granted" list. 🎯 Owed ask, with `PN4`: is an empty list in a public
+          repo a broken scan or a valid "no exceptions"? The built diff was not kept in
+          the repo.
+        - `370` `BL1`, spellscan half: newly fails one child (a line over 8 KiB). The
+          stampscan half is not built.
+        - `1670` `BI4` (the generated sentence) and `BI5`: they would newly fail 23 and 3
+          children's `board --check`. 🎯 Owed ask: a dated grace for each.
+        - Found to be choices while building (not built; on their items): `1330` `AT16`;
+          `1420` `QT3`; `370` `BL12`; `995` `DB4`; `1080` `WM1` (future dates); `1040`
+          `XK14` (board half); `870` `CL10` (resolution order); `640` `BP7`; `700` `IX1`;
+          `1390` `MP2` (second half); `740` `PF1` (refuse when the host holds refs);
+          `1240` `CB1` (identity inside the signed bytes; refusing a linked destination).
+        - Shared text, held for the pin-bump batch: `1170` `IDS5`, `1290` `LV9`, `370`
+          `BL4`, `1440` `AN7`, each the template half.
+        - 🚩 `1360` `SB5` was built in part although sorted as a choice: owed ask on `1360`.
+        - 🚩 `860` `AV1` took option (a) of three the verdict left to him; (b) and (c) are
+          open on `860`.
+        Left for a later run: groups 4, 5, 7, 11 (less `CB1`) and 12, and the held list.
