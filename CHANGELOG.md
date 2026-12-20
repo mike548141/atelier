@@ -5,6 +5,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the dispatch brief and the shared-surface rules do what they say, `160/995` DB1 DB3 DB5 to DB10)
+- **The read sees what the commit takes.** A pathspec commit takes the named paths from the working tree,
+  not the index, so `git diff --cached` never showed what it landed. § *The trigger* now pairs it with
+  `git diff HEAD -- <paths>` (DB1), and says the leaver's rule holds through the explicit `git add` (DB8).
+- **The kill scope finds what it means.** `lsof -p <pid> -d cwd` printed every process's cwd (the
+  selectors OR without `-a`) and could not find a worktree's processes. The rule now names
+  `lsof -a -d cwd -- <worktree>` to find them and `lsof -a -p <pid> -d cwd` to check one (DB5).
+- **The dispatch block.** Its poll line gives the exit line's form, written on failure too, and says the
+  completion notice may not reach the worker, as two measurements disagree (DB7, mirrored in
+  `CONCURRENCY.md`). Its no-push line is grounded on "a push is publication", and teardown names the
+  worktree-path merge as the dispatched case (DB3). The README's threat section names the block, and a
+  new `test_templates.py` class pins its lines and grounding table (DB6).
+- **Wording.** "Two days later" counts from the hook run (DB9); the stop triage counts an item once, in
+  the first category that fits, so an idea-only item counts as idea-only (DB10).
+- **Not changed.** Which load figure gates a wave (DB4) and which dispatches the block binds (DB2) are
+  choices still open.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — the orchestrator's review pointer, said once and alike in each home, `160/986` OP2 to OP7, OP9)
 - **Which `main`.** A hash an orchestrator's pointer cites must be on the remote's `main`: a rejected
   push and a rebase still rewrite one that is only local (OP2).

@@ -69,6 +69,12 @@ This file is an instruction channel, so the threat is stated here:
   are.
 - **What the command does not guard.** The committed copy is what was
   committed, not what was reviewed: a commit that never met review still runs.
+- **The dispatch brief is a channel too, and less guarded.** An orchestrator
+  copies `dispatch-brief.md` into every worker's prompt from its own checkout,
+  so an edit to the working file reaches every worker without a commit. Who can
+  write that checkout bounds it. `tools/test_templates.py` pins the block's
+  binding lines and its grounding table to `CONCURRENCY.md`; an edit that keeps
+  those phrases passes (`160/995` DB6).
 
 ## How the mined template series was built (2026-10-18, `180/060`)
 

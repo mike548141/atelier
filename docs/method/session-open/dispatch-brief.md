@@ -19,10 +19,11 @@ carries bounds only, never a relaxation of standing doctrine.
 - Scratch: <absolute scratch directory, unique to this worker>. Every
   temporary file goes there and nowhere else.
 - A long check: redirect its output to a file in your scratch directory
-  and append an exit-code line (exit=<code>), then poll that file yourself
-  in a bounded loop. This holds whether the shell moves the command to the
-  background or you start it there: the completion notice goes to the
-  orchestrator, never to you. Start any agent you need in the foreground,
+  and append an exit-code line that is written whether it passes or fails
+  (`<cmd> > <file> 2>&1; echo "exit=$?" >> <file>`), then poll that file
+  yourself in a bounded loop. This holds whether the shell moves the command
+  to the background or you start it there: the completion notice may go to
+  the orchestrator and not to you. Start any agent you need in the foreground,
   for the same reason. Never end your turn while a command or agent you
   started is still running: the end of your turn is your report.
 - Waits must be able to end. Never poll with `pgrep -f` on a pattern your
@@ -65,7 +66,7 @@ carries bounds only, never a relaxation of standing doctrine.
 | Waits that can end | § *Orchestrated queue runs*: a wait the worker writes must be able to end (`210/690`) |
 | CI wait by `ccci wait` | `RECORD.md` § the floor at head; the one CI wait (`320/1030`) |
 | Explicit staging, pathspec commit | § *The trigger*: the index is a shared surface too (`320/350`); § *Claiming work*: one worktree per worker, or forbid `git add -A` |
-| No push or merge | § *Orchestrated queue runs*: what a worker inherits is bounded (QR3) |
+| No push or merge | § *Orchestrated queue runs*: what a worker inherits is bounded (QR3), and a push is publication on a public repo; teardown merges a worker that never pushed from the worktree's own path |
 | Test-run bound | § *Orchestrated queue runs*: a worker's test runs are bounded too, and the full suite is the orchestrator's (`180/200`); a brief-writing worker's re-run lines (`320/910`) |
 | Kill scope | § *Orchestrated queue runs*: the machine is shared too (`320/700`) |
 | No pointer; cite by path and item; answer the bar | § *Orchestrated queue runs*: the orchestrator writes the review pointer, at the landing (`180/190`), after asking `REVIEW.md`'s bar (`460/020`) |

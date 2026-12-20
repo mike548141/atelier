@@ -104,17 +104,23 @@ clean tree) is the first; these two come on top of it. Neither shows in
   there to be committed under your message.
   **The read cannot see a peer who stages after it, so commit by pathspec
   too** (`git commit -- <paths>`): it takes only the paths named and leaves a
-  peer's staged entries staged. The read and the commit are not atomic, and a
+  peer's staged entries staged. It takes those paths from the working tree,
+  not from what you staged, so `git diff --cached` does not see what it lands:
+  read `git diff HEAD -- <paths>` as well, which does, while `git diff
+  --cached` still answers what else is staged (`tools/sweepscan.py` recognises
+  the pathspec form at the hook). The read and the commit are not atomic, and a
   floor-hook commit can run for minutes. **A worktree is the only index of
   one's own**, which is why multi-commit work takes one (above), an
   orchestrator's records and board edits included; a commit it must still
   make in the shared checkout, such as a claim on `main` (§ Claiming work),
-  goes by pathspec. (2026-11-03, `320/350`: a child's hook run of over two
-  minutes swept a peer's four staged files into a one-file commit, and two
-  days later a resuming session found a live peer's session log staged at
-  open.) **And the leaver's rule: a refused commit leaves its paths staged**
-  for the next committer to take. After a floor check refuses your commit
-  in a shared checkout, unstage your own paths before investigating
+  goes by pathspec. (Landed 2026-11-03, `320/350`: a child's hook run of over
+  two minutes swept a peer's four staged files into a one-file commit, and two
+  days after that hook run a resuming session found a live peer's session log
+  staged at open.) **And the leaver's rule: a refused commit leaves its paths
+  staged** for the next committer to take. It holds through the explicit
+  `git add` before the commit: a refused pathspec commit with no prior add
+  leaves nothing staged. After a floor check refuses your commit in a shared
+  checkout, unstage your own paths before investigating
   (`git restore --staged <paths>`), and re-stage once the cause is fixed.
   (2026-11-03, `320/630`: a correct `board` refusal left one session's hunk
   in the index, and a peer's claim commit carried it under the wrong author
@@ -1070,10 +1076,12 @@ that shows in git. A child run tore down two of three workers' worktrees on
 that inference while they were still verifying (2026-09-07, handed up as
 `180/020`; nothing was lost, and the near-miss is the finding). So:
 
-- **Merging early is safe; removing is not.** The orchestrator may merge from
-  the pushed branch as soon as it has read the work. `git worktree remove` and
+- **Merging early is safe; removing is not.** The orchestrator may merge the
+  worker's branch as soon as it has read the work. `git worktree remove` and
   the branch deletion wait until the worker has stopped (the legs below). A
-  worker that never pushed is the one case where removal is not recoverable:
+  worker that never pushed, which is every worker under the dispatch brief
+  (`session-open/dispatch-brief.md` forbids its push), is the case where
+  removal is not recoverable:
   the marker then names a commit the orchestrator cannot fetch, and the
   worktree holds the only copy. So the orchestrator first merges or pushes
   from the worktree's own path (`git -C <worktree> push`, or a merge of its
@@ -1105,13 +1113,16 @@ that inference while they were still verifying (2026-09-07, handed up as
   otherwise leave the worktree and say so in the report rather than infer
   *stopped* from a quiet tree.
 
-**A long check is the worker's to poll, because no notice reaches it.** The
-harness's shell tool caps a foreground command and, past the cap, moves it to
-the background by itself; the completion notice then goes to the orchestrating
-session, not the worker. So "run the gate in the foreground" asks for something
+**A long check is the worker's to poll, because a notice may not reach it.**
+The harness's shell tool caps a foreground command and, past the cap, moves it
+to the background by itself; the completion notice can then go to the
+orchestrating session, not the worker (one child session measured that; a
+later review pass measured both notices reaching its worker, so the routing
+is the harness's, not a constant). So "run the gate in the foreground" asks for something
 the harness will not do. The dispatch prompt tells the worker to redirect a
 long check's output to a file in its scratch directory ending in an exit-code
-line, and to poll that file itself if the command is moved. The exit line is
+line written whether the check passes or fails, and to poll that file itself
+if the command is moved. The exit line is
 the check's own, which is the act's own effect (§ Integration hygiene).
 (2026-11-03, `320/680`: under five worker lanes a child's gate took 19½
 minutes against a 600 s cap, and two of five workers briefed to run it in the
@@ -1283,8 +1294,10 @@ stop condition — the run queues the `⏳` (which it may not take) and moves on
 **The machine is shared too: the process table and the load.** Every session
 on the box runs in one process table, so a kill by name pattern (`pkill -f`)
 reaches other sessions' processes as well as yours. A kill is scoped by the PID
-the session launched, or by the worktree cwd it owns (`lsof -p <pid> -d cwd`),
-never by a pattern, and the dispatch prompt says so: naming the scope is what
+the session launched, or by the worktree cwd it owns (`lsof -a -d cwd --
+<worktree>` finds the processes whose cwd it is; `lsof -a -p <pid> -d cwd`
+checks that one PID is yours, and is the only way left once the worktree is
+deleted), never by a pattern, and the dispatch prompt says so: naming the scope is what
 binds a worker, as naming the scratch path does. `pgrep` is for listing, and the
 kill then takes the PID it showed. Trying to narrow a pattern kill makes it
 worse on macOS: its `pkill` and `pgrep` stop reading options at the first
@@ -1337,8 +1350,10 @@ of four:
 **A stop other than economics or session cap is claimed on a triage, not on
 judgement.** Before it, the run triages each remaining open item as
 progressable, idea-only, ruling-bound, review-tier-bound or blocked on
-something else. *Everything left is blocked* holds only when none is
-progressable, and the report carries the triage by count, with the items each
+something else; an item that fits more than one counts once, in the first
+that fits in that order, so an idea-only item counts as idea-only.
+*Everything left is blocked* holds only when none is progressable, and the
+report carries the triage by count, with the items each
 count rests on. Until then the run has reached no named stop and keeps
 draining. (2026-11-03, `180/140`: a run stopped "by judgement" with work on the
 board, and said honestly that it had not triaged the rest one by one.)

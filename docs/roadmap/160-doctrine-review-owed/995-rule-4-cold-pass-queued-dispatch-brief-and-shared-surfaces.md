@@ -57,3 +57,19 @@
       ask, one question: accept the findings as written and route a fix
       pass for DB1–DB6 (recommended), or rule each. Routing: a fresh
       doctrine-edit session in atelier, not one that ran this pass.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): DB1 DB3 DB5 DB6 DB7 DB8
+        DB9 DB10 — § *The trigger* says a pathspec commit takes the working tree and pairs
+        `git diff HEAD -- <paths>` with `git diff --cached` (DB1); the no-push line is
+        grounded on "a push is publication" and teardown names the worktree-path merge as
+        the dispatched case (DB3); the kill scope names `lsof -a -d cwd -- <worktree>` to
+        find and `lsof -a -p <pid> -d cwd` to check (DB5); the README's threat section
+        names the block and `tools/test_templates.py` pins its lines and grounding table
+        (DB6); the poll line gives the exit line's form, written on failure too, and the
+        notice "may" not reach the worker, in the block and the paragraph (DB7); the
+        leaver's rule says it holds through the explicit add (DB8); "two days later" counts
+        from the hook run (DB9); the triage counts an item once, first fit, idea-only first
+        (DB10). Re-check owed, in a drain he orders.
+      - Not built 2026-12-20: DB4 — a choice. Which load figure gates adding a wave changes
+        what is stopped, and the house's two gates differ (`ccfleet` reads the 1- and
+        5-minute figures, `ccopen` the 5- and 15-minute); the rule's figure is his to set.
+        DB2 is a choice as sorted.

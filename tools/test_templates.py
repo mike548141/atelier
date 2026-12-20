@@ -962,5 +962,65 @@ class TemplateBoardTest(unittest.TestCase):
                 self.assertNotIn("SESSIONS", (self.DOCS.parent / name).read_text())
 
 
+DISPATCH_BRIEF = ROOT / "docs" / "method" / "session-open" / "dispatch-brief.md"
+
+
+class DispatchBriefTest(unittest.TestCase):
+    """docs/method/session-open/dispatch-brief.md — the bounds copied into
+    every worker prompt. Nothing pinned them, so a line could be deleted or
+    inverted with every test green (160/995 DB6). This pins the binding
+    lines and the grounding table to each other and to CONCURRENCY.md; an
+    edit that keeps these phrases still passes."""
+
+    BINDING = (
+        "Work only in <absolute worktree path>",
+        "Scratch: <absolute scratch directory",
+        'echo "exit=$?"',
+        "Waits must be able to end.",
+        "run `ccci wait`",
+        "never `git add -A`",
+        "Never the full suite",
+        "Do not push, merge or open pull requests.",
+        "Never kill by name pattern",
+        "Write no review pointer",
+        "End your final reply with the line: WORKER DONE: <branch>@<final sha>",
+    )
+
+    def setUp(self):
+        text = DISPATCH_BRIEF.read_text()
+        start = text.index("```text\n")
+        end = text.index("```", start + 8)
+        self.block = text[start:end]
+        self.rows = re.findall(r"^\| (?!Line |---)(.+?) \| (.+) \|$", text[end:], re.M)
+
+    def test_every_binding_line_is_in_the_block(self):
+        flat = " ".join(self.block.split())
+        for phrase in self.BINDING:
+            self.assertIn(phrase, flat, f"the dispatch block lost {phrase!r}")
+
+    def test_one_grounding_row_per_line(self):
+        lines = re.findall(r"^- ", self.block, re.M)
+        self.assertEqual(len(lines), len(self.BINDING))
+        self.assertEqual(
+            len(self.rows), len(lines),
+            "each line of the dispatch block points at its grounding in the "
+            "table below it — one row per line",
+        )
+
+    def test_every_row_grounds_in_a_section_that_exists(self):
+        docs = {
+            "CONCURRENCY.md": CONCURRENCY.read_text(),
+            "RECORD.md": (ROOT / "docs" / "method" / "RECORD.md").read_text(),
+        }
+        for _, grounding in self.rows:
+            home = "RECORD.md" if grounding.startswith("`RECORD.md`") else "CONCURRENCY.md"
+            for section in re.findall(r"§ \*([^*]+)\*", grounding):
+                self.assertIn(
+                    "## " + section, docs[home],
+                    f"the dispatch brief grounds a line in {home} § {section}, "
+                    "which has no such heading",
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
