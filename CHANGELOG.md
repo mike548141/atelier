@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `coldsweep` bars the records where they really are, `160/240` SW2 SW3, `160/410` LW2)
+- **A declared records tree is barred.** A repo whose `.atelier-floor.json` puts its records under another
+  directory (`"docs": "notes"`) had the bar measured at `docs/`, so it barred nothing while the closing line
+  said it had. The barred and board paths now follow the declared tree, as the floor does; a config that
+  cannot say where exits 2, and a default bar that covers no file says so on stderr.
+- **A nested repository's records are barred.** A harness worktree under `.claude/worktrees/` (or any
+  directory holding a `.git`) is searched as before, but its own session records, reviews and harvested
+  board are now excluded at its top, and counted on the closing line and in `--list-barred`.
+- **Adopter action.** None. Over 24 child repos none gets the new warning; one now excludes files inside a
+  nested repository.
+
 ### Fixed (2026-12-21 — `sweepscan` no longer waives every commit after a resolved rebase, `160/1400` SV1)
 - **A rebase is read from its state directory, not `REBASE_HEAD`.** That ref stays behind when a
   hand-resolved rebase finishes (`git pull --rebase` with a conflict, say), so every later fresh commit in

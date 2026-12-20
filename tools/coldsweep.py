@@ -83,6 +83,18 @@ else"; every exclusion still holds. A `--path` that matches no changed file is
 named on stderr, and when nothing at all is in scope the run exits 1.
 `--root` must be the repository's top when inside a git repository, because the
 bar is measured from the root: a root below the top is refused, not guessed at.
+
+WHERE THE RECORDS LIVE (160/240 SW2). The barred and board paths above are
+written under `docs/`, the default. A repo whose `.atelier-floor.json` declares
+its records tree elsewhere (`"docs": "notes"`) has them read from there, as the
+floor does, so the bar lands on the records it names. If the default bar then
+covers no file at all, stderr says so: a bar that matched nothing bars nothing.
+
+NESTED REPOSITORIES (160/240 SW3, 160/410 LW2). A harness worktree nested under
+the root (`.claude/worktrees/<name>/`) or any other directory holding a `.git`
+is a repository of its own, with its own records. The bar is applied again at
+its top, so its copy of a barred file is excluded, never printed as an ordinary
+hit. `--also-exclude` stays relative to `--root`.
 In a shallow clone the boundary commit has no parent to diff against and the run
 exits 2 rather than printing the whole tree as that commit's delta.
 
@@ -95,6 +107,7 @@ not forbidden — an *undisclosed* one is.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -158,17 +171,93 @@ def is_barred(rel: Path, barred: tuple[str, ...]) -> str | None:
     return None
 
 
-def walk(root: Path, barred: tuple[str, ...]) -> tuple[list[Path], list[Path]]:
-    """(searchable files, barred files) — both as paths relative to root."""
+FLOOR_CONFIG = ".atelier-floor.json"
+
+
+class ConfigError(Exception):
+    """The repo's floor config cannot say where its records live."""
+
+
+def docs_dir(root: Path) -> str:
+    """The records tree `root` declares (`.atelier-floor.json` `docs`, as the
+    floor reads it), or `docs`. Raises `ConfigError` when the file is there but
+    unreadable or the value is not a relative path inside the root: guessing
+    `docs` then could bar the wrong tree and print a clean line (SW2)."""
+    path = root / FLOOR_CONFIG
+    if not path.is_file():
+        return "docs"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ConfigError(f"{FLOOR_CONFIG} is unreadable: {e}") from e
+    docs = raw.get("docs", "docs") if isinstance(raw, dict) else None
+    if not isinstance(docs, str) or not _parts(docs) \
+            or Path(docs).is_absolute() or ".." in Path(docs).parts:
+        raise ConfigError(f"{FLOOR_CONFIG}: `docs` must be a relative path "
+                          f"inside the repo, got {docs!r}")
+    return docs
+
+
+def under_docs(entries: tuple[str, ...], docs: str) -> tuple[str, ...]:
+    """`entries` written under `docs/`, moved to the declared records tree."""
+    if _parts(docs) == ("docs",):
+        return entries
+    out = []
+    for entry in entries:
+        parts = _parts(entry)
+        if parts and parts[0] == "docs":
+            parts = _parts(docs) + parts[1:]
+        out.append("/".join(parts))
+    return tuple(out)
+
+
+def default_barred(root: Path) -> tuple[str, ...]:
+    return under_docs(BARRED, docs_dir(root))
+
+
+def walk_counted(root: Path, barred: tuple[str, ...], nested: bool = True
+                 ) -> tuple[list[Path], list[Path], int]:
+    """(searchable files, barred files, nested repositories), the files as
+    paths relative to root.
+
+    With `nested`, a directory below the root that holds a `.git` entry (a
+    harness worktree, a submodule, a clone) is a repository with records of
+    its own, so the default bar is applied again at its top, read from its own
+    floor config (SW3, LW2). Without it, the bar was measured from the root
+    only, and a nested worktree's copy of a barred verdict printed as a hit."""
     kept: list[Path] = []
     skipped: list[Path] = []
-    for p in sorted(root.rglob("*")):
+    paths = sorted(root.rglob("*"))
+    tops: dict[tuple[str, ...], tuple[str, ...]] = {}
+    if nested:
+        for p in paths:
+            if p.name == ".git" and p.parent != root:
+                top = p.parent.relative_to(root)
+                if any(part in NOISE for part in top.parts):
+                    continue
+                tops[top.parts] = default_barred(p.parent)
+    for p in paths:
         if not p.is_file() or p.is_symlink():
             continue
         rel = p.relative_to(root)
         if any(part in NOISE for part in rel.parts):
             continue
-        (skipped if is_barred(rel, barred) else kept).append(rel)
+        bar = is_barred(rel, barred)
+        if not bar and tops:
+            parts = rel.parts
+            for k in range(len(parts) - 1, 0, -1):
+                inner = tops.get(parts[:k])
+                if inner is not None:
+                    bar = is_barred(Path(*parts[k:]), inner)
+                    break
+        (skipped if bar else kept).append(rel)
+    return kept, skipped, len(tops)
+
+
+def walk(root: Path, barred: tuple[str, ...], nested: bool = True
+         ) -> tuple[list[Path], list[Path]]:
+    """(searchable files, barred files) — both as paths relative to root."""
+    kept, skipped, _ = walk_counted(root, barred, nested)
     return kept, skipped
 
 
@@ -245,7 +334,8 @@ def anchor(entry: str, root: Path) -> str | None:
 
 
 def show_commit(root: Path, rev: str, paths: list[str],
-                barred: tuple[str, ...]) -> int:
+                barred: tuple[str, ...],
+                board: tuple[str, ...] = BOARD) -> int:
     """Print a commit's subject, stat and diff — never its message body."""
     top = _git(root, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
@@ -279,7 +369,7 @@ def show_commit(root: Path, rev: str, paths: list[str],
     # No `--path`: the board store is left out as well (BF1). With one, the
     # reviewer has chosen what to read and the board is shown only if named.
     board_default = bool(barred) and not paths
-    cut = barred + (BOARD if board_default else ())
+    cut = barred + (board if board_default else ())
 
     # The message is read to take its first line and no more. `%s` would print
     # the whole first PARAGRAPH, which for a message with no blank line after
@@ -317,9 +407,9 @@ def show_commit(root: Path, rev: str, paths: list[str],
     dropped = [n for n in names.stdout.splitlines()
                if n not in shown and is_barred(Path(n), barred)]
     board_dropped = [n for n in names.stdout.splitlines()
-                     if n not in shown and is_barred(Path(n), BOARD)
+                     if n not in shown and is_barred(Path(n), board)
                      and not is_barred(Path(n), barred)]
-    board_shown = [n for n in sorted(shown) if is_barred(Path(n), BOARD)]
+    board_shown = [n for n in sorted(shown) if is_barred(Path(n), board)]
     print()
     if not barred:
         print("⚠️  coldsweep: --include-barred — the rule-2 barred paths were "
@@ -331,7 +421,7 @@ def show_commit(root: Path, rev: str, paths: list[str],
               "message body not printed.")
         if board_dropped:
             print(f"  {len(board_dropped)} board-store file(s) left out by "
-                  f"default ({', '.join(BOARD)}; name one with --path to read "
+                  f"default ({', '.join(board)}; name one with --path to read "
                   f"it): {', '.join(board_dropped)}.")
         if board_shown:
             print(f"  {len(board_shown)} board-store file(s) SHOWN because "
@@ -415,19 +505,44 @@ def _main(argv: list[str] | None = None) -> int:
         scoped.append(rel)
     args.path = scoped
 
-    barred = () if args.include_barred else BARRED + tuple(args.also_exclude)
+    try:
+        docs = docs_dir(root)
+    except ConfigError as e:
+        print(f"coldsweep: {e}; the records tree is unknown, so the bar "
+              "cannot be placed", file=sys.stderr)
+        return 2
+    default = under_docs(BARRED, docs)
+    barred = () if args.include_barred else default + tuple(args.also_exclude)
 
     if args.commit is not None:
         if args.pattern or args.list_barred:
             print("coldsweep: --commit takes no PATTERN and no --list-barred",
                   file=sys.stderr)
             return 2
-        return show_commit(root, args.commit, args.path, barred)
+        return show_commit(root, args.commit, args.path, barred,
+                           under_docs(BOARD, docs))
     if args.path:
         print("coldsweep: --path only applies with --commit", file=sys.stderr)
         return 2
 
-    kept, skipped = walk(root, barred)
+    try:
+        kept, skipped, nested = walk_counted(root, barred,
+                                             nested=not args.include_barred)
+    except ConfigError as e:
+        print(f"coldsweep: a nested repository's {e}; its records tree is "
+              "unknown, so the bar cannot be placed there", file=sys.stderr)
+        return 2
+
+    # The default bar matching no file is the geometry SW2 found: a root that
+    # is not where the records are, so the run bars nothing and looks normal.
+    # Said on stderr, the exit code unchanged (a repo may simply have no
+    # records yet).
+    if not args.include_barred and not any(
+            is_barred(rel, default) for rel in skipped):
+        print(f"coldsweep: warning: the rule-2 bar ({', '.join(default)}) "
+              "matches no file under --root, so it excludes nothing (is "
+              "--root the repository's top, and are its records under "
+              f"{docs}/?)", file=sys.stderr)
 
     # A bar that matches nothing is a bar that bars nothing (160/450, DK9): a
     # brief once named a directory that never existed and the sweep enforced
@@ -447,9 +562,14 @@ def _main(argv: list[str] | None = None) -> int:
             return 0
         print(f"coldsweep: {len(barred)} barred path(s), "
               f"{len(skipped)} file(s) excluded:")
+        top_level = 0
         for entry in barred:
             n = sum(1 for rel in skipped if is_barred(rel, (entry,)) == entry)
+            top_level += n
             print(f"  {entry}  ({n} file(s))")
+        if nested:
+            print(f"  the same rule-2 paths inside {nested} nested "
+                  f"repositor(ies)  ({len(skipped) - top_level} file(s))")
         return 0
 
     if not args.pattern:
@@ -476,9 +596,11 @@ def _main(argv: list[str] | None = None) -> int:
               "sweep is not")
         print("    forbidden; an undisclosed one is.")
     else:
+        inside = (f", and the same inside {nested} nested repositor(ies)"
+                  if nested else "")
         print(f"✓ coldsweep: {len(hits)} hit(s) over {len(kept)} file(s); "
               f"{len(skipped)} file(s) excluded as rule-2 barred "
-              f"({', '.join(barred)}).")
+              f"({', '.join(barred)}{inside}).")
     return 0 if hits else 1
 
 

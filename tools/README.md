@@ -3958,6 +3958,16 @@ Every run prints the exclusion set it used, in a form that pastes straight into
 a verdict's provenance. `--include-barred` is the exception and prints a banner:
 under rule 2 a wide sweep is not forbidden, an **undisclosed** one is.
 
+**Where the records are (160/240).** The barred and board paths are read under
+the records tree the repo's `.atelier-floor.json` declares (`"docs"`, default
+`docs`), as the floor reads it; a config that cannot say where (unreadable, or
+a path outside the repo) exits 2. If the default bar then covers no file, stderr
+says so and the exit code is unchanged. A directory below the root that holds a
+`.git` (a harness worktree under `.claude/worktrees/`, a submodule) is a
+repository with its own records, so the bar is applied again at its top, from
+its own config; the closing line and `--list-barred` count those files.
+`--also-exclude` stays relative to `--root`.
+
 ```sh
 python3 tools/coldsweep.py 'PATTERN'                     # barred set excluded
 python3 tools/coldsweep.py -i 'pattern'                  # case-insensitive

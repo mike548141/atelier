@@ -548,9 +548,11 @@ class TestEmptyAlsoExclude(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        (self.tmp / "docs").mkdir()
+        (self.tmp / "docs" / "sessions").mkdir(parents=True)
         (self.tmp / "docs" / "a.md").write_text("FINDME\n")
         (self.tmp / "docs" / "b.md").write_text("FINDME\n")
+        # a record, so the default bar covers a file and says nothing (SW2)
+        (self.tmp / "docs" / "sessions" / "s.md").write_text("record\n")
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -578,6 +580,136 @@ class TestEmptyAlsoExclude(unittest.TestCase):
         _, _, err = self._run("--include-barred", "--also-exclude", "nope",
                               "FINDME")
         self.assertEqual(err, "")
+
+
+class SweepRunner(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def put(self, rel, text="NEEDLE\n"):
+        p = self.tmp / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def _run(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = coldsweep.main(["--root", str(self.tmp), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def hits(self, out):
+        return sorted(line.split(":", 1)[0] for line in out.splitlines()
+                      if ":" in line and not line.startswith(("✓", "⚠")))
+
+
+class TestRecordsTreeFromFloorConfig(SweepRunner):
+    """160/240 SW2: a child whose floor config puts its records under another
+    directory had the bar measured at `docs/`, so it barred nothing and every
+    record printed as a hit while the provenance line said it was excluded."""
+
+    def test_a_declared_records_tree_is_barred(self):
+        self.put(".atelier-floor.json", '{"docs": "notes"}\n')
+        for rel in ("notes/sessions/s.md", "notes/reviews/v.md",
+                    "notes/ROADMAP-DONE.md", "notes/method/D.md"):
+            self.put(rel)
+        code, out, err = self._run("NEEDLE")
+        self.assertEqual(0, code, err)
+        self.assertEqual(["notes/method/D.md"], self.hits(out))
+        self.assertIn("3 file(s) excluded", out)
+        self.assertIn("notes/sessions", out)
+        self.assertEqual("", err)
+
+    def test_list_barred_names_the_declared_tree(self):
+        self.put(".atelier-floor.json", '{"docs": "notes"}\n')
+        self.put("notes/reviews/v.md")
+        _, out, _ = self._run("--list-barred")
+        self.assertIn("notes/reviews  (1 file(s))", out)
+        self.assertNotIn("docs/reviews", out)
+
+    def test_a_bar_that_matches_nothing_is_warned_about(self):
+        # Records somewhere the config does not say: the bar covers no file.
+        self.put("records/sessions/s.md")
+        code, out, err = self._run("NEEDLE")
+        self.assertEqual(0, code)       # the sweep ran; exit unchanged
+        self.assertIn("matches no file under --root", err)
+        self.assertEqual(["records/sessions/s.md"], self.hits(out))
+
+    def test_an_unreadable_or_escaping_config_is_refused(self):
+        for text in ("{not json", '{"docs": "../elsewhere"}', '{"docs": ""}',
+                     '{"docs": 3}', '{"docs": "/abs"}'):
+            with self.subTest(text=text):
+                self.put(".atelier-floor.json", text)
+                code, out, err = self._run("NEEDLE")
+                self.assertEqual(2, code)
+                self.assertIn("cannot be placed", err)
+                self.assertEqual("", out)
+
+
+class TestNestedRepositories(SweepRunner):
+    """160/240 SW3 = 160/410 LW2: a harness worktree nested under the root is
+    a repository with its own records. The bar was measured from the root
+    only, so its copy of a barred verdict printed as an ordinary hit."""
+
+    def setUp(self):
+        super().setUp()
+        self.put("docs/sessions/s.md")
+        self.put("docs/method/D.md")
+        sib = ".claude/worktrees/sib"
+        self.put(f"{sib}/.git", "gitdir: /nowhere/.git/worktrees/sib\n")
+        self.put(f"{sib}/SESSIONS.md")          # not barred by name any more
+        self.put(f"{sib}/docs/reviews/v.md")
+        self.put(f"{sib}/docs/sessions/s.md")
+        self.put(f"{sib}/docs/ROADMAP-DONE.md")
+        self.put(f"{sib}/docs/method/D.md")
+
+    def test_a_nested_worktrees_records_are_barred(self):
+        code, out, err = self._run("NEEDLE")
+        self.assertEqual(0, code, err)
+        self.assertEqual([".claude/worktrees/sib/SESSIONS.md",
+                          ".claude/worktrees/sib/docs/method/D.md",
+                          "docs/method/D.md"], self.hits(out))
+        self.assertIn("4 file(s) excluded", out)
+        self.assertIn("inside 1 nested repositor(ies)", out)
+
+    def test_list_barred_counts_the_nested_files(self):
+        _, out, _ = self._run("--list-barred")
+        self.assertIn("4 file(s) excluded", out)
+        self.assertIn("inside 1 nested repositor(ies)  (3 file(s))", out)
+
+    def test_a_nested_repo_reads_its_own_records_tree(self):
+        sib = ".claude/worktrees/sib"
+        self.put(f"{sib}/.atelier-floor.json", '{"docs": "notes"}\n')
+        self.put(f"{sib}/notes/reviews/w.md")
+        _, out, _ = self._run("NEEDLE")
+        self.assertNotIn(f"{sib}/notes/reviews/w.md", self.hits(out))
+        self.assertIn(f"{sib}/docs/reviews/v.md", self.hits(out),
+                      "its own config moved its records tree")
+
+    def test_include_barred_searches_the_nested_records_too(self):
+        _, out, _ = self._run("--include-barred", "NEEDLE")
+        self.assertIn(".claude/worktrees/sib/docs/reviews/v.md", self.hits(out))
+
+
+class TestCommitViewDeclaredRecordsTree(CommitFixture):
+    """SW2 on `--commit`: the board store and the barred records are read from
+    the declared tree, so a relocated board is left out of the diff."""
+
+    def test_the_declared_board_and_records_are_left_out(self):
+        (self.tmp / ".atelier-floor.json").write_text('{"docs": "notes"}\n')
+        (self.tmp / "notes" / "roadmap").mkdir(parents=True)
+        (self.tmp / "notes" / "sessions").mkdir(parents=True)
+        (self.tmp / "notes" / "roadmap" / "i.md").write_text("BOARDTEXT\n")
+        (self.tmp / "notes" / "sessions" / "s.md").write_text("RECORDTEXT\n")
+        (self.tmp / "src" / "a.py").write_text("print('three')\n")
+        self.git("add", "-A")
+        sha = self.commit("area: more", self.BODY)
+        code, out, err = self.run_cmd("--commit", sha)
+        self.assertEqual(0, code, err)
+        self.assertNotIn("BOARDTEXT", out)
+        self.assertNotIn("RECORDTEXT", out)
+        self.assertIn("+print('three')", out)
+        self.assertIn("notes/roadmap", out)
 
 
 if __name__ == "__main__":

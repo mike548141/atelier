@@ -48,3 +48,15 @@
       Brief written 2026-08-17 by a non-author Fable cold session (its three
       disclosures stand in the verdict); sibling folded in and deleted; wt:
       cold-run-0817-1321.
+      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): SW2 — the
+        barred and board paths are read under the records tree the floor
+        config declares (`docs`), a config that cannot say exits 2, and a
+        default bar that covers no file warns on stderr (the subdirectory
+        `--root` was already refused at HEAD). SW3 — a directory below the
+        root holding a `.git` gets the bar again at its top, from its own
+        config, so a nested worktree's records are excluded and counted.
+        Same fault as `160/410` `LW2`, recorded there too. Gitignored files
+        are still searched (the remedy's other shape, not built). Probed 24
+        child repos read-only: none gets the no-match warning, one now bars
+        files inside a nested repository. Re-check owed, in a drain he
+        orders.
