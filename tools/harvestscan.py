@@ -88,8 +88,11 @@ delete-only.
 
 Re-measured at this landing, over the 429 commits now touching the records:
 **6 in scope, 3 warn, 15 items** — `dd7fcb74` (the incident, 2 items) and two
-mass harvests (4 and 9). The pass's figures reproduce. Run `--replay
---only-bulk-deletes` to reproduce them again rather than trusting this line.
+mass harvests (4 and 9). The pass's figures reproduce. Re-measured
+2026-12-20 (HP7, 160/400), over the 2,237 commits then touching the
+records: **10 in scope, 4 warn, 16 items**, the three above plus one more
+(1 item). Run `--replay --only-bulk-deletes` to reproduce them again rather
+than trusting either line.
 
 So it is in the registry, **warn-only and never blocking** — the threshold below
 is honestly ungrounded, and a check whose constant cannot be grounded may not
@@ -244,10 +247,33 @@ def similarity(a: list[str], b: list[str]) -> float:
 
     Order is discarded deliberately: a rewritten item usually keeps its
     vocabulary while losing its phrasing."""
-    sa, sb = set(a), set(b)
-    if not sa or not sb:
+    return containment(set(a), set(b))
+
+
+def containment(sa: set, sb: set) -> float:
+    """The one spelling of the containment formula, over sets: the share of
+    `sa` present in `sb`. `similarity()` and `vanished()`'s fast path both call
+    it, so the two cannot drift apart by hand (HP8, 160/400)."""
+    if not sa:
         return 0.0
     return len(sa & sb) / len(sa)
+
+
+def min_shared(n: int) -> int:
+    """The fewest shared words that reach `SURVIVAL_SIMILARITY` containment
+    against a fingerprint of `n` distinct words: the smallest `k` with
+    `k / n >= SURVIVAL_SIMILARITY`, found with the SAME float comparison
+    `vanished()` makes. `math.ceil(SURVIVAL_SIMILARITY * n)` is only a first
+    guess: it equals that `k` at 0.6 but not at every constant (at 0.55,
+    `n = 100` gives one too many, so the prefix is one word short and a true
+    match can be skipped silently; HP4, 160/400). The selftest pins the
+    result for `n` in 1..10,000."""
+    k = math.ceil(SURVIVAL_SIMILARITY * n)
+    while k > 0 and (k - 1) / n >= SURVIVAL_SIMILARITY:
+        k -= 1
+    while k / n < SURVIVAL_SIMILARITY:
+        k += 1
+    return k
 
 
 def parse_items(text: str) -> list[tuple[int, str, str]]:
@@ -442,7 +468,7 @@ def _candidate_bucket(finger_words: set[str],
     with `finger_words` — exact, not approximate. This is the classic
     prefix-filter for a set-overlap join, not a heuristic dodge: containment
     against a fingerprint of `n` distinct words needs at least
-    `k = ceil(SURVIVAL_SIMILARITY * n)` shared words, so any survivor
+    `k = min_shared(n)` shared words, so any survivor
     reaching that MUST intersect the `n - k + 1` RAREST of the fingerprint's
     words — leave all of them unshared and at most `k - 1` of the
     fingerprint's words remain available to share, which is short of `k`
@@ -451,17 +477,21 @@ def _candidate_bucket(finger_words: set[str],
     fingerprint mixes a few rare words with a few common ones: the common
     ones' long posting lists are never walked at all.
 
-    This is where the worst case is bounded by BUCKET size rather than by
-    total survivor count (020/400's ask) — a fingerprint whose rare words are
-    all shared with the same few hundred survivors touches only those few
-    hundred, however large the whole corpus grows. It stays exact, so it
+    In the typical case, on a long-tail vocabulary, this bounds the work by
+    BUCKET size rather than by total survivor count (020/400's ask) — a
+    fingerprint whose rare words are all shared with the same few hundred
+    survivors touches only those few hundred, however large the whole corpus
+    grows. It does not bound the worst case: on a corpus whose words are all
+    common the bucket can be most of the corpus, and the pass stays close to
+    quadratic (HP3, 160/400: a 30-word vocabulary put 75% of the survivors in
+    the average bucket). It stays exact, so it
     cannot change a verdict: every survivor `similarity()` would have found
     is still found; this only skips survivors it is mathematically
     impossible for `similarity()` to accept."""
     n = len(finger_words)
     if n == 0:
         return set()
-    k = math.ceil(SURVIVAL_SIMILARITY * n)
+    k = min_shared(n)
     prefix_len = n - k + 1
     rarest_first = sorted(finger_words, key=lambda w: len(index.get(w, ())))
     bucket: set[int] = set()
@@ -498,16 +528,15 @@ def vanished(old_text: str, alive: list[list[str]],
     (`_candidate_bucket`) — the exact same verdicts as comparing against
     every survivor, at a fraction of the comparisons (020/400).
 
-    Containment is computed here as `len(finger_set & alive_sets[i]) / n`
-    rather than by calling `similarity()` — mathematically the same formula,
-    but `similarity()` builds a fresh `set()` from ITS SECOND ARGUMENT on
-    every call, and the same survivor is checked against many different
-    candidates' buckets. Profiled on a synthetic 5,000-item corpus shaped
-    like this repo's real vocabulary: that repeated conversion was 4-5x the
-    cost of the bucketing itself, so `alive`'s sets are built once here
-    instead, alongside the index. `similarity()` stays as-is (and is still
-    what the selftest and the pure-function tests exercise directly) — this
-    is an internal fast path, not a change to what "similar enough" means.
+    Containment is computed here by `containment()` over prebuilt sets
+    rather than by calling `similarity()`, which builds a fresh `set()` from
+    ITS SECOND ARGUMENT on every call while the same survivor is checked
+    against many different candidates' buckets. Profiled on a synthetic
+    5,000-item corpus shaped like this repo's real vocabulary: that repeated
+    conversion was 4-5x the cost of the bucketing itself, so `alive`'s sets
+    are built once, alongside the index. Both paths call the one
+    `containment()` formula (HP8), so this is an internal fast path, not a
+    second definition of what "similar enough" means.
 
     `built`, when given, is a `SurvivorIndex` of this same `alive`, so a
     caller checking many files indexes the survivors once (HP1)."""
@@ -522,11 +551,8 @@ def vanished(old_text: str, alive: list[list[str]],
         if len(finger) < MIN_SIGNAL_WORDS:
             continue
         finger_set = set(finger)
-        n = len(finger_set)          # >= 1: `finger` is non-empty (checked
-                                      # above), so its set has at least one
-                                      # member — safe as a divisor below.
         bucket = _candidate_bucket(finger_set, index)
-        if any(len(finger_set & alive_sets[i]) / n >= SURVIVAL_SIMILARITY
+        if any(containment(finger_set, alive_sets[i]) >= SURVIVAL_SIMILARITY
                for i in bucket):
             continue
         gone.append((line, body))
@@ -672,6 +698,15 @@ def _selftest() -> int:
     check("disjoint is 0.0", similarity(["a"], ["b"]), 0.0)
     check("empty is 0.0", similarity([], ["a"]), 0.0)
 
+    # HP4: the prefix filter is exact only while `min_shared(n)` is the
+    # smallest k the check itself accepts. Pinned over a wide range, so a
+    # change to SURVIVAL_SIMILARITY that broke the identity reds the floor.
+    bad = [n for n in range(1, 10001)
+           if not (min_shared(n) / n >= SURVIVAL_SIMILARITY
+                   and (min_shared(n) - 1) / n < SURVIVAL_SIMILARITY)]
+    check("min_shared is the smallest accepted k, n in 1..10000",
+          bad[:3], [])
+
     for f in fails:
         print(f"harvestscan selftest FAIL: {f}", file=sys.stderr)
     print(f"harvestscan selftest: {'FAILED' if fails else 'ok'} "
@@ -709,6 +744,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.selftest:
         return _selftest()
+
+    # HP5 (160/400, CWE-88): a dash-led revision would reach `git diff` and
+    # `git show` as an option (`--against=--output=<path>` writes a file and
+    # reads as "0 net lines, not in scope"). No revision starts with a dash.
+    if args.against.startswith("-"):
+        print(f"harvestscan: --against {args.against!r} starts with '-'; "
+              f"give a revision, not an option", file=sys.stderr)
+        return 2
 
     root = Path(args.root).resolve()
     rc = report.refuse_missing_root("harvestscan", root, args.root)

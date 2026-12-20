@@ -2026,8 +2026,14 @@ the survivor set once per scan (once per revision under `--replay`), shared
 by every watched file, and, for each candidate, only checks the
 survivors its own rarest words could possibly reach at the survival
 threshold — an exact prefix filter for a set-overlap join, not an
-approximation, so it cannot change a verdict. Worst case is bounded by the
-buckets a candidate's own vocabulary touches, not by the corpus size.
+approximation, so it cannot change a verdict. In the typical case, on a
+long-tail vocabulary, the work is bounded by the buckets a candidate's own
+rare words touch rather than by the corpus size; the worst case is not
+bounded that way, since on an all-common vocabulary a bucket can be most of
+the corpus (HP3). The similarity formula has one spelling, `containment()`,
+and the shared-word threshold is derived with the same comparison the check
+makes (HP4, HP8). A `--against` value that starts with `-` is refused with
+exit 2 rather than passed to git as an option (HP5).
 
 ```sh
 python3 tools/harvestscan.py --root . --staged --only-bulk-deletes  # the hook plane

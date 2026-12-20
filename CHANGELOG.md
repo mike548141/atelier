@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `harvestscan`'s exactness and its words hold at any constant, `160/400` HP2 HP3 HP4 HP5 HP7 HP8)
+- **The defects.** The prefix filter took its shared-word threshold from `ceil(0.6 * n)`, which equals the
+  smallest count the check accepts only at some constants (at 0.55 a true match at the threshold was
+  skipped silently). The containment formula had two spellings kept equal by hand. A `--against` value
+  starting with `-` reached git as an option. The README and docstring said the worst case was bounded by
+  bucket size, the timing test's ceilings were seconds fitted to one machine, and the docstring's replay
+  figures were stale.
+- **The repairs.** `min_shared()` derives the threshold with the check's own comparison, pinned in
+  `--selftest` for n up to 10,000; one `containment()` serves both paths; a dash-led `--against` exits 2; a
+  test counts comparisons (about 9% of pairs) as a machine-independent pin; the bound is worded as the
+  typical case; the docstring carries the 2026-12-20 replay (10 in scope, 4 warn, 16 items).
+- **Adopter action.** None. Verdicts are unchanged at the house constant.
+
 ### Fixed (2026-12-20 — `linkscan` lists a link in a window overlap once, `160/370` BL3)
 - **The defect.** An over-long line is read in overlapping windows, and `linkscan` had no dedupe across
   them, so a broken link inside the overlap was reported twice.

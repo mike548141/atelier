@@ -21,6 +21,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
@@ -134,6 +135,49 @@ class SimilarityTest(unittest.TestCase):
     def test_empty_never_matches(self):
         self.assertEqual(harvestscan.similarity([], ["a"]), 0.0)
         self.assertEqual(harvestscan.similarity(["a"], []), 0.0)
+
+
+class OneFormulaTest(unittest.TestCase):
+    """HP8 (160/400): `similarity()` and `vanished()`'s fast path share one
+    containment formula, so they cannot drift apart by hand."""
+
+    def test_similarity_is_containment_over_sets(self):
+        rnd = random.Random(7)
+        vocab = [f"w{i}" for i in range(40)]
+        for _ in range(500):
+            a = rnd.sample(vocab, rnd.randint(0, 20))
+            b = rnd.sample(vocab, rnd.randint(0, 20))
+            self.assertEqual(harvestscan.similarity(a, b),
+                             harvestscan.containment(set(a), set(b)))
+
+    def test_vanished_decides_with_the_same_formula(self):
+        calls = []
+        real = harvestscan.containment
+        with mock.patch.object(harvestscan, "containment",
+                               lambda a, b: calls.append(1) or real(a, b)):
+            harvestscan.vanished(item(ITEM), [harvestscan.normalise(ITEM)])
+        self.assertTrue(calls, "vanished() must call containment()")
+
+
+class PrefixLengthTest(unittest.TestCase):
+    """HP4 (160/400): the prefix filter is exact only if `k` is the smallest
+    shared-word count the check itself accepts. `ceil(t * n)` is that only at
+    some constants: at 0.55 and n = 100 it gives 56, so the prefix is one word
+    short and a survivor sharing exactly 55 words is skipped."""
+
+    def test_min_shared_matches_the_check_at_another_constant(self):
+        with mock.patch.object(harvestscan, "SURVIVAL_SIMILARITY", 0.55):
+            self.assertEqual(harvestscan.min_shared(100), 55)
+
+    def test_a_true_match_at_the_boundary_is_found(self):
+        words = [f"zq{i:03d}x" for i in range(100)]
+        # 45 words appear in no survivor (the rarest); the survivor holds the
+        # other 55, so containment is exactly 0.55.
+        survivor = words[45:]
+        old = item(" ".join(words))
+        with mock.patch.object(harvestscan, "SURVIVAL_SIMILARITY", 0.55):
+            gone = harvestscan.vanished(old, [survivor])
+        self.assertEqual(gone, [], "a survivor at the threshold was skipped")
 
 
 class PointerExclusionTest(unittest.TestCase):
@@ -328,6 +372,19 @@ class InvocationTest(unittest.TestCase):
 
     def test_a_missing_root_is_an_error_not_a_silent_pass(self):
         self.assertEqual(self._run("--root", "/no/such/dir").returncode, 2)
+
+    def test_a_dash_led_revision_is_refused_not_passed_to_git(self):
+        """HP5 (160/400, CWE-88): `--against=--output=<path>` used to reach
+        `git diff` as an option, write the file and read as out of scope."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            subprocess.run(["git", "-C", str(root), "init", "-q", "-b", "main"],
+                           check=True, capture_output=True)
+            out = root / "written"
+            r = self._run("--root", str(root), "--staged",
+                          "--only-bulk-deletes", f"--against=--output={out}")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertFalse(out.exists())
 
 
 class CoverageLineTest(GitBackedTest):
@@ -565,12 +622,16 @@ class BoundedTime(unittest.TestCase):
     doesn't need a real repo to show the O(n^2) signature or its absence.
 
     Content is synthetic but shaped like real prose: a long-tail vocabulary
-    (`_VOCAB` sampled with a Zipfian skew, same reasoning as
-    `bench_harvestscan` used to measure the real fix) means most candidates
-    genuinely find no survivor above `SURVIVAL_SIMILARITY`, forcing the
-    pre-fix code's full inner scan every time — the guard's actual hard
-    case, since a real `vanished()` call is checking exactly the items a
-    bulk edit removed with no surviving copy.
+    (`_VOCAB` sampled with a Zipfian skew; the session-scratch bench that
+    measured the real fix is not in the tree) means every candidate finds no
+    survivor above `SURVIVAL_SIMILARITY` (1,200 of 1,200 and 3,000 of 3,000,
+    measured), forcing the pre-fix code's full inner scan every time — the
+    guard's actual hard case, since a real `vanished()` call is checking
+    exactly the items a bulk edit removed with no surviving copy.
+
+    The seconds below are fitted to one machine (HP2, 160/400), so
+    `test_comparisons_are_a_small_share_of_all_pairs` pins the class itself:
+    it counts the containment checks, which no machine changes.
 
     GROUNDING FOR THE CEILINGS: measured while building this fix, on this
     same synthetic generator, calling the OLD (pre-020/400) unbucketed
@@ -617,6 +678,21 @@ class BoundedTime(unittest.TestCase):
                            "the synthetic corpus is matching too often to "
                            "exercise the guard's actual hard case")
         return dt
+
+    def test_comparisons_are_a_small_share_of_all_pairs(self):
+        """Machine-independent: the bucketed pass checks about 9% of the
+        candidate x survivor pairs on this corpus (126,915 of 1,440,000 at
+        1,200). The quadratic pass checks all of them. 25% leaves room for
+        a generator change while still failing a reversion."""
+        n = 1200
+        old_text, alive = self._old_text(n, seed=1), self._alive(n, seed=2)
+        calls = []
+        real = harvestscan.containment
+        with mock.patch.object(harvestscan, "containment",
+                               lambda a, b: calls.append(1) or real(a, b)):
+            harvestscan.vanished(old_text, alive)
+        self.assertLess(len(calls), 0.25 * n * n,
+                        f"{len(calls)} comparisons for {n} x {n} pairs")
 
     def test_1200_items_finishes_well_under_the_old_algorithms_time(self):
         dt = self._timed_vanished(1200)

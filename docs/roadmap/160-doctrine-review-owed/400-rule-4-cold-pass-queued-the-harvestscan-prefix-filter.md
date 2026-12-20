@@ -63,3 +63,14 @@
         watched file; a test counts the builds on a 120-file split board
         (120 before, 1 after). HP2 to HP8 untouched. Re-check owed, in a
         drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): HP2 HP3 HP4
+        HP5 HP7 HP8 — a test counts containment checks (about 9% of pairs,
+        pinned under 25%) beside the seconds, and its docstring says every
+        candidate misses (HP2); the docstring and README say the bucket bound
+        holds in the typical case, not the worst (HP3); the shared-word
+        threshold is `min_shared()`, found with the check's own comparison and
+        pinned in `--selftest` for n in 1..10,000 (HP4); a dash-led
+        `--against` exits 2 before git sees it (HP5); the docstring carries
+        the 2026-12-20 replay, 10 in scope, 4 warn, 16 items (HP7); one
+        `containment()` formula serves `similarity()` and `vanished()` (HP8).
+        Re-check owed, in a drain he orders.
