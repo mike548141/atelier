@@ -56,3 +56,13 @@
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LA2 — the same fault as
         `160/860` AV1, repaired once there: a second count line forged by a committed
         name reads -1 (🔴), not zero. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LA3 — `pathscan`'s STATUS dates
+        the registry promotion 2026-08-06 UTC (`166fa003`), not the rescope's 2026-08-05.
+        LA5 — `tools/README.md`'s licenscan blind-spot bullet and `_TROVE_CLASSIFIERS`' comment
+        call an unknown declaration an advisory at exit 0, not "friction"; `skills/repo/scan.md`
+        says exit 0 means nothing blocks, that advisory findings can sit under it, and reports
+        them; item (iii) was already fixed in the README (the hook runs it where a `licence` is
+        declared). Running licenscan without `--expect` there is LA1's, a choice, not touched.
+        LA8 — `licenscan.Finding` re-derives `response` when `severity` is set, so "can never
+        disagree" holds after construction; a test pins it. LA1 LA4 LA9 LA11 are choices
+        (question 5), not built. Re-check owed, in a drain he orders.

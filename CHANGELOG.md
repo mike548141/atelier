@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — licenscan's advisory tier described as it behaves, `160/840` LA3 LA5 LA8)
+- **The defects.** Two licenscan comments and a README bullet still called an unknown declaration
+  "friction", the word for exit 1, though it is advisory at exit 0. `/atelier:repo scan` read exit 0 as
+  clean, while three of its scanners report advisory findings at exit 0. `Finding.response` was derived from
+  `severity` once, so a later change to `severity` left the two disagreeing, against the comment.
+  `pathscan`'s STATUS dated its registry promotion a day early.
+- **The repairs.** The wording says advisory, reported, exit 0. The scan skill says exit 0 means nothing
+  blocks, to read the advisory line, and to report advisory findings as their own outcome. Setting
+  `severity` re-derives `response`; a test pins it. The date is 2026-08-06 UTC (`166fa003`).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — the signing boundary's surfaces swept, and `signscan` verifies with `ssh-keygen` whatever the machine signs with, `160/820` BY2 BY3 BY4 BY5 BY7 BY9)
 - **The defects.** `floorfleet`'s boundary docstring and a test still grounded the informational signing rule
   in ADR 0008's superseded 2026-08-23 text, and nothing said the row never reads the bypass list.

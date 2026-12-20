@@ -256,8 +256,8 @@ _SPDX_ALIASES = {
 # Only the unambiguous entries appear here. A family name covering several
 # versions — "BSD License", the unversioned "GNU General Public License (GPL)",
 # "GNU Library or Lesser General Public License (LGPL)" — is absent ON PURPOSE
-# so it falls through to the unknown-declaration warn rather than being guessed
-# a version. Friction, never a silent pass. Entries whose SPDX id is outside our
+# so it falls through to the unknown-declaration advisory rather than being
+# guessed a version. Reported, never a silent pass, though it does not block. Entries whose SPDX id is outside our
 # family tables (MPL-1.1, LGPL-2.0) are likewise absent: mapping to an id the
 # compatibility check cannot classify would buy nothing.
 _TROVE_CLASSIFIERS = {
@@ -440,6 +440,17 @@ class Finding:
     def __post_init__(self) -> None:
         self.response = (RESPONSE_ADVISORY if self.severity in ADVISORY_SEVERITIES
                          else RESPONSE_BLOCK)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        # A later change to `severity` re-derives `response`, so the comment
+        # above ("can never disagree") holds after construction too, not only
+        # at it (160/840 LA8). No code path sets `severity` today.
+        object.__setattr__(self, name, value)
+        if name == "severity":
+            object.__setattr__(
+                self, "response",
+                RESPONSE_ADVISORY if value in ADVISORY_SEVERITIES
+                else RESPONSE_BLOCK)
 
     @property
     def blocks(self) -> bool:

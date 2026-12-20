@@ -568,6 +568,18 @@ class TwoResponses(unittest.TestCase):
         self.assertEqual("block", lc.Finding("mismatch", "low", "m").response)
         self.assertTrue(lc.Finding("mismatch", "low", "m").blocks)
 
+    def test_a_later_severity_change_moves_the_response(self):
+        """160/840 LA8: the derivation holds after construction, so the two
+        can never disagree, as the comment says; `--json` still carries it."""
+        f = lc.Finding("mismatch", "medium", "m")
+        f.severity = "high"
+        self.assertEqual("block", f.response)
+        self.assertTrue(f.blocks)
+        f.severity = "medium"
+        self.assertEqual("advisory", f.response)
+        from dataclasses import asdict
+        self.assertEqual("advisory", asdict(f)["response"])
+
     def test_the_two_blocks_share_no_headline_wording(self):
         rep = lc.Report(repo_license="Apache-2.0")
         rep.findings.append(lc.Finding("mismatch", "medium", "m", "a.py", 1))

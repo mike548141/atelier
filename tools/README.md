@@ -46,7 +46,8 @@ standing residual, the classes each scan *structurally* cannot catch:
   vendored file carrying the **traditional prose licence header** with no
   `SPDX-License-Identifier` tag — the commonest real-world copyleft shape — is
   invisible. Dual-licence (`A OR B`) and `LicenseRef-` ids degrade to an
-  *unknown-declaration* warn (friction, never a silent pass). A legitimately
+  *unknown-declaration* advisory: reported and counted, never a silent pass,
+  but exit 0, so it does not block. A legitimately
   bundled copyleft component (the NOTICE case) **will block**; the
   allow-marker/ignore hatch, reason recorded, is the sanctioned way to say
   "bundled, not relicensed".

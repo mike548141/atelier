@@ -12,9 +12,11 @@ rest — are not run here. The four are zero-dependency stdlib Python and live i
 this plugin at `${CLAUDE_PLUGIN_ROOT}/tools/` — nothing to install. Scan target:
 `$ARGUMENTS` if given, otherwise the whole repo (`.`).
 
-Run all four from the repository root, in this order. Each exits **0** = clean,
-**1** = findings, **2** = usage error (a bad/nonexistent path — treat exit 2 as a
-real failure, never as "clean"):
+Run all four from the repository root, in this order. Each exits **0** = nothing
+blocks, **1** = blocking findings, **2** = usage error (a bad/nonexistent path —
+treat exit 2 as a real failure, never as "clean"). Exit 0 is not always clean:
+a scanner with an advisory tier reports those findings at exit 0, with a
+`<name> advisory: N finding(s)` line, so read the output, not only the code:
 
 1. **secretscan** — plaintext credentials that must never reach git history (runs
    in every repo, whatever its visibility — a burned secret is burned regardless):
@@ -32,7 +34,8 @@ real failure, never as "clean"):
    `python3 "${CLAUDE_PLUGIN_ROOT}/tools/linkscan.py" --root . .`
 
 Then report: for each scanner, clean, **all accepted** (nothing live, but the repo
-excused something: say how much, it is not the same as clean) or the specific findings
+excused something: say how much, it is not the same as clean), **advisory** (exit 0,
+but findings reported that do not block: list them) or the specific findings
 (file · line · why).
 If anything is a **false positive**, tell the user the two hatches that travel with
 their repo — an inline allow-marker on the flagged line

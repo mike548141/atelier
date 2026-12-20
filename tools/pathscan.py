@@ -13,7 +13,7 @@ existed), `post-method B14` (an ACCESS pointer at a map that doesn't exist),
 prose, none is a Markdown link — exactly the gap `linkscan` cannot see.
 
 STATUS — IN THE FLOOR REGISTRY, WARN-ONLY, REVIEWED ONCE, NOT GATING. It has
-been a `tools/floor.py` registry entry since 2026-08-05 (PS5), so it runs on
+been a `tools/floor.py` registry entry since 2026-08-06 (PS5), so it runs on
 every child's hook and CI through the floor, with `--warn` in the registry
 template (never blocks). It began as a bespoke step in atelier's own `ci.yml`,
 which the review flagged (PS5) as the vendored-policy shape the registry exists
@@ -23,7 +23,8 @@ and recommended KEEPING IT ADVISORY until four preconditions land. The funded
 rescope (Mike's ruling, 2026-08-04) discharged three of them: the fourth anchor
 and root-file scope (PS1), the gated-surface residual burn-down (one true
 positive fixed, the false positives marked), and the docstring corrections
-(PS2, PS3, PS6, PS7, PS8); registry promotion (PS5) followed on 2026-08-05.
+(PS2, PS3, PS6, PS7, PS8); registry promotion (PS5) followed on 2026-08-06
+UTC (`166fa003`).
 THE FLIP TO BLOCKING IS STILL A DECISION, not this build's to take: it is the
 removal of `--warn` from the registry template.
 
