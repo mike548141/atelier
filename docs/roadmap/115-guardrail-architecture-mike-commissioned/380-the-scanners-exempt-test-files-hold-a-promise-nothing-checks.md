@@ -33,3 +33,8 @@
       noise, and the rule's only hits are in one child that tracks dead TLS
       keys as recorded debt (true positives, reported, not blocking).
       Cold pass queued as `160/1040`.
+      - Note 2026-12-20 (`160/1040` XK13): the "13" above has no recorded
+        method and does not reproduce; the cold pass's two fleet runs counted
+        11 of 21 wired children with a `.secretscanignore`. The gap is likely
+        discovery (every git repo under the parent, against wired children
+        only); the original count's method was not kept.

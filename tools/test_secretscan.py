@@ -2310,9 +2310,19 @@ def der_blob(size, seed=13):
     accounts for every byte) opening with an inner SEQUENCE — the structure a certificate or a
     SubjectPublicKeyInfo has, with no real key behind it."""
     rng = random.Random(seed)
-    # the first element is itself a SEQUENCE, as a certificate's tbsCertificate
-    # and a SubjectPublicKeyInfo's AlgorithmIdentifier are
-    body = bytes([0x30, 10]) + rng.randbytes(10) + rng.randbytes(size - 12)
+    # SubjectPublicKeyInfo's element sequence, `SEQUENCE, BIT STRING` (one of
+    # the two public shapes, 160/1030 PM2), the BIT STRING sized so the body is
+    # exactly `size` bytes
+    for k in (10, 11):           # one of the two always fits a length-octet step
+        first = bytes([0x30, k]) + rng.randbytes(k)
+        rest = size - len(first)
+        fits = [c for c in range(max(rest - 6, 1), rest)
+                if len(_der(0x03, bytes(c))) == rest]
+        if fits:
+            break
+    assert fits, size
+    body = first + _der(0x03, b"\x00" + rng.randbytes(fits[0] - 1))
+    assert len(body) == size, (len(body), size)
     n = len(body)
     if n < 0x80:
         head = bytes([0x30, n])
@@ -2408,6 +2418,10 @@ def synthetic_private_der(kind, seed=21):
         return _der(0x30, _der(0x02, b"\x01") + _der(0x04, rng.randbytes(32))
                     + _der(0xA0, _der(0x06, OID_P256))
                     + _der(0xA1, _der(0x03, b"\x00" + rng.randbytes(65))))
+    if kind == "ENC_PKCS8":      # EncryptedPrivateKeyInfo: SEQUENCE{SEQUENCE, OCTET STRING}
+        algo = _der(0x30, _der(0x06, bytes.fromhex("2a864886f70d01050d"))  # PBES2
+                    + _der(0x30, rng.randbytes(60)))
+        return _der(0x30, algo + _der(0x04, rng.randbytes(1200)))
     if kind == "ED_PKCS8":       # a 48-byte PrivateKeyInfo, under the bare-run floor
         algo = _der(0x30, _der(0x06, bytes.fromhex("2b6570")))
         return _der(0x30, _der(0x02, b"\x00") + algo
@@ -2489,7 +2503,91 @@ class PublicPemBody(unittest.TestCase):
         self.assertEqual(set(), flagged_lines(slh))
 
     def test_empty_block_is_not_a_block(self):
-        self.assertEqual(set(), flagged_lines([PEM_BEGIN_CERT, PEM_END_CERT]))
+        # 160/1030 PM4 (b): the old form asserted nothing an empty block could
+        # change. An empty body is not DER, and the lines after an empty block
+        # are outside it, so they are scanned.
+        self.assertFalse(ss._pem_body_is_der([]))
+        lines = [PEM_BEGIN_CERT, PEM_END_CERT, *self.BODY]
+        self.assertEqual(set(range(3, len(self.BODY) + 3)), flagged_lines(lines))
+
+    def test_an_indefinite_length_is_not_der(self):
+        # 160/1030 PM4 (c): 0x80 is BER's indefinite length, never DER's.
+        self.assertIsNone(ss._der_element(bytes([0x30, 0x80, 0, 0]), 0))
+        self.assertIsNotNone(ss._der_element(bytes([0x30, 0x02, 0, 0]), 0))
+
+    def test_a_begin_with_text_before_it_opens_no_block(self):
+        # 160/1030 PM4 (d): the header must be the whole stripped line.
+        lines = ["x" + PEM_BEGIN_CERT, *self.BODY, PEM_END_CERT]
+        self.assertTrue(set(range(2, len(self.BODY) + 2)) <= flagged_lines(lines))
+
+    def test_the_encrypted_pkcs8_outline_is_not_a_public_shape(self):
+        # 160/1030 PM2: SEQUENCE{SEQUENCE, OCTET STRING} has a SEQUENCE first.
+        self.assertFalse(ss._is_der_sequence(synthetic_private_der("ENC_PKCS8")))
+        self.assertTrue(ss._is_der_sequence(base64.b64decode(REAL_PEM_BODIES["CERT"])))
+        self.assertTrue(ss._is_der_sequence(base64.b64decode(REAL_PEM_BODIES["PUB"])))
+
+    def test_a_line_too_long_to_hold_voids_the_block(self):
+        # 160/1030 PM3: the buffer holds a body line whole, so its bound is set
+        # by the longest line it will hold.
+        pad = " " * (ss.PEM_MAX_HELD_LINE + 1 - len(self.BODY[2]))
+        lines = [PEM_BEGIN_CERT, *self.BODY[:2], pad + self.BODY[2], *self.BODY[3:],
+                 PEM_END_CERT]
+        self.assertTrue({2, 3} <= flagged_lines(lines))
+        ok = " " * (ss.PEM_MAX_HELD_LINE - len(self.BODY[2]))
+        lines[3] = ok + self.BODY[2]
+        self.assertEqual(set(), flagged_lines(lines))
+
+    def test_an_open_block_holds_bounded_memory(self):
+        # 160/1030 PM3, measured: 300 body lines each indented by 100 000
+        # spaces were held whole (about 30 MB); each is now dropped at once.
+        import tracemalloc
+        body = self.BODY[0]
+
+        def items():
+            yield (1, PEM_BEGIN_CERT, None)
+            for n in range(2, 302):
+                yield (n, " " * 100_000 + body, None)
+        tracemalloc.start()
+        try:
+            for _ in ss.pem_exempt_stream(items()):
+                pass
+            _cur, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 4 * 1024 * 1024, peak)
+
+    def test_staged_pem_lines_never_holds_a_long_blob_line_whole(self):
+        # 160/1030 PM3: measured through the reader the hook uses.
+        import tracemalloc
+        long_line = b" " * (20 * 1024 * 1024) + self.BODY[0].encode() + b"\n"
+        blob = io.BytesIO(b"\n".join(ln.encode() for ln in self.CERT[:1])
+                          + b"\n" + long_line
+                          + b"\n".join(ln.encode() for ln in self.CERT[2:]) + b"\n")
+
+        @contextlib.contextmanager
+        def fake(_p):
+            yield blob
+        real = ss.report.staged_blob
+        ss.report.staged_blob = fake
+        tracemalloc.start()
+        try:
+            got = ss.staged_pem_lines("c.pem", [(3, self.BODY[1])])
+            _cur, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+            ss.report.staged_blob = real
+        self.assertEqual(frozenset(), got, "a line too long to hold voids the block")
+        self.assertLess(peak, 4 * 1024 * 1024, peak)
+
+    def test_the_staged_blob_is_read_under_the_cap(self):
+        # 160/1030 PM3: `for raw in stream` held a line whole at any length.
+        cap = ss.PEM_MAX_HELD_LINE
+        stream = io.BytesIO(b"a\n" + b"x" * (5 * cap) + b"\nb\n" + b"y" * cap + b"\n")
+        got = list(ss._bounded_blob_lines(stream))
+        self.assertEqual([1, 2, 3, 4], [n for n, _l in got])
+        self.assertEqual(cap + 1, len(got[1][1]))
+        self.assertEqual(b"b\n", got[2][1])
+        self.assertEqual(b"y" * cap + b"\n", got[3][1])
 
     # --- 3: a private BEGIN inside an open certificate block ends it at once
     def test_private_begin_inside_a_certificate_block(self):
@@ -2581,7 +2679,9 @@ class PublicPemBody(unittest.TestCase):
         # a mislabel, or an editor gluing a key under a certificate's header.
         # Each is SEQUENCE { INTEGER version, ... }, so the outer-SEQUENCE
         # check alone exempted them.
-        for key in ("EC_PKCS8", "RSA_PKCS8", "EC_SEC1", "RSA_PKCS1"):
+        # ENC_PKCS8 (160/1030 PM2): its first element IS a SEQUENCE, so the
+        # first-element test alone exempted it; the element sequence does not.
+        for key in ("EC_PKCS8", "RSA_PKCS8", "EC_SEC1", "RSA_PKCS1", "ENC_PKCS8"):
             for label in ("CERTIFICATE", "PUBLIC KEY"):
                 with self.subTest(key=key, label=label):
                     lines = self._wrap(label, key)
@@ -2618,7 +2718,7 @@ class PublicPemBody(unittest.TestCase):
         self.assertTrue(found & set(range(len(a) + 2, len(a) + len(forged))))
 
     def test_a_certificate_after_an_unterminated_one_still_stands_alone(self):
-        a = [PEM_BEGIN_CERT, *pem_lines("CERTIFICATE", der_blob(476, seed=1))[1:3]]
+        a = [PEM_BEGIN_CERT, *pem_lines("CERTIFICATE", der_blob(476, seed=2))[1:3]]  # two lines that flag bare
         b = pem_lines("CERTIFICATE", der_blob(476, seed=4))
         found = flagged_lines([*a, *b])
         self.assertEqual({2, 3}, found)
@@ -2743,6 +2843,28 @@ class PublicPemBodyStaged(unittest.TestCase):
         self._write("cert.pem", pem_lines("CERTIFICATE", der_blob(476, seed=4))[:-1])
         code, out = self._staged_scan()
         self.assertEqual(1, code, "the staged file is an unterminated block")
+
+    def test_a_blob_that_cannot_be_read_is_a_broken_scan(self):
+        # 160/1030 PM4 (a): the docstring's "the caller exits 2 rather than
+        # treat that as clean", pinned.
+        self._write("cert.pem", pem_lines("CERTIFICATE", der_blob(476)))
+
+        def boom(_p):
+            raise subprocess.CalledProcessError(128, "git cat-file")
+        real = ss.report.staged_blob
+        ss.report.staged_blob = boom
+        try:
+            old = os.getcwd()
+            os.chdir(self.tmp)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = ss.main(["--staged", "--root", str(self.tmp)])
+            finally:
+                os.chdir(old)
+        finally:
+            ss.report.staged_blob = real
+        self.assertEqual(2, code)
 
     def test_a_non_certificate_file_never_reads_a_blob(self):
         self._write("a.txt", ["nothing here", "version = 1.2.3"])
@@ -2924,6 +3046,29 @@ class ExemptPem(ExemptPrivateKeyBase):
         _c, hits, _o = self.exempt_hits(pem_lines("CERTIFICATE", raw))
         self.assertEqual(1, len(hits))
 
+    def test_random_bodies_under_the_encrypted_and_openssh_labels_are_not_hits(self):
+        # 160/1040 XK8 (M4, M5): "a placeholder body cannot trip it" for the
+        # two labels judged by their own test, not the DER outline.
+        for label in ("ENCRYPTED PRIVATE KEY", "OPENSSH PRIVATE KEY"):
+            with self.subTest(label=label):
+                # one outer SEQUENCE of random bytes: past the first gate, so
+                # only the label's own test can keep it out
+                body = _der(0x30, random.Random(8).randbytes(300))
+                _c, hits, _o = self.exempt_hits(pem_lines(label, body))
+                self.assertEqual([], hits)
+
+    def test_the_advisory_block_names_the_rule_and_its_remedy(self):
+        # 160/1040 XK8 (M8), and XK14: the total is broken down by rule.
+        self.put("fixtures/t.py", pem_lines("PRIVATE KEY", synthetic_private_der("EC_PKCS8")))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ss.main(["--root", str(self.tmp), str(self.tmp)])
+        out = buf.getvalue()
+        self.assertIn(f"{EXEMPT_RULE}: a file exempted by .secretscanignore", out)
+        self.assertIn("Build a test", out)
+        self.assertIn("key at run time instead of committing one", out)
+        self.assertIn(f"secretscan advisory by rule: {EXEMPT_RULE} 1", out)
+
     def test_fictional_fixtures_are_not_hits(self):
         fake = b64(random.Random(4).randbytes(300))
         cut = b64(synthetic_private_der("EC_PKCS8"))[:90]       # truncated DER
@@ -3016,6 +3161,30 @@ class ExemptBareRun(ExemptPrivateKeyBase):
                 _c, hits, _o = self.exempt_hits([f'K = "{b64(raw)}"'])
                 self.assertEqual([], hits)
 
+    def test_a_bare_openssh_body_is_a_hit_in_each_shape(self):
+        # 160/1040 XK3: `ssh-keygen`'s default output has no DER outline.
+        raw = b"openssh-key-v1\x00" + random.Random(3).randbytes(300)
+        s = b64(raw)
+        shapes = {
+            "one string": [f'K = "{s}"'],
+            "fragments": py_fragments(raw),
+            "dict value": [f'    "key": "{s}",'],
+            "raw 76 columns": [s[i:i + 76] for i in range(0, len(s), 76)],
+        }
+        for name, lines in shapes.items():
+            with self.subTest(name):
+                _c, hits, _o = self.exempt_hits(lines)
+                self.assertEqual(1, len(hits), hits)
+                self.assertIn("OPENSSH", hits[0]["excerpt"])
+
+    def test_a_pkcs8_outline_without_an_oid_is_not_a_hit(self):
+        # 160/1040 XK8 (M12): the AlgorithmIdentifier must open with an OID.
+        rng = random.Random(11)
+        algo = _der(0x30, _der(0x02, b"\x05") + _der(0x05, b""))
+        raw = _der(0x30, _der(0x02, b"\x00") + algo + _der(0x04, rng.randbytes(200)))
+        _c, hits, _o = self.exempt_hits([f'K = "{b64(raw)}"'])
+        self.assertEqual([], hits)
+
     def test_a_run_that_does_not_start_at_the_der_is_not_a_hit(self):
         # Judged from its first character: the stated gap.
         _c, hits, _o = self.exempt_hits(
@@ -3106,6 +3275,10 @@ class ExemptBoundary(ExemptPrivateKeyBase):
             "BEGIN markers, no END": ["-----BEGIN PRIVATE KEY-----" * 8000],
             "quote and padding": ['"A' + " " * 4000 + "!"] * 20,
             "fragment and padding": ["ABCDEFGHIJKLMNOP" + " " * 4000 + "!"] * 20,
+            # past `EXEMPT_LINE_MAX`, which keeps an arbitrary length away from
+            # the whitespace-tolerant patterns (160/1040 XK8, M7)
+            "fragment and long padding": ["ABCDEFGHIJKLMNOP" + " " * 400_000 + "!"] * 3,
+            "run and long padding": ["K = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef" + " " * 400_000 + "!"] * 3,
         }
         for name, lines in shapes.items():
             with self.subTest(name):

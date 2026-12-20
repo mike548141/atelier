@@ -573,23 +573,38 @@ PUBLIC_KEY_RX = re.compile(
 #     stray line (a `password=…`, a private-key header, a blank, a gap in the
 #     line numbers of a staged diff) voids the WHOLE block, not just that line;
 #   * the decoded body must be one DER SEQUENCE whose length accounts for every
-#     byte and whose FIRST element is itself a SEQUENCE — the shape an X.509
-#     certificate (tbsCertificate) and a SubjectPublicKeyInfo
-#     (AlgorithmIdentifier) share, and which PKCS#8, PKCS#1 and SEC1 private
-#     keys (first element an INTEGER) do not have. So a private key mislabelled
-#     or glued under a certificate header is not exempt. (Stdlib only: tags and
-#     lengths, no certificate parsing; a heuristic on shape, not a validation.)
+#     byte and whose elements, which must fill it exactly, are a public shape:
+#     `SEQUENCE, SEQUENCE, BIT STRING` (an X.509 certificate: tbsCertificate,
+#     signatureAlgorithm, signatureValue) or `SEQUENCE, BIT STRING` (a
+#     SubjectPublicKeyInfo: AlgorithmIdentifier, subjectPublicKey). PKCS#8,
+#     PKCS#1 and SEC1 private keys (first element an INTEGER) do not have it,
+#     and nor does PKCS#8's encrypted form, `SEQUENCE, OCTET STRING`, whose
+#     first element IS a SEQUENCE (`160/1030` PM2: a first-element test alone
+#     exempted it). So a private key mislabelled or glued under a certificate
+#     header is not exempt. Either public shape is accepted under either label;
+#     binding each label to its own shape is left open. (Stdlib only: tags and
+#     lengths, no certificate parsing; a heuristic on shape, not a validation.
+#     It defends against an accident, a mislabel or a paste, not an adversary
+#     who builds a private key into a public shape.)
 #
 # PEM_MAX_BODY_LINES is grounded in certificate size, not in the one certificate
 # that prompted this: openssl emits 64 base64 characters (48 DER bytes) per line,
 # so a bound in DER bytes converts directly. Ordinary web certificates are
 # 1-3 KiB (20-60 lines); a post-quantum certificate carrying an SLH-DSA-256f
 # signature is about 50 KB (about 1,050 lines), the largest signature in the
-# standardised sets. 2048 lines is 96 KiB of DER, about twice that, with the
-# buffer for it held at 2048 x 76 characters, about 150 KiB, per open block.
+# standardised sets. 2048 lines is 96 KiB of DER, about twice that.
+#
+# The buffer holds each body line WHOLE (its unstripped text goes on to the other
+# rules), so its bound is set by the longest line it will hold, not by the 76
+# characters judged: a line longer than `PEM_MAX_HELD_LINE` characters (leading
+# indentation included) is not a body line and voids the block. So an open block
+# holds at most 2048 x 1024 characters, about 2 MiB (`160/1030` PM3: unbounded
+# here, a crafted file of indented body lines was measured at 16 times the
+# earlier peak). The `--staged` blob is read under the same cap.
 PEM_PUBLIC_LABELS = ("CERTIFICATE", "PUBLIC KEY")
 PEM_MAX_BODY_LINES = 2048
 PEM_MAX_LINE = 76
+PEM_MAX_HELD_LINE = 1024
 _PEM_BEGIN_RX = re.compile(
     "-----BEGIN (" + "|".join(PEM_PUBLIC_LABELS) + ")-----")
 _PEM_BODY_RX = re.compile(r"[A-Za-z0-9+/]+={0,2}")
@@ -620,18 +635,26 @@ def _der_element(raw: bytes, at: int):
     return tag, start, start + length
 
 
+# The element sequences a public PEM body may have (tags of the outer
+# SEQUENCE's children, which must fill it exactly): a certificate and a
+# SubjectPublicKeyInfo. 0x30 SEQUENCE, 0x03 BIT STRING.
+_PUBLIC_DER_SHAPES = ((0x30, 0x30, 0x03), (0x30, 0x03))
+
+
 def _is_der_sequence(raw: bytes) -> bool:
     """True if `raw` is exactly one DER SEQUENCE (tag 0x30, a length that
-    accounts for every byte) whose FIRST element is itself a SEQUENCE that fits
-    inside it. That is the shape a certificate (tbsCertificate) and a
-    SubjectPublicKeyInfo (AlgorithmIdentifier) share, and no private-key DER
-    form has it: PKCS#8, PKCS#1 and SEC1 all open with an INTEGER version. The
-    outer-SEQUENCE test alone let a private key's body pass as a certificate."""
+    accounts for every byte) whose elements fill it exactly in a public shape:
+    `SEQUENCE, SEQUENCE, BIT STRING` (a certificate) or `SEQUENCE, BIT STRING`
+    (a SubjectPublicKeyInfo). No private-key DER form has either: PKCS#8,
+    PKCS#1 and SEC1 open with an INTEGER version, and an encrypted PKCS#8 key
+    is `SEQUENCE, OCTET STRING` (`160/1030` PM2). The outer-SEQUENCE test
+    alone, and then a first-element test, each let a private key's body pass
+    as a certificate."""
     outer = _der_element(raw, 0)
     if outer is None or outer[0] != 0x30 or outer[2] != len(raw):
         return False
-    inner = _der_element(raw, outer[1])
-    return inner is not None and inner[0] == 0x30 and inner[2] <= outer[2]
+    kids = _der_children(raw, outer[1], outer[2])
+    return kids is not None and tuple(k[0] for k in kids) in _PUBLIC_DER_SHAPES
 
 
 def _pem_body_is_der(lines: list[str]) -> bool:
@@ -677,7 +700,9 @@ def pem_exempt_stream(items):
                     yield (*item, False)
                     label, held = None, []
                     break
-                if len(held) < PEM_MAX_BODY_LINES and _is_pem_body_line(stripped):
+                if (len(held) < PEM_MAX_BODY_LINES
+                        and len(text) <= PEM_MAX_HELD_LINE
+                        and _is_pem_body_line(stripped)):
                     held.append(item)
                     last = lineno
                     break
@@ -961,7 +986,7 @@ class Finding:
     path: str
     line: int
     rule: str
-    kind: str          # "named" | "assigned" | "entropy"
+    kind: str          # "named" | "assigned" | "entropy" | "exempt" (115/380)
     severity: str
     excerpt: str       # redacted — locates the hit, never re-leaks it
     # "block" | "advisory". Defaulted to block so a new rule that forgets to
@@ -1720,7 +1745,8 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
 #       decodes to the outline: a SEQUENCE opening with INTEGER 0 or 1, then
 #       PKCS#8 (SEQUENCE{OID..}, OCTET STRING), PKCS#1/DSA (five or more
 #       INTEGERs) or SEC1 (OCTET STRING, optional [0]/[1]), the children
-#       filling the SEQUENCE exactly. That is what a private key has and a
+#       filling the SEQUENCE exactly; or to `openssh-key-v1\0`, an OPENSSH
+#       key's body (XK3, 160/1040). That is what a private key has and a
 #       certificate (first child a SEQUENCE) and a public key do not.
 #
 # FRAGMENTS ARE JOINED. A Python test writes a key as adjacent quoted strings,
@@ -1728,13 +1754,12 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
 # fragment line is joined to the lines directly after it until a line that is
 # not a fragment, or one that ends with `,` or `)`, or a padded `=` end. The
 # join costs a small state machine and is worth it: it is exactly the shape the
-# 2026-11-06 keys were committed in, and the alternative is a rule that passes
-# on the realistic case and fails on a wrapped one. A joined run is judged from
-# its first character, so a key that does not begin at a fragment is missed;
-# that is the known gap, with base64url (`-_`) runs and a bare run under
-# `EXEMPT_RUN_MIN_DECODED` bytes (the PEM form of a short key is still caught
-# by (a)). The floor is a cost bound, not a detection threshold: the outline
-# test is what keeps a false positive out.
+# 2026-11-06 keys were written in, and the alternative is a rule that passes
+# on the realistic case and fails on a wrapped one. What it does NOT read, the
+# known gaps, has one home: `tools/README.md` § *What an exemption still
+# checks*, "Known gaps, stated" (XK7, 160/1040). The floor is a cost bound,
+# not a detection threshold: the outline test is what keeps a false positive
+# out.
 #
 # BOUNDED. The file is streamed through `_iter_numbered_lines` (020/370), a
 # joined run is capped at `EXEMPT_RUN_MAX_CHARS` (the PEM bound, ~150 KiB), and
@@ -1888,7 +1913,9 @@ def _bare_run_hit(run: str) -> str | None:
     raw = _b64_decode_loose(run[:EXEMPT_RUN_MAX_CHARS])
     if raw is None or len(raw) < EXEMPT_RUN_MIN_DECODED:
         return None
-    form = private_key_outline(raw)
+    # An OPENSSH key (`ssh-keygen`'s default output) has no DER outline: its
+    # decoded body opens with a fixed magic (`160/1040` XK3).
+    form = "OPENSSH" if raw.startswith(OPENSSH_MAGIC) else private_key_outline(raw)
     return f"<base64 run, {len(raw)} bytes decoded, {form} outline>" if form else None
 
 
@@ -2110,18 +2137,40 @@ def staged_pem_lines(path: str, added: list[tuple[int, str]]) -> frozenset[int]:
     file — what the commit will hold — and a line is exempt only if that whole
     block, BEGIN to END, is valid there. A line whose block is not seen is
     simply scanned. The blob is read only if some added line could be a body
-    line long enough to trip the entropy net, so the hook's hot path is
-    unchanged for every other file. Raises `STAGED_DIFF_FAILURES` if git cannot
-    produce the blob; the caller exits 2 rather than treat that as clean."""
+    line long enough to trip the entropy net (any 32+ character line of base64
+    characters, a hex digest included), so the hook's hot path is unchanged for
+    a file with no such line (`160/1030` PM7). The blob's lines are read under
+    `PEM_MAX_HELD_LINE` (`_bounded_blob_lines`), never whole. Raises
+    `STAGED_DIFF_FAILURES` if git cannot produce the blob; the caller exits 2
+    rather than treat that as clean."""
     wanted = {n for n, t in added
               if len(t.strip()) >= HIGH_ENTROPY_MIN_LEN and _is_pem_body_line(t.strip())}
     if not wanted:
         return _NO_PEM_LINES
     with report.staged_blob(path) as stream:
         items = ((n, raw.decode("utf-8", "replace").rstrip("\n"), None)
-                 for n, raw in enumerate(stream, start=1))
+                 for n, raw in _bounded_blob_lines(stream))
         return frozenset(n for n, _t, _x, ok in pem_exempt_stream(items)
                          if ok and n in wanted)
+
+
+def _bounded_blob_lines(stream, cap: int = PEM_MAX_HELD_LINE):
+    """`(lineno, bytes)` for each line of a binary stream, a line longer than
+    `cap` bytes given as its first `cap + 1` bytes (too long to be a body line,
+    so it voids any block) and the rest of it read and dropped, never held
+    (`160/1030` PM3: `for raw in stream` held a line whole, at any length)."""
+    n = 0
+    while True:
+        line = stream.readline(cap + 1)
+        if not line:
+            return
+        n += 1
+        if len(line) > cap and not line.endswith(b"\n"):
+            while True:
+                rest = stream.readline(65536)
+                if not rest or rest.endswith(b"\n"):
+                    break
+        yield n, line
 
 
 def advisory_count_line(n: int) -> str:
@@ -2135,6 +2184,23 @@ def advisory_count_line(n: int) -> str:
     disappears is a defect somebody can see rather than a quiet green. The
     wording lives in `report.advisory_count_line` (RT6, 160/730)."""
     return report.advisory_count_line("secretscan", n)
+
+
+def _advisory_by_rule_line(advisory: list[Finding], over_cap: int = 0) -> list[str]:
+    """The advisory total broken down by rule, beside the count line, so a
+    real private key in an exempt file (`exempt-private-key`) is not just +1 on
+    a count of digests (`160/1040` XK14). Nothing when there is no advisory
+    finding. Findings past the cap have no rule kept, so they are named as such.
+    A separate line: the count line's wording is the one `floor.py` reads."""
+    if not advisory and not over_cap:
+        return []
+    by_rule: dict[str, int] = {}
+    for f in advisory:
+        by_rule[f.rule] = by_rule.get(f.rule, 0) + 1
+    parts = [f"{rule} {n}" for rule, n in sorted(by_rule.items())]
+    if over_cap:
+        parts.append(f"{over_cap} past the cap, rule not kept")
+    return ["  secretscan advisory by rule: " + ", ".join(parts)]
 
 
 def _render_advisory(advisory: list[Finding], over_cap: int = 0) -> list[str]:
@@ -2217,6 +2283,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
             lines.append(tally.deferment_report())
             lines.append(tally.coverage())
         lines.append(advisory_count_line(len(advisory) + advisory_over))
+        lines.extend(_advisory_by_rule_line(advisory, advisory_over))
         if advisory:
             lines.extend(_render_advisory(advisory, advisory_over))
         return "\n".join(lines)
@@ -2237,6 +2304,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
         lines.append(tally.deferment_report())
         lines.append(tally.coverage())
     lines.append(advisory_count_line(len(advisory) + advisory_over))
+    lines.extend(_advisory_by_rule_line(advisory, advisory_over))
     lines.append("\n  A true positive: remove the secret, move it to the secret store")
     lines.append("  (e.g. a `!secret`/env reference), and ROTATE it — commit history is forever.")
     lines.append(f"  A false positive: append '# {ALLOW_MARKER}: <reason>' to the line")
@@ -2271,7 +2339,8 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("--disable", default="",
                     help="comma-separated rules to skip (named rule, 'assigned' "
                          "or 'assigned-secret', "
-                         f"'high-entropy', or '{LOW_VARIETY_RULE}'). Use to quiet "
+                         f"'high-entropy', '{LOW_VARIETY_RULE}', or "
+                         f"'{EXEMPT_PRIVATE_KEY_RULE}'). Use to quiet "
                          "a noisy generic rule while keeping the high-confidence "
                          "vendor formats.")
     ap.add_argument("--json", action="store_true", help="machine-readable output")

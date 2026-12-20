@@ -846,7 +846,8 @@ file, so nothing to go stale and nothing to quietly vanish.
 It deliberately does **not** flag the safe indirections — `!secret foo` (tiki),
 `${VAR}`, `$(cmd)`, `<placeholder>` — those are the *correct* way to reference a
 secret. It skips variable/attribute/call values (`password=admin_password`),
-public-key material (`ssh-ed25519 …`, `public_key:`), **public-key fingerprints**
+public-key material (`ssh-ed25519 …`, `public_key:`, and the body of a closed
+public certificate or public-key PEM block, below), **public-key fingerprints**
 (`SHA256:…`, colon-joined hex — public by definition, matched whole-shape so a
 near-miss still flags), and a token in a **published URL's host+path**
 (320/290, 2026-09-18, tightened same day) — which are the dominant false
@@ -877,7 +878,8 @@ run of base64 lines with no keyword, and a comment cannot go inside it, so
 the per-line public-key rule used to exempt only the BEGIN line and flag every
 body line under it. The block is now exempt from the **entropy** rule as a unit,
 counted in the existing `by public-key line` field (the summary line's field set
-does not change). Nothing else is widened: named and assigned rules still run on
+does not change, so that count now includes body spans: a jump in it after
+`320/790` is these blocks, not new keys, `160/1030` PM8). Nothing else is widened: named and assigned rules still run on
 every line of the block. It fails closed, each condition pinned by a test in
 `tools/test_secretscan.py` (`PublicPemBody*`):
 
@@ -885,8 +887,8 @@ every line of the block. It fails closed, each condition pinned by a test in
 |---|---|
 | The label is exactly `CERTIFICATE` or `PUBLIC KEY` | a `PRIVATE KEY` block of any prefix (`RSA`, `EC`, `OPENSSH`, `ENCRYPTED`) is never covered, and its header still flags |
 | The matching END line must be found, within 2048 body lines | an unclosed BEGIN suppresses nothing rather than running to end of file. 2048 lines is 96 KiB of DER at openssl's 64 characters a line, about twice the largest certificate in current use (an SLH-DSA-256f signature, about 50 KB) |
-| Every line between is pure base64 (`A-Za-z0-9+/=`), at most 76 characters, on consecutive file lines | RFC 7468. One stray line (a `password=...`, a blank, a private-key header, a gap in a staged diff's line numbers) voids the **whole** block, so a half-valid block is flagged in full |
-| The decoded body is one DER `SEQUENCE` that accounts for every byte and whose **first element is itself a `SEQUENCE`** | the shape a certificate (its `tbsCertificate`) and a public-key record (its `AlgorithmIdentifier`) share, and which no private-key DER form has: PKCS#8, PKCS#1 and SEC1 all open with an `INTEGER` version. So a private key's body under a certificate header (a mislabel, or an editor gluing one there) is still flagged, as is a random secret wrapped in forged headers. A check on shape from tags and lengths, stdlib only, not a certificate parse |
+| Every line between is pure base64 (`A-Za-z0-9+/=`), at most 76 characters, on consecutive file lines, and no longer than 1024 characters with its indentation | RFC 7468. One stray line (a `password=...`, a blank, a private-key header, a gap in a staged diff's line numbers) voids the **whole** block, so a half-valid block is flagged in full. The 1024 bounds what an open block holds, about 2 MiB, on both planes (`160/1030` PM3) |
+| The decoded body is one DER `SEQUENCE` that accounts for every byte and whose elements fill it in a **public shape**: `SEQUENCE, SEQUENCE, BIT STRING` (a certificate) or `SEQUENCE, BIT STRING` (a public-key record), under either label | no private-key DER form has either: PKCS#8, PKCS#1 and SEC1 open with an `INTEGER` version, and an encrypted PKCS#8 key is `SEQUENCE, OCTET STRING` (`160/1030` PM2). So a private key's body under a certificate header (a mislabel, or an editor gluing one there) is still flagged, as is a random secret wrapped in forged headers. A check on shape from tags and lengths, stdlib only, not a certificate parse: it defends against an accident, not against someone building a key into a public shape |
 
 Each certificate in a chain is judged on its own. In `--staged` mode a diff that
 only adds body lines carries no BEGIN, so the block is read from the **index
@@ -918,21 +920,28 @@ placeholder body, a certificate or a public key cannot trip it:
 | Shape | A hit when |
 |---|---|
 | A PEM block | any `-----BEGIN ... PRIVATE KEY-----` label, a body of pure base64 on consecutive lines (raw, or quoted fragments) or on one line (with `\n` escapes, as `json.dumps` writes it, or literals joined by `+`), and the decoded bytes are a private key's DER outline. `OPENSSH PRIVATE KEY` needs a body that opens `openssh-key-v1\0`; `ENCRYPTED PRIVATE KEY` needs the encrypted PKCS#8 outline. A header alone, a truncated or random body, a Proc-Type (traditional encrypted) block and a closed `CERTIFICATE` are not hits |
-| A bare base64 run | at least 100 decoded bytes (the floor is a cost bound; the outline is what excludes false positives) that decode to a `SEQUENCE` opening with `INTEGER` 0 or 1, then PKCS#8 (`SEQUENCE{OID..}`, `OCTET STRING`), PKCS#1 or DSA (five or more `INTEGER`s) or SEC1 (`OCTET STRING`, optional `[0]`/`[1]`), the children filling the `SEQUENCE` exactly. A certificate or public key opens with a `SEQUENCE` and matches none |
+| A bare base64 run | at least 100 decoded bytes (the floor is a cost bound; the outline is what excludes false positives) that decode to a `SEQUENCE` opening with `INTEGER` 0 or 1, then PKCS#8 (`SEQUENCE{OID..}`, `OCTET STRING`), PKCS#1 or DSA (five or more `INTEGER`s) or SEC1 (`OCTET STRING`, optional `[0]`/`[1]`), the children filling the `SEQUENCE` exactly; or that decode to `openssh-key-v1\0`, an OPENSSH key's body, `ssh-keygen`'s default (`160/1040` XK3). A certificate or public key opens with a `SEQUENCE` and matches none |
 
 **Joined fragments.** A Python test writes a key as adjacent quoted strings, one
 per line, so no single line is long enough to judge. A quoted base64 fragment is
 joined to the lines straight after it until a line that is not a fragment, a
 line ending `,` or `)`, or a padded `=`. It is worth the small state machine
-because it is the shape the 2026-11-06 keys were committed in. A comma ends the
+because it is the shape the 2026-11-06 keys were written in (caught by a human
+before they reached `main`, `160/1040` XK10). A comma ends the
 literal, so a list of separate strings is never read as one key. A PEM block
 and the same body read as a bare run are reported once.
 
-**Known gaps, stated.** A joined run is judged from its first character, so a
-key that does not begin at a fragment is missed. A bare run under 100 decoded
-bytes (an Ed25519 key) is missed, though its PEM form is caught. Base64url
-(`-` `_`) runs, PGP private-key blocks, and a key split over comma-separated
-literals are not read. In `--staged` mode only the **added lines** are read (no
+**Known gaps, stated.** This is their one home; the code's comment points here
+(`160/1040` XK7). A joined run is judged from its first character, so a key
+that does not begin at a fragment is missed; two cases of that: a first
+fragment shorter than 16 characters does not open a run, so the join starts at
+the second fragment and judges the key from the wrong byte, and a key split
+across two literals on one line (`"MIIE…" + "…"`) outside a PEM block is judged
+per literal (`160/1040` XK11). A bare run under 100 decoded bytes (an Ed25519
+key) is missed, though its PEM form is caught. Base64url (`-` `_`) runs, PGP
+private-key blocks, and a key split over comma-separated literals are not read.
+An exempt **binary** file (a `.der` key) is never read: the reader stops at a
+binary first chunk (`160/1040` XK15). In `--staged` mode only the **added lines** are read (no
 blob), so a key is seen if its lines were added together; the CI run reads the
 whole file and prints anything the hook missed. Cost: the file is streamed
 through the 020/370 reader, a joined run is capped at the PEM bound (about 150
@@ -1042,9 +1051,10 @@ Exit codes follow the shared contract (`report.py`, below): `0` includes
 advisory-only findings. Escape hatches mirror leakscan's: `# secretscan:allow:
 <reason>` per line, a glob in `.secretscanignore` per path, one value in
 `.secretscanvalues` where no marker can go, and `--disable <rule>` to quiet a
-noisy rule (a named rule, `assigned` or `assigned-secret` (one rule, two
-spellings, accepted in `--disable` and in a scoped marker alike),
-`high-entropy`, or `low-variety-entropy`) while keeping the rest. A true
+noisy rule (a named rule, `assigned`, `high-entropy`, `low-variety-entropy`,
+or `exempt-private-key`) while keeping the rest. `assigned` and
+`assigned-secret` are one rule with two spellings, accepted in `--disable` and
+in a scoped marker alike. A true
 positive is never just exempted — **remove it, move it to the secret store, and
 rotate it.**
 

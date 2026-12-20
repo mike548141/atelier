@@ -77,3 +77,24 @@
         Probed 24 child repos read-only, before and after: 24 give the same
         exit code and the same advisory count. XK3 and the choices (XK4 XK5
         XK6 XK9 XK12) untouched. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): XK3 — a
+        bare base64 run that decodes to `openssh-key-v1\0` is a hit (form
+        `OPENSSH`), with a test per shape (one string, fragments, dict value,
+        76-column raw). Probed 24 child repos read-only, before and after:
+        24 give the same exit code and the same advisory count. XK7 —
+        `--help` and the README's `--disable` list name
+        `exempt-private-key`; the known-gaps list has one home (the README)
+        and the code comment points there. XK8 — tests for M4, M5, M12 and
+        M8, each shown to fail on its mutant; M7 is now an equivalent mutant
+        (XK2 made the patterns linear), and the cost test gains two lines past
+        `EXEMPT_LINE_MAX`. XK10 — the `kind` comment names `exempt`; the
+        README says the 2026-11-06 keys were written, caught before `main`.
+        XK11, XK15 — the two first-character variants and exempt binary files
+        named in the gap list. XK13 — a dated note on `115/380` that its
+        child count has no recorded method. XK14 — the human output gains a
+        `secretscan advisory by rule:` line beside the count. XK16 — the
+        CHANGELOG heading's date is the UTC one. Re-check owed, in a drain he
+        orders.
+      - Not built 2026-12-20: XK14's board half (the floor board carrying the
+        per-rule breakdown is a new board field, beyond what the text says).
+        XK4, XK5, XK6, XK9, XK12 stay choices.

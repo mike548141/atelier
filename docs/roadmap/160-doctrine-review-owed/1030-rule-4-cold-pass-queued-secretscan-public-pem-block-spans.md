@@ -71,3 +71,25 @@
       label should accept a certificate's shape. Recommended routing: PM2,
       PM3, PM4, PM6 and PM7 to one fix item on `secretscan`, after PM1 is
       ruled; PM5 to the same item as a "not covered" line unless he widens.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): PM2 — a
+        public PEM body must fill its SEQUENCE in a public shape (`SEQUENCE,
+        SEQUENCE, BIT STRING` or `SEQUENCE, BIT STRING`), so an encrypted
+        PKCS#8 key (`SEQUENCE, OCTET STRING`) under a public label is
+        flagged again; either shape is accepted under either label, so the
+        reviewer's open question (bind each label to its own shape) is left
+        open; the comment and README say it defends against accident, not an
+        adversary. Probed 24 child repos read-only, before and after: 24 give
+        the same exit code, blocking, advisory and public-key-line counts.
+        The `SECURITY.md` route for PM2 is not taken here (no disclosure
+        route was ruled). PM3 — a held body line is capped at 1024
+        characters, indentation included (a longer one voids the block), and
+        the `--staged` blob is read under the same cap, never a whole line;
+        the comment states the real bound (about 2 MiB), and two tests
+        measure it. PM4 — (a) a blob that cannot be read exits 2, (b) the
+        empty-block test replaced by one that can fail, (c) indefinite length,
+        (d) a BEGIN with text before it; each shown to fail on its mutant.
+        PM6, PM7, PM8 — README carve-out sentence, the docstring's hot-path
+        claim, and the widened `by public-key line` count said in the README.
+        Re-check owed, in a drain he orders.
+      - Not built 2026-12-20: PM1 and PM5, choices (whether the carve-out
+        stands, and whether its covered shapes widen).

@@ -23,6 +23,30 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `220/060` no longer treats `plainscan` as live (RC12).
 - **Adopter action.** None; the floor carries the change.
 
+### Fixed (2026-12-20 — `secretscan`: an encrypted key under a public label is flagged, the PEM buffer is bounded, an OPENSSH body is read in an exempt file, `160/1030`, `160/1040`)
+- **A public PEM body has a public shape.** The carve-out took any body whose first element was a `SEQUENCE`,
+  which an encrypted PKCS#8 key (`SEQUENCE, OCTET STRING`) also has, so one relabelled `CERTIFICATE` or
+  `PUBLIC KEY` was exempt. A body must now fill its `SEQUENCE` as a certificate (`SEQUENCE, SEQUENCE, BIT
+  STRING`) or a public-key record (`SEQUENCE, BIT STRING`) does, under either label (PM2).
+- **The buffer is bounded as stated.** A held body line was kept whole at any length, so a crafted file of
+  indented body lines grew it far past "about 150 KiB". A line over 1024 characters now voids the block, and
+  the `--staged` blob is read under the same cap; the real bound, about 2 MiB, is stated and measured by two
+  tests (PM3).
+- **An OPENSSH key in an exempt file.** A bare base64 run decoding to `openssh-key-v1\0`, `ssh-keygen`'s
+  default, was never read; it is now an `exempt-private-key` hit (XK3).
+- **Tests that bite.** The blob failure's exit 2, an indefinite length, a BEGIN with text before it, the
+  ENCRYPTED and OPENSSH labels' own tests, the PKCS#8 OID check and the rule's advisory text are each pinned
+  by a test shown to fail on its mutant (PM4, XK8).
+- **What the output and pages say.** A `secretscan advisory by rule:` line follows the advisory count, so a
+  real key is not just one more on a count of digests (XK14, the board does not carry it yet). `--help` and
+  the README list `exempt-private-key` for `--disable`; the known gaps have one home, the README, and name an
+  exempt binary file and the two first-character cases (XK7, XK11, XK15); the README's carve-out sentence,
+  the hot-path claim and the widened `by public-key line` count are said (PM6 to PM8); the `kind` comment
+  and the "committed" wording (XK10); a CHANGELOG date made UTC (XK16); a note on `115/380`'s unreproduced
+  child count (XK13).
+- **Not changed.** PM1, PM5, XK4, XK5, XK6, XK9 and XK12 are choices.
+- **Adopter action.** None. Probed across 24 child repos, before and after: no exit code or count moved.
+
 ### Fixed (2026-12-20 — the five staged readers refuse another repo's index and read from a subdirectory; the hook table measured again, `160/998`, `160/1070`)
 - **Another repo's index.** `datescan`, `sizescan`, `spellscan`, `reviewscan` and `wrapscan` did not call
   `report.refuse_other_repo`, so `--staged --root <another repo>` read the current directory's index under the
@@ -3566,7 +3590,7 @@ made firm for every child**.
   bounded-memory pins time out at 600 s, a hang guard, instead of 60 s, so a
   loaded machine no longer reds the suite as a memory defect (QU3).
 
-### Added (2026-11-07 — secretscan: an exempt file is still read for a real private key, `115/380`)
+### Added (2026-11-06 — secretscan: an exempt file is still read for a real private key, `115/380`)
 - **A file a `.secretscanignore` glob skips now gets one narrow, advisory
   check: real private-key material (`exempt-private-key`).** The scanners' own
   test files are exempt on the promise that their fixtures are fictional, and
