@@ -52,3 +52,12 @@
       floor-wide and go on the board against their class; PN12, PN14 are notes.
       Routing: the fixes are atelier build work for a fresh session (not the authoring queue
       run d0ca5d24); a re-pass triggers when they land.
+      - Not landed 2026-12-20 under 420/060 (approved 2026-12-15): PN2 — reproduces at
+        `e2e9ff37` (a list in another shape, or empty, parses to zero entries and the run
+        is clean). The repair built (a list with no entry, or an entry with no `Data` or
+        no `May stand in` bullet, exits 2) newly fails 1 of 24 child repos probed by exit
+        code (23 the same). The class: a public child whose list is a deliberate
+        "nothing is granted" list with no entry, which the standard's "a repo with no such
+        file holds no exceptions" reads as allowed. So whether an empty list is a broken
+        scan or a valid declaration is a choice, tied to PN4: his ruling first. The half
+        that fails an entry missing a field newly fails none, and waits with it.
