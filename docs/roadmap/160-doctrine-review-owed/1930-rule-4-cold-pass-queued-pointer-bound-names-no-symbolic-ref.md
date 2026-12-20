@@ -87,6 +87,8 @@
       the label, a bold run cutting the clause, an emphasis run read across two). Left: `MB2` (a moving ref beside a
       fixed form reads as bounded), `MB3`–`MB10` untouched; `160/1930`'s own re-check
       under `REVIEW.md` § *When a finding is fixed before use* is still owed.
+      The re-check is briefed on `160/2130`: [`2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md`](../../reviews/2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md),
+      2026-12-20, waiting on the principal's approval of the review tier.
 
       The bar, for the `MB1` fix (its re-check is `160/2130`):
       - **Commitment:** every child's authors take a quiet `pointerscan` as proof that a

@@ -100,6 +100,8 @@
       untouched; `skills/fleet/brief-prompt.md` step 4 still describes the briefing
       stamp as a description, no single wording is fixed (`BV1`'s first counsel); the
       re-check this fix earns is still owed.
+      The re-check is briefed on `160/2130`: [`2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md`](../../reviews/2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md),
+      2026-12-20, waiting on the principal's approval of the review tier.
 
       The bar, for the `BV1` fix (its re-check is `160/2130`):
       - **Commitment:** authors are told by this check whether to widen an open pass or queue

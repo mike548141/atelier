@@ -12,3 +12,8 @@
       pointer. Widened 2026-12-14: also `docs/method/REVIEW.md`'s *One list, assembled*
       paragraph, in the commit that closes `200/060`; the script it names is `160/2190`.
       *Intent records:* [`1930-rule-4-cold-pass-queued-pointer-bound-names-no-symbolic-ref.md`](1930-rule-4-cold-pass-queued-pointer-bound-names-no-symbolic-ref.md) and [`2080-rule-4-second-full-cold-pass-queued-the-review-bar.md`](2080-rule-4-second-full-cold-pass-queued-the-review-bar.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md`](../../reviews/2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `4b11d85a`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        One pass for the re-check `160/1930` and `160/2080` owe. Queued, waiting on the
+        principal's approval of the review tier; the held sibling is outside the tree.
