@@ -52,3 +52,6 @@
       *Routing:* the fixes are atelier work on `tools/quotescan.py`,
       `tools/leakscan.py` and `tools/commitmsg.py`, queued after his
       rulings; the changed tools earn their own cold pass.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QT2 — `commitmsg.commits()`
+        reads history as stored, so a `#` line and anything after a scissors line are scanned;
+        the same fault as `160/1390` MP1, fixed once there. Re-check owed, in a drain he orders.

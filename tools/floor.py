@@ -1718,7 +1718,9 @@ SCANNERS: tuple[Scanner, ...] = (
         # hook plane has no template because it runs one hook later, from
         # commit-msg. The warning period is the date in namescan
         # (`NAME_WARN_UNTIL`), so `--warn` stays out of the msg template, and
-        # `warn_until` names it for the board.
+        # `warn_until` names it for the board. Not read anywhere (160/1410
+        # NS2): pull-request titles, refs named at push or renamed later, and
+        # rebase or cherry-pick replays, which run no commit-msg hook.
         hook=None,
         msg=["--message-file", "{msgfile}", "--root", "{root}",
              "--require-terms"],

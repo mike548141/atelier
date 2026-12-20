@@ -41,3 +41,8 @@
       the paths the plane misses, MP7 four mirror sites; notes MP8, MP9.
       Routing: the fixes are atelier build work (`tools/commitmsg.py`, `tools/floor.py`,
       `.githooks/commit-msg`, docs); nothing routes to a child.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): MP1 — `commitmsg` drops
+        comment lines from the hook's file only when git will (`GIT_EDITOR=:` means no editor,
+        so git keeps them; `commit.cleanup` honoured), and reads history as stored; the same
+        fault as `160/1420` QT2 and `160/1410` NS9. Probed before landing over 24 child repos,
+        76 checks: no exit code and no finding count moved. Re-check owed, in a drain he orders.

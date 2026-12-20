@@ -21,6 +21,10 @@ class CleanTest(unittest.TestCase):
     def test_a_custom_comment_char(self):
         self.assertEqual(c.clean("title\n; note\n", ";"), "title")
 
+    def test_comment_lines_stay_when_git_keeps_them(self):
+        self.assertEqual(c.clean("# title\nbody\n", "#", strip_comments=False),
+                         "# title\nbody")
+
     def test_subject_skips_blank_lines(self):
         self.assertEqual(c.subject("\n\n  title \n\nbody\n"), "title")
         self.assertEqual(c.subject(""), "")
@@ -53,6 +57,43 @@ class RepoTest(unittest.TestCase):
         got = c.commits(self.root, "HEAD~1..HEAD")
         self.assertEqual(len(got), 1)
         self.assertEqual(c.subject(got[0].message), "add b")
+
+    def test_commits_reads_history_as_stored(self):
+        # 160/1390 MP1, 160/1420 QT2: `-m` keeps `#` lines and a scissors
+        # line, so they landed and are read.
+        (self.root / "h").write_text("1\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "h"], check=True)
+        msg = ("# hash title\n\n# a heading\n"
+               "# ------------------------ >8 ------------------------\nafter\n")
+        subprocess.run(["git", "-C", str(self.root), "commit", "-q", "-m", msg],
+                       check=True, capture_output=True)
+        got = c.commits(self.root, "HEAD")[0].message
+        self.assertEqual(c.subject(got), "# hash title")
+        self.assertIn("# a heading", got)
+        self.assertIn("after", got)
+
+    def test_git_strips_comments_follows_the_editor_and_the_config(self):
+        no_editor, editor = {"GIT_EDITOR": ":"}, {"GIT_EDITOR": "vi"}
+        self.assertFalse(c.git_strips_comments(self.root, no_editor))
+        self.assertTrue(c.git_strips_comments(self.root, editor))
+        self.assertTrue(c.git_strips_comments(self.root, {}))
+        cases = {"strip": (True, True), "whitespace": (False, False),
+                 "verbatim": (False, False), "scissors": (False, False),
+                 "default": (False, True)}
+        for mode, want in cases.items():
+            subprocess.run(["git", "-C", str(self.root), "config", "commit.cleanup", mode],
+                           check=True)
+            with self.subTest(mode=mode):
+                self.assertEqual((c.git_strips_comments(self.root, no_editor),
+                                  c.git_strips_comments(self.root, editor)), want)
+
+    def test_read_message_keeps_a_hash_title_with_no_editor(self):
+        p = self.root / "MSG"
+        p.write_text("# hash title\n\nbody\n", encoding="utf-8")
+        self.assertEqual(c.subject(c.read_message(p, self.root, {"GIT_EDITOR": ":"})),
+                         "# hash title")
+        self.assertEqual(c.subject(c.read_message(p, self.root, {"GIT_EDITOR": "vi"})),
+                         "body")
 
     def test_commits_refuses_a_range_git_cannot_read(self):
         self._commit("a", "1\n")

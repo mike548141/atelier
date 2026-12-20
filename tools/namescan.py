@@ -12,7 +12,16 @@ WHAT COUNTS AS A PRIVATE NAME: exactly what leakscan already treats as one, read
 through leakscan's own term sources and engine (`$ATELIER_LEAKSCAN_TERMS`, then
 `~/.claude/leakscan-terms.txt`), plus its structural shapes, because a hostname
 or address in a title leaks the same way. No new list exists or is made. A
-finding names the rule and a redacted excerpt, never the term.
+finding names the rule and a redacted excerpt, never the term. A ref glues
+words with `_`, digits and case changes, which leakscan's word boundary does not
+split, so the listed terms are also read over the title and branch with those
+seams opened into spaces (`seam_forms`, board `160/1410` NS1).
+
+WHAT IT DOES NOT READ (board `160/1410` NS2). A pull-request title; a ref named
+at push, renamed after its commits, or made after a commit on a detached HEAD;
+a commit replayed by rebase or cherry-pick, which runs no `commit-msg` hook;
+and any commit in a clone without that hook. A clean line covers this commit's
+title and the branch checked out, no more.
 
 SCOPE. A repo that declares `"visibility": "public"` in `.atelier-floor.json`
 (`260/050`). A private repo may name itself and its clients in its own titles,
@@ -55,6 +64,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import sys
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -98,11 +108,34 @@ class Finding:
     excerpt: str
 
 
+# 160/1410 NS1: a ref name and a slugged title glue words with `_`, digits and
+# case changes, which leakscan's `\b` does not treat as a boundary, and carry
+# no space for a two-word term to match. So the listed terms are also read over
+# the line with those seams opened into single spaces.
+_SEAM_RX = re.compile(r"[\W_\d]+")
+_CAMEL_RX = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+
+def seam_forms(text: str) -> list[str]:
+    """The line with `_`, digits and punctuation opened into spaces, then also
+    with camel-case seams opened: the spellings a name takes in a ref. The
+    first form keeps a term that is itself camel-cased (`McName`) whole."""
+    opened = _SEAM_RX.sub(" ", text).strip()
+    camel = _CAMEL_RX.sub(" ", opened)
+    return [f for f in dict.fromkeys((opened, camel)) if f and f != text]
+
+
 def _scan_line(text: str, where: str,
                terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
-    found = leakscan.scan_lines(where, [(1, text)], terms, honour_markers=False)
-    return [Finding(where, f.rule, report.safe_text(f.excerpt)[:60])
-            for f in found if f.response == leakscan.RESPONSE_BLOCK]
+    found = [f for f in leakscan.scan_lines(where, [(1, text)], terms, honour_markers=False)
+             if f.response == leakscan.RESPONSE_BLOCK]
+    seen = {f.excerpt for f in found if f.rule == "local-term"}
+    for form in seam_forms(text) if terms else []:
+        for f in leakscan.scan_lines(where, [(1, form)], terms, honour_markers=False):
+            if f.rule == "local-term" and f.excerpt not in seen:
+                seen.add(f.excerpt)
+                found.append(f)
+    return [Finding(where, f.rule, report.safe_text(f.excerpt)[:60]) for f in found]
 
 
 def scan_message(message: str, branch: str,

@@ -2431,6 +2431,16 @@ scope, as in `pdlistscan`. What counts as a private name is exactly what
 `leakscan` treats as one: its term sources (`$ATELIER_LEAKSCAN_TERMS`,
 `~/.claude/leakscan-terms.txt`) and engine, structural shapes included. No new
 list exists. A finding names the rule and a redacted excerpt, never the term.
+Because a ref glues words with `_`, digits and case changes, which `leakscan`'s
+word boundary does not split, and has no space for a two-word term, the listed
+terms are also read over the title and branch with those seams opened into
+spaces (`fix_<name>_2`, `fix<Name>Thing`, `<word>-<word>`; `160/1410` NS1).
+
+**What it does not read** (`160/1410` NS2). A pull-request title; a ref named at
+push, renamed after its commits, or made after a commit on a detached HEAD; a
+commit replayed by rebase or cherry-pick, which runs no `commit-msg` hook; and
+any commit in a clone without the hook. The CI plane reads the pushed range and
+the pushed ref name, and only reports.
 
 ```sh
 python3 tools/namescan.py --message-file <file> --root . --require-terms  # the msg plane
@@ -3546,9 +3556,13 @@ future figure names its corpus shape or ships a generator.
 
 Not a scanner. The checks that declare a `msg` template (`namescan`,
 `quotescan`) read a commit message and the pushed range the same way through
-this module: comment lines and a verbose commit's scissors section removed, the
-first non-blank line as the subject, and on CI the event's `before` or a pull
-request's base as the range (`HEAD^..HEAD`, and a note, when neither resolves).
+this module: on the message plane a verbose commit's scissors section removed,
+and comment lines too only when git will remove them (with `-m` or `-F` git keeps
+a `#` line and it lands, so it is read; git tells the hook by setting
+`GIT_EDITOR=:`, and `commit.cleanup` is honoured, `160/1390` MP1); history on CI
+read as git stored it, every line included; the first non-blank line as the
+subject; and on CI the event's `before` or a pull request's base as the range
+(`HEAD^..HEAD`, and a note, when neither resolves).
 
 ## `filewalk.py` — the one file walk every scanner shares
 

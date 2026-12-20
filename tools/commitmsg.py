@@ -5,10 +5,14 @@ Shared by the scanners that declare a `msg` template in `tools/floor.py`
 pushed range is worked out one way. Stdlib-only; not a scanner.
 
 THE TWO SOURCES a check reads, one per plane. On the `msg` plane the file git
-handed the `commit-msg` hook, read before git's own cleanup, so comment lines
-and a `--verbose` scissors section may still be there and are removed here. On
-the `ci` plane, `git log` over the pushed range (`pushed_range`), which history
-already fixed; a check reports over it and never blocks.
+handed the `commit-msg` hook, read before git's own cleanup, so a `--verbose`
+scissors section may still be there and is removed here; comment lines are
+removed only when git will remove them (`git_strips_comments`), because with
+`-m` or `-F` git keeps a line that starts with the comment character, and it
+lands (`160/1390` MP1). On the `ci` plane, `git log` over the pushed range
+(`pushed_range`), read as git stored it: history already went through git's
+cleanup, so every line in it is a line that landed, a `#` line included; a
+check reports over it and never blocks.
 """
 
 from __future__ import annotations
@@ -39,22 +43,41 @@ def comment_char(root: Path) -> str:
     return value[0] if value and value != "auto" else "#"
 
 
-def clean(text: str, cc: str = "#") -> str:
-    """Comment lines and anything from a verbose commit's scissors line down,
-    removed. Git does this itself after the hook runs; the hook runs first."""
+def clean(text: str, cc: str = "#", strip_comments: bool = True) -> str:
+    """Anything from a verbose commit's scissors line down removed, and comment
+    lines too when `strip_comments`. Git does this itself after the hook runs;
+    the hook runs first."""
     scissors = re.compile(rf"^{re.escape(cc)} -+ >8 -+\s*$")
     kept: list[str] = []
     for line in text.splitlines():
         if scissors.match(line):
             break
-        if line.startswith(cc):
+        if strip_comments and line.startswith(cc):
             continue
         kept.append(line)
     return "\n".join(kept).rstrip("\n")
 
 
-def read_message(path: Path, root: Path) -> str:
-    return clean(path.read_text(encoding="utf-8", errors="replace"), comment_char(root))
+def git_strips_comments(root: Path, env: dict | None = None) -> bool:
+    """Whether git will drop comment lines from this message after the hook,
+    mirroring its cleanup choice (`160/1390` MP1). With no editor (`-m`, `-F`)
+    git keeps them, and tells the hook so by setting `GIT_EDITOR=:`; with an
+    editor it strips them. `commit.cleanup` overrides: `strip` always strips,
+    `whitespace`, `verbatim` and `scissors` never do. A `--cleanup` flag on the
+    command line does not reach the hook, so it cannot be read here."""
+    env = os.environ if env is None else env
+    out = _git(root, "config", "--get", "commit.cleanup")
+    mode = out.stdout.strip().lower() if out.returncode == 0 else "default"
+    if mode == "strip":
+        return True
+    if mode in ("whitespace", "verbatim", "scissors"):
+        return False
+    return env.get("GIT_EDITOR") != ":"
+
+
+def read_message(path: Path, root: Path, env: dict | None = None) -> str:
+    return clean(path.read_text(encoding="utf-8", errors="replace"), comment_char(root),
+                 git_strips_comments(root, env))
 
 
 def subject(message: str) -> str:
@@ -106,7 +129,9 @@ def commits(root: Path, spec: str) -> list[Commit]:
         record = record.lstrip()
         if _NUL in record:
             sha, message = record.split(_NUL, 1)
-            found.append(Commit(sha, clean(message.rstrip(), "#")))
+            # As stored: git's cleanup already ran, so a `#` line here landed
+            # (`160/1390` MP1, `160/1420` QT2, `160/1410` NS9).
+            found.append(Commit(sha, message.rstrip()))
     return found
 
 

@@ -40,3 +40,15 @@
       `tools/commitmsg.py`, `PROPAGATION.md` NS10); NS6 (two forge-public
       children undeclared) is a floor scope-key item; NS7 and NS8 touch
       shared helpers that `quotescan` inherits.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): NS9 — the range plane reads
+        history as stored, so a `#`-led title is read; the same fault as `160/1390` MP1, fixed
+        once there. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): NS1 — titles and branch names
+        are also read for the listed terms with `_`, digit, punctuation and camel-case seams
+        opened into spaces. Probed over 24 child repos, 2,877 recent titles and ref names: no
+        new hit. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): NS2, the wording half only —
+        the docstring, README, floor comment and changelog state the places read nowhere
+        (pull-request titles, refs named at push or renamed, rebase and cherry-pick replays,
+        clones without the hook). Reading any of them is the unread-places half, under his open
+        choice 2 (420/060), not built; no date changed. Re-check owed, in a drain he orders.

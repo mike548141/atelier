@@ -5,6 +5,30 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `namescan` sees a name in the shapes a ref takes, and says what it does not read, `160/1410` NS1 NS2)
+- **Glued spellings are found.** A listed name in `fix_<name>_thing`, `fix<Name>Thing`, `<name>2`, or a
+  two-word name hyphenated or underscored, passed clean: leakscan's word boundary treats `_`, digits and
+  letters as one word, and a ref has no space for a two-word term. Titles and branch names are now also
+  read with those seams opened into spaces. Only the listed terms are read that way; the structural
+  shapes are read as before.
+- **The unread places are stated.** The docstring, the README and the floor's comment now say that a
+  pull-request title, a ref named at push or renamed later, a rebase or cherry-pick replay and a clone
+  without the hook are read nowhere. Whether any of them should be is not changed here.
+- **Adopter action.** None. The check stays in its warning period. Over 24 child repos, 2,877 recent
+  titles and ref names gave no new hit.
+
+### Fixed (2026-12-20 — the commit-message checks read a `#` line git keeps, `160/1390` MP1, `160/1420` QT2, `160/1410` NS9)
+- **A title that starts with `#` is read on the message plane.** `commitmsg` dropped every comment-led
+  line from the file git hands the `commit-msg` hook, but git drops them only after an editor; with `-m`
+  or `-F` it keeps them, and the commit landed with a title no check had read (a one-line `# ...` message
+  read as an empty subject). Comment lines are now removed only when git will remove them: git sets
+  `GIT_EDITOR=:` for the hook when no editor runs, and `commit.cleanup` is honoured. A `--cleanup` flag
+  on the command line does not reach the hook and cannot be read.
+- **History is read as stored.** On the CI plane, and in `leakscan --messages`, every message was
+  cleaned again with `#`, so a `#` line and anything after a scissors line in a landed commit were never
+  scanned. Git's cleanup already ran when the commit was made; the log is now read whole.
+- **Adopter action.** None. `namescan` and `quotescan` stay in their warning periods.
+
 ### Fixed (2026-12-20 — `CONCURRENCY.md` names the reader of the live agent list, `160/920` CV7)
 - **One fact, one phrasing.** The close-out measurement named "the live agent list" without saying what
   reads it; there is no harness command for it, and `RECORD.md` names `ccclose`'s check. It now says
