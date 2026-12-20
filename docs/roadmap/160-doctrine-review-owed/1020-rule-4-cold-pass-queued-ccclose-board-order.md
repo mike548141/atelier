@@ -37,3 +37,9 @@
       on every real id). Recommended: no change, or reword CHANGELOG if it is touched again.
       Routing: a CO1 fix is atelier instrument work (`instruments/ccclose.test.js`); no other
       repo is affected.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CO1 CO2 — an end-to-end
+        `--identifiers` test files `010/986` and `010/1000` and pins `created: 010/986,
+        010/1000` (it fails with the list sort reverted to a text sort, CO1); the code
+        comment no longer claims board.py's mechanism, only that the orders agree on the
+        board's ids (CO2; the 2026-11 CHANGELOG entry is history and left as written).
+        Re-check owed, in a drain he orders.

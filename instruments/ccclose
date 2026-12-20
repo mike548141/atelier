@@ -3621,7 +3621,9 @@ function boardLog(repo, w, b) {
 }
 
 // Board ids in board order: each digit run compares as a number, so
-// 160/986 comes before 160/1000 (210/370; board.py's own sort, 010/200).
+// 160/986 comes before 160/1000 (210/370). board.py (010/200) compares the
+// leading number and then the name as text; on the board's ids the two
+// orders agree, which is all this claims (160/1020 CO2).
 const boardOrder = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
 function boardReduce({ dir, text }, pick) {
