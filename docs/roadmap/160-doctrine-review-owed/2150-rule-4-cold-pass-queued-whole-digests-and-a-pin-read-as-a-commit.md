@@ -9,3 +9,9 @@
       `.github/workflows/floor.yml`, `tools/test_templates.py`: the commits that fix
       `350/020` numbers 1 and 2, up to and including the commit that lands this pointer.
       *Intent record:* [`020-fix-the-checks-that-compare-less-than-they-claim.md`](../350-verification-must-be-exact-not-probable-mike-comm/020-fix-the-checks-that-compare-less-than-they-claim.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1420-leakscan-whole-digest-and-trust-pin-as-commit-cold.md`](../../reviews/2026-12-20-1420-leakscan-whole-digest-and-trust-pin-as-commit-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `88170952`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        Delta pinned to `6f7f893f` (the pointer commit `75fb96a9` is board only). Queued,
+        waiting on the principal's approval of the review tier; the held sibling is outside the
+        tree.
