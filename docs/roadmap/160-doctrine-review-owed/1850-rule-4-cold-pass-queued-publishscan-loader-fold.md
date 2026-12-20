@@ -40,3 +40,14 @@
       the verdict's follow-up checklist. Routing: one grouped ask to him, `PF4` first (the one
       that needs his ruling, not just a wording fix); fixes, once ruled, go to a build session that
       is not an author (f8dd3843 and what it started).
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): PF1 — a test folds case the way
+        Windows does and shows `publishscan` still matches case-sensitively; dropping
+        `case_sensitive=True` now fails it. PF2 — `file_only`'s docstring says a symlink to a
+        file counts, and a test pins it. PF3 — `tools/README.md`'s ignore-file paragraph says
+        how `.publishscanignore` is read differently, and the `publishscan` section says the
+        reason sits on the glob's own line. PF5 — `same_line_reason`'s docstring says it does
+        not refuse a glued `#` alone, a test pins `a#b.md # r` reading as `a`, and the module
+        docstring no longer claims every combination is pinned. PF6 — `strip_controls` and
+        `publishscan._strip_controls` state the set (C0 and DEL only, narrower than
+        `floor.py`'s) and name `report.broken` as what strips C1 and bidi on the error path.
+        PF4 is a choice, not built. Re-check owed, in a drain he orders.

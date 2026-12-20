@@ -237,6 +237,41 @@ class TestScannerParametersPinned(unittest.TestCase):
         self.assertFalse(publishscan._ignored("docs/a.md", ["docs/"]))   # no dir prefix
         self.assertFalse(publishscan._ignored(".env", [".ENV"]))         # case-sensitive
 
+    def test_publishscan_matches_case_sensitively_where_fnmatch_folds(self):
+        """160/1850 PF1: on a POSIX host `fnmatch` does not fold case, so the
+        assertion above passes with or without `case_sensitive=True`. Folding
+        case the way Windows does tells the two apart."""
+        import publishscan
+        from unittest import mock
+        with mock.patch("os.path.normcase", str.lower):
+            self.assertTrue(am.ignored(".env", [".ENV"]))       # folds here
+            self.assertFalse(publishscan._ignored(".env", [".ENV"]))
+
+    def test_same_line_reason_alone_does_not_refuse_a_glued_hash(self):
+        """160/1850 PF5: the docstring says so, and this pins it."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / ".x").write_text("a#b.md # r\n", encoding="utf-8")
+            self.assertEqual(am.load_ignore_globs(root, ".x",
+                                                  same_line_reason=True),
+                             ["a"])
+            with self.assertRaises(am.StrictIgnoreFileError):
+                am.load_ignore_globs(root, ".x", same_line_reason=True,
+                                     refuse_glued_hash=True)
+
+    def test_file_only_follows_a_symlink_to_a_file(self):
+        """160/1850 PF2: `file_only` means a regular file or a symlink to
+        one, as its docstring now says."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "real").write_text("a.md # r\n", encoding="utf-8")
+            try:
+                (root / ".x").symlink_to(root / "real")
+            except (OSError, NotImplementedError):
+                self.skipTest("no symlinks here")
+            self.assertEqual(am.load_ignore_globs(
+                root, ".x", same_line_reason=True, file_only=True), ["a.md"])
+
     def test_scoped_parsers_keep_their_result_types(self):
         with quiet():    # the unparseable cases below print a stderr note (110/010)
             self._scoped_parsers_keep_their_result_types()

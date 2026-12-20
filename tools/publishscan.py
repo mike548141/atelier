@@ -308,10 +308,15 @@ def _strip_controls(text: str) -> str:
     tool by the PA4 ruling 2026-08-03, so one change closes the class
     everywhere).
 
-    Same rule, same spelling as `floor.py`'s `_strip_controls`: dropped, not
-    escaped. None of these characters belongs in a path or a glob, so nothing
-    is lost — and a stripped path cannot match a never-publish pattern that
-    the unstripped one missed, since the patterns hold no controls either."""
+    Dropped, not escaped, as in `floor.py`'s `_strip_controls`, but a
+    narrower set: C0 and DEL only (`allowmarker.C0_CONTROLS_RE`), where
+    `floor.py` also drops C1 controls and escapes the bidi controls. The
+    `BadIgnoreFile` message reaches the terminal through `report.broken`,
+    which strips C1 and the bidi controls too; a finding line prints the path
+    with only C0 and DEL removed (160/1850 PF6). None of these characters
+    belongs in a path or a glob, so nothing is lost — and a stripped path
+    cannot match a never-publish pattern that the unstripped one missed,
+    since the patterns hold no controls either."""
     return CONTROL_CHARS_RE.sub("", text)
 
 

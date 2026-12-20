@@ -33,7 +33,9 @@ comment closer for a reason (DSR8).
 
 Each scanner keeps its own `ALLOW_MARKER` constant, its own `parse_allow`
 wrapper and its own result type (str / frozenset / bool); only the mechanism
-is shared. `tools/test_allowmarker.py` pins every parameter combination.
+is shared. `tools/test_allowmarker.py` pins the parameter combinations the
+callers pass, and the ignore loader's `same_line_reason` on its own (160/1850
+PF5); it does not pin every combination the parameters allow.
 
 WHAT IT FAILS CLOSED ON (160/480, the cold pass on this module; Mike
 2026-11-09, "Strict, with a warning period"):
@@ -509,18 +511,25 @@ def load_ignore_globs(root: Path, filename: str, *,
       * `same_line_reason` — the reason must sit on the glob's OWN line as a
         trailing `# reason`; a comment block above does not bind to the glob it
         happens to sit near. The first glob without one raises
-        `StrictIgnoreFileError`, not `IgnoreFileError`.
+        `StrictIgnoreFileError`, not `IgnoreFileError`. On its own it does not
+        refuse a glued `#`: `a#b.md # r` reads as the glob `a`. Pass
+        `refuse_glued_hash` with it, as `publishscan` does (160/1850 PF5).
       * `refuse_glued_hash` — a `#` with no whitespace before it is refused
         (PA3, ruled 2026-08-03): a glob cannot contain `#`, and splitting there
         would silently exempt a different path than written. Applies to any
         line that carries a `#` after a glob, in either reason mode, and raises
         `StrictIgnoreFileError` at the first such line.
-      * `strip_controls` — C0 controls and DEL are dropped from each line as it
-        is read (C1F3 / PA4), so a glob echoed in an error cannot repaint a
-        terminal. Lines are split first, so a control character that
-        `str.splitlines` treats as a break still breaks.
-      * `file_only` — only a regular file counts; anything else (a directory
-        of that name) reads as no globs, where the default lets the read fail.
+      * `strip_controls` — C0 controls and DEL, and only those, are dropped
+        from each line as it is read (C1F3 / PA4). C1 controls and the bidi
+        override and isolate controls stay in the glob and in the error's text.
+        What keeps them off a terminal is `report.broken`, which strips both
+        before it prints; a caller that prints the exception itself does not
+        get that (160/1850 PF6). Lines are split first, so a control character
+        that `str.splitlines` treats as a break still breaks.
+      * `file_only` — only a regular file, or a symlink to one, counts
+        (`Path.is_file()` follows links); anything else (a directory of that
+        name) reads as no globs, where the default lets the read fail
+        (160/1850 PF2).
     """
     f = root / filename
     if not (f.is_file() if file_only else f.exists()):

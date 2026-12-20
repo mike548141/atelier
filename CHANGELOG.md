@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the strict ignore loader says what it does and its tests can see it, `160/1850` PF1 PF2 PF3 PF5 PF6)
+- **The defects.** No test could see `publishscan` lose its case-sensitive match on a POSIX host. `file_only`
+  claimed only a regular file counts, though a symlink to one is read. `tools/README.md` gave one ignore-file
+  grammar that `.publishscanignore` does not follow. `same_line_reason` on its own reads `a#b.md # r` as the
+  glob `a`, unsaid and untested, while the module claimed every combination was pinned. `strip_controls` and
+  `publishscan` claimed more for the C0 set than it does, and called it `floor.py`'s rule, which is wider.
+- **The repairs.** A test folds case as Windows does and holds the match; tests pin the symlink case and
+  `same_line_reason` alone. The docstrings and README say what each parameter does, how `.publishscanignore`
+  differs, which controls are dropped, and that `report.broken` strips C1 and bidi on the error path. No
+  behaviour changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — licenscan's advisory tier described as it behaves, `160/840` LA3 LA5 LA8)
 - **The defects.** Two licenscan comments and a README bullet still called an unknown declaration
   "friction", the word for exit 1, though it is advisory at exit 0. `/atelier:repo scan` read exit 0 as

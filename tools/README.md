@@ -1743,7 +1743,7 @@ and `.*_history` and `._*` match the basename only. Hatch: a glob in
 `.publishscanignore` — there is deliberately **no line marker**, because a
 reason written inside a file that should not exist is an exemption no reviewer
 would ever see. A glob matches the full path, case-sensitively, from the root
-file only. Every run prints `suppressed: N never-publish path(s) by
+file only, and its reason is a trailing `# reason` on the glob's own line. Every run prints `suppressed: N never-publish path(s) by
 .publishscanignore` (zero included), lists the first ten of them, and `--json`
 carries them all in `suppressed`, so a broad glob cannot go green unseen.
 
@@ -3901,6 +3901,16 @@ repo-relative path, **not** gitignore: `*` also crosses `/` (`docs/*.md` matches
 is a literal character that negates nothing, and `g/` or a bare directory name
 `g` matches everything beneath it. A glob that can never match exempts nothing,
 silently; write each glob as a path from the repo root.
+
+`.publishscanignore` goes through the same loader with stricter parameters
+(`210/590`), so two of the rules above do not hold for it. Its reason must be a
+trailing `# reason` on the glob's own line (a stanza above does not count, and
+the error is `StrictIgnoreFileError`), and a glob matches the whole path,
+case-sensitively, with no directory form. A `#` glued to a glob is refused, C0
+controls are dropped as the file is read, and a directory of that name reads as
+no file. `load_ignore_globs` names the parameters (`same_line_reason`,
+`refuse_glued_hash`, `strip_controls`, `file_only`) and `ignored` the two
+matching ones (`case_sensitive`, `directories`).
 
 **A dated deferment** (`110/060`, slices 1 to 3). A glob meant to be fixed rather
 than accepted can carry an expiry: write `review-by: YYYY-MM-DD` in the comment
