@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `ccarchive` catches a rollback behind a re-pointed destination, `160/1240` CB1)
+- **The rollback record can no longer be lost by moving the archive folder.** The local record of the last
+  save was filed under the destination's resolved path. A writer to the volume could rename the archive
+  folder, put an older index back in it and leave a link at the old name: the resolved path changed, no
+  record was found, and `--verify`, `--audit` and a plain run all accepted the rollback as a first run. The
+  record is now kept under the destination as named too, every save writes both, and the check believes the
+  higher save number. That shape now reads `rolled-back` (exit 1 to verify and audit, exit 2 to a run).
+- **Adopter action.** None. A record kept before this change is still read, so nothing restarts. Pointing
+  the destination you name at a different archive can now read as a rollback; clear it with
+  `ccarchive --rekey --accept-unverified`, as the message says.
+
 ### Fixed (2026-12-21 — ADR 0008 says what the signing rule really requires, `160/820` BY1)
 - **The boundary's signing leg is stated at its true strength.** The 2026-10-16 amendment said signing
   forces an attacker holding the owner's credentials "to hold the signing key too, or to change the ruleset

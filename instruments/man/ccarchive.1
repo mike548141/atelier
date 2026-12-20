@@ -1815,6 +1815,12 @@ save number, the sha256 of the manifest and the time, signed with the signing
 key. Mode 0600, beside the journal. What makes a rolled-back index detectable;
 see
 .BR SIGNING .
+Each save writes it twice: under an id from the destination as given, and under
+one from the path it resolves to. The check reads both and believes the higher
+save number. So renaming the archive folder on the volume and leaving a link at
+the old name does not lose the record, and two spellings of one archive share
+it. Re-pointing the destination you name at a different archive can therefore read
+as a rollback until you clear it.
 Removed by
 .B \-\-rekey
 on a destination with no manifest.

@@ -865,7 +865,21 @@ function signatureSeq(sig, keyBuf, bytes) {
 // file per destination in the private state directory beside the signing key, so it
 // is off the archive volume and a writer to the volume cannot touch it. MAC'd under
 // the signing key so a damaged or foreign record is told from a good one.
-function lastSavedPath(keyPath, destRoot) { return path.join(stateDir(keyPath), `${destId(destRoot)}.last`); }
+//
+// Keyed twice (CB1): by the destination as the operator named it, and by the path it
+// resolves to. The resolved path alone is something a writer to the volume can move:
+// rename the archive folder, put an older pair back in it and leave a link at the old
+// name, and the resolved path changes, the record is not found, and the rollback is
+// adopted as a first run. The named path is set on this machine, so the volume cannot
+// move it; the resolved path keeps one record for two spellings of one archive. Every
+// save writes both, and the check reads both and believes the higher save number.
+function namedDestId(destRoot) { return sha256(Buffer.from(path.resolve(destRoot))).slice(0, 16); }
+function lastSavedPath(keyPath, destRoot) { return path.join(stateDir(keyPath), `${namedDestId(destRoot)}.last`); }
+function lastSavedPaths(keyPath, destRoot) {
+  const named = lastSavedPath(keyPath, destRoot);
+  const resolved = path.join(stateDir(keyPath), `${destId(destRoot)}.last`);
+  return named === resolved ? [named] : [named, resolved];
+}
 function lastSavedMac(keyBuf, r) {
   return computeMac(keyBuf, Buffer.from(JSON.stringify(['ccarchive-last-saved', r.seq, r.sha256, r.at])));
 }
@@ -873,13 +887,22 @@ function lastSavedMac(keyBuf, r) {
 // or when it cannot be checked (a damaged file, or one written under a key since
 // rolled by an older ccarchive). The caller then starts a new record rather than
 // refusing for ever over a local file.
-function readLastSaved(keyPath, destRoot, keyBuf) {
-  if (!keyBuf) return null;
+function readLastSavedAt(file, keyBuf) {
   let r;
-  try { r = JSON.parse(fs.readFileSync(lastSavedPath(keyPath, destRoot), 'utf8')); } catch { return null; }
+  try { r = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
   if (!r || !Number.isInteger(r.seq) || r.seq < 0 || typeof r.sha256 !== 'string' || typeof r.at !== 'string' ||
       typeof r.mac !== 'string' || !macEqual(r.mac, lastSavedMac(keyBuf, r))) return null;
   return r;
+}
+// The good record with the higher save number, of the two keys (see lastSavedPaths).
+function readLastSaved(keyPath, destRoot, keyBuf) {
+  if (!keyBuf) return null;
+  let best = null;
+  for (const file of lastSavedPaths(keyPath, destRoot)) {
+    const r = readLastSavedAt(file, keyBuf);
+    if (r && (!best || r.seq > best.seq)) best = r;
+  }
+  return best;
 }
 // Best effort: the volume copy is already saved, and a missing record only means the
 // next run adopts the volume's index (a volume ahead of the record is never a
@@ -890,13 +913,15 @@ function writeLastSaved(keyPath, destRoot, keyBuf, seq, bytes) {
   r.mac = lastSavedMac(keyBuf, r);
   try {
     ensureStateDir(keyPath);
-    writeFileAtomic(lastSavedPath(keyPath, destRoot), JSON.stringify(r) + '\n', { mode: 0o600 });
+    for (const file of lastSavedPaths(keyPath, destRoot)) {
+      writeFileAtomic(file, JSON.stringify(r) + '\n', { mode: 0o600 });
+    }
   } catch (e) {
     process.stderr.write(`ccarchive: could not keep the local record of this save (${e.code || e.message}); the rollback check is off for this archive until a later run keeps one\n`);
   }
 }
 function clearLastSaved(keyPath, destRoot) {
-  try { fs.unlinkSync(lastSavedPath(keyPath, destRoot)); } catch {}
+  for (const file of lastSavedPaths(keyPath, destRoot)) { try { fs.unlinkSync(file); } catch {} }
 }
 
 // Is the index on the volume older than, or different from, the last this machine
@@ -3651,7 +3676,7 @@ module.exports = {
   sha256, manifestPath, loadManifest, saveManifest, listArchivedRels, verifyArchive,
   classifyChange, dataKind, countKind, kindCounts, COUNT_KINDS, mirrorRels, keptKeys, keptInfo, isLegacyEntry,
   datalessPaths, legacyBudgetMs, saveManifestSigned, checkManifestSignature, sigNextPath,
-  signatureSeq, seqMacFor, lastSavedPath, readLastSaved, writeLastSaved, judgeRollback, indexState, chainFor,
+  signatureSeq, seqMacFor, lastSavedPath, lastSavedPaths, readLastSaved, writeLastSaved, judgeRollback, indexState, chainFor,
   rollbackSentence,
   ANOMALIES_DIR, VERSIONS_DIR,
   insideGitWorkTree, auditCategorize, classifyDivergence, auditLiveStore,

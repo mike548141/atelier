@@ -3714,13 +3714,13 @@ test('HD1: a volume AHEAD of the record, no record, a damaged record and a legac
   assert.equal(cc.readLastSaved(t.key, t.dest, key).seq, 2, 'the record catches up to the volume');
   // No record (a new machine, or an archive from before this check): adopted, never refused.
   t = twoSaves();
-  fs.rmSync(cc.lastSavedPath(t.key, t.dest));
+  for (const f of cc.lastSavedPaths(t.key, t.dest)) fs.rmSync(f);
   assert.equal(runCliKey(t.key, '--verify', '--dest', t.dest).status, 0);
   assert.equal(runCliKey(t.key, '--json', '--source', t.src, '--dest', t.dest).status, 0);
   assert.equal(cc.readLastSaved(t.key, t.dest, cc.loadKey(t.key)).seq, 2, 'and a record is started again from the verified volume');
   // A damaged record cannot be checked, so it is replaced rather than blocking runs for ever.
   t = twoSaves();
-  fs.writeFileSync(cc.lastSavedPath(t.key, t.dest), '{"seq": 9, "sha256": "x", "at": "x", "mac": "00"}\n');
+  for (const f of cc.lastSavedPaths(t.key, t.dest)) fs.writeFileSync(f, '{"seq": 9, "sha256": "x", "at": "x", "mac": "00"}\n');
   assert.equal(runCliKey(t.key, '--verify', '--dest', t.dest).status, 0);
   assert.equal(runCliKey(t.key, '--json', '--source', t.src, '--dest', t.dest).status, 0);
   assert.equal(cc.readLastSaved(t.key, t.dest, cc.loadKey(t.key)).seq, 2);
@@ -3729,10 +3729,51 @@ test('HD1: a volume AHEAD of the record, no record, a damaged record and a legac
   const lk = freshKeyFile();
   assert.equal(runCliKey(lk, '--json', '--source', src, '--dest', dest).status, 0);
   cc.signManifest(dest, cc.loadKey(lk), fs.readFileSync(cc.manifestPath(dest)));
-  fs.rmSync(cc.lastSavedPath(lk, dest));
+  for (const f of cc.lastSavedPaths(lk, dest)) fs.rmSync(f);
   assert.equal(runCliKey(lk, '--verify', '--dest', dest).status, 0);
   assert.equal(runCliKey(lk, '--json', '--source', src, '--dest', dest).status, 0);
   assert.equal(runCliKey(lk, '--verify', '--dest', dest).status, 0);
+});
+
+test('CB1: a rollback behind a re-pointed destination (folder renamed, link left at the old name) is still a rollback', () => {
+  const { src, dest, key, older } = twoSaves();
+  // Working only inside the volume: rename the archive folder, put the older pair back
+  // in it, erase the later session's mirror, and leave a link at the old name.
+  const moved = `${dest}-moved`;
+  fs.renameSync(dest, moved);
+  putBack(moved, older);
+  fs.rmSync(path.join(moved, '-repo-b', 'uuid3.jsonl.gz'));
+  fs.symlinkSync(moved, dest);
+  assert.notEqual(fs.realpathSync(dest), path.resolve(dest), 'the named path now resolves elsewhere');
+  const v = runCliKey(key, '--verify', '--dest', dest, '--json');
+  assert.equal(v.status, 1, 'a re-pointed rollback is not verified');
+  const sig = JSON.parse(v.stdout).signature;
+  assert.equal(sig.state, 'rolled-back');
+  assert.equal(sig.why, 'older');
+  const a = runCliKey(key, '--audit', '--source', src, '--dest', dest, '--json');
+  assert.equal(a.status, 1);
+  assert.equal(JSON.parse(a.stdout).signature.state, 'rolled-back');
+  const r = runCliKey(key, '--json', '--source', src, '--dest', dest);
+  assert.equal(r.status, 2, 'an ordinary run refuses it, and starts no second record');
+  assert.equal(JSON.parse(r.stdout).state, 'rolled-back');
+  assert.deepEqual(fs.readFileSync(cc.manifestPath(moved)), older.m, 'nothing re-signed or rewritten');
+});
+
+test('CB1: one save keeps the record under both the named and the resolved destination, and two spellings share it', () => {
+  const { src, dest } = makeTree();
+  const key = freshKeyFile();
+  const link = `${dest}-link`;
+  fs.mkdirSync(dest, { recursive: true });
+  fs.symlinkSync(dest, link);
+  assert.equal(runCliKey(key, '--json', '--source', src, '--dest', link).status, 0);
+  const paths = cc.lastSavedPaths(key, link);
+  assert.equal(paths.length, 2, 'a linked spelling has two keys');
+  for (const f of paths) assert.equal(fs.statSync(f).mode & 0o777, 0o600);
+  // The direct spelling reads the same record through its resolved key.
+  assert.equal(cc.readLastSaved(key, dest, cc.loadKey(key)).seq, 1);
+  // A good record under either key is enough: the higher save number is believed.
+  fs.rmSync(paths[0]);
+  assert.equal(cc.readLastSaved(key, link, cc.loadKey(key)).seq, 1);
 });
 
 test('HD1: a new archive at a new path is unaffected by another archive\'s record', () => {
