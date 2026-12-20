@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-20 — the board-states draft's form corrections, `160/1230` BT4 BT5 BT6 BT8 BT9)
+- **The draft design** (`docs/decisions/2026-11-09-board-states-design.md`, still a draft that binds
+  nothing): step 6 names the grace mechanism and the grace open today, not the retired 2026-11-18 one
+  (BT4); the census says its method was not recorded and points at the verdict's re-run (BT6); one
+  word-grammar table, with Shape A's "fails loud" matched to step 4's warning (BT8); step 1 names the
+  pin lag of a local checkout behind `main` (BT9). The decisions index line matches the revision (BT5).
+- **Not built.** BT1, BT2, BT3, BT7 and BT10 are the principal's choices.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — two close-rule sentences say what is true on a split board, `160/540` HM5 HM6 HM10)
 - **The defects.** `RECORD.md`'s floor-at-head rule said CI alone runs reviewscan and the harvest gate a
   pushed `[x]` trips; on a split board the hook runs both on what it stages, and the index never writes

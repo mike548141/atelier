@@ -59,3 +59,11 @@
       repo after his word; the revised design earns its own cold pass.
       Verdict, folded sibling and review log:
       `docs/reviews/2026-11-09-0238-board-states-design-cold.md`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15), in the draft design:
+        BT4 — step 6 names the grace mechanism and today's open grace, not the retired
+        2026-11-18 one; BT5 — `docs/decisions/README.md`'s line says a real blocker is a
+        field and a maybe-later item gets no mark; BT6 — the design says its census method
+        was not recorded and points at the verdict's re-run; BT8 — one word-grammar table,
+        and Shape A's "fails loud" matches step 4's warning; BT9 — step 1 names the pin lag
+        of a local checkout behind `main`. Re-check owed, in a drain he orders.
+      - Not built: BT1, BT2, BT3, BT7 and BT10 are choices (420/060).

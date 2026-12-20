@@ -72,7 +72,12 @@ end are about outcomes, never glyphs.
 Read from each repo's `docs/roadmap/` item files on 2026-11-09: 2,494 items in
 twelve split boards (atelier and eleven children). Single-file boards were not
 measured. Counts are censuses unless marked **sample**; a sample was read by
-hand, one pass, by this author, and is not extrapolated.
+hand, one pass, by this author, and is not extrapolated. **The method was not
+recorded** (no script, word set, paragraph definition or sample seed), so the
+figures re-run in direction only: a re-run on 2026-11-22 over 22 boards, with
+its own counts, is in `160/1230`'s verdict (BT6), and it holds every row's
+direction, not its figures. A census for a revision records its method beside
+the figures.
 
 | Measure | Method | Result |
 |---|---|---|
@@ -173,6 +178,22 @@ detail that makes it checkable, and the why stays in the item's text.
 A closed item is never reopened by editing the word: it gets a dated note and
 a new item, which keeps history legible.
 
+**The word grammar, as this draft has it** (gathered from the tables above
+and below, so a parser can be written to one place):
+
+| Word on the `[-]` line | Read as | Target, in this repo | Target, another repo |
+|---|---|---|---|
+| `not-required` | itself | none; a reason and who decided, in the text | none |
+| `declined`, `dropped` | `not-required` | as `not-required` | none |
+| `superseded by X` | `superseded` | `X` is an item, `NNN/NNN` | the repo, then `NNN/NNN` |
+| `duplicate of X` | `duplicate` | `X` is an item, `NNN/NNN` | the repo, then `NNN/NNN` |
+| `moved to X` | `moved` | `X` is an item, `NNN/NNN` | the repo, then `NNN/NNN` |
+
+An unknown word, or a `[-]` with no word or no target, is a warning from
+migration step 1 and a red only from step 5's date. What a public board may
+name as another repo's target is open (`160/1230` BT7), and this table does
+not settle it.
+
 **Parents.** A parent's state is **declared and checked**, not computed. A
 parent is an item that names real child items on one line of its own file
 (`children: 020/381 020/382`). Only named board items count; a checkbox in the
@@ -258,7 +279,7 @@ a green tick unless it was delivered.
 
 | Shape | Pros | Cons | Cost | Risk |
 |---|---|---|---|---|
-| **A. Two tiers: a small box set plus a word (recommended)** | The tick means done; a `[-]` line says why it closed; scanners keep one question | Two new boxes to learn; a word grammar to hold | `board.py`, four scanners, ccclose, one child's tool, legends | Low: additive; an unknown word fails loud at check |
+| **A. Two tiers: a small box set plus a word (recommended)** | The tick means done; a `[-]` line says why it closed; scanners keep one question | Two new boxes to learn; a word grammar to hold | `board.py`, four scanners, ccclose, one child's tool, legends | Low: additive; an unknown word is reported at check (a warning until step 5's date, then a red; *The word grammar*) |
 | **B. Flat, more boxes: his July list (`[-]` declined, `[^]` superseded, one box per end)** | Closest to his mock-up; one glyph per state | Every new end adds a box and a change to all readers; a box cannot name a target, so prose is still owed | The same seven readers, per state | A box vocabulary that keeps growing with the next end |
 | **C. A `disposition:` field or frontmatter (`310/060` option 2)** | Structured and queryable | Reverses the 2026-08-15 store decision (*"a second state vocabulary … would be one fact in two homes"*); every file changes | Highest: every item file and the parser | Drift between box and field, the class this repo has recorded most |
 | **D. Render from prose words already on the line (`310/060` option 1)** | Cheapest; no format change | 45 items carry a word and 1,144 do not; unchecked, so a stale word misleads silently | `board.py` only | The false tick remains for the unlabelled majority |
@@ -268,7 +289,11 @@ a green tick unless it was delivered.
 1. **Readers first, additive, in atelier.** `board.py`, `pointerscan`,
    `harvestscan`, `sizescan` and `ccclose` accept `[/]` and `[-]` and the word.
    Nothing renders differently, so no committed index goes stale. Children get
-   this at their next run with no change of their own.
+   this at their next run with no change of their own. *Additive* holds for CI
+   on `floor.yml@main`, not for a local checkout behind it: a child whose
+   session or hook runs an atelier checkout older than this step reds its own
+   `board --check` on a new box ("no state line") while CI passes. Pulling
+   that checkout, or bumping the child's pin, closes it.
 2. **Render only what is new.** `[x]`, `[ ]`, `[~]` and `⏳` keep their index
    glyphs, so no index changes until a child marks a line with a new box. No
    grace period is needed for this phase.
@@ -285,9 +310,12 @@ a green tick unless it was delivered.
    without a claim, `[-]` without a word or target, a closed parent with a live
    child. A red never arrives unannounced.
 6. **Phase 2, the one change that touches existing lines:** section roll-ups.
-   Land it after `010/190` retires the 2026-11-18 grace, on that same
-   accept-both-forms mechanism and with one shared end date, so two graces
-   never overlap. Pre-existing `board --check` semantics do not change.
+   Land it on the accept-both-forms mechanism the generator's dated graces
+   use (an index current under the old rendering passes with a warning until
+   a stated date; `010/190`, `010/250`, `130/040`), and if a grace is still
+   open then (on 2026-12-20, `130/040`'s, `BOARD_GLYPH_WARN_UNTIL` in
+   `board.py`), with one shared end date, so two graces never overlap.
+   Pre-existing `board --check` semantics do not change.
 
 **Tools must change:** `STATE_RE`, `index_line`'s glyph map and a word parser
 in `board.py`, with the `(waiting: …)` reader (real blockers only) and the
