@@ -81,3 +81,16 @@
       the 22 here are the principal's to settle with finding 1.
       review: not warranted — a count in a report and a prompt step; no exit code moves, and
       the one edit it allows a worker needs a recorded verdict first.
+      🎯 **Not owed, for the principal** (bar check by a fleet brief-writer,
+      orchestrator session 5ec7b52c, 2026-12-20): the third answer fails for
+      the built leg. The `pointerscan` half (`by rule:` line, `--json`
+      `counts`) is an output shape on an already-reviewed tool its tests
+      cover, a loud failure on the never-a-pass list; the sweep half adds a
+      read-only count and one edit (`state:done`) that the worker makes only
+      after reading the verdict on file, and lists unfixed otherwise, so the
+      sweep report shows any wrong count or edit. Finding 1 is an open
+      question with nothing built, so there is nothing to review yet: the
+      change that settles it answers the bar itself. The plan's finder listed
+      this item because it matched this item's description of *other* items'
+      queued passes (finding 1's measurement), not because of any review pointer.
+      The principal rules whether it runs, joins another pass, or closes.
