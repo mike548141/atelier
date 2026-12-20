@@ -927,5 +927,29 @@ class LinkscanVerdict(ThreeStateVerdict, unittest.TestCase):
         self.assertIn("1 file(s) by .linkscanignore", out.splitlines()[0])
 
 
+class OverlongLineSeam(unittest.TestCase):
+    """160/370 BL3: two windows of an over-long line share the overlap, and
+    a broken link there was listed twice. Windows shrunk so a fixture stays
+    small; the constants are read at call time."""
+
+    def test_a_link_in_the_overlap_is_listed_once(self):
+        import contextlib
+        import io
+        import json
+        from unittest import mock
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "a.md").write_text("a " * 125 + "[x](missing.md) " + "b " * 300
+                                  + "[y](missing.md) " + "c " * 200 + "\n")
+        with mock.patch.object(linkscan, "READ_CHUNK_BYTES", 64), \
+                mock.patch.object(linkscan, "LINE_WINDOW_BYTES", 300), \
+                mock.patch.object(linkscan, "LINE_WINDOW_OVERLAP", 80):
+            self.assertEqual(2, len(list(linkscan.iter_links_from_path(tmp / "a.md"))))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                linkscan.main(["--root", str(tmp), "--json", str(tmp)])
+        self.assertEqual(2, len(json.loads(buf.getvalue())["findings"]))
+
+
 if __name__ == "__main__":
     unittest.main()

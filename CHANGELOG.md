@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `linkscan` lists a link in a window overlap once, `160/370` BL3)
+- **The defect.** An over-long line is read in overlapping windows, and `linkscan` had no dedupe across
+  them, so a broken link inside the overlap was reported twice.
+- **The repair.** The reader gives each window's offset in the line, and a link is yielded once by its
+  offset; only offsets the next window can repeat are kept. Ordinary lines are unchanged.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `datescan` and `wrapscan` fail closed on a line past the read cap, `160/370` BL1, in part)
 - **The defect.** A line longer than 8 KiB is read only up to the cap, so a relative-time word or a wrap
   violation past it was never seen while the scan exited 0, and `wrapscan` passed an 8,300-character token

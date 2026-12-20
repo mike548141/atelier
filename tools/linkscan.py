@@ -318,7 +318,16 @@ LINE_WINDOW_OVERLAP = 4 * 1024            # carried from one window into the
 
 
 def _iter_file_content_lines(path: Path):
-    """Yield (lineno, line) for lines outside fenced code blocks, reading
+    """Yield (lineno, line) for lines outside fenced code blocks: the windows
+    of `_iter_file_content_windows` without their offsets."""
+    for lineno, line, _base in _iter_file_content_windows(path):
+        yield lineno, line
+
+
+def _iter_file_content_windows(path: Path):
+    """Yield (lineno, line, base) for lines outside fenced code blocks, where
+    `base` is where this text starts in its physical line (0 but for the
+    second and later windows of an over-long line; 160/370 BL3), reading
     `path` in fixed-size chunks so peak memory is bounded by a constant
     regardless of the file's total size or its longest line (020/380;
     mirrors secretscan's 020/370 fix). Replaces the old whole-file
@@ -340,6 +349,7 @@ def _iter_file_content_lines(path: Path):
     lineno = 1
     pending = ""
     first_window_of_line = True
+    base = 0
     with open(path, "rb") as fh:
         while True:
             chunk = fh.read(READ_CHUNK_BYTES)
@@ -360,16 +370,19 @@ def _iter_file_content_lines(path: Path):
                 is_content = (state.is_text(line) if first_window_of_line
                              else not state.open)
                 if is_content:
-                    yield lineno, line
+                    yield lineno, line, base
                 lineno += 1
                 first_window_of_line = True
+                base = 0
             if start:
                 pending = pending[start:]
             if len(pending) >= LINE_WINDOW_BYTES:
                 is_content = (state.is_text(pending) if first_window_of_line
                              else not state.open)
                 if is_content:
-                    yield lineno, pending
+                    yield lineno, pending, base
+                # The next window opens with this one's last OVERLAP chars.
+                base += len(pending) - LINE_WINDOW_OVERLAP
                 pending = pending[-LINE_WINDOW_OVERLAP:]
                 first_window_of_line = False
         pending += decoder.decode(b"", final=True)
@@ -377,7 +390,7 @@ def _iter_file_content_lines(path: Path):
             is_content = (state.is_text(pending) if first_window_of_line
                          else not state.open)
             if is_content:
-                yield lineno, pending
+                yield lineno, pending, base
 
 
 def _heading_slugs_from_lines(lines) -> set[str]:
@@ -485,7 +498,8 @@ FINDING_KINDS = frozenset({"missing-file", "missing-anchor", "outside-root"})
 
 
 def _iter_links_from_lines(lines, allow_by_line: dict[int, str] | None = None,
-                           prune_allow: bool = False, on_marker=None):
+                           prune_allow: bool = False, on_marker=None,
+                           with_offsets: bool = False):
     """Shared engine behind `iter_links` (in-memory text) and
     `iter_links_from_path` (streaming, real files — 020/380). `lines` is any
     iterable of (lineno, line) already filtered to exclude fenced code.
@@ -493,8 +507,14 @@ def _iter_links_from_lines(lines, allow_by_line: dict[int, str] | None = None,
     A definition line yields its destination and nothing else: the same line
     cannot also hold an inline link, and checking it here means every usage
     form of that label is covered by one finding, reported where the fix
-    belongs."""
-    for lineno, line in lines:
+    belongs.
+
+    With `with_offsets`, `lines` carries `(lineno, line, base)` and each item
+    is `(lineno, dest, base, start)`, `start` the destination's offset in
+    the whole physical line (160/370 BL3)."""
+    for item in lines:
+        lineno, line = item[0], item[1]
+        base = item[2] if with_offsets else 0
         scope = parse_allow(line)
         if on_marker is not None and scope is not None:
             on_marker(scope, lineno, line)
@@ -509,13 +529,15 @@ def _iter_links_from_lines(lines, allow_by_line: dict[int, str] | None = None,
             dest = definition.group(2).strip()
             if dest.startswith("<") and dest.endswith(">"):
                 dest = dest[1:-1].strip()
-            yield lineno, dest
+            yield ((lineno, dest, base, base + definition.start(2))
+                   if with_offsets else (lineno, dest))
             continue
         for m in _LINK.finditer(stripped):
             dest = m.group(1).strip()
             if dest.startswith("<") and dest.endswith(">"):
                 dest = dest[1:-1].strip()
-            yield lineno, dest
+            yield ((lineno, dest, base, base + m.start(1))
+                   if with_offsets else (lineno, dest))
 
 
 def iter_links(text: str, allow_by_line: dict[int, str] | None = None):
@@ -536,9 +558,24 @@ def iter_links_from_path(path: Path, allow_by_line: dict[int, str] | None = None
                          prune_allow: bool = False, on_marker=None):
     """Streaming sibling of `iter_links`, for real files on disk — peak
     memory bounded by `_iter_file_content_lines` regardless of the file's
-    size (020/380)."""
-    yield from _iter_links_from_lines(_iter_file_content_lines(path), allow_by_line,
-                                      prune_allow, on_marker)
+    size (020/380).
+
+    160/370 BL3: two windows of an over-long line share `LINE_WINDOW_OVERLAP`
+    characters, so a link in that stretch was yielded, and reported, twice.
+    Each link is placed by its offset in the physical line and yielded once;
+    only offsets the next window can still repeat are kept."""
+    seen_line, seen = None, set()
+    for lineno, dest, base, start in _iter_links_from_lines(
+            _iter_file_content_windows(path), allow_by_line, prune_allow,
+            on_marker, with_offsets=True):
+        if lineno != seen_line:
+            seen_line, seen = lineno, set()
+        elif base:
+            seen = {p for p in seen if p >= base}
+        if start in seen:
+            continue
+        seen.add(start)
+        yield lineno, dest
 
 
 def is_external(dest: str) -> bool:

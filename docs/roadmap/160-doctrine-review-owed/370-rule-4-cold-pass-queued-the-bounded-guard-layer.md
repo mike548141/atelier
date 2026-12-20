@@ -88,3 +88,8 @@
         not built: a choice — both counsels change when the suite goes red on
         a timeout (a skip in place of a failure, or a ceiling that moves with
         the host). Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BL3's
+        `linkscan` half, left above — its reader now gives each window's
+        offset in the line, and `iter_links_from_path` yields a link in the
+        overlap once; a test fails on the old code (3 listed for 2 links).
+        Re-check owed, in a drain he orders.
