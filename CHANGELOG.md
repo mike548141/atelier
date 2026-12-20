@@ -5,6 +5,27 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — six more line readers run in linear time, and the reader tests reach the window edge, `160/660` LN2 LN4 LN9)
+- **Readers.** `datescan`, `spellscan`, `wrapscan`, `stampscan` and `sizescan` re-sliced the rest of each
+  decoded chunk once per line, and `reviewscan` re-sliced its buffer: a cost quadratic in the lines per
+  chunk, measured at 16 to 18 s on 12.5 MB of short lines. Each now walks an offset, as the three boundary
+  guards already did; output is unchanged (LN2).
+- **Tests.** The three boundary guards' reader-equivalence tests never put `pending` exactly on the window,
+  so changing "at least" to "more than" passed. A second chunk size lands on it, with seeded random inputs,
+  a later NUL, a byte-order mark and lone CRs, and the linearity check now crosses many chunks (LN4).
+- **README.** The binary skip is a NUL in the first 8 KiB, not "the first NUL byte" (LN9).
+- **Adopter action.** None.
+
+### Fixed (2026-12-20 — `ccclose` reads quoted paths, and three guards print file names without controls, `160/760` QP5 QP9)
+- **`ccclose`.** The "Reviews queued where owed" check read `git log --name-only` without `-z`, so git
+  C-quoted a doctrine or tool path with a non-ASCII or control character and the `docs/method/` prefix
+  test missed it: the check could pass with doctrine changed. It and the board-history read now use `-z`
+  and split on NUL (QP5).
+- **File names in reports.** `secretscan`, `leakscan` and `conflictscan` printed a finding's path raw, so a
+  staged file name carrying an escape sequence reached the terminal. The path now goes through
+  `report.safe_text`, as `publishscan` already strips its names (QP9).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `leakscan`'s off-rule tests pin what they claim, `160/994` LO2 LO3 LO4 LO6 LO7 LO8)
 - **Tests.** A disabled rule is now pinned on the staged plane and inside image metadata, and each test
   fails when its call site drops the disabled set (LO3). The withdrawn-rule refusal is pinned by its

@@ -36,3 +36,16 @@
             2026-09-25 staged-plane verdict, which the brief had not listed.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LN2 — the
+        per-line re-slice is gone from the six readers that still had it:
+        `datescan`, `spellscan`, `wrapscan`, `stampscan` and `sizescan` walk
+        an offset through each decoded chunk, and `reviewscan` cuts its buffer
+        once per chunk; old and new readers yield the same lines on 65 files
+        (random, an overlong line, doctrine pages) at two chunk sizes. LN4 —
+        each of the three guards' reader tests adds a
+        60-byte-chunk case that lands `pending` on the window exactly (the
+        "at least" to "more than" mutant now fails in all three), seeded
+        random inputs, a later NUL, a byte-order mark, lone CRs, and a
+        linearity check across many chunks. LN9 — the README says a NUL in the
+        first 8 KiB, and what each guard then does. Re-check owed, in a drain
+        he orders.

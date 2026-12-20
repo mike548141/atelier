@@ -261,13 +261,19 @@ def _iter_fh_lines(fh):
         if not chunk:
             break
         pending += decoder.decode(chunk)
+        # 160/660 LN2: walk an offset and cut `pending` once per chunk; the
+        # per-line `pending = pending[nl + 1:]` re-copied the remainder for
+        # every line (the 110/140 defect the other readers had fixed).
+        start = 0
         while True:
-            nl = pending.find("\n")
+            nl = pending.find("\n", start)
             if nl == -1:
                 break
-            yield pending[:nl], first
-            pending = pending[nl + 1:]
+            yield pending[start:nl], first
+            start = nl + 1
             first = True
+        if start:
+            pending = pending[start:]
         if len(pending) >= LINE_WINDOW_BYTES:
             yield pending, first
             pending = pending[-LINE_WINDOW_OVERLAP:]

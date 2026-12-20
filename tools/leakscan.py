@@ -3713,12 +3713,15 @@ def resolve_terms_path(cli: str | None, require: bool = False) -> Path | None:
 
 def _where(f: Finding) -> str:
     # Line 0 means the hit is in the PATH itself (G2) — say so, because
-    # ':0' would otherwise read as a line number nobody can open.
+    # ':0' would otherwise read as a line number nobody can open. The path is
+    # printed without controls: a staged file name can carry an escape
+    # sequence (160/760 QP9).
+    path = report.safe_text(f.path)
     if f.where:
-        return f"{f.path} ({f.where}" + (f", line {f.line})" if f.line else ")")
+        return f"{path} ({f.where}" + (f", line {f.line})" if f.line else ")")
     if f.line:
-        return f"{f.path}:{f.line}"
-    return f"{f.path} (in the path name)"
+        return f"{path}:{f.line}"
+    return f"{path} (in the path name)"
 
 
 PROVENANCE_LIST_CAP = 20

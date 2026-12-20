@@ -2301,7 +2301,7 @@ def _render_advisory(advisory: list[Finding], over_cap: int = 0) -> list[str]:
                   "   key at run time instead of committing one."]
     for f in sorted(advisory, key=lambda x: (x.path, x.line)):
         lines.append(report.with_id(
-            f"     {f.path}:{f.line}  [advisory/{f.kind}] {f.rule} → {f.excerpt}",
+            f"     {report.safe_text(f.path)}:{f.line}  [advisory/{f.kind}] {f.rule} → {f.excerpt}",
             "secretscan", f.rule))
     lines.append("   A real secret here: remove it and ROTATE it — advisory "
                  "describes this scan's")
@@ -2363,7 +2363,8 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
                                       tail=" — commit blocked.\n"))
     for f in sorted(blocking, key=lambda x: (x.path, x.line)):
         lines.append(report.with_id(
-            f"  {f.path}:{f.line}  [{f.severity}/{f.kind}] {f.rule} → {f.excerpt}",
+            # 160/760 QP9: a staged file name can carry terminal controls.
+            f"  {report.safe_text(f.path)}:{f.line}  [{f.severity}/{f.kind}] {f.rule} → {f.excerpt}",
             "secretscan", f.rule))
     if blocking_over:
         lines.append(report.over_cap_line(blocking_over, MAX_MATERIALIZED_FINDINGS,

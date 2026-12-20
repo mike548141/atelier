@@ -27,7 +27,9 @@ standing residual, the classes each scan *structurally* cannot catch:
 - **All three** scan line-by-line and text-only: anything **split across
   lines** (a concatenated secret, a PEM body pasted without its header, a
   folded YAML scalar) and anything inside a **binary container** (docx, PDF,
-  sqlite, images — skipped silently on the first NUL byte) is invisible.
+  sqlite, images) is invisible as text. A file with a NUL byte in its first
+  8 KiB is not read as text (`secretscan` and `conflictscan` skip it; `leakscan`
+  gates it as a binary); a NUL later in a file does not stop it being read.
 - **leakscan** matches literal terms and NZ-tuned structural shapes: a
   **paraphrased** personal fact ("the dog", "the house we bought last year"),
   a term not on the machine-local list, or a non-NZ address/phone shape sails
@@ -1177,7 +1179,7 @@ before a line-1 opener hides that opener, so only the closer blocks.
 
 Unlike the Markdown-only doc scanners, this one runs over **every tracked
 file type** (matching `secretscan`'s/`leakscan`'s own whole-tree shape,
-binary skipped on the first NUL byte) — a bad merge can fence a marker into
+a file with a NUL in its first 8 KiB skipped as binary) — a bad merge can fence a marker into
 source or config just as easily as a doc. It also carries no fenced-code
 exemption: a doc that legitimately quotes a marker at the START of a line
 needs the ordinary allow-marker, the same route this scanner's own grounding

@@ -869,9 +869,9 @@ class ReaderLinear(unittest.TestCase):
         p.write_bytes(data)
         return p
 
-    def _small_windows(self):
+    def _small_windows(self, chunk=64):
         from unittest import mock
-        for name, value in (("READ_CHUNK_BYTES", 64),
+        for name, value in (("READ_CHUNK_BYTES", chunk),
                             ("LINE_WINDOW_BYTES", 300),
                             ("LINE_WINDOW_OVERLAP", 20)):
             patcher = mock.patch.object(cs, name, value)
@@ -898,6 +898,41 @@ class ReaderLinear(unittest.TestCase):
                 p = self._write(data)
                 self.assertEqual(list(cs._iter_numbered_lines(p)),
                                  list(self._old_reader(p)))
+
+    def test_new_reader_matches_old_when_pending_meets_the_window(self):
+        # 160/660 LN4: with a 64-byte chunk `pending` steps 256 -> 320 and
+        # never equals the 300 window, so "at least" against "more than" went
+        # untested. A 60-byte chunk lands on 300 exactly. Seeded random
+        # inputs, a later NUL, a byte-order mark and lone CRs widen the rest.
+        import random
+        self._small_windows(chunk=60)
+        rng = random.Random(660)
+        cases = {
+            "exact window": b"q" * 300 + b"\n" + b"r" * 600 + b"\n",
+            "nul after the first chunk": b"a" * 100 + b"\x00b\n" * 30,
+            "byte-order mark": "\ufeffbom line\n".encode() * 40,
+            "lone cr": b"one\rtwo\rthree\n" * 40,
+        }
+        pieces = [b"a", b"\n", b"\r\n", b"\xc3\xa9", b"\x00", b"\xff", b" "]
+        for i in range(25):
+            cases["random %d" % i] = b"q" * 64 + b"".join(
+                rng.choice(pieces) * rng.randint(1, 120)
+                for _ in range(rng.randint(1, 60)))
+        for name, data in cases.items():
+            with self.subTest(name):
+                p = self._write(data)
+                self.assertEqual(list(cs._iter_numbered_lines(p)),
+                                 list(self._old_reader(p)))
+
+    def test_characters_copied_stay_linear_across_many_chunks(self):
+        # 160/660 LN4: the linearity check below reads one file smaller than
+        # one read chunk; this one crosses some 1,300 chunks.
+        self._small_windows()
+        data = b"0123456789abcdef\n" * 5000
+        p = self._write(data)
+        n, copied = self._copied(cs._iter_numbered_lines, p)
+        self.assertEqual(n, 5000)
+        self.assertLessEqual(copied, 3 * len(data))
 
     @staticmethod
     def _counting_decoder(counter, real_factory):
@@ -1204,6 +1239,18 @@ class ConflictscanVerdict(ThreeStateVerdict, unittest.TestCase):
         rc, out = self.run_scan(files)
         self.assertEqual(0, rc)
         self.assertIn("1 file(s) by .conflictscanignore", out.splitlines()[0])
+
+
+class StagedPathControls(unittest.TestCase):
+    """160/760 QP9: a staged file name can carry terminal control bytes, and
+    the human report printed it raw."""
+
+    def test_the_path_is_printed_without_controls(self):
+        f = cs.Finding("a\x1b[2Jb\x07.txt", 3, "opener", "<<<<<<< HEAD", "fix")
+        out = cs.render_human([f], cs.Tally())
+        self.assertNotIn("\x1b", out)
+        self.assertNotIn("\x07", out)
+        self.assertIn("a[2Jb.txt:3", out)
 
 
 if __name__ == "__main__":

@@ -50,3 +50,11 @@
         `STAGED_DIFF_CMD` fails it. Code unchanged. The counsel's second half,
         recording the "pin every output-shaping config" class in doctrine,
         adds rule text and is left. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QP5 —
+        `ccclose` reads `git log -z --name-only` and splits on NUL in the
+        reviews check and the board-history read, so a doctrine path git
+        would C-quote counts as touched; a test fails on the old code. QP9 —
+        `secretscan`, `leakscan` and `conflictscan` print a finding's path
+        through `report.safe_text`, so a staged name's control bytes never
+        reach the terminal; a test per guard. QP6 not built: a choice.
+        Re-check owed, in a drain he orders.

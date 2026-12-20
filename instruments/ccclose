@@ -129,6 +129,11 @@ function run(cmd, args, cwd, timeout = 30000) {
 // peer session's commit. A checker must not cause the contention it reports on.
 const git = (root, args, timeout) => run('git', ['--no-optional-locks', '-C', root, ...args], root, timeout);
 const lines = (s) => s.split('\n').filter((l) => l.length > 0);
+// The tokens of a `git log -z --name-only` read (160/760 QP5). Without -z git
+// C-quotes a path with a non-ASCII or control character, so a prefix test on
+// the quoted spelling misses it. With -z each header and path is its own
+// NUL-ended token, the first path of a commit after one newline.
+const zTokens = (s) => s.split('\0').map((t) => t.replace(/^\n/, '')).filter((t) => t.length > 0);
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const clip = (s, n) => {
@@ -1715,13 +1720,13 @@ function boardWaiting(repo, b, ref) {
 // starts the range (so everything after it is read), or null for the whole log.
 function boardCommits(repo, ref, dir, since) {
   const range = since ? [`${since}^..${ref}`] : [ref];
-  let r = git(repo.root, ['log', '--no-renames', '--name-only', '--format=COMMIT%x09%H%x09%ct', ...range, '--', dir], 120000);
-  if (!r.ok && since) r = git(repo.root, ['log', '--no-renames', '--name-only', '--format=COMMIT%x09%H%x09%ct', ref, '--', dir], 120000);
+  let r = git(repo.root, ['log', '-z', '--no-renames', '--name-only', '--format=COMMIT%x09%H%x09%ct', ...range, '--', dir], 120000);
+  if (!r.ok && since) r = git(repo.root, ['log', '-z', '--no-renames', '--name-only', '--format=COMMIT%x09%H%x09%ct', ref, '--', dir], 120000);
   if (!r.ok) return null;
   const commits = [];
-  for (const l of r.out.split('\n')) {
-    if (l.startsWith('COMMIT\t')) { const [, sha, ct] = l.split('\t'); commits.push({ sha, ct: Number(ct), files: new Set() }); }
-    else if (l && commits.length) commits[commits.length - 1].files.add(l);
+  for (const l of zTokens(r.out)) {
+    if (/^COMMIT\t[0-9a-f]+\t\d+$/.test(l)) { const [, sha, ct] = l.split('\t'); commits.push({ sha, ct: Number(ct), files: new Set() }); }
+    else if (commits.length) commits[commits.length - 1].files.add(l);
   }
   return commits;
 }
@@ -1875,12 +1880,12 @@ function checkReviews(repo, w, b) {
   const files = DOCTRINE_FILES.filter((f) => isFile(path.join(repo.root, f)));
   if (!dirs.length && !files.length) return check('reviews', L, 'na', 'no doctrine or tool paths in this repo');
   if (!w) return check('reviews', L, 'warn', NO_WINDOW);
-  const r = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '--name-only']);
+  const r = git(repo.root, ['log', '-z', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '--name-only']);
   if (!r.ok) return check('reviews', L, 'warn', 'git log failed');
   const touched = new Set();
   let ct = 0;
-  for (const l of lines(r.out)) {
-    if (l.startsWith('@@')) { ct = Number(l.slice(2)); continue; }
+  for (const l of zTokens(r.out)) {
+    if (/^@@\d+$/.test(l)) { ct = Number(l.slice(2)); continue; }
     if (inWindow(ct, w) && (dirs.some((d) => l.startsWith(d + '/')) || files.includes(l))) touched.add(l);
   }
   if (!touched.size) return check('reviews', L, 'pass', 'no doctrine or tool path changed in the window');

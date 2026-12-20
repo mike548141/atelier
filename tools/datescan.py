@@ -631,19 +631,25 @@ def _iter_physical_lines_fh(fh):
 
     def feed(text: str):
         nonlocal lineno, pending, truncated
-        while text:
-            nl = text.find("\n")
-            piece, text = (text, "") if nl == -1 else (text[:nl], text[nl + 1:])
+        # 160/660 LN2: walk an offset through `text`. Re-slicing the rest of
+        # the decoded chunk once per line copied it again for every line, a
+        # cost quadratic in the lines per chunk (the 110/140 defect).
+        start, size = 0, len(text)
+        while start < size:
+            nl = text.find("\n", start)
+            end = size if nl == -1 else nl
             room = _MAX_LINE_BYTES - len(pending)
             if room > 0:
-                pending += piece[:room]
-            if len(piece) > max(room, 0):
+                pending += text[start:min(end, start + room)]
+            if end - start > max(room, 0):
                 truncated = True
-            if nl != -1:
-                yield lineno, pending, truncated
-                lineno += 1
-                pending = ""
-                truncated = False
+            if nl == -1:
+                break
+            start = nl + 1
+            yield lineno, pending, truncated
+            lineno += 1
+            pending = ""
+            truncated = False
 
     while True:
         chunk = fh.read(_READ_CHUNK_BYTES)

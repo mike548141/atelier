@@ -688,7 +688,7 @@ def _render_advisory(advisory: list[Finding], over_cap: int = 0) -> list[str]:
              "a leak of the",
              "   write tool's own syntax into a record, doc or memory."]
     for f in sorted(advisory, key=lambda x: (x.path, x.line)):
-        lines.append(f"     {f.path}:{f.line}  [advisory/{f.kind}] "
+        lines.append(f"     {report.safe_text(f.path)}:{f.line}  [advisory/{f.kind}] "
                      f"{f.match!r} → {f.detail}")
     if over_cap:
         lines.append(report.over_cap_line(over_cap, MAX_MATERIALIZED_FINDINGS,
@@ -726,7 +726,8 @@ def render_human(findings: list[Finding], tally: "Tally | None" = None) -> str:
     lines = [report.findings_head("conflictscan", len(blocking) + over_cap,
                                   tail=" — commit blocked.")]
     for f in sorted(blocking, key=lambda x: (x.path, x.line)):
-        lines.append(f"  {f.path}:{f.line}  [{f.kind}] {f.match!r} → {f.detail}")
+        # 160/760 QP9: a staged file name can carry terminal controls.
+        lines.append(f"  {report.safe_text(f.path)}:{f.line}  [{f.kind}] {f.match!r} → {f.detail}")
     if over_cap:
         lines.append(report.over_cap_line(over_cap, MAX_MATERIALIZED_FINDINGS))
     if tally is not None:
