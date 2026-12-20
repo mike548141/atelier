@@ -50,3 +50,10 @@
       application session in this repo after his word; its diff earns its
       own cold pass. Verdict, folded sibling and review log:
       `docs/reviews/2026-11-14-0154-ccclose-running-state-cold.md`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LV1 LV3 LV4 — the parent-
+        clock test is removed from `runningVerdict` and from the code comment, design note
+        and man page (LV1); the census figures have one dated home in the design note, with
+        population, date and limits, and the code, man page and `cclive.design.md` point at
+        it (LV3; the 2026-11 CHANGELOG entries are history and left as written); the 0 s
+        floor, the 90 s switch to minutes and a fresh foreground agent with no result are
+        pinned (LV4). LV2 stays a choice. Re-check owed, in a drain he orders.

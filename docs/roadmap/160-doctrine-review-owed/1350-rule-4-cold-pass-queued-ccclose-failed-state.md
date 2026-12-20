@@ -55,3 +55,12 @@
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): FA1 — an agent with
         records after its `failed` notification reads running, cut, or (finished) never
         consumed, never `failed`. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): FA2 FA10 FA3 FA4 FA5 FA6 —
+        a foreground agent whose launch result is an error, with no notification, warns
+        instead of reading reported (FA10); the census of record in the design note says
+        the 50 are agents whose latest notification is failed and names the 47 resumed and
+        completed (FA2), and is the one home the other surfaces point at (FA5); the design
+        note's check and cut rows name the failed notification (FA3); the 2026-11-10
+        CHANGELOG entry says sixth state (FA4); the failed line names a transcript ending on
+        `end_turn` or a launch result (FA6). FA7, FA8, FA9 stay choices. Re-check owed, in a
+        drain he orders.

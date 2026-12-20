@@ -84,10 +84,10 @@ orchestrator in one repo with a worker in another shows in both. A `cwd` under n
 scanned repo goes in an *elsewhere* group: dropped, it would be the blank that
 reads as nothing.
 
-**Live means written within `FRESH_MS`.** Ten minutes, `ccclose`'s bound from a
-census of 3,587 agent logs in which 99.9% of gaps between records were 600 s or
-less. It is imported, not re-declared, so the two tools cannot disagree about what
-"still running" means. `--fresh <minutes>` widens it for a question like "who was
+**Live means written within `FRESH_MS`.** Ten minutes, `ccclose`'s bound from
+the census of record in `ccclose.design.md` (check 12), in which 99.9% of gaps
+between records were 600 s or less. It is imported, not re-declared, so the
+two tools cannot disagree about what "still running" means. `--fresh <minutes>` widens it for a question like "who was
 here this past hour".
 
 **The agent walk is bounded by the parent.** A session's `subagents/` directory is

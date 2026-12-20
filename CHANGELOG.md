@@ -5,6 +5,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `ccclose`'s agent check says what decides it, and its census has one home, `160/1260`, `160/1350`)
+- **An error launch is not a report.** A foreground agent whose launch `tool_result` was an error, with
+  no notification, read `reported`, a pass. It now warns: the harness's own result says it reported
+  nothing (FA10).
+- **A failed line names what argues against it.** When the agent's own transcript ends on `end_turn`, or
+  its launch returned a `tool_result`, the `failed` line now says so (FA6).
+- **The parent-clock test is gone.** "Still running" was described as two tests, but the parent's last
+  record always predates the check, so the second never decided a verdict. It is dropped from the code
+  and the pages (LV1). The age on a running line, its floor at 0 s and its switch to minutes, and a
+  fresh foreground agent with no result, are pinned (LV4).
+- **One census of record.** The figures behind the ten-minute bound and the failed state lived in five
+  places with no date or population. The design note now holds them once, with their date, population
+  and limits, and says the 50 failed agents are those whose latest notification is failed (47 more were
+  resumed and completed); the code, the man page and `cclive.design.md` point at it (LV3, FA5, FA2).
+- **Pages agree.** The design note's check row and cut row name the failed notification (FA3), and the
+  2026-11-10 entry below now calls *failed* the sixth agent state, not the fifth (FA4).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `ccclose`'s delete routes see `/bin/rm`, and the label says what it saw, `160/996`)
 - **The same tool by path is the same route.** `/bin/rm -rf x` and `xargs rm` matched no route, so after
   a refused `rm` they were neither a retry nor a listed delete; `rm`, `rmdir` and `unlink` are now matched
@@ -2068,7 +2086,7 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
   on most commits is noise, not a gate.
 
 ### Added (2026-11-10 — `ccclose` names a failed agent, `210/400`)
-- **`ccclose` check 12 has a fifth agent state, *failed*.** A parent's
+- **`ccclose` check 12 has a sixth agent state, *failed*.** A parent's
   `<status>failed</status>` notification used to read as "a status ccclose does
   not know" and only warn, though a census of 3,587 agents found 50 so recorded,
   none ending on `end_turn`. It is now its own state: a fail, judged before the

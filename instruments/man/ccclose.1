@@ -377,16 +377,16 @@ A
 .B failed
 notification with no record of the agent after it, whatever the agent's own
 transcript or launch result says: the parent's own word that it died.
-In a census of 3,587 agents, 50 were so recorded and none ended on
-.BR end_turn .
+The line names what the agent's own records say against it.
 It is its own state, counted apart, never read as unknown.
+A foreground agent whose launch result is an error, with no notification,
+warns: it reported nothing.
 .IP
 No finished final turn and no completed, killed, stopped or failed
 notification, which is one of two states.
 An agent whose transcript is still growing is
 .BR "still running" :
-its last record is under ten minutes old by the clock, and the parent has
-recorded nothing more than ten minutes after it.
+its last record is under ten minutes old by the clock.
 Any other is
 .BR "cut mid-flight" .
 Both fail, since a close under a working agent is the hazard, but only the
@@ -394,9 +394,9 @@ second says the agent is dead.
 An agent resumed after its completed or failed notification (its own records
 are later than it) is judged the same way; one resumed after a failed
 notification that then finished warns, its result never consumed.
-The ten minutes is a bound: in a census of 3,587 agent logs, 99.9% of the
-gaps between records were 600 seconds or less, which is also the longest
-a single foreground command may run.
+The ten minutes is a bound: in the census the design note keeps (its date,
+population and figures), 99.9% of the gaps between records were 600 seconds
+or less, which is also the longest a single foreground command may run.
 A dead agent therefore reads as running for up to ten minutes after its last
 record, and the line says how long ago that was; run
 .B ccclose

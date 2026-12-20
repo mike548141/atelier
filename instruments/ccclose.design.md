@@ -157,7 +157,7 @@ and an absent input never crashes the run.
 | 9 | Reviews queued | doctrine/tool paths changed in the window, and net-new `⏳` lines on the board in the window (per commit and file, added less removed: an edited or moved pointer is not new, `160/870` CL5) | never; a miss is ⚠️ | no board; no doctrine/tool paths in the repo |
 | 10 | Workaround-shaped commands | the transcript's shell commands | never; any hit is ⚠️ | no transcript |
 | 11 | Working tree clean | `git status` | never; dirty is ⚠️ | not a git repo |
-| 12 | Subagents finished | the session's `subagents/` directory beside its transcript, and the parent transcript's `<task-notification>`s and `tool_result`s | an agent with no finished final turn and no completed, killed or stopped notification | no transcript; no `subagents/` directory |
+| 12 | Subagents finished | the session's `subagents/` directory beside its transcript, and the parent transcript's `<task-notification>`s and `tool_result`s | an agent with no finished final turn and no completed, killed, stopped or failed notification, or one with a failed notification and nothing after it | no transcript; no `subagents/` directory |
 | 13 | Scratch folder empty | the scratch folder the transcript's environment attachment records | a file left anywhere in it is ❌ (`320/1170`); only empty folders left is ⚠️ | no transcript; no environment record |
 | 14 | Atelier pin and floor copy current | atelier's `tools/pins.py --json --child <repo>` (fetches origin in the atelier checkout) | the floor copy differs from the floor at the pin, the pin is behind **and** the floor has changed since it, or the pin is ahead, diverged or unknown (`020/470`) | not a child: atelier itself, or no pin or floor stamp in `CLAUDE.md` |
 | 15 | Launched work finished | the process table (`ps -Eww`), and the transcript's Bash calls and harness-tool calls | a live process of the session, a background command no terminal notification ended, a detached launch nothing shows finished, or a harness-started item not ended; **fails closed** | no session id and no transcript |
@@ -285,18 +285,33 @@ live agent, so it is not read as the end.
 |---|---|
 | ✅ reported | finished, and a `completed` notification (or, foreground, the `tool_result`). Also a `completed` notification with no record of the agent after it, whatever its last record is: the harness's own word, and a streamed partial (`stop_reason: null`) after the last tool call does not undo it. A census found 118 such agents, each a ⚠️ no session could clear (`160/920` CV16). |
 | ✅ stopped on purpose | a `killed` or `stopped` notification, whatever the transcript says. Named, never hidden: an orchestrator that stops a duplicate is doing right. |
-| ⚠️ unconsumed | finished by its own transcript, but the parent has no notification: the result was never read. Also a status the tool does not know. |
-| ❌ failed | a `failed` notification with no record of the agent after it, whatever the agent's own transcript or launch `tool_result` says (records after it are a resume, judged as below: `160/1350` FA1): the parent's own word that it died. A census of 3,587 agents found 50 so recorded, none ending on `end_turn`. Its own count, never folded into cut or unknown (210/400). |
-| ❌ still running | no finished final turn and no notification, but the agent's own transcript is still growing: its last record is at most 10 minutes old by the clock (`FRESH_MS`), and the parent has recorded nothing more than 10 minutes after it. Also an agent resumed after its `completed` or `failed` notification that is growing again. |
-| ❌ cut mid-flight | no finished final turn and no completed, killed or stopped notification. Also an agent resumed after its `completed` or `failed` notification (records later than the notification) and cut again; one resumed after `failed` that then finished is ⚠️, its result never consumed. |
+| ⚠️ unconsumed | finished by its own transcript, but the parent has no notification: the result was never read. Also a status the tool does not know, and a foreground agent whose launch `tool_result` is an error, with no notification: the harness's own result says it reported nothing (`160/1350` FA10). |
+| ❌ failed | a `failed` notification with no record of the agent after it, whatever the agent's own transcript or launch `tool_result` says (records after it are a resume, judged as below: `160/1350` FA1): the parent's own word that it died. The line names what the agent's own records say against it: a transcript ending on `end_turn`, a launch `tool_result` (`160/1350` FA6). The census of record below found 50 so recorded. Its own count, never folded into cut or unknown (210/400). |
+| ❌ still running | no finished final turn and no notification, but the agent's own transcript is still growing: its last record is at most 10 minutes old by the clock (`FRESH_MS`). A second test against the parent's last record was dropped: the parent's records all predate the check, so it never decided a verdict (`160/1260` LV1). Also an agent resumed after its `completed` or `failed` notification that is growing again. |
+| ❌ cut mid-flight | no finished final turn and no completed, killed, stopped or failed notification. Also an agent resumed after its `completed` or `failed` notification (records later than the notification) and cut again; one resumed after `failed` that then finished is ⚠️, its result never consumed. |
 | ➖ | no transcript, or no `subagents/` directory ("not applicable", never a pass) |
 
-Ten minutes is a bound from a census of 3,587 real agent logs (881,904 gaps
-between consecutive records): 99% of gaps are 83 s or less, 99.9% are 600 s or
-less, and 600 s is the longest one foreground command may run. A dead agent
-therefore reads as running for up to that long, and its line says how long
-ago it last wrote. Running fails the check like cut, because a close under a
-working agent is the hazard, but never calls a live agent dead (210/380).
+Ten minutes is a bound from the census of record below: 99.9% of gaps
+between records were 600 s or less, and 600 s is the longest one foreground
+command may run. A dead agent therefore reads as running for up to that long,
+and its line says how long ago it last wrote. Running fails the check like
+cut, because a close under a working agent is the hazard, but never calls a
+live agent dead (210/380).
+
+**The census of record** (the one home of these figures; the code comment,
+the man page and `cclive.design.md` point here, `160/1260` LV3, `160/1350`
+FA5). Taken 2026-11-09 by queue run `d0ca5d24` over every agent log under the
+transcript store on the author's machine, counts only (`210/070`, `210/380`,
+`210/400`): 3,587 agent logs; 881,904 gaps between consecutive records, 99% of
+them 83 s or less and 99.9% 600 s or less; by the parent's latest
+notification, 50 `failed`, none of which ends on `end_turn`. That 50 counts
+agents whose *latest* notification is `failed`: a later count (2026-11-22, the
+`160/1350` cold pass) found 47 more agents that carry a `failed` notification
+and end on `end_turn`, resumed after it and completed (FA2). The command that
+took the census was not kept, so it is not re-runnable as written, and the
+store has grown since (3,915 agent logs on 2026-11-22); one estate's figures,
+not a constant for another. The 600 s foreground limit is the harness's own,
+as its Bash tool states it, and may change with a release.
 
 The check is ❌ when any agent is cut, running or failed, else ⚠️ when any is unconsumed, else ✅.
 Its line prints every count, zeros included (`N agent(s) · R reported · S

@@ -991,7 +991,7 @@ async function readTranscript(file) {
   const t = {
     first: null, last: null, turn: 0, midTurn: 0, models: new Set(),
     asks: [], asksTotal: 0, bypasses: [], bypassesTotal: 0,
-    notes: new Map(), toolResults: new Map(),
+    notes: new Map(), toolResults: new Map(), toolErrors: new Set(),
     // What the session did to PRs and worktrees, from its own commands (see
     // the identifiers section): pend holds a command until its result lands.
     prs: new Map(), worktrees: [], unresolvedAdds: 0, pend: new Map(),
@@ -1035,6 +1035,7 @@ async function readTranscript(file) {
       for (const b of o.message.content) {
         if (b && b.type === 'tool_result' && b.tool_use_id) {
           t.toolResults.set(b.tool_use_id, Number.isFinite(ms) ? ms : null);
+          if (b.is_error) t.toolErrors.add(b.tool_use_id);
           noteLaunchResult(t, b.tool_use_id, b, o);
           noteStartupResult(t.startup, b, o, ms);
           noteQuestionResult(t, b.tool_use_id, b, o);
@@ -1929,10 +1930,10 @@ const SHORT = 7;
 const STOP_STATUS = new Set(['killed', 'stopped']);
 
 // How long an agent's transcript may sit silent and still be read as running.
-// Ten minutes, from a census of 3,587 real agent logs (881,904 gaps between
-// consecutive records): the 99th percentile gap is 83 s, the 99.9th is 600 s,
-// and 600 s is also the longest a single foreground command may run, so a
-// working agent waiting on one is silent for at most that. Past it, the
+// Ten minutes, from the census of record in ccclose.design.md (check 12, "The
+// census of record": its date, population and figures live there alone,
+// 160/1260 LV3): 99.9% of gaps between records fell at or under 600 s, which
+// is also the harness's limit on one foreground command. Past it, the
 // transcript is more likely stalled or dead than slow. It is a bound, not a
 // measurement of any one agent: a dead agent reads as running for this long
 // after its last record, and the line says how long ago that was.
@@ -1964,14 +1965,12 @@ async function readAgent(file) {
 }
 
 // Still running: no end of any kind in the parent, and the agent's own
-// transcript still growing. "Growing" is two tests against evidence in the data:
-// its last record is recent by the clock, and the parent has not recorded
-// anything FRESH_MS after it (a parent that carried on while the agent stayed
-// silent has seen the agent stall). A parent idle while its agent works, or the
-// checking session itself, passes both.
+// transcript still growing, which is one test: its last record is at most
+// FRESH_MS old by the clock. A test against the parent's last record was
+// dropped (160/1260 LV1): every parent record is written before the check
+// runs, so it could only bite on a record stamped later than the clock.
 function runningVerdict(a, parent, now) {
   if (a.lastTs === null || now - a.lastTs > FRESH_MS) return null;
-  if (parent.last !== null && parent.last - a.lastTs > FRESH_MS) return null;
   const secs = Math.max(0, Math.round((now - a.lastTs) / 1000));
   const ago = secs < 90 ? `${secs} s` : `${Math.round(secs / 60)} min`;
   return { state: 'running', status: 'fail',
@@ -1997,24 +1996,35 @@ function judgeAgent(a, parent, now = Date.now(), nestedResults = null) {
   const inParent = !!tu && parent.toolResults.has(tu);
   const inNested = !!tu && !inParent && !!nestedResults && nestedResults.has(tu);
   const hasResult = foreground && (inParent || inNested);
+  // The launch's own result is an error: the harness says the agent did not
+  // report (160/1350 FA10).
+  const launchErr = hasResult && inParent && !!parent.toolErrors && parent.toolErrors.has(tu);
   const flagSays = a.meta.finished === true && !finished
     ? '; the harness marks it finished, which its transcript does not show' : '';
   if (note && STOP_STATUS.has(note.status)) {
     return { state: 'stopped', status: 'pass', end: `stopped on purpose (${note.status} notification)` };
   }
-  // A failed notification is the parent's own word that the agent died. A
-  // measurement of 3,587 agents found 50 so recorded, none ending on end_turn,
-  // so it is its own state rather than an unknown status (210/400). It comes
-  // before the launch's tool_result: a failed foreground agent still returns one.
+  // A failed notification is the parent's own word that the agent died, so it
+  // is its own state rather than an unknown status (210/400; the census figures
+  // are in the design note's census of record, 160/1350 FA5). It comes before
+  // the launch's tool_result: a failed foreground agent still returns one. What
+  // its own records say against it is named on the line (FA6).
   // Records after it mean the agent was resumed, so the note is no longer its
   // end (160/1350 FA1): the completed branch's resume test, applied here too.
   if (note && note.status === 'failed') {
     const resumed = note.ts !== null && a.lastTs !== null && a.lastTs > note.ts;
-    if (!resumed) return { state: 'failed', status: 'fail', end: 'failed (the parent recorded a failed notification)' };
+    if (!resumed) {
+      const against = [finished ? 'its own transcript ends on end_turn' : null, hasResult ? 'its launch returned a tool_result' : null].filter(Boolean);
+      return { state: 'failed', status: 'fail', end: `failed (the parent recorded a failed notification${against.length ? `, though ${against.join(' and ')}` : ''})` };
+    }
     if (finished) return { state: 'unconsumed', status: 'warn', end: 'resumed after its failed notification and finished, but the parent has no later notification (result never consumed)' };
     const run = runningVerdict(a, parent, now);
     if (run) return run;
     return { state: 'cut', status: 'fail', end: 'resumed after its failed notification and cut mid-flight' };
+  }
+  if (launchErr && !note) {
+    return { state: 'unconsumed', status: 'warn',
+      end: `its launch returned an error and the parent has no notification, so it reported nothing${finished ? '' : '; its own transcript stops short of end_turn'}` };
   }
   if (hasResult) {
     return { state: 'reported', status: 'pass',

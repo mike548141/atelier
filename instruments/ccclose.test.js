@@ -953,7 +953,7 @@ test('a running agent alone fails the check but is never called cut', () => {
   assert.doesNotMatch(c.items.join('\n'), /cut mid-flight:/);
 });
 
-test('judgeAgent: the freshness test reads the agent clock and the parent clock, and a boundary is fresh', () => {
+test('judgeAgent: the freshness test reads the agent clock, not the parent\'s, and a boundary is fresh (160/1260 LV1)', () => {
   const T = Date.parse('2026-01-01T00:00:00Z');
   const agentAt = (lastTs, extra = {}) => ({ id: 'z1', meta: {}, stop: null, blocks: ['tool_use'], assistants: 1, lastTs, ...extra });
   const parent = (last) => ({ notes: new Map(), toolResults: new Map(), last });
@@ -961,8 +961,8 @@ test('judgeAgent: the freshness test reads the agent clock and the parent clock,
   // Exactly FRESH_MS silent is still running; a millisecond more is cut.
   assert.equal(cc.judgeAgent(agentAt(T - F), parent(T), T).state, 'running');
   assert.equal(cc.judgeAgent(agentAt(T - F - 1), parent(T), T).state, 'cut');
-  // The parent carried on for more than FRESH_MS after the agent's last record: stalled, though the clock is near.
-  assert.equal(cc.judgeAgent(agentAt(T - 1000), parent(T + F), T).state, 'cut');
+  // The parent's last record plays no part: even one stamped past the clock leaves a fresh agent running.
+  assert.equal(cc.judgeAgent(agentAt(T - 1000), parent(T + F), T).state, 'running');
   // A parent idle while its agent works (parent last long before the agent's) is no evidence against it.
   assert.equal(cc.judgeAgent(agentAt(T - 1000), parent(T - 3 * F), T).state, 'running');
   // No record time at all is no evidence of growth.
@@ -971,6 +971,52 @@ test('judgeAgent: the freshness test reads the agent clock and the parent clock,
   assert.equal(cc.judgeAgent(agentAt(T, { stop: 'end_turn', blocks: ['text'] }), parent(T), T).state, 'unconsumed');
   const stopped = { ...parent(T), notes: new Map([['z1', { status: 'killed', ts: T }]]) };
   assert.equal(cc.judgeAgent(agentAt(T), stopped, T).state, 'stopped');
+});
+
+test('judgeAgent: the age on a running line never goes negative and turns to minutes at 90 s (160/1260 LV4)', () => {
+  const T = Date.parse('2026-01-01T00:00:00Z');
+  const agentAt = (lastTs, meta = {}) => ({ id: 'z1', meta, stop: null, blocks: ['tool_use'], assistants: 1, lastTs });
+  const parent = { notes: new Map(), toolResults: new Map(), last: T };
+  const end = (lastTs, meta) => cc.judgeAgent(agentAt(lastTs, meta), parent, T).end;
+  // A record stamped after the check (clock skew) reads 0 s, never a negative age.
+  assert.match(end(T + 5000), /last grew 0 s ago/);
+  assert.match(end(T - 89000), /last grew 89 s ago/);
+  assert.match(end(T - 90000), /last grew 2 min ago/);
+  // A fresh foreground agent with no tool_result on its launch is running, not cut.
+  const fg = cc.judgeAgent(agentAt(T - 30000, { requestShape: 'foreground', toolUseId: 'toolu_z1' }), parent, T);
+  assert.deepEqual([fg.state, fg.status], ['running', 'fail']);
+});
+
+test('judgeAgent: a failed line names what its own records say against it (160/1350 FA6)', () => {
+  const T = Date.now();
+  const note = { notes: new Map([['z1', { status: 'failed', ts: T }]]), last: T };
+  const ag = (o = {}) => ({ id: 'z1', meta: { requestShape: 'foreground', toolUseId: 'toolu_z1' }, stop: null, blocks: ['tool_use'], lastTs: T - 1000, assistants: 1, ...o });
+  assert.equal(cc.judgeAgent(ag(), { ...note, toolResults: new Map() }, T).end, 'failed (the parent recorded a failed notification)');
+  assert.equal(cc.judgeAgent(ag({ stop: 'end_turn', blocks: ['text'] }), { ...note, toolResults: new Map([['toolu_z1', T]]) }, T).end,
+    'failed (the parent recorded a failed notification, though its own transcript ends on end_turn and its launch returned a tool_result)');
+});
+
+test('judgeAgent: a foreground launch whose result is an error, with no notification, is not reported (160/1350 FA10)', () => {
+  const T = Date.now();
+  const ag = (o = {}) => ({ id: 'z1', meta: { requestShape: 'foreground', toolUseId: 'toolu_z1' }, stop: 'tool_use', blocks: ['tool_use'], lastTs: T - 3 * cc.FRESH_MS, assistants: 1, ...o });
+  const parent = (err) => ({ notes: new Map(), toolResults: new Map([['toolu_z1', T]]), toolErrors: new Set(err ? ['toolu_z1'] : []), last: T });
+  const bad = cc.judgeAgent(ag(), parent(true), T);
+  assert.deepEqual([bad.state, bad.status], ['unconsumed', 'warn']);
+  assert.match(bad.end, /^its launch returned an error and the parent has no notification, so it reported nothing; its own transcript stops short of end_turn$/);
+  // A result that is not an error still reports.
+  assert.equal(cc.judgeAgent(ag(), parent(false), T).state, 'reported');
+});
+
+test('check 12 reads an error launch result end to end (160/1350 FA10)', () => {
+  const w = world();
+  const root = repo(w);
+  const sid = 'sess-fa10';
+  agent(w, sid, 'e5555555', { turns: cutTurns, description: 'foreground, errored', shape: 'foreground', toolUseId: 'toolu_fgerr' });
+  transcript(w, sid, [{ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_fgerr', content: 'agent error', is_error: true }] } }]);
+  const c = json(w, root, ['--session', sid]).by.subagents;
+  assert.equal(c.counts.reported, 0);
+  assert.equal(c.counts.unconsumed, 1);
+  assert.notEqual(c.status, 'pass');
 });
 
 test('an agent resumed after its completed notification is running while it grows, cut once it goes quiet', () => {
