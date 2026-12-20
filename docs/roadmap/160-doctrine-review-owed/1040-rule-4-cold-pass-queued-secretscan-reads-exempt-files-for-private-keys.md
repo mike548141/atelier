@@ -65,3 +65,15 @@
       Recommended routing: XK1–XK3, XK6–XK8, XK10, XK11 and XK13–XK16 to one
       fix item on `secretscan` with a re-pass on the fix; XK4, XK9 and XK12
       to a ruling item; XK5 to `115/050`.
+      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): XK1 — the
+        one-line body strip no longer removes `+` (a base64 character); the
+        `"..." + "..."` operator goes as a quote-to-quote unit, so the
+        `\n`-escaped form `json.dumps` writes is read for every key form.
+        XK2 — the one-line search finds each label's END once with
+        `str.find` (linear, was quadratic in BEGIN markers), and the two
+        trailer patterns end in one `\s*` and an optional group (linear on a
+        padded line). Tests: JSON and `repr` shapes for five forms, `+`
+        joins on one line, and a time budget on the three hostile shapes.
+        Probed 24 child repos read-only, before and after: 24 give the same
+        exit code and the same advisory count. XK3 and the choices (XK4 XK5
+        XK6 XK9 XK12) untouched. Re-check owed, in a drain he orders.

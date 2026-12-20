@@ -1723,6 +1723,10 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
 # joined run is capped at `EXEMPT_RUN_MAX_CHARS` (the PEM bound, ~150 KiB), and
 # a hit is held as a redacted `Finding` through `_record`, so the findings cap
 # applies. The key is never printed: an excerpt carries a length and a form.
+# Time is bounded too, linear in the line (XK2, 160/1040): the one-line PEM
+# search finds each label's END with `str.find` once, never a lazy regex that
+# retries from every BEGIN, and no pattern ends in two `\s*` either side of an
+# optional group (quadratic to reject on a padded line).
 EXEMPT_RUN_MIN_DECODED = 100
 EXEMPT_RUN_MIN_CHARS = (EXEMPT_RUN_MIN_DECODED * 4 + 2) // 3
 EXEMPT_FRAG_MIN = 16
@@ -1734,22 +1738,26 @@ EXEMPT_RUN_MAX_CHARS = PEM_MAX_BODY_LINES * PEM_MAX_LINE
 OPENSSH_MAGIC = b"openssh-key-v1\x00"
 
 _PEM_PRIV_BEGIN_RX = re.compile(r"-----BEGIN ((?:[A-Z0-9]+ )*PRIVATE KEY)-----")
-_PEM_PRIV_ONELINE_RX = re.compile(
-    r"-----BEGIN ((?:[A-Z0-9]+ )*PRIVATE KEY)-----(.*?)-----END \1-----")
-_ESCAPES_RX = re.compile(r"\\[nrt]|[\s\"'+\\]")
+# What a one-line PEM body may carry that is not base64: source escapes,
+# quotes, whitespace, and the `"..." + "..."` operator between two literals.
+# The operator is stripped as a quote-plus-quote unit, never `+` alone: `+` is
+# a base64 character, and stripping it corrupted every real body (XK1,
+# 160/1040), so the `\n`-escaped one-line form `json.dumps` writes was missed.
+_CONCAT_RX = re.compile(r"""["']\s*\+\s*["']""")
+_ESCAPES_RX = re.compile(r"\\[nrt]|[\s\"'\\]")
 # A whole line that is one (optionally quoted) base64 fragment: `"MIIE..."`,
 # `    "MIIE...\n"  # why`, `MIIE...` (a raw PEM body line). Group 2 is the
 # fragment, 4 is the trailer that says whether the literal goes on.
 _FRAG_RX = re.compile(
     r"""^\s*(?:[A-Za-z]{0,2}["'])?([A-Za-z0-9+/]+={0,2})((?:\\[nrt])*)"""
-    r"""["']?\s*([+,)\\]*)\s*(?:\#.*)?$""")
+    r"""["']?\s*(?:([+,)\\]+)\s*)?(?:\#.*)?$""")
 # What may follow the last fragment of a line that has other text before it
 # (`KEY = ("MIIE...`): a closing quote, line-continuation punctuation, a comment.
 # Matched against the text AFTER the run, never searched for across the line: a
 # search that fails after a long run retries from every position inside it,
 # which is quadratic on an overlong line (found by the 6 MB test below).
 _TAIL_AFTER_RX = re.compile(
-    r"""((?:\\[nrt])*)["']?\s*([+,)\\]*)\s*(?:\#.*)?$""")
+    r"""((?:\\[nrt])*)["']?\s*(?:([+,)\\]+)\s*)?(?:\#.*)?$""")
 _LONG_FRAG_RX = re.compile(r"[A-Za-z0-9+/]{%d,}={0,2}" % EXEMPT_FRAG_MIN)
 _RUN_RX = re.compile(r"[A-Za-z0-9+/]{%d,}={0,2}" % EXEMPT_RUN_MIN_CHARS)
 
@@ -1834,6 +1842,29 @@ def _pem_private_hit(label: str, body: str) -> str | None:
     return f"<PEM {label} block, {len(raw)} bytes decoded>" if ok else None
 
 
+def _oneline_pem(text: str):
+    """`(label, body)` for the first `-----BEGIN <label>-----` on the line
+    that has a `-----END <label>-----` after it, the body being the text
+    between it and the first such END; else None. What the lazy regex
+    `BEGIN (label)-----(.*?)-----END \\1-----` found, in linear time: each
+    label's next END is found once and reused by every BEGIN before it, so a
+    line of BEGIN markers with no END costs one pass, not one per marker."""
+    next_end = {}
+    for m in _PEM_PRIV_BEGIN_RX.finditer(text):
+        label = m.group(1)
+        q = next_end.get(label, -1)
+        if q is not None and q < m.end():
+            q = text.find(f"-----END {label}-----", m.end())
+            q = next_end[label] = None if q < 0 else q
+        if q is not None:
+            return label, text[m.end():q]
+    return None
+
+
+def _oneline_body(body: str) -> str:
+    return _ESCAPES_RX.sub("", _CONCAT_RX.sub("", body))
+
+
 def _bare_run_hit(run: str) -> str | None:
     if len(run) < EXEMPT_RUN_MIN_CHARS:
         return None
@@ -1883,9 +1914,9 @@ def exempt_key_hits(items):
             if got:
                 yield got
 
-        one = _PEM_PRIV_ONELINE_RX.search(text) if "PRIVATE KEY-----" in text else None
+        one = _oneline_pem(text) if "PRIVATE KEY-----" in text else None
         if one:
-            hit = _pem_private_hit(one.group(1), _ESCAPES_RX.sub("", one.group(2)))
+            hit = _pem_private_hit(one[0], _oneline_body(one[1]))
             if acc:
                 got = flush()
                 if got:
@@ -1920,7 +1951,7 @@ def exempt_key_hits(items):
             # Padding ends a base64 value, but inside an open PEM block the
             # run is judged at the END line, after (a) has had its say.
             ends = ((frag.group(1).endswith("=") and pem_label is None)
-                    or "," in frag.group(3) or ")" in frag.group(3))
+                    or "," in (frag.group(3) or "") or ")" in (frag.group(3) or ""))
             if ends or acc_len > EXEMPT_RUN_MAX_CHARS:
                 got = flush()
                 if got:
@@ -1949,7 +1980,8 @@ def exempt_key_hits(items):
         if after:
             run = _drop_escape_lead(text, last.start(), last.group(0))
             tail_start = last.start()
-            if "," in after.group(2) or ")" in after.group(2) or run.endswith("="):
+            punct = after.group(2) or ""
+            if "," in punct or ")" in punct or run.endswith("="):
                 hit = _bare_run_hit(run)
                 if hit and not (covered[0] < lineno <= covered[1]):
                     yield lineno, hit

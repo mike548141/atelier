@@ -2840,6 +2840,41 @@ class ExemptPem(ExemptPrivateKeyBase):
         _c, hits, _o = self.exempt_hits(many)
         self.assertEqual(1, len(hits), "fragments between quoted header lines")
 
+    def test_the_one_line_escaped_form_json_writes_is_a_hit(self):
+        # XK1 (160/1040): `+` is a base64 character. Stripping it from a
+        # one-line body corrupted every real key, so the form `json.dumps`
+        # writes (a `\n` every 64 characters: a service-account file, a
+        # Kubernetes value, a `.env` line) was missed. Each body here carries
+        # a `+`, so the test pins the one-line path, not the bare-run rescue.
+        def pem(label, raw):
+            s = b64(raw)
+            self.assertIn("+", s, "the body must carry the character at issue")
+            return (f"-----BEGIN {label}-----\n"
+                    + "\n".join(s[i:i + 64] for i in range(0, len(s), 64))
+                    + f"\n-----END {label}-----\n")
+        for label, raw in (("PRIVATE KEY", synthetic_private_der("RSA_PKCS8")),
+                           ("RSA PRIVATE KEY", synthetic_private_der("RSA_PKCS1")),
+                           ("EC PRIVATE KEY", synthetic_private_der("EC_SEC1")),
+                           ("PRIVATE KEY", synthetic_private_der("ED_PKCS8")),
+                           ("ENCRYPTED PRIVATE KEY", encrypted_pkcs8())):
+            for shape, line in (
+                    ("json.dumps", json.dumps({"private_key": pem(label, raw)})),
+                    ("python repr", "KEY = " + repr(pem(label, raw)))):
+                with self.subTest(label=label, shape=shape):
+                    _c, hits, _o = self.exempt_hits([line])
+                    self.assertEqual(1, len(hits))
+                    self.assertIn(f"PEM {label} block", hits[0]["excerpt"])
+
+    def test_literals_joined_by_plus_on_one_line_are_still_read(self):
+        # Why `+` was in the strip at all: `"..." + "..."` on one line. The
+        # operator goes as a unit, quote to quote.
+        s = b64(synthetic_private_der("EC_PKCS8"))
+        line = ('PEM = "-----BEGIN PRIVATE KEY-----\\n" + "' + s[:60] + '" + "'
+                + s[60:] + '\\n-----END PRIVATE KEY-----"')
+        _c, hits, _o = self.exempt_hits([line])
+        self.assertEqual(1, len(hits))
+        self.assertIn("PEM PRIVATE KEY block", hits[0]["excerpt"])
+
     def test_one_block_is_reported_once_not_as_pem_and_as_bare_run(self):
         # The RSA body is well over the bare-run floor, so (b) sees it too.
         _c, hits, _o = self.exempt_hits(
@@ -3038,6 +3073,26 @@ class ExemptBoundary(ExemptPrivateKeyBase):
         self.put("fixtures/t.py", [f'K = "{s}{"A" * (6 * 1024 * 1024)}"'])
         _c, out = self.run_scan()
         self.assertEqual([EXEMPT_RULE], [f["rule"] for f in out["findings"]])
+
+    def test_hostile_lines_cost_linear_time(self):
+        # XK2 (160/1040): a lazy BEGIN...END regex retried from every BEGIN
+        # (quadratic in markers: 2 000 took ~1 s, so 8 000 took ~16 s), and a
+        # trailer of two `\s*` either side of an optional group was quadratic
+        # to reject on a padded line (~0.5-0.9 s a line at the 4 096 bound).
+        # Each shape below cost tens of seconds before the fix and
+        # milliseconds after; the budget is wide so a loaded machine passes.
+        import time
+        shapes = {
+            "BEGIN markers, no END": ["-----BEGIN PRIVATE KEY-----" * 8000],
+            "quote and padding": ['"A' + " " * 4000 + "!"] * 20,
+            "fragment and padding": ["ABCDEFGHIJKLMNOP" + " " * 4000 + "!"] * 20,
+        }
+        for name, lines in shapes.items():
+            with self.subTest(name):
+                t0 = time.monotonic()
+                found = list(ss.exempt_key_hits(enumerate(lines, 1)))
+                self.assertEqual([], found)
+                self.assertLess(time.monotonic() - t0, 3.0)
 
     def test_the_findings_cap_applies(self):
         key = b64(synthetic_private_der("EC_SEC1"))

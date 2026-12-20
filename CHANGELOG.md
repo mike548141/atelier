@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `secretscan` reads a one-line key in an exempt file, in linear time, `160/1040` XK1 XK2)
+- **A JSON-escaped private key in an exempt file is now read.** The one-line PEM path stripped `+` from
+  the body before decoding, to undo `"..." + "..."` on one line; `+` is a base64 character, so nearly
+  every real key failed to decode and the `\n`-escaped form `json.dumps` writes (a service-account file,
+  a Kubernetes value, a `.env` line) was missed. The operator is now stripped quote to quote.
+- **The check is linear in the line, as its comment said.** The one-line search retried from every
+  `BEGIN` marker (2 000 markers took about a second); it now finds each label's `END` once. The two
+  fragment patterns no longer end in two `\s*` either side of an optional group, which was quadratic to
+  reject on a padded line.
+- **Adopter action.** None. The rule stays advisory: the exit code does not move. Over 24 child repos the
+  exit code and the advisory count were the same before and after.
+
 ### Changed (2026-12-14 — `/atelier:repo create` and `hook` after a real run, `260/030`)
 - The scaffold was run end to end for the first time, in bundled mode from a stand-in plugin install, then
   through a plugin update. The skill text now says what the run showed: the plugin carries no `version`

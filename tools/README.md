@@ -907,7 +907,7 @@ placeholder body, a certificate or a public key cannot trip it:
 
 | Shape | A hit when |
 |---|---|
-| A PEM block | any `-----BEGIN ... PRIVATE KEY-----` label, a body of pure base64 on consecutive lines (raw, or quoted fragments), and the decoded bytes are a private key's DER outline. `OPENSSH PRIVATE KEY` needs a body that opens `openssh-key-v1\0`; `ENCRYPTED PRIVATE KEY` needs the encrypted PKCS#8 outline. A header alone, a truncated or random body, a Proc-Type (traditional encrypted) block and a closed `CERTIFICATE` are not hits |
+| A PEM block | any `-----BEGIN ... PRIVATE KEY-----` label, a body of pure base64 on consecutive lines (raw, or quoted fragments) or on one line (with `\n` escapes, as `json.dumps` writes it, or literals joined by `+`), and the decoded bytes are a private key's DER outline. `OPENSSH PRIVATE KEY` needs a body that opens `openssh-key-v1\0`; `ENCRYPTED PRIVATE KEY` needs the encrypted PKCS#8 outline. A header alone, a truncated or random body, a Proc-Type (traditional encrypted) block and a closed `CERTIFICATE` are not hits |
 | A bare base64 run | at least 100 decoded bytes (the floor is a cost bound; the outline is what excludes false positives) that decode to a `SEQUENCE` opening with `INTEGER` 0 or 1, then PKCS#8 (`SEQUENCE{OID..}`, `OCTET STRING`), PKCS#1 or DSA (five or more `INTEGER`s) or SEC1 (`OCTET STRING`, optional `[0]`/`[1]`), the children filling the `SEQUENCE` exactly. A certificate or public key opens with a `SEQUENCE` and matches none |
 
 **Joined fragments.** A Python test writes a key as adjacent quoted strings, one
@@ -927,7 +927,8 @@ blob), so a key is seen if its lines were added together; the CI run reads the
 whole file and prints anything the hook missed. Cost: the file is streamed
 through the 020/370 reader, a joined run is capped at the PEM bound (about 150
 KiB), and a hit is held as a redacted finding under the findings cap, so
-memory stays bounded. An excerpt names the form and the decoded length and
+memory stays bounded; run time is linear in the line (no pattern retries from
+every `BEGIN` marker or across a run of padding). An excerpt names the form and the decoded length and
 never the key. Tests: `tools/test_secretscan.py` (`Exempt*`); the key shapes in
 them are **built at test time** by `synthetic_private_der`, never written down.
 
