@@ -1262,6 +1262,37 @@ class ParseAddedLinesTest(unittest.TestCase):
                 self.git("config", *setting.split("="))
                 self.assertEqual([("x.md", 2, "new")], self.staged())
 
+    def test_an_external_diff_and_forced_colour_do_not_change_what_is_read(self):
+        # 160/760 QP2: the two pins that fail OPEN, not wrong-name, had no
+        # test. A `diff.external` driver replaces git's diff with its own
+        # output (here, nothing), so every guard read no lines and passed;
+        # forced colour wraps each line in escapes, so no line starts `+`.
+        # Each is a common user setting, set here in the fixture repo's own
+        # config; `--no-ext-diff` and `--no-color` are what keep them out.
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        ran = tmp / "ext-ran"
+        script = tmp / "extdiff.sh"
+        script.write_text("#!/bin/sh\ntouch '%s'\n" % ran)
+        script.chmod(0o755)
+        self.put("x.md", "base\n")
+        self.commit_base()
+        self.put("x.md", "base\nnew\n")
+        self.git("add", "-A")
+        for name, settings in (
+                ("external diff", (("diff.external", str(script)),)),
+                ("forced colour", (("color.ui", "always"),
+                                   ("color.diff", "always")))):
+            with self.subTest(name):
+                for key, value in settings:
+                    self.git("config", key, value)
+                try:
+                    self.assertEqual([("x.md", 2, "new")], self.staged())
+                finally:
+                    for key, _ in settings:
+                        self.git("config", "--unset", key)
+        self.assertFalse(ran.exists(), "the external driver never ran")
+
     def test_context_producing_settings_do_not_make_a_legitimate_diff_refused(self):
         # 160/800 SX1: `diff.suppressBlankEmpty=true` prints a blank context
         # line bare, and `diff.interHunkContext` or a `-u3` in GIT_DIFF_OPTS
