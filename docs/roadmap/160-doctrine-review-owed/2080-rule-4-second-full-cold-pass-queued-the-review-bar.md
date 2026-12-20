@@ -102,6 +102,10 @@
       re-check this fix earns is still owed.
       The re-check is briefed on `160/2130`: [`2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md`](../../reviews/2026-12-20-1235-fixed-bound-briefed-by-file-recheck-cold.md),
       2026-12-20, waiting on the principal's approval of the review tier.
+      *No second brief, 2026-12-20 UTC* (a fleet brief-writer, orchestrator session `5ec7b52c`):
+      the one review this item still owes is that re-check, a single pass on `160/2130`, and its
+      brief is the one linked above. The second full pass itself ran 2026-12-13. What else stays
+      open here is the principal's ruling on the merged list (`BV2`–`BV27`, `RB2`–), not a review.
 
       The bar, for the `BV1` fix (its re-check is `160/2130`):
       - **Commitment:** authors are told by this check whether to widen an open pass or queue
