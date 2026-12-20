@@ -2,8 +2,8 @@
       write-time discipline only.** `COMMUNICATION.md` § *Asking for a ruling*
       (landed 2026-08-19) makes the structured device the default channel for
       decisions and rulings. No plane can see whether a session obeyed it:
-      `plainscan` reads committed prose, and an ask lives in the reply, not the
-      repo. The reply plane that once watched agent output is unwired (Mike,
+      `plainscan`, which read committed prose, left the floor on 2026-09-18
+      (`020/360`), and an ask lives in the reply, not the repo anyway. The reply plane that once watched agent output is unwired (Mike,
       2026-08-15) and its remedy — not its detection — is what failed.
       **What is conceivable, stated as conjecture rather than a design:** the
       transcript records tool calls, so device-asks are countable after the

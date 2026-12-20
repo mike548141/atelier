@@ -378,6 +378,13 @@ Some Person
 regex:ACME-\d{4}
 ```
 
+A plain or `forms:` term also matches its plural and plural possessive, always
+on (`320/240`): one optional trailing `s`, so `Term` catches `Terms` and
+`Terms'` (`Term's` was already a match). It is not English pluralisation:
+an `-es` or `-ies` plural (`Boxes`, `Parties`) is missed, and so is the real
+plural of a term already ending in `s`. List such a form as its own term.
+`regex:` terms are used verbatim and never get the suffix.
+
 See `leakscan-terms.example.txt` for a fuller template. **Never commit your real
 list** — it belongs in `~/.claude/`, which travels with you, not with any repo.
 
@@ -841,15 +848,18 @@ It deliberately does **not** flag the safe indirections — `!secret foo` (tiki)
 secret. It skips variable/attribute/call values (`password=admin_password`),
 public-key material (`ssh-ed25519 …`, `public_key:`), **public-key fingerprints**
 (`SHA256:…`, colon-joined hex — public by definition, matched whole-shape so a
-near-miss still flags), and a token in a **published URL's scheme+host+path**
+near-miss still flags), and a token in a **published URL's host+path**
 (320/290, 2026-09-18, tightened same day) — which are the dominant false
 positives in real source, including hyphenated documentation links that
 otherwise read as one long high-entropy run. The exclusion stops at the URL's
 first `?` or `#`: a query string or fragment is exactly where a signed-URL
 credential lives in practice, so it is scored as a live entropy candidate
 throughout, on top of the assigned-secret rule already catching a named key
-there (`?token=…`, `?api_key=…`) regardless of URL shape. A bare `http://`
-glued to a real secret with no host/path shape buys no suppression either.
+there (`?token=…`, `?api_key=…`) regardless of URL shape. The span also starts
+after any userinfo, so a token between `://` and an at-sign is scored too
+(160/320 RC2). A bare `http://` glued to a real secret with no host/path shape
+buys no suppression either, though one trailing slash is enough to give it that
+shape, so the residual is a token in a URL's path, final segment included.
 The fingerprint carve-out was ruled for fingerprints in prose context, so it is
 **off on any line that names a credential key** (`api_key: SHA256:…`,
 `"token": "SHA256:…"`): there the body is scored as an ordinary entropy hit and
@@ -1141,7 +1151,10 @@ no matching closer before end-of-file leaves the REST of that file read as
 still-open, so a later, otherwise-innocent separator downstream also flags —
 the opposite direction from `wrapscan`'s own "unclosed fence" residual, and
 accepted here because a file that opens a conflict and never closes it is
-already the failure this check exists to catch.
+already the failure this check exists to catch. Two more residuals (160/320
+RC7): markers widened by the `conflict-marker-size` gitattribute are never
+flagged, since every shape is exactly seven wide; and a UTF-8 byte-order mark
+before a line-1 opener hides that opener, so only the closer blocks.
 
 Unlike the Markdown-only doc scanners, this one runs over **every tracked
 file type** (matching `secretscan`'s/`leakscan`'s own whole-tree shape,

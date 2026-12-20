@@ -12,6 +12,10 @@ import unicodedata
 import unittest
 from pathlib import Path
 
+# 160/320 RC10: runnable by module name from the repo root
+# (`python3 -m unittest tools.test_conflictscan`), like the other tests.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import conflictscan as cs
 import memprobe
 from test_support_verdict import ThreeStateVerdict

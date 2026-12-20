@@ -199,7 +199,7 @@ class Tally:
     # is what rule (b) says gets produced before the allowance is applied.
     public_key_spans: int = 0
     # The URL carve-out (320/290, 2026-09-18, tightened same day): a token in a
-    # published URL's SCHEME+HOST+PATH is not treated as an entropy candidate —
+    # published URL's HOST+PATH is not treated as an entropy candidate —
     # see `URL_RX`. A query string or fragment is NOT covered — that is where a
     # signed-URL credential actually lives, so it stays live. Counted per span
     # for the same reason as the two above: the widest allowances get the most
@@ -745,9 +745,18 @@ FINGERPRINT_RX = re.compile(
 # bare `http://` glued onto a real credential with no dot and no slash
 # (`http://Gk8xQvie2mNfR7pLzW3dTaHb`) does NOT match, and the value is still
 # scored as an entropy candidate — so gluing a scheme prefix alone buys no
-# suppression.
+# suppression. The guarantee is one character wide, though: one trailing
+# slash (`http://<token>/`) is path-shaped and suppressed, which is the
+# path residual stated below.
 #
-# SCOPED TO SCHEME+HOST+PATH ONLY (tightened 2026-09-18, on a coordinator's
+# USERINFO IS NEVER EXCLUDED (160/320 RC2). The span starts after the last
+# at-sign before the first `/` after the scheme, so a token sitting in a
+# URL's user name or password (`https://<token>@host/…`) stays a live entropy
+# candidate. Before this the span ran from the scheme and hid that shape,
+# which had blocked before 2026-09-18; `basic-auth-url` needs a colon, so a
+# user name alone was caught by nothing.
+#
+# SCOPED TO HOST+PATH ONLY (tightened 2026-09-18, on a coordinator's
 # ruling before merge). The exclusion originally covered the whole matched
 # run including any query string or fragment — and a signed-URL query value
 # is EXACTLY where credentials live in practice (`?sig=`, `?token=`,
@@ -782,8 +791,9 @@ URL_RX = anchoredrx.AnchoredRx(
 
 def _url_spans(line: str) -> list[tuple[int, int]]:
     """Character ranges on this line occupied by a host/path-shaped URL's
-    SCHEME+HOST+PATH portion only — never its query string or fragment, which
-    stay live entropy candidates (see the module comment above `URL_RX`)."""
+    HOST+PATH portion only — never its userinfo, query string or fragment,
+    which stay live entropy candidates (see the module comment above
+    `URL_RX`)."""
     spans = []
     for m in URL_RX.finditer(line):
         whole = m.group(0)
@@ -793,10 +803,17 @@ def _url_spans(line: str) -> list[tuple[int, int]]:
             idx = whole.find(sep, scheme_end)
             if idx != -1:
                 cut = min(cut, idx)
-        host_and_path = whole[scheme_end:cut]
+        # 160/320 RC2: userinfo is never excluded. Anything up to the last
+        # at-sign before the first `/` after the scheme is a user name or
+        # password, which is where a token sits in a credentialled URL, so the
+        # span starts after it and that text stays a live entropy candidate.
+        slash = whole.find("/", scheme_end, cut)
+        at = whole.rfind("@", scheme_end, cut if slash == -1 else slash)
+        host_start = scheme_end if at == -1 else at + 1
+        host_and_path = whole[host_start:cut]
         if "." not in host_and_path and "/" not in host_and_path:
             continue  # not host/path-shaped — not treated as a URL at all
-        spans.append((m.start(), m.start() + cut))
+        spans.append((m.start() + host_start, m.start() + cut))
     return spans
 
 
@@ -1388,7 +1405,7 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     if tally is not None:
                         tally.note_fingerprint(path, lineno)
                     continue
-                # 320/290 — a token inside a published URL's scheme+host+path is
+                # 320/290 — a token inside a published URL's host+path is
                 # not an entropy candidate at all, neither blocking nor advisory.
                 # Its query string and fragment are NOT covered by this span (see
                 # `URL_RX`/`_url_spans`), so a token there still reaches the
@@ -2422,6 +2439,8 @@ def _selftest() -> int:
         # 320/290 — a credential in a URL query string is still caught by the
         # assigned-secret rule, which is unaffected by the URL carve-out below.
         "GET https://api.example.com/v1/data?token=aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3z",  # secretscan:allow: selftest fixture
+        # 160/320 RC2 — a token in a URL's userinfo is never inside the span.
+        "clone https://Gk8xQvie2mNfR7pLzW3dTaHbQ9rT4uWx@git.example.com/r",  # secretscan:allow: selftest fixture / leakscan:allow: selftest fixture
     ]
     should_pass = [
         "password = changeme",                     # placeholder

@@ -911,6 +911,24 @@ class ParentWiringTest(unittest.TestCase):
         self.assertIsNotNone(
             floorfleet.PARENT_RUN_RE.search(floorfleet._live_yaml(yml)))
 
+    def test_a_unicode_line_separator_cannot_walk_past_a_comment(self):
+        """160/320 RC5: `splitlines()` split on NEL, U+2028 and U+2029, which
+        YAML and GitHub read as ordinary characters, so the text after one on
+        a comment line read as live. Both lexers split on YAML's breaks only;
+        CR and CRLF still end a line."""
+        for sep in ("\u2028", "\u2029", "\x85"):
+            yml = ("jobs:\n  floor:\n    steps:\n      # x" + sep
+                   + "- run: python3 tools/floor.py --plane ci --root .\n")
+            self.assertIsNone(floorfleet.PARENT_RUN_RE.search(
+                floorfleet._live_yaml(yml)), repr(sep))
+            caller = ("jobs:\n  floor:\n    # x" + sep + "uses: o/atelier/"
+                      ".github/workflows/floor.yml@main\n")
+            self.assertNotEqual("wired", floorfleet.classify(caller)[0],
+                                repr(sep))
+        crlf = ("jobs:\r\n  floor:\r\n    # note\r    uses: o/atelier/"
+                ".github/workflows/floor.yml@main\r\n")
+        self.assertEqual("wired", floorfleet.classify(crlf)[0])
+
 
 class WorktreeDiscoveryTest(unittest.TestCase):
     """TA7 — the board must work from a worktree, the mode this repo's own

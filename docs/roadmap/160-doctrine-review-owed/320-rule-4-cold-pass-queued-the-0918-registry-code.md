@@ -44,3 +44,17 @@
             exclusion still admits a token in userinfo, which neither version
             weighed; RC15 (note) formed at reconcile. Findings are the
             principal's to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): RC2 — the
+        `secretscan` URL span starts after any userinfo, so a token before an
+        at-sign is scored again; README, module comment, test and selftest say
+        so, and the one-trailing-slash residual is stated (probed 24 child
+        repos: 24 exit the same, with the same findings, before and after).
+        RC5 — both `floorfleet` lexers split on YAML's own line breaks, never
+        `splitlines()`. RC6 — a trailing bare `check`/`rebuild` with no action
+        named is refused with a hint. RC7 — the `conflict-marker-size` and
+        line-1 byte-order-mark residuals are stated in `conflictscan` and the
+        README. RC9 — the plural rule and its `-es`/`-ies` miss are in the
+        README's term-list section and the module comment. RC10 — the three
+        test files run by module name from the repo root. RC12 — `220/060`
+        now speaks of `plainscan` in the past tense; `115/080` and `020/260`
+        are closed, so moot. Re-check owed, in a drain he orders.

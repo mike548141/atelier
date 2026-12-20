@@ -1475,6 +1475,18 @@ def main(argv: list[str] | None = None) -> int:
 
     want_check = args.check or legacy_action == "check"
     want_rebuild = args.rebuild or legacy_action == "rebuild"
+    # 160/320 RC6: only `argv[0]` is read for the legacy word, so a trailing
+    # one (`board.py --root X rebuild`) fell into `paths` and the run checked
+    # instead, printing "run rebuild" without rebuilding. With no action
+    # named any other way, a bare word in `paths` can only be that slip (the
+    # board location is fixed, so it is never a real scope): refuse it with
+    # the spelling that works. A flag or a leading word still wins, so the
+    # floor's own `--check ... {scope}` argv is never refused.
+    if not (want_check or want_rebuild):
+        stray = [p for p in args.paths if p in ("check", "rebuild")]
+        if stray:
+            ap.error(f"a bare `{stray[0]}` is read only as the first word; "
+                     f"use --{stray[0]} (or put `{stray[0]}` first)")
     if want_check and want_rebuild:
         ap.error("--check and --rebuild (or their legacy words) are "
                  "mutually exclusive")

@@ -871,6 +871,9 @@ def derived_form_regex(term: str) -> "re.Pattern[str]":
 # English pluralisation. A term already ending in `s` (`Widgets`) gets an
 # optional DOUBLED `s` (`Widgetss`) rather than the real plural (`Widgetses`)
 # — that miss is accepted rather than special-cased; state it, don't fix it.
+# The same one-literal-`s` limit misses every `-es` and `-ies` plural
+# (`Box` → `Boxes`, `Party` → `Parties`): also accepted and stated, in
+# tools/README.md's term-list section too (160/320 RC9).
 # `regex:` terms are operator-authored verbatim and are NEVER touched by this.
 PLURAL_SUFFIX = r"(?:s)?\b"
 

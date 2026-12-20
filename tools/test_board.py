@@ -241,6 +241,19 @@ class FloorArgv(unittest.TestCase):
             board.main(["check", "--rebuild", "--root", str(self.root)])
         self.assertEqual(ctx.exception.code, 2)
 
+    def test_a_trailing_bare_word_is_refused_not_silently_a_check(self):
+        # 160/320 RC6: a trailing `rebuild` fell into `paths` and the run
+        # checked instead; with no action named it is refused with a hint.
+        for word in ("rebuild", "check"):
+            with self.assertRaises(SystemExit) as ctx, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                board.main(["--root", str(self.root), word])
+            self.assertEqual(ctx.exception.code, 2)
+        # A flag still wins, so a scope that happens to spell the word is
+        # absorbed as before (the floor's own argv shape).
+        self.assertEqual(
+            board.main(["--check", "--root", str(self.root), "rebuild"]), 1)
+
 
 class OutOfScope(unittest.TestCase):
     def test_bare_tree_exits_zero_and_says_why(self):

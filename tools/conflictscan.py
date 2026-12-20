@@ -80,6 +80,13 @@ THE CHECK — four marker shapes, one deliberately gated on the other three:
   to catch, so treating everything after an unclosed opener as suspect is the
   safer of the two directions, not a bug to fix.
 
+  TWO MORE RESIDUALS, STATED (160/320 RC7). (a) The `conflict-marker-size`
+  gitattribute makes git write markers longer than seven characters; every
+  shape above is exactly seven wide, so such markers are not flagged at all.
+  (b) A UTF-8 byte-order mark before an opener on line 1 puts the `<` run at
+  column 1, so the opener is missed and the region never opens: the closer
+  still blocks, but a separator or base line inside is not reported.
+
 A FIFTH SHAPE, TOOL-CALL MARKUP (roadmap `320/490`, filed by a
 child 2026-10-02; blocking since 2026-11-29, `320/780`). Files written with
 the harness's file-write tool sometimes end in the call's own closing markup,

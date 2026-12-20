@@ -264,10 +264,22 @@ CALLER_RE = re.compile(
 SCANNER_RE = re.compile(r"\b\w+scan\.py")
 
 
+# YAML's line breaks are CR, LF and CRLF only. `str.splitlines()` also splits
+# on NEL, U+2028 and U+2029, which YAML (and GitHub) read as ordinary
+# characters, so a comment line carrying one could be walked past: the text
+# after it read as a live line here while GitHub saw a comment (160/320 RC5).
+_YAML_LINE_BREAK = re.compile(r"\r\n|\r|\n")
+
+
+def _yaml_lines(text: str) -> list[str]:
+    """`text` split on YAML's own line breaks, never `splitlines()`'s wider set."""
+    return _YAML_LINE_BREAK.split(text)
+
+
 def _strip_comments(text: str) -> str:
     """Only executable YAML counts. Both the thin caller and this tool discuss
     scanners in prose; a header sentence must not read as a vendored copy."""
-    return "\n".join(ln for ln in text.splitlines()
+    return "\n".join(ln for ln in _yaml_lines(text)
                      if not ln.lstrip().startswith("#"))
 
 
@@ -939,7 +951,7 @@ def _live_yaml(text: str) -> str:
     that points this at a child's workflow text — the shape `classify`
     already has."""
     out: list[str] = []
-    for line in text.splitlines():
+    for line in _yaml_lines(text):
         line = floor.strip_controls(line)
         quote = ""
         for i, ch in enumerate(line):

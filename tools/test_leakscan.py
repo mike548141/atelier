@@ -16,6 +16,10 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+# 160/320 RC10: runnable by module name from the repo root
+# (`python3 -m unittest tools.test_leakscan`), like the other tests.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import leakscan as ls
 import memprobe
 import test_support_regex as rxsupport

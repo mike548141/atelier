@@ -5,6 +5,24 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — a token in a URL's userinfo blocks again, and five smaller registry-code repairs, `160/320` RC2 RC5 RC6 RC7 RC9 RC10 RC12)
+- **`secretscan` userinfo.** The URL carve-out's span ran from the scheme, so a token between `://` and an
+  at-sign was written off as a published-URL token and passed; that shape blocked before 2026-09-18 and
+  `basic-auth-url` needs a colon. The span now starts after the userinfo, and the README, module comment,
+  a test and the selftest say so, with the one-trailing-slash residual stated (RC2). A probe of every
+  child repo gave the same exit and findings before and after.
+- **`floorfleet` comments.** Both workflow lexers split on `splitlines()`, which also breaks on NEL,
+  U+2028 and U+2029, so text after one on a comment line read as live. They split on YAML's CR, LF and
+  CRLF only (RC5).
+- **`board.py` trailing word.** `board.py --root X rebuild` checked instead of rebuilding and said "run
+  rebuild". A bare `check` or `rebuild` with no action named otherwise is now refused with the spelling
+  that works; a flag or a leading word still wins (RC6).
+- **Stated, not changed.** `conflictscan`'s `conflict-marker-size` and line-1 byte-order-mark residuals
+  (RC7) and `leakscan`'s plural rule with its `-es`/`-ies` miss (RC9) are in the README. The
+  `conflictscan`, `secretscan` and `leakscan` test files run by module name from the repo root (RC10), and
+  `220/060` no longer treats `plainscan` as live (RC12).
+- **Adopter action.** None; the floor carries the change.
+
 ### Fixed (2026-12-20 — the routers grant the git reads `work run` now names; `close.md` reads the same way, `160/1060` QC2 QC7)
 - **The grant matched the old step 1.** `skills/work/run.md` now finds the committed prompt with
   `git ls-files --error-unmatch`, reads it with `show HEAD:./…` and names its commit with `log -1`.

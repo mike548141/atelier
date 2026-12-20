@@ -19,6 +19,10 @@ import unicodedata
 import unittest
 from pathlib import Path
 
+# 160/320 RC10: runnable by module name from the repo root
+# (`python3 -m unittest tools.test_secretscan`), like the other tests.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import secretscan as ss
 import memprobe
 import test_support_regex as rxsupport
@@ -515,6 +519,22 @@ class UrlEntropyExclusion(unittest.TestCase):
         self.assertIn(
             "high-entropy",
             rules("http://Gk8xQvie2mNfR7pLzW3dTaHbXy4Wz9Qm"))
+
+    def test_userinfo_token_is_never_inside_the_url_span(self):
+        # 160/320 RC2: a token between `://` and an at-sign is a user name or
+        # password. It was inside the excluded span and passed; it blocks now,
+        # with and without a path, and the host+path after it stays excluded.
+        token = "Gk8xQvie2mNfR7pLzW3dTaHbQ9rT4uWx"
+        for line in ("clone https://%s@git.example.com/repo" % token,
+                     "get ftp://%s@files.example.com" % token):
+            self.assertIn("high-entropy", rules(line), line)
+        self.assertEqual(
+            set(), rules("see https://user@docs.example.org/guides/how-to-"
+                         "Configure-OAuth2-Bearer-Tokens-For-Api"))
+        # An at-sign in the path is not userinfo: the path stays excluded.
+        self.assertEqual(
+            set(), rules("https://docs.example.org/@team/how-to-Configure-"
+                         "OAuth2-Bearer-Tokens-For-Api"))
 
     def test_url_with_a_dot_but_no_credential_intent_still_excluded(self):
         # A realistic vendor publication path (dated upload, government
