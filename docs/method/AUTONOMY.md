@@ -63,7 +63,10 @@ are hard or impossible to undo:
     commit, after the gate's records are written, and include those records,
     above all any line joining a private repo's name to its scan state (RECORD
     § *The record is public*). A flip publishes every path ever tracked, so the
-    gate also runs `publishscan --history`. (`260/090`.)
+    gate also runs `publishscan --history`. That walks the clone's refs, not
+    the host's: pull-request heads, branches deleted on the host and commits
+    force-pushed over are outside it, and only the host's own purge or a fresh
+    history clears them. (`260/090`.)
   - **A planted canary is reconciled shape by shape.** Proof that a scanner
     fires lists each planted shape and whether it fired. A shape that did not
     fire is a finding to explain, never swapped out and never folded into a

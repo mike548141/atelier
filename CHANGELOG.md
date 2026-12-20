@@ -5,6 +5,15 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `publishscan --history` says it reads the clone, not the host, `160/740` PF1)
+- **The pre-flip gate's history walk names its limit.** The walk reads the clone's branches, tags and
+  remote-tracking refs. The host can keep more, which a flip can publish: pull-request heads kept after a
+  squash merge or a close, branches deleted on the host after a push, commits force-pushed over. Nothing said
+  so, and "shows what history would publish" read wider. The docstring, `tools/README.md` and `AUTONOMY.md`'s
+  gate bullet now state the limit, and that the host's own purge or a fresh history clears that residue. A
+  test pins the wording. Behaviour is unchanged: the tool does not query the host.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-21 — the review-brief skill quotes rule 4's criterion, `160/580` RB1)
 - **The point-of-use copy no longer paraphrases rule 4 away.** `skills/review/brief.md` said a doctrine
   review must come from "a cold spawn, never from the author's own session", which an author-spawned agent

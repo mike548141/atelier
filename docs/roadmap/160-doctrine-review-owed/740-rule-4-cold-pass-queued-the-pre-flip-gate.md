@@ -46,3 +46,11 @@
             and resumed in the same transcript, disclosed in its provenance.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): PF1 — the gap is
+        documented where the gate claims coverage: `publishscan`'s docstring
+        (a WHAT THIS DOES NOT COVER bullet and the history-mode refs bullet),
+        `tools/README.md` and `AUTONOMY.md`'s gate bullet now say `--history`
+        walks the clone, not the host; a test pins the docstring and README
+        lines. The counsel's (b), a host-ref check that refuses, was not built:
+        no text of the tool promises it, and a new refusal is a choice. Re-check
+        owed, in a drain he orders.

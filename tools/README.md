@@ -1706,7 +1706,12 @@ takes a history rewrite or a fresh history, and that is the owner's call before
 the flip. It reads `git log --name-only -z` and not `rev-list --objects`,
 because the blob walk prints one name per blob and drops every other path with
 the same bytes. Its output is streamed, and only the hits are held. A shallow
-clone is a broken scan (exit 2). `--history` and `--staged` are separate
+clone is a broken scan (exit 2). It walks the clone's refs, not the host's:
+pull-request heads the host keeps after a squash merge or a close, branches
+deleted on the host after a push, and commits force-pushed over are never
+fetched, so a clean run says nothing about them, though a flip can publish them
+(they stay reachable by SHA until the host purges them). Clearing those is the
+host's own purge path or a fresh history. `--history` and `--staged` are separate
 planes and cannot be combined. The floor registry does not run it. It was added
 with round 3's single shape, `*.egg-info/`, from the harvest of a flip's
 transcripts (`260/090`); that shape was tracked at the tip of no sibling repo

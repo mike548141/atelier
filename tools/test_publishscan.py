@@ -546,6 +546,17 @@ class HistoryTest(unittest.TestCase):
         r = self.run_tool("--root", str(root), "--history", "--json")
         return r.returncode, json.loads(r.stdout)
 
+    def test_the_host_side_gap_is_documented(self):
+        """160/740 PF1: the walk reads the clone's refs, and the host keeps
+        refs a clone never fetches (pull-request heads, branches deleted on
+        the host, commits force-pushed over). The limit is stated, in the
+        docstring and the README, so a clean run is not read as the host's."""
+        doc = " ".join(publishscan.__doc__.split())
+        self.assertIn("`--history` reads the clone, not the host.", doc)
+        self.assertIn("pull-request heads", doc)
+        readme = " ".join((TOOLS / "README.md").read_text().split())
+        self.assertIn("It walks the clone's refs, not the host's", readme)
+
     def test_a_path_added_then_deleted_is_found(self):
         """The rpi shape (260/090): a build directory committed, then
         removed. The tip scan is clean; the history scan is not."""

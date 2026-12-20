@@ -24,7 +24,14 @@ WHAT THIS DOES NOT COVER — read before trusting a clean run
 -----------------------------------------------------------
 - **It cannot unpublish.** A path already in pushed history stays there; this
   stops the next one. `rpi`'s and atelier's historic copies are published for
-  good. Before a flip, `--history` (below) shows what history would publish.
+  good. Before a flip, `--history` (below) shows what this clone's history
+  would publish.
+- **`--history` reads the clone, not the host.** The host can keep refs a
+  clone never fetches: pull-request heads (`refs/pull/N/head`, kept after a
+  squash merge or a close), branches deleted on the host after a push, and
+  commits force-pushed over. A flip can publish them (they stay reachable by
+  SHA until the host purges them), and a clean `--history` run says nothing
+  about them. Clearing them is the host's own purge path or a fresh history.
 - **It does not read file contents.** A `.env` full of nothing still reds (it
   should not be tracked); a credential in `config.py` is `secretscan`'s job,
   not this tool's. Layers, not alternatives.
@@ -98,7 +105,10 @@ the oldest commit that added it and whether the tip still tracks it.
     first-parent merge diffs catch a path a merge itself introduced.
   * Refs, not `--all`: the stash and other local-only refs are never pushed,
     so they are not what a flip publishes. The clone's remote-tracking refs
-    are only as fresh as its last fetch; fetch first.
+    are only as fresh as its last fetch; fetch first. Fetching does not reach
+    the refs the host keeps outside its branches and tags (pull-request
+    heads, branches deleted on the host, commits force-pushed over): the walk
+    never sees them (WHAT THIS DOES NOT COVER, above).
   * A shallow clone is a broken scan (exit 2): the history it lacks is the
     history the flip publishes.
   * Bounded memory: git's output is streamed in chunks, and only the hits
