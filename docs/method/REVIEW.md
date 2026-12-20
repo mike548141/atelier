@@ -231,6 +231,10 @@ governing who may spawn it:
    **in the same commit that lands the work** — landing = queuing, so no
    window exists in which landed doctrine sits unpointed and commits touching
    its surfaces escape the pointer's delta list (AWA2 ruling, 2026-07-23).
+   Under an orchestrator the landing is the orchestrator's merge and the run
+   is the author (QR2), so the orchestrator writes the pointer there and runs
+   `pointerscan` on it, and its workers write none (`CONCURRENCY.md`
+   § *Orchestrated queue runs*).
    A pointer written in the landing commit cannot name that commit's own SHA,
    so the author spells the upper bound self-referentially — "up to and
    including the commit that lands this pointer" — and never as a symbolic ref

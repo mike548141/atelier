@@ -17,7 +17,7 @@ git worktree add ~/worktrees/<repo>-<feature> -b <feature>
 ```
 
 - A worktree lives wherever its base is: `~/worktrees/…` for the one-liner
-  above and `tools/worktree.py`, `.claude/worktrees/<branch>/` inside the
+  above and `tools/worktree.py`, `.claude/worktrees/<branch>/` inside the <!-- pathscan:allow: the harness makes this per session and .gitignore excludes it; never in a fresh checkout -->
   primary checkout for the harness's native ones. Either way its git index
   stays out of a synced folder (`STORAGE.md` § *The one gotcha*). Since the
   estate left iCloud (2026-07-14, `STORAGE.md`), the norm here is an in-repo
@@ -1174,16 +1174,21 @@ files in the orchestrator's scratchpad. Both rules lived only in this prose.)
 **The orchestrator writes the review pointer, at the landing.** `REVIEW.md`
 rule 4 puts a `⏳` pointer in the commit that lands the work, and in this
 shape the landing is the orchestrator's merge, not the worker's last commit.
-A worker that writes its own pointer can only name what it can see: its
-branch and its worktree hashes. A rebase landing rewrites those hashes and
-teardown deletes the branch, so the pointer a cold reviewer meets first
-cites refs that no longer resolve. So the worker writes no pointer, and the
-orchestrator writes it in the landing itself. The pointer names its delta
-by path and by the item the work closes ("the commit that closes
-`NNN/NNN`"), which no rebase or teardown can move; a hash it cites must
-already be the one on `main`. (2026-11-03, `180/190`: four of five worker
-pointers in one run named a deleted branch or a pre-rebase hash, and were
-corrected by hand the same hour.) Before it writes one, the orchestrator asks
+A worker's own pointer named its branch and its worktree hashes. A rebase
+landing rewrites those hashes and teardown deletes the branch, so the
+pointer a cold reviewer meets first cites refs that no longer resolve. So
+the worker writes no pointer, and the orchestrator writes it in the landing
+itself. The pointer names its delta by path and by the item the work closes
+("the commit that closes `NNN/NNN`"), which no rebase or teardown can move;
+a hash it cites must already be the one on the remote's `main`, since a
+rejected push and a rebase still rewrite a hash that is only on the local
+one. A worker's item, and any record it commits, cites its change the same
+way, by path and item, never by branch name or hash; its report to the
+orchestrator names the hashes as well, since the orchestrator reads it
+before teardown. (2026-11-03, `180/190`: four of five worker pointers in one
+run named a deleted branch or a pre-rebase hash; three were corrected by hand
+the same hour, and the fourth was given another pre-rebase hash, which went
+unnoticed for six days.) Before it writes one, the orchestrator asks
 `REVIEW.md`'s bar of the landed work from the worker's report: the three
 answers go in the intent record the pointer names; with no answer to the third
 it writes `review: not warranted — <grounds>` there instead; and where the

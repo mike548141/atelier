@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the orchestrator's review pointer, said once and alike in each home, `160/986` OP2 to OP7, OP9)
+- **Which `main`.** A hash an orchestrator's pointer cites must be on the remote's `main`: a rejected
+  push and a rebase still rewrite one that is only local (OP2).
+- **The worker's citation line.** The dispatch block banned a branch or hash in the worker's report
+  and then asked for both in the `WORKER DONE` line. The ban now reaches the item and any record the
+  worker commits; the report names path and item as well as the hashes (OP3). `CONCURRENCY.md` now
+  holds that rule, so the block's line points at a home (OP4).
+- **Reasons and grounding said as they are.** "A worker can only name what it can see" became what
+  happened (OP5); the 2026-11-03 grounding now says three of four pointers were corrected that hour and
+  the fourth got another pre-rebase hash (OP9). `REVIEW.md` rule 4 now says that under an orchestrator
+  the orchestrator writes the pointer and runs `pointerscan` on it, and workers write none (OP6).
+- **Recorded late (OP7).** The rule itself landed on 2026-11-03 (`180/190`) with no line here: in an
+  orchestrated run the orchestrator writes the review pointer at the landing, and the worker writes
+  none. Which commit a pointer names as its delta is a choice still open (OP1) and is not changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `CONCURRENCY.md` says where a worktree lives, and keeps STORAGE's condition, `160/550` WV2 WV3)
 - **Where a worktree lives.** The substrate bullet said worktrees live outside iCloud at `~/worktrees/`,
   a reason the next sentence retired and a place the harness's native worktrees do not use (they nest at

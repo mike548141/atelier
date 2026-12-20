@@ -46,3 +46,12 @@
       `pointerscan`'s closing-family blind spot in the same change.
       Routing: back to the principal's ruling queue; the item stays open until
       the rulings are applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): OP2 OP3 OP4 OP5 OP6 OP7
+        OP9 — a cited hash must be on the remote's `main` (OP2); the dispatch block's ban
+        reaches the item and committed records, not the report or the WORKER DONE line
+        (OP3); `CONCURRENCY.md` gives the worker-side citation its home (OP4); the "can
+        only name what it can see" overclaim is now what happened (OP5); `REVIEW.md` rule 4
+        says the orchestrator writes the pointer and runs `pointerscan` on it (OP6); the
+        rule has its CHANGELOG line, late (OP7); the grounding says three of four were
+        corrected (OP9). OP1 is a choice, not touched, and OP2's wider form waits on it.
+        Re-check owed, in a drain he orders.
