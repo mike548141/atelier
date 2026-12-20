@@ -519,16 +519,18 @@ _READ_CHUNK_BYTES = 1 * 1024 * 1024
 _MAX_LINE_BYTES = 8 * 1024
 
 
-def _iter_physical_lines(path: Path, truncated: list[int] | None = None):
+def _iter_physical_lines(path: Path, truncated: list | None = None):
     """Yield `(lineno, text)` for every physical line in `path`, reading and
     decoding it in fixed-size chunks so peak memory for ONE file is bounded
     by `_MAX_LINE_BYTES` (plus one read chunk in flight) — independent of the
     file's total size or its longest line. A physical line longer than
     `_MAX_LINE_BYTES` is truncated to that many characters; the excess is
     still READ (so running time stays linear in bytes read) but never held,
-    and `truncated` — a mutable counter list, appended to once per
-    truncation, matching `iter_markdown`'s own `skipped` counter shape — is
-    incremented rather than truncating silently."""
+    and `truncated` — a mutable list, appended to once per truncation with
+    the `(path, lineno)` it happened at — is added to rather than truncating
+    silently. A source region read once per stamp block that names it adds
+    the same line more than once, so the count is of distinct entries
+    (160/370 BL6: one over-long line read three times was reported as 3)."""
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     lineno = 1
     pending = ""
@@ -552,7 +554,7 @@ def _iter_physical_lines(path: Path, truncated: list[int] | None = None):
                 break
             start = nl + 1
             if line_truncated and truncated is not None:
-                truncated.append(1)
+                truncated.append((str(path), lineno))
             yield lineno, pending
             lineno += 1
             pending = ""
@@ -569,11 +571,11 @@ def _iter_physical_lines(path: Path, truncated: list[int] | None = None):
         yield from feed(tail)
     if pending or line_truncated:
         if line_truncated and truncated is not None:
-            truncated.append(1)
+            truncated.append((str(path), lineno))
         yield lineno, pending
 
 
-def _content_lines_from_file(path: Path, truncated: list[int] | None = None):
+def _content_lines_from_file(path: Path, truncated: list | None = None):
     """Streaming equivalent of `_content_lines`: same fence-pairing state
     machine, sourced from `_iter_physical_lines` instead of a whole-file
     `text.splitlines()` list (020/380)."""
@@ -623,7 +625,7 @@ def _counted(content_lines, cov: dict):
 
 
 def find_stamp_blocks_in_file(path: str, file_path: Path,
-                              truncated: list[int] | None = None,
+                              truncated: list | None = None,
                               cov: dict | None = None
                               ) -> tuple[list[StampBlock], list[Finding]]:
     """Bounded-memory disk variant of `find_stamp_blocks` (020/380): streams
@@ -731,7 +733,7 @@ def extract_region(text: str, region: str) -> list[str] | None:
 
 
 def extract_region_from_file(path: Path, region: str,
-                             truncated: list[int] | None = None) -> list[str] | None:
+                             truncated: list | None = None) -> list[str] | None:
     """Bounded-memory disk variant of `extract_region` (020/380): streams
     `path` in fixed-size chunks (see `_content_lines_from_file`) instead of
     reading it whole. Peak memory for resolving one region is bounded by the
@@ -1141,7 +1143,7 @@ def iter_markdown(paths: list[Path], root: Path, globs: list[str],
 
 def scan_paths(paths: list[Path], root: Path,
                skipped: list[int] | None = None,
-               truncated: list[int] | None = None,
+               truncated: list | None = None,
                cov: dict | None = None,
                atelier: Path | None = None,
                marker_deferments: list | None = None) -> list[Finding]:
@@ -1462,7 +1464,7 @@ def _main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     _skipped: list[int] = []
-    _truncated: list[int] = []
+    _truncated: list = []
     cov: dict = {"files": 0, "lines": 0}
     marker_deferments: list = []
     try:
@@ -1534,13 +1536,13 @@ def _main(argv: list[str] | None = None) -> int:
                 "blocks_by_allow_marker":
                     sum(1 for f in findings if f.kind == "skipped"),
                 "files_by_ignore_glob": len(_skipped),
-                "lines_truncated": len(_truncated),
+                "lines_truncated": len(set(_truncated)),
             },
             "deferments": allowmarker.deferments_dict(deferments),
             "coverage": report.coverage_dict(cov["files"], cov["lines"]),
         }, indent=2))
     else:
-        print(render_human(findings, len(_skipped), len(_truncated), cov,
+        print(render_human(findings, len(_skipped), len(set(_truncated)), cov,
                            deferments))
         if (drifts or unverified) and args.warn and not errors:
             print("\n  (--warn: advisory only — drift and unverified stamps "

@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — the bounded guard layer counts and says what it does, `160/370` BL3 BL4 BL5 BL6 BL7 BL8 BL13)
+- **`leakscan` seam.** A token in the first window of an over-long line was listed twice and two tokens
+  with one redacted shape collapsed; windows now dedupe by offset, as `secretscan`'s do (BL3).
+- **Documentation.** `tools/README.md` has a table of every guard's memory bound and what it gives up, and
+  says a new scanner ships bounded the same way (BL4). `sizescan`'s docstring claimed a truncation count it
+  does not keep; `stampscan` counted one over-long line once per read and now counts it once (BL6).
+- **`memprobe.py`.** Any argument but `--selftest` exited 0 silently. It now measures the command after
+  `--` and prints one line, and anything else is a usage error, exit 2 (BL5).
+- **Tests and fleet.** `linkscan`'s single-line memory test allowed 100 MB, which a reader holding the line
+  whole would pass; it uses the class's grounded 8 MB (BL7). `signfleet` reported a child with an oversized
+  `floor.yml` as a skip; it is an error now (BL8).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — six more line readers run in linear time, and the reader tests reach the window edge, `160/660` LN2 LN4 LN9)
 - **Readers.** `datescan`, `spellscan`, `wrapscan`, `stampscan` and `sizescan` re-sliced the rest of each
   decoded chunk once per line, and `reviewscan` re-sliced its buffer: a cost quadratic in the lines per

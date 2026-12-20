@@ -608,8 +608,11 @@ def _iter_physical_lines(path: Path):
     independent of the file's total size or its longest line (020/380). A
     physical line longer than `_MAX_LINE_BYTES` is truncated to that many
     characters for `text`; `truncated=True` says so — the excess is still
-    READ (so running time stays linear in bytes read) but never held, and
-    the caller counts the truncation rather than scanning silently short."""
+    READ (so running time stays linear in bytes read) but never held. This
+    caller does NOT count it (160/370 BL6: the docstring said it did):
+    sizescan's item patterns match at the start of a line, so the dropped
+    tail of an over-long line cannot change a count (a cold item's title is
+    cut, nothing more), and there is no tally field for it."""
     with open(path, "rb") as fh:
         yield from _iter_physical_lines_fh(fh)
 

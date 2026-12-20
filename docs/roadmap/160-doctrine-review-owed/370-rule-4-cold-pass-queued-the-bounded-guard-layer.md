@@ -52,3 +52,24 @@
             own close commit wrote it); BL13 (note) formed at reconcile.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BL3 —
+        `leakscan`'s overlong-line windows dedupe by offset, as `secretscan`'s
+        now do (`160/350` SP1): the first overlap is listed once, two
+        same-shape tokens both stay, and a local term is one finding per line;
+        three tests fail on the old code. The `linkscan` half is not built: its
+        reader and link iterator carry no offsets, and the README's new table
+        states the double listing. BL4 — `tools/README.md` gains a bounded-
+        memory table (tool, mechanism, constant, what is lost) and the
+        sentence that a new scanner ships bounded; the CONTRIBUTING template
+        half is left, as text every repo copies. BL5 — `memprobe.py` has a
+        command line (`--selftest`, or `-- CMD` measured) and exits 2 on
+        anything else. BL6 — `sizescan`'s docstring no longer claims a count
+        it does not keep, and `stampscan` counts distinct truncated lines. BL7
+        — `linkscan`'s single-line growth bound is the class's grounded 8 MB,
+        not 100 MB; the `pointerscan` half is not built: grounding its
+        per-item bound needs a per-item memory account nobody has made, and
+        restating 8 KiB with a story would be the fitted number dressed up.
+        BL8 — `signfleet` reports an oversized `floor.yml` as an error, not a
+        skip. BL13 — the overlap fixtures it asks for are in the suite under
+        SP4 and BL3; the truncation-tail fixture goes with BL1. Re-check owed,
+        in a drain he orders.

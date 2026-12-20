@@ -38,6 +38,10 @@ API surface, kept intentionally small:
   run_and_measure(argv, cwd=None, timeout=None, rss_limit_bytes=None)
                         — run argv to completion, return a ProbeResult
 
+Command line: `memprobe.py --selftest`, or `memprobe.py [--timeout S]
+[--rss-limit-mb N] -- CMD ARGS...`, which prints one line (exit code, peak
+MiB, timed out, killed over limit) and exits 0; a usage error exits 2.
+
 Zero third-party dependencies; stdlib only (matches every other tool here).
 """
 
@@ -268,5 +272,46 @@ def _selftest() -> int:
     return 0
 
 
+def main(argv: list[str] | None = None) -> int:
+    """The command line (160/370 BL5). Before this, any argument but
+    `--selftest` exited 0 with no output, the silent zero every other tool
+    here refuses. Now: `--selftest`, or a measurement of the command after
+    `--`, printed as one line; anything else is a usage error, exit 2."""
+    import argparse
+    argv = list(sys.argv[1:] if argv is None else argv)
+    target: list[str] = []
+    if "--" in argv:
+        cut = argv.index("--")
+        argv, target = argv[:cut], argv[cut + 1:]
+    ap = argparse.ArgumentParser(
+        prog="memprobe",
+        description="Measure a command's peak resident memory: "
+                    "memprobe.py [--timeout S] [--rss-limit-mb N] -- CMD ARGS...")
+    ap.add_argument("--selftest", action="store_true",
+                    help="prove the harness on this machine and exit")
+    ap.add_argument("--timeout", type=float, default=None,
+                    help="kill the command after this many seconds")
+    ap.add_argument("--rss-limit-mb", type=float, default=None,
+                    help="kill the command if its live memory passes this")
+    args = ap.parse_args(argv)
+    if args.selftest:
+        if target:
+            ap.error("--selftest takes no command")
+        return _selftest()
+    if not target:
+        ap.error("give --selftest, or the command to measure after --")
+    limit = (None if args.rss_limit_mb is None
+             else int(args.rss_limit_mb * 1024 * 1024))
+    try:
+        r = run_and_measure(target, timeout=args.timeout, rss_limit_bytes=limit)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+        print(f"memprobe: could not measure: {e}", file=sys.stderr)
+        return 2
+    print(f"memprobe: exit {r.returncode} · peak {r.peak_rss_bytes / 1048576:.1f} MiB"
+          f" · timed out {'yes' if r.timed_out else 'no'}"
+          f" · killed over limit {'yes' if r.killed_over_limit else 'no'}")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(_selftest() if "--selftest" in sys.argv[1:] else 0)
+    sys.exit(main())

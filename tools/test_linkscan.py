@@ -897,11 +897,12 @@ class BoundedMemory(unittest.TestCase):
         small_peak = self._peak_for_single_line(8 * 1024 * 1024)
         large_peak = self._peak_for_single_line(32 * 1024 * 1024)
         growth = large_peak - small_peak
-        # A generous multiple of the growth this same comparison showed for
-        # the pre-fix whole-file-read code (~275 MB, measured while building
-        # this fix) — this only needs to catch "windowing stopped bounding
-        # memory", not pin the exact noise floor.
-        bound = 100 * 1024 * 1024
+        # 160/370 BL7: the bound was 100 MB, which a reader that regressed to
+        # holding the line whole plus one copy (~48-72 MB for this 24 MB
+        # difference) would pass. The windowed path holds one window, as the
+        # many-line path does, so it gets the same grounded headroom
+        # (`GROWTH_BOUND_BYTES`, above); measured growth here is under 1 MB.
+        bound = self.GROWTH_BOUND_BYTES
         self.assertLess(
             growth, bound,
             f"peak RSS grew {growth / 1e6:.1f} MB for a 24 MB larger "

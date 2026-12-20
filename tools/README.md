@@ -169,6 +169,23 @@ files) that also map where the defences are weak — they must travel for the
 floor to run, so that exposure is accepted and mitigated by requiring a stated
 reason for every exemption, not by hiding the files.
 
+**Bounded memory, and what each bound costs** (`020/370`, `020/380`; table
+`160/370` BL4). Every guard reads a file in fixed-size pieces, so no one file
+or tree can push its memory past a constant. How each does it, and what the
+bound gives up:
+
+| Tool | Mechanism | Constant | What is counted, what is lost |
+|---|---|---|---|
+| `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed |
+| `linkscan`, `pathscan`, `reviewscan` | the same windows, smaller | 256 KiB window, 4 KiB overlap | a link or path whose syntax straddles one cut can be missed; `linkscan` lists a broken link inside the overlap twice |
+| `datescan`, `spellscan`, `wrapscan`, `stampscan`, `sizescan` | an over-long line truncated | 8 KiB per line | the tail past 8 KiB is not read; each counts it as `over-long line(s) scanned truncated` (`sizescan` does not: its patterns sit at line start) |
+| `licenscan` | a file truncated | 8 MiB per file | the rest of the file is not read, counted as `file(s) over 8 MiB scanned truncated` |
+| `pins`, `floorfleet`, `signfleet` | a child's config file refused over a cap | 2 MiB per file | the file is not read; each warns |
+
+A new scanner ships bounded the same way: it reuses `filewalk` and one of the
+readers above, and carries a `BoundedMemory` test class built on
+`memprobe.py`.
+
 The scans are the mechanical floor, not the whole boundary: the human
 pre-publish scrub (and the review practice) owns the residual above.
 

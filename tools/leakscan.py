@@ -1010,15 +1010,18 @@ def _shadow_spans(line: str, disabled: frozenset[str]) -> dict[str, list[tuple[i
     return out
 
 
-def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> None:
+def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> bool:
     """Append `finding` unless the run-wide materialization cap (020/380,
     `MAX_MATERIALIZED_FINDINGS`) has been reached — in which case
     `tally.take_finding_slot` has already counted it and there is nothing
     left for the caller to hold. The single choke point every finding in
     `scan_lines` passes through, so the cap cannot be forgotten at a new
-    call site — the same shape as `secretscan._record` (020/370)."""
+    call site — the same shape as `secretscan._record` (020/370). True if
+    the finding was kept."""
     if tally is None or tally.take_finding_slot(finding.blocks):
         findings.append(finding)
+        return True
+    return False
 
 
 def _term_hit(rx: "re.Pattern[str]", line: str, nfc_line: str) -> bool:
@@ -1033,7 +1036,8 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
               local_terms: list[tuple[str, "re.Pattern[str]"]],
               disabled: frozenset[str] = frozenset(),
               tally: Tally | None = None,
-              honour_markers: bool = True) -> list[Finding]:
+              honour_markers: bool = True,
+              spans_out: "dict | None" = None) -> list[Finding]:
     """The scanning engine. `numbered_lines` pairs each line of text with its
     real line number — the shape `_scan_file` needs to call this once per
     physical line while streaming a file, and the staged plane, whose added
@@ -1043,7 +1047,12 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
 
     `honour_markers=False` (G3, image metadata) reads an allow-marker as
     plain text: a marker inside a binary's metadata sits where no reviewer
-    reads it, which `method/GUARDS.md` § *Who, why, when* forbids."""
+    reads it, which `method/GUARDS.md` § *Who, why, when* forbids.
+
+    `spans_out`, when given, maps `id(finding)` to where it sits: the
+    `(start, end)` of a structural match on its line, or `("term", term)` for
+    a local-term hit, which is one finding per term per line. `_scan_file`
+    uses it to dedupe an overlong line's windows (160/370 BL3)."""
     findings: list[Finding] = []
     rules = _active_rules(disabled)
     for lineno, line in numbered_lines:
@@ -1079,10 +1088,12 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     if tally is not None:
                         tally.note_marker(pat.name)
                     continue
-                _record(findings, tally, Finding(
+                f = Finding(
                     path, lineno, pat.name, "structural", pat.severity,
                     redact(span),
-                    response=RESPONSE_BLOCK if blocking else RESPONSE_ADVISORY))
+                    response=RESPONSE_BLOCK if blocking else RESPONSE_ADVISORY)
+                if _record(findings, tally, f) and spans_out is not None:
+                    spans_out[id(f)] = m.span()
         # D1: the term list runs on EVERY line — the unscoped marker never
         # reaches it. The ONE exemption is a scope naming `local-term`
         # explicitly (ruled 2026-08-09): deliberate, reasoned, counted.
@@ -1093,8 +1104,10 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     if tally is not None:
                         tally.note_marker("local-term")
                     continue
-                _record(findings, tally, Finding(path, lineno, "local-term", "local",
-                                                 "high", f"term:{term[:2]}…"))
+                f = Finding(path, lineno, "local-term", "local", "high",
+                            f"term:{term[:2]}…")
+                if _record(findings, tally, f) and spans_out is not None:
+                    spans_out[id(f)] = ("term", term)
     return findings
 
 
@@ -3385,32 +3398,54 @@ def _scan_file(path: Path, rel: str,
     line number). An overlong line's windows share `LINE_WINDOW_OVERLAP`
     characters of real content between consecutive windows, so a token
     sitting in that shared region would otherwise be found — and reported —
-    twice; `seen_in_window` dedupes by (rule, excerpt) across one line's
-    windows, reset the moment `is_final_window` says that line is done —
-    identical shape to `secretscan._scan_file` (020/370)."""
+    twice. As in `secretscan._scan_file` (160/350 SP1), every window of an
+    overlong line places its findings by their offset in the whole line, and
+    a later window's finding is dropped when one of the same rule already
+    listed overlaps it; a local-term hit is one per term per line, as on an
+    ordinary line. 160/370 BL3: the first window's findings were never
+    recorded, so a token in the first overlap was listed twice, and the
+    (rule, excerpt) key collapsed two tokens with one redacted shape."""
     findings: list[Finding] = []
-    seen_in_window: set[tuple[str, str]] = set()
+    listed: dict = {}  # rule -> spans still able to reach the next window
+    terms_listed: set = set()
     in_overlong = False
+    base = 0
     if tally is not None:
         tally.files_opened += 1
     try:
         for lineno, text, is_final in _iter_numbered_lines(path):
             if tally is not None:
                 tally.lines_read += 1
-            unit = scan_lines(rel, [(lineno, text)], local_terms, disabled, tally)
-            if in_overlong:
-                for f in unit:
-                    key = (f.rule, f.excerpt)
-                    if key not in seen_in_window:
-                        seen_in_window.add(key)
-                        findings.append(f)
-            else:
-                findings.extend(unit)
+            if not in_overlong and is_final:
+                findings.extend(scan_lines(rel, [(lineno, text)], local_terms,
+                                           disabled, tally))
+                continue
+            spans: dict = {}
+            unit = scan_lines(rel, [(lineno, text)], local_terms, disabled,
+                              tally, spans_out=spans)
+            for f in unit:
+                where = spans[id(f)]
+                if where[0] == "term":
+                    if where[1] in terms_listed:
+                        continue
+                    terms_listed.add(where[1])
+                    findings.append(f)
+                    continue
+                start, end = base + where[0], base + where[1]
+                prior = listed.setdefault(f.rule, [])
+                if any(s < end and start < e for s, e in prior):
+                    continue  # already listed from an earlier window
+                prior.append((start, end))
+                findings.append(f)
             if is_final:
                 in_overlong = False
-                seen_in_window = set()
+                listed, terms_listed, base = {}, set(), 0
             else:
                 in_overlong = True
+                # The next window opens with this window's last OVERLAP chars.
+                base += len(text) - min(LINE_WINDOW_OVERLAP, len(text))
+                for rule in listed:
+                    listed[rule] = [(s, e) for s, e in listed[rule] if e > base]
     except OSError as e:
         # A file that VANISHES mid-walk (a race with another process) is not
         # this scanner's failure to report. One that exists but cannot be read

@@ -5291,5 +5291,34 @@ class StagedPathControls(unittest.TestCase):
         self.assertIn("a[2Jb.txt:3", out)
 
 
+class OverlongLineSeam(_CliCase):
+    """160/370 BL3: a token in the first window's overlap was listed twice,
+    and the (rule, excerpt) key collapsed two tokens with one redacted shape.
+    Windows shrunk so a fixture stays small; the constants are read at call
+    time. Every address is fictional."""
+
+    def seam(self, line):
+        from unittest import mock
+        with mock.patch.object(ls, "READ_CHUNK_BYTES", 64), \
+                mock.patch.object(ls, "LINE_WINDOW_BYTES", 300), \
+                mock.patch.object(ls, "LINE_WINDOW_OVERLAP", 80):
+            return self.run_json(line)
+
+    def test_a_token_in_the_first_overlap_is_listed_once(self):
+        rc, out = self.seam("a " * 125 + "aa.b@example.org " + "b " * 300)
+        self.assertEqual(1, rc)
+        self.assertEqual(["email"], [f["rule"] for f in out["findings"]])
+        self.assertEqual(1, out["counts"]["blocking"])
+
+    def test_two_tokens_with_one_excerpt_are_both_listed(self):
+        rc, out = self.seam("a " * 400 + "aa.b@example.org " + "c " * 20
+                            + "aa.c@example.org " + "b " * 300)
+        self.assertEqual(2, len(out["findings"]))
+
+    def test_a_local_term_is_one_finding_per_line(self):
+        rc, out = self.seam("zzzterm " + "a " * 400 + "zzzterm " + "b " * 300)
+        self.assertEqual(["local-term"], [f["rule"] for f in out["findings"]])
+
+
 if __name__ == "__main__":
     unittest.main()

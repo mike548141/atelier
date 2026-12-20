@@ -1531,5 +1531,22 @@ class StampscanVerdict(ThreeStateVerdict, unittest.TestCase):
                          (rc, doc["verdict"], doc["clean"]))
 
 
+class TruncationCountsDistinctLines(unittest.TestCase):
+    """160/370 BL6: a source region is read once per stamp block naming it,
+    and each read appended to the truncation count, so one over-long line read
+    three times was reported as three. The count is of distinct lines now."""
+
+    def test_one_over_long_line_read_three_times_counts_once(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        p = d / "src.md"
+        p.write_text("short\n" + "x" * (ss._MAX_LINE_BYTES + 10) + "\nend\n")
+        seen: list = []
+        for _ in range(3):
+            list(ss._iter_physical_lines(p, seen))
+        self.assertEqual(3, len(seen))
+        self.assertEqual(1, len(set(seen)))
+
+
 if __name__ == "__main__":
     unittest.main()

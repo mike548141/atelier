@@ -181,6 +181,18 @@ def evaluate(atelier: Path, child_dir: Path, tmp: Path) -> ChildSign:
         return info
 
     floor = child_dir / ".github/workflows/floor.yml"
+    # 160/370 BL8: an oversized floor.yml made `read_boundary` return None,
+    # which reads as "no floor.yml", so the child landed on `skip`. It is a
+    # floor.yml this tool would not read: say so, as an error.
+    try:
+        oversized = floor.stat().st_size > MAX_FLOOR_YML_BYTES
+    except OSError:
+        oversized = False
+    if oversized:
+        info.status = STATUS_ERROR
+        info.reason = (f"floor.yml is over the {MAX_FLOOR_YML_BYTES}-byte cap, "
+                       "so its SIGN_BOUNDARY was not read (020/380)")
+        return info
     boundary = read_boundary(floor)
     if boundary is None:
         info.reason = "no floor.yml (or no SIGN_BOUNDARY in it)"

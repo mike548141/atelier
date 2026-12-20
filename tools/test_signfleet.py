@@ -252,6 +252,20 @@ class SizeCapTest(unittest.TestCase):
                          + "x" * (sf.MAX_FLOOR_YML_BYTES + 1024))
             self.assertIsNone(sf.read_boundary(p))
 
+    def test_an_oversized_floor_yml_is_an_error_not_a_skip(self):
+        # 160/370 BL8: it read as "no floor.yml" and landed on `skip`.
+        with tempfile.TemporaryDirectory() as td:
+            child = Path(td) / "child"
+            (child / ".github" / "workflows").mkdir(parents=True)
+            (child / "CLAUDE.md").write_text(
+                "# child\n\npinned `atelier@" + "a" * 40 + "`\n")
+            (child / ".github" / "workflows" / "floor.yml").write_text(
+                "env:\n  SIGN_BOUNDARY: \"\"\n"
+                + "x" * (sf.MAX_FLOOR_YML_BYTES + 1024))
+            info = sf.evaluate(Path(td), child, Path(td))
+            self.assertEqual(sf.STATUS_ERROR, info.status)
+            self.assertIn("byte cap", info.reason)
+
     def test_read_boundary_still_reads_under_cap(self):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "floor.yml"

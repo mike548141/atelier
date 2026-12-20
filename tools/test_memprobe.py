@@ -178,5 +178,26 @@ def _in_a_fresh_interpreter(snippet: str) -> tuple[int, ...]:
     return tuple(int(x) for x in out.stdout.split())
 
 
+class CommandLine(unittest.TestCase):
+    """160/370 BL5: any argument but --selftest exited 0 with no output."""
+
+    def run_cli(self, *argv):
+        return subprocess.run(
+            [sys.executable, str(Path(memprobe.__file__)), *argv],
+            capture_output=True, text=True, timeout=120)
+
+    def test_an_unknown_argument_or_none_is_a_usage_error(self):
+        for argv in (("--measure", "python3 -c pass"), ()):
+            with self.subTest(argv=argv):
+                r = self.run_cli(*argv)
+                self.assertEqual(2, r.returncode)
+                self.assertIn("usage", r.stderr)
+
+    def test_a_command_after_the_separator_is_measured(self):
+        r = self.run_cli("--timeout", "60", "--", sys.executable, "-c", "pass")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertRegex(r.stdout, r"^memprobe: exit 0 · peak \d+\.\d MiB")
+
+
 if __name__ == "__main__":
     unittest.main()
