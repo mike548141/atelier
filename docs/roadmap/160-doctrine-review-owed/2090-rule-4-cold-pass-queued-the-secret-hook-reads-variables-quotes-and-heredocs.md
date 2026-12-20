@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
+- [~] ⏳ **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
       `tools/secretguard.py` judges every Bash command a session runs on a
       machine that wires it. Authored 2026-12-13 by queue run 7191800f (Opus 5.5
       orchestrating an Opus 5.5 worker), which queues this and does not take it.
@@ -33,3 +33,15 @@
       (orchestrator `88e24f68`); neither wrote any part of the subject, and both are
       barred from running the pass. No pass run: queued, waiting on the principal's
       approval of the review tier.
+      - [~] **Claimed 2026-12-20T14:51Z** for the 2026-12-21 NZDT weekly drain, under the principal's
+        drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a time for now
+        but we will ramp that up shortly I think"* (widened about 00:10 NZDT; those words are in the
+        drain's private record). That order is the approval of the review tier this item and its
+        brief wait on. Orchestrator: headless Opus 5.5 session a0d7c48d, started for this pass by
+        drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; it is a rule-4 off-tier orchestrator,
+        holds the context partition, commits the records and forms no finding and writes no
+        severity. Neither it nor the drain session wrote the brief or the delta, and neither was
+        started by a barred session (7191800f, a442bb6f, 88e24f68). Reviewer: one fresh Fable
+        subagent (the newest version; its exact model id goes in the verdict as it reports it). The
+        held sibling is outside the repo (it was never committed) and is released only after act 1
+        is committed.
