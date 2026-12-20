@@ -67,6 +67,15 @@
         0.2 s per shell command.
       - Not cold-reviewed. A guard is a silent-failure surface, so what ships
         here owes a rule 4 pass, on Fable, which waits for his approval.
+      - 🔀 2026-12-20 (a fleet brief-writer, orchestrator session 5ec7b52c):
+        no brief written here. The guard has since shipped in atelier as
+        `tools/modelguard.py` (`210/440`, 2026-11-14), and its pass has its
+        own pointers: `160/1450` (run and closed), `160/1960` (briefed, not
+        run) and `160/2250` (a full re-run at high effort, queued
+        2026-12-20, needs a brief). A brief here would be a second open pass
+        on one subject (`REVIEW.md` § *One open pass per subject*). Review
+        triggers when a hook this item designs ships in atelier; that
+        commit carries its own pointer.
 
       **Who runs a hook.** The harness does, not the model. A session does not
       call one, cannot decline one, and usually does not know one exists until
