@@ -257,3 +257,34 @@ signing key too, or to change the ruleset first, which is a visible act.
 So AP1 stays open. The remaining exposure is the owner account itself,
 whose controls are its 2FA, its single-writer status, and public
 visibility, under which every push is published and can be inspected.
+
+## Amended 2026-12-21 — what the signing leg requires (`160/820` BY1)
+
+**The 2026-10-16 amendment's signing leg read stronger than the rule
+enforces.** It said the platform was "now the enforcing plane", and that
+signing "forces that attacker to hold the signing key too, or to change the
+ruleset first, which is a visible act". The first is true only of a weaker
+check than the floor's, and the second is false in the reassuring direction.
+Its cold pass (`160/820` BY1) proved it on `main`. The sentences are left
+above as written, as that amendment left its predecessor.
+
+- **What `required_signatures` requires.** With `bypass_actors: []` (read
+  again 2026-12-21, unchanged), the ruleset requires a signature GitHub
+  verifies: from any key some account has registered for signing, or GitHub's
+  own when an edit or merge is made in its web interface. It does not require
+  a key in `allowed_signers`. Two commits on `main` after the change passed
+  the ruleset: one signed by GitHub for a web merge, and one signed by an SSH
+  key absent from `allowed_signers`, which `signscan` rejects.
+- **What the attacker needs.** Someone holding the owner's credentials needs
+  neither the house signing key (the platform signs for any web edit or merge,
+  and a key the attacker registers verifies too) nor a ruleset edit. A
+  ruleset edit, if made, is visible to the owner alone and to no instrument
+  in this repo.
+- **Where the whose-key check lives.** The floor's trust list
+  (`allowed_signers`, read by `signscan`) is the only check of whose key
+  signed, and it is warn-first on both planes (`SIGNING.md`). The platform
+  enforces "signed and verified by GitHub", a weaker predicate.
+
+The conclusion stands: AP1 stays open, and the remaining exposure is the
+owner account itself. This corrects the reasoning, not the control. Nothing
+on the platform was changed.

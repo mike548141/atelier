@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — ADR 0008 says what the signing rule really requires, `160/820` BY1)
+- **The boundary's signing leg is stated at its true strength.** The 2026-10-16 amendment said signing
+  forces an attacker holding the owner's credentials "to hold the signing key too, or to change the ruleset
+  first". The ruleset's `required_signatures` accepts any signature GitHub verifies, its own web-merge
+  signature and any key an account registers included, not only keys in `allowed_signers`; two commits on
+  `main` proved it. A new "Amended 2026-12-21" section says so and names `signscan`, warn-first, as the
+  only check of whose key signed. The earlier text stays as written; the conclusion (AP1 open, the owner
+  account is the exposure) is unchanged. No ruleset or setting was changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-21 — `publishscan --history` says it reads the clone, not the host, `160/740` PF1)
 - **The pre-flip gate's history walk names its limit.** The walk reads the clone's branches, tags and
   remote-tracking refs. The host can keep more, which a flip can publish: pull-request heads kept after a

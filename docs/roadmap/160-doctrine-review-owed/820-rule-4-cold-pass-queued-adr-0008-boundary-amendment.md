@@ -55,3 +55,11 @@
             ruleset read was made from the container by anonymous API reads.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): BY1 — ADR 0008
+        gains an "Amended 2026-12-21" section, the house way (the 2026-10-16
+        text left as written): `required_signatures` requires a signature
+        GitHub verifies (any registered key, or GitHub's own on a web edit or
+        merge), not one from `allowed_signers`; the owner-credential attacker
+        needs neither the house key nor a ruleset edit; the whose-key check is
+        `signscan`, warn-first. Ruleset read 2026-12-21, unchanged; nothing on
+        the platform was written. Re-check owed, in a drain he orders.
