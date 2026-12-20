@@ -47,7 +47,7 @@
       own CI red on 2026-12-09 UTC with no change to the tree. The reviewer's checklist marks
       CB1 fix-before-use and CB6 dated, so those two lead the asks. Routing: each ruled finding
       becomes its own atelier board item; nothing is applied until he rules.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): CB1 — `ccarchive`
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CB1 — `ccarchive`
         keeps the local record of the last save under two ids, the destination as
         named and the path it resolves to, writes both and believes the higher save
         number, so a rollback behind a renamed folder and a link at the old name

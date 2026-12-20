@@ -258,7 +258,7 @@ So AP1 stays open. The remaining exposure is the owner account itself,
 whose controls are its 2FA, its single-writer status, and public
 visibility, under which every push is published and can be inspected.
 
-## Amended 2026-12-21 — what the signing leg requires (`160/820` BY1)
+## Amended 2026-12-20 — what the signing leg requires (`160/820` BY1)
 
 **The 2026-10-16 amendment's signing leg read stronger than the rule
 enforces.** It said the platform was "now the enforcing plane", and that
@@ -269,7 +269,7 @@ Its cold pass (`160/820` BY1) proved it on `main`. The sentences are left
 above as written, as that amendment left its predecessor.
 
 - **What `required_signatures` requires.** With `bypass_actors: []` (read
-  again 2026-12-21, unchanged), the ruleset requires a signature GitHub
+  again 2026-12-20, unchanged), the ruleset requires a signature GitHub
   verifies: from any key some account has registered for signing, or GitHub's
   own when an edit or merge is made in its web interface. It does not require
   a key in `allowed_signers`. Two commits on `main` after the change passed

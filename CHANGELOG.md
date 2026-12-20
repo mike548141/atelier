@@ -5,7 +5,7 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
-### Fixed (2026-12-21 — `ccarchive` catches a rollback behind a re-pointed destination, `160/1240` CB1)
+### Fixed (2026-12-20 — `ccarchive` catches a rollback behind a re-pointed destination, `160/1240` CB1)
 - **The rollback record can no longer be lost by moving the archive folder.** The local record of the last
   save was filed under the destination's resolved path. A writer to the volume could rename the archive
   folder, put an older index back in it and leave a link at the old name: the resolved path changed, no
@@ -16,17 +16,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   the destination you name at a different archive can now read as a rollback; clear it with
   `ccarchive --rekey --accept-unverified`, as the message says.
 
-### Fixed (2026-12-21 — ADR 0008 says what the signing rule really requires, `160/820` BY1)
+### Fixed (2026-12-20 — ADR 0008 says what the signing rule really requires, `160/820` BY1)
 - **The boundary's signing leg is stated at its true strength.** The 2026-10-16 amendment said signing
   forces an attacker holding the owner's credentials "to hold the signing key too, or to change the ruleset
   first". The ruleset's `required_signatures` accepts any signature GitHub verifies, its own web-merge
   signature and any key an account registers included, not only keys in `allowed_signers`; two commits on
-  `main` proved it. A new "Amended 2026-12-21" section says so and names `signscan`, warn-first, as the
+  `main` proved it. A new "Amended 2026-12-20" section says so and names `signscan`, warn-first, as the
   only check of whose key signed. The earlier text stays as written; the conclusion (AP1 open, the owner
   account is the exposure) is unchanged. No ruleset or setting was changed.
 - **Adopter action.** None.
 
-### Fixed (2026-12-21 — `publishscan --history` says it reads the clone, not the host, `160/740` PF1)
+### Fixed (2026-12-20 — `publishscan --history` says it reads the clone, not the host, `160/740` PF1)
 - **The pre-flip gate's history walk names its limit.** The walk reads the clone's branches, tags and
   remote-tracking refs. The host can keep more, which a flip can publish: pull-request heads kept after a
   squash merge or a close, branches deleted on the host after a push, commits force-pushed over. Nothing said
@@ -35,14 +35,14 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   test pins the wording. Behaviour is unchanged: the tool does not query the host.
 - **Adopter action.** None.
 
-### Fixed (2026-12-21 — the review-brief skill quotes rule 4's criterion, `160/580` RB1)
+### Fixed (2026-12-20 — the review-brief skill quotes rule 4's criterion, `160/580` RB1)
 - **The point-of-use copy no longer paraphrases rule 4 away.** `skills/review/brief.md` said a doctrine
   review must come from "a cold spawn, never from the author's own session", which an author-spawned agent
   reads as met. It now states rule 4's single criterion as `REVIEW.md` does (a session the author neither
   started nor instructed) and the two paths that fail it. A test pins the phrase.
 - **Adopter action.** None. The skill ships with the plugin, not the floor.
 
-### Fixed (2026-12-21 — `coldsweep` bars the records where they really are, `160/240` SW2 SW3, `160/410` LW2)
+### Fixed (2026-12-20 — `coldsweep` bars the records where they really are, `160/240` SW2 SW3, `160/410` LW2)
 - **A declared records tree is barred.** A repo whose `.atelier-floor.json` puts its records under another
   directory (`"docs": "notes"`) had the bar measured at `docs/`, so it barred nothing while the closing line
   said it had. The barred and board paths now follow the declared tree, as the floor does; a config that
@@ -53,21 +53,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. Over 24 child repos none gets the new warning; one now excludes files inside a
   nested repository.
 
-### Fixed (2026-12-21 — `sweepscan` no longer waives every commit after a resolved rebase, `160/1400` SV1)
+### Fixed (2026-12-20 — `sweepscan` no longer waives every commit after a resolved rebase, `160/1400` SV1)
 - **A rebase is read from its state directory, not `REBASE_HEAD`.** That ref stays behind when a
   hand-resolved rebase finishes (`git pull --rebase` with a conflict, say), so every later fresh commit in
   that checkout printed a clean "replaying" line, with no end. The check now asks whether a rebase is in
   progress (`rebase-merge` or `rebase-apply`). Merge, cherry-pick and revert are read as before.
 - **Adopter action.** None. The check stays warn-only.
 
-### Fixed (2026-12-21 — `harvestscan` indexes the survivors once per scan, `160/400` HP1)
+### Fixed (2026-12-20 — `harvestscan` indexes the survivors once per scan, `160/400` HP1)
 - **The survivor index was rebuilt for every watched file.** On the split board that is one rebuild per
   item file (331 at the review), so the bounded pass ran slower than the quadratic one it replaced. `scan()`
   now builds it once (`replay()` once per revision) and every file's check shares it. A test counts the
   builds on a 120-file board: 120 before, 1 after. Verdicts are unchanged.
 - **Adopter action.** None.
 
-### Fixed (2026-12-21 — `secretscan` reads a one-line key in an exempt file, in linear time, `160/1040` XK1 XK2)
+### Fixed (2026-12-20 — `secretscan` reads a one-line key in an exempt file, in linear time, `160/1040` XK1 XK2)
 - **A JSON-escaped private key in an exempt file is now read.** The one-line PEM path stripped `+` from
   the body before decoding, to undo `"..." + "..."` on one line; `+` is a base64 character, so nearly
   every real key failed to decode and the `\n`-escaped form `json.dumps` writes (a service-account file,

@@ -53,7 +53,7 @@
             as an ordinary hit; LW10 (minor) formed at reconcile — the file-ness
             cost was never put to the principal. Findings are the principal's to
             decide (rule 3); nothing was applied.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): LW2 — the
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LW2 — the
         same fault as `160/240` `SW3`, fixed once there: `coldsweep` applies
         the rule-2 bar again at the top of any nested repository (a
         directory holding a `.git`), so a nested worktree's copy of a barred

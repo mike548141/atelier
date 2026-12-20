@@ -41,7 +41,7 @@
             neither-started-nor-instructed criterion, so an author-spawned agent
             reads as compliant; RB11 (note) formed at reconcile. Findings are
             the principal's to decide (rule 3); nothing was applied.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): RB1 — the
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): RB1 — the
         skill's doctrine bullet (`skills/review/brief.md`) now quotes rule 4's
         criterion, a session the author neither started nor instructed, and
         names the two paths that fail it; `ReviewBriefSkillTest` pins the

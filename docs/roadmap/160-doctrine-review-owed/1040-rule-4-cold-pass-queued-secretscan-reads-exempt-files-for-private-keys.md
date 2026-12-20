@@ -65,7 +65,7 @@
       Recommended routing: XK1–XK3, XK6–XK8, XK10, XK11 and XK13–XK16 to one
       fix item on `secretscan` with a re-pass on the fix; XK4, XK9 and XK12
       to a ruling item; XK5 to `115/050`.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): XK1 — the
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): XK1 — the
         one-line body strip no longer removes `+` (a base64 character); the
         `"..." + "..."` operator goes as a quote-to-quote unit, so the
         `\n`-escaped form `json.dumps` writes is read for every key form.

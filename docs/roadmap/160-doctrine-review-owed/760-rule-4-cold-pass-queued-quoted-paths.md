@@ -42,7 +42,7 @@
             leakscan and conflictscan miss every staged file or pass empty;
             closed at HEAD by 39a74b9, the external-diff leg untested. Findings
             are the principal's to decide (rule 3); nothing was applied.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): QP2 — the
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QP2 — the
         untested leg now has its test: `tools/test_report.py` sets
         `diff.external` and forced colour in the fixture repo's config and
         checks the staged reader still reads the added line (and the driver

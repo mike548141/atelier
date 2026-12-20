@@ -57,7 +57,7 @@
             built once the same scan takes under 3 s; HP8/HP9 formed at
             reconcile. Findings are the principal's to decide (rule 3); nothing
             was applied.
-      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): HP1 — the
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): HP1 — the
         survivor index is built once per `scan()` (once per revision in
         `replay()`) as a `SurvivorIndex` passed to `vanished()`, not once per
         watched file; a test counts the builds on a 120-file split board
