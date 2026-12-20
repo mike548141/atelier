@@ -218,7 +218,9 @@ clean tree says nothing about who is holding a multi-hour job. `cclive`
 claims, worktrees and live sessions, in one view, and **every session runs it at
 open**, where it is installed (Mike's pick, 2026-11-12 UTC, from options a
 session offered: "Every session at open (Recommended)"; an answer, not a
-ruling). Two cheap rules
+ruling). Where it is not, the session says so in one line and reads what it
+can instead: `git status`, `git worktree list` and the board's claims;
+`instruments/install cclive` installs it (`160/1440` AN7). Two cheap rules
 cover most of the rest. (Approved 2026-11-09, `360/010`, as Mike's pick from options
 offered, not a ruling in his words; the evidence is the 2026-08-23 incident
 the item records.)

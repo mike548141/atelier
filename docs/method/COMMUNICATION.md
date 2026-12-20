@@ -275,8 +275,14 @@ message where the display mode hides mid-turn text", on Mike's pick from options
 offered, 2026-11-09, `160/270`: *"Always, as two steps"*, an answer and not a
 ruling in his words. The cold pass found that no session can observe the display
 mode, so the plain case was the printed default and reproduced the shape it was
-meant to cure. Then on his 2026-11-12 words above: the two steps are text then
-device, not two turns.)
+meant to cure. Then on his 2026-11-12 words above, a typed instruction, not a
+reply to an ask: the session's reading of them (`420/040`) is that the two steps
+are text then device, not two turns, since stopping between them is what he
+objected to. That reading does not answer the 2026-08-23 finding: whether text
+written before the device shows in every display mode is unevidenced
+(`320/820`), and the check that would settle it is a hook on the device that
+reads whether the turn wrote text first (census COM11). Nothing records that
+the display-mode cost was put to him; `160/1440` AN1, AN2.)
 
 **Where no device exists** — a non-interactive run, a scheduled batch, a
 harness without one — the ask is prose and carries exactly the same content.

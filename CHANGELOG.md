@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2026-12-20 — the asking rule says whose reading "same turn" is, and the 2026-11-12 doctrine edits get the entry they missed, `160/1440` AN1 AN2 AN5 AN7 AN8 AN9)
+- **The missing entry (AN5).** On 2026-11-12 `COMMUNICATION.md` § *Asking for a ruling* changed from "the
+  account ends its turn, the device opens the next" to "text first, then the device, in the same turn", on
+  the principal's typed words that day (`420/040`); `GUARDS.md` said a reasoned allow marker counts inside the
+  evidence window; and every session runs `cclive` at open. No entry recorded them.
+- **The wording (AN1, AN2).** The paragraph now gives "text then device, not two turns" as the session's
+  reading of his words, a typed instruction and not a reply to an ask, and names the display-mode risk the
+  2026-08-23 finding raised as unevidenced, with the check that would settle it. The rule is unchanged.
+- **Smaller (AN7 to AN9).** A session without `cclive` is told what to read instead; `GUARDS.md` says
+  "reasoned" is a parsed shape and that no threshold is set for the corpus reading, and that words binding on
+  the session are not thereby a ruling.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — the commit-message readers take revisions only, see a merge's own change and keep a whole message, `160/1420` QT4 to QT14 less QT3, `160/1410` NS7)
 - **The defects.** A spec that looked like an option reached `git log` as one: `--output=<file>` wrote a
   file and the run reported clean, and a path such as `.` quietly simplified history. A merge's own change

@@ -244,9 +244,12 @@ corpus with no scope cut. Record it if you meet one.
 **A reasoned allow-marker counts as bringing the missing context inside the
 window.** A person wrote the reason on the line the guard reads, so a check may
 enforce a rule whose licensing context only a person can supply, provided the
-marker carries its reason; a bare marker exempts nothing. The cost the other
-reading named still holds: a check that needs many markers has moved its cost
-to the writer, and that shows in its corpus before it may block. (Mike's pick,
+marker carries its reason; a bare marker exempts nothing. "Reasoned" is a shape
+the scanners parse, a non-empty reason after the marker, not a bar anyone
+judges (`160/1440` AN8). The cost the other reading named still holds: a check
+that needs many markers has moved its cost to the writer, and that should show
+in its corpus before it may block; no threshold or moment is set for that
+reading, so it is a person's, at the check's review. (Mike's pick,
 2026-11-12 UTC, from options a session offered: "Yes, reason required
 (Recommended)". An answer, not a ruling; `115/120`.)
 
@@ -764,9 +767,11 @@ evidence, the doctrine surface is the rule. Same relationship for every entry
 in this file.
 
 **The principal's own words are subject to the same test.** An instruction he
-typed mid-turn, or chose in the question box, is as binding as one in the
-opening prompt, and as homeless if nothing writes it down (`RECORD.md` § *What
-the principal said arrives three ways*).
+typed mid-turn, or chose in the question box, is as binding on the session as
+one in the opening prompt, and as homeless if nothing writes it down (`RECORD.md`
+§ *What the principal said arrives three ways*). Binding on the session is not
+the weight of a ruling: words he gives in reply to a session's question are an
+answer unless he says they are a ruling (`COMMUNICATION.md`; `160/1440` AN9).
 
 ## When a guard is wrong
 

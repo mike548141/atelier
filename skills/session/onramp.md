@@ -45,7 +45,8 @@ that file are the author's, to his own sessions; if your person is someone else,
 read `user-onramp.md` beside this file for what carries over. Then run
 `cclive` where it is installed: it shows every live session, claim and worktree
 under the estate roots, so you know who else is working before you touch anything
-(`docs/method/CONCURRENCY.md` § *Beyond the repo*).
+(`docs/method/CONCURRENCY.md` § *Beyond the repo*). Where it is not installed, say
+so in one line and read `git status`, `git worktree list` and the board's claims.
 
 ## 3. Then read on demand
 

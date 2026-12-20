@@ -54,3 +54,17 @@
       the design note no longer call the allow-marker question open; they say he answered it
       on 2026-11-12 and that each check's own `fits` answer is what is left (`115/120`).
       The other findings here still wait for him.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15), wording only: AN1 and AN2 — the
+        asking paragraph in `COMMUNICATION.md` now says his 2026-11-12 words were a typed
+        instruction, not a reply to an ask, gives "text then device, not two turns" as the
+        session's reading of them (`420/040`), and names the open display-mode risk and the
+        check that would settle it (`320/820`, census COM11). It carries out the answer
+        `420/040` records (the same-turn form stands) and adds no ruling: nothing records that
+        the display-mode cost was put to him, and the paragraph says so. Re-check owed, in a
+        drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): AN5 (a CHANGELOG entry records
+        the 2026-11-12 asking-rule change it missed), AN7 (`CONCURRENCY.md` and the onramp skill
+        give a session without `cclive` its step; the template's copy is left for the
+        shared-text batch), AN8 (`GUARDS.md` says "reasoned" is a parsed shape and that no
+        threshold is set for the corpus reading), AN9 (`GUARDS.md` says binding on the session is
+        not a ruling's weight). Re-check owed, in a drain he orders.
