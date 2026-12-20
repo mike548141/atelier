@@ -56,3 +56,11 @@
             driven only against fixtures; no live transcript store was read.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CL1 — ccclose walks the
+        history with `--since-as-filter` (no pre-filter on a git older than 2.37), so a
+        back-dated commit no longer hides the window commits beneath it; the same fault
+        as `160/920` CV19. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CL2 — the floor check
+        takes the newest window commit the session's own commit commands confirm, and
+        says the sha may be a peer's when none is confirmed and more than one reached
+        the ref. Re-check owed, in a drain he orders.

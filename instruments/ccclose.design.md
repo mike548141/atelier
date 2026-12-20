@@ -61,7 +61,11 @@ serves.
   session's" commits, branches, worktrees, claims and PRs are the ones dated
   inside the window on this repo, a commit being dated by its committer date
 (when the session made it; an author date set back by a history import plays no
-part, `210/320`). **That is a heuristic, and the output says so
+part, `210/320`). The walk is filtered with `--since-as-filter`, which
+  needs git 2.37 or later; plain `--since` stops at the first commit older than
+  the bound, so one back-dated commit hid every window commit beneath it
+  (`160/870` CL1). On an older git there is no pre-filter and the committer
+  time alone decides. **That is a heuristic, and the output says so
   every run**: two sessions working the same repo at the same time can each be
   credited with the other's work. One attribution is stronger: a `[~]` claim
   line that names the session's 8-character id prefix (the queue-run claim
@@ -183,7 +187,11 @@ unreadable-table state only warn, as set out under it):
   `is_error` set: a deny rule ("Permission to use … has been denied"), the
   auto-mode classifier, the principal's rejection, a block for safety, or a
   compound command whose parts "require approval" (a census of the live store,
-  2026-11-03). A later delete is listed when every route it uses is unrefused;
+  2026-11-03). That census missed four live wordings (the harness's `rm` guard,
+  its built-in safety check, its worktree-isolation check, a hook's block), so
+  the bucket is open (`160/996` LE1): any other error result on a delete that is
+  not a failed run ("Exit code N") is read as refused or blocked too, labelled
+  *unclassified*, and the named wordings only label. A later delete is listed when every route it uses is unrefused;
   one that also retries a refused route is a retry, since a rule narrowed on
   the principal's word lets the same command through. A call issued before the
   refusal's result landed is not read against it. On the grounding session
@@ -252,9 +260,9 @@ agent that same `tool_result` is only "launched", and does not count.
 | ✅ reported | finished, and a `completed` notification (or, foreground, the `tool_result`) |
 | ✅ stopped on purpose | a `killed` or `stopped` notification, whatever the transcript says. Named, never hidden: an orchestrator that stops a duplicate is doing right. |
 | ⚠️ unconsumed | finished by its own transcript, but the parent has no notification: the result was never read. Also a `completed` notification over a transcript that stops short of `end_turn`, and a status the tool does not know. |
-| ❌ failed | a `failed` notification, whatever the agent's own transcript or launch `tool_result` says: the parent's own word that it died. A census of 3,587 agents found 50 so recorded, none ending on `end_turn`. Its own count, never folded into cut or unknown (210/400). |
-| ❌ still running | no finished final turn and no notification, but the agent's own transcript is still growing: its last record is at most 10 minutes old by the clock (`FRESH_MS`), and the parent has recorded nothing more than 10 minutes after it. Also an agent resumed after its `completed` notification that is growing again. |
-| ❌ cut mid-flight | no finished final turn and no completed, killed or stopped notification. Also an agent resumed after its `completed` notification (records later than the notification) and cut again. |
+| ❌ failed | a `failed` notification with no record of the agent after it, whatever the agent's own transcript or launch `tool_result` says (records after it are a resume, judged as below: `160/1350` FA1): the parent's own word that it died. A census of 3,587 agents found 50 so recorded, none ending on `end_turn`. Its own count, never folded into cut or unknown (210/400). |
+| ❌ still running | no finished final turn and no notification, but the agent's own transcript is still growing: its last record is at most 10 minutes old by the clock (`FRESH_MS`), and the parent has recorded nothing more than 10 minutes after it. Also an agent resumed after its `completed` or `failed` notification that is growing again. |
+| ❌ cut mid-flight | no finished final turn and no completed, killed or stopped notification. Also an agent resumed after its `completed` or `failed` notification (records later than the notification) and cut again; one resumed after `failed` that then finished is ⚠️, its result never consumed. |
 | ➖ | no transcript, or no `subagents/` directory ("not applicable", never a pass) |
 
 Ten minutes is a bound from a census of 3,587 real agent logs (881,904 gaps
@@ -496,6 +504,13 @@ the rest.
 **Pass and fail on the floor (8), precisely.** The sha checked is the newest
 commit from the window that the default branch's remote-tracking ref contains,
 not the ref's head: a later push by another session evidences a different tree.
+A push by another session *inside* the window does too, and for a live session
+the window runs to now, so the newest window commit was often a peer's
+(`160/870` CL2, `RECORD.md`'s 2026-08-09 case). So when the session's own commit
+commands confirm any of those commits (the §15.1 tiers the identifiers block
+uses), the newest confirmed one is checked; when none is confirmed and more
+than one window commit reached the ref, the summary says the sha may be a
+peer's.
 Per workflow, the latest run counts. Any `failure`, `timed_out`,
 `startup_failure` or `cancelled` is ❌. A run still queued or in progress is ⚠️
 ("pending"), which is the honest form RECORD allows. No run at all is ⚠️. `gh`
@@ -870,7 +885,10 @@ for the paths it could not place, or when there is no transcript.
   is dropped, not guessed (`210/330`). An add inside a `for VAR in w1 w2; do ...
 done` loop whose word list is plain words (no glob, brace, `$` or backtick) is
 expanded once per word, nested loops multiplying; a loop over anything else
-leaves its variable unknown. Every add still dropped is counted, and the block
+leaves its variable unknown. One command's result stands for every add it
+expanded to, so when a command of more than one add errors, or its result holds
+a `fatal:` line, none of them is listed and all are counted (`160/1010` CW1): a
+loop's exit status is its last iteration's. Every add still dropped is counted, and the block
 prints one line, "N worktree adds not resolved", so a short list says so
 (`210/360`). Each is then
   checked now: directory present or put away, branch deleted or kept (merged

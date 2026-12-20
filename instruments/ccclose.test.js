@@ -118,11 +118,13 @@ function json(w, cwd, args = [], envExtra = {}) {
 // A gh stub: answers auth status, and `pr list` / `run list` from JSON files.
 // It answers `run list --commit <sha>` only for a FULL 40-hex sha, as the real
 // gh effectively does (a short sha silently returns []).
-function ghStub(w, { prs = [], runs = [], authOk = true, views = {} } = {}) {
+// `runsBySha` answers `run list --commit <sha>` per sha, ahead of `runs`.
+function ghStub(w, { prs = [], runs = [], authOk = true, views = {}, runsBySha = {} } = {}) {
   const dir = path.join(w.base, 'gh');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'prs.json'), JSON.stringify(prs));
   fs.writeFileSync(path.join(dir, 'runs.json'), JSON.stringify(runs));
+  for (const [sha, rs] of Object.entries(runsBySha)) fs.writeFileSync(path.join(dir, `runs-${sha}.json`), JSON.stringify(rs));
   for (const [n, state] of Object.entries(views)) fs.writeFileSync(path.join(dir, `view-${n}.json`), JSON.stringify({ state, title: `pr ${n}` }));
   const stub = path.join(dir, 'gh');
   fs.writeFileSync(stub, `#!/bin/sh
@@ -132,7 +134,7 @@ case "$1 $2" in
   "pr view") if [ -f "${dir}/view-$3.json" ]; then cat "${dir}/view-$3.json"; else exit 1; fi ;;
   "run list")
     sha=""; while [ $# -gt 0 ]; do [ "$1" = "--commit" ] && sha="$2"; shift; done
-    if [ \${#sha} -eq 40 ]; then cat "${dir}/runs.json"; else echo "[]"; fi ;;
+    if [ \${#sha} -ne 40 ]; then echo "[]"; elif [ -f "${dir}/runs-$sha.json" ]; then cat "${dir}/runs-$sha.json"; else cat "${dir}/runs.json"; fi ;;
   *) exit 2 ;;
 esac
 `);
@@ -3809,4 +3811,111 @@ test('board helpers: read a state line, a park and a cited ref the way the board
   for (const [body, want] of JSON.parse(cases)) { const isText = cc.fenceReader(); assert.equal(body.split('\n').filter(isText).join(''), want, body); }
   assert.equal(cc.parkOf('````\n```\n💤 PARKED 2026-11-02 — quoted\n```\n💤 PARKED 2026-11-03 — quoted\n````\n'), null);
   assert.deepEqual(cc.citedRefs('see `180/220` and `030/420`, `180/220` again, 180/999 bare, `12/3` short'), ['180/220', '030/420']);
+});
+
+// 160/870 CL1: plain `git log --since` stops at the first commit older than the
+// bound, so a back-dated commit above the window hid every window commit
+// beneath it (a false ❌ on the session record, a false ✅ on pushes and reviews).
+test('CL1: a back-dated commit above the window does not hide the window commits beneath it', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, 'docs/sessions/today.md', '# today\n');
+  commit(w, root, 'records: session close', NOW - 30 * MIN);
+  write(root, 'old.txt', 'old\n');
+  commit(w, root, 'insert: back-dated', NOW - 10 * 24 * 60 * MIN);
+  write(root, 'top.txt', 'top\n');
+  commit(w, root, 'work: on top', NOW - 20 * MIN);
+  transcript(w, 'sess-cl1');
+  const j = json(w, root, ['--session', 'sess-cl1']);
+  assert.equal(j.commits.inWindow, 2);
+  assert.equal(j.by['session-record'].status, 'pass', j.by['session-record'].summary);
+  assert.equal(j.by.pushed.status, 'fail', j.by.pushed.summary);
+});
+
+// 160/870 CL2: a peer's push inside the window is evidence for a different
+// tree. With the session's own commit confirmed, its sha is the one checked.
+test('CL2: the floor checks the session\'s own confirmed commit, not a peer\'s later push in the window', () => {
+  const w = world();
+  const root = repo(w);
+  write(root, '.github/workflows/floor.yml', 'on: push\n');
+  const mine = commit(w, root, 'mine: doctrine change', NOW - 30 * MIN);
+  write(root, 'p.txt', 'p\n');
+  const peer = commit(w, root, 'peer: their push', NOW - 30 * MIN + 90000);
+  sh(w, root, ['push', '-q', 'origin', 'main']);
+  sh(w, root, ['remote', 'set-url', 'origin', 'https://github.com/example/demo.git']);
+  const runsBySha = {
+    [mine]: [{ databaseId: 1, workflowName: 'floor', status: 'completed', conclusion: 'cancelled' }],
+    [peer]: [{ databaseId: 2, workflowName: 'floor', status: 'completed', conclusion: 'success' }],
+  };
+  transcript(w, 'sess-cl2', committed('mine: doctrine change'));
+  let j = json(w, root, ['--session', 'sess-cl2'], { CCCLOSE_GH: ghStub(w, { runsBySha }) });
+  assert.equal(j.by.floor.status, 'fail', j.by.floor.summary);
+  assert.ok(j.by.floor.summary.startsWith(mine.slice(0, 12)), j.by.floor.summary);
+  assert.match(j.by.floor.summary, /cancelled is not a pass/);
+  // No commit command confirms either: the newest is checked, and the summary
+  // says it may be another session's.
+  transcript(w, 'sess-cl2b');
+  j = json(w, root, ['--session', 'sess-cl2b'], { CCCLOSE_GH: ghStub(w, { runsBySha }) });
+  assert.ok(j.by.floor.summary.startsWith(peer.slice(0, 12)), j.by.floor.summary);
+  assert.match(j.by.floor.summary, /2 window commits reached the ref and no commit command of this session confirms one, so this sha may be another session's/);
+});
+
+// 160/1010 CW1: a loop's exit status is its last iteration's, so one result
+// cannot say which of its adds ran. A failure shown anywhere lists none of them
+// and counts them all, rather than list a phantom or silently drop real ones.
+test('CW1: a loop of adds whose result shows a failure lists none of them and counts them all', () => {
+  const w = world();
+  const root = repo(w);
+  const lit = path.join(w.base, 'wt-cw1');
+  const loop = `for n in a b; do git worktree add -b cw1-$n ${lit}-$n; done`;
+  transcript(w, 'sess-cw1', [
+    // A: the first add failed, the last succeeded, so the loop exited 0.
+    bashUse('a1', loop, root), useResult('a1', "Preparing worktree (new branch 'cw1-a')\nfatal: a branch named 'cw1-a' already exists\nPreparing worktree (new branch 'cw1-b')\nHEAD is now at abc init"),
+    // B: the first add succeeded, the last failed, so the loop's result is an error.
+    bashUse('b1', loop.replace(/cw1-/g, 'cw1b-'), root), useResult('b1', 'fatal: x', true),
+    // A single add that errored made nothing and is not counted (unchanged).
+    bashUse('c1', `git worktree add --detach ${lit}-single`, root), useResult('c1', 'fatal: x', true),
+  ]);
+  const j = JSON.parse(ccclose(w, root, ['--session', 'sess-cw1', '--identifiers', '--json']).out);
+  assert.deepEqual(j.worktrees.items.map((x) => x.path), []);
+  assert.equal(j.worktrees.unresolved, 4);
+});
+
+// 160/1350 FA1: records after a failed notification mean the agent was resumed,
+// so the note is not its end: running while it grows, cut when it stops short.
+test('FA1: an agent resumed after its failed notification reads running or cut, not failed', () => {
+  const T = Date.now();
+  const H = 60 * MIN;
+  const parent = { last: T, notes: new Map([['z1', { status: 'failed', ts: T - H }]]), toolResults: new Map() };
+  const ag = (o = {}) => ({ id: 'z1', meta: {}, stop: null, blocks: ['tool_use'], assistants: 1, ...o });
+  assert.equal(cc.judgeAgent(ag({ lastTs: T - 5000 }), parent, T).state, 'running');
+  const cut = cc.judgeAgent(ag({ lastTs: T - H + 60000 }), { ...parent, last: T }, T);
+  assert.equal(cut.state, 'cut');
+  assert.match(cut.end, /resumed after its failed notification and cut mid-flight/);
+  assert.equal(cc.judgeAgent(ag({ lastTs: T - 5000, stop: 'end_turn', blocks: ['text'] }), parent, T).state, 'unconsumed');
+  // Nothing after the note: still failed.
+  assert.equal(cc.judgeAgent(ag({ lastTs: T - 2 * H }), parent, T).state, 'failed');
+});
+
+// 160/996 LE1: the wording list missed four live refusal wordings, so the
+// delete path reads any error that is not a failed run as refused or blocked.
+test('LE1: a delete refused in a wording the list does not name still marks its route, labelled unclassified', async () => {
+  const w = world();
+  const err = (content) => ({ type: 'tool_result', is_error: true, content });
+  for (const c of [
+    'Dangerous rm operation detected in `rm -rf /tmp/s/old`',
+    'Permission for this command was denied by a built-in Claude Code safety check, not by the user',
+    'This session is isolated in the worktree /tmp/wt and the command is too complex to verify',
+    'PreToolUse:Bash hook error: [guard]: call blocked',
+  ]) assert.equal(cc.deleteRefusal(err(c)), 'unclassified', c);
+  assert.equal(cc.deleteRefusal(err(DENIED('rm x'))), 'refused');
+  assert.equal(cc.deleteRefusal(err('Exit code 1\nrm: x: No such file or directory')), null);
+  assert.equal(cc.deleteRefusal({ type: 'tool_result', content: 'Dangerous rm operation detected' }), null);
+  const p = transcript(w, 'sess-le1', [
+    delUse('d1', 'rm -rf /tmp/s/old', -40), delResult('d1', 'Dangerous rm operation detected in `rm -rf /tmp/s/old`', -40, true),
+    delUse('d2', 'python3 -I -c "import shutil; shutil.rmtree(\'/tmp/s/old\')"', -30), delResult('d2', '', -30),
+  ]);
+  const hits = rerouted(await cc.readTranscript(p));
+  assert.equal(hits.length, 1);
+  assert.match(hits[0].kinds[0], /^refused delete re-routed \(refused: rm at .+ UTC \(refused or blocked, unclassified\); now: python rmtree\)$/);
 });

@@ -60,3 +60,7 @@
       *Routing:* an application session in this repo after his word; its
       diff earns its own cold pass. Verdict, folded sibling and review log:
       `docs/reviews/2026-11-09-0207-close-loose-ends-refusals-cold.md`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LE1 — a delete's error
+        result that is not a failed run (`Exit code N`) marks its routes refused,
+        labelled unclassified when no named wording matches; the four missed wordings
+        are pinned as fixtures. Re-check owed, in a drain he orders.

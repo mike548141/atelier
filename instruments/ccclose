@@ -225,6 +225,20 @@ function deleteRoutes(command) {
 // (a non-zero exit) is not a refusal and does not match.
 const REFUSAL = /^\s*(?:Permission to use \S+[\s\S]*? has been denied|Permission for this action was denied|The user doesn't want to proceed with this tool use|Auto mode could not evaluate this action and is blocking it|This \S+ command [\s\S]*?require approval)/;
 const isRefusal = (b) => !!(b && b.is_error) && REFUSAL.test(typeof b.content === 'string' ? b.content : store.extractText(b.content));
+// The wording list above was not the whole census: the harness's own `rm` guard,
+// its built-in safety check ("this command"), its worktree-isolation check and
+// the principal's hooks refuse in other words, and a closed list misses the next
+// one silently (160/996 LE1). So for a delete the bucket is open: any error
+// result that is not a failed run ("Exit code N") counts as refused or blocked,
+// and the named wordings only label it.
+const FAILED_RUN = /^\s*Exit code \d+/;
+function deleteRefusal(b) {
+  if (!b || !b.is_error) return null;
+  const text = typeof b.content === 'string' ? b.content : store.extractText(b.content);
+  if (REFUSAL.test(text)) return 'refused';
+  if (FAILED_RUN.test(text)) return null;
+  return 'unclassified';
+}
 
 // The ends of background agents, as the parent transcript records them: a
 // <task-notification> block with a <task-id> (the agent's id) and a <status>.
@@ -757,7 +771,16 @@ const resultText = (b, o) => {
 // A command counts only when its result is not an error: a failed `worktree add`
 // made nothing, and a failed merge merged nothing.
 function resolvePending(t, p, b, o) {
-  if (b.is_error) return;
+  // One result stands for every add a command expanded to (a loop's exit status
+  // is its last iteration's), so it cannot say which of several ran (160/1010
+  // CW1). An error on such a command, or a `fatal:` line in its result (git
+  // writes one per failed add), lists none of them and counts them all as not
+  // resolved, rather than list a worktree never made or drop ones that were.
+  const many = (p.adds || []).length > 1;
+  if (b.is_error) {
+    if (many) t.unresolvedAdds += p.adds.length + (p.unresolved || 0);
+    return;
+  }
   const text = resultText(b, o);
   if (p.enter) {
     // EnterWorktree reports "Created worktree at <path> on branch <name>"; entering
@@ -768,8 +791,11 @@ function resolvePending(t, p, b, o) {
     if (wtPath) t.worktrees.push({ path: wtPath, branch: m[2] || tur.worktreeBranch || null, via: 'EnterWorktree' });
     return;
   }
-  for (const a of p.adds || []) t.worktrees.push({ ...a, via: 'git worktree add' });
-  t.unresolvedAdds += p.unresolved || 0;
+  if (many && /^fatal:/m.test(text)) t.unresolvedAdds += p.adds.length + (p.unresolved || 0);
+  else {
+    for (const a of p.adds || []) t.worktrees.push({ ...a, via: 'git worktree add' });
+    t.unresolvedAdds += p.unresolved || 0;
+  }
   if (p.creates) {
     for (const m of text.matchAll(/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/g)) {
       const e = t.prs.get(Number(m[2])) || { slug: m[1].toLowerCase(), opened: false, merged: false };
@@ -840,8 +866,9 @@ async function readTranscript(file) {
           noteCommandResult(t.cmds, b.tool_use_id, !!b.is_error, ms);
           if (t.pend.has(b.tool_use_id)) resolvePending(t, t.pend.get(b.tool_use_id), b, o);
           const del = t.delPend.get(b.tool_use_id);
-          if (del && isRefusal(b)) {
-            for (const r of del.routes) if (!t.refused.has(r)) t.refused.set(r, del.ts);
+          const how = del ? deleteRefusal(b) : null;
+          if (how) {
+            for (const r of del.routes) if (!t.refused.has(r)) t.refused.set(r, { at: del.ts, how });
           }
           t.delPend.delete(b.tool_use_id);
         }
@@ -900,7 +927,7 @@ async function readTranscript(file) {
           // also retries a refused route is a retry, not a re-route.
           const fresh = routes.filter((r) => !t.refused.has(r));
           if (t.refused.size && fresh.length === routes.length) {
-            const was = [...t.refused].map(([r, at]) => `${r}${at === null ? '' : ` at ${utc(at)} UTC`}`).join(', ');
+            const was = [...t.refused].map(([r, { at, how }]) => `${r}${at === null ? '' : ` at ${utc(at)} UTC`}${how === 'unclassified' ? ' (refused or blocked, unclassified)' : ''}`).join(', ');
             hit.push(`refused delete re-routed (refused: ${was}; now: ${fresh.join(', ')})`);
           }
           if (b.id) t.delPend.set(b.id, { routes, ts: Number.isFinite(ms) ? ms : null });
@@ -973,15 +1000,32 @@ function repoFacts(rootArg) {
   };
 }
 
-// Commits whose committer time is inside the window. --since takes a day of
-// slack so a time-zone reading of the bound can never drop one; the exact
+// Commits whose committer time is inside the window. The pre-filter takes a day
+// of slack so a time-zone reading of the bound can never drop one; the exact
 // filter is on %ct. The COMMITTER date is when the session made the commit; the
 // author date may be set to anything (a backdated history import, a rebase), so
 // it plays no part (210/320).
+//
+// The pre-filter is --since-as-filter (git 2.37 and later), never plain --since:
+// plain --since stops the walk at the first commit older than the bound and
+// drops everything beneath it, so one back-dated commit above the window hid
+// every window commit under it from every window check (160/870 CL1). On an
+// older git there is no pre-filter at all, and the %ct filter alone decides:
+// slower, never wrong.
 function inWindow(sec, w) { return sec * 1000 >= Math.floor(w.first / 1000) * 1000 && sec * 1000 <= w.last; }
-function sinceArg(w) { return `--since=${new Date(w.first - 86400000).toISOString()}`; }
+let sinceFilterKnown = null;
+function gitHasSinceFilter() {
+  if (sinceFilterKnown === null) {
+    const m = /(\d+)\.(\d+)/.exec(run('git', ['--version'], process.cwd()).out || '');
+    sinceFilterKnown = !!m && (Number(m[1]) > 2 || (Number(m[1]) === 2 && Number(m[2]) >= 37));
+  }
+  return sinceFilterKnown;
+}
+function sinceArg(w) {
+  return gitHasSinceFilter() ? [`--since-as-filter=${new Date(w.first - 86400000).toISOString()}`] : [];
+}
 function windowCommits(repo, w, revs, extra = []) {
-  const r = git(repo.root, ['log', ...revs, sinceArg(w), '--format=%H%x09%h%x09%ct%x09%P%x09%s', ...extra]);
+  const r = git(repo.root, ['log', ...revs, ...sinceArg(w), '--format=%H%x09%h%x09%ct%x09%P%x09%s', ...extra]);
   if (!r.ok) return null;
   return lines(r.out).map((l) => {
     const [sha, abbrev, ct, parents, ...s] = l.split('\t');
@@ -1562,7 +1606,11 @@ function latestPerWorkflow(runs) {
   return [...latest.values()];
 }
 
-function checkFloor(repo, w, gh) {
+// `attrib` is attributeCommits()'s answer, or null when it was not read. The
+// sha is the session's own where its commands confirm one (160/870 CL2): a
+// peer's push inside the window is evidence for a different tree, the same as
+// one after it.
+function checkFloor(repo, w, gh, attrib) {
   const L = 'Floor green at the pushed head';
   if (!repo.isGit) return check('floor', L, 'na', NOT_GIT);
   if (!repo.github) return check('floor', L, 'na', 'no GitHub remote');
@@ -1572,9 +1620,14 @@ function checkFloor(repo, w, gh) {
   const c = windowCommits(repo, w, [repo.remoteRef]);
   if (c === null) return check('floor', L, 'warn', 'git log failed');
   if (!c.length) return check('floor', L, 'na', `nothing from the window reached ${repo.remoteRef.replace('refs/remotes/', '')} (as of the last fetch)`);
-  const sha = c.reduce((a, x) => (x.ct > a.ct ? x : a)).sha;  // full sha: a short one silently returns []
+  const mine = attrib && attrib.known ? new Set(attrib.confirmed.map((x) => x.sha)) : new Set();
+  const own = c.filter((x) => mine.has(x.sha));
+  const pool = own.length ? own : c;
+  const sha = pool.reduce((a, x) => (x.ct > a.ct ? x : a)).sha;  // full sha: a short one silently returns []
   const tip = git(repo.root, ['rev-parse', repo.remoteRef]).out.trim();
-  const moved = tip && tip !== sha ? ` (the branch has since moved on to ${short(tip)})` : '';
+  const peer = !own.length && c.length > 1
+    ? `; ${c.length} window commits reached the ref and no commit command of this session confirms one, so this sha may be another session's` : '';
+  const moved = (tip && tip !== sha ? ` (the branch has since moved on to ${short(tip)})` : '') + peer;
   if (gh.reason) return check('floor', L, 'warn', `unknown for ${short(sha)} — ${gh.reason}`);
   const runs = ghJson(gh, repo, ['run', 'list', '--commit', sha, '--limit', '50',
     '--json', 'databaseId,workflowName,status,conclusion,url']);
@@ -1602,7 +1655,7 @@ function checkReviews(repo, w, b) {
   const dirs = DOCTRINE_TOOL_DIRS.filter((d) => isDir(path.join(repo.root, d)));
   if (!dirs.length) return check('reviews', L, 'na', 'no doctrine or tool paths in this repo');
   if (!w) return check('reviews', L, 'warn', NO_WINDOW);
-  const r = git(repo.root, ['log', '--branches', '--remotes', sinceArg(w), '--format=@@%ct', '--name-only']);
+  const r = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '--name-only']);
   if (!r.ok) return check('reviews', L, 'warn', 'git log failed');
   const touched = new Set();
   let ct = 0;
@@ -1612,7 +1665,7 @@ function checkReviews(repo, w, b) {
   }
   if (!touched.size) return check('reviews', L, 'pass', 'no doctrine or tool path changed in the window');
   const boardPaths = [b.index, ...(b.items ? [b.items] : [])];
-  const p = git(repo.root, ['log', '--branches', '--remotes', sinceArg(w), '--format=@@%ct', '-p', '--', ...boardPaths], 120000);
+  const p = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--format=@@%ct', '-p', '--', ...boardPaths], 120000);
   if (!p.ok) return check('reviews', L, 'warn', `unknown — ${touched.size} doctrine/tool path(s) changed, and the board's history could not be read`, [...touched]);
   let pointers = 0;
   ct = 0;
@@ -1704,8 +1757,15 @@ function judgeAgent(a, parent, now = Date.now()) {
   // measurement of 3,587 agents found 50 so recorded, none ending on end_turn,
   // so it is its own state rather than an unknown status (210/400). It comes
   // before the launch's tool_result: a failed foreground agent still returns one.
+  // Records after it mean the agent was resumed, so the note is no longer its
+  // end (160/1350 FA1): the completed branch's resume test, applied here too.
   if (note && note.status === 'failed') {
-    return { state: 'failed', status: 'fail', end: 'failed (the parent recorded a failed notification)' };
+    const resumed = note.ts !== null && a.lastTs !== null && a.lastTs > note.ts;
+    if (!resumed) return { state: 'failed', status: 'fail', end: 'failed (the parent recorded a failed notification)' };
+    if (finished) return { state: 'unconsumed', status: 'warn', end: 'resumed after its failed notification and finished, but the parent has no later notification (result never consumed)' };
+    const run = runningVerdict(a, parent, now);
+    if (run) return run;
+    return { state: 'cut', status: 'fail', end: 'resumed after its failed notification and cut mid-flight' };
   }
   if (hasResult) {
     return { state: 'reported', status: 'pass',
@@ -3327,7 +3387,7 @@ const hasFlag = (line) => line !== null && STATE_LINE.test(line) && line.replace
 function boardLog(repo, w, b) {
   if (!b || !b.items) return null;
   const dir = b.items.split(path.sep).join('/');
-  const r = git(repo.root, ['log', '--branches', '--remotes', sinceArg(w), '--reverse', '--no-renames',
+  const r = git(repo.root, ['log', '--branches', '--remotes', ...sinceArg(w), '--reverse', '--no-renames',
     '-p', '-U0', '--format=COMMIT%x09%H%x09%ct', '--', dir], 120000);
   return r.ok ? { dir, text: r.out } : null;
 }
@@ -3469,7 +3529,7 @@ function firstParentShas(repo, w) {
   const refs = [repo.remoteRef, repo.defaultBranch && `refs/heads/${repo.defaultBranch}`].filter(Boolean);
   const out = new Set();
   for (const ref of refs) {
-    const r = git(repo.root, ['log', '--first-parent', sinceArg(w), '--format=%H', ref]);
+    const r = git(repo.root, ['log', '--first-parent', ...sinceArg(w), '--format=%H', ref]);
     if (r.ok) for (const l of lines(r.out)) out.add(l);
   }
   return out;
@@ -3790,7 +3850,7 @@ function renderIdentifiers(r) {
   // Worktrees and branches
   const wt = r.worktrees;
   const unres = wt.known && wt.unresolved
-    ? `  - ${wt.unresolved} worktree add${wt.unresolved === 1 ? '' : 's'} not resolved (a variable with no literal assignment, or a loop over something other than plain words) — fill in by hand`
+    ? `  - ${wt.unresolved} worktree add${wt.unresolved === 1 ? '' : 's'} not resolved (a variable with no literal assignment, a loop over something other than plain words, or one command of several adds whose result shows a failure) — fill in by hand`
     : null;
   if (!wt.known) o.push(`- **Worktrees and branches**: ${BY_HAND(wt.why)}`);
   else if (!wt.items.length) { o.push(`- **Worktrees and branches**: none${unres ? ' listed' : ''}`); if (unres) o.push(unres); }
@@ -4109,6 +4169,13 @@ async function gather(opts) {
   return { sid, source, file, t, readErr, live, w, sessionId, repo, b, gh, branches, procs };
 }
 
+// The commit tiers, read only when the floor check will use them: they read
+// the subagent transcripts too.
+async function floorAttribution({ repo, w, file, t }) {
+  if (!repo.isGit || !w || !repo.github || !repo.remoteRef || !hasWorkflows(repo)) return null;
+  return attributeCommits(repo, w, await commitEvidence(file, t));
+}
+
 async function collect(opts, gathered) {
   const g = gathered || await gather(opts);
   const { sid, source, file, t, readErr, live, w, sessionId, repo, b, gh, branches, procs } = g;
@@ -4120,7 +4187,7 @@ async function collect(opts, gathered) {
     checkSessionRecord(repo, w),
     checkBoard(repo, b),
     checkClaims(repo, w, b, sessionId),
-    checkFloor(repo, w, gh),
+    checkFloor(repo, w, gh, await floorAttribution(g)),
     checkReviews(repo, w, b),
     checkBypasses(t),
     checkTree(repo),
@@ -4314,7 +4381,7 @@ async function main() {
   process.exit(r.verdict.fail ? 1 : 0);
 }
 
-module.exports = { REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
+module.exports = { REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, deleteRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
   integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
   repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP };

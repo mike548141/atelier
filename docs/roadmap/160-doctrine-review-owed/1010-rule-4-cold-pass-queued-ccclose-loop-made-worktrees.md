@@ -45,3 +45,7 @@
       for one bulk ask:* approve the counselled fixes as a list, `CW1`–`CW3` first, landed
       together with their fixture tests. *Routing:* fixes land in atelier (`instruments/ccclose`,
       its tests, design note and man page, `CHANGELOG.md`), then a re-pass on the fix.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CW1 — a command of more
+        than one worktree add whose result errors or shows a `fatal:` line lists none of
+        its adds and counts them all as not resolved. Re-check owed, in a drain he
+        orders.

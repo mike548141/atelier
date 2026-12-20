@@ -36,3 +36,7 @@
       none of the delta (dispatched by the Mike-opened Opus 5.5 queue run, wt
       atelier-qr-briefs-1018); its exposure is disclosed in the brief. The
       pass stays queued for a criterion-passing cold Fable session.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): CV19 — the same fault
+        as `160/870` CL1, repaired once there: ccclose walks the history with
+        `--since-as-filter`, so a back-dated commit no longer hides window commits.
+        Re-check owed, in a drain he orders.

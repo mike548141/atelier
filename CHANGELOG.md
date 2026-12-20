@@ -24,6 +24,30 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. The rule stays advisory: the exit code does not move. Over 24 child repos the
   exit code and the advisory count were the same before and after.
 
+### Fixed (2026-12-20 — `ccclose` reads what its checks already said they read, `160/870` CL1 CL2, `160/1010` CW1, `160/1350` FA1, `160/996` LE1)
+- **A back-dated commit no longer hides the window.** Every window read walked the history with
+  plain `git log --since`, which stops at the first commit older than the bound: one back-dated
+  commit above the window hid every commit beneath it, so the session record read ❌ and pushes and
+  reviews read ✅ falsely. The walk now uses `--since-as-filter` (git 2.37 and later); an older git
+  walks unfiltered and the committer time alone decides (CL1, the same fault as `160/920` CV19).
+- **The floor check reads the session's own sha.** A peer's push inside the window was checked in
+  place of the session's commit, so a cancelled run on the session's own commit passed on the peer's
+  green, `RECORD.md`'s grounded case. It now checks the newest window commit the session's own
+  commit commands confirm (the identifiers block's tiers), and when none is confirmed and more than
+  one reached the ref it says the sha may be another session's (CL2).
+- **A loop of worktree adds is one result, not many.** A command of more than one add whose result
+  errors or holds a `fatal:` line lists none of them and counts them all as not resolved, rather than
+  list a worktree never made or drop ones that were (CW1).
+- **A resumed agent is not read as failed.** Records after a `failed` notification mean a resume: the
+  agent reads still running, cut mid-flight, or finished and never consumed, as after a `completed`
+  one (FA1).
+- **A delete refused in other words still counts.** The refusal wordings missed the harness's `rm`
+  guard, its built-in safety check, its worktree-isolation check and hook blocks. On a delete, any
+  error result that is not a failed run now marks its routes refused, labelled
+  `refused or blocked, unclassified` when no named wording matches (LE1).
+- **Adopter action.** None. `ccclose` may now show ❌ where a hidden commit or a peer's green sha
+  made it pass.
+
 ### Fixed (2026-12-20 — a forged second count line no longer sets the floor's advisory count, `160/860` AV1)
 - `floor.py` read the **last** advisory count line a scanner printed, on the reasoning that the count
   comes after every finding line. The writers print their advisory list after it, so a committed name

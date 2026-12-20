@@ -68,6 +68,14 @@ The session's commits, branches, worktrees, claims and pull requests are taken
 to be the ones dated inside that window on this repo.
 A commit is dated by its committer date, when the session made it, never its
 author date: a history imported with backdated author dates still counts.
+The history is walked with
+.BR "git log \-\-since\-as\-filter" ,
+which needs git 2.37 or later: plain
+.B \-\-since
+stops at the first commit older than the bound, so one back-dated commit
+would hide every window commit beneath it.
+On an older git the walk is not pre-filtered and the committer date alone
+decides.
 .B This is a heuristic,
 and every run prints it: two sessions that worked the same repo at the same
 time can each be credited with the other's work.
@@ -177,6 +185,12 @@ counted whole in
 The commit checked is the newest one from the window that the default
 branch's remote-tracking ref contains, not the ref's head: a later push by
 another session would be evidence for a different tree.
+A push by another session inside the window is the same, so when the
+session's own commit commands confirm any of those commits (as
+.B \-\-identifiers
+credits them), the newest confirmed one is checked.
+When none is confirmed and more than one window commit reached the ref, the
+summary says the sha checked may be another session's.
 It is passed to
 .B gh run list \-\-commit
 as a full sha, because a short one silently returns nothing.
@@ -215,6 +229,9 @@ One shape is read across calls: a
 A delete whose result is a refusal (a deny rule, the auto-mode classifier,
 the principal rejecting the call, a block for safety, or a compound command
 whose parts needed an approval) marks its route as refused.
+So does any other error result on a delete that is not a failed run (the
+harness's own guards and a hook block word it otherwise); it is labelled
+.BR "refused or blocked, unclassified" .
 A later delete flags when it uses only routes no refused call used.
 The routes are
 .BR rm ,
@@ -280,8 +297,8 @@ result was never consumed.
 .IP "fail"
 A
 .B failed
-notification, whatever the agent's own transcript or launch result says: the
-parent's own word that it died.
+notification with no record of the agent after it, whatever the agent's own
+transcript or launch result says: the parent's own word that it died.
 In a census of 3,587 agents, 50 were so recorded and none ended on
 .BR end_turn .
 It is its own state, counted apart, never read as unknown.
@@ -296,7 +313,9 @@ Any other is
 .BR "cut mid-flight" .
 Both fail, since a close under a working agent is the hazard, but only the
 second says the agent is dead.
-An agent resumed after its completed notification is judged the same way.
+An agent resumed after its completed or failed notification (its own records
+are later than it) is judged the same way; one resumed after a failed
+notification that then finished warns, its result never consumed.
 The ten minutes is a bound: in a census of 3,587 agent logs, 99.9% of the
 gaps between records were 600 seconds or less, which is also the longest
 a single foreground command may run.
@@ -967,6 +986,11 @@ An add inside a
 .B for
 loop over plain words (no glob, brace, variable or command substitution) is
 listed once per word.
+One result stands for every add a command made, since a loop's exit status is
+its last iteration's: when a command of more than one add errors, or its
+result holds a
+.B fatal:
+line, none of its adds is listed and all are counted.
 Adds left out are counted, and the block prints one line,
 .RI \(lq N
 worktree adds not resolved\(rq, so the list is known to be short.

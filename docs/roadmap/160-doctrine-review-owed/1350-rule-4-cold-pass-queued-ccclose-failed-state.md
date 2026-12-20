@@ -52,3 +52,6 @@
       session in this repo after his word; its diff earns its own cold pass.
       Verdict, folded sibling and review log:
       `docs/reviews/2026-11-14-0242-ccclose-failed-state-cold.md`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): FA1 — an agent with
+        records after its `failed` notification reads running, cut, or (finished) never
+        consumed, never `failed`. Re-check owed, in a drain he orders.
