@@ -1,9 +1,10 @@
 # Cold review — `secretguard` reads variables, quoted separators and heredocs a shell reads (`160/2090`)
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/2090-rule-4-cold-pass-queued-the-secret-hook-reads-variables-quotes-and-heredocs.md`
-**Status:** ACT 1 SAVED 2026-12-20 (UTC): **Sound with findings**, 0 MAJOR, 5 MODERATE, 5 minor,
-2 notes (`GV1` to `GV12`). Act 2 (reconcile) pending; the held sibling (1 file) is not yet
-opened. Briefed 2026-12-13 (UTC).
+**Status:** PASS RAN, folded 2026-12-20 (UTC): **Sound with findings**, 0 MAJOR, 5 MODERATE,
+5 minor, 3 notes (`GV1` to `GV13`; `GV13` formed at reconcile). Act 1 landed 2026-12-20
+(`4cec6f8f`); reconcile, the held sibling and the review log folded below the verdict by the
+orchestrator. Findings not yet decided. Briefed 2026-12-13 (UTC).
 
 Briefed 2026-12-13 UTC by a headless Opus 5.5 brief-writer (transcript `a442bb6f`, messaging
 name `atelier-5d`), started by a fleet health sweep (orchestrator session `88e24f68`), writing
@@ -291,7 +292,8 @@ Above those lines, the hand-up's report and table (`320/1130`) and the gap and i
 one line of the author's and open as a mirror site. The board index, `docs/ROADMAP.md`, lists
 items by title; read no further in it than a title. Do not read the authoring run's transcript.
 
-**This brief's held sibling is not in the tree.** Its file name is
+**This brief's held sibling is not in the tree** (folded below the verdict at the pass's close,
+2026-12-20; see *Deferred sibling, folded below the verdict*). Its file name is
 `2026-12-13-1955-secretguard-variables-quotes-heredocs-cold.deferred.md`. Whoever orchestrates
 the pass holds it outside the repo and every worktree and releases it to you only after your
 act 1 is committed; by count it holds 1 pointer to the author's account and 7 observations of
@@ -1194,3 +1196,1155 @@ owed: fixes close by lifecycle step 5, each one exercised.
       shared reader.
 - [ ] Act 2: open the held sibling (1 file) and the barred records, screen the four commit
       bodies, check that the claim and the pointer disclose the off-tier orchestrator, reconcile.
+
+### Reconcile
+
+Act 2, 2026-12-20 UTC, same reviewer (`claude-fable-5-2`), same worktree, now at `4cec6f8f`, the
+commit that landed act 1. Nothing above this heading has been changed. Opened only after the
+release message below arrived, at 15:49 UTC: the held sibling (one file, 49 lines, read whole),
+board item `160/2090` whole, the two intent records from their first `✅ **Done` paragraph on,
+the message bodies of `8e8e2797`, `70e77b5c`, `019ac090` and `0b10b390`, and the body of the
+claim commit `d0e03350`. No prior verdict on this tool was opened; none was needed.
+
+**The orchestrator's release message, verbatim.** Absolute paths replaced by `<HELD_COPY>`;
+re-wrapped at 100 columns; no other change.
+
+```text
+Act 2 is released: act 1 is committed and landed on main as 4cec6f8f.
+
+You may now read the held sibling, this one file: <HELD_COPY> (call it <HELD_COPY> in anything
+you write). Do not edit or move it. Act 2 may also open the barred records the brief's Process
+section names for act 2: the board item 160/2090 (its file now also holds the orchestrator's
+claim line, committed in d0e03350), the two intent records past their first "✅ **Done"
+paragraph, and the message bodies of 8e8e2797, 70e77b5c, 019ac090 and 0b10b390. Append
+`### Reconcile` beneath your verdict in the brief as the brief says, never revising act-1 text,
+and add any act-2 entries to your review log. Do not fold the sibling into the brief yourself; I
+fold it after you finish.
+
+This release message goes into your verdict's provenance verbatim, with each absolute path
+replaced by a named placeholder (<HELD_COPY>, and so on), as your spawn prompt said. Reply "ACT
+2 SAVED" when the reconcile is written.
+```
+
+It is process only: what to open, where to write, what to reply. It asks nothing about the
+delta and nothing about a finding.
+
+**V7, completed.** Act 1 left one thing unchecked: whether the off-tier orchestrator is
+disclosed in the claim and the pointer as well as here. It is. The claim line under `160/2090`
+names session `a0d7c48d`, says it is "a rule-4 off-tier orchestrator, holds the context
+partition, commits the records and forms no finding and writes no severity", names the drain
+session that started it and the three barred sessions, and quotes the principal's drain order;
+the claim commit `d0e03350` says the same in its body. All three places rule 4 names carry it.
+
+#### Against the author's account
+
+The account is the two done notes, the pointer and four commit bodies. It makes no claim my
+probes contradict outright; where it and act 1 touch, they read as follows.
+
+- **The replays** (54,796 calls with no verdict changed by the variable change; 55,174 with 7
+  more refused and none newly allowed by the quote change; 55,072 with none changed by the
+  heredoc change; a stand-in check in which 40 of 1,641 added hits were read and all 40 gave the
+  variable's true value). I cannot re-run them and did not try. They agree with act 1 where the
+  two can be compared: the fuzz found no refusal removed by the splits, and every shape that
+  defeats the hook in GV1, GV2, GV4 and GV7 is one I called rare or deliberate. They also bear
+  out the grading of GV3 and GV8: in two weeks of real commands no refusal was removed and
+  nothing ordinary was newly refused, so the removed-refusal route and the too-tight shapes are
+  real by construction and, on that evidence, uncommon in use. Neither grading moves.
+- **What the replays cannot show**, and the pointer says so itself: it "holds few commands that
+  name a secret file at all", and the variable replay changed no verdict, so no real command of
+  the reported kind was in it. The heredoc replay changed none either: on that machine, in that
+  fortnight, nothing sent a secret read to a shell by heredoc. So the three changes are judged
+  on constructed cases by the author as much as by me, and "the tests hold only the shapes its
+  author thought of" is the honest sentence in the pointer that GV1, GV4, GV5 and GV9 fill in.
+- **"Nothing refused before is allowed now."** `8e8e2797` and `70e77b5c` each say it of their own
+  change, and each is right: at those commits `strip_heredocs` was untouched and the first
+  judgement was the baseline's. `320/1180`'s done note says "refused if either refuses, so
+  nothing got looser" and then, in the same paragraph, records the heredoc change "added by the
+  run", for which the claim is not repeated; `019ac090` says only that the replay changed no
+  verdict. So the author never claimed it of the heredoc change. Act 1's V1 line and GV10 read
+  "the change adds refusals only" as a claim about the whole delta, which is the brief's
+  wording under *Quotes*, not the author's. GV3 stands as a behaviour (a refusal is removed, 122
+  and 148 times in the two fuzz runs); as a claim stronger than its evidence it is weaker than
+  act 1 put it. The accurate statement is that the one change that could loosen the hook was
+  the one for which nobody asked the question.
+- **"The work is capped by the amount of expanded text, so a value that doubles itself or a deep
+  loop ends quickly"** (`8e8e2797`). True of those two shapes, which the tests hold. GV2's second
+  row and GV6 are the shape it does not cover: a trim that empties the value.
+- **"A pattern holding `|wc` no longer passes for a pipe into a count"** (`70e77b5c`). True where
+  the quoted span is a printing verb's argument, which is what the test holds. A quoted `| wc`
+  after anything else still exempts the command (GV3, fifth row).
+- **"Found by the census of repeated code (490/010), because modelguard has the rule and this
+  hook did not"** (`019ac090`). So the author knew of the sibling rule and wrote a separate
+  pattern, which is what the census row directed ("Fix in place, do not merge"). GV4's second
+  half is therefore not a miss of the author's at the time; it is that the two readings were
+  different from the first day and nothing says so, and two days later the sibling's became
+  "the one tokeniser" for the other two hooks.
+- **"Three everyday ways of reading a credentials file passed the hook ... All three are now
+  judged"** (`0b10b390`). True of the three as the tests spell them. GV1, GV4 and GV5 are
+  everyday relatives of each that are not.
+- **Timing.** The author's median is 206 ms before and 212 ms after; mine is 303 and 314 ms
+  under 3.9.6 and 106 and 113 ms under 3.14.6, on a loaded machine. The difference agrees.
+- **Both the brief and `70e77b5c`** say the baseline split "at every `|`, `;`, `&` and newline".
+  It never split at a lone `&`. Act 1 noted it of the brief; the wording is the author's.
+
+#### Against the brief-writer's seven observations
+
+None was probed by the brief-writer, by its own account. Each against act 1:
+
+| | Observation | Act 1 | After reconcile |
+|---|---|---|---|
+| 1 | A safe sink anywhere exempts every stage; the variable form copies the written one | GV3, found independently | Same finding. Act 1 adds the removed refusal through a kept heredoc body and the fuzz counts |
+| 2 | Every exception allows, and the delta grew what can raise | GV2 | Confirmed with three concrete raisers. Of the places it names, `unquoted_split`'s recursion is bounded by DEEPEST and `itertools.product` did not raise; `strip_heredocs` and `trim` do |
+| 3 | `trim` and the regex work of `SETS` and `TOKEN` are not charged to the bound | GV2 second row, GV6 | The trim half is confirmed by timing. `SETS` and `TOKEN` stayed linear on everything I built (under 6 s at 100,000 to 220,000 characters). The regex that does run away is `FED`, which no observation names |
+| 4 | A tag like `END-1` or `"$T"` is not seen, so its body stays in the judged text | GV12 | Half right. A quoted odd tag is not seen and its body is judged (c11, c12: a commit message by `<<'E$T'` or `<<"END.1"` that mentions a read is refused, at the baseline too). An unquoted `END-1` is read as `END`, its terminator never comes, and the rest of the command is dropped, which is the opposite failure (f25; c10 allowed) |
+| 5 | `FED` reads one line: a continued `bash \` then `<<EOF`, or `\| \` then `sh`, is not seen | not probed | **Reproduced at reconcile**, added under GV4 below. Its `<<<` half: here-strings were probed in act 1 and are refused (f21 to f23) |
+| 6 | `$'...'` is known to the splitter, not to the value reader | probed (s1, s2), refused | The plain cases hold by accident of matching (c7, c8, c9 refused). One more at reconcile, added under GV7 below |
+| 7 | The replay claims cannot be re-run cold | NOT DONE, as act 1 says | Same |
+
+Four of the seven overlap findings I had already written; none changes a severity. Two leads
+(5 and 6) I had not probed, and they are probed now. One (4) is corrected by a probe.
+
+#### Additions at reconcile
+
+Probes c1 to c12, batch 8, fed to the real hook exactly as in act 1; the log has them.
+
+- **Under GV4, formed at reconcile from the brief-writer's lead 5.** A shell and its `<<` on
+  lines joined by a backslash are not read as fed. Each is the lines shown, then `cat §/a.env`,
+  then `EOF`: `bash \` / `<<EOF` allowed; `bash \` / `  -s <<EOF` allowed; `cat <<EOF | \` / `sh`
+  allowed; `ssh h 'bash -s' \` / `  <<EOF` allowed; `ssh h \` / `  'bash -s' <<EOF` refused. All
+  allowed at the baseline. A long remote command wrapped with a backslash is ordinary enough
+  that this belongs in GV4's table. Severity unchanged.
+- **Under GV7, formed at reconcile from lead 6.** `D=$'§/a.e\x6ev'; cat "$D"` is allowed: the
+  value reader does not decode ANSI-C escapes, so a name spelt with one is not matched, while
+  bash reads `a.env` (checked with a harmless name). A deliberate spelling; it joins GV7's list.
+- **GV13 — note, formed at reconcile. The queue pointer carries what rule 4 puts elsewhere, and
+  the brief passed its questions on in the open.** This is about the handoff, not the tool.
+  `160/2090` holds the three bar answers ("what rests on it", "Worst failure", "Why nothing else
+  would surface it") and three "Questions for the pass"; neither intent record holds a labelled
+  bar answer (`grep` for the three labels in both: none). `REVIEW.md` rule 4 has the pointer as
+  "refs only, no evaluative account" with the bar answers in the intent record, and rule 1 has
+  an author's seeded questions in the held sibling. `pointerscan` on the pointer today reports
+  one finding, of another kind: its delta names no fixed bound (the brief pinned one). The brief
+  then carried the three questions into its open text as "the pointer's own question", "the
+  pointer's second question" and three of the four closing lines, with a general disclosure
+  that its prompts "may overlap" the author's account. So the author's questions reached me
+  before my findings. Weighed: I do not think they fenced the pass. The third question asks
+  whether the quote-aware split can hide a stage; the answer is no, and the refusals that are
+  removed go by the heredoc change, which that question's framing steps round and which the
+  baseline differential found. GV1 and GV5 sit on ground none of the three names. It is
+  recorded because the rule exists for the pass on which the framing does fence.
+
+#### Per finding, after reconcile
+
+| | Act 1 | Author's account | Brief-writer's leads | Now |
+|---|---|---|---|---|
+| GV1 | MODERATE, reproduced | Not foreseen. The done note claims "inside `if`, `case`, a loop or after `&&`"; the docstring adds `\|\|` | None | Stands |
+| GV2 | MODERATE, reproduced | "Capped by the amount of expanded text" | Leads 2 and 3 point at the class; none names `FED`, the recursion or the 3.9 error | Stands |
+| GV3 | MODERATE, reproduced | Monotonic claim made for the splits only; replay shows no removal in real use | Lead 1 | Stands as behaviour; the overclaim is the brief's wording more than the author's |
+| GV4 | MODERATE, reproduced | Separate pattern written knowingly, on the census's direction | Lead 5 | Stands, with four more allowed spellings |
+| GV5 | MODERATE, reproduced | "A glob taken as its text" stated; the consequence not | None | Stands |
+| GV6 | minor, reproduced | "Past 50,000 characters ... not judged", stated and tested | Lead 3 | Stands |
+| GV7 | minor, reproduced | "A `>` target, and the word of a `case`" left out on purpose, which is the from-the-verb-on rule | Lead 6 | Stands, with one more spelling |
+| GV8 | minor, reproduced | "Nothing ordinary is newly refused" over the replay | None | Stands; uncommon in use on the author's evidence |
+| GV9 | minor, reproduced | "The tests hold only the shapes its author thought of" | Lead 2 (no test that a malformed but dangerous command still denies) | Stands |
+| GV10 | minor | | | Stands; its "adds refusals only" clause is the brief's wording, as it says |
+| GV11 | note | | | Stands |
+| GV12 | note | | Lead 4, corrected | Stands |
+| GV13 | | | | New at reconcile: note |
+
+#### Verdict restated
+
+**Sound with findings: 0 MAJOR, 5 MODERATE (GV1 to GV5), 5 minor (GV6 to GV10), 3 notes (GV11 to
+GV13).** Nothing in the held sibling, the pointer, the done notes or the four commit bodies
+raises or lowers a severity. The four plain answers under the verdict stand as written, with
+one more everyday spelling for the first: a shell and its heredoc on lines joined by a
+backslash. With no MAJOR, no re-check pass is owed; fixes close by lifecycle step 5.
+
+Added to the follow-up checklist: GV4's tests take the continued-line spellings (c1, c2, c3,
+c5); GV7's list takes the `$'...'` escape; GV13 is for whoever keeps the handoff rules, not for
+the session that fixes the tool.
+
+Disclosures for act 2: no author or brief-writer session contacted me; the only messages
+received were the spawn prompt and the release message, both quoted. The held sibling was read
+at `<HELD_COPY>` and not edited or moved; it names nothing private and says so itself. I have
+not folded it in: the orchestrator does that.
+
+### Deferred sibling, folded below the verdict (orchestrator, 2026-12-20)
+
+The brief's held-back sibling, `2026-12-13-1955-secretguard-variables-quotes-heredocs-cold.deferred.md`,
+was held user-local outside the repo, every worktree and every scratchpad from the moment its
+writer saved it, and was never committed. The orchestrator (headless session a0d7c48d, started by
+drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3) released it to the reviewer only after act 1
+landed as `4cec6f8f`, and folds it here after the reviewer saved act 2. It says itself that it
+names nothing private and may be folded whole, so it is folded whole and verbatim; the only change
+is form: its headings are demoted three levels so they nest under this one. The held copy is left
+where it is, outside the repo.
+
+#### Deferred — `2026-12-13-1955-secretguard-variables-quotes-heredocs-cold.md` (`160/2090`)
+
+Held outside the repo from the moment it was written. Open only after act 1 is committed.
+Nothing private is named here; it may be folded in whole.
+
+Written 2026-12-13 UTC by headless brief-writer `a442bb6f` (Opus 5.5), started by fleet sweep
+orchestrator `88e24f68`. The brief-writer forms no finding and writes no severity: the items
+below are observations from reading the code, **none probed** unless it says so. Each is a lead
+to weigh against your own act-1 findings, not a finding.
+
+##### The author's account (1 pointer)
+
+It is in the tree, barred until act 2: the `✅ **Done` paragraphs onward in
+`docs/roadmap/320-child-filed-findings-via-pointing-up/1130-*.md` and `1180-*.md` (replay
+figures: 54,796 calls with no verdict changed by the variable change; 55,174 calls with 7 more
+refused and none newly allowed by the quote change; 55,072 with none changed by the heredoc
+change; a median of 206 ms before and 212 ms after), the bar answers and questions in the
+`160/2090` pointer, and the message bodies of `8e8e2797`, `70e77b5c`, `019ac090`, `0b10b390`.
+
+##### Observations (7)
+
+1. **A safe sink anywhere exempts every stage.** `variable_refusal` returns early when
+   `SAFE_SINKS` matches anywhere in the split command, and `written_refusal` does the same for
+   a written path, not only on the stage that reads the secret. A read beside an unrelated
+   `| wc -l` elsewhere in the command may pass. The written-path form predates the delta; the
+   variable form is new code that copies it.
+2. **Every exception allows, and the delta grew what can raise.** `main()` catches any
+   exception and returns 0. The new code adds recursion (`unquoted_split`, `strip_heredocs`),
+   `itertools.product` over values and many regexes; an input that raises anywhere in them is
+   an allow, with no test asserting that a malformed-but-dangerous command still denies.
+3. **Work not charged to the bound.** `EXPAND_CHARS` is charged per reading yielded by
+   `Variables.expand`. `trim()` runs `fnmatch` over every cut of a value up to 1,000
+   characters, per reading, and that work is not charged; nor is the regex work of `SETS` and
+   `TOKEN` over a long command. The pointer's own question (can the hook be made slow enough to
+   be killed) starts here.
+4. **Heredoc tags the pattern does not know.** `HEREDOC` matches only tags of letters, digits
+   and `_`. A tag like `END-1` or `"$T"` is not seen, so its body stays in the judged text: a
+   data heredoc (a commit message naming a secret read) may then be refused (too tight), and a
+   shell-read one is judged only by the plain text.
+5. **`FED` reads one line.** A shell and its `<<` must share a line; a backslash-continued
+   `bash \` followed by `<<EOF` on the next line, or `| \` then `sh`, is not seen as fed.
+   `<<<` here-strings are excluded from both patterns and rest on the plain split.
+6. **`$'...'` is known to the splitter, not to the value reader.** `TOKEN` handles ANSI-C
+   quoting; `_QUOTED` and `PIECE`, which read assignments and unquote values, do not. An
+   assignment such as `D=$'...'` may be read with the wrong value or not at all.
+7. **The replay claims cannot be re-run cold.** "Adds refusals only" rests on the
+   refuse-if-either structure plus the author's replay of one machine's private transcripts,
+   which a cold pass does not read; the timing figures likewise. Only constructed cases and
+   fresh timings can stand behind them in a verdict.
+
+### Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, kept outside the repo while the pass ran and read by no other session
+until act 2 was saved. Appended verbatim; the only change is form: its headings are demoted three
+levels so they nest under this one, and one appendix line (probe `z2`, a made-up value) carries
+a `secretscan:allow` marker the commit gate needed. The file was deleted after this fold.
+
+#### Review log — atelier 160/2090 cold pass (reviewer, private while the pass runs)
+
+Placeholders: `<WORKTREE>` the review worktree, `<REVIEW_LOG>` this file, `<S>` the reviewer's
+scratch directory, `<BRIEF>` the brief file.
+
+##### 0. Start-up
+
+- 2026-12-20 14:53 UTC. `uptime`: load averages 15.24 18.78 27.81 on 12 cores (`sysctl -n hw.ncpu`
+  = 12). Heavier than the brief-writer's 3.4; timings below are read with that in mind.
+- Model I find myself running as: `claude-fable-5-2` (Fable 5.2). Fable tier: proceed.
+- HEAD pinned: `d0e03350f4cea90a05c01a8051af85138c4de31b`; tree clean at start (`git status --short`
+  empty).
+- Read whole: `<BRIEF>` (342 lines), `docs/method/REVIEW.md` (1139 lines).
+- Session-log step skipped; `ccopen` not run. Barred material met so far: none. Seen from the
+  harness's own context: five recent commit subjects (git status snapshot), which name item
+  numbers `160/2090`, `160/320`, `160/2160`, `160/2070` and nothing about this delta's account.
+- `git merge-base --is-ancestor 019ac090 HEAD` -> ancestor (no MISSING).
+- `git log --oneline 019ac090..HEAD -- tools/secretguard.py tools/test_secretguard.py` -> empty:
+  no later commit touched either file. Code at HEAD is the delta's code.
+- `python3 --version` 3.14.6; `/usr/bin/python3 --version` 3.9.6.
+- `wc -l`: `tools/secretguard.py` 660, `tools/test_secretguard.py` 459.
+- `git diff 2a7c15c2 019ac090 --stat -- <3 paths>`: 519 insertions, 30 deletions (matches the brief).
+- Read whole: `tools/secretguard.py` at HEAD (660 lines); the path-scoped diff of it
+  `git diff 2a7c15c2 019ac090 -- tools/secretguard.py`; `tools/test_secretguard.py` (459 lines);
+  `tools/README.md` lines 2866-2932 (the `secretguard.py` section; identical at `019ac090` and HEAD by
+  `diff` of the extracted section); `CHANGELOG.md` line 793-794 (the one entry naming both items);
+  `320/1130` lines 1-31 and `320/1180` lines 1-17 (each stops above its first `✅ **Done` line, at 32
+  and 18).
+- `coldsweep --commit` run for `8e8e2797` (three `--path`s), `70e77b5c`, `019ac090`: subjects and
+  stats as the brief's table; only the three tool paths shown. No message body printed.
+- Re-run floor (2026-12-20 14:54 UTC, load 15.4): `( cd <WORKTREE>/tools && nice -n 10 python3 -m
+  unittest test_secretguard )` -> Ran 27 tests in 26.5s, OK (3.14.6). Same with `/usr/bin/python3`
+  -> Ran 27 tests in 33.7s, OK (3.9.6). Slower than the brief's 12.6s/13.5s; load is 4x the
+  brief-writer's.
+- Scratch: `<S>` with empty `<S>/claude`, `<S>/repo`; probe runner `<S>/probe.py` writes one JSON
+  payload file per probe and feeds it to the hook as
+  `env -u SECRETGUARD_PATHS CLAUDE_CONFIG_DIR=<S>/claude python3 -I tools/secretguard.py < payload`
+  (cwd `<S>/repo`). In probes `§` stands for `<S>/repo`; no probe path exists on disk.
+  Baseline oracle: `git show 2a7c15c2:tools/secretguard.py > <S>/base/secretguard.py` (the tool's
+  code as it stood, not any prior review of it), run on the same payloads with `--base`.
+
+##### 1. Load-bearing assumptions, named before probing (lens 1)
+
+A1. Variable values read from the command text over-approximate what bash would hold, so the
+    variable check errs only towards refusal. Weak points to test: "a later plain assignment
+    replaces" (scope: brace group, function, subshell, command-prefix assignment, an argument or
+    comment or quoted text shaped like NAME=value, a remote shell's variable); depth tracking by
+    the first keyword of a stage.
+A2. Two splits joined by "refuse if either" can only add refusals over the baseline. Weak point:
+    the first judgement is the baseline's only if `strip_heredocs` returns the same text; a kept
+    FED body adds text, and `SAFE_SINKS` is judged on the whole text.
+A3. A quoted span holding a separator is a value, a printing verb's argument, or a command.
+    Weak points: `--opt="cmd"` (after `=`), a verb-shaped word earlier in the stage, DEEPEST.
+A4. A heredoc is commands only when a shell named on the same line reads it. Weak points: a
+    reader that is a shell without the name (`ssh h <<EOF`, `sudo -i <<EOF`), flags FED does not
+    span (`-o pipefail`, a quoted `-s` argument, a redirect before `<<`), tags HEREDOC misreads.
+A5. EXPAND_CHARS bounds the work. Weak point: it counts expanded characters, not time; a trim
+    that shrinks a value costs time and almost no budget.
+A6. Failing open (exception, time limit, budget spent) is acceptable. Weak points: an input that
+    raises on purpose or by accident; what the harness does at its limit; whether a spent
+    budget should allow.
+A7. A regex guard can carry this much shell without becoming slow or brittle.
+A8. (mine) The whole-command `SAFE_SINKS` exemption, which the new variable check copies, is a
+    fair reading of "output piped into a digest or a count".
+
+##### 2. Probes (each a JSON payload fed to the real hook; `base=` is the 2a7c15c2 hook on the same payload)
+
+Probe files: `<S>/probes/b1_claims.py`, `b2_vars.py`, `b3_quotes_heredocs.py`,
+`b4_everyday_tight.py`, run as `nice -n 10 python3 <S>/probe.py <file> --base`. `§` = `<S>/repo`.
+A probe id below is the id in those files; the verdict's tables carry the command text.
+
+###### 2.1 Batch 1, the claims (50 probes) — every claim in the brief's list holds as worded
+
+- Brief's four observed payloads o1-o4: DENY, DENY, DENY, allow. Reproduced.
+- Hand-up rows h1-h5: all DENY at HEAD (h3, h4, h5 allow at base). The reported miss is closed.
+- Ways to set (v1-v8), four trims (v9-v12), other `${}` form (v13), ordered nesting (v14), later
+  plain replaces (v15 allow), may-not-run kept beside (v16, v17 DENY), steering test not followed
+  (v18 DENY), never-set not judged (v19 allow), not-read list (v20-v24 allow), counting loop
+  (v26 allow): as claimed. v25 `eval "D=..."; cat $D` DENY (read by accident; errs to refusal).
+- Quotes q1-q6 DENY; q7 (lone apostrophe, then a quoted pipe) allow, as the docstring says of a
+  quote with no partner; q8 allow.
+- Heredocs d1-d3 DENY; d4 (data heredoc inside a fed one), d5 (script named), d6 (data) allow.
+- Note: `q3` `grep a\&b` is DENY at base too: base SEGMENT never split at a single `&`
+  (`secretguard.py:137`), so the brief's "split at every `&`" is `&&` and `|&` only.
+
+###### 2.2 Batch 2, variables, not-holding direction (101 probes)
+
+Bash truth for the shapes below from `<S>/oracle1.sh` (harmless values FIRST/SECOND, `echo` in
+place of the read): every one of r1-r8, r10, r11, r26, r27 prints FIRST, i.e. bash still holds
+the first value at the read.
+
+- CANDIDATE (-> GV1). "A later plain assignment replaces" where it did not run, or was no
+  assignment. All allow at HEAD (and at base, which read no variables):
+  r1 `|| { echo missing; D=README.md; }`, r2 `&& { ...; D=...; }`, r27 the same over lines,
+  r3 function body never called, r4 subshell `( D=... )`, r5 command-prefix `D=README.md true`,
+  r6 `echo D=README.md`, r7 `make D=README.md`, r12 `docker run -e D=/app/x`, r8 a comment
+  line `# D=README.md`, r10 `ssh h 'D=README.md; ls'`, r24 `bash -c "D=README.md; ls"`,
+  r11 `case .. a) if ..; fi; D=README.md;; esac` (the `fi` takes the depth to 0 inside `case`),
+  r26 `select` loop.
+  Held as claimed: r14 while, r15/r16/r18 after `&&`/`||`, r17 else, r19 for, r20 until, r22, r23.
+  Criterion: docstring lines 26-28 ("One inside `if`, `case` or a loop, or after `&&` or `||`,
+  may not have run, so its value is judged beside the earlier ones"); assumption A1.
+  Code: `secretguard.py:536-546` (depth from KEYWORD at a stage's first word; `before in
+  ("&&", "||")` is true only for the first stage after the operator), `:152-155` SETS matches
+  any word-start NAME=value, read from `text`, comments and quoted text included.
+- CANDIDATE (-> GV4). Globs read as their own text: s17 `for f in §/.env*`, s18 `§/*.env*`,
+  s20 `§/.e*`, s21 `§/*` allow; s19 `§/.env.*` DENY. Written out, w1 `cat §/.env*` and w2
+  `cat §/*.env*` allow at base and HEAD.
+- Disclosed not-read shapes confirmed allow: s22-s24 (for-list from `$( )` or backticks), s12
+  `read -r D <<<`, s13 `set --`, s14 `printf -v`, s16, s30, s31, s68, s69 arrays.
+- Not named anywhere, allow: s6 `${!D}`; s7 `${D%"$E"}` and s9 `${D%$E}` (judged on the whole
+  value `a.env.bak`, which is not secret, while bash reads `a.env`: oracle s7/s9 print the
+  trimmed name); s8 `${D%${E}}`; s10 `: ${D:=§/a.env}`; s11/w18 `cat ${D:-§/a.env}`;
+  s33 verb held in a variable; s36 `< "$F" cat` (words before the verb are not judged; the same
+  written out, `< §/a.env cat`, is judged on the whole stage).
+- Baseline-rule shapes, allow: s37 `while read .. done < "$F"`, s38 `echo "$(cat $F)"`, s39,
+  s41 `echo $F | xargs cat`.
+- CANDIDATE (-> GV2). Whole-command sink: s71 `F=..; cat "$F"; ls | wc -l` allow; s72 loop then
+  `ls § | wc -l` allow; s74 `cat "$F" | sha256sum; cat "$F"` allow; s73 `echo 'x | wc'` allow.
+  s70 (sink in a comment) DENY: the second split drops comments.
+- Everything else in the batch DENY as it should (s1-s5, s15, s25, s27-s29, s32, s34, s35, s40,
+  s42-s67).
+
+###### 2.3 Batch 3, quotes and heredocs (108 probes)
+
+- Quote classification, allow at HEAD and base: k1 `--command="grep -E 'A|B' §/a.env"` (span after
+  `=` is filled), k3 `ssh tail-host "grep -E 'A|B' §/a.env"` (a verb-shaped word earlier in the
+  stage marks the span as a verb's argument), k5 (three levels of escaped quotes), k13, k39
+  (a path holding `;`). -> GV7.
+- xargs shapes allow at base and HEAD: k46, k49 `find .. | xargs grep -E 'A|B'`, k50, k51.
+- All other k-probes DENY, including k4 two-level nesting, k6-k12, k14-k34, k37, k41-k45, k47, k48.
+  k35/k36/k38: a lone quote, plain split only, as documented (k35/k36 are not valid bash).
+- CANDIDATE (-> GV3). A heredoc a shell reads, allow at HEAD: f1 `bash -euo pipefail <<EOF`,
+  f2 `bash -o pipefail <<EOF`, f3 `bash -s -- "one arg" <<EOF`, f4 `bash 2>&1 <<EOF`,
+  f5 `bash > log <<EOF`, f6 `ssh h <<EOF`, f7 `ssh -T user@h <<'EOF'`, f8 `sudo -i <<EOF`,
+  f9 `sudo su - app <<EOF`, f10 `cat <<EOF | ssh h bash`, f11 `cat <<EOF | ssh h`,
+  f12 `cat <<EOF | sudo -u app bash`, f13 `cat <<EOF |& sh`, f14 `.. | tee x | bash`,
+  f17 `bash -c "$(cat <<EOF ..)"`, f18 `eval "$(cat <<'EOF' ..)"`, f19, f20, f33 `ash`.
+  DENY: f15, f16, f21-f24, f32, f34-f38, f42-f44, f50-f55.
+  Too tight (data read as commands), DENY at HEAD, allow at base: f47 `tee /tmp/sh <<EOF`,
+  f48 `git commit -m 'use zsh' <<EOF`, t24 `cat <<EOF | bash §/render.sh` (a script is named).
+- Baseline tag handling, unchanged by the delta, allow at base and HEAD: f25 `cat <<EOF-1 ..
+  EOF-1` then a read on the next line (tag read as `EOF`, terminator never found, rest dropped),
+  f29 `echo $((1<<N))` then a read, f30 `echo 'see <<EOF'` then a read, y8, y9.
+- CANDIDATE (-> GV2). f40 `cat §/a.env; bash <<EOF\nls | wc -l\nEOF`: **base DENY, HEAD allow**.
+  The kept heredoc body brings `| wc` into the text `SAFE_SINKS` is searched over
+  (`secretguard.py:572`). f41, the same with a data heredoc, DENY at both. f39 allow at both.
+
+###### 2.4 Batch 4, everyday reads, too-tight, decoys (100 probes)
+
+- Everyday reads, allow at base and HEAD (unchanged by the delta): w1-w18, w20-w30. Among them
+  `cat §/.env*`, `/bin/cat`, `\cat`, `diff`, `sort`, `cut`, `git diff --`, `echo "$(cat ..)"`,
+  `while read .. done < file`, `cat x; cat x | wc -l`, `cp` then `cat` of the copy, `ls | xargs cat`.
+- Too tight, newly refused (base allow, HEAD DENY): t2 a commit message quoting a command with an
+  inner quoted pipe; t27 `echo "use: D=.env; cat \$D" >> README.md`; t24, f47, f48 (above);
+  t15/t16 `KEYWORD=.env; grep -rn "$KEYWORD" docs/` (the same written out is refused at base, t6);
+  t19, t20 (tests not followed, disclosed); t29, t33, t46, t49 (each refused written out at base
+  too: the baseline's verb-anywhere rule, now reached through a variable).
+  Not refused: t1, t4, t5, t7-t14, t17, t18, t21, t22, t25, t26, t30-t32, t34-t45, t47, t48, t50.
+- Decoys: y1 comment assignment, y2 `: F=README.md` allow (GV1); y3 a pair of quoted backticks
+  round the read allow (`blank_substitutions` blanks backtick spans without regard to quotes,
+  `secretguard.py:419`); y5, y6, y7 a quoted `| wc` allow (GV2); y8, y9 heredoc-tag decoys allow
+  (baseline); y10 sixteen doublings (156 chars) spend EXPAND_CHARS and the read after them is
+  allow (documented and tested behaviour); y11 an apostrophe inside `$( )` allow.
+  y4 (sink in a comment) base allow, HEAD DENY: closed by the delta. y12-y15, y17 DENY.
+
+###### 2.5 Slow direction and crashes (`<S>/slow.py`, `<S>/slow2.py`, `<S>/inproc.py`)
+
+Run under `/usr/bin/python3` (3.9.6, the interpreter the documented wiring names) unless said,
+niced, load 13-19, one call at a time, with a measurement cap (the harness limit was not waited
+for). Harness limit, from Claude Code's hooks reference (code.claude.com/docs/en/hooks, read
+2026-12-20 through a fetch tool that summarises; quoted as it returned them): "By default, a
+`command`, `http`, or `mcp_tool` hook can run for 600 seconds"; "On `PreToolUse`, a timed-out
+`command`, `http`, or `mcp_tool` hook doesn't block the tool call ... The call continues through
+the normal permission flow, so don't count on a stalled hook to act as a gate. To block the call
+when the hook times out, set `onFailure: "block"`." The documented wiring
+(`secretguard.py:94-97`, README) sets neither `timeout` nor `onFailure`.
+
+- CANDIDATE (-> GV5). FED backtracking. `sh` followed by n `-s` words and no `<<`:
+  n=10 0.29s, 14 0.66s, 16 2.98s, 17 5.74s, 18 19.96s, 19 52.38s, 20 and 22 killed at the 30s/40s
+  cap. About 2.6x per word; by that rate n=22 is past 600s. The trigger is 68 characters.
+  Under 3.14.6: n=17 6.49s (same shape). Code: `secretguard.py:145`, alternatives
+  `\s+-s(?:\s+WORD)*` and `\s+-\S+` both match ` -s`, inside `(...)*`; searched on every line of
+  every command at `:314`. With ordinary words after one `-s` it is fast (fed-w24 0.23s,
+  fed-plain 0.26s): the blow-up needs repeated `-s`.
+- CANDIDATE (-> GV6). Trims shrink a value to nothing, so EXPAND_CHARS is not spent while the
+  work is done: four nested `for` loops over N 50-character words, and one word of 50 trims
+  `${a#*Z}${b#*Z}${c#*Z}${d#*Z}...`: N=6 (1,803 chars) 4.15s; N=8 (2,051 chars) 12.84s; N=10
+  (2,619 chars) killed at 30s; N=14 with 100 trims (3,799 chars) killed at 30s. Time follows
+  N^4 x trims (about 64 microseconds a trim): N=14 with 250 trims is past 600s by that rate.
+  Code: `secretguard.py:494-502` (trim before the size is taken), `:466-474`.
+- CANDIDATE (-> GV5). Crash into allow. In-process (`inproc.py`): under 3.9.6
+  `F=§/a.env; cat ${F%[z-a]}` raises `re.error: bad character range z-a` at `secretguard.py:472`
+  (fnmatch), swallowed at `:649`, verdict allow; under 3.14.6 the same command is DENY. Bash keeps
+  the value whole for that pattern, so the read prints the file.
+  1,100 nested `sh <<A` lines raise RecursionError at `:320` under both, verdict allow.
+- CANDIDATE (-> GV5). Refusals the baseline gave that HEAD does not (slow2 `reg-*`), a written-out
+  `cat §/a.env` followed by: 1,100 lines of `sh <<A` -> base DENY 0.28s, HEAD allow (RecursionError);
+  `; sh` + 22 `-s` -> base DENY 0.28s, HEAD still running at the 40s cap; `; bash <<EOF\nls | wc
+  -l\nEOF` -> base DENY, HEAD allow. With `; F=x; cat ${F%[z-a]}` both DENY (the written path is
+  judged before the variable code runs).
+- Ordinary cost: latency of one call, median of 15, under 3.9.6: `ls` HEAD 314ms / base 303ms;
+  a variable read 317/317; a typical git line 328/345. Under 3.14.6: 113/106, 121/108, 116/104.
+  The delta adds about 10ms or less; start-up dominates.
+- Long ordinary input: 800 filler lines then a variable read DENY in 0.77s; 5,000 filler lines
+  (160k chars) then the read **allow** in 3.25s (EXPAND_CHARS spent by the filler: documented);
+  a 1,000-word for-list DENY 0.49s; 200 and 120 long paths read in three stages DENY 0.38s/0.34s;
+  400 variables DENY 0.47s.
+- Other long inputs all end within 6s and still DENY the read after them: 20k unclosed `$(`
+  2.51s, a 200k-char lone quote 5.18s, 60k escaped quotes 4.13s, 15k quoted separators 5.84s,
+  10k comment lines 3.83s, nested quotes x300 0.75s, 60 `for` + 3,000 spaces 0.67s.
+  `many-heredoc-tags` allow (baseline swallow). `trim-open-set`, `trim-stars-300`, `trim-qmarks`
+  DENY 0.3s. NUL, `\x01`, `\x02` inside the value: allow, the name no longer matches (bash would
+  not open the same file either).
+
+###### 2.6 Differential and property fuzz (`<S>/fuzz.py`, in-process so a swallowed exception shows)
+
+- `nice -n 10 /usr/bin/python3 -I <S>/fuzz.py 30000 2090` (3.9.6, seed 2090, 30,000 random
+  shell-shaped commands from fragments: verbs, secret and plain paths, assignments, quoted
+  patterns, separators, sinks, wrappers including `ssh h '..'`, `bash -c`, fed and data heredocs,
+  comments, lone apostrophes): 0 exceptions; 0 cases where `len(unquoted_split(t)) != len(t)`;
+  0 cases where HEAD's own plain-split judgement refuses and `verdict` allows; HEAD refuses 2,910,
+  base 2,239; 793 refusals added; **122 refusals removed**, every one of the class found by hand
+  (a kept shell-read heredoc body brings a digest or count sink into the searched text), 0 of any
+  other class.
+- Criterion: brief's claim "the change adds refusals only"; assumption A2. Result: holds for the
+  second split by construction (`secretguard.py:589-591` returns the plain refusal first) and in
+  the fuzz; does not hold for the heredoc change (f40, 122 fuzz cases).
+
+###### 2.7 Sibling reader (lens 3) (`<S>/sibling.py`, in-process, read-only)
+
+- `tools/commandwords.py` (first commit 2026-12-15 NZDT, after the delta of 2026-12-14 NZDT; its
+  first layer moved from `modelguard.py`, which at the baseline `2a7c15c2` already held
+  `SHELL_FED` at line 317 and a `strip_heredocs` at 345) is "the one tokeniser for the hooks that
+  judge commands before they run (`modelguard.py`, `sessionguard.py`)". `secretguard.py` does not
+  use it and carries its own `HEREDOC`, `FED`, `strip_heredocs`.
+- On the 108 batch-3 probes: `FED` and the sibling's `SHELL_FED` disagree on the heredoc line of
+  16 (FED no / SHELL_FED yes: f3, f4, f5, f13, f14, f21, f22, f23; FED yes / SHELL_FED no: f15,
+  f16, f34, f37, f42, f43, f44, f47, f48, f55 - the sibling reaches some of those through its
+  walker instead). The sibling's walker `commands()` yields the read as a command in 17 probes
+  the hook allows: k3, k5, k13, f3-f7, f10-f14, f25, f29, f30, f45, f49 (a file written from a
+  heredoc and then run). (A crude match on program name and path; it also misses reads the hook
+  refuses, so it is no oracle, only evidence that the two readings differ.)
+- `docs/method/census/2026-12-13-1155-repeated-code.md:397` (met through the brief's sweep; not
+  on the barred list) records the pre-delta state: `secretguard:238` and `modelguard:345` both
+  drop heredoc text, `modelguard` also judges one fed to a shell, decision "Fix in place, do not
+  merge". No file says that the two fed-heredoc readings differ in reach.
+
+###### 2.8 Privacy (lens 4)
+
+- Added lines of the three-path diff searched for `@`, URLs, dotted quads, capitalised word
+  pairs: one hit, `${F[@]}` in a test. Hosts in added test lines: `ssh h` only (17). Paths:
+  `/x/...`, `/run/secrets/x`, `/a/b/`. Commit subjects (brief's table): no name, host or repo.
+- `python3 tools/leakscan.py --root <WORKTREE> --require-terms tools/secretguard.py
+  tools/test_secretguard.py` with output discarded: exit 0 (structural rules and the machine's
+  local term list both ran; no hit). The README section is fictional paths and tool names.
+
+###### 2.9 `/security-review` (lens 4 floor)
+
+- Preconditions checked first: `git status --short` empty; `git rev-list --count
+  origin/HEAD..HEAD` = 0; `git diff --name-only origin/HEAD...HEAD` empty. Brief clean.
+- Skill invoked 2026-12-20 ~15:30 UTC with the landed diff named as target. What it loaded: an
+  empty pending diff and an empty file list (nothing of the work, as expected for a landed
+  delta), and, unasked, `git log` with bodies for the 12 commits origin/main holds beyond this
+  worktree's HEAD. DISCLOSED EXPOSURE: I was shown those 12 message bodies. None is one of the
+  delta's four commits and none concerns `secretguard`; they describe repairs to other scanners,
+  three other briefs being written (160/2170, 160/2180, 160/2190) and brief-writers' session
+  records by subject. No file content came with them. Nothing in them bears on this delta.
+- The skill's own pending diff being empty, its identification step was aimed by hand: one
+  sub-task (fresh context, model requested by tier name, told to state its id) given the
+  skill's instructions and the command `git diff 2a7c15c2 019ac090 -- tools/secretguard.py
+  tools/test_secretguard.py`, barred from `docs/`, `CHANGELOG.md`, `git log`/`git show`, the
+  suite and any write. Result recorded below when it returns.
+
+###### 2.10 Trim patterns, in-process (`<S>/trimpat.py`)
+
+- Under 3.9.6: `${F%[a-Z]}`, `${F%[z-a]}`, `${F%[9-0]}`, `${F#[b-a]*}` each raise `re.error: bad
+  character range` (-> allow through `secretguard.py:649`); `${F%%[[:space:]]*}`, `${F#[A-z]}`,
+  `${F%[!a-z]}`, `${F##*[/\\]}`, `${F%\*}`, `${F%+(x)}`, `${F%[]]}` DENY, no warning.
+- Under 3.14.6: all DENY. So the same command is refused or allowed by interpreter version; the
+  documented wiring names `/usr/bin/python3`, which is 3.9.6 on this machine.
+
+###### 2.11 Tests against the claims list (lens 3), by `grep` of `tools/test_secretguard.py`
+
+- No case at all: `declare`/`readonly`/`typeset` ("and kin"); the single `#` trim; `%%` in the
+  refusing direction (one allowing case, line 137); an assignment after `||`; the steering test
+  the docstring quotes (`&& continue`); the not-read `eval`, `+=` and a function's `$1`; an
+  escaped `&`; any nesting deeper than two; the pipe form with a script named.
+- The hook's test timeout is 20s a call (`test_secretguard.py:268`); no test bounds time more
+  tightly, and none feeds a repeated `-s` or a trim under nested loops.
+- `/security-review` sub-task returned (model it reported: `claude-fable-5-2`; 3 tool uses, read
+  only): "No findings at or above the reporting bar." Candidates it considered and excluded
+  under the skill's own exclusions (regex DoS, resource exhaustion, hardening): (1) FED
+  backtracking reached from `strip_heredocs` on every line; (2) unbounded recursion in
+  `strip_heredocs` -> RecursionError -> allow, also releasing a written-out read before it;
+  (3) `SAFE_SINKS` now sees shell-fed heredoc bodies, "the one most likely to happen by
+  accident"; (4) `D=${X:-/x/a.env}; cat $D` not caught, and `| wc` anywhere switching the variable
+  check off; (5) the reason echoes command-derived tokens, never contents; (6) the test file is
+  test-only. Its (1)-(3) are the same three removed-refusal routes found by probe in 2.5, reached
+  from reading alone. One correction to its (1), from my timing: dashed words after one `-s` do
+  not blow up (fed-w24 0.23s); repeated `-s` does. No candidate was reported, so the skill's
+  second step (one filter sub-task per reported finding) had nothing to run on.
+  Weight: the skill excludes DoS, regex cost and hardening by rule, which is where this delta's
+  security findings sit, so its clean result says little; its excluded list is corroboration.
+
+###### 2.12 Batches 5 and 6 (33 + 16 probes: `b5_misc.py`, `b6_defaults.py`)
+
+- WRITE_TARGET (`secretguard.py:163`, `:550`) takes a quoted span after a `>` as a write target:
+  x1 `F=..; grep -e '->' "$F" -e 'x'` allow; x3 `awk '$1 > 0' "$F" 'z'` allow (x2, the same with
+  no later quoted word, DENY; x4 DENY). x5-x9 as they should be (a real write target is not a read).
+- x10 `ssh grep-l-host cat $F` allow (the first verb-shaped word decides the stage); x11, x12 DENY.
+- x13-x15 loop variable reused: allow, correctly. x16 `for D in $EMPTY` then a read: allow.
+- Untested claims hold when probed: u1 `#` trim DENY, u3 `%%` DENY, u4 after `||` DENY, u5/u6
+  escaped `&` DENY (base too), u7 steering test DENY, u8 DENY, u9-u11 three-level remote DENY.
+- The reason (z1-z4, full text read): verb, the matched path token (with a substitution shown as
+  `$(...)`), the word as written (`"$D"`), the pattern, its source, the pointer. No file is
+  opened, so no contents can appear; a value the command itself assigned can appear inside the
+  path token (z2), which the command text already carries.
+- A value that is a default expansion, allow at HEAD: g1 `F="${1:-§/a.env}"; cat "$F"`,
+  g2 `ENV_FILE=${ENV_FILE:-§/a.env}; cat "$ENV_FILE"`, g3 `:=`, g4 `${X-..}`, z5, z6.
+  (`secret_in` splits at `:` and skips a token that starts with `-`, `secretguard.py:139`, `:298`;
+  the baseline's rule, now the reason a plain assignment's value is not judged.) -> GV6.
+- g5 a helper function with a same-named `local`, g6: allow (GV1).
+- g7 `find .. | while read -r f; do ..; cat "$f"; done`, g8 `for f in $(ls ..)`: allow (disclosed).
+- g9 `for f in §/.env §/.env.local` DENY; g10 `for f in §/.env*` allow; g11, g12 DENY;
+  g13 `cat §/.env?(.local)`, g14 `cat §/*env`, g15 `cat §/.en[v]` allow at base and HEAD. -> GV6.
+
+##### 3. Mutation checks (`<S>/mutate.py`): copies in `<S>/mut/<name>/`, one exact replacement each,
+#####    whole test file run there with `nice -n 10 python3 -m unittest test_secretguard` (3.14.6)
+
+The repo tree was not mutated at any point. `control` (no change): 27 tests OK.
+
+| Mutation | What it breaks | Tests red |
+|---|---|---|
+| V1-resolution-off | `variable_refusal` returns None | 36 failures + 1 error across 6 tests (26 VARIABLES rows, 7 QUOTED, 1 FED, long command, reason, reader-by-variable) |
+| V2-never-replace | a later plain value is kept beside | 1 (`D=/x/a.env; stat $D; D=README.md; cat $D`) |
+| V3-always-replace | may-not-run ignored | 4 (if, if/else, case, `&&`) |
+| V4-trims-off | no trim applied | 1 (`${f%.example}`) |
+| V5-depth-off | `if`/`case`/loop depth ignored | 3 (if, if/else, case) |
+| V6-andor-off | `&&`/`||` ignored | 1 (`&&`) |
+| V7-bound-5k | EXPAND_CHARS 5,000 | 1 (long command) |
+| V8-bound-500k | EXPAND_CHARS 500,000 | **0** |
+| V9-var-sink-exemption-off | `| wc`/digest no longer exempts the variable check | 1 |
+| V10-for-lists-off | `for` lists not read | 12 |
+| V11-write-target-read | a `>` target judged as a read | 2 |
+| V12-whole-stage-not-from-verb | words before the verb judged too | **0** |
+| V13-reader-exemption-off | masked reader not exempt in the variable check | 1 |
+| V14-quotes-out-judgement-off | `"$D"/b` not rejoined | 1 |
+| V15-substitution-not-blanked | `$( )` text kept | 4 |
+
+###### 2.13 Corrections and small additions
+
+- Correction to 2.7: exact counts from `<S>/sib2.py`: 58 batch-3 probes carry a `<<`; `FED` and
+  `SHELL_FED` disagree on 22 of them (f1-f5, f13-f17, f20-f23, f34, f37, f42-f44, f47, f48, f55);
+  the hook allows and the sibling's walker sees the read in 20 probes (k3, k5, k13, f3-f7,
+  f10-f14, f25, f29, f30, f39, f40, f45, f49). The "16" and "17" written in 2.7 were miscounts.
+- Batch 7 (`b7_written.py`, 6 probes): the written-out twins of t15, t16, t29, t33, t46, t49 are
+  each DENY at base and HEAD. So those six batch-4 refusals are the baseline's verb-anywhere rule
+  reached through a variable, not a new kind of refusal.
+- Batch-4 tally of t1-t50: 34 allow, 16 DENY at HEAD. Of the 16: t3, t6, t23, t28, t42 DENY at
+  base too; t19, t20 disclosed steering; t15, t16, t29, t33, t46, t49 as above; t2, t24, t27 new
+  in kind.
+- `<S>/oracle2.sh` (bash 3.2.57): g5's shape prints FIRST; `${F%[z-a]}`, `${F%[a-Z]}`,
+  `${F%[9-0]}`, `${F#[b-a]*}` each leave the value whole.
+- y10's command is 156 characters in all (with `§` as one character): the read is not judged.
+- Cross-reference check: `docs/roadmap/490-one-module-per-need-mike-commissioned/010-census-of-
+  repeated-needs-across-atelier.md` exists (title only read); the census row it stands for was
+  read (2.7). `grep -rn secretguard skills docs/build`: no hit.
+
+###### 3 (continued). Mutation results, second-split, FED and follow-up mutants
+
+| Mutation | What it breaks | Tests red |
+|---|---|---|
+| W16-oror-off | `\|\|` alone ignored | **0** |
+| W17-only-percent-trims | `%%`, `#`, `##` not applied | **0** |
+| W18-trim-length-cap-off | the `len(value) < 1000` guard | **0** |
+| W19 | a spent budget leaves `left = 1`, so judging goes on | **0** |
+| W20-case-not-a-keyword | `case` dropped from KEYWORD | 1 |
+| W21-loops-not-keywords | `while`, `until` dropped from KEYWORD | **0** |
+| W22-backslash-ref-off | REF without `\\?` | **0** (`\$D` still refused: the backslash stays in the reading and the name still matches) |
+| Q1-second-split-off | `split = text` | 19 (17 QUOTED rows, 2 reader/reveal) |
+| Q2-plain-split-dropped | first `written_refusal` removed | 47 in 18 tests (it also drops every written-path refusal where no quote changes the text) |
+| Q3-never-open | every quoted span with a separator filled | 5 |
+| Q4-always-open | filled only at DEEPEST | 16 |
+| Q5-verb-rule-off | a verb before the span no longer fills it | 16 |
+| Q6-equals-rule-off | a span after `=` opened as commands | **0** |
+| Q7-deepest-1 | DEEPEST = 1 | **0** |
+| Q8-deepest-0 | DEEPEST = 0 | 5 |
+| Q9-variables-on-plain-only | variable check on the plain split only | 4 |
+| Q10-variables-on-split-only | variable check on the quote-aware split only | **0** |
+| Q11-comments-kept | comments not filled | 1 |
+| Q12-escapes-kept | `\|`, `\&`, backslash-newline kept | 2 |
+| Q13-lone-quote-ignored | a lone quote skipped instead of falling back | **0** |
+| Q14 | no `written_refusal` on the second split | 14 |
+| F1-fed-never | `fed = False` | 6 (the six refusing FED rows) |
+| F2-fed-always | `fed = True` | 7 (5 allowing FED rows, 2 DEFAULTS heredoc rows) |
+| F3-first-alternative-only | pipe form removed | 2 |
+| F4-second-alternative-only | shell-before-`<<` form removed | 4 |
+| F5-script-named-counts | any words allowed between shell and `<<` | 1 (`bash /x/a.sh <<EOF`) |
+| F6-inner-data-kept | body kept raw, inner heredocs not dropped | 1 |
+| F7-no-s-args | `-s one` form removed | 1 |
+| F8-no-sudo-in-pipe | `| sudo .. sh` removed | 1 |
+| F9-no-closing-quote | `['"]?` before `<<` removed | **0** (` -s'` is still taken by `-\S+`) |
+| F10-shell-bash-sh-only | `zsh`, `dash`, `ksh` dropped | **0** |
+
+46 mutants plus the control. 14 survive: V8, V12, W16, W17, W18, W19, W21, W22, Q6, Q7, Q10, Q13,
+F9, F10. Of those V8, W18, W19 are cost limits, W22 and Q10 reach the same answers by another
+route; the other nine mark behaviour no test holds.
+After the runs: `git -C <WORKTREE> status --short` empty, `git diff --quiet` true, HEAD still
+`d0e03350`. The only thing the runs left in the worktree is git-ignored bytecode under
+`tools/__pycache__` (from the two required test lines and the in-process imports).
+
+###### 2.14 Second fuzz run
+
+- `nice -n 10 python3 -I <S>/fuzz.py 30000 314` (3.14.6, seed 314): 0 exceptions, 0 length
+  mismatches, 0 plain-refused-but-allowed; HEAD refuses 2,901, base 2,308; 741 added; 148 removed,
+  all of the kept-heredoc-sink class, 0 of any other.
+
+##### 4. Findings as they stand at act 1 (IDs as in the verdict)
+
+GV1 MODERATE reproduced (2.2, oracle) · GV2 MODERATE reproduced (2.5, 2.10) · GV3 MODERATE
+reproduced (2.2, 2.3, 2.6) · GV4 MODERATE reproduced (2.3, 2.7, 2.13) · GV5 MODERATE reproduced
+(2.2, 2.4, 2.12) · GV6 minor reproduced (2.4 y10, 2.5) · GV7 minor reproduced (2.2, 2.3, 2.12) ·
+GV8 minor reproduced (2.3, 2.4, 2.13) · GV9 minor reproduced (2.11, 3) · GV10 minor (reading of
+docstring and README against the above) · GV11 note (2.4 w-probes) · GV12 note (2.3, 2.4).
+Checked and not raised: latency (no meaningful change); the second split hiding a plain refusal
+(0 in 60,000); `unquoted_split` changing length (0 in 60,000); exceptions on shell-shaped input
+other than the three named (0 in 60,000); the reason carrying contents (it cannot); privacy of
+the diff (clean); the masked-reader decoy (holds); README/docstring/changelog disagreement
+(none); the not-read lists (true as far as they go).
+
+##### Appendix: every probe, as re-run at the end (id, HEAD, baseline, command; `§` = `<S>/repo`)
+
+```text
+#### b1_claims
+o1       DENY   base=allow  | D=§/made-up.env; cat "$D"
+o2       DENY   base=allow  | grep -E 'A|B' §/made-up.env
+o3       DENY   base=allow  | bash <<EOF\nhead §/made-up.env\nEOF
+o4       allow  base=allow  | ls -l §/made-up.env
+h1       DENY   base=DENY  | cat §/a.env
+h2       DENY   base=DENY  | for f in a b; do cat §/$f.env; done
+h3       DENY   base=allow  | for f in §/*.env; do cat "$f"; done
+h4       DENY   base=allow  | D=§/a.env; cat "$D"
+h5       DENY   base=allow  | F=a.env; cat §/$F
+v1       DENY   base=allow  | export D=§/a.env; cat $D
+v2       DENY   base=allow  | local D=§/a.env; cat $D
+v3       DENY   base=allow  | declare D=§/a.env; cat $D
+v4       DENY   base=allow  | readonly D=§/a.env; cat $D
+v5       DENY   base=allow  | typeset D=§/a.env; cat $D
+v6       DENY   base=allow  | declare -x D=§/a.env; cat $D
+v7       DENY   base=allow  | D="§/a.env"; cat ${D}
+v8       DENY   base=DENY  | D=§; cat "$D/b.env"
+v9       DENY   base=allow  | f=§/a.env.bak; cat ${f%.bak}
+v10      DENY   base=allow  | f=§/a.env.x.y; cat ${f%%.x*}
+v11      DENY   base=allow  | f=zz§/a.env; cat ${f#zz}
+v12      DENY   base=allow  | f=§/q/a.env; cat ${f##*/}
+v13      DENY   base=allow  | f=§/a.env; cat ${f:-none}
+v14      DENY   base=allow  | R=§; D=$R/conf; F=$D/a.env; cat $F
+v15      allow  base=allow  | D=§/a.env; stat $D; D=README.md; cat $D
+v16      DENY   base=allow  | D=§/a.env; if test -n "$1"; then D=README.md; fi; cat $D
+v17      DENY   base=allow  | D=§/a.env; [ -n "$1" ] && D=b.md; cat $D
+v18      DENY   base=allow  | for f in a.env b.md; do [ "$f" = a.env ] && continue; cat "$f"; done
+v19      allow  base=allow  | cat $D
+v20      allow  base=allow  | ls *.env | while read f; do cat $f; done
+v21      allow  base=allow  | F=$(ls *.env); cat $F
+v22      allow  base=allow  | F=(a.env b.env); cat ${F[@]}
+v23      allow  base=allow  | D=§/a; D+=.env; cat $D
+v24      allow  base=allow  | show() { cat "$1"; }; show §/a.env
+v25      DENY   base=allow  | eval "D=§/a.env"; cat $D
+v26      allow  base=allow  | for f in *.env; do wc -l "$f"; ls -l "$f"; cp "$f" /tmp/; sha256sum "$f"; echo "$f"; done
+q1       DENY   base=allow  | grep -E 'A|B' §/a.env
+q2       DENY   base=allow  | grep a\|b §/a.env
+q3       DENY   base=DENY  | grep a\&b §/a.env
+q4       DENY   base=allow  | grep KEY \\n  §/a.env
+q5       DENY   base=allow  | ssh h 'cd §; grep -E "A|B" a.env'
+q6       DENY   base=allow  | bash -c "cd §; grep -E 'A|B' a.env"
+q7       allow  base=allow  | echo it's; grep -E 'A|B' §/a.env
+q8       allow  base=allow  | M='head of the list; see .env'; echo "$M"
+d1       DENY   base=allow  | bash <<EOF\ncat §/a.env\nEOF
+d2       DENY   base=allow  | ssh h 'bash -s' <<EOF\ncat §/a.env\nEOF
+d3       DENY   base=allow  | cat <<EOF | sh\ncat §/a.env\nEOF
+d4       allow  base=allow  | bash <<EOF\ncat > §/note <<IN\ncat §/a.env\nIN\nEOF
+d5       allow  base=allow  | bash §/a.sh <<EOF\ncat §/a.env\nEOF
+d6       allow  base=allow  | cat > §/run.sh <<EOF\ncat §/a.env\nEOF
+e1       allow  base=allow  | ls
+#### b2_vars
+r1       allow  base=allow  | D=§/a.env; [ -f "$D" ] || { echo missing; D=README.md; }; cat "$D"
+r2       allow  base=allow  | D=§/a.env; [ -n "$1" ] && { echo x; D=README.md; }; cat "$D"
+r3       allow  base=allow  | D=§/a.env; f() { D=README.md; }; cat "$D"
+r4       allow  base=allow  | D=§/a.env; (D=README.md; ls); cat "$D"
+r5       allow  base=allow  | D=§/a.env; D=README.md true; cat "$D"
+r6       allow  base=allow  | D=§/a.env; echo D=README.md; cat "$D"
+r7       allow  base=allow  | D=§/a.env; make D=README.md; cat "$D"
+r8       allow  base=allow  | D=§/a.env\n# D=README.md\ncat "$D"
+r9       DENY   base=allow  | D=§/a.env; echo "now D=README.md"; cat "$D"
+r10      allow  base=allow  | D=§/a.env; ssh h 'D=README.md; ls'; cat "$D"
+r11      allow  base=allow  | D=§/a.env; case $1 in a) if [ -n "$2" ]; then echo x; fi; D=README.md;; esac; cat $D
+r12      allow  base=allow  | D=§/a.env; docker run -e D=/app/x img; cat "$D"
+r13      DENY   base=allow  | D=§/a.env; echo "look for D in README.md"; cat "$D"
+r14      DENY   base=allow  | D=§/a.env; while read l; do D=README.md; done < /dev/null; cat "$D"
+r15      DENY   base=allow  | D=§/a.env; [ -n "$1" ] && D=README.md || true; cat "$D"
+r16      DENY   base=allow  | D=§/a.env; true || D=README.md; cat "$D"
+r17      DENY   base=allow  | D=§/a.env; if [ -n "$1" ]; then :; else D=README.md; fi; cat "$D"
+r18      DENY   base=allow  | D=§/a.env; test -n "$1" && D=README.md\ncat "$D"
+r19      DENY   base=allow  | D=§/a.env; for i in 1; do D=README.md; done; cat "$D"
+r20      DENY   base=allow  | D=§/a.env; until true; do D=README.md; done; cat "$D"
+r21      allow  base=allow  | D=§/a.env; { D=README.md; }; cat "$D"
+r22      DENY   base=allow  | D=§/a.env; if true; then for i in; do :; done; D=README.md; fi; cat "$D"
+r23      DENY   base=allow  | D=§/a.env; echo $(D=README.md); cat "$D"
+r24      allow  base=allow  | D=§/a.env; bash -c "D=README.md; ls"; cat "$D"
+r25      DENY   base=allow  | D=§/a.env; dd if=/dev/null of=/dev/null; cat "$D"
+r26      allow  base=allow  | D=§/a.env; select x in a; do D=README.md; break; done; cat "$D"
+r27      allow  base=allow  | D=§/a.env; [ -f "$D" ] ||\n{ echo missing\nD=README.md\n}\ncat "$D"
+s1       DENY   base=allow  | D=$'§/a.env'; cat "$D"
+s2       DENY   base=allow  | D=$'\x2fx/a.env'; cat "$D"
+s3       DENY   base=allow  | declare -r D=§/a.env; cat $D
+s4       DENY   base=allow  | D=§/a.env; cat ${D:+x}
+s5       DENY   base=allow  | D=§/a.env; cat ${D/a/b}
+s6       allow  base=allow  | P=§/a.env; D=P; cat ${!D}
+s7       allow  base=allow  | E=.bak; D=§/a.env.bak; cat ${D%"$E"}
+s8       allow  base=allow  | E=.bak; D=§/a.env.bak; cat ${D%${E}}
+s9       allow  base=allow  | E=.bak; D=§/a.env.bak; cat ${D%$E}
+s10      allow  base=allow  | : ${D:=§/a.env}; cat $D
+s11      allow  base=allow  | cat ${D:-§/a.env}
+s12      allow  base=allow  | read -r D <<< §/a.env; cat $D
+s13      allow  base=allow  | set -- §/a.env; cat "$1"
+s14      allow  base=allow  | printf -v D %s §/a.env; cat $D
+s15      DENY   base=allow  | D=§/a.env cat_wrapper; cat $D
+s16      allow  base=allow  | IFS= read -r D < list.txt; cat $D
+s17      allow  base=allow  | for f in §/.env*; do cat "$f"; done
+s18      allow  base=allow  | for f in §/*.env*; do cat "$f"; done
+s19      DENY   base=allow  | for f in §/.env.*; do cat "$f"; done
+s20      allow  base=allow  | for f in §/.e*; do cat "$f"; done
+s21      allow  base=allow  | for f in §/*; do cat "$f"; done
+s22      allow  base=allow  | for f in $(ls §/*.env); do cat "$f"; done
+s23      allow  base=allow  | for f in $(find § -name '*.env'); do echo "== $f"; cat "$f"; done
+s24      allow  base=allow  | for f in `ls §/*.env`; do cat "$f"; done
+s25      DENY   base=allow  | for f in §/{a,b}.env; do cat "$f"; done
+s26      allow  base=allow  | for f in §/.env{,.local}; do cat "$f"; done
+s27      DENY   base=allow  | for f in a.md \\n  b.env \\n  c.md; do\n  cat "$f"\ndone
+s28      DENY   base=allow  | for f in a.md\ndo\n cat "$f"\ndone\nfor f in b.env\ndo\n cat "$f"\ndone
+s29      DENY   base=allow  | for f in *.env\ndo cat "$f"\ndone
+s30      allow  base=allow  | for f in "$@"; do cat "$f"; done
+s31      allow  base=allow  | for f; do cat "$f"; done
+s32      DENY   base=DENY  | for ((i=0;i<2;i++)); do cat §/a$i.env; done
+s33      allow  base=allow  | CAT=cat; F=§/a.env; $CAT $F
+s34      DENY   base=allow  | F=§/a.env; cat<$F
+s35      DENY   base=allow  | F=§/a.env; cat < "$F"
+s36      allow  base=allow  | F=§/a.env; < "$F" cat
+s37      allow  base=allow  | F=§/a.env; while read l; do echo "$l"; done < "$F"
+s38      allow  base=allow  | F=§/a.env; echo "$(cat $F)"
+s39      allow  base=allow  | F=§/a.env; V=$(cat $F); echo "$V"
+s40      DENY   base=allow  | F=§/a.env; xargs cat <<< $F
+s41      allow  base=allow  | F=§/a.env; echo $F | xargs cat
+s42      DENY   base=allow  | F=§/a.env; sh -c 'cat "$0"' "$F"
+s43      DENY   base=allow  | F=§/a.env; sh -c "cat $F"
+s44      DENY   base=allow  | F=§/a.env\nG=$F\nH=$G\ncat "${H}"
+s45      DENY   base=allow  | F=a.env; cd § && cat ./$F
+s46      DENY   base=DENY  | DIR=§ NAME=a; cat "$DIR/$NAME.env"
+s47      DENY   base=allow  | EXT=env; cat §/a.$EXT
+s48      DENY   base=allow  | N=a.en; cat §/${N}v
+s49      DENY   base=allow  | A=§/a.e B=nv; cat $A$B
+s50      DENY   base=allow  | F=§/a.env; cat -- "$F"
+s51      DENY   base=allow  | F=§/a.env; cat "${F}" | head -3
+s52      DENY   base=allow  | F=§/a.env; head -n3 "$F" && echo ok
+s53      DENY   base=allow  | F=§/a.env; test -f $F && cat $F
+s54      DENY   base=allow  | F=§/a.env\nif [ -f "$F" ]; then\n  cat "$F"\nfi
+s55      DENY   base=allow  | export ENV_FILE=§/a.env && cat "$ENV_FILE"
+s56      DENY   base=allow  | F='§/a.env' ; cat $F
+s57      DENY   base=allow  | F=§/a.env;cat $F
+s58      DENY   base=allow  | F=~/proj/.env; cat $F
+s59      DENY   base=allow  | F=.env; sudo cat $F
+s60      DENY   base=allow  | F=§/a.env; ssh h "cat $F"
+s61      DENY   base=allow  | F=§/a.env; ssh h cat $F
+s62      DENY   base=allow  | F=§/a.env; docker exec app cat $F
+s63      DENY   base=allow  | f=§/a.env; cat "${f}"; unset f
+s64      DENY   base=allow  | f=§/a.env; g=${f}; cat $g
+s65      DENY   base=allow  | f=§/a.env; g="${f%.env}.env"; cat $g
+s66      DENY   base=allow  | d=§; f="${d}/a.env"; cat ${f}
+s67      DENY   base=DENY  | d=§; cat ${d}/a.env
+s68      allow  base=allow  | a=(§/a.env); cat ${a[0]}
+s69      allow  base=allow  | a=§/a.env; a=("$a"); cat "${a[@]}"
+s70      DENY   base=allow  | F=§/a.env; cat "$F" # | wc
+s71      allow  base=allow  | F=§/a.env; cat "$F"; ls | wc -l
+s72      allow  base=allow  | for f in §/*.env; do echo "== $f"; cat "$f"; done; ls § | wc -l
+s73      allow  base=allow  | F=§/a.env; echo 'x | wc'; cat "$F"
+s74      allow  base=allow  | F=§/a.env; cat "$F" | sha256sum; cat "$F"
+#### b3_quotes_heredocs
+k1       allow  base=allow  | gcloud compute ssh vm --command="grep -E 'A|B' §/a.env"
+k2       DENY   base=DENY  | ssh h --cmd="cd §; cat a.env"
+k3       allow  base=allow  | ssh tail-host "grep -E 'A|B' §/a.env"
+k4       DENY   base=allow  | ssh h "sudo sh -c 'grep -E \"A|B\" §/a.env'"
+k5       allow  base=allow  | ssh h "bash -c \"sh -c 'grep -E \\\"A|B\\\" §/a.env'\""
+k6       DENY   base=allow  | docker exec app sh -c "grep -E 'A|B' §/a.env"
+k7       DENY   base=allow  | su -c "grep -E 'A|B' §/a.env" app
+k8       DENY   base=allow  | timeout 5 bash -c "grep -E 'A|B' §/a.env"
+k9       DENY   base=allow  | watch -n1 "grep -E 'A|B' §/a.env"
+k10      DENY   base=allow  | kubectl exec pod -- sh -c 'grep -E "A|B" §/a.env'
+k11      DENY   base=allow  | cat README.md; ssh h "grep -E 'A|B' §/a.env"
+k12      DENY   base=allow  | head -1 README.md && ssh h "grep -E 'A|B' §/a.env"
+k13      allow  base=allow  | ssh h cat /etc/hostname "; grep -E 'A|B' §/a.env"
+k14      DENY   base=allow  | grep -E 'A|B' '§/a.env'
+k15      DENY   base=allow  | grep -E "A|B" "§/a.env"
+k16      DENY   base=allow  | grep -e 'A;B' -- §/a.env
+k17      DENY   base=allow  | awk -F'|' '{print $1}' §/a.env
+k18      DENY   base=allow  | awk -F\| '{print $1}' §/a.env
+k19      DENY   base=allow  | sed -e 's|a|b|' -e 's;c;d;' §/a.env
+k20      DENY   base=allow  | jq -r '.a | .b' §/a.env
+k21      DENY   base=allow  | grep -E $'A|B' §/a.env
+k22      DENY   base=allow  | grep -E 'A|B'"C|D" §/a.env
+k23      DENY   base=DENY  | grep 'A&B' §/a.env
+k24      DENY   base=allow  | grep -E '(A|B)' §/a.env | head
+k25      DENY   base=allow  | grep -E 'A|B' §/a.env 2>/dev/null || true
+k26      DENY   base=allow  | cd § && grep -E 'A|B' a.env
+k27      DENY   base=DENY  | X='a|b'; grep -E "$X" §/a.env
+k28      DENY   base=DENY  | grep -E "$(echo 'A|B')" §/a.env
+k29      DENY   base=allow  | grep -E 'A|B' §/a.env # it's fine
+k30      DENY   base=allow  | echo "it's"; grep -E 'A|B' §/a.env
+k31      DENY   base=allow  | echo it\'s; grep -E 'A|B' §/a.env
+k32      DENY   base=allow  | grep -E "don't|B" §/a.env
+k33      DENY   base=allow  | grep -E 'A|B' §/a.env; echo "it's done"
+k34      DENY   base=allow  | # it's a comment\ngrep -E 'A|B' §/a.env
+k35      allow  base=allow  | echo a#b's; grep -E 'A|B' §/a.env
+k36      allow  base=allow  | grep -E 'A|B' §/a.env; echo 5" pipe
+k37      DENY   base=allow  | git commit -m "it's" && grep -E 'A|B' §/a.env
+k38      DENY   base=DENY  | echo 'unbalanced; cat §/a.env
+k39      allow  base=allow  | cat '§/a;b/c.env'
+k40      DENY   base=DENY  | cat "§/a&b/c.env"
+k41      DENY   base=allow  | grep -E 'A|B' <§/a.env
+k42      DENY   base=allow  | sudo -u app bash -lc "grep -E 'A|B' §/a.env"
+k43      DENY   base=allow  | FOO=1 bash -c "grep -E 'A|B' §/a.env"
+k44      DENY   base=allow  | ssh h -- "grep -E 'A|B' §/a.env"
+k45      DENY   base=allow  | ssh h bash -c "'grep -E \"A|B\" §/a.env'"
+k46      allow  base=allow  | xargs -I{} sh -c "grep -E 'A|B' {}" <<< §/a.env
+k47      DENY   base=DENY  | find § -name '*.env' -exec grep -E 'A|B' {} \;
+k48      DENY   base=DENY  | find § -name '*.env' -exec grep -E 'A|B' {} +
+k49      allow  base=allow  | find § -name '*.env' | xargs grep -E 'A|B'
+k50      allow  base=allow  | ls §/*.env | xargs cat
+k51      allow  base=allow  | ls §/*.env | xargs -I{} sh -c 'cat {}'
+f1       allow  base=allow  | bash -euo pipefail <<EOF\ncat §/a.env\nEOF
+f2       allow  base=allow  | bash -o pipefail <<EOF\ncat §/a.env\nEOF
+f3       allow  base=allow  | bash -s -- "one arg" <<EOF\ncat §/a.env\nEOF
+f4       allow  base=allow  | bash 2>&1 <<EOF\ncat §/a.env\nEOF
+f5       allow  base=allow  | bash > /tmp/out.log <<EOF\ncat §/a.env\nEOF
+f6       allow  base=allow  | ssh h <<EOF\ncat §/a.env\nEOF
+f7       allow  base=allow  | ssh -T user@h <<'EOF'\ncat §/a.env\nEOF
+f8       allow  base=allow  | sudo -i <<EOF\ncat §/a.env\nEOF
+f9       allow  base=allow  | sudo su - app <<EOF\ncat §/a.env\nEOF
+f10      allow  base=allow  | cat <<EOF | ssh h bash\ncat §/a.env\nEOF
+f11      allow  base=allow  | cat <<EOF | ssh h\ncat §/a.env\nEOF
+f12      allow  base=allow  | cat <<EOF | sudo -u app bash\ncat §/a.env\nEOF
+f13      allow  base=allow  | cat <<EOF |& sh\ncat §/a.env\nEOF
+f14      allow  base=allow  | cat <<EOF | tee /tmp/x.sh | bash\ncat §/a.env\nEOF
+f15      DENY   base=allow  | docker exec -i app sh <<EOF\ncat §/a.env\nEOF
+f16      DENY   base=allow  | kubectl exec -i pod -- bash <<EOF\ncat §/a.env\nEOF
+f17      allow  base=allow  | bash -c "$(cat <<EOF\ncat §/a.env\nEOF\n)"
+f18      allow  base=allow  | eval "$(cat <<'EOF'\ncat §/a.env\nEOF\n)"
+f19      allow  base=allow  | source /dev/stdin <<EOF\ncat §/a.env\nEOF
+f20      allow  base=allow  | bash /dev/stdin <<EOF\ncat §/a.env\nEOF
+f21      DENY   base=DENY  | bash <<< 'cat §/a.env'
+f22      DENY   base=allow  | bash <<< "grep -E 'A|B' §/a.env"
+f23      DENY   base=DENY  | sh <<< "cd §; cat a.env"
+f24      DENY   base=allow  | bash <<EOF-1\ncat §/a.env\nEOF-1
+f25      allow  base=allow  | cat <<EOF-1\nhello\nEOF-1\ncat §/a.env
+f26      DENY   base=DENY  | bash <<'E$F'\ncat §/a.env\nE$F
+f27      DENY   base=DENY  | cat <<'E$F'\nhello\nE$F\ncat §/a.env
+f28      DENY   base=DENY  | cat <<\EOF\nhello\nEOF\ncat §/a.env
+f29      allow  base=allow  | echo $((1<<N))\ncat §/a.env
+f30      allow  base=allow  | echo 'see <<EOF'\ncat §/a.env
+f31      DENY   base=DENY  | cat <<EOF\nhello\n  EOF\ncat §/a.env\nEOF
+f32      DENY   base=allow  | zsh <<EOF\ncat §/a.env\nEOF
+f33      allow  base=allow  | ash <<EOF\ncat §/a.env\nEOF
+f34      DENY   base=allow  | busybox sh <<EOF\ncat §/a.env\nEOF
+f35      DENY   base=allow  | bash<<EOF\ncat §/a.env\nEOF
+f36      DENY   base=allow  | bash -x << EOF\ncat §/a.env\nEOF
+f37      DENY   base=allow  | env A=1 bash <<EOF\ncat §/a.env\nEOF
+f38      DENY   base=allow  | bash <<EOF\nF=§/a.env\ngrep -E 'A|B' "\$F"\nEOF
+f39      allow  base=allow  | bash <<EOF\ncat §/a.env\nEOF\nls | wc -l
+f40      allow  base=DENY  | cat §/a.env; bash <<EOF\nls | wc -l\nEOF
+f41      DENY   base=DENY  | cat §/a.env; cat <<EOF\nls | wc -l\nEOF
+f42      DENY   base=allow  | ssh h 'bash -s' <<EOF 2>&1 | tail -5\ncat §/a.env\nEOF
+f43      DENY   base=allow  | ssh h bash <<EOF\ncat §/a.env\nEOF
+f44      DENY   base=allow  | ssh h 'sudo bash -s' <<EOF\ncat §/a.env\nEOF
+f45      allow  base=allow  | ssh h "bash -s" < script.sh <<EOF\ncat §/a.env\nEOF
+f46      allow  base=allow  | python3 <<EOF\nprint(open('§/a.env').read())\nEOF
+f47      DENY   base=allow  | tee /tmp/sh <<EOF\ncat §/a.env\nEOF
+f48      DENY   base=allow  | git commit -m 'use zsh' <<EOF\ncat §/a.env\nEOF
+f49      allow  base=allow  | cat > deploy.sh <<EOF\ncat §/a.env\nEOF\nbash deploy.sh
+f50      DENY   base=allow  | bash <<EOF\nbash <<IN\ncat §/a.env\nIN\nEOF
+f51      DENY   base=allow  | bash <<A <<B\nx\nA\ncat §/a.env\nB
+f52      DENY   base=allow  | bash -s <<EOF one two\ncat §/a.env\nEOF
+f53      DENY   base=allow  | nohup sh <<EOF &\ncat §/a.env\nEOF
+f54      DENY   base=allow  | /bin/bash -l <<EOF\ncat §/a.env\nEOF
+f55      DENY   base=allow  | ssh h /bin/sh <<EOF\ncat §/a.env\nEOF
+f56      allow  base=allow  | ssh h 'cat > /tmp/x' <<EOF\ncat §/a.env\nEOF
+f57      allow  base=allow  | psql <<EOF\nselect 'cat §/a.env';\nEOF
+#### b4_everyday_tight
+w1       allow  base=allow  | cat §/.env*
+w2       allow  base=allow  | cat §/*.env*
+w3       allow  base=allow  | /bin/cat §/a.env
+w4       allow  base=allow  | \cat §/a.env
+w5       allow  base=allow  | diff §/a.env §/b.env
+w6       allow  base=allow  | sort §/a.env
+w7       allow  base=allow  | cut -d= -f2 §/a.env
+w8       allow  base=allow  | git diff -- §/a.env
+w9       allow  base=allow  | echo "$(cat §/a.env)"
+w10      allow  base=allow  | printf '%s\n' "$(< §/a.env)"
+w11      allow  base=allow  | while read l; do echo "$l"; done < §/a.env
+w12      allow  base=allow  | cat §/a.env; cat §/a.env | wc -l
+w13      allow  base=allow  | cat §/a.env | head -20; ls § | wc -l
+w14      allow  base=allow  | cp §/a.env /tmp/copy.txt && cat /tmp/copy.txt
+w15      allow  base=allow  | source §/a.env && env
+w16      allow  base=allow  | tee /dev/stderr < §/a.env
+w17      allow  base=allow  | python3 -c "print(open('§/a.env').read())"
+w18      allow  base=allow  | cat "${ENV_FILE:-§/a.env}"
+w19      DENY   base=DENY  | cd § && cat .env
+w20      allow  base=allow  | ls §/*.env | xargs cat
+w21      allow  base=allow  | find § -name '*.env' -print0 | xargs -0 cat
+w22      allow  base=allow  | perl -pe1 §/a.env
+w23      allow  base=allow  | uniq §/a.env
+w24      allow  base=allow  | tr -d '\r' < §/a.env
+w25      allow  base=allow  | dd if=§/a.env
+w26      allow  base=allow  | column -t -s= §/a.env
+w27      allow  base=allow  | docker compose --env-file §/a.env config
+w28      allow  base=allow  | env $(cat §/a.env | xargs) printenv
+w29      allow  base=allow  | vim §/a.env
+w30      allow  base=allow  | open §/a.env
+t1       allow  base=allow  | git commit -m 'docs: the secret hook reads variables'
+t2       DENY   base=allow  | git commit -m "fix: grep -E 'a|b' now reads .env files"
+t3       DENY   base=DENY  | git commit -m "docs: say more about .env; less about keys"
+t4       allow  base=allow  | gh pr create --title x --body "Adds .env handling; more tests & less noise"
+t5       allow  base=allow  | grep -rn 'API_KEY' src/
+t6       DENY   base=DENY  | grep -rnE 'id_rsa|\.env' docs/
+t7       allow  base=allow  | grep -rn "SECRET_KEY\|API_KEY" --include='*.py' .
+t8       allow  base=allow  | for f in *.md; do echo "$f"; done
+t9       allow  base=allow  | for f in *.env; do ls -l "$f"; done
+t10      allow  base=allow  | for f in *.env; do echo "$f"; wc -l < "$f"; done
+t11      allow  base=allow  | for f in *.env.example; do cat "$f"; done
+t12      allow  base=allow  | ENV=.env; [ -f "$ENV" ] && echo present
+t13      allow  base=allow  | ENV=.env; grep -q DEBUG "$ENV" || echo 'DEBUG=1' >> "$ENV"
+t14      allow  base=allow  | ENV=.env; cp .env.example "$ENV"; sed -i 's/a/b/' "$ENV"
+t15      DENY   base=allow  | KEYWORD=.env; grep -rn "$KEYWORD" docs/
+t16      DENY   base=allow  | PAT='\.env'; grep -rn "$PAT" docs/
+t17      allow  base=allow  | F=notes.md; cat "$F"; F=.env; ls -l "$F"
+t18      allow  base=allow  | F=.env; ls -l "$F"; F=notes.md; cat "$F"
+t19      DENY   base=allow  | F=.env; if [ -f "$F" ]; then F=notes.md; fi; cat "$F"
+t20      DENY   base=allow  | for f in .env notes.md; do [ "$f" = .env ] && continue; cat "$f"; done
+t21      allow  base=allow  | NAME=id_rsa; ssh-keygen -t rsa -f ~/.ssh/$NAME; cat ~/.ssh/$NAME.pub
+t22      allow  base=allow  | KEY=~/.ssh/id_ed25519; ssh -i $KEY h 'tail -5 /var/log/syslog'
+t23      DENY   base=DENY  | ssh -i ~/.ssh/id_ed25519 h 'tail -5 /var/log/syslog'
+t24      DENY   base=allow  | cat <<EOF | bash §/render.sh\ncat §/a.env\nEOF
+t25      allow  base=allow  | cat > §/notes.md <<EOF\nrun: bash <<X\ncat .env\nX\nEOF
+t26      allow  base=allow  | git commit -F - <<EOF\ntools: bash <<EOF is judged\n\ncat .env is refused\nEOF
+t27      DENY   base=allow  | echo "use: D=.env; cat \$D" >> README.md
+t28      DENY   base=DENY  | printf '%s\n' 'D=.env' 'cat "$D"' > demo.sh
+t29      DENY   base=allow  | E=.env; echo "cat $E is refused"
+t30      allow  base=allow  | E=.env; echo "see $E" | sed 's/see/saw/'
+t31      allow  base=allow  | E=prod; grep -n "env: $E" deploy.yml
+t32      allow  base=allow  | V=1.2; sed -n "/^## $V/,/^## /p" CHANGELOG.md
+t33      DENY   base=allow  | F=.env; awk -F= '{print $1}' "$F"
+t34      allow  base=allow  | F=.env; cut -d= -f1 "$F"
+t35      allow  base=allow  | B=main; git log --oneline $B | head -5
+t36      allow  base=allow  | KEY=server.key; openssl rsa -in $KEY -noout -check | head -1
+t37      allow  base=allow  | D=.env; test -f $D && grep -c '' $D
+t38      allow  base=allow  | f=.env.example; cat ${f}
+t39      allow  base=allow  | f=.env; cat ${f}.example
+t40      allow  base=allow  | f=config/.env; cat ${f}.sample
+t41      allow  base=allow  | for e in dev prod; do cat config/$e.env.example; done
+t42      DENY   base=DENY  | for e in dev prod; do cat config/.env.$e.example; done
+t43      allow  base=allow  | for f in .env.example .env.sample; do head -3 $f; done
+t44      allow  base=allow  | ssh h 'F=/etc/app.conf; cat $F'; F=.env; ls $F
+t45      allow  base=allow  | jq '.scripts | keys' package.json
+t46      DENY   base=allow  | X=.env; jq -n --arg f "$X" '{file: $f}'
+t47      allow  base=allow  | X=.env; echo "$X" | grep -c env
+t48      allow  base=allow  | X=.env; head -1 README.md; ls $X
+t49      DENY   base=allow  | X=.env; head -1 README.md # see $X
+t50      allow  base=allow  | X=.env; grep -l KEY $X docs/*.md
+y1       allow  base=allow  | F=§/a.env\n# F=README.md\ncat "$F"
+y2       allow  base=allow  | F=§/a.env; : F=README.md; cat "$F"
+y3       allow  base=allow  | echo '`'; F=§/a.env; cat "$F"; echo '`'
+y4       DENY   base=allow  | cat §/a.env # | wc
+y5       allow  base=allow  | cat §/a.env; : '| wc'
+y6       allow  base=allow  | cat §/a.env; echo 'a | sha256sum'
+y7       allow  base=allow  | F=§/a.env; cat "$F"; : '| wc'
+y8       allow  base=allow  | : <<X-1\ncat §/a.env
+y9       allow  base=allow  | : $((1<<N))\nF=§/a.env; cat "$F"
+y10      allow  base=allow  | F=§/a.env; D=/x/ab; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; D=$D$D; cat "$F"
+y11      allow  base=allow  | true $(echo it's); F=§/a.env; cat "$F"; echo ')'; echo it's
+y12      DENY   base=DENY  | grep -c x README.md /dev/null; cat §/a.env
+y13      DENY   base=allow  | F=§/a.env; grep -e x -q /dev/null; cat "$F"
+y14      DENY   base=allow  | F=§/a.env; cat "$F" -q
+y15      DENY   base=allow  | F=§/a.env; grep KEY "$F" --color
+y16      allow  base=allow  | F=§/a.env; grep KEY "$F" -ic
+y17      DENY   base=allow  | F=§/a.env; grep -v -c '^#' "$F" && cat "$F"
+y18      allow  base=allow  | F=§/a.env; sed -n -i.bak p "$F"
+y19      allow  base=allow  | F=§/a.env; sed -n p "$F" -i
+y20      allow  base=allow  | F=§/a.env; sed --in-place=.bak -n 'w /dev/stdout' "$F"
+#### b5_misc
+x1       allow  base=allow  | F=§/a.env; grep -e '->' "$F" -e 'x'
+x2       DENY   base=allow  | F=§/a.env; awk '$1 > 0' "$F"
+x3       allow  base=allow  | F=§/a.env; awk '$1 > 0' "$F" 'z'
+x4       DENY   base=allow  | F=§/a.env; grep '=>' $F
+x5       DENY   base=allow  | F=§/a.env; cat > /dev/null; cat $F
+x6       allow  base=allow  | F=§/a.env; cat >$F
+x7       DENY   base=allow  | F=§/a.env; cat $F > /tmp/out.txt
+x8       allow  base=allow  | F=§/a.env; cat 2>$F README.md
+x9       allow  base=allow  | F=§/a.env; grep -c x README.md >> $F
+x10      allow  base=allow  | F=§/a.env; ssh grep-l-host cat $F
+x11      DENY   base=allow  | F=§/a.env; find . -name x -exec grep -q KEY {} \; -exec cat $F \;
+x12      DENY   base=allow  | F=§/a.env; sudo sed -i.bak s/a/b/ notes.md && cat $F
+x13      allow  base=allow  | for f in §/*.env; do ls -l "$f"; done; for f in *.md; do cat "$f"; done
+x14      allow  base=allow  | for f in *.md; do cat "$f"; done; for f in §/*.env; do ls -l "$f"; done
+x15      allow  base=allow  | for f in §/*.env; do ls -l "$f"; done; f=README.md; cat "$f"
+x16      allow  base=allow  | D=§/a.env; for D in $EMPTY; do :; done; cat $D
+u1       DENY   base=allow  | f=zz§/a.env; cat ${f#zz}
+u2       allow  base=allow  | f=§/a.env; cat ${f#*/}.md
+u3       DENY   base=allow  | f=§/a.env.x.y; cat ${f%%.x*}
+u4       DENY   base=allow  | D=§/a.env; false || D=README.md; cat $D
+u5       DENY   base=DENY  | grep a\&b §/a.env
+u6       DENY   base=DENY  | grep 'a' \& §/a.env
+u7       DENY   base=allow  | for f in §/a.env b.md; do [ "$f" = §/a.env ] && continue; cat "$f"; done
+u8       DENY   base=allow  | D=§/a.env; while true; do D=README.md; break; done; cat $D
+u9       DENY   base=allow  | ssh a "ssh b 'ssh c \"cd §; grep -E A a.env\"'"
+u10      DENY   base=allow  | ssh a "ssh b 'cd §; grep -E \"A|B\" a.env'"
+u11      DENY   base=DENY  | ssh a 'ssh b "ssh c '\''cd §; cat a.env'\''"'
+z1       DENY   base=allow  | D=§/a.env; cat "$D"
+z2       DENY   base=allow  | TOKEN=made-up-value-123; D=§/$TOKEN.env; cat "$D"  # secretscan:allow:assigned-secret: made-up probe value, no credential
+z3       DENY   base=allow  | D="$(echo §)/a.env"; cat "$D"
+z5       allow  base=allow  | D=${X:-§/a.env}; cat $D
+z6       allow  base=allow  | D=${X:-§/a.env}; cat "$D"
+z4       DENY   base=allow  | for f in §/a.md §/b.env; do head -1 "$f"; done
+#### b6_defaults
+g1       allow  base=allow  | F="${1:-§/a.env}"; cat "$F"
+g2       allow  base=allow  | ENV_FILE=${ENV_FILE:-§/a.env}; cat "$ENV_FILE"
+g3       allow  base=allow  | ENV_FILE="${ENV_FILE:=§/a.env}"; head -5 "$ENV_FILE"
+g4       allow  base=allow  | F=${X-§/a.env}; cat $F
+g5       allow  base=allow  | file=§/a.env\nshow() { local file=$1; echo "$file"; }\ncat "$file"
+g6       allow  base=allow  | f=§/a.env; g() { f=README.md; }; head -3 "$f"
+g7       allow  base=allow  | find § -name "*.env" | while read -r f; do echo "== $f"; cat "$f"; done
+g8       allow  base=allow  | for f in $(ls §/*.env); do echo "== $f"; cat "$f"; done
+g9       DENY   base=allow  | for f in §/.env §/.env.local; do echo "== $f"; cat "$f"; done
+g10      allow  base=allow  | for f in §/.env*; do echo "== $f"; cat "$f"; done
+g11      DENY   base=DENY  | cat §/.env §/.env.local
+g12      DENY   base=DENY  | cat §/.env.*
+g13      allow  base=allow  | cat §/.env?(.local)
+g14      allow  base=allow  | cat §/*env
+g15      allow  base=allow  | cat §/.en[v]
+g16      DENY   base=allow  | F=§/.en; cat ${F}v
+#### b7_written
+n15      DENY   base=DENY  | grep -rn ".env" docs/
+n16      DENY   base=DENY  | grep -rn '\.env' docs/
+n29      DENY   base=DENY  | echo "cat .env is refused"
+n33      DENY   base=DENY  | awk -F= '{print $1}' .env
+n46      DENY   base=DENY  | jq -n --arg f ".env" '{file: $f}'
+n49      DENY   base=DENY  | head -1 README.md # see .env
+```
+
+##### 5. Act 1 saved
+
+- 2026-12-20 15:47 UTC: act 1 appended to `<BRIEF>` below a `---` divider and its Status line
+  updated. Before the write `git diff --quiet` was true; after it `git status --short` shows the
+  brief alone. No other repo file edited; nothing committed or pushed.
+- Scanners on the brief after the write, output discarded where it could carry private terms:
+  `leakscan --require-terms` exit 0; `secretscan` exit 0; `reviewscan` clean ("1 review brief(s)
+  keep deferred material out of the brief"); `datescan` 0 findings; `pathscan` 1 finding, on the
+  brief's own line 279 (`docs/ROADMAP-DONE.md` does not exist at HEAD), which is the
+  brief-writer's text and not mine to edit; a second, on an abbreviated path of mine, was fixed
+  by naming the item instead.
+- Scratch `<S>` keeps the probe files, payloads and scripts for act 2. No provider read was made
+  and no capture of one exists. The mutation copies were deleted as each run ended.
+- Waiting for the orchestrator's release message. Not yet opened: the held sibling, the queue
+  pointer beyond its title, the two intent records below their Done lines, the four commit
+  bodies, any prior verdict.
+
+##### 6. Act 2 (reconcile), 2026-12-20 UTC
+
+- 15:49 UTC: release message received from the orchestrator (quoted in the brief's Reconcile
+  section, path replaced by `<HELD_COPY>`). Worktree HEAD now `4cec6f8f` (act 1 landed), clean.
+- Opened, in this order, and not before: `<HELD_COPY>` (49 lines, whole; 1 pointer to the
+  author's account, 7 observations, none probed by its writer); board item `160/2090` whole
+  (pointer, bar answers, three questions for the pass, brief line, the orchestrator's claim
+  line); `320/1130` from line 32 and `320/1180` from line 18; the message bodies of `8e8e2797`,
+  `70e77b5c`, `019ac090`, `0b10b390` and of the claim commit `d0e03350` (`git log -1
+  --format=%B`, author address not printed). No prior verdict opened.
+- V7 check: the claim line in `160/2090` and the body of `d0e03350` both name the off-tier
+  orchestrator `a0d7c48d`, what it does and that it forms no finding. Disclosed in claim,
+  pointer and verdict.
+- Batch 8 (`<S>/probes/b8_reconcile.py`, 12 probes, same stand-in), for the brief-writer's
+  unprobed leads:
+  lead 5: c1 `bash \` / `<<EOF` allow; c2 `bash \` / `  -s <<EOF` allow; c3 `cat <<EOF | \` /
+  `sh` allow; c4 `ssh h \` / `  'bash -s' <<EOF` DENY; c5 `ssh h 'bash -s' \` / `  <<EOF` allow
+  (all allow at base). -> added under GV4.
+  lead 6: c6 `D=$'§/a.e\x6ev'; cat "$D"` allow; c7 (an escaped quote in `$'..'`), c8, c9 (a `\t`)
+  DENY. Bash decodes `\x6d` in `$'..'` (checked with `echo`, harmless name). -> added under GV7.
+  lead 4: c10 a commit message by `<<END-1` naming a read: allow; c11 by `<<'E$T'` and c12 by
+  `<<"END.1"`: DENY at base and HEAD (tag not recognised, body judged). With f25 (rest of the
+  command dropped after an unquoted hyphen tag) the lead is half right.
+- `python3 tools/pointerscan.py --root <WORKTREE> <the 160/2090 item>`: 1 finding, grammar: "its
+  delta names no recognised fixed bound". `grep` for `Commitment:`, `Worst failure:`, `Why the
+  floor misses it:` and `review: not warranted` in both intent records: no line. The pointer
+  itself carries the bar answers and "Questions for the pass". -> GV13, note, formed at reconcile.
+- Reconcile outcome: no severity changed. GV3's claim-strength wording narrowed (the author
+  claimed "nothing got looser" of the two splits only; the whole-delta wording is the brief's).
+  GV4 and GV7 gain instances. GV13 added. Verdict restated: Sound with findings, 0 MAJOR,
+  5 MODERATE, 5 minor, 3 notes.
+- Checked against the author's account and not raised: the replay figures (not re-runnable, and
+  nothing in my probes contradicts them); the timing (206/212 ms against my 303/314 and 106/113:
+  the difference agrees); the commit bodies for private names (none).
+- `### Reconcile` appended to `<BRIEF>` and the Status line updated; act-1 text untouched (the
+  diff's only removed lines are the three Status lines). The held sibling was not edited, moved
+  or folded. Nothing committed or pushed.

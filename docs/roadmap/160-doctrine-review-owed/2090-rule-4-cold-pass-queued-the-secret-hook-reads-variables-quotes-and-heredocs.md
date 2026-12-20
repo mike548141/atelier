@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
+- [ ] 🎯 **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
       `tools/secretguard.py` judges every Bash command a session runs on a
       machine that wires it. Authored 2026-12-13 by queue run 7191800f (Opus 5.5
       orchestrating an Opus 5.5 worker), which queues this and does not take it.
@@ -45,3 +45,25 @@
         subagent (the newest version; its exact model id goes in the verdict as it reports it). The
         held sibling is outside the repo (it was never committed) and is released only after act 1
         is committed.
+      - [ ] 🎯 **PASS RAN 2026-12-20 (UTC): Sound with findings, 0 MAJOR, 5 MODERATE, 5 minor, 3
+        notes** (`GV1` to `GV13`; `GV13` formed at reconcile), by one fresh Fable subagent
+        (`claude-fable-5-2`) spawned by orchestrator a0d7c48d; act 1 landed unrevised before the
+        held sibling was opened, then reconcile, the sibling and the review log were folded into
+        the brief. **No MAJOR stands**, so no re-check pass is owed; fixes close by lifecycle
+        step 5. MODERATE, each reproduced through the real hook: GV1 a later assignment
+        replaces the judged value where bash keeps the first; GV2 short inputs hang or crash the
+        hook into allowing (repeated `-s` after `sh`, deep nested heredocs, a 3.9-only `re.error`
+        in a trim); GV3 the count/digest exemption applies to the whole command, and a kept
+        shell-heredoc body removes refusals the baseline gave; GV4 `FED` misses ordinary
+        shell-read heredocs (`ssh h <<EOF`, option words, `sudo -i`, backslash-joined lines);
+        GV5 `.env*` globs and default expansions are not judged.
+        *Owed to the principal* (REVIEW.md rule 3; the tool's code is otherwise ordinary code):
+        (a) **GV6**, allow (as now) or refuse when the expansion budget is spent; a 156-character
+        command spends it and a secret read after it passes. The reviewer's counsel: refuse,
+        with a reason saying the command is too large to judge and to write the path out; no
+        ordinary command it built reaches the bound. (b) **GV2's wiring half**: the reviewer
+        counsels a `timeout` of a few seconds in the documented wiring, and leaves whether to
+        add `onFailure: "block"` (a stall becomes a refusal) to the principal. (c) **GV13**
+        (note), the queue pointer carries the bar answers and questions that rule 4 puts
+        elsewhere; it is for whoever keeps the handoff rules. *Routing:* the GV1 to GV5 and GV7 to GV10 fixes go to the next build session on
+        `tools/secretguard.py`, per the brief's follow-up checklist; GV11 and GV12 owe nothing.
