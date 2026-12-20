@@ -40,3 +40,9 @@
             passing green on the wrong tree; WV7 (note) formed at reconcile.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): WV2 WV3 — the substrate
+        bullet says a worktree lives wherever its base is (`~/worktrees/…` or the harness's
+        `.claude/worktrees/` inside the primary) and keeps its index out of a synced folder
+        (WV2), and the in-repo `.venv` norm carries STORAGE's synced-folder condition (WV3).
+        The "or points at the primary's" clause (WV1), WV6 and WV7 are choices, not touched.
+        Re-check owed, in a drain he orders.

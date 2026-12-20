@@ -16,11 +16,15 @@ its own branch, off the same repo.
 git worktree add ~/worktrees/<repo>-<feature> -b <feature>
 ```
 
-- Worktrees live **outside iCloud** (`~/worktrees/…`) to avoid sync churn.
-  Since the estate left iCloud (2026-07-14, `STORAGE.md`), the norm is an
-  in-repo `.venv`. A worktree does not carry the primary checkout's
-  gitignored `.venv`, so a worktree that needs one makes its own, or points at
-  the primary's explicitly.
+- A worktree lives wherever its base is: `~/worktrees/…` for the one-liner
+  above and `tools/worktree.py`, `.claude/worktrees/<branch>/` inside the
+  primary checkout for the harness's native ones. Either way its git index
+  stays out of a synced folder (`STORAGE.md` § *The one gotcha*). Since the
+  estate left iCloud (2026-07-14, `STORAGE.md`), the norm here is an in-repo
+  `.venv` (outside a synced folder; STORAGE's gotcha applies otherwise). A
+  worktree does not carry the primary checkout's gitignored `.venv`, so a
+  worktree that needs one makes its own, or points at the primary's
+  explicitly.
 - Each parallel session = one worktree = one branch = one session file that
   names its worktree and branch.
 - They reconcile on `main` via PR/merge. `main` is the integration point; the

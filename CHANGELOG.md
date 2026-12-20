@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `CONCURRENCY.md` says where a worktree lives, and keeps STORAGE's condition, `160/550` WV2 WV3)
+- **Where a worktree lives.** The substrate bullet said worktrees live outside iCloud at `~/worktrees/`,
+  a reason the next sentence retired and a place the harness's native worktrees do not use (they nest at
+  `.claude/worktrees/` inside the primary). It now says a worktree lives wherever its base is, names both
+  bases, and keeps the index out of a synced folder, as `STORAGE.md` already asks.
+- **The venv norm keeps its condition.** The in-repo `.venv` norm is this estate's, outside a synced
+  folder; the bullet now says so, as STORAGE does. The clause on pointing at the primary's venv is a
+  choice still open (WV1) and is not changed.
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `namescan` sees a name in the shapes a ref takes, and says what it does not read, `160/1410` NS1 NS2)
 - **Glued spellings are found.** A listed name in `fix_<name>_thing`, `fix<Name>Thing`, `<name>2`, or a
   two-word name hyphenated or underscored, passed clean: leakscan's word boundary treats `_`, digits and
