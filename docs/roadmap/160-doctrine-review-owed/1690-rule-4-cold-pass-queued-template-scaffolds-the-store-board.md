@@ -109,3 +109,6 @@
         check reads green.
       - **Why the floor misses it:** no test reads the wording, `board.py` still overwrites a
         file with no marker and then checks green, and no scanner finds a forked convention.
+
+      The re-check is briefed on `160/2100`: [`2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md`](../../reviews/2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md),
+      2026-12-20, waiting on the principal's approval of the review tier.

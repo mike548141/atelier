@@ -19,3 +19,8 @@
       [`1510-rule-4-cold-pass-queued-guard-convention-and-point-of-use-wording.md`](1510-rule-4-cold-pass-queued-guard-convention-and-point-of-use-wording.md)
       and
       [`1690-rule-4-cold-pass-queued-template-scaffolds-the-store-board.md`](1690-rule-4-cold-pass-queued-template-scaffolds-the-store-board.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md`](../../reviews/2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `5d650dc6`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        One pass for the re-check `160/1510` and `160/1690` owe. Queued, waiting on the
+        principal's approval of the review tier; the held sibling is outside the tree.

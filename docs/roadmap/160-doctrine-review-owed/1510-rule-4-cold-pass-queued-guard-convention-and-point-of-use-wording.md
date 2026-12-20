@@ -81,3 +81,6 @@
       *Left:* the verdict's counsel also puts "recognise by a fact where one exists"
       first; it is not in the recommendation the principal saw, so it is not in the
       list. `GW2`–`GW13` are still owed, and this fix earns its own re-check.
+
+      The re-check is briefed on `160/2100`: [`2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md`](../../reviews/2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md),
+      2026-12-20, waiting on the principal's approval of the review tier.
