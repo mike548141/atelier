@@ -77,3 +77,15 @@
       the tracked form); item 5 syncs three copies of a list to the fuller text
       already in force in the worker and task prompts, a tightening whose failure
       (a worker stops and reports) is loud and whose parity a test now reds on.
+      **No brief written for this item, 2026-12-20 UTC** (a fleet brief-writer
+      started by a fleet health sweep, orchestrator session 5ec7b52c). The
+      review plan's evidence listed this item as owed and unbriefed on one line:
+      the clause in the items 3–5 paragraph where the exception register's own
+      re-review and ruling are owed. That clause is about another record, whose
+      reviews have their own trail in `docs/reviews/`, not about this item's
+      work. Read in full, the item has no review pointer and its own text asks
+      for no review. Items 3–5 have their pass at `160/1770` (briefed
+      2026-11-29). Round 2 carries the run's own *not warranted* bar check
+      above. Defect 6 was fixed inside `10b32435`'s own work. Item 2 waits on
+      the principal's call, not on a review. A plan that lists this item again
+      on that clause is misreading it.
