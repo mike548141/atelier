@@ -469,7 +469,7 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/420-when-to-ask-mike-commissioned/README.md)*
 
 - [ ] 🎯 [An answer to a session's question is not a ruling. Records must tell…](roadmap/420-when-to-ask-mike-commissioned/020-an-answer-is-not-a-ruling.md)
-- [~] 🎯 (claimed 2026-12-20-1055 for the 22 serious repairs then groups 1 to 3, session b961d970, wt: work-atelier-1-1047; the shared-text batch and              are not claimed) [The…](roadmap/420-when-to-ask-mike-commissioned/060-the-open-review-findings-sorted.md)
+- [~] 🎯 (claimed 2026-12-20-1055 for the 22 serious repairs then groups 1 to 3, widened 2026-12-20-1645 to groups 9 and 10, session b961d970, wt: work-atelier-1-1047; the shared-text batch and              are not claimed) [The…](roadmap/420-when-to-ask-mike-commissioned/060-the-open-review-findings-sorted.md)
 - [ ] 🎯 [Twenty questions for the principal, left by queue run 4817868d, each…](roadmap/420-when-to-ask-mike-commissioned/070-the-questions-queue-run-4817-left-for-the-principal.md)
 
 ## Review quality is never traded for budget (Mike commissioned, 2026-10-04)
