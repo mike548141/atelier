@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — `sweepscan` no longer waives every commit after a resolved rebase, `160/1400` SV1)
+- **A rebase is read from its state directory, not `REBASE_HEAD`.** That ref stays behind when a
+  hand-resolved rebase finishes (`git pull --rebase` with a conflict, say), so every later fresh commit in
+  that checkout printed a clean "replaying" line, with no end. The check now asks whether a rebase is in
+  progress (`rebase-merge` or `rebase-apply`). Merge, cherry-pick and revert are read as before.
+- **Adopter action.** None. The check stays warn-only.
+
 ### Fixed (2026-12-21 — `harvestscan` indexes the survivors once per scan, `160/400` HP1)
 - **The survivor index was rebuilt for every watched file.** On the split board that is one rebuild per
   item file (331 at the review), so the bounded pass ran slower than the quadratic one it replaced. `scan()`

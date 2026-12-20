@@ -57,3 +57,10 @@
       re-briefing him when the owed yield count lands.
       Routing: the fixes are atelier build work for a fresh session (not the authoring queue
       run d0ca5d24); a re-pass triggers when they land.
+      - Repaired 2026-12-21 under 420/060 (approved 2026-12-15): SV1 — a
+        rebase is now read from its state directory (`rebase-merge` or
+        `rebase-apply`, by `git rev-parse --git-path`), not `REBASE_HEAD`,
+        which outlives a hand-resolved rebase; tests drive a conflict,
+        `rebase --continue` and a fresh commit that now warns, and a stopped
+        rebase that still reads as replaying. Re-check owed, in a drain he
+        orders.

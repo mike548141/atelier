@@ -120,6 +120,43 @@ class CommitFormTest(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("replaying", r.stderr)
 
+    def _conflicted_rebase_in_sibling(self):
+        """A rebase of the sibling's branch that stops on a conflict in `a`."""
+        self.add_sibling()
+        w2 = self.tmp / "w2"
+        (w2 / "a").write_text("side\n", encoding="utf-8")
+        _git(w2, "commit", "-q", "-am", "side", "--no-verify")
+        (self.repo / "a").write_text("main\n", encoding="utf-8")
+        _git(self.repo, "commit", "-q", "-am", "main", "--no-verify")
+        r = _git(w2, "rebase", "main", env=self._env())
+        self.assertNotEqual(r.returncode, 0, "the rebase stops on the conflict")
+        return w2
+
+    def test_a_stopped_rebase_is_replaying(self):
+        w2 = self._conflicted_rebase_in_sibling()
+        self.assertTrue(s.replaying(w2))
+
+    def test_a_fresh_commit_after_a_resolved_rebase_warns(self):
+        # SV1 (160/1400): REBASE_HEAD outlives a hand-resolved rebase, so
+        # reading it made every later fresh commit print a clean
+        # "replaying" line, with no end.
+        w2 = self._conflicted_rebase_in_sibling()
+        (w2 / "a").write_text("resolved\n", encoding="utf-8")
+        _git(w2, "add", "a")
+        c = _git(w2, "rebase", "--continue",
+                 env=self._env(GIT_EDITOR="true"))
+        self.assertEqual(c.returncode, 0, c.stderr)
+        self.assertEqual(
+            0, _git(w2, "rev-parse", "-q", "--verify", "REBASE_HEAD").returncode,
+            "the precondition: git leaves REBASE_HEAD behind")
+        self.assertFalse(s.replaying(w2))
+        (w2 / "b").write_text("fresh\n", encoding="utf-8")
+        _git(w2, "add", "b")
+        r = _git(w2, "commit", "-m", "fresh", env=self._env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("replaying", r.stderr)
+        self.assertIn("takes the whole index", r.stderr)
+
     def test_a_prunable_worktree_does_not_count(self):
         self.add_sibling()
         shutil.rmtree(self.tmp / "w2")

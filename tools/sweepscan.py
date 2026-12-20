@@ -67,7 +67,15 @@ import report  # noqa: E402
 NAME = "sweepscan"
 MARKER_ENV = "ATELIER_WHOLE_INDEX"
 NAMED_INDEX_PREFIX = "next-index-"
-REPLAY_REFS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD")
+# git removes these three when the operation completes, and refuses a partial
+# commit under them anyway.
+REPLAY_REFS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD")
+# A rebase is read from its state directory, never from `REBASE_HEAD`: that
+# ref outlives a hand-resolved rebase (it stays after `rebase --continue`
+# finishes, and only the next clean rebase clears it), so every later fresh
+# commit read as replaying and printed a clean line (SV1, 160/1400). The
+# directory is there exactly while a rebase (or `git am`) is in progress.
+REBASE_STATE_DIRS = ("rebase-merge", "rebase-apply")
 
 
 class ConfigError(RuntimeError):
@@ -97,8 +105,15 @@ def live_worktrees(root: Path) -> int:
 
 
 def replaying(root: Path) -> bool:
-    return any(_git(root, "rev-parse", "-q", "--verify", ref).returncode == 0
-               for ref in REPLAY_REFS)
+    if any(_git(root, "rev-parse", "-q", "--verify", ref).returncode == 0
+           for ref in REPLAY_REFS):
+        return True
+    for name in REBASE_STATE_DIRS:
+        out = _git(root, "rev-parse", "--git-path", name)
+        if out.returncode == 0 and out.stdout.strip() \
+                and (root / out.stdout.strip()).is_dir():
+            return True
+    return False
 
 
 def staged_count(root: Path) -> int:
