@@ -180,8 +180,9 @@ reviewed** (`REVIEW.md` rules 3 and 4):
   template, schema or gate counts): **the author applies nothing on its own.**
   It records the verdict verbatim. The findings are the principal's to decide,
   after he has the plain-language account the apex requires. And the review
-  itself must come from a cold *spawn*, never from the author's own session
-  (rule 4).
+  itself must come from a session the author neither started nor instructed
+  (rule 4's single criterion): an author-spawned agent fails it, and so does
+  an author-written brief queued into a batch the author scheduled.
 
 **Deferred material lives in its own file** — `<slug>.deferred.md`, never a
 section below a divider in the brief. Reading is atomic: a deferred section is

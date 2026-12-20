@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21 — the review-brief skill quotes rule 4's criterion, `160/580` RB1)
+- **The point-of-use copy no longer paraphrases rule 4 away.** `skills/review/brief.md` said a doctrine
+  review must come from "a cold spawn, never from the author's own session", which an author-spawned agent
+  reads as met. It now states rule 4's single criterion as `REVIEW.md` does (a session the author neither
+  started nor instructed) and the two paths that fail it. A test pins the phrase.
+- **Adopter action.** None. The skill ships with the plugin, not the floor.
+
 ### Fixed (2026-12-21 — `coldsweep` bars the records where they really are, `160/240` SW2 SW3, `160/410` LW2)
 - **A declared records tree is barred.** A repo whose `.atelier-floor.json` puts its records under another
   directory (`"docs": "notes"`) had the bar measured at `docs/`, so it barred nothing while the closing line

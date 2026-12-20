@@ -705,6 +705,14 @@ class ReviewBriefSkillTest(unittest.TestCase):
                        "The build makes the claim"):
             self.assertNotIn(phrase, self.text)
 
+    def test_rule4_criterion_phrase(self):
+        """160/580 RB1: rule 4's criterion is quoted, not paraphrased, at
+        the point of use. The old "cold spawn, never the author's own
+        session" read as met by an author-spawned agent."""
+        flat = " ".join(self.text.split())
+        self.assertIn("neither started nor instructed", flat)
+        self.assertNotIn("never from the author's own session", flat)
+
 
 REVIEW_DOCTRINE = ROOT / "docs" / "method" / "REVIEW.md"
 
