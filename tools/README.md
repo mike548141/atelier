@@ -2147,6 +2147,19 @@ gives the same answer from a linked worktree as from the main checkout, and from
 a repo in a group folder when the estate root is set (`ATELIER_ESTATE_ROOT`, or
 else `hooks.atelierEstateRoot`; `320/180`, `320/660`).
 
+**Declared roots** (`320/010` class A). A repo laid out `src/<pkg>/` can add
+anchors of its own in `.atelier-floor.json`, tried after the three above, never
+instead of them:
+
+```json
+{"roots": {"pathscan": {"paths": ["src/mypkg"], "why": "src/<pkg> layout"}}}
+```
+
+`why` is required; each path must be a string naming an existing directory
+inside the repo (no leading `/`, no `..`, not `""` or `.`, and not a symlink
+that resolves outside). A bad declaration is a config error, exit 2; no `roots`
+key means no extra anchors (`160/350` SP8).
+
 Registry-promoted 2026-08-05 (PS5): it runs warn-only on every child's hook
 and CI through the floor — the `--warn` sits in the registry template as one
 visible argument, because dropping it *is* the estate-wide flip to blocking

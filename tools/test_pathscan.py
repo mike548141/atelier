@@ -1078,6 +1078,40 @@ class DeclaredResolutionRoots(unittest.TestCase):
         self.assertEqual(
             2, self._run_main(["--root", str(self.tmp), str(self.tmp / "docs")]))
 
+    def test_ill_typed_declarations_are_config_errors(self):
+        # 160/350 SP5: a number or bool raised a bare TypeError, an object was
+        # read as its keys, and "" or "." passed as a root.
+        import json
+        self._write("src/mypkg/sub/module.py", "# module\n")
+        self._write("docs/note.md", "see `sub/module.py` here\n")
+        for paths in (5, True, {"src/mypkg": 1}, [5], [""], ["."], ["./"]):
+            with self.subTest(paths=paths):
+                self._declare_roots(paths)
+                with self.assertRaises(ps.FloorConfigError):
+                    ps.scan_paths([self.tmp / "docs"], self.tmp)
+                self.assertEqual(2, self._run_main(
+                    ["--root", str(self.tmp), str(self.tmp / "docs")]))
+        self._write(".atelier-floor.json", json.dumps([{"roots": {}}]))
+        with self.assertRaises(ps.FloorConfigError):
+            ps.load_declared_roots(self.tmp)
+
+    def test_a_symlinked_root_that_leaves_the_repo_fails_loudly(self):
+        # 160/350 SP6: the lexical check passed a repo-relative symlink to an
+        # outside directory; one that stays inside is still a root.
+        import shutil
+        import tempfile
+        outside = ps.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        self._write("src/mypkg/sub/module.py", "# module\n")
+        (self.tmp / "out").symlink_to(outside, target_is_directory=True)
+        (self.tmp / "in").symlink_to(self.tmp / "src" / "mypkg",
+                                     target_is_directory=True)
+        self._declare_roots(["out"])
+        with self.assertRaises(ps.FloorConfigError):
+            ps.load_declared_roots(self.tmp)
+        self._declare_roots(["in"])
+        self.assertEqual(["in"], ps.load_declared_roots(self.tmp))
+
     def test_unrelated_floor_config_keys_are_untouched(self):
         # A repo's existing .atelier-floor.json (scope/advisory/etc, owned by
         # floor.py) carries no `roots` key at all — the common case for every

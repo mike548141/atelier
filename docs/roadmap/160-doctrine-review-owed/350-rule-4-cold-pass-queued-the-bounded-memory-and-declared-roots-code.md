@@ -52,3 +52,20 @@
             tokens, and the cap is charged before dedupe and allow subtraction;
             SP11 (minor) formed at reconcile. Findings are the principal's to
             decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): SP1 — an
+        overlong line's findings are placed by their offset in the line, so
+        the first overlap is listed once, two same-shape tokens both stay and
+        a token longer than the overlap is one finding. SP3 — the cap is
+        charged per line after dedupe, allow-marker and vouched-value
+        subtraction, with a separate budget for blocking and advisory. SP4 —
+        six `main --json` tests pin both (all six fail on the old code). SP5
+        — `roots.pathscan.paths` must be a list of strings, not `""` or `.`,
+        and a non-object document is a config error. SP6 — a declared root is
+        resolved and must stay inside the repo. SP8 — the README's pathscan
+        section documents declared roots. SP9 — the per-window semantics are
+        stated in `_scan_file`. SP10 — memprobe's three residuals are stated
+        in its docstring. Probed 24 child repos: 2 declare roots and both load
+        the same before and after; `secretscan` exits the same in 23, and one
+        goes from exit 1 to exit 0, its 974 "blocking" findings all
+        allow-marked hits past the cap (SP3's phantom block; none listed then
+        or now). Re-check owed, in a drain he orders.

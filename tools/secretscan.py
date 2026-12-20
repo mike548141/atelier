@@ -160,6 +160,11 @@ def parse_allow(line: str) -> str | None:
 # finding count on record, including 020/370's own reported incident
 # (~43,000): the point of a fixed ceiling is that it does not need raising to
 # fit the last incident, only to fit a memory budget.
+#
+# The ceiling applies to blocking and advisory findings SEPARATELY (160/350
+# SP3), so 50,000 advisory hits can no longer leave a blocking one counted but
+# unlisted. The worst case held is therefore twice the figure above, about
+# 100 MiB, still fixed and independent of the input.
 MAX_MATERIALIZED_FINDINGS = 50_000
 # How many fingerprint-suppression locations a run keeps (AB3). A bound on the
 # audit list only; the count beside it is exact.
@@ -247,7 +252,9 @@ class Tally:
     # the report can say what each entry did; None on a caller that loaded none.
     by_value: int = 0
     values: "ValueAllows | None" = None
-    _materialized: int = field(default=0, repr=False, compare=False)
+    # One budget per response (160/350 SP3): advisory volume can never use up
+    # the slots a blocking finding needs to be listed with a `path:line`.
+    _materialized: dict = field(default_factory=dict, repr=False, compare=False)
 
     def coverage(self) -> str:
         return report.coverage_line(self.files_opened, self.lines_read,
@@ -284,8 +291,9 @@ class Tally:
         constants are defined later in this module, after `Tally`, and this
         method only runs at call time, long after the whole module has
         loaded)."""
-        if self._materialized < MAX_MATERIALIZED_FINDINGS:
-            self._materialized += 1
+        held = self._materialized.get(response, 0)
+        if held < MAX_MATERIALIZED_FINDINGS:
+            self._materialized[response] = held + 1
             return True
         if response == "block":
             self.blocking_over_cap += 1
@@ -1325,7 +1333,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                disabled: frozenset[str] = frozenset(),
                tally: Tally | None = None,
                pem_lines: frozenset[int] | None = None,
-               values: ValueAllows | None = None) -> list[Finding]:
+               values: ValueAllows | None = None,
+               spans_out: "dict[int, tuple[int, int]] | None" = None,
+               ) -> list[Finding]:
     """The scanning engine. `numbered_lines` pairs each line of text with its
     REAL line number in the file — which need not be sequential or start at 1.
     That is the shape `--staged` mode needs (320/290): only a diff's added
@@ -1343,8 +1353,21 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     file instead.
 
     `values` (320/140) is the repo's vouched values. None, the default, vouches
-    for nothing: a caller with no path to match (a commit message) passes none."""
-    findings: list[Finding] = []
+    for nothing: a caller with no path to match (a commit message) passes none.
+
+    `spans_out`, when given, is filled with `id(finding) -> (start, end)`, the
+    matched characters on its line, for every finding returned. `_scan_file`
+    uses it to tell one token seen in two windows of an overlong line from two
+    tokens (160/350 SP1).
+
+    THE CAP IS CHARGED LAST (160/350 SP3). Each line's findings are built,
+    deduped and put through the allow-marker and vouched-value subtraction
+    first, and only a finding that survives takes a slot (`_record`). Charged
+    at match time, a hit that dedupe or a marker was about to remove still
+    took a slot, and past the cap it was counted as a live blocking finding
+    that did not exist. Settling per line keeps what is held at once bounded
+    by one line's findings."""
+    kept: list[Finding] = []
     # id of a kept entropy finding -> its token's digest, or None where no entry
     # could use it (`ValueAllows.digest`). `findings` holds the finding, so the id
     # cannot be reused; the token itself is never stored.
@@ -1359,6 +1382,8 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     named = _active_named(disabled)
     assigned_off = bool(disabled & RULE_ALIASES.keys())
     for lineno, line in numbered_lines:
+        found: list[Finding] = []
+        spans: dict[int, tuple[int, int]] = {}
         # The marker regex opens with the literal marker text, so a line
         # without it cannot carry a marker (110/130, lever 4).
         scope = parse_allow(line) if ALLOW_MARKER in line else None
@@ -1376,16 +1401,19 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
             if gate is not None and not gate(line):
                 continue
             for m in pat.regex.finditer(line):
-                _record(findings, tally, Finding(path, lineno, pat.name, "named",
-                                                 pat.severity, redact(m.group(0), "named")))
+                f = Finding(path, lineno, pat.name, "named",
+                            pat.severity, redact(m.group(0), "named"))
+                found.append(f)
+                spans[id(f)] = m.span()
 
         if (not assigned_off and _ASSIGNED_TAIL_RX.search(line)):
             for m in SECRET_KEY_RX.finditer(line):
                 value = m.group(2)
                 if _assigned_is_secret(value):
-                    _record(findings, tally, Finding(path, lineno, ASSIGNED_RULE,
-                                                     "assigned", "high",
-                                                     redact(value, "assigned")))
+                    f = Finding(path, lineno, ASSIGNED_RULE, "assigned", "high",
+                                redact(value, "assigned"))
+                    found.append(f)
+                    spans[id(f)] = m.span(2)
 
         # The public-key line carve-out is applied INSIDE the entropy pass
         # rather than around it (2026-08-09), so the spans it writes off can be
@@ -1451,31 +1479,37 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                             and shannon(span) >= HIGH_ENTROPY_MIN):
                         f = Finding(path, lineno, "high-entropy", "entropy", "medium",
                                     redact(span, "entropy"), RESPONSE_BLOCK)
-                        if _record(findings, tally, f) and values is not None:
+                        found.append(f)
+                        spans[id(f)] = m.span()
+                        if values is not None:
                             digests[id(f)] = values.digest(path, span)
                 elif (LOW_VARIETY_RULE not in disabled
                         and LOW_VARIETY_KEY_RX.fullmatch(span)):
                     # E6b — the coverage that did not exist before the tier.
                     f = Finding(path, lineno, LOW_VARIETY_RULE, "entropy", "medium",
                                 redact(span, "entropy"), RESPONSE_ADVISORY)
-                    if _record(findings, tally, f) and values is not None:
+                    found.append(f)
+                    spans[id(f)] = m.span()
+                    if values is not None:
                         digests[id(f)] = values.digest(path, span)
-    # A named/assigned hit and a bare entropy hit often fire on the same token;
-    # keep the more specific one so the report isn't doubled.
-    if not findings:
-        return []
-    kept: list[Finding] = []
-    for f in _dedupe_same_span(findings):
-        scope = allow_by_line.get(f.line)
-        if _scope_exempts(scope, f.rule):
-            if tally is not None:
-                tally.note_marker(f.rule)
-            continue
-        if values is not None and values.excuses(f, digests.get(id(f))):
-            if tally is not None:
-                tally.by_value += 1
-            continue
-        kept.append(f)
+
+        # Settle the line: dedupe, subtract, then charge the cap (SP3).
+        # A named/assigned hit and a bare entropy hit often fire on the same
+        # token; keep the more specific one so the report isn't doubled.
+        if found:
+            scope = allow_by_line.get(lineno)
+            for f in _dedupe_same_span(found):
+                if _scope_exempts(scope, f.rule):
+                    if tally is not None:
+                        tally.note_marker(f.rule)
+                    continue
+                if values is not None and values.excuses(f, digests.get(id(f))):
+                    if tally is not None:
+                        tally.by_value += 1
+                    continue
+                if _record(kept, tally, f) and spans_out is not None:
+                    spans_out[id(f)] = spans[id(f)]
+            digests.clear()
     return kept
 
 
@@ -1612,6 +1646,9 @@ LINE_WINDOW_BYTES = 4 * 1024 * 1024       # a physical line (no '\n' in sight)
 LINE_WINDOW_OVERLAP = 64 * 1024           # carried from one window into the
                                           # next so a match straddling the cut
                                           # is still whole in one of the two
+# What changes on a line long enough to be windowed (allow-marker and
+# carve-outs per window, overlap counted twice) is stated in `_scan_file`'s
+# docstring (160/350 SP9).
 
 
 def _iter_numbered_lines(path: Path):
@@ -1680,18 +1717,35 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
     are scanned one at a time via the same `scan_lines` engine as before (its
     own dedupe/allow-marker logic is already scoped per line number, so
     calling it once per line rather than once for a whole file produces
-    IDENTICAL findings — verified against the pre-fix behaviour by the
-    existing test suite, not just asserted here).
+    IDENTICAL findings for an ordinary line — verified against the pre-fix
+    behaviour by the existing test suite, which holds no line near a window;
+    the overlong-line seam and the findings cap are pinned on their own by
+    `SeamAndCapThroughMain`, 160/350 SP4).
 
     An overlong line's windows need one extra step this function owns: two
     consecutive windows of the SAME physical line share `LINE_WINDOW_OVERLAP`
     characters of real content, so a token sitting in that shared region
-    would otherwise be found — and reported — twice. `seen_in_window` dedupes
-    by (rule, excerpt) across a run of windows belonging to one line; it is
-    reset the moment a window's `is_final_window` says that line is done."""
+    would otherwise be found — and reported — twice. Each finding of an
+    overlong line is placed by its characters' offset in the whole line
+    (window base plus the match's span), and a later window's finding is
+    dropped when a finding of the same rule already listed overlaps it: the
+    same token seen twice, or one token longer than the overlap seen as two
+    fragments. Two distinct tokens never overlap, so both stay listed
+    (160/350 SP1: the first window's findings were never recorded, and the key
+    was the redacted excerpt, which two same-length tokens share).
+
+    SEMANTICS ON AN OVERLONG LINE (160/350 SP9). An allow-marker, the
+    public-key line carve-out and the named-over-entropy dedupe apply per
+    window, not per line; and the suppression counters (fingerprint, URL
+    token, public-key span) count a span in the overlap once per window it
+    sits in. Every one of these errs towards reporting more, never less."""
     findings: list[Finding] = []
-    seen_in_window: set[tuple[str, str]] = set()
+    # rule -> (start, end) offsets in the line of the findings listed so far
+    # from this overlong line's windows; pruned to those that can still reach
+    # the next window, so it stays bounded by one overlap's worth.
+    listed: dict[str, list[tuple[int, int]]] = {}
     in_overlong = False
+    base = 0  # offset of the current window's first character in its line
     if tally is not None:
         tally.files_opened += 1
     try:
@@ -1699,22 +1753,34 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
                 _iter_numbered_lines(path)):
             if tally is not None:
                 tally.lines_read += 1
+            if not in_overlong and is_final:
+                # An ordinary line: one window, nothing to dedupe across.
+                findings.extend(scan_lines(
+                    rel, [(lineno, text)], disabled, tally,
+                    frozenset((lineno,)) if pem else _NO_PEM_LINES, values))
+                continue
+            spans: dict[int, tuple[int, int]] = {}
             unit = scan_lines(rel, [(lineno, text)], disabled, tally,
                               frozenset((lineno,)) if pem else _NO_PEM_LINES,
-                              values)
-            if in_overlong:
-                for f in unit:
-                    key = (f.rule, f.excerpt)
-                    if key not in seen_in_window:
-                        seen_in_window.add(key)
-                        findings.append(f)
-            else:
-                findings.extend(unit)
+                              values, spans)
+            for f in unit:
+                start, end = spans[id(f)]
+                start, end = base + start, base + end
+                prior = listed.setdefault(f.rule, [])
+                if any(s < end and start < e for s, e in prior):
+                    continue  # this token is already listed from a window before
+                prior.append((start, end))
+                findings.append(f)
             if is_final:
                 in_overlong = False
-                seen_in_window = set()
+                listed = {}
+                base = 0
             else:
                 in_overlong = True
+                # The next window opens with this window's last OVERLAP chars.
+                base += len(text) - min(LINE_WINDOW_OVERLAP, len(text))
+                for rule in listed:
+                    listed[rule] = [(s, e) for s, e in listed[rule] if e > base]
     except OSError as e:
         # A file that VANISHES mid-walk (a race with another process) is not
         # this scanner's failure to report. One that exists but cannot be read

@@ -3868,5 +3868,83 @@ class VouchedValueStaged(VouchedValueBase):
         self.assertEqual((0, f"{_sha(DISK)}  data/summary.json\n"), (rc, out))
 
 
+class SeamAndCapThroughMain(unittest.TestCase):
+    """160/350 SP4: the overlong-line seam (SP1) and the findings cap (SP3),
+    pinned through `main --json` with the window and cap shrunk so a fixture
+    stays small. The constants are read at call time, so patching works."""
+
+    TOKEN = "Gk8xQvie2mNfR7pLzW3dTaHbQ9rT4uWx"
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._td.name)
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def scan(self, text, **consts):
+        from unittest import mock
+        (self.tmp / "f.txt").write_text(text)
+        with contextlib.ExitStack() as stack:
+            for name, value in consts.items():
+                stack.enter_context(mock.patch.object(ss, name, value))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = ss.main(["--root", str(self.tmp), "--json",
+                                str(self.tmp / "f.txt")])
+        return code, json.loads(buf.getvalue())
+
+    def seam(self, line):
+        return self.scan(line + "\n", READ_CHUNK_BYTES=64,
+                         LINE_WINDOW_BYTES=300, LINE_WINDOW_OVERLAP=80)
+
+    def test_a_token_in_the_first_overlap_is_listed_once(self):
+        code, out = self.seam("a " * 125 + self.TOKEN + " " + "b " * 300)
+        self.assertEqual(1, code)
+        self.assertEqual(1, len(out["findings"]))
+        self.assertEqual(1, out["counts"]["blocking"])
+
+    def test_two_tokens_with_one_excerpt_in_a_late_window_are_both_listed(self):
+        # The reversed token has the same length and entropy, so the same
+        # redacted excerpt: the old (rule, excerpt) key collapsed them.
+        code, out = self.seam("a " * 400 + self.TOKEN + " " + "c " * 20
+                              + self.TOKEN[::-1] + " " + "b " * 300)
+        self.assertEqual(2, len(out["findings"]))
+
+    def test_a_token_longer_than_the_overlap_is_listed_once(self):
+        rng = __import__("random").Random(1)
+        alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        token = "".join(rng.choice(alphabet) for _ in range(200))
+        code, out = self.seam("a " * 120 + token + " " + "b " * 300)
+        self.assertEqual(1, len(out["findings"]))
+
+    def test_advisory_volume_cannot_hide_a_blocking_finding(self):
+        lines = ["commit 9f3a1c2b4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90"] * 5
+        lines.append("blob " + self.TOKEN)
+        code, out = self.scan("\n".join(lines) + "\n",
+                              MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual(1, code)
+        self.assertEqual({"blocking": 1, "advisory": 5}, out["counts"])
+        self.assertEqual(["high-entropy"], [f["rule"] for f in out["findings"]
+                                            if f["response"] == "block"])
+
+    def test_allow_marked_hits_never_reach_the_cap(self):
+        lines = ["blob " + self.TOKEN + "  # secretscan:allow: fixture"] * 5
+        code, out = self.scan("\n".join(lines) + "\n",
+                              MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual(0, code)
+        self.assertEqual({"blocking": 0, "advisory": 0}, out["counts"])
+        self.assertEqual(5, out["suppressed"]["by_allow_marker"])
+
+    def test_hits_dedupe_drops_never_reach_the_cap(self):
+        # Each line is an assigned secret and an entropy hit on one token;
+        # dedupe keeps the assigned one, so four lines are four findings.
+        lines = ['password = "%s"' % self.TOKEN] * 4
+        code, out = self.scan("\n".join(lines) + "\n",
+                              MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual(4, out["counts"]["blocking"])
+        self.assertEqual(3, len(out["findings"]))
+
+
 if __name__ == "__main__":
     unittest.main()

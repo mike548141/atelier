@@ -229,10 +229,14 @@ already carry (`GUARDS.md`: an unexplained or broken exemption fails loudly,
 never silently):
   - `why` is REQUIRED — a declared root nobody can state the point of is one
     nobody will re-check when the layout changes.
+  - `paths` is a list of strings (or one string); the document itself is a
+    JSON object (160/350 SP5).
   - every path in `paths` must be REPO-RELATIVE and must not ESCAPE the repo
-    (no leading `/`, no `..` segment) — a root naming another tree does not
+    (no leading `/`, no `..` segment, and, resolved through any symlink,
+    still inside the repo, 160/350 SP6) — a root naming another tree does not
     add a resolution anchor, it points this scanner somewhere else entirely,
-    the same membership rule `floor.py`'s `scope` enforces on itself.
+    the same membership rule `floor.py`'s `scope` enforces on itself. `""`
+    and `"."` are refused: the repo root is already an anchor.
   - every path must EXIST as a directory in this repo — a declared root that
     isn't there must not read as a root that resolves anything.
 A bad declaration is a CONFIG ERROR (`FloorConfigError`), exit 2 — the same
@@ -1406,7 +1410,9 @@ def load_declared_roots(root: Path) -> list[str]:
     except (OSError, ValueError) as e:
         raise FloorConfigError(f"{FLOOR_CONFIG_NAME} is unreadable: {e}") from e
     if not isinstance(raw, dict):
-        return []
+        # 160/350 SP5: `floor.py` refuses a non-object document too; read here
+        # as "no roots" it made a broken file look like a repo declaring none.
+        raise FloorConfigError(f"{FLOOR_CONFIG_NAME} must be a JSON object")
     roots_block = raw.get("roots")
     if roots_block is None:
         return []
@@ -1430,6 +1436,12 @@ def load_declared_roots(root: Path) -> list[str]:
     raw_paths = decl.get("paths")
     if isinstance(raw_paths, str):
         raw_paths = [raw_paths]
+    # 160/350 SP5: a number or a bool raised a bare TypeError (exit 1, not the
+    # config-error contract) and an object was read as its keys.
+    if raw_paths is not None and not isinstance(raw_paths, list):
+        raise FloorConfigError(
+            f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` must be a list of "
+            f"repo-relative directory paths, got {type(raw_paths).__name__}")
     if not raw_paths:
         raise FloorConfigError(
             f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` is empty — a "
@@ -1442,8 +1454,17 @@ def load_declared_roots(root: Path) -> list[str]:
             f"{', '.join(repr(k) for k in unknown)} (known: 'paths', 'why')")
     paths: list[str] = []
     for p in raw_paths:
-        p = str(p)
+        if not isinstance(p, str):
+            raise FloorConfigError(
+                f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` entries must be "
+                f"strings, got {p!r}")
         pure = PurePosixPath(p)
+        if not pure.parts or pure.parts == (".",):
+            # `""` and `"."` name the repo root, which is already a base
+            # anchor: a declaration that adds nothing reads as one that does.
+            raise FloorConfigError(
+                f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` entry {p!r} is "
+                "the repo root, which is already an anchor")
         if pure.is_absolute() or ".." in pure.parts:
             raise FloorConfigError(
                 f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` must be paths "
@@ -1456,6 +1477,15 @@ def load_declared_roots(root: Path) -> list[str]:
                 f"{p!r}, which does not exist as a directory in this repo — "
                 "a declared root that isn't there must not read as a root "
                 "that resolves anything.")
+        # 160/350 SP6: the check above is lexical, so a repo-relative symlink
+        # to an outside directory passed it. Resolved, it must stay inside.
+        try:
+            (root / p).resolve().relative_to(root.resolve())
+        except ValueError:
+            raise FloorConfigError(
+                f"{FLOOR_CONFIG_NAME}: `roots.pathscan.paths` declares {p!r}, "
+                "which resolves outside the repo (a symlink) — a declared root "
+                "must be a directory INSIDE the repo.") from None
         paths.append(p)
     return paths
 

@@ -123,14 +123,25 @@ def run_and_measure(argv: list[str], *, cwd: str | None = None,
 
     `timeout` kills the child (and still returns a `ProbeResult`, with
     `timed_out=True`) rather than raising — a probe that raises on a hang
-    loses the partial measurement a caller may still want to report.
+    loses the partial measurement a caller may still want to report. One
+    exception, stated (160/350 SP10): under `isolated=True`, if the inner
+    interpreter ITSELF hangs past `timeout + 60` s, the outer
+    `subprocess.run` raises `TimeoutExpired`, and only the inner interpreter
+    is killed, not the target it started.
 
     `rss_limit_bytes` is the hard safety net this repo's own incident (020/370
     — a probe that thrashed the principal's machine to ~9 GB) requires of
     anything that measures memory by actually allocating it: if the child's
     LIVE rss (polled via `ps`, see `_current_rss_bytes`) ever exceeds this, it
     is killed immediately and `killed_over_limit=True` is set. Callers
-    building new synthetic-memory tests should always pass this.
+    building new synthetic-memory tests should always pass this. Residual
+    (160/350 SP10): where `ps` cannot be run, `_current_rss_bytes` returns
+    None and the limit never fires; this module's own tests go red there, so
+    the gap is visible, not silent.
+
+    The target's whole stdout and stderr are held in memory, under
+    `isolated=True` about three times over (temp file, JSON, the outer copy):
+    fine for a scanner's report, not for a target that prints gigabytes.
     """
     if isolated:
         return _run_isolated(argv, cwd=cwd, timeout=timeout,

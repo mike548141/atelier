@@ -5,6 +5,23 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `secretscan`'s window seam and findings cap count true, and `pathscan`'s declared roots are checked, `160/350` SP1 SP3 SP4 SP5 SP6 SP8 SP9 SP10)
+- **The seam.** On a line long enough to be read in windows, a token in the first overlap was listed twice,
+  two distinct tokens with the same redacted shape collapsed to one, and a token longer than the overlap
+  was listed as two. Findings are now placed by their offset in the line and an overlap of the same rule
+  is one token (SP1). What else is per window on such a line is stated (SP9).
+- **The cap.** It was charged when a hit matched, before dedupe and allow-markers, so marked or deduped
+  hits past 50,000 were counted as live blocking findings, and 50,000 advisory hits could leave a real
+  blocking one counted but unlisted. It is now charged per line after both, with one budget for blocking
+  and one for advisory (SP3). Six tests drive both through `main --json` (SP4).
+- **`pathscan` roots.** `roots.pathscan.paths` must be a list of strings; a number, a bool, an object,
+  `""` or `.` is a config error (exit 2), as is a document that is not an object (SP5). A declared root is
+  resolved and must stay inside the repo, so a symlink out is refused (SP6). The README documents the
+  setting (SP8). `memprobe`'s residuals are stated (SP10).
+- **Adopter action.** None. A repo whose `roots.pathscan` declaration breaks one of these rules now gets
+  exit 2 from `pathscan`; both child repos that declare roots load as before. One child repo's
+  `secretscan` run goes from blocked to accepted: its blocking count was allow-marked hits past the cap.
+
 ### Fixed (2026-12-20 — a token in a URL's userinfo blocks again, and five smaller registry-code repairs, `160/320` RC2 RC5 RC6 RC7 RC9 RC10 RC12)
 - **`secretscan` userinfo.** The URL carve-out's span ran from the scheme, so a token between `://` and an
   at-sign was written off as a published-URL token and passed; that shape blocked before 2026-09-18 and
