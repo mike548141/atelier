@@ -53,3 +53,6 @@
             a newline can set the board's licenscan advisory count to zero.
             LA11 (note) formed at reconcile. Findings are the principal's to
             decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LA2 — the same fault as
+        `160/860` AV1, repaired once there: a second count line forged by a committed
+        name reads -1 (🔴), not zero. Re-check owed, in a drain he orders.

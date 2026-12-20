@@ -54,3 +54,7 @@
             2026-08-09 AB5 residue made live by the switch from first to last
             match. AV8 (note) formed at reconcile. Findings are the principal's
             to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): AV1 —
+        `floor._read_advisory_count` reads a count only when exactly one contract line
+        is printed, so a forged second line reads -1 (🔴), not its number; the same fault
+        as `160/840` LA2 and `160/988` DQ4. Re-check owed, in a drain he orders.

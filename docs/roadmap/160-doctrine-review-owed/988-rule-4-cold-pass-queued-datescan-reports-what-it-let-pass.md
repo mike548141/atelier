@@ -50,3 +50,6 @@
         verdict's follow-up checklist.
       *Routing:* rulings to the principal; fixes follow each ruling (a fresh pass reviews any
       fix to the blocking set).
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): DQ4 — the same fault as
+        `160/860` AV1, repaired once there: a second count line forged by a file name
+        reads -1 (🔴), not zero. Re-check owed, in a drain he orders.

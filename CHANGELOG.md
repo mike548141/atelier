@@ -24,6 +24,14 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 - **Adopter action.** None. The rule stays advisory: the exit code does not move. Over 24 child repos the
   exit code and the advisory count were the same before and after.
 
+### Fixed (2026-12-20 — a forged second count line no longer sets the floor's advisory count, `160/860` AV1)
+- `floor.py` read the **last** advisory count line a scanner printed, on the reasoning that the count
+  comes after every finding line. The writers print their advisory list after it, so a committed name
+  holding a newline and the line's wording forged a later line, and the board read 0 beside real
+  findings. A count is now read only when exactly one line is printed; two read as -1, the board's 🔴
+  (AV1, the same fault as `160/840` LA2 and `160/988` DQ4). Exit codes are unchanged: the count is
+  render-only. **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `cclive --json` arrives whole through a pipe, `160/1290` LV2)
 - `cclive` called `process.exit(0)` straight after writing, and on macOS a pipe is written
   asynchronously, so a `--json` over 64 KiB was cut short and `cclive --json | jq` failed. It now sets

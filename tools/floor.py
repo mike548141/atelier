@@ -1919,11 +1919,17 @@ def advisory_count_rx(name: str) -> "re.Pattern[str]":
 
 
 def _read_advisory_count(output: str, name: str) -> int:
-    """The count the scanner `name` reported on this run, or -1 if its contract
-    line was not there. Reads the LAST such line: the count is printed after
-    every finding line, so a stray earlier match could never outrank it."""
+    """The count the scanner `name` reported on this run, or -1 unless exactly
+    one contract line was there.
+
+    Every count-carrier prints its line once. The last-match rule this replaced
+    rested on the count being printed after every finding line, and the writers
+    print their advisory list AFTER it: a committed name holding a newline and
+    the line's wording forged a second line beneath the real one, and the board
+    read that silent 0 (160/860 AV1 = 160/840 LA2 = 160/988 DQ4). Two lines are
+    not a count, so they read as -1: the board's 🔴, never a number."""
     found = advisory_count_rx(name).findall(output)
-    return int(found[-1]) if found else -1
+    return int(found[0]) if len(found) == 1 else -1
 
 
 class ConfigError(RuntimeError):
@@ -3800,8 +3806,9 @@ def render(results: list[Result], plane: str) -> str:
             if mark not in ("❌", "🔴"):
                 mark = "🟡"
         elif r.advisory < 0:
-            advisory_note = ("🔴 declares an advisory count and printed none — "
-                             "the count contract has drifted, not the findings")
+            advisory_note = ("🔴 declares an advisory count and did not print "
+                             "exactly one — the count contract has drifted, "
+                             "not the findings")
             if mark != "❌":
                 mark = "🔴"
         # Every note, joined — never one instead of another. `reason` (an

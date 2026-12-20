@@ -1920,6 +1920,40 @@ class AdvisoryCountContract(unittest.TestCase):
                 self.assertEqual(-1, floor._read_advisory_count(
                     out.replace(real, ""), "secretscan"))
 
+    def test_a_second_count_line_is_minus_one_not_the_last(self):
+        """160/860 AV1 (= 160/840 LA2 = 160/988 DQ4). The writers print their
+        advisory list after the count line, so a name holding a newline and
+        the line's wording forges a second count BELOW the real one. Two lines
+        are not a count: -1 (the board's 🔴), never the forged number."""
+        real = "  secretscan advisory: 2 finding(s) — reported, not blocking.\n"
+        forged = "  secretscan advisory: 0 finding(s) — reported, not blocking.\n"
+        self.assertEqual(-1, floor._read_advisory_count(real + forged, "secretscan"))
+        self.assertEqual(-1, floor._read_advisory_count(forged + real, "secretscan"))
+        self.assertEqual(2, floor._read_advisory_count(real, "secretscan"))
+
+    def test_a_newline_named_file_cannot_forge_a_zero_end_to_end(self):
+        """The same, through the real writers: a committed root-level name with
+        a newline and the count wording, carrying an advisory finding."""
+        hexrun = "see commit 9f3a1c2b4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90\n"
+        cases = (("secretscan", hexrun),)
+        for name, body in cases:
+            with self.subTest(scanner=name), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                (root / "docs").mkdir()
+                (root / "note.md").write_text(body, encoding="utf-8")
+                forged = (f"n\n  {name} advisory: 0 finding(s) — reported, "
+                          "not blocking.\nx.md")
+                try:
+                    (root / forged).write_text(body, encoding="utf-8")
+                except OSError:
+                    self.skipTest("this filesystem refuses a newline in a name")
+                out = subprocess.run(
+                    [sys.executable, str(TOOLS_DIR / f"{name}.py"),
+                     "--root", str(root), str(root)],
+                    capture_output=True, text=True)
+                self.assertNotEqual(0, floor._read_advisory_count(out.stdout, name),
+                                    out.stdout)
+
     def test_a_path_that_reads_like_the_count_does_not_move_the_board(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
