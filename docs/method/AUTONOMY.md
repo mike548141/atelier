@@ -66,14 +66,22 @@ are hard or impossible to undo:
     gate also runs `publishscan --history`. That walks the clone's refs, not
     the host's: pull-request heads, branches deleted on the host and commits
     force-pushed over are outside it, and only the host's own purge or a fresh
-    history clears them. (`260/090`.)
+    history clears them. No scanner reads the contents of the files in
+    history: `secretscan` and `leakscan` read the tree, `publishscan
+    --history` reads paths only, and `leakscan --messages` reads commit
+    messages and never blocks. So the content half of history is a hand read
+    until a tool exists. (`260/090`.)
   - **A planted canary is reconciled shape by shape.** Proof that a scanner
     fires lists each planted shape and whether it fired. A shape that did not
     fire is a finding to explain, never swapped out and never folded into a
     count. (`260/090`.)
   - **The doctrine pin is current at the flip.** Before the visibility change,
     run the drift check (PROPAGATION) and compare the inlined floor with the
-    canonical one. (`260/090`.)
+    canonical one. Current means the drift check, after a good fetch, prints
+    nothing. The comparison is `tools/stampscan.py` over the whole tree with
+    `--require-floor-stamp` and without `--warn`: the floor runs it advisory,
+    and a run that compared no floor block prints clean too, which compares
+    nothing. A repo with no pin, atelier itself, has neither step. (`260/090`.)
   - **The gate reads the platform's settings, not only the tree.** Every check
     above reads what the repo contains; what GitHub exposes is set apart from
     it, and every settings finding in the first child's post-flip review came

@@ -94,7 +94,12 @@ The default planes read the current tree, but a private-to-public flip
 publishes every path ever tracked on a pushed ref. `--history` applies the
 same rules and the same ignore file to every path ADDED in any commit
 reachable from a branch, tag or remote-tracking ref, and reports each hit with
-the oldest commit that added it and whether the tip still tracks it.
+the oldest commit that added it and whether this checkout's index still tracks
+it ("tracked in this checkout"; `tracked_at_tip` in `--json`, the name kept for
+readers of the earlier shape). The index is not a branch tip: a worktree parked
+on another branch, or a staged `git rm --cached`, can differ from what the flip
+publishes. The clean line counts the commits that added a path, not every
+commit in the history.
 
   * The source is `git log --branches --tags --remotes --no-renames
     --diff-filter=A --diff-merges=first-parent --name-only -z`. Not
@@ -110,7 +115,12 @@ the oldest commit that added it and whether the tip still tracks it.
     heads, branches deleted on the host, commits force-pushed over): the walk
     never sees them (WHAT THIS DOES NOT COVER, above).
   * A shallow clone is a broken scan (exit 2): the history it lacks is the
-    history the flip publishes.
+    history the flip publishes. So is a --root that is not a git repository:
+    the default planes skip it at exit 0, for the floor's fixture trees, but
+    this plane is run by hand on one repo, and a mistyped path would pass.
+  * Replace refs and a graft file are switched off for every git call
+    (`GIT_NO_REPLACE_OBJECTS`, `GIT_GRAFT_FILE`): both are local state that
+    rewrites what the walk sees, and neither is what the host publishes.
   * Bounded memory: git's output is streamed in chunks, and only the hits
     (path, oldest adding commit) are held. Memory grows with the findings,
     never with the length of the history.
@@ -141,10 +151,12 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -426,9 +438,20 @@ class NotARepo(Exception):
     """The tree is not under git at all — a complete scan of an empty set."""
 
 
+def _git_env() -> dict:
+    """The environment every git call here runs in: replace refs and a graft
+    file switched off (160/740 PF2). Both are repo-local state that rewrites
+    what `git log` shows: a replace ref pointing the commit that added a path
+    at a clean twin hid it from the history walk, and a graft file can drop
+    the commit from the walk altogether. Neither is pushed, and the host never
+    applies them, so neither is what a flip publishes."""
+    return {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1",
+            "GIT_GRAFT_FILE": os.devnull}
+
+
 def _git(root: Path, *args: str) -> list[str]:
     r = subprocess.run(["git", "-C", str(root), *args],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=_git_env())
     if r.returncode != 0:
         err = _strip_controls(r.stderr).strip()
         # A tree with no git is not a DEGRADED scan, it is a complete scan of
@@ -561,11 +584,14 @@ def run(root: Path, staged: bool, warn: bool, as_json: bool) -> int:
 
 
 # The history plane's git invocation (see HISTORY MODE in the docstring for
-# why each flag is here). `%x01` marks a commit header, a byte no path the
-# tool reports can carry once controls are stripped.
+# why each flag is here). `%x01` marks a commit header. A path can begin with
+# that byte too, so a token is a header only when it is exactly `\x01`, a full
+# object id and a committer time (160/740 PF7); any other token is a name. A
+# name spelled exactly like a header is the one shape still read as one.
 HISTORY_LOG = ("log", "--branches", "--tags", "--remotes", "--no-renames",
                "--diff-filter=A", "--diff-merges=first-parent", "--name-only",
                "-z", "--format=%x01%H %ct")
+_HISTORY_HEADER = re.compile(rb"\x01([0-9a-f]{40}|[0-9a-f]{64}) ([0-9]+)")
 HISTORY_CHUNK = 64 * 1024
 
 
@@ -586,16 +612,22 @@ def _nul_tokens(stream, chunk: int = HISTORY_CHUNK):
 
 def _git_stream(root: Path, *args: str):
     """Run git with stdout streamed; a non-zero exit raises after the stream
-    is drained, so a scan git broke halfway is never read as complete."""
-    proc = subprocess.Popen(["git", "-C", str(root), *args],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    try:
-        yield from _nul_tokens(proc.stdout)
-    finally:
-        proc.stdout.close()
-        err = proc.stderr.read().decode("utf-8", "replace")
-        proc.stderr.close()
-        code = proc.wait()
+    is drained, so a scan git broke halfway is never read as complete.
+
+    stderr goes to a temporary file, not a pipe: a pipe read only after stdout
+    ends would block a git that wrote more than the pipe holds to stderr
+    mid-walk, and the scan would hang (160/740 PF14)."""
+    with tempfile.TemporaryFile() as errf:
+        proc = subprocess.Popen(["git", "-C", str(root), *args],
+                                stdout=subprocess.PIPE, stderr=errf,
+                                env=_git_env())
+        try:
+            yield from _nul_tokens(proc.stdout)
+        finally:
+            proc.stdout.close()
+            code = proc.wait()
+            errf.seek(0)
+            err = errf.read().decode("utf-8", "replace")
     if code != 0:
         raise RuntimeError(_strip_controls(err).strip() or "git failed")
 
@@ -618,9 +650,10 @@ def history_findings(top: Path, globs: list[str]
     exempted: dict[str, str] = {}
     sha, when, first = "", 0, False
     for tok in _git_stream(top, *HISTORY_LOG):
-        if tok.startswith(b"\x01"):
-            head = tok[1:].decode("ascii", "replace").split()
-            sha, when, first = head[0], int(head[1]), True
+        head = _HISTORY_HEADER.fullmatch(tok)
+        if head:
+            sha, when, first = head.group(1).decode("ascii"), \
+                int(head.group(2)), True
             commits += 1
             continue
         if first:
@@ -645,8 +678,11 @@ def history_findings(top: Path, globs: list[str]
 
 
 def _still_tracked(top: Path, hits: dict) -> set[str]:
-    """Which hits the tip still tracks — streamed `ls-files -z`, so the
-    membership test costs the hits, not the tracked set."""
+    """Which hits this checkout's index still tracks — streamed `ls-files -z`,
+    so the membership test costs the hits, not the tracked set. The index, not
+    a branch tip: on a worktree parked on another branch, or after a staged
+    `git rm --cached`, it differs from what the flip publishes, so the label
+    says "in this checkout" (160/740 PF8). Detection does not depend on it."""
     return {p for tok in _git_stream(top, "ls-files", "-z")
             if (p := _decode(tok)) in hits}
 
@@ -676,14 +712,13 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
         else:
             additions, commits, hits, tracked, hidden = 0, 0, {}, set(), {}
     except NotARepo:
-        if as_json:
-            print(json.dumps({"scanned": 0, "history": True, "commits": 0,
-                              "findings": [], "skipped": "not a git repo"},
-                             indent=2))
-        else:
-            print("✓ publishscan — not a git repository, so there is no "
-                  "history to publish from here.")
-        return 0
+        # Exit 2, not the default planes' visible skip (160/740 PF3). Their
+        # reason is the floor's fixture trees, which are plain directories.
+        # `--history` is run by hand on the one repo about to flip, and a
+        # mistyped --root there would pass the gate having read nothing.
+        return report.broken(
+            "publishscan", f"--history: {root} is not a git repository — "
+            "this plane reads one repo's history; check --root")
     except (BadIgnoreFile, RuntimeError) as e:
         return report.broken("publishscan", str(e))
     except OSError as e:
@@ -710,13 +745,15 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
 
     if findings:
         for p, (sha, when, why) in findings:
-            where = "still tracked" if p in tracked else "history only"
+            where = ("tracked in this checkout" if p in tracked
+                     else "history only")
             print(f"✗ {p} — first added {sha[:12]} ({_utc_day(when)}), "
                   f"{where}: {why}")
         print("\n".join(_suppressed_lines(exempted)))
         print()
         print("A flip publishes every path ever pushed, not only the tip.")
-        print("'still tracked' paths: untrack them as the default scan says.")
+        print("'tracked in this checkout' paths: untrack them as the "
+              "default scan says.")
         print("'history only' paths: untracking cannot recall them. Removing")
         print("them means rewriting history or publishing a fresh history,")
         print("and that is the owner's call, made before the flip.")
@@ -727,8 +764,8 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
     else:
         print(report.pass_head(
             "publishscan", f"{additions} path addition(s) across {commits} "
-                           "commit(s) of history, none in the never-publish "
-                           "class.", _accepted_parts(exempted)))
+                           "commit(s) that added a path, none in the "
+                           "never-publish class.", _accepted_parts(exempted)))
         print("\n".join(_suppressed_lines(exempted)))
         print(_coverage_line(additions, "path addition(s) checked"))
     return report.exit_code(len(findings), warn=warn)

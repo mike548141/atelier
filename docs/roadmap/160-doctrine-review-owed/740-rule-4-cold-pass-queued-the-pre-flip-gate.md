@@ -54,3 +54,18 @@
         lines. The counsel's (b), a host-ref check that refuses, was not built:
         no text of the tool promises it, and a new refusal is a choice. Re-check
         owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): PF2 PF3 PF7 PF8 PF13
+        PF14 — `publishscan`: every git call runs with replace refs and the graft file off,
+        so neither hides an add from `--history`; `--history` on a non-repository is exit 2
+        (the default planes keep their exit-0 skip); a commit header is matched exactly, so a
+        name beginning with 0x01 is a name, not a crash; the membership label reads
+        "tracked in this checkout" (`tracked_at_tip` kept in `--json`, documented as the
+        index); the clean line says "commit(s) that added a path"; git's stderr goes to a
+        temporary file, not a pipe read after stdout. Tests pin each. Probed 24 child repos:
+        no exit code changed on either plane. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): PF6 PF12 — `AUTONOMY.md`'s
+        gate: the pin bullet says what "current" means and names the comparison
+        (`stampscan --require-floor-stamp`, without `--warn`), void for a repo with no pin;
+        the scrub bullet says no scanner reads the contents of files in history, so that half
+        is a hand read. PF4 PF5 PF9 PF11 PF15 are choices, not built. Re-check owed, in a drain
+        he orders.

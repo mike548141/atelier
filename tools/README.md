@@ -1758,13 +1758,19 @@ python3 tools/publishscan.py --selftest          # prove it against fixtures
 read the current tree, but a flip publishes every path ever pushed. The
 history plane applies the same rules and the same ignore file to every path
 added on any branch, tag or remote-tracking ref. It reports each hit with the
-oldest commit that added it, and says whether the tip still tracks it or it
-lives in history only. A history-only hit cannot be untracked away; removing it
+oldest commit that added it, and says whether this checkout's index still
+tracks it ("tracked in this checkout"; `tracked_at_tip` in `--json`) or it
+lives in history only. The index is not a branch tip: a worktree parked on
+another branch, or a staged `git rm --cached`, can differ from what the flip
+publishes. The clean line counts the commits that added a path. A history-only hit cannot be untracked away; removing it
 takes a history rewrite or a fresh history, and that is the owner's call before
 the flip. It reads `git log --name-only -z` and not `rev-list --objects`,
 because the blob walk prints one name per blob and drops every other path with
 the same bytes. Its output is streamed, and only the hits are held. A shallow
-clone is a broken scan (exit 2). It walks the clone's refs, not the host's:
+clone is a broken scan (exit 2), and so is a `--root` that is not a git
+repository. Replace refs and a graft file are switched off for every git call,
+since both are local state that rewrites what the walk sees and the host
+applies neither. It walks the clone's refs, not the host's:
 pull-request heads the host keeps after a squash merge or a close, branches
 deleted on the host after a push, and commits force-pushed over are never
 fetched, so a clean run says nothing about them, though a flip can publish them
@@ -1775,8 +1781,10 @@ with round 3's single shape, `*.egg-info/`, from the harvest of a flip's
 transcripts (`260/090`); that shape was tracked at the tip of no sibling repo
 when it landed.
 
-A tree with no git skips visibly at exit 0 — not a fail-open, since nothing is
-tracked and so nothing can be published from it. Every *other* git failure (git
+On the default planes a tree with no git skips visibly at exit 0 — not a
+fail-open, since nothing is tracked and so nothing can be published from it.
+`--history` exits 2 instead: it is run by hand on the one repo about to flip,
+where a mistyped `--root` would otherwise pass the gate having read nothing. Every *other* git failure (git
 absent, repo corrupt) is exit 2: a broken scan is not a pass.
 
 ## `datescan.py` — absolute-UTC dating discipline (enforced; shipped first-of-kind)

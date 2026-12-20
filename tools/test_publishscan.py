@@ -557,6 +557,102 @@ class HistoryTest(unittest.TestCase):
         readme = " ".join((TOOLS / "README.md").read_text().split())
         self.assertIn("It walks the clone's refs, not the host's", readme)
 
+    def _added_then_hidden(self, s: str) -> tuple[Path, str, str]:
+        """A repo where `.env` was added, then untracked, plus a clean twin
+        of the adding commit: (root, the adding commit, the twin)."""
+        root = git_repo(Path(s))
+        add(root, "README.md")
+        commit(root)
+        add(root, ".env")
+        added = commit(root)
+        git(root, "rm", "-q", "--cached", ".env")
+        commit(root)
+        git(root, "checkout", "-q", f"{added}~1")
+        add(root, "other.txt")
+        twin = commit(root)
+        git(root, "checkout", "-q", "main")
+        return root, added, twin
+
+    def test_a_replace_ref_does_not_hide_an_add(self):
+        """160/740 PF2: a replace ref pointing the adding commit at a clean
+        twin is local state the host never applies; the walk ignores it."""
+        with tempfile.TemporaryDirectory() as s:
+            root, added, twin = self._added_then_hidden(s)
+            git(root, "replace", added, twin)
+            code, doc = self.history_json(root)
+            self.assertEqual(code, 1, doc)
+            self.assertEqual([f["first_commit"] for f in doc["findings"]],
+                             [added])
+
+    def test_a_graft_file_does_not_hide_an_add(self):
+        """160/740 PF2, the same class: a graft that skips the adding commit
+        is local state too."""
+        with tempfile.TemporaryDirectory() as s:
+            root, added, _ = self._added_then_hidden(s)
+            tip = subprocess.run(["git", "-C", str(root), "rev-parse", "main"],
+                                 check=True, capture_output=True,
+                                 text=True).stdout.strip()
+            parent = subprocess.run(
+                ["git", "-C", str(root), "rev-parse", f"{added}~1"],
+                check=True, capture_output=True, text=True).stdout.strip()
+            (root / ".git" / "info").mkdir(exist_ok=True)
+            (root / ".git" / "info" / "grafts").write_text(
+                f"{tip} {parent}\n")
+            code, doc = self.history_json(root)
+            self.assertEqual(code, 1, doc)
+            self.assertEqual([f["path"] for f in doc["findings"]], [".env"])
+
+    def test_a_non_repository_is_a_broken_scan(self):
+        """160/740 PF3: the default planes skip a plain directory at exit 0
+        (the floor's fixture trees); --history is run by hand on the repo
+        about to flip, so a mistyped --root must not pass the gate."""
+        with tempfile.TemporaryDirectory() as s:
+            r = self.run_tool("--root", s, "--history")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("not a git repository", r.stderr)
+            self.assertNotIn("✓", r.stdout)
+            self.assertEqual(self.run_tool("--root", s).returncode, 0)
+
+    def test_names_that_begin_with_the_header_byte_are_names(self):
+        """160/740 PF7: two names beginning with 0x01 in one commit crashed
+        the parser. A header is matched exactly; anything else is a name."""
+        with tempfile.TemporaryDirectory() as s:
+            root = git_repo(Path(s))
+            blob = subprocess.run(
+                ["git", "-C", str(root), "hash-object", "-w", "--stdin"],
+                input="x\n", check=True, capture_output=True,
+                text=True).stdout.strip()
+            for name in ("\x01one", "\x01two/.env"):
+                git(root, "update-index", "--add", "--cacheinfo",
+                    f"100644,{blob},{name}")
+            added = commit(root)
+            code, doc = self.history_json(root)
+            self.assertEqual(code, 1, doc)
+            self.assertEqual([(f["path"], f["first_commit"])
+                              for f in doc["findings"]],
+                             [("two/.env", added)])
+            self.assertEqual(doc["scanned"], 2)
+
+    def test_the_tracked_label_says_this_checkout(self):
+        """160/740 PF8: the membership read is this checkout's index, not a
+        branch tip, and the line says so."""
+        with tempfile.TemporaryDirectory() as s:
+            root = git_repo(Path(s))
+            add(root, ".mcp.json")
+            commit(root)
+            r = self.run_tool("--root", s, "--history")
+            self.assertIn("tracked in this checkout", r.stdout)
+            self.assertNotIn("still tracked", r.stdout)
+
+    def test_a_git_failure_surfaces_its_stderr(self):
+        """160/740 PF14: stderr goes to a file, not a pipe read after stdout
+        ends, and a failing git still names its own error."""
+        with tempfile.TemporaryDirectory() as s:
+            root = git_repo(Path(s))
+            with self.assertRaises(RuntimeError) as ctx:
+                list(publishscan._git_stream(root, "log", "--no-such-option"))
+            self.assertIn("fatal", str(ctx.exception))
+
     def test_a_path_added_then_deleted_is_found(self):
         """The rpi shape (260/090): a build directory committed, then
         removed. The tip scan is clean; the history scan is not."""
@@ -611,7 +707,8 @@ class HistoryTest(unittest.TestCase):
             commit(root)
             r = self.run_tool("--root", s, "--history")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertIn("2 path addition(s) across 2 commit(s)", r.stdout)
+            self.assertIn("2 path addition(s) across 2 commit(s) that added "
+                          "a path", r.stdout)
             self.assertIn("coverage: 2 path addition(s) checked", r.stdout)
 
     def test_the_oldest_add_is_reported_and_tip_state_is_read(self):

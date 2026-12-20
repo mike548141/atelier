@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `publishscan --history` cannot be blinded by local git state, and the pre-flip gate names its steps, `160/740` PF2 PF3 PF6 PF7 PF8 PF12 PF13 PF14)
+- **The defects.** A replace ref pointing the commit that added a path at a clean twin made `--history` exit 0,
+  and a graft file did the same. `--history` on a plain directory exited 0 with a tick, so a mistyped `--root`
+  passed the gate. Two names beginning with 0x01 in one commit crashed the parser. "Still tracked" read the
+  checkout's index, not a tip. The clean line's "commit(s) of history" counted only commits that added a
+  path. git's stderr was read only after stdout ended, so a chatty git could hang the walk. `AUTONOMY.md`'s
+  pin bullet named no tool and no meaning for "current", and the scrub bullet did not say that no scanner
+  reads the contents of files in history.
+- **The repairs.** Every git call runs with `GIT_NO_REPLACE_OBJECTS=1` and `GIT_GRAFT_FILE` set to the null
+  device. `--history` on a non-repository exits 2; the default planes keep their visible skip. A header is
+  `\x01`, a full object id and a time, exactly. The label is "tracked in this checkout" (`tracked_at_tip` in
+  `--json` keeps its name). The clean line says "commit(s) that added a path". stderr goes to a temporary
+  file. The gate's pin bullet defines "current" and names `stampscan --require-floor-stamp` without `--warn`;
+  the scrub bullet says the content half of history is a hand read until a tool exists.
+- **Adopter action.** None found: a probe of every child repo changed no exit code on either plane.
+
 ### Fixed (2026-12-20 — REPO-STANDARD's *Private-first* convention grounded on a live home, `160/530` RM9)
 - **The defect.** The convention cited `decisions/0003`, which is superseded by 0005 and was about atelier's
   own visibility, so a reader checking the ground of a live default landed on a dead decision.
