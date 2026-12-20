@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
+- [~] **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
       sessions a usage limit stopped (`210/670`).** It acts unattended at a
       reset: it decides the budget is back and tells sessions to resume and
       spend it. The item itself requires a cold review before it is used
@@ -40,3 +40,13 @@
       fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
       of the subject, and both are barred from running the pass. No pass
       run: queued, waiting on the principal's approval of the review tier.
+      - [~] **Claimed 2026-12-20T12:31Z** for the 2026-12-21 NZDT weekly drain, under the
+        principal's drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a
+        time for now but we will ramp that up shortly I think"*. That order is the approval of the
+        review tier this item and its brief wait on. Orchestrator: a headless Opus 5.5 session
+        started for this pass by drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; it is a rule-4
+        off-tier orchestrator, holds the context partition, commits the records and forms no
+        finding and writes no severity. Neither it nor the drain session wrote the brief or the
+        delta, and neither was started by a barred session. Reviewer: one fresh Fable subagent (the
+        newest version; its exact model id goes in the verdict as it reports it). The held sibling
+        is outside the repo (it was never committed) and is released only after act 1 is committed.

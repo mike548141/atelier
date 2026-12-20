@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 157 | 0 | 89 | 46 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 156 | 1 | 89 | 45 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 287 | 1 | 117 | 46 |
+| **All sections** | 286 | 2 | 117 | 45 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -304,7 +304,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the drain's live gate, per-brief result…](roadmap/160-doctrine-review-owed/1980-rule-4-cold-pass-queued-drain-gate-result-keys-close-proofs.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the memory-store measurement and its…](roadmap/160-doctrine-review-owed/1990-rule-4-cold-pass-queued-memory-store-measurement.md)
 - [ ] ⏳ [Rule-4 cold pass queued: /atelier:fleet plan, which sizes and prices…](roadmap/160-doctrine-review-owed/2000-rule-4-cold-pass-queued-fleet-plan-and-ccfleet-close.md)
-- [ ] ⏳ [Rule-4 cold pass queued: cclimitwatch, which wakes the sessions a…](roadmap/160-doctrine-review-owed/2010-rule-4-cold-pass-queued-cclimitwatch.md)
+- [~] [Rule-4 cold pass queued: cclimitwatch, which wakes the sessions a…](roadmap/160-doctrine-review-owed/2010-rule-4-cold-pass-queued-cclimitwatch.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccapple whatsapp and the port that brought…](roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a borderline result on the review bar counts…](roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md)
 - [ ] ⏳ [Rule-4 cold pass queued: quotescan passes a floor copy that is exact…](roadmap/160-doctrine-review-owed/2040-rule-4-cold-pass-queued-quotescan-pin-exact-recopy.md)
