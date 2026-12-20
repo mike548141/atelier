@@ -9,3 +9,10 @@
       that moved into `ccfiles.js`: the commit that builds
       `210/140`, up to and including the commit that lands this pointer.
       *Intent record:* [`140-ccgrab-web-media-capture-instrument.md`](../210-instruments-open-features/140-ccgrab-web-media-capture-instrument.md).
+      - [ ] ⏳ **Review:** brief [`2026-12-20-1522-ccgrab-and-the-shared-file-guard-cold.md`](../../reviews/2026-12-20-1522-ccgrab-and-the-shared-file-guard-cold.md) — BRIEF ONLY, not yet run.
+        Briefed 2026-12-20 by a headless brief-writer (transcript `1ce1efe5`, Opus 5.5) started
+        by a fleet health sweep (orchestrator session `5ec7b52c`); both are barred from the pass.
+        Delta pinned to `f019f76d`, with `ccmail`'s moved lines and the ADR 0006 addendum in
+        scope beside the paths named (the pointer commit `7b1aedc7` is board only). Queued,
+        waiting on the principal's approval of the review tier; the held sibling is outside the
+        tree.
