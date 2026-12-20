@@ -25,12 +25,12 @@ has inherited the costume, not the doctrine.
 2026-11-20, "Summary + open only"). It opens with a summary table, one row per
 section, counting open `[ ]`, claimed `[~]`, `🎯` (waiting on the principal)
 and `⏳` (review queued) items; `🎯` and `⏳` are read off the state line, so
-they overlap the first two. A glyph counts only in the state position, before
+an item they count may also be counted under open or claimed, or under neither
+(an item whose marker is the bare `⏳`, or a `[x]` listed for its `⏳`). A glyph counts only in the state position, before
 the title's first word (after any claim), never in title prose or a code span.
 Below it, each section that still owes work lists only its unfinished items: a
 marker other than `[x]`, or a `⏳` on the state line. A section with nothing owed keeps its table row, marked `✅`, and nothing
-else. A finished item stays in its own file, one click from its section's
-narrative.
+else. A finished item stays in its own file, in its section's folder.
 
 Checkbox states — a **work-owed tri-state**, never a disposition (Mike's
 ruling, 2026-07-**23**; the 2026-07-22 date this legend carried until

@@ -58,3 +58,16 @@
       that wrote none of this pass; `BI3` is the drain's claim step, not the generator. The
       principal's ask is owed: one plain briefing over the 8, MINOR first, with the verdict's
       counsel as the recommendation; the pass does not wait on it.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BI3 — the review
+        orchestrator's claim step keeps any `⏳` on the state line (`[~] ⏳`), as the legend
+        says; BI4, legend half — `roadmap/README.md` says an item in the glyph columns may
+        also count under open or claimed, or neither; BI6 — the docstring drops the line
+        count and the CHANGELOG reads 818 to 472; BI7 — the legend, its template and the
+        docstring say "in its section's folder". Re-check owed, in a drain he orders.
+      - BI4, generated half, not built 2026-12-20: changing the index's summary sentence
+        makes every committed index stale; 23 of 24 child repos carry it and would newly
+        fail `board --check` until rebuilt, so it needs a grace whose date is his.
+      - BI5 not built 2026-12-20: stripping backticks and encoding a backslash in a table
+        cell changes the rendered index of 3 of 24 child repos, which would newly fail
+        `board --check` (probe by exit code, CI plane); it needs a grace whose date is his.
+      - BI8 is a choice (420/060); BI1 and BI2 were already fixed or moot.

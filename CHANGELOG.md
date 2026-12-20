@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — a running pass keeps its `⏳`, and the board legend says what the index does, `160/1670` BI3 BI4 BI6 BI7)
+- **The review claim step** (`skills/review/orchestrator-prompt.md`) took `⏳` off when it claimed a pass,
+  so the review count fell while the pass ran, against the legend's "a pass running under a claim keeps
+  it". It now keeps any `⏳` on the state line, `[~] ⏳`, which the fold step already expects (BI3).
+- **The legend** says an item in the `🎯` and `⏳` columns may also count under open or claimed, or under
+  neither (BI4), and that a finished item stays "in its section's folder", in the template too (BI7).
+  `board.py`'s docstring drops a stale line count, and the 2026-11-20 entry reads 818 to 472 lines (BI6).
+- **Held.** The generated index sentence (BI4) and the table-cell encoder (BI5) are not changed: a probe
+  found 23 and 3 of 24 child repos would newly fail `board --check` until rebuilt, so each waits on a
+  grace whose date is the principal's.
+- **Adopter action.** None.
+
 ### Changed (2026-12-20 — the board-states draft's form corrections, `160/1230` BT4 BT5 BT6 BT8 BT9)
 - **The draft design** (`docs/decisions/2026-11-09-board-states-design.md`, still a draft that binds
   nothing): step 6 names the grace mechanism and the grace open today, not the retired 2026-11-18 one
@@ -1990,7 +2002,8 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
   and a total), then lists only items whose marker is not `[x]` or whose state
   line carries `⏳`. A section with nothing owed keeps its table row alone.
   Item files are untouched. Picked by the principal from offered options
-  ("Summary + open only"). atelier's own index went from 816 lines to 470.
+  ("Summary + open only"). atelier's own index went from 818 lines to 472
+  (corrected 2026-12-20, `160/1670` BI6: first written as 816 to 470).
 - **Children: rebuild your index before 2026-12-04.** Until then `board
   --check` also accepts the previous full form of your board, prints ⚠️ with
   the date and the rebuild command, and passes; from 2026-12-04 the full form

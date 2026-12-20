@@ -57,8 +57,8 @@ the merge. The index never writes `[x]`, so `sizescan`'s cold-content gate (a
 
 WHAT THE INDEX LISTS (010/210, the principal's pick 2026-11-20, "Summary + open
 only"). The index is read at every session open, and it carried one line per
-item whatever its state: on this board 814 lines, 17 of 46 sections with
-nothing owed. So it now opens with a SUMMARY TABLE, one row per section with
+item whatever its state, so much of what it carried was finished work. So
+it now opens with a SUMMARY TABLE, one row per section with
 its counts of open `[ ]`, claimed `[~]`, waiting-on-the-principal (`🎯` on the
 state line) and review-queued (`⏳` on the state line) items, then lists ONLY
 the unfinished items under each section that has any. "Unfinished" is a
@@ -71,7 +71,8 @@ one exception is the archive section (`ARCHIVE_SECTION`, 010/280 item 4): a
 done item there is history, so a `⏳` it carried from the old board is neither
 listed nor counted, and the section reads zero in every column. A
 section with nothing listed takes its table row alone, marked `✅`, and no
-heading below. Item files are untouched; a finished item is one click away.
+heading below. Item files are untouched; a finished item stays in its
+section's folder.
 
 The index opens with a GENERATED marker line. Scanners that lint *item* grammar
 (`pointerscan`) skip any file carrying it — the index's one-line renderings are

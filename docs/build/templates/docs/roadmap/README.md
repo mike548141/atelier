@@ -21,8 +21,7 @@ table, one row per section, counting open `[ ]`, claimed `[~]`, `🎯` (waiting
 on the principal) and `⏳` (review queued) items. Beneath it, each section that
 still owes work lists only its unfinished items; a section with nothing owed
 keeps its table row, marked `✅`, and nothing else. A finished item stays in its
-own file, one click from its section's narrative. There is no archive file to
-move it to.
+own file, in its section's folder. There is no archive file to move it to.
 
 ## Checkbox states
 
