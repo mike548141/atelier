@@ -76,8 +76,15 @@
         2027-03-08, one check at a time and four weeks apart, none before
         2027-01-11 because earlier flips already fall on 2026-11-18, 2026-12-09
         and 2026-12-18. Each flip needs a fresh fleet probe before its date.
-  - [ ] **Three cold passes owed**, one per landing (each is self-authored
-        guard code): the orchestrator queues them when it lands the work.
+  - [x] ✅ **The cold passes, one per landing, are queued and run under their
+        own items**, seven in all (six slices and the commit-message plane):
+        `160/1320` blockscan subsections, `160/1330` attribscan, `160/1340`
+        pdlistscan, `160/1400` sweepscan, `160/1390` the commit-message plane,
+        `160/1410` namescan, `160/1420` quotescan with `leakscan --messages`.
+        Each carries its brief in `docs/reviews/` and its verdict; findings are
+        followed up there, not here. Noted 2026-12-20 by a fleet brief-writer
+        (orchestrator session 5ec7b52c), which wrote no brief: one exists for
+        every landing.
   - [x] ✅ **`320/550` part (a) shared the plane**: `leakscan --messages [REVS]`,
         read-only over `git log`, whole bodies. A few lines once the plane and
         the message reader existed. Part (b), the same rules on the
