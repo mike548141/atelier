@@ -140,8 +140,9 @@ loop corrects itself, but the printed advice is wrong for that state: use
 third; it is fixed, 115/260.)
 
 Exit codes:  0 clean/not-in-scope · 1 stale index or invalid item file ·
-2 environment error (bad root, or `--staged`/`--from-index` outside a git
-repo — the INDEX plane has no meaning without one). `--selftest` proves the
+2 environment error (bad root, `--staged`/`--from-index` outside a git
+repo — the INDEX plane has no meaning without one — or a `git ls-files` that
+fails there, which is never read as "no board", 160/390 SG6). `--selftest` proves the
 core WORKTREE-plane logic offline; the INDEX plane needs a real git repo,
 so it is proved by `test_board.py`'s git-backed test class instead.
 """
@@ -831,6 +832,17 @@ def _worktree_sections(board: Path) -> tuple[bool, list[_Section]]:
     return readme_present, sections
 
 
+class _IndexReadError(RuntimeError):
+    """`git` could not list the index. Never read as "no board" (SG6)."""
+
+
+# Stand-ins for an item's text on the INDEX plane when there is no staged
+# text to read: a NUL cannot occur in an item file, so neither collides with
+# real content. `build_index` names each state rather than "no state line".
+_UNMERGED = "\0unmerged"
+_EMPTY_STAGED = "\0empty-staged"
+
+
 def _index_sections(root: Path) -> tuple[bool, list[_Section]]:
     """Same shape as `_worktree_sections`, read off the git INDEX instead —
     the hook's plane (HV4). `git ls-files`, called with no revision, already
@@ -843,11 +855,28 @@ def _index_sections(root: Path) -> tuple[bool, list[_Section]]:
     # `-z`: git C-quotes a path with a non-ASCII byte, tab, quote or backslash
     # when it writes lines, and a quoted name splits into the wrong section
     # and file (115/260). NUL-separated output is the raw path.
+    # `--stage`: an unmerged path is listed once per conflict stage, and
+    # read as one path it was "used 3 times" with three "no state line"s
+    # whose remedy cannot resolve a conflict (160/390 SG4). Each entry is
+    # `<mode> <object> <stage>\t<path>`; a stage other than 0 is a conflict.
     r = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", f"{BOARD_DIR}/"],
+        ["git", "-C", str(root), "ls-files", "-z", "--stage", "--",
+         f"{BOARD_DIR}/"],
         capture_output=True, check=False)
-    paths = report.nul_paths(r.stdout) \
-        if r.returncode == 0 else []
+    if r.returncode != 0:
+        # A failing listing is not an empty one: read as "no board" it
+        # passed as not-in-scope (160/390 SG6). `run_check` exits 2.
+        raise _IndexReadError(
+            f"git ls-files exited {r.returncode}: "
+            + r.stderr.decode("utf-8", "replace").strip())
+    paths: list[str] = []
+    unmerged: set[str] = set()
+    for entry in report.nul_paths(r.stdout):
+        meta, _, path = entry.partition("\t")
+        if meta.split(" ")[-1:] != ["0"]:
+            unmerged.add(path)
+        if path not in paths:
+            paths.append(path)
 
     prefix = f"{BOARD_DIR}/"
     by_section: dict[str, list[str]] = {}
@@ -871,8 +900,17 @@ def _index_sections(root: Path) -> tuple[bool, list[_Section]]:
     sections: list[_Section] = []
     for sec_name in sorted(by_section.keys(), key=board_order):
         rtext = harvestscan.git_show(root, "", f"{prefix}{sec_name}/README.md")
-        items = [(fname, harvestscan.git_show(root, "", f"{prefix}{sec_name}/{fname}") or "")
-                 for fname in sorted(by_section[sec_name], key=board_order)]
+        items = []
+        for fname in sorted(by_section[sec_name], key=board_order):
+            path = f"{prefix}{sec_name}/{fname}"
+            if path in unmerged:
+                items.append((fname, _UNMERGED))
+                continue
+            text = harvestscan.git_show(root, "", path)
+            # An `add -N` (intent-to-add) entry stages an EMPTY blob, and
+            # `git commit` leaves the file out; "no state line" told the
+            # writer to fix a file whose content was never staged (SG4).
+            items.append((fname, _EMPTY_STAGED if text == "" else text or ""))
         sections.append((sec_name, rtext, items))
     return top_readme, sections
 
@@ -934,6 +972,18 @@ def build_index(
         entries: list[str] = []
         counts = [0] * len(SUMMARY_COLUMNS)
         for fname, text in items:
+            if text == _UNMERGED:
+                problems.append(
+                    f"{BOARD_DIR}/{sec_name}/{fname}: unmerged in the git "
+                    "index (a merge conflict on the item file) — resolve the "
+                    "item file and `git add` it first, then rebuild")
+                continue
+            if text == _EMPTY_STAGED:
+                problems.append(
+                    f"{BOARD_DIR}/{sec_name}/{fname}: staged empty — added "
+                    "with `git add -N` (intent to add), or an empty file; "
+                    "`git add` the item file's content first, then rebuild")
+                continue
             state = item_state(text)
             if state is None:
                 problems.append(
@@ -1049,7 +1099,12 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
     board = root / BOARD_DIR
     read: tuple[bool, list[_Section]] | None = None
     if source == INDEX:
-        read = _index_sections(root)
+        try:
+            read = _index_sections(root)
+        except _IndexReadError as e:
+            print(f"✗ board: could not read the git index at {root} ({e}) — "
+                  "a failed listing is not an empty board", file=sys.stderr)
+            return 2
         if not read[0] and not read[1]:
             print(f"✓ board not in scope — no {BOARD_DIR}/ directory tracked "
                   "in the index (this repo does not use the split board, or "

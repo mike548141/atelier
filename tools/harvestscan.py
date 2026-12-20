@@ -329,8 +329,12 @@ def is_pointer(marker: str, body: str) -> bool:
 
 
 def git_show(root: Path, rev: str, rel: str) -> str | None:
+    # UTF-8, as the worktree reader reads: decoded with the process locale, a
+    # Latin-1 shell read every `⏳` as mojibake, and `board --from-index`
+    # rewrote the index with it (160/390 SG5).
     r = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{rel}"],
-                       capture_output=True, text=True, check=False)
+                       capture_output=True, text=True, encoding="utf-8",
+                       check=False)
     return r.stdout if r.returncode == 0 else None
 
 

@@ -54,3 +54,10 @@
             unstaged, since a sibling's staged edit is absorbed into the claim
             commit; SG11/SG12 formed at reconcile. Findings are the principal's
             to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): SG4 — the staged reader lists
+        with `--stage` and names an unmerged item once, and an empty (`add -N`) staged item as
+        such; SG5 — `harvestscan.git_show` decodes UTF-8; SG6 — a failing `git ls-files` exits
+        2, never "not in scope"; SG9 — `test_floor` asserts `--staged` on `board`'s hook line.
+        Re-check owed, in a drain he orders.
+      - SG7 fixed or moot on re-check, 2026-12-20, at 0d03955a: the 2026-11-09 `010/160`
+        CHANGELOG entry logs the 2026-09-20 `--staged` work under BA5.

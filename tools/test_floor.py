@@ -159,6 +159,14 @@ class RegistryTest(unittest.TestCase):
         self.assertIn("HEAD^", harvest.ci)
         self.assertNotIn("--staged", harvest.ci)
 
+    def test_the_board_hook_reads_the_index(self):
+        """160/390 SG9. `board`'s hook line reads the staged plane (010/020):
+        dropping `--staged` there would reopen BS1's two slips, and
+        `test_board`'s StagedPlane class drives `board.main`, not this line."""
+        b = floor.BY_NAME["board"]
+        self.assertIn("--staged", b.hook)
+        self.assertNotIn("--staged", b.ci)
+
     def test_the_pointer_guards_read_the_records_tree(self):
         pointer = floor.BY_NAME["pointerscan"]
         self.assertEqual(pointer.default_scope, "docs")

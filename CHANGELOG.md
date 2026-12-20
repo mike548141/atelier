@@ -5,6 +5,17 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `board --staged` names a conflict, an unstaged add and a failed listing, `160/390` SG4 SG5 SG6 SG9)
+- **The defects.** On the hook's plane a conflicted item file was listed once per merge stage, so the check
+  said its number was "used 3 times" with three "no state line" findings; an `add -N` item read as "no
+  state line" though its content was never staged (SG4). `git show` was decoded with the process locale,
+  so under a Latin-1 locale a current index read as stale (SG5). A failing `git ls-files` read as "no
+  board" and passed as not in scope, exit 0 (SG6). No test pinned `--staged` on `board`'s hook line (SG9).
+- **The repair.** The staged reader lists with `--stage`, names an unmerged item once ("resolve the item
+  file and `git add` it first") and an empty staged item as such; `harvestscan.git_show` decodes UTF-8; a
+  failed listing exits 2. `test_floor` asserts the hook line. SG7 was already logged under BA5.
+- **Adopter action.** None: a probe of every child repo changed no exit code on either plane.
+
 ### Fixed (2026-12-20 — `harvestscan`'s exactness and its words hold at any constant, `160/400` HP2 HP3 HP4 HP5 HP7 HP8)
 - **The defects.** The prefix filter took its shared-word threshold from `ceil(0.6 * n)`, which equals the
   smallest count the check accepts only at some constants (at 0.55 a true match at the threshold was

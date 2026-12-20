@@ -807,6 +807,79 @@ class StagedPlane(unittest.TestCase):
         self.assertEqual(staged, disk)
         self.assertLess(staged.index("Item 130"), staged.index("Item 1000"))
 
+    def _check_out(self) -> tuple[int, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = board.run_check(self.root, fix=False, source=board.INDEX)
+        return rc, out.getvalue() + err.getvalue()
+
+    def test_an_unmerged_item_is_named_once_as_a_conflict(self):
+        """160/390 SG4. `git ls-files` lists a conflicted path once per stage;
+        read as three paths it was "used 3 times" with three "no state line"
+        findings, a remedy that cannot resolve a conflict."""
+        item = self.sec / "10-open-item.md"
+        base = _git(self.root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        _git(self.root, "checkout", "-q", "-b", "side")
+        item.write_text("- [x] **Fix the fail-open gate** — side\n",
+                        encoding="utf-8")
+        _git(self.root, "commit", "-q", "-am", "side")
+        _git(self.root, "checkout", "-q", base)
+        item.write_text("- [ ] **Fix the fail-open gate** — main\n",
+                        encoding="utf-8")
+        _git(self.root, "commit", "-q", "-am", "main")
+        subprocess.run(["git", "-C", str(self.root), "merge", "-q", "side"],
+                       capture_output=True, check=False)
+        rc, out = self._check_out()
+        self.assertEqual(rc, 1)
+        self.assertEqual(out.count("unmerged in the git index"), 1, out)
+        self.assertNotIn("used 3 times", out)
+        self.assertNotIn("no state line", out)
+
+    def test_an_intent_to_add_item_is_named_as_unstaged_content(self):
+        """160/390 SG4. `git add -N` stages an empty blob that `git commit`
+        leaves out; "no state line" sent the writer to a file whose content
+        was never staged."""
+        (self.sec / "20-new.md").write_text(
+            "- [ ] **A new item** — not yet staged\n", encoding="utf-8")
+        _git(self.root, "add", "-N", str(self.sec / "20-new.md"))
+        rc, out = self._check_out()
+        self.assertEqual(rc, 1)
+        self.assertIn("20-new.md: staged empty", out)
+        self.assertNotIn("no state line", out)
+
+    def test_a_failed_index_listing_is_an_error_not_out_of_scope(self):
+        """160/390 SG6. With an unreadable index `rev-parse` still answers,
+        `ls-files` exits 128, and the check printed "not in scope", exit 0."""
+        bad = self.root / "bad-index"
+        bad.write_text("not an index\n", encoding="utf-8")
+        with mock.patch.dict("os.environ", {"GIT_INDEX_FILE": str(bad)}):
+            rc, out = self._check_out()
+        self.assertEqual(rc, 2, out)
+        self.assertNotIn("not in scope", out)
+
+    def test_the_staged_plane_reads_utf8_whatever_the_locale(self):
+        """160/390 SG5. The staged reader decoded `git show` with the process
+        locale while the worktree reader pins UTF-8, so under a Latin-1 locale
+        every glyph read as mojibake and a current index read as stale."""
+        locale = "en_US.ISO8859-1"
+        probe = subprocess.run(["locale", "-a"], capture_output=True,
+                               text=True, check=False)
+        if locale not in probe.stdout.split():
+            self.skipTest(f"{locale} not installed")
+        (self.sec / "20-maori.md").write_text(
+            "- [ ] ⏳ **Māori item** — queued\n", encoding="utf-8")
+        board.run_check(self.root, fix=True)
+        _git(self.root, "add", "-A")
+        env = {"PATH": "/usr/bin:/bin:/usr/local/bin", "LC_ALL": locale,
+               "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0",
+               "PYTHONIOENCODING": "utf-8"}
+        r = subprocess.run(
+            [sys.executable, str(Path(board.__file__)), "--check", "--staged",
+             "--root", str(self.root)],
+            capture_output=True, text=True, encoding="utf-8", env=env,
+            check=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_environment_error_outside_a_git_repo(self):
         with tempfile.TemporaryDirectory() as bare:
             self.assertEqual(
