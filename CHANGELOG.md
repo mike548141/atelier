@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `/atelier:work run`'s committed read and its guard do what they say, `160/1060` QC1 to QC4, QC7, QC8, QC10)
+- **The guard pins the body.** `tools/test_work_run_single_source.py` passed a block if it held any of five
+  anchor words, so a new rule that mentioned "the committed copy" passed, and only six file extensions were
+  read as files. The body is now pinned paragraph by paragraph, exact text, and any path-like token is read;
+  a deliberate change updates the pin in the same commit (QC1).
+- **The committed read finds more checkouts.** Step 1 compared `rev-parse --show-toplevel` with the plugin
+  root as text, so a root reached through a link, given in another case or inside a larger checkout fell
+  through to the working file. It now asks `git ls-files --error-unmatch` and reads `HEAD:./` (QC7). The
+  opening report names the commit the prompt was read from and whether `HEAD` is behind its upstream (QC10).
+- **Said as it is.** The skill no longer says committed text met the hook and the tests: it has a commit a
+  reader, the hook and the tests can be pointed at (QC2). The README's threat note says a local process can
+  edit and commit, and that the scanners and pins reach a pushed commit only (QC3). The principal's
+  2026-11-08 pick is labelled an answer wherever it is quoted (QC4). Leg 3 of teardown says a quiet `lsof`
+  is no evidence for a subagent worker (QC8).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — the dispatch brief and the shared-surface rules do what they say, `160/995` DB1 DB3 DB5 to DB10)
 - **The read sees what the commit takes.** A pathspec commit takes the named paths from the working tree,
   not the index, so `git diff --cached` never showed what it landed. § *The trigger* now pairs it with
@@ -3301,8 +3317,8 @@ made firm for every child**.
   opening lines; an install that is not a git checkout reads the file and says
   so. The prompt's wording is untouched. The skill also gives the bundled
   doctrine path, `${CLAUDE_PLUGIN_ROOT}/docs/method/CONCURRENCY.md`, for when
-  the prompt's `../atelier` path does not resolve (QK3). Mike, 2026-11-08:
-  *"Keep edit; read committed only"*.
+  the prompt's `../atelier` path does not resolve (QK3). Mike's answer,
+  2026-11-08, to options offered: *"Keep edit; read committed only"*.
 - **`tools/test_queue_run_single_source.py` sees more (QK9).** List markers,
   emphasis and numbering are stripped before the copy check, so a bullet copied
   without its dash is caught; every paragraph of the skill body must be a known

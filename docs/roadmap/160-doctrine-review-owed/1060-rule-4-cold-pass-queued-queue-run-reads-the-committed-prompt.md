@@ -58,3 +58,20 @@
       first. *Routing:* fixes land in atelier (`skills/queue-run/SKILL.md`,
       `tools/test_queue_run_single_source.py`, `docs/method/session-open/README.md`,
       `CHANGELOG.md`).
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): QC1 QC2 QC3 QC4 QC7 QC8
+        QC10 — the skill now `skills/work/run.md`, its test
+        `tools/test_work_run_single_source.py`. The test pins the body paragraph by
+        paragraph, exact text, and any path-like token, so the shapes that passed now fail
+        (QC1); the skill's reason for the committed read says what a commit gives, not that
+        it met the hook and tests (QC2); the README's threat note says a local process can
+        edit and commit, and that the scanners and pins catch a pushed commit only (QC3);
+        the answer is labelled an answer on the README, test and changelog (QC4); step 1
+        tests `ls-files --error-unmatch` and reads `HEAD:./`, so a symlinked, re-cased or
+        nested root reads the committed copy (QC7, probed); leg 3 says a quiet `lsof` is no
+        evidence for a subagent worker (QC8); the opening report names the prompt's commit
+        and whether `HEAD` is behind its upstream (QC10). Re-check owed, in a drain he orders.
+      - Fixed or moot on re-check, 2026-12-20, at 266177dc: QC5 — `CONCURRENCY.md` no longer
+        says "in its closing paragraph"; QC9 — the README already describes `quotescan`.
+        QC6 is a choice. Noted, not changed: `skills/session/close.md` carries the old
+        step 1 and the old reason sentence ("as `work run` does it"), outside this pass's
+        delta.

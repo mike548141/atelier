@@ -16,8 +16,8 @@ description: Run a work session — work through the planned work, mostly the bo
   delivery, and each addition is pinned by that test: how to fetch the prompt
   (the committed copy, never the working file, with a warning when an edit to
   it is pending: Mike's answer, 2026-11-08, 160/900 QK1, "Keep edit;
-  read committed only"), the bundled path of the doctrine (QK3), and where the typed text
-  goes. A change to the prompt takes effect when it is committed, and not
+  read committed only"), the bundled path of the doctrine (QK3), and where
+  the typed text goes. A change to the prompt takes effect when it is committed, and not
   before. The doctrine the prompt anchors to
   is `docs/method/CONCURRENCY.md` § Orchestrated queue runs and
   `docs/method/ECONOMICS.md` § The orchestrated-run tier split, bundled with
@@ -37,17 +37,23 @@ for word. The file is:
 (The same file, from this skill's base directory:
 `../../docs/method/session-open/session-open-prompt.md`.)
 
-**Read the committed copy, never the working file.** Committed text has met
-the pre-commit hook and the principal's say-so to commit it; it has not
-necessarily met the tests or a review. An edit still in the working tree has
-met neither, so it is not run. Do this before anything else:
+**Read the committed copy, never the working file.** Committed text has a
+commit behind it: a diff, an author and a time that the hook, the tests and a
+reader can be pointed at. It has not necessarily met any of them. An edit
+still in the working tree has none of that, so it is not run. Do this before
+anything else:
 
-1. If `${CLAUDE_PLUGIN_ROOT}` is the top of a git checkout (`git -C
-   "${CLAUDE_PLUGIN_ROOT}" rev-parse --show-toplevel` prints that same
-   folder; a root reached through a symbolic link prints the link's target,
-   which is still the same folder), read the prompt with `git -C "${CLAUDE_PLUGIN_ROOT}" show
-   HEAD:docs/method/session-open/session-open-prompt.md`, and do not open the
-   working file.
+1. If `${CLAUDE_PLUGIN_ROOT}` is in a git checkout that tracks the prompt
+   (`git -C "${CLAUDE_PLUGIN_ROOT}" ls-files --error-unmatch
+   docs/method/session-open/session-open-prompt.md` succeeds, which also
+   holds for a root reached through a symbolic link, given in another case,
+   or inside a larger checkout), read the prompt with `git -C
+   "${CLAUDE_PLUGIN_ROOT}" show
+   HEAD:./docs/method/session-open/session-open-prompt.md`, and do not open
+   the working file. Name in your opening report the commit it was read from
+   (`git -C "${CLAUDE_PLUGIN_ROOT}" log -1 --format=%h --
+   docs/method/session-open/session-open-prompt.md`), and say if the
+   checkout's `HEAD` is behind its upstream as last fetched.
 2. Then run `git -C "${CLAUDE_PLUGIN_ROOT}" status --porcelain --
    docs/method/session-open/session-open-prompt.md`. If it prints anything,
    edits to the prompt are pending: say so in the first lines of your opening
@@ -56,9 +62,10 @@ met neither, so it is not run. Do this before anything else:
    prints this in every session that runs until it is committed or dropped, so
    report it as found and leave it alone. Committing the edit, on the
    principal's say-so, is what makes it run; you do not commit it.
-3. If the plugin is not a git checkout (an install from GitHub is a copy of
-   one commit, so there is no pending edit to run), or `git show` fails, read
-   the file at the path above and say which of the two applied.
+3. If the plugin is not in a checkout that tracks the prompt (an install
+   from GitHub is a copy of one commit, so there is no pending edit to run),
+   or `git show` fails, read the file at the path above and say which of the
+   two applied.
 
 The doctrine the prompt anchors to is bundled with this plugin at
 `${CLAUDE_PLUGIN_ROOT}/docs/method/CONCURRENCY.md`. Where the path the prompt

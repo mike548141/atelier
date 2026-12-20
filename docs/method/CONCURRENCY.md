@@ -1107,7 +1107,10 @@ that inference while they were still verifying (2026-09-07, handed up as
      worktree as its working directory (`lsof +D <worktree>`; a process
      launched there is stopped by its PID, never by a name pattern, as the
      shared-machine rule below says). For a separate-session worker this leg
-     and the marker are all there is.
+     and the marker are all there is. A subagent worker runs inside the
+     orchestrator's process, with its working directory, so for it a quiet
+     `lsof` is not evidence either way: only the marker or the notice says
+     stopped.
   Remove the worktree only when the marker is in and the third leg shows
   nothing running; with no marker, wait for the notice where one can come, and
   otherwise leave the worktree and say so in the report rather than infer

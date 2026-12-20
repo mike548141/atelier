@@ -48,20 +48,26 @@ house's own dispatch brief, the bounds an orchestrator opens each worker with.
 A plugin installed from a local clone loads the clone's files in place, so
 the working file and the committed file can differ. The command runs only the
 **committed** copy (`git show HEAD:` on the file) and says so in its opening
-report when an edit to the file is pending in the working tree (Mike,
-2026-11-08: *"Keep edit; read committed only"*). An edit takes effect when it
-is committed, which is when the pre-commit hook, the tests and review can see
-it.
+report when an edit to the file is pending in the working tree (Mike's
+answer, 2026-11-08, to options offered: *"Keep edit; read committed only"*).
+An edit takes effect when it is committed: from then it is a recorded commit,
+a diff with an author and a time, that the pre-commit hook, the tests and
+review can be pointed at.
 
 This file is an instruction channel, so the threat is stated here:
 
 - **Who can change what runs.** Anyone who can land a commit on `main` (the
   repo is public); and, on a machine with a local-path install, any process
-  running as the user, which can edit the working file but cannot make the
-  command run it unless it also commits.
-- **What catches a hostile commit.** The pre-commit scanners (they judge
-  shape, not intent), the four phrase pins in `tools/test_templates.py`
-  (an edit that keeps those phrases passes), and a human reading the diff.
+  running as the user, which can edit the working file and commit it, with
+  one command and no privilege (`--no-verify` skips the hooks). The
+  committed read does not stop that: it turns a silent edit into a commit on
+  the record, which a reader can find.
+- **What catches a hostile commit.** For a *pushed* commit: the pre-commit
+  scanners (they judge shape, not intent) and the four phrase pins in
+  `tools/test_templates.py` (an edit that keeps those phrases passes), which
+  run in CI. A local commit a local-path install runs needs no push, so
+  neither reaches it; a human reading the diff does, and so does the say-so
+  check below when the commit-msg hook runs and is not skipped.
   `tools/quotescan.py` reads whether a commit to this file carries the
   principal's say-so (`160/900` QK1 counsel): a message with no quotation
   of two or more words is reported, warn-only until 2027-05-31 and blocking
