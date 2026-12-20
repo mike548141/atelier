@@ -819,6 +819,9 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         return report.broken("reviewscan", f"--root {args.root} is not a directory")
     if args.staged:
+        rc = report.refuse_other_repo("reviewscan", root)
+        if rc is not None:
+            return rc
         try:
             staged = dict.fromkeys(report.staged_paths())
         except report.STAGED_DIFF_FAILURES as e:

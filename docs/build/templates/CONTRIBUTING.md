@@ -92,6 +92,11 @@ as disabled:
 On a check that *can* re-baseline, both keys stay reason-free: pointing a prose
 check at part of the tree is an ordinary layout fact.
 
+Either way, write each path as git spells it: repo-root-relative, in its exact
+case, no glob or `~`, naming something git tracks. The commit hook refuses a
+path git does not know, or a directory holding no tracked file, rather than
+scan nothing.
+
 That file is also where this repo adds a check of its **own**, under `local`:
 a rule that is genuinely repo-specific and could never be fleet-wide. Give it
 a `run` path inside this repo and a `why`; it then runs beside the shared

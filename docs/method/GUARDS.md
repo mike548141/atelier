@@ -684,14 +684,22 @@ becomes decoration. `C4` is the open build.
 ### Which commits the hook plane reaches
 
 The hook plane is git's `pre-commit` hook, and git calls that hook for an
-ordinary `git commit` only. Measured on git 2.50.1 (roadmap `115/340`):
+ordinary `git commit` and for a few other commands that write a commit through
+the same path. Measured on git 2.50.1 (roadmap `115/340`; corrected and widened
+by the `160/998` HS1 probe, re-run 2026-12-20 with a marker hook on each):
 
 | How the commit is made | Client-side hook that runs | Can it refuse? |
 |---|---|---|
-| `git commit` | `pre-commit` | yes |
-| `git merge` that stops on a conflict, finished by `git commit` | `pre-commit` | yes |
-| `git merge --no-ff` (a clean automatic merge) | `pre-merge-commit` (atelier ships it beside `pre-commit`; it hands over to the same checks) | yes |
-| `git cherry-pick`, `git revert`, `git rebase` (including `rebase --continue` after a hand-resolved conflict) | none | **no** |
+| `git commit` (and `--amend`) | `pre-commit` | yes |
+| `git merge` that stops on a conflict, or `--no-commit`, finished by `git commit` | `pre-commit` | yes |
+| `git merge --no-ff` (a clean automatic merge), and a `git pull` that merges | `pre-merge-commit` (atelier ships it beside `pre-commit`; it hands over to the same checks) | yes |
+| `git cherry-pick --continue` after a hand-resolved conflict | `pre-commit` | yes |
+| `git rebase -i` with `reword` | `pre-commit` | yes |
+| `git cherry-pick` (clean, with or without `-e`) | none | **no** |
+| `git revert` (with or without the editor) | none | **no** |
+| `git rebase` (clean, and `rebase --continue` after a hand-resolved conflict) | none | **no** |
+| `git merge --ff-only`, or a fast-forward `git merge` or `git pull` | none: no commit is written, the branch moves onto commits no local plane read | **no** |
+| `git am` | `pre-applypatch` (atelier ships none) | only with a hook atelier does not ship |
 
 The commit message is a separate plane (`floor.py --plane msg`, `320/810`):
 `commit-msg` runs for `git commit` and for a merge, after git has written the
@@ -699,8 +707,10 @@ message and with `GIT_INDEX_FILE` still naming the index the commit will carry.
 Neither `pre-commit` nor any CI step can read that message before it lands, so
 the check that does can only be this hook, and `--no-verify` skips it too.
 
-A rebase or cherry-pick writes commits whose bytes no client-side plane read,
-and a hand-resolved rebase conflict lands genuinely new content that way.
+A rebase, clean cherry-pick or revert writes commits whose bytes no
+client-side plane read, and a hand-resolved rebase conflict lands genuinely new
+content that way; a fast-forward or `git am` lands commits made elsewhere, read
+by no plane here.
 `post-rewrite` can warn after a rebase but cannot refuse. **Those commits are
 checked by CI only**, so a check that exists only at the hook (a local,
 credentialed tripwire CI cannot run) does not cover them at all. `--no-verify`

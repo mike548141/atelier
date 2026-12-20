@@ -776,9 +776,9 @@ leakscan --staged --disable ipv4,ipv6,mac-address tiki/
   - **Merges.** Git does not run `pre-commit` for a clean `git merge --no-ff`;
     copy `tools/pre-merge-commit.sample` to `pre-merge-commit` beside it and the
     same checks run over the merged tree (it hands over to the sibling
-    `pre-commit` and names no scanner). `cherry-pick`, `revert` and `rebase` have
-    no hook that can refuse, so CI is the only plane that reads those commits
-    (`docs/method/GUARDS.md` § *Which commits the hook plane reaches*).
+    `pre-commit` and names no scanner). Which other commands run a hook, and
+    which land commits only CI reads, is one table:
+    `docs/method/GUARDS.md` § *Which commits the hook plane reaches*.
   - **The commit-message plane.** Git runs `pre-commit` before the message
     exists, so checks that read a commit message run one hook later:
     `tools/commit-msg.sample`, copied to `commit-msg` beside `pre-commit`,
@@ -3495,9 +3495,12 @@ the index, plus the paths the commit removes), so a spelling the filesystem
 forgives and git does not (a different case, a decomposed Unicode name) cannot
 make the scan cover nothing. These exit 2: an absolute path, one that climbs
 out with `..`, one git does not know (a typo, a glob, an unexpanded `~`, a
-directory the repo lacks), and a `--root` that is not the repo the process runs
-in (the staged diff is always the current directory's). A tracked directory the
-commit does not touch is not refused: that is a commit outside the scope.
+directory the repo lacks, or one on disk that holds no tracked file, which the
+floor's hook plane then blocks on, enforced or softenable, by the ruling of
+2026-11-09), and a `--root` that is not the repo the process runs in (the staged
+diff is the repo git's environment selects, normally the current directory's;
+all eight guards make this check). A tracked directory the commit does not touch
+is not refused: that is a commit outside the scope.
 `leakscan` judges its positionals once and cuts all three of its path lists by
 the answer.
 `test_report.py` tests each helper and pins each converted scanner's lines as

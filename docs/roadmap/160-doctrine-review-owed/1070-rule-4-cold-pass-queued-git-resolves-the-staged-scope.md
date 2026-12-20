@@ -52,3 +52,15 @@
       template is silent on the spelling rule; recommended: add one clause. GS6–GS9 are
       notes (accept as residuals, or as counselled). Routing: atelier `tools/` and
       `docs/build/templates/` work; children pick it up at their next floor run.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): GS1 — fixed
+        once with `160/998` HS2: the five staged readers call
+        `refuse_other_repo`, so the README's "eight" is now true. GS2 — the
+        `report.py` docstring, the README and three 2026-11-09 changelog lines
+        say a declared directory holding no tracked file is refused at the
+        hook. GS3 — the refusal adds the no-tracked-file case and names the
+        `scope` entry in `.atelier-floor.json` (in the guard's own text, not a
+        floor line). GS4 — docstring and README: the repo git's environment
+        selects. GS5 — one clause in the `CONTRIBUTING.md` template. GS6 —
+        the residual stated beside `nul_paths`. GS7 — a failed scope read says
+        "git failed resolving the --staged scope". Re-check owed, in a drain
+        he orders.

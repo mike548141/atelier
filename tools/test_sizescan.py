@@ -1261,6 +1261,17 @@ class StagedPlane(StagedPlaneBase):
         self.assertEqual(1, rc, out)
         self.assertIn("docs/ROADMAP-DONE.md", out)
 
+    def test_a_reasoned_ignore_glob_still_skips_a_staged_archive_store(self):
+        """160/998 HS5 (M4): staged mode honours `.sizescanignore` for an
+        archive store as tree mode does; a mutant that skipped the check here
+        blocked this commit and every other test stayed green."""
+        self._write(".sizescanignore",
+                    "# a reasoned fixture exemption\ndocs/ROADMAP-DONE.md\n")
+        self._write("docs/ROADMAP-DONE.md", "- [x] a\n- [ ] b\n")
+        self._add(".sizescanignore", "docs/ROADMAP-DONE.md")
+        rc, out = self._check()
+        self.assertEqual(0, rc, out)
+
     def test_a_deletion_only_edit_is_judged_whole(self):
         # Deleting the closing fence adds no line, yet the open fence now
         # runs out unbalanced and the example [x] inside it counts as real.

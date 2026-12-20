@@ -799,6 +799,98 @@ class StagedPlane(StagedPlaneBase):
         self.assertEqual([self.REC], json.loads(out)["failures"])
 
 
+class StagedPinsAndIndex(StagedPlaneBase):
+    """160/998 HS3 and HS5 (M1, M2): what the whole-file staged readers rest on,
+    each pinned by a test that fails when the pin is taken out."""
+    MOD = reviewscan
+    REC = StagedPlane.REC
+    WITH = StagedPlane.WITH
+    WITHOUT = StagedPlane.WITHOUT
+
+    def test_a_subdirectory_run_under_diff_relative_still_judges_the_record(self):
+        """HS3: unpinned, git listed `decisions/x.md` relative to the cwd, no
+        `docs/` parent was seen, and a record with no review line passed."""
+        import os
+        _git(self.repo, "config", "diff.relative", "true")
+        self._write(self.REC, self.WITHOUT)
+        self._add(self.REC)
+        os.chdir(self.repo / "docs")
+        rc, out = self._run()
+        self.assertEqual(1, rc, out)
+        self.assertIn(self.REC, out)
+
+    def test_the_blob_comes_from_the_index_git_index_file_names(self):
+        """M1: a hook's partial commit uses a temporary index. The real index
+        holds the good record, the temporary one the bad: the scan must judge
+        the temporary one, as the diff it was listed from does."""
+        import os
+        self._write(self.REC, self.WITH)
+        self._commit(self.REC)
+        tmp_index = self.repo / ".git" / "tmp-index"
+        shutil.copy(self.repo / ".git" / "index", tmp_index)
+        self._write(self.REC, self.WITHOUT)
+        subprocess.run(["git", "-C", str(self.repo), "add", self.REC],
+                       check=True, capture_output=True,
+                       env={**os.environ, "GIT_INDEX_FILE": str(tmp_index)})
+        self._write(self.REC, self.WITH)
+        self.assertEqual(0, self._run()[0])        # the real index is clean
+        old = os.environ.get("GIT_INDEX_FILE")
+        os.environ["GIT_INDEX_FILE"] = str(tmp_index)
+        try:
+            rc, out = self._run()
+        finally:
+            if old is None:
+                del os.environ["GIT_INDEX_FILE"]
+            else:
+                os.environ["GIT_INDEX_FILE"] = old
+        self.assertEqual(1, rc, out)
+        self.assertIn(self.REC, out)
+
+    def test_a_record_renamed_into_scope_is_judged(self):
+        """M2: a `git mv` lists as R, and a reader that dropped renames passed
+        a record with no review line moved into `docs/decisions/`."""
+        draft = "drafts/2026-08-01-1200-x.md"
+        self._write(draft, self.WITHOUT)
+        self._commit(draft)
+        (self.repo / "docs" / "decisions").mkdir(parents=True)
+        _git(self.repo, "mv", draft, self.REC)
+        rc, out = self._run()
+        self.assertEqual(1, rc, out)
+        self.assertIn(self.REC, out)
+
+
+class StagedOtherRepo(unittest.TestCase):
+    """160/998 HS2 = 160/1070 GS1: every staged reader refuses a `--root` that
+    is not the repo whose index the process would read. Before, these five read
+    the cwd's empty index under the other repo's rules and printed clean."""
+
+    def test_the_five_whole_and_line_readers_refuse_another_repo(self):
+        import contextlib
+        import io
+        import os
+        import datescan
+        import sizescan
+        import spellscan
+        import wrapscan
+        other = Path(tempfile.mkdtemp())
+        here = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, other, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, here, ignore_errors=True)
+        for r in (other, here):
+            _git(r, "init", "-q")
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        os.chdir(here)
+        for mod in (spellscan, wrapscan, datescan, reviewscan, sizescan):
+            with self.subTest(mod=mod.__name__):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), \
+                        contextlib.redirect_stderr(out):
+                    rc = mod.main(["--staged", "--root", str(other)])
+                self.assertEqual(2, rc, out.getvalue())
+                self.assertIn("not the repo --root names", out.getvalue())
+
+
 class ReviewscanVerdict(ThreeStateVerdict, unittest.TestCase):
     """020/040: clean, all accepted and blocked are three states, two exit codes.
     A run that matched no decision record stays "not in scope" in words and is

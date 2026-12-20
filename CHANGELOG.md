@@ -23,6 +23,32 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   `220/060` no longer treats `plainscan` as live (RC12).
 - **Adopter action.** None; the floor carries the change.
 
+### Fixed (2026-12-20 — the five staged readers refuse another repo's index and read from a subdirectory; the hook table measured again, `160/998`, `160/1070`)
+- **Another repo's index.** `datescan`, `sizescan`, `spellscan`, `reviewscan` and `wrapscan` did not call
+  `report.refuse_other_repo`, so `--staged --root <another repo>` read the current directory's index under the
+  other repo's rules and printed clean. They now exit 2, as the three boundary guards and `attribscan` do
+  (HS2 = GS1).
+- **A subdirectory run.** `report.staged_paths` lacked the pins the staged diff has: under `diff.relative`, a
+  run from a subdirectory listed `decisions/x.md`, and `reviewscan` passed a record with no review line. It now
+  passes `--no-relative` and drops `GIT_DIFF_OPTS`; its filter stays `ACMR` on purpose, as its docstring says
+  (HS3).
+- **Tests that could stay green on a broken plane** now exist for the four mutants the review showed: the blob
+  read from `GIT_INDEX_FILE`'s index, a record renamed into scope, the merge hook running a sibling that lost its
+  execute bit, and a staged archive store under a reasoned ignore glob (HS5).
+- **Which commits the hook plane reaches.** `GUARDS.md`'s table, stamped "measured", was wrong for
+  `cherry-pick --continue` and `rebase -i` reword (both run `pre-commit`) and silent on a fast-forward, `pull`
+  and `am`. It is corrected from a probe on git 2.50.1; the merge hook sample and `tools/README.md` point at it
+  instead of restating it (HS1).
+- **Words.** The scope refusal names the case of a path with no tracked file and the `scope` entry in
+  `.atelier-floor.json` (GS3); a failed `ls-files` no longer reads "git diff failed" (GS7); `report.py`, the
+  README and three 2026-11-09 changelog lines say a declared directory holding no tracked file is refused at the
+  hook (GS2); the other-repo check is described as the repo git's environment selects (GS4); the non-UTF-8 name
+  residual is stated beside `nul_paths` (GS6); `filewalk.py` names which scanners read the index (HS6); the
+  child `CONTRIBUTING.md` template says a scope path is written as git spells it (GS5).
+- **Not changed.** Ignore files are still read from disk in staged mode (HS4, a choice).
+- **Adopter action.** None. A hand run with `--root` naming another repo now exits 2; the hook runs from the
+  repo root and is unaffected.
+
 ### Fixed (2026-12-20 — the routers grant the git reads `work run` now names; `close.md` reads the same way, `160/1060` QC2 QC7)
 - **The grant matched the old step 1.** `skills/work/run.md` now finds the committed prompt with
   `git ls-files --error-unmatch`, reads it with `show HEAD:./…` and names its commit with `log -1`.
@@ -3509,15 +3535,21 @@ made firm for every child**.
   names no tracked path now exits 2 instead of 0. A scope naming tracked paths
   the commit does not touch still passes. The floor never hands the guards a
   missing directory (it blocks first), so no declared scope is turned away.
+  (Corrected 2026-12-20, `160/1070` GS2: a declared directory that is on disk
+  but holds no tracked file IS turned away at the hook, as the ruling accepted.)
 - **The same reader serves five more staged scanners**, and they inherit the
   change: `datescan`, `sizescan`, `spellscan`, `reviewscan` and `wrapscan`
   call `report.scope_staged` too, so a `--staged` scope naming nothing git
   knows now exits 2 for them as well (their `test_scope_narrows_the_staged_set`
   fixtures now track the directory they narrow to). The floor already skips a
   softenable check whose scope directory is absent, so no declared scope
-  changes behaviour.
+  changes behaviour. (Corrected 2026-12-20, `160/1070` GS2: that skip is for a
+  directory absent from disk only; one present with no tracked file blocks,
+  softenable or not.)
 - **`--root` must be the repo the process runs in (QS3).** The staged diff is
-  git's view of the current directory. A cwd in another repo with `--root` here
+  git's view of the current directory. (Corrected 2026-12-20, `160/998` HS2 and
+  `160/1070` GS1: only the three boundary guards made this check; the five
+  scanners above did from that date.) A cwd in another repo with `--root` here
   read that repo's index under this repo's rules and printed clean; it now
   exits 2. A cwd in a subdirectory of the same repo is fine: positionals are
   root-relative whatever the cwd.

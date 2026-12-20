@@ -387,7 +387,8 @@ class StagedScopeResolution(unittest.TestCase):
             (rc, _), err = _stderr_of(report.scope_staged, "d", self.staged,
                                       ["docs"], "src/")
         self.assertEqual(2, rc)
-        self.assertIn("git diff failed", err)
+        self.assertIn("git failed resolving the --staged scope", err)
+        self.assertNotIn("git diff failed", err)   # 160/1070 GS7
 
     def test_the_cwd_repo_must_be_the_root_repo(self):
         self.assertIsNone(report.refuse_other_repo("d", self.repo))

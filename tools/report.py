@@ -288,15 +288,25 @@ def staged_added_by_path() -> dict[str, set[int]]:
 
 def staged_paths() -> list[str]:
     """Every path the staged change adds, copies, modifies or renames to, with
-    no regard to whether it adds a LINE (`git diff --cached --name-only -z`;
-    the filter is `ACMR`, narrower than `STAGED_DIFF_CMD`'s). For a scanner
-    that judges a whole file rather than a line (`reviewscan`, `sizescan`,
-    roadmap 320/600): a deletion-only edit adds no line, yet it can make the
-    whole file wrong (it removed the file's review line). Raises `subprocess.CalledProcessError`
-    if git fails; callers catch `STAGED_DIFF_FAILURES`."""
+    no regard to whether it adds a LINE (`git diff --cached --name-only -z`).
+    For a scanner that judges a whole file rather than a line (`reviewscan`,
+    `sizescan`, roadmap 320/600): a deletion-only edit adds no line, yet it can
+    make the whole file wrong (it removed the file's review line).
+
+    Pinned as `STAGED_DIFF_CMD` is (`160/998` HS3): `--no-relative`, so the
+    paths are root-relative whatever `diff.relative` says or the directory a
+    hand run starts from (unpinned, a subdirectory run listed `decisions/x.md`
+    for `docs/decisions/x.md`, `reviewscan` saw no `docs/` parent and passed a
+    record with no review line), and `_diff_env()`. The filter stays `ACMR`,
+    without `STAGED_DIFF_CMD`'s `T`, on purpose: these readers judge a staged
+    file's whole text through `staged_blob`, and a typechange's index copy may
+    be a symlink, whose blob is a link target and not a document; tree mode
+    and CI judge such a file. Raises `subprocess.CalledProcessError` if git
+    fails; callers catch `STAGED_DIFF_FAILURES`."""
     out = subprocess.run(
         ["git", "diff", "--cached", "--name-only", "-z", "--no-ext-diff",
-         "--diff-filter=ACMR"], capture_output=True, check=True)
+         "--no-relative", "--diff-filter=ACMR"],
+        capture_output=True, check=True, env=_diff_env())
     return nul_paths(out.stdout)
 
 
@@ -406,8 +416,11 @@ def resolve_staged_scope(name: str, paths: Iterable[str],
       * one that names nothing git knows, neither indexed nor removed by this
         commit: a typo, the wrong case, a glob, an unexpanded `~`, a
         directory the repo lacks. Tree mode already refuses the same typo
-        (`refuse_missing_paths`) and the floor blocks a declared scope that
-        resolves to nothing, so no floor invocation is turned away by this.
+        (`refuse_missing_paths`) and the floor blocks a declared scope
+        missing from disk. A declared directory that is on disk but holds no
+        tracked file IS turned away here, at the hook, for an enforced and a
+        softenable check alike: the ruling of 2026-11-09 accepted that case
+        (`160/1070` GS2).
     NOT a refusal: a positional that names tracked paths none of which this
     commit stages. That is a commit outside the scope, a legitimate pass.
     """
@@ -443,7 +456,9 @@ def resolve_staged_scope(name: str, paths: Iterable[str],
                 unknown.append(p)
             allowed |= found
     except subprocess.CalledProcessError as e:
-        return git_diff_failed(name, e), None
+        # Not `git_diff_failed`: the command that failed may be `ls-files`,
+        # and a line naming a diff for it misleads (`160/1070` GS7).
+        return broken(name, f"git failed resolving the --staged scope: {e}"), None
     if unknown:
         return broken(
             name,
@@ -452,7 +467,10 @@ def resolve_staged_scope(name: str, paths: Iterable[str],
             "it can match no staged file\n"
             "  and the scan would pass while covering nothing. Spell it as "
             "git does: repo-root-relative, exact case, no glob or '~'.\n"
-            f"  Pass e.g. '{example}' instead."), None
+            f"  Pass e.g. '{example}' instead. If the spelling is right, the "
+            "path holds no tracked file:\n"
+            "  track one under it, or, when the floor passed it, change the "
+            "`scope` entry in .atelier-floor.json."), None
     return None, frozenset(allowed)
 
 
@@ -495,7 +513,12 @@ def note_empty_scope(name: str, staged: int, in_scope: int,
 
 def refuse_other_repo(name: str, root: Path) -> int | None:
     """Exit 2 if the staged diff the process would read (git in the cwd) is not
-    the repo `--root` names (`160/950` QS3). The staged readers run git in the
+    the repo `--root` names (`160/950` QS3). "The cwd's repo" is the repo git's
+    environment selects, normally the current directory's: both sides of the
+    comparison honour `GIT_DIR` and `GIT_WORK_TREE`, so an environment naming
+    another repo moves both and this check passes (`160/1070` GS4). That is
+    the hook's own shape (git's commit targets the environment's repo), so a
+    stricter check would break a legitimate `GIT_DIR`. The staged readers run git in the
     cwd; `--root` otherwise only locates ignore files and manifests, so a cwd
     in a different repo read that repo's index under this repo's rules and
     printed clean. A cwd in a subdirectory of the same repo is fine: positionals
@@ -815,7 +838,14 @@ def nul_paths(raw: bytes) -> list[str]:
     """The paths in `-z` output: NUL-terminated, never quoted, so any byte
     but NUL is a legal name. Decoded as the filesystem decodes (surrogate-
     escaped), so an undecodable name still round-trips into a later `git`
-    argument. An empty token (the trailing NUL) is dropped."""
+    argument. An empty token (the trailing NUL) is dropped.
+
+    Residual (`160/1070` GS6, reasoned, not probed): `parse_added_lines`
+    decodes a `+++` header path with `errors="replace"`, this with surrogate
+    escapes, so a name that is not UTF-8 keys the staged lines and a scoped
+    `allowed` set differently and drops out of a scoped scan without a line
+    (`note_empty_scope` speaks only when every file dropped). APFS refuses
+    such a name; an unscoped run is unaffected."""
     return [os.fsdecode(tok) for tok in raw.split(b"\0") if tok]
 
 

@@ -554,6 +554,20 @@ class MergeHookTest(unittest.TestCase):
                  env={"ATELIER_TOOLS": ""})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_a_sibling_that_lost_its_execute_bit_still_gives_the_verdict(self):
+        """160/998 HS5 (M3): the hook runs the sibling by `sh`, so a 644
+        `pre-commit` still runs the checks and refuses with their verdict. A
+        hook that `exec`ed it directly refused too, but bare, with no scanner
+        line, and every other test stayed green."""
+        (self.repo / ".githooks" / "pre-commit").chmod(0o644)
+        self._branch_with("bad", "leaky.py", PLANTED_SECRET)
+        before = self._head()
+        r = _git(self.repo, "merge", "--no-ff", "-m", "merge", "bad",
+                 env={"ATELIER_TOOLS": ""})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("BLOCKED by", r.stdout + r.stderr)
+        self.assertEqual(self._head(), before)
+
     def test_a_merge_hook_with_no_pre_commit_beside_it_fails_closed(self):
         (self.repo / ".githooks" / "pre-commit").unlink()
         self._branch_with("good", "notes.md", "fine\n")

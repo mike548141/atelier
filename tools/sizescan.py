@@ -1208,6 +1208,9 @@ def _main(argv: list[str] | None = None) -> int:
     loose: list[LooseScope] = []
     marker_deferments: list = []
     if args.staged:
+        rc = report.refuse_other_repo("sizescan", root)
+        if rc is not None:
+            return rc
         try:
             staged = dict.fromkeys(report.staged_paths())
         except report.STAGED_DIFF_FAILURES as e:

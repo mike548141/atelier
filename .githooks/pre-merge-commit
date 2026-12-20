@@ -11,10 +11,10 @@
 # A merge that stops on a conflict and is finished by `git commit` already runs
 # `pre-commit`, so nothing is checked twice.
 #
-# WHAT IT STILL CANNOT COVER. `git cherry-pick`, `git revert` and `git rebase`
-# (including `rebase --continue` after a hand-resolved conflict) have no
-# client-side hook that can refuse the commits they write. Those commits are
-# checked by CI only (docs/method/GUARDS.md).
+# WHAT IT STILL CANNOT COVER. Some commands land commits no client-side hook can
+# refuse (a clean rebase, cherry-pick or revert, a fast-forward); those commits
+# are checked by CI only. Which commands those are is one measured table:
+# docs/method/GUARDS.md § "Which commits the hook plane reaches".
 #
 # Install it beside pre-commit, the same way:
 #     cp tools/pre-merge-commit.sample .githooks/pre-merge-commit

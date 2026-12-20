@@ -851,6 +851,9 @@ def _main(argv: list[str] | None = None) -> int:
 
     tally = Tally()
     if args.staged:
+        rc = report.refuse_other_repo("spellscan", root)
+        if rc is not None:
+            return rc
         try:
             added = report.staged_added_by_path()
         except report.STAGED_DIFF_FAILURES as e:

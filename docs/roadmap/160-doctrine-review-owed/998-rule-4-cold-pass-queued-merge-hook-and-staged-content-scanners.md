@@ -60,3 +60,15 @@
       doctrine, so it earns its own rule-4 pass. At reconcile
       HS2 and HS3 were re-attributed to the later `160/950` and `160/800`
       sweeps missing these five readers, not to this delta's author.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): HS1 — the
+        `GUARDS.md` table re-measured on git 2.50.1 (`cherry-pick --continue`
+        and `rebase -i` reword run `pre-commit`; rows added for a
+        fast-forward, `pull` and `am`); the merge hook sample and README point
+        at it. HS2 (= `160/1070` GS1) — the five staged readers call
+        `refuse_other_repo`. HS3 — `staged_paths` pinned `--no-relative` and
+        `_diff_env()`; `ACMR` kept and the reason stated; a subdirectory test.
+        HS5 — one test per surviving mutant (M1 to M4), each shown to fail on
+        the mutant. HS6 — the `filewalk.py` sentence. Re-check owed, in a
+        drain he orders.
+      - Not built 2026-12-20: HS4, a choice (whether staged mode reads ignore
+        files from the index changes what is exempted at the hook).

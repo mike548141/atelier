@@ -98,8 +98,9 @@ What the walk guarantees, and what it does not (GW4, GW5, GW8, GW10):
     to matter would fall back to the whole-disk walk this module exists to avoid.
   * The walk answers "which paths", not "which content". At the hook a
     staged-then-deleted file is committed unread and a file whose worktree copy
-    differs from its staged copy is read in the worktree version. The three
-    boundary guards avoid this with `--staged`; the others do not.
+    differs from its staged copy is read in the worktree version. The scanners
+    that take `--staged` and read the index there avoid this; `linkscan`,
+    `pathscan`, `indexscan`, `pdlistscan` and `licenscan` read the tree.
   * Fallbacks speak. `os.walk:not-in-git-tree` (git says there is no
     repository, nothing above the directory looks like one) is the ordinary
     case and stays silent. Where git itself failed - it cannot be run, or
