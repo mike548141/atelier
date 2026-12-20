@@ -60,3 +60,13 @@
       correcting line beside the wrong count (2,662 vs 2,652). LO5 needs
       no action. Routing: fixes go to a fresh atelier session after his
       word; LO1 to `020/170`.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LO2 — the
+        2026-11-10 `CHANGELOG.md` sentence now says no advisory form *for a
+        rule that blocks*. LO3 — a staged-plane and an image-metadata test for
+        a disabled rule; each fails when its call site drops `disabled`. LO4
+        — the withdrawn-rule refusal is pinned by its wording. LO6 — the
+        `_active_rules` docstring is tidied. LO7 — a test requires every
+        structural rule to be pinned. LO8 — neither figure was wrong: 2,662 is
+        the design note's 2,652 plus 10 `diagnosis-key` in the same repo, and
+        `115/090` now says so beside its figure. LO1 not built: a choice
+        (question 7). Re-check owed, in a drain he orders.

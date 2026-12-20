@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `leakscan`'s off-rule tests pin what they claim, `160/994` LO2 LO3 LO4 LO6 LO7 LO8)
+- **Tests.** A disabled rule is now pinned on the staged plane and inside image metadata, and each test
+  fails when its call site drops the disabled set (LO3). The withdrawn-rule refusal is pinned by its
+  wording, not only its exit code (LO4), and every structural rule must be in the pinned blocking set, so
+  a rule added later cannot be withdrawn with the suite green (LO7).
+- **Text.** The 2026-11-10 entry below no longer says `leakscan` has no advisory form without the
+  2026-11-03 qualification (LO2); a docstring is tidied (LO6); `115/090`'s 2,662 is shown to be the
+  design note's 2,652 plus 10 `diagnosis-key` (LO8).
+- **Adopter action.** None.
+
 ### Fixed (2026-12-20 — `secretscan`'s window seam and findings cap count true, and `pathscan`'s declared roots are checked, `160/350` SP1 SP3 SP4 SP5 SP6 SP8 SP9 SP10)
 - **The seam.** On a line long enough to be read in windows, a token in the first overlap was listed twice,
   two distinct tokens with the same redacted shape collapsed to one, and a token longer than the overlap
@@ -2182,8 +2192,9 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
   and `2` if the log cannot be read, so a repo can size a history rewrite before
   going public. Authorship trailers are skipped. Over atelier's 2,302 messages:
   4 hits in 3 messages. Part (b), the same rule sets on the commit-message plane, is not built
-  and `320/550` stays open: `leakscan` has no advisory form, so it would block
-  every message body from day one with no warn-first period.
+  and `320/550` stays open: `leakscan` has no advisory form for a rule that
+  blocks (a rule a repo turns off reports, since 2026-11-03, `115/090`), so it
+  would block every message body from day one with no warn-first period.
 
 ### Added (2026-11-10 — `quotescan`: a quote of him on commits touching his prompt, `160/900` QK1, slice 6 of `320/810`)
 - **New scanner `quotescan`, on the commit-message plane.** A commit carrying

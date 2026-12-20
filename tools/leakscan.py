@@ -968,8 +968,9 @@ def blocks(rule: str, disabled: frozenset[str] = frozenset()) -> bool:
 
 def _active_rules(disabled: frozenset[str]) -> tuple:
     """Every rule in `ALL_RULES`, each with its gate from `GATES` and whether
-    its hits block (115/090: a    disabled rule runs and reports rather than being skipped), memoised per
-    disabled-set so the per-line loop does not re-test every name."""
+    its hits block (115/090: a disabled rule runs and reports rather than
+    being skipped), memoised per disabled-set so the per-line loop does not
+    re-test every name."""
     if not isinstance(disabled, frozenset):   # a plain set worked before
         disabled = frozenset(disabled)
     got = _ACTIVE_CACHE.get(disabled)

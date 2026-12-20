@@ -890,6 +890,17 @@ class StagedQuotedPaths(unittest.TestCase):
             return ls.main(["--staged", "--root", str(self.repo), *argv]), \
                 buf.getvalue()
 
+    def test_a_disabled_class_reports_on_the_staged_plane(self):
+        # 994 LO3: the staged plane passes `disabled` through; pinned so a
+        # call site that drops it cannot pass the suite (here for want of a
+        # staged fixture class of its own).
+        self._stage("plain.txt", "gateway 172.16.31.7\n")
+        rc, out = self._main("--json", "--disable", "ipv4")
+        self.assertEqual(0, rc)
+        self.assertEqual(["ipv4"], [f["rule"] for f in
+                                    json.loads(out)["advisory"]["findings"]])
+        self.assertEqual(1, self._main()[0])
+
     def test_added_lines_are_keyed_by_the_real_path(self):
         for name in self.NAMES:
             with self.subTest(name=name):
@@ -4436,6 +4447,13 @@ class BlockingSetPinned(_CliCase):
         self.assertFalse(names & ls.WITHDRAWN_NAMES)
         self.assertEqual(set(ls.BINARY_RULES) & ls.WITHDRAWN_NAMES, set())
 
+    def test_every_structural_rule_is_pinned(self):
+        # 994 LO7: a rule added later and then withdrawn would narrow the
+        # blocking set with the suite green, so a new rule arrives with its
+        # fixture here.
+        self.assertEqual({p.name for p in ls.STRUCTURAL},
+                         {r for r, _t in BLOCKING_AT_115_090})
+
     def test_every_pinned_rule_blocks_its_fixture(self):
         for rule, text in BLOCKING_AT_115_090:
             with self.subTest(rule=rule):
@@ -4661,6 +4679,23 @@ class DisabledClassReports(_CliCase):
         _rc, out = self.run_cli("10.0.0.1\n10.0.0.2", "--disable", "ipv4")
         self.assertEqual(2, floor._read_advisory_count(out, "leakscan"))
 
+    def test_a_disabled_class_reports_inside_image_metadata(self):
+        # 994 LO3: the metadata reader passes `disabled` through; pinned so a
+        # call site that drops it cannot pass the suite.
+        data = _png((b"tEXt", b"Comment\x00gateway 172.16.31.7"))
+        (self.tmp / "i.png").write_bytes(data)
+        d = _sha(data)
+        (self.tmp / ls.BINARY_MANIFEST).write_text(
+            f"{d}  i.png  # synthetic test image, reviewed\n"
+            f"{d}:png-text:Comment  i.png  # test needs the set\n")
+        fs = ls.scan_paths([self.tmp / "i.png"], self.tmp, [],
+                           frozenset({"ipv4"}))
+        self.assertEqual([("ipv4", "advisory")],
+                         [(f.rule, f.response) for f in fs])
+        fs = ls.scan_paths([self.tmp / "i.png"], self.tmp, [], frozenset())
+        self.assertEqual([("ipv4", "block")],
+                         [(f.rule, f.response) for f in fs])
+
 
 class WithdrawnRuleReports(_CliCase):
     """A withdrawn rule (the G1 diagnosis key) reports without blocking."""
@@ -4687,8 +4722,19 @@ class WithdrawnRuleReports(_CliCase):
         self.assertIn("diagnosis-key", out)
 
     def test_disable_cannot_name_a_withdrawn_rule(self):
-        rc, _out = self.run_cli("x", "--disable", "diagnosis-key")
+        # 994 LO4: exit 2 alone is also what an unknown name gets, so the
+        # withdrawn-rule refusal is pinned by its own wording.
+        (self.tmp / "f.txt").write_text("x\n")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            rc = ls.main(["--root", str(self.tmp), str(self.tmp),
+                          "--terms", str(self.terms),
+                          "--disable", "diagnosis-key"])
         self.assertEqual(2, rc)
+        self.assertIn("a withdrawn rule already reports without blocking",
+                      err.getvalue())
+        self.assertIn("--disable never silences a report", err.getvalue())
 
     def test_a_scoped_marker_exempts_it(self):
         tally = ls.Tally()

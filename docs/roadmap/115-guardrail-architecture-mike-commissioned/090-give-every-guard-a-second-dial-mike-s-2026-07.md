@@ -137,7 +137,10 @@
       `SECRETS.md` § *The boundary's posture* is amended in the same
       landing. Blast radius, measured before landing over the estate's 30
       repos (34 runs): no exit code or blocking count moved; new
-      report-only counts in 6 repos, the largest 2,662. The rule-4 pass is
+      report-only counts in 6 repos, the largest 2,662 (the design note's
+      2,652 in a disabled class plus 10 `diagnosis-key` in the same repo:
+      one measurement, two sums; noted 2026-12-20, `160/994` LO8). The
+      rule-4 pass is
       queued as `160/994`. **Still open here: datescan and harvestscan,**
       which the first 2026-10-16 answer said follow. Not started. Their
       order and posture have not been put to Mike.
