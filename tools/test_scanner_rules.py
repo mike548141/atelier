@@ -113,15 +113,15 @@ TABLES = {
     "secretscan.URL_RX": ss.URL_RX,
     "secretscan.SECRET_KEY_RX": ss.SECRET_KEY_RX,
     "secretscan.HIGH_ENTROPY_RX": ss.HIGH_ENTROPY_RX,
+    # BP9 (160/640), repaired 2026-12-20 through anchoredrx; it was listed
+    # below as known quadratic until then.
+    "pathscan._SCHEME_URL": pathscan._SCHEME_URL,
 }
 
 # Quadratic today, filed elsewhere. 4x the input costs about 16x the time.
-KNOWN_QUADRATIC = {
-    "pathscan._SCHEME_URL":
-        "BP9 (2026-10-04 bounded-pathscan cold pass): a scheme run restarts at "
-        "every word boundary, as GT1's three did; pathscan is outside 160/720.",
-}
-OTHER = {"pathscan._SCHEME_URL": pathscan._SCHEME_URL}
+# Each entry: name -> its reason; OTHER holds the compiled patterns.
+KNOWN_QUADRATIC: dict = {}
+OTHER: dict = {}
 
 LINEAR_BOUND = 9.0     # linear is ~4, quadratic ~16; noise sits between
 

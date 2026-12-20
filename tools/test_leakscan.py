@@ -1879,7 +1879,10 @@ class ReaderLinear(unittest.TestCase):
 
     @staticmethod
     def _old_reader(path):
-        """The pre-110/140 loop, kept here as the oracle."""
+        """The pre-110/140 loop, kept here as the oracle: it re-slices the
+        buffer per line, which is what 110/140 removed. Since BP2 (160/640)
+        it ends a line where the reader does (`ls._LINE_END`, holding a CR
+        at a chunk end), so it still checks the offset walk alone."""
         import codecs
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         lineno = 1
@@ -1896,16 +1899,24 @@ class ReaderLinear(unittest.TestCase):
                     break
                 pending += decoder.decode(chunk)
                 while True:
-                    nl = pending.find("\n")
-                    if nl == -1:
+                    m = ls._LINE_END.search(pending)
+                    if m is None or (m.end() == len(pending)
+                                     and m.group() == "\r"):
                         break
-                    yield lineno, pending[:nl], True
-                    pending = pending[nl + 1:]
+                    yield lineno, pending[:m.start()], True
+                    pending = pending[m.end():]
                     lineno += 1
                 if len(pending) >= ls.LINE_WINDOW_BYTES:
                     yield lineno, pending, False
                     pending = pending[-ls.LINE_WINDOW_OVERLAP:]
             pending += decoder.decode(b"", final=True)
+            while True:
+                m = ls._LINE_END.search(pending)
+                if m is None:
+                    break
+                yield lineno, pending[:m.start()], True
+                pending = pending[m.end():]
+                lineno += 1
             if pending:
                 yield lineno, pending, True
 
@@ -1959,8 +1970,10 @@ class ReaderLinear(unittest.TestCase):
             "nul after the first chunk": b"a" * 100 + b"\x00b\n" * 30,
             "byte-order mark": "\ufeffbom line\n".encode() * 40,
             "lone cr": b"one\rtwo\rthree\n" * 40,
+            "cr at chunk ends": (b"a" * 59 + b"\r") * 20 + (b"b" * 59 + b"\r\n") * 20,
+            "form feed and nel": "x\x0cy\x85z\u2028w\n".encode() * 30,
         }
-        pieces = [b"a", b"\n", b"\r\n", b"\xc3\xa9", b"\x00", b"\xff", b" "]
+        pieces = [b"a", b"\n", b"\r\n", b"\r", b"\xc3\xa9", b"\x00", b"\xff", b" "]
         for i in range(25):
             cases["random %d" % i] = b"q" * 64 + b"".join(
                 rng.choice(pieces) * rng.randint(1, 120)
@@ -5319,6 +5332,22 @@ class OverlongLineSeam(_CliCase):
         rc, out = self.seam("zzzterm " + "a " * 400 + "zzzterm " + "b " * 300)
         self.assertEqual(["local-term"], [f["rule"] for f in out["findings"]])
 
+
+
+class LoneCrLineEnds(unittest.TestCase):
+    """160/640 BP2: a lone CR ends a line, so a rule-scoped marker on one
+    line no longer exempts a finding on another."""
+
+    def test_a_marker_on_line_two_does_not_cover_line_four(self):
+        import shutil
+        import tempfile
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        f = tmp / "t.md"
+        f.write_bytes("intro\rx a.b@example.com  # leakscan:allow:email: fixture\r"
+                      "middle\ry c.d@example.com\r".encode("utf-8"))
+        got = ls._scan_file(f, "t.md", [], frozenset(), None)
+        self.assertEqual([("email", 4)], [(x.rule, x.line) for x in got])
 
 if __name__ == "__main__":
     unittest.main()

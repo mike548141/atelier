@@ -470,6 +470,7 @@ from pathlib import Path, PurePosixPath
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filewalk  # noqa: E402
 import allowmarker  # noqa: E402
+import anchoredrx  # noqa: E402
 import report  # noqa: E402
 import estate  # noqa: E402
 import board  # noqa: E402  (only `item_state` and `BOARD_DIR`, 320/880)
@@ -499,8 +500,9 @@ def parse_allow(line: str) -> str | None:
 
 # 110/120 — the run-wide cap on fully built findings, reused from leakscan /
 # secretscan / conflictscan (020/380) rather than re-derived: each held
-# `Finding` costs on the order of 1 KiB, so ~50 MiB of findings regardless
-# of input size. Past it a finding is COUNTED (`Tally.findings_over_cap`),
+# `Finding` costs on the order of 1 KiB (its target and detail are clipped to
+# `MAX_HELD_TEXT_CHARS`, BP4), so ~50 MiB of findings regardless of input
+# size. Past it a finding is COUNTED (`Tally.findings_over_cap`),
 # never dropped silently, and the true total is `len(findings) + over_cap`.
 MAX_MATERIALIZED_FINDINGS = 50_000
 
@@ -713,7 +715,55 @@ def _expand_braces(token: str) -> list[str] | None:
 _ANGLE_PLACEHOLDER = re.compile(r"<[^<>]*>")
 
 # A scheme URL (http:, mailto:, ftp'ish…) or protocol-relative `//host`.
-_SCHEME_URL = re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.\-]*://\S+|//\S+|\bmailto:\S+")
+_SCHEME_URL_RX = re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.\-]*://\S+|//\S+|\bmailto:\S+")
+
+
+class _SchemeUrl:
+    """`_SCHEME_URL_RX`'s matches in linear time (BP9, 160/640). Its first
+    branch restarts the scheme run at every word boundary, so a long run of
+    dotted words cost O(n^2) (80 KB took 5.5 s, a 1 MiB window about a
+    quarter of an hour). The first branch goes through `anchoredrx`, which
+    tries a run once (the GT1 fix); the other two branches start only at
+    `//` or `mailto:` and stay plain. Leftmost wins, the first branch on a
+    tie, exactly as the alternation decides, so the matches are the same."""
+
+    original = _SCHEME_URL_RX
+    pattern = _SCHEME_URL_RX.pattern
+    flags = _SCHEME_URL_RX.flags
+    _scheme = anchoredrx.AnchoredRx(
+        re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.\-]*://\S+"),
+        run=r"[a-zA-Z0-9+.\-]+", literal="://", start=r"\b[a-zA-Z]")
+    _rest = re.compile(r"//\S+|\bmailto:\S+")
+
+    def search(self, line: str, pos: int = 0) -> "re.Match[str] | None":
+        a = self._scheme.search(line, pos)
+        b = self._rest.search(line, pos)
+        if a is None:
+            return b
+        if b is None or a.start() <= b.start():
+            return a
+        return b
+
+    def finditer(self, line: str):
+        pos = 0
+        while True:
+            m = self.search(line, pos)
+            if m is None:
+                return
+            yield m
+            pos = m.end()
+
+    def sub(self, repl, line: str) -> str:
+        out, last = [], 0
+        for m in self.finditer(line):
+            out.append(line[last:m.start()])
+            out.append(repl(m))
+            last = m.end()
+        out.append(line[last:])
+        return "".join(out)
+
+
+_SCHEME_URL = _SchemeUrl()
 
 # A leading home-path prefix: bare `~` or `~name`, immediately before the `/`
 # that makes it look path-shaped. Blanked so `~claude/nosuch/same.sh` is
@@ -748,13 +798,31 @@ _DATE_PLACEHOLDER_RX = re.compile(r"YYYY|HHMM")
 _INDEX_SUFFIXES = (".md", ".markdown")
 
 
+# BP4 (160/640): the finding cap counts findings, and a held finding used to
+# carry its whole token twice (target and detail), so 1,200 findings of 50 KB
+# tokens held 609 MiB. Clipping both makes the cap's ~1 KiB-per-finding
+# premise true: no real path token is near this length.
+MAX_HELD_TEXT_CHARS = 512
+
+
+def clip_held(text: str) -> str:
+    """`text` cut to `MAX_HELD_TEXT_CHARS`, saying how much was cut."""
+    if len(text) <= MAX_HELD_TEXT_CHARS:
+        return text
+    return f"{text[:MAX_HELD_TEXT_CHARS]}…(+{len(text) - MAX_HELD_TEXT_CHARS} chars)"
+
+
 @dataclass
 class Finding:
     path: str          # the flagged Markdown file (repo-relative)
     line: int
     kind: str          # "missing-path"
-    target: str        # the candidate token, as matched (post-trim)
-    detail: str        # human hint at what's missing
+    target: str        # the candidate token, as matched (post-trim), clipped
+    detail: str        # human hint at what's missing, clipped
+
+    def __post_init__(self) -> None:
+        self.target = clip_held(self.target)
+        self.detail = clip_held(self.detail)
 
 
 # The inlined-floor stamp pair (child/copy side), COPIED from
@@ -870,11 +938,19 @@ def _content_lines(text: str, skip_floor: bool = False):
 READ_CHUNK_BYTES = 1 * 1024 * 1024
 LINE_WINDOW_BYTES = 256 * 1024
 LINE_WINDOW_OVERLAP = 4 * 1024
+# Every line end `str.splitlines()` honours, `\r\n` as one. The reader used to
+# split on `\n` alone and leave the rest to `splitlines()` on each piece, so a
+# stretch of 256 KiB with no `\n` (a lone-CR file) became windows with one
+# line number and one fence verdict, and a fence at the top could silence the
+# whole file (BP1, 160/640); a form feed before `\n` counted as one line end
+# where `splitlines()` counts two (BP6).
+_LINE_END = re.compile("\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
 
 
 def _iter_physical_segments(path: Path):
     """Yield `(text, is_final_window)` for each physical line of `path`
-    (split on `\n` only), decoding in fixed chunks. A line longer than
+    (split on every `_LINE_END`, as `str.splitlines()` splits), decoding in
+    fixed chunks. A line longer than
     `LINE_WINDOW_BYTES` comes out as several windows sharing
     `LINE_WINDOW_OVERLAP` characters; every window but the last is
     `is_final_window=False`. No binary sniff: `Path.read_text` never had
@@ -891,29 +967,38 @@ def _iter_physical_segments(path: Path):
             pending += decoder.decode(chunk)
             start = 0
             while True:
-                nl = pending.find("\n", start)
-                if nl == -1:
+                m = _LINE_END.search(pending, start)
+                if m is None:
                     break
-                yield pending[start:nl], True
-                start = nl + 1
+                if m.end() == len(pending) and pending[m.start()] == "\r":
+                    break       # a `\r\n` may straddle the chunk cut: wait
+                yield pending[start:m.start()], True
+                start = m.end()
             if start:
                 pending = pending[start:]
             if len(pending) >= LINE_WINDOW_BYTES:
                 yield pending, False
                 pending = pending[-LINE_WINDOW_OVERLAP:]
         pending += decoder.decode(b"", final=True)
-        if pending:
-            yield pending, True
+        start = 0
+        for m in _LINE_END.finditer(pending):   # EOF: a held `\r` ends a line
+            yield pending[start:m.start()], True
+            start = m.end()
+        if start < len(pending):
+            yield pending[start:], True
 
 
 def _iter_file_content_lines(path: Path, skip_floor: bool = False):
     """Yield `(lineno, line, first_window, final_window)` for lines outside
     fenced code, streaming `path` (110/120). Replaces `read_text()` +
     `splitlines()`, which held the file whole. Line numbers and fence state
-    match the old reader exactly: an ordinary line is split further with
-    `str.splitlines()` (so `\r`, `\x0c`, U+2028… still break lines, as they
-    did on the whole text), and an overlong line's windows are ONE line
-    number whose fence verdict is taken on its first window."""
+    match the old reader: the physical reader splits on every line end
+    `str.splitlines()` honours (`\r`, `\x0c`, U+2028…, `\r\n` as one), so
+    only a stretch of `LINE_WINDOW_BYTES` with no line end of any kind is
+    windowed. Its windows are ONE line number whose fence verdict is taken on
+    its first window, and an allow marker or stub cue reaches only the window
+    it sits in (BP5, 160/640): on such a line a marker at one end does not
+    exempt a path at the other."""
     state = _FenceState(skip_floor)
     lineno = 1
     first = True

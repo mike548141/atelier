@@ -242,14 +242,33 @@ _SETEXT_UNDERLINE = re.compile(r"^ {0,3}(=+|-+)\s*$")
 _NOT_SETEXT_TEXT = re.compile(r"^\s*(?:[#>|]|[-*+]\s|\d+[.)]\s)")
 
 
+# BP4 (160/640): the finding cap counts findings, and a held finding carried
+# its whole destination (target, and again in detail and suggest), so 1,200
+# findings of 50 KB links held 610 MiB. Clipped, the cap's ~1 KiB-per-finding
+# premise holds; no real link is near this length.
+MAX_HELD_TEXT_CHARS = 512
+
+
+def clip_held(text: str) -> str:
+    """`text` cut to `MAX_HELD_TEXT_CHARS`, saying how much was cut."""
+    if len(text) <= MAX_HELD_TEXT_CHARS:
+        return text
+    return f"{text[:MAX_HELD_TEXT_CHARS]}…(+{len(text) - MAX_HELD_TEXT_CHARS} chars)"
+
+
 @dataclass
 class Finding:
     path: str          # the linking Markdown file (repo-relative)
     line: int
     kind: str          # "missing-file" | "missing-anchor" | "outside-root"
-    target: str        # the raw link destination, as written
-    detail: str        # human hint at what's missing
+    target: str        # the raw link destination, as written, clipped
+    detail: str        # human hint at what's missing, clipped
     suggest: str = ""  # a computed replacement path, or "" when none is certain
+
+    def __post_init__(self) -> None:
+        self.target = clip_held(self.target)
+        self.detail = clip_held(self.detail)
+        self.suggest = clip_held(self.suggest)
 
 
 def slugify(heading: str) -> str:
@@ -315,6 +334,11 @@ LINE_WINDOW_BYTES = 256 * 1024            # a physical line longer than this
 LINE_WINDOW_OVERLAP = 4 * 1024            # carried from one window into the
                                           # next so a match straddling the
                                           # cut is still whole in one of them
+# Every line end `str.splitlines()` honours, `\r\n` as one, so a file read
+# from disk splits as `_content_lines` splits a string. The reader split on
+# `\n` alone, so a lone-CR file was one line and one allow marker on it
+# exempted the whole file (BP2, 160/640).
+_LINE_END = re.compile("\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
 
 
 def _iter_file_content_lines(path: Path):
@@ -334,13 +358,18 @@ def _iter_file_content_windows(path: Path):
     `read_text()` -> `text.splitlines()`, which held the file's content and
     its full line list at once — unbounded for a large enough single file.
 
+    Lines end where `str.splitlines()` ends them (`_LINE_END`), as
+    `_content_lines` does on a string (BP2).
+
     STATED RESIDUAL: a physical line longer than `LINE_WINDOW_BYTES` is
-    scanned in overlapping windows, and a link/anchor destination whose
-    syntax straddles one exact window cut could be missed — the same trade
-    secretscan's reader makes. Nothing is dropped SILENTLY: every window is
-    still scanned as content (or as fenced, per `fence.Fence`); the residual
-    is an exotic match at one byte offset inside an implausibly long single
-    line, not silence over ordinary content.
+    scanned in overlapping windows, and a link/anchor destination over
+    `LINE_WINDOW_OVERLAP` long, or one whose syntax straddles a window cut
+    beyond the overlap, could be missed — the same trade secretscan's reader
+    makes. Code-span state is carried from one window to the next
+    (`_iter_links_from_lines`, BP3), so a cut inside a span no longer blanks
+    the links after it; a code span longer than the overlap that crosses a
+    window end is the residual there. Every window is still scanned as
+    content (or as fenced, per `fence.Fence`).
 
     Fence transitions are evaluated only on a physical line's FIRST window —
     see `tools/fence.py` for why that misses nothing."""
@@ -350,32 +379,42 @@ def _iter_file_content_windows(path: Path):
     pending = ""
     first_window_of_line = True
     base = 0
+
+    def drain(final: bool):
+        # Yield every whole line in `pending` and drop it. Walk an offset
+        # forward and cut `pending` once: the old per-line
+        # `pending = pending[nl + 1:]` re-copied the remainder for every
+        # line, quadratic in lines-per-chunk (110/120). A `\r` at the very
+        # end waits for the next chunk unless `final`: it may be half of
+        # a `\r\n`.
+        nonlocal pending, lineno, first_window_of_line, base
+        start = 0
+        while True:
+            m = _LINE_END.search(pending, start)
+            if m is None:
+                break
+            if (not final and m.end() == len(pending)
+                    and pending[m.start()] == "\r"):
+                break
+            line = pending[start:m.start()]
+            start = m.end()
+            is_content = (state.is_text(line) if first_window_of_line
+                         else not state.open)
+            if is_content:
+                yield lineno, line, base
+            lineno += 1
+            first_window_of_line = True
+            base = 0
+        if start:
+            pending = pending[start:]
+
     with open(path, "rb") as fh:
         while True:
             chunk = fh.read(READ_CHUNK_BYTES)
             if not chunk:
                 break
             pending += decoder.decode(chunk)
-            # Walk an offset forward and cut `pending` once per chunk. The
-            # old `pending = pending[nl + 1:]` per line re-copied the whole
-            # remainder for every line: quadratic in lines-per-chunk
-            # (110/120, measured on a file of short lines).
-            start = 0
-            while True:
-                nl = pending.find("\n", start)
-                if nl == -1:
-                    break
-                line = pending[start:nl]
-                start = nl + 1
-                is_content = (state.is_text(line) if first_window_of_line
-                             else not state.open)
-                if is_content:
-                    yield lineno, line, base
-                lineno += 1
-                first_window_of_line = True
-                base = 0
-            if start:
-                pending = pending[start:]
+            yield from drain(False)
             if len(pending) >= LINE_WINDOW_BYTES:
                 is_content = (state.is_text(pending) if first_window_of_line
                              else not state.open)
@@ -386,6 +425,7 @@ def _iter_file_content_windows(path: Path):
                 pending = pending[-LINE_WINDOW_OVERLAP:]
                 first_window_of_line = False
         pending += decoder.decode(b"", final=True)
+        yield from drain(True)
         if pending:
             is_content = (state.is_text(pending) if first_window_of_line
                          else not state.open)
@@ -449,21 +489,38 @@ def heading_slugs_from_path(path: Path) -> set[str]:
 
 def _strip_inline_code(line: str) -> str:
     """Blank out inline `code spans` so a link-shaped example inside them isn't
-    read as a live link. Backtick runs must match in length (CommonMark).
+    read as a live link. Backtick runs must match in length (CommonMark)."""
+    return _strip_inline_code_from(line, None)[0]
+
+
+def _strip_inline_code_from(line: str, settle: "int | None"
+                            ) -> tuple[str, int]:
+    """`_strip_inline_code`, also returning the first token boundary at or
+    after `settle` (`len(line)` if none): the point from which the next
+    window of an over-long line, which repeats this window's last
+    `LINE_WINDOW_OVERLAP` characters, can strip afresh and agree with this
+    one about everything before it (BP3, 160/640). Length is preserved, so
+    offsets in the stripped text are offsets in `line`.
 
     110/120: text between backticks is copied as one slice rather than one
     character at a time (a per-character Python loop over a 200 KB line, for
     every line of a 500 MB file, was most of the run time), and a backtick
     run length with no later occurrence is remembered so a line of many
     unmatched runs does not rescan to its end for each. Output is unchanged."""
+    n = len(line)
     if "`" not in line:
-        return line
+        return line, (n if settle is None else min(max(settle, 0), n))
     out: list[str] = []
     i = 0
-    n = len(line)
+    resume = n
     no_close: set[str] = set()      # tick runs known to have no later match
     while i < n:
+        if settle is not None and resume == n and i >= settle:
+            resume = i
         tick = line.find("`", i)
+        if settle is not None and resume == n and \
+                i < settle < (n if tick == -1 else tick):
+            resume = settle         # inside plain text: any point is a boundary
         if tick == -1:
             out.append(line[i:])
             break
@@ -485,7 +542,7 @@ def _strip_inline_code(line: str) -> str:
                 continue
         out.append(line[i])
         i += 1
-    return "".join(out)
+    return "".join(out), resume
 
 
 # 110/120 — the streaming caller needs an allow-marker scope only for the line
@@ -512,6 +569,7 @@ def _iter_links_from_lines(lines, allow_by_line: dict[int, str] | None = None,
     With `with_offsets`, `lines` carries `(lineno, line, base)` and each item
     is `(lineno, dest, base, start)`, `start` the destination's offset in
     the whole physical line (160/370 BL3)."""
+    carry = None    # (lineno, next base, stripped text from there) — BP3
     for item in lines:
         lineno, line = item[0], item[1]
         base = item[2] if with_offsets else 0
@@ -523,7 +581,21 @@ def _iter_links_from_lines(lines, allow_by_line: dict[int, str] | None = None,
                 for k in [k for k in allow_by_line if k < lineno]:
                     del allow_by_line[k]
             allow_by_line[lineno] = scope
-        stripped = _strip_inline_code(line)
+        if carry is not None and carry[0] == lineno and carry[1] == base:
+            # A later window of an over-long line: the previous window
+            # already judged its first stretch, with the code spans that
+            # opened before the cut; strip afresh only after that (BP3).
+            prefix = carry[2]
+            rest, resume = _strip_inline_code_from(
+                line[len(prefix):], len(line) - LINE_WINDOW_OVERLAP - len(prefix))
+            stripped, resume = prefix + rest, resume + len(prefix)
+        else:
+            stripped, resume = _strip_inline_code_from(
+                line, len(line) - LINE_WINDOW_OVERLAP)
+        carry = None
+        if with_offsets and len(line) >= LINE_WINDOW_BYTES:
+            settle = len(line) - LINE_WINDOW_OVERLAP
+            carry = (lineno, base + settle, stripped[settle:max(resume, settle)])
         definition = _LINK_DEF.match(stripped)
         if definition:
             dest = definition.group(2).strip()
@@ -828,8 +900,13 @@ def check_file(md_file: Path, root: Path,
     each link streams past, so the held list is bounded by
     `MAX_MATERIALIZED_FINDINGS` however many links a file carries; the
     marker scope for a line is known before that line's links are yielded,
-    so the verdict is the one the old end-of-file pass reached. Path
-    resolution is memoised per (directory, path) in `resolve_memo`."""
+    so the verdict is the one the old end-of-file pass reached, with one
+    exception (BP5, 160/640): on a line long enough to be windowed, a marker
+    that first appears in a later window than the link is not yet known when
+    the link is judged, so it does not exempt it (a marker in the same or an
+    earlier window still does).
+    Path resolution is memoised per (directory, path) in `resolve_memo`, up
+    to `_MAX_RESOLVE_MEMO` entries."""
     rel = _rel(md_file, root)
     if tally is not None:
         tally.files_opened += 1

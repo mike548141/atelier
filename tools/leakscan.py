@@ -3336,6 +3336,11 @@ LINE_WINDOW_BYTES = 4 * 1024 * 1024       # a physical line (no '\n' in sight)
 LINE_WINDOW_OVERLAP = 64 * 1024           # carried from one window into the
                                           # next so a match straddling the cut
                                           # is still whole in one of the two
+# Every line end `str.splitlines()` honours. The reader split on `\n` alone,
+# so a lone-CR file was one line and one rule-scoped allow marker on it
+# exempted the whole file (BP2, 160/640). A CRLF line still ends at its `\n`
+# and keeps its `\r`, exactly as before, so no CRLF file reads differently.
+_LINE_END = re.compile("\n|\r(?!\n)|[\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
 
 
 def _iter_numbered_lines(path: Path):
@@ -3344,6 +3349,9 @@ def _iter_numbered_lines(path: Path):
     ONE file is bounded by `LINE_WINDOW_BYTES + LINE_WINDOW_OVERLAP` —
     independent of the file's total size or its longest line. Yields nothing
     for a file that looks binary (checked on the first chunk only).
+
+    Lines end where `str.splitlines()` ends them (`_LINE_END`, BP2), but a
+    CRLF line keeps its `\r`, as it always has here.
 
     This replaces the old `read_bytes()` → whole `str` → `splitlines()`
     list, which held the file THREE TIMES OVER at once (measured, see
@@ -3372,11 +3380,13 @@ def _iter_numbered_lines(path: Path):
             # (110/140; linkscan's reader had the same shape, 110/120).
             start = 0
             while True:
-                nl = pending.find("\n", start)
-                if nl == -1:
+                m = _LINE_END.search(pending, start)
+                if m is None:
                     break
-                yield lineno, pending[start:nl], True
-                start = nl + 1
+                if m.end() == len(pending) and m.group() == "\r":
+                    break       # a `\r\n` may straddle the chunk cut: wait
+                yield lineno, pending[start:m.start()], True
+                start = m.end()
                 lineno += 1
             if start:
                 pending = pending[start:]
@@ -3384,8 +3394,13 @@ def _iter_numbered_lines(path: Path):
                 yield lineno, pending, False
                 pending = pending[-LINE_WINDOW_OVERLAP:]
         pending += decoder.decode(b"", final=True)
-        if pending:
-            yield lineno, pending, True  # EOF: whatever remains is the last line
+        start = 0
+        for m in _LINE_END.finditer(pending):   # EOF: a held `\r` ends a line
+            yield lineno, pending[start:m.start()], True
+            start = m.end()
+            lineno += 1
+        if start < len(pending):
+            yield lineno, pending[start:], True  # EOF: the last line
 
 
 def _scan_file(path: Path, rel: str,

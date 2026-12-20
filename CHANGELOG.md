@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-20 — `pathscan`, `linkscan` and `leakscan` end a line where `splitlines()` does, and the windowed path keeps its word, `160/640` BP1 to BP6, BP8 to BP11)
+- **The defects.** The streaming readers split on LF alone, so a lone-CR file was one line: in `pathscan` a
+  fence at its top silenced it (60,000 findings became none), and in `linkscan` and `leakscan` one
+  line-scoped allow marker exempted the whole file. A form feed before LF moved `pathscan`'s line numbers.
+  `linkscan` stripped code spans per window, so a cut inside a span dropped the links after it. A held
+  finding carried its whole token, so the 50,000 cap was not a memory bound. `pathscan`'s scheme-URL pattern
+  was quadratic on a long dotted run. Docstrings and the README claimed exact matches and bounds the code did
+  not give.
+- **The repairs.** All three readers end a line at every line end `splitlines()` honours, CRLF as one; a
+  `\r` at a chunk end waits for the next chunk. `linkscan` carries code-span state into the next window. Both
+  link and path findings clip held text at 512 characters. The scheme-URL pattern runs through `anchoredrx`.
+  The README, `GUARDS.md` and docstrings name the per-window reach of a marker, the 4 KiB token residual and
+  the memo limits; tests pin each repair and two mutations the review found unguarded.
+- **Adopter action.** None found: a probe of every child repo changed no exit code.
+
 ### Fixed (2026-12-20 — `indexscan` stays inside `--root` and one marker exempts one entry, `160/700` IX2 IX3 IX5 IX8 IX10)
 - **The defects.** A committed symlink could lead a mapped `dir=` outside the repo, and the outside names were
   printed as findings. One allow marker exempted a same-named entry in every mapped directory, and a second

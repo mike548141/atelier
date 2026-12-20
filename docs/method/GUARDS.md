@@ -611,7 +611,13 @@ Every guard therefore:
   nobody reviewed;
 - keeps the suppressed set **retrievable**, so the question "what is this repo
   currently not looking at" has an answer that does not require reading every
-  file.
+  file;
+- where it **caps the findings it holds** (most guards stop listing at 50,000,
+  so one file cannot exhaust memory), counts every finding past the cap and
+  prints that count on every run, a known zero included, so the headline total
+  and the exit code stay true while the listing is short. Which guards cap, and
+  what each bound gives up, is the table in `tools/README.md` (*Bounded memory,
+  and what each bound costs*).
 
 **Coverage is accounted the same way, because "clean" and "scanned nothing" are
 opposite states that print alike.** Every guard also states what it actually

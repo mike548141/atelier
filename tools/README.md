@@ -176,8 +176,8 @@ bound gives up:
 
 | Tool | Mechanism | Constant | What is counted, what is lost |
 |---|---|---|---|
-| `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed |
-| `linkscan`, `pathscan`, `reviewscan` | the same windows, smaller | 256 KiB window, 4 KiB overlap | a link or path whose syntax straddles one cut can be missed; a link inside the overlap is listed once (`160/370` BL3) |
+| `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed. `leakscan` ends a line wherever `splitlines()` does, lone CR included, so a line-scoped marker stays on its line (`160/640` BP2); `secretscan` and `conflictscan` still split on LF alone |
+| `linkscan`, `pathscan`, `reviewscan` | the same windows, smaller | 256 KiB window, 4 KiB overlap | a link or path whose syntax straddles one cut, or is longer than the overlap, can be missed; a link inside the overlap is listed once (`160/370` BL3). `linkscan` and `pathscan` end a line wherever `splitlines()` does (lone CR included), so only a 256 KiB stretch with no line end at all is windowed; `linkscan` carries code-span state across windows; both clip a held finding's text to 512 characters (`160/640` BP1 to BP4) |
 | `datescan`, `spellscan`, `wrapscan`, `stampscan`, `sizescan` | an over-long line truncated | 8 KiB per line | the tail past 8 KiB is not read; each counts it as `over-long line(s) scanned truncated` (`sizescan` does not: its patterns sit at line start). `datescan` and `wrapscan` also fail closed: a content line past the cap is a finding (`over-long-line`, or a wrap finding), exempted by a marker in the read part or an ignore glob (`160/370` BL1); `spellscan` and `stampscan` only count it |
 | `licenscan` | a file truncated | 8 MiB per file | the rest of the file is not read, counted as `file(s) over 8 MiB scanned truncated` |
 | `pins`, `floorfleet`, `signfleet` | a child's config file refused over a cap | 2 MiB per file | the file is not read; each warns |
@@ -1472,8 +1472,14 @@ held whole; no more than `MAX_MATERIALIZED_FINDINGS` (50,000) findings are built
 and every one past that is **counted** and printed (`…and N more broken link(s)`,
 plus `--json`'s `findings_over_cap`), so the headline total and the exit code
 stay true. The count prints on every run, a known `0` included, as in the other
-guards' summaries. Each distinct
-`(directory, link path)` is resolved against the disk once per scan.
+guards' summaries. Each held finding carries at most 512 characters of target
+and of detail, so the cap's byte budget holds for long links too (`160/640`
+BP4). Each distinct
+`(directory, link path)` is resolved against the disk once per scan, up to
+50,000 memo entries; past that a pair is resolved again. Named residuals
+(BP11): a link over 4 KiB can be lost at a window cut on a line longer than
+256 KiB, the overlap being 4 KiB, and the basename index behind `suggest` still
+grows with the tree, not the file.
 
 ### Usage
 
@@ -2209,15 +2215,25 @@ were written and can never come clean without falsifying the record —
 as a path argument is always scanned.
 
 **Bounded on any single file** (`110/120`): a file is streamed line by line, not
-held whole, and an overlong line is scanned in overlapping windows. No more than
-`MAX_MATERIALIZED_FINDINGS` (50,000) findings are built; every one past that is
+held whole, splitting on every line end Python's `splitlines()` honours (lone
+CR, form feed, U+2028 and the rest, CRLF as one), so a lone-CR file is read line
+by line too (`160/640` BP1, BP6). Only a stretch of 256 KiB with no line end of
+any kind is scanned in overlapping windows. No more than
+`MAX_MATERIALIZED_FINDINGS` (50,000) findings are built, each holding at most
+512 characters of target and of detail (longer text is cut and says how much,
+BP4); every one past that is
 **counted** and printed (`…and N more finding(s)`, plus `--json`'s
 `findings_over_cap`), so the headline total and the exit code stay true. The
 count prints on every run, a known `0` included, as in the other guards'
-summaries. **Named residual**: on a line
+summaries. A token is resolved against the disk once per file, up to 50,000
+memo entries. The scheme-URL pattern runs in linear time on any line (BP9).
+**Named residuals**: on a line
 longer than 16 KiB the placeholder/URL/link-destination blanking is applied in one
 pass per pattern rather than re-run after each blanked span, which differs only
-for adversarial nesting such as `<a <b> c>`.
+for adversarial nesting such as `<a <b> c>`. On a windowed line, an allow marker
+or a stub cue reaches only the window it sits in, so a marker at one end of a
+256 KiB line does not exempt a path at the other (BP5), and a path token over
+4 KiB can be lost at a window cut, the overlap being 4 KiB (BP11).
 
 **Two shapes it handles rather than reports** (`320/010` class C, `320/170`;
 residuals named by the `160/490` cold pass). A brace group such as

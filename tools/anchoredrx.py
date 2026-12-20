@@ -67,9 +67,10 @@ class AnchoredRx:
     def flags(self) -> int:
         return self.original.flags
 
-    def finditer(self, line: str) -> Iterator["re.Match[str]"]:
-        pos = 0
-        for run in self._run.finditer(line):
+    def finditer(self, line: str, pos: int = 0) -> Iterator["re.Match[str]"]:
+        """`pos`, as `Pattern.finditer`'s: no match starts before it, and
+        `\\b` still sees the real character before it."""
+        for run in self._run.finditer(line, pos):
             end = run.end()
             if end < pos or not line.startswith(self._literal, end):
                 continue
@@ -82,5 +83,5 @@ class AnchoredRx:
             yield m
             pos = m.end()
 
-    def search(self, line: str) -> "re.Match[str] | None":
-        return next(self.finditer(line), None)
+    def search(self, line: str, pos: int = 0) -> "re.Match[str] | None":
+        return next(self.finditer(line, pos), None)

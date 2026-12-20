@@ -1808,5 +1808,71 @@ class PathscanVerdict(ThreeStateVerdict, unittest.TestCase):
         self.assertEqual((0, "blocked"), (rc, doc["verdict"]))
 
 
+
+class LineEndsAndWindows(unittest.TestCase):
+    """160/640: the streaming reader splits where `splitlines()` splits (BP1,
+    BP6), a continuation window never re-takes the fence verdict and the
+    nested blanking on an ordinary line is exact (BP8), and a held finding's
+    text is clipped (BP4). Windows shrunk so fixtures stay small; the
+    constants are read at call time."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def _scan(self, text, **sizes):
+        md = self.tmp / "a.md"
+        md.write_bytes(text.encode("utf-8"))
+        patches = [mock.patch.object(ps, k, v) for k, v in sizes.items()]
+        for p in patches:
+            p.start()
+        try:
+            return ps.scan_file(md, self.tmp, ps.Tally())
+        finally:
+            for p in patches:
+                p.stop()
+
+    SMALL = dict(READ_CHUNK_BYTES=100, LINE_WINDOW_BYTES=100,
+                 LINE_WINDOW_OVERLAP=10)
+
+    def test_a_lone_cr_file_reads_line_by_line_past_a_top_fence(self):
+        """BP1: a fence at the top of a long lone-CR file silenced it all
+        (60,000 findings became 0, exit 1 became 0)."""
+        text = "```\rcode\r```\r" + "".join(
+            f"See tools/ghost{i}.py here.\r" for i in range(40))
+        got = self._scan(text, **self.SMALL)
+        self.assertEqual(list(range(4, 44)), [f.line for f in got])
+
+    def test_a_form_feed_before_lf_is_two_line_ends(self):
+        """BP6: `splitlines()` counts `\\x0c\\n` as two line ends."""
+        got = self._scan("intro\x0c\nSee tools/ghost.py here.\n")
+        self.assertEqual([3], [f.line for f in got])
+
+    def test_crlf_is_one_line_end_even_across_a_chunk_cut(self):
+        body = "".join(f"See tools/ghost{i}.py ok.\r\n" for i in range(30))
+        got = self._scan(body, **self.SMALL)
+        self.assertEqual(list(range(1, 31)), [f.line for f in got])
+
+    def test_a_continuation_window_never_reopens_a_fence(self):
+        """BP8: a later window that starts with a fence run must not toggle
+        the fence; if it did, the next line would be read as code."""
+        line = "a" * 90 + "```" + "b" * 300
+        got = self._scan(line + "\nSee tools/ghost.py here.\n", **self.SMALL)
+        self.assertEqual([2], [f.line for f in got])
+
+    def test_nested_blanking_is_exact_on_an_ordinary_line(self):
+        """BP8: below the 16 KiB threshold the blank-and-rescan loop runs;
+        one pass leaves `<a     c>` behind."""
+        self.assertEqual(" " * 9, ps._strip_non_candidates("<a <b> c>"))
+
+    def test_a_held_finding_is_clipped(self):
+        """BP4: a held finding carried its whole token twice."""
+        f = ps.Finding("a.md", 1, "missing-path", "x" * 5000, "y" * 5000)
+        self.assertLessEqual(len(f.target), ps.MAX_HELD_TEXT_CHARS + 20)
+        self.assertLessEqual(len(f.detail), ps.MAX_HELD_TEXT_CHARS + 20)
+        self.assertIn("(+4488 chars)", f.target)
+        self.assertEqual("tools/a.py",
+                         ps.Finding("a.md", 1, "missing-path", "tools/a.py", "d").target)
+
 if __name__ == "__main__":
     unittest.main()

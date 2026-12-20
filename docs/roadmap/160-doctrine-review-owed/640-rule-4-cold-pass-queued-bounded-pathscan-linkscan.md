@@ -34,3 +34,21 @@
             file in enforced linkscan and leakscan) predates the delta and is
             new on record. Findings are the principal's to decide (rule 3);
             nothing was applied.
+      - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BP1 BP2 BP3
+        BP4 BP5 BP6 BP8 BP9 BP10 BP11 — pathscan's reader ends a line wherever
+        `splitlines()` does, so a lone-CR file is read line by line and a
+        form feed before LF counts twice again (BP1, BP6); linkscan's and
+        leakscan's readers do the same, so a line-scoped marker stays on its
+        line (BP2; secretscan, conflictscan and datescan still split on LF
+        alone, unprobed, and the README table says so); linkscan carries
+        code-span state from one window to the next, so a cut inside a span
+        drops no link (BP3); both tools clip a held finding's text to 512
+        characters (BP4); the README and docstrings name the per-window reach
+        of a marker or stub cue (BP5) and the 4 KiB token and basename-index
+        residuals (BP11); tests pin a continuation window that starts with a
+        fence and the exact nested blanking (BP8); the scheme-URL pattern runs
+        through `anchoredrx` in linear time, out of `KNOWN_QUADRATIC` (BP9);
+        BP10 (a) and (d) were already true at the code of the day (the
+        docstring names the registry entry; BL3's dedupe landed at
+        `368b8d17`), (b) and (c) are corrected in the README and `GUARDS.md`.
+        Re-check owed, in a drain he orders.

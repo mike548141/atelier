@@ -951,5 +951,62 @@ class OverlongLineSeam(unittest.TestCase):
         self.assertEqual(2, len(json.loads(buf.getvalue())["findings"]))
 
 
+
+class LineEndsAndSpans(unittest.TestCase):
+    """160/640: lone CR ends a line, so a marker stays on its line (BP2); a
+    window cut inside a code span drops no link (BP3); a held finding is
+    clipped (BP4)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def _json(self, text):
+        import contextlib
+        import io
+        import json
+        (self.tmp / "a.md").write_bytes(text.encode("utf-8"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = linkscan.main(["--root", str(self.tmp), "--json", str(self.tmp)])
+        return rc, json.loads(buf.getvalue())
+
+    def test_a_marker_on_a_lone_cr_line_exempts_that_line_only(self):
+        rc, doc = self._json("[a](gone1.md) <!-- linkscan:allow: fixture -->\r"
+                             "text\r[b](gone2.md)\r")
+        self.assertEqual(1, rc)
+        self.assertEqual([(3, "gone2.md")],
+                         [(f["line"], f["target"]) for f in doc["findings"]])
+
+    def test_lone_cr_and_crlf_twins_agree(self):
+        text = "# Head\n[a](gone1.md)\nok <!-- linkscan:allow: fixture -->\n[b](#head)\n"
+        lf = self._json(text)[1]["findings"]
+        for eol in ("\r", "\r\n"):
+            with self.subTest(eol=eol):
+                got = self._json(text.replace("\n", eol))[1]["findings"]
+                self.assertEqual(lf, got)
+
+    def test_a_window_cut_inside_a_code_span_drops_no_link(self):
+        from unittest import mock
+        unit = "`code span` [x{i}](missing{i}.md) "
+        for pad in range(0, 24, 3):
+            with self.subTest(pad=pad):
+                line = "p" * pad + "".join(unit.format(i=i) for i in range(60))
+                want = sorted({d for _n, d in linkscan.iter_links(line + "\n")})
+                (self.tmp / "a.md").write_text(line + "\n")
+                with mock.patch.object(linkscan, "READ_CHUNK_BYTES", 64), \
+                        mock.patch.object(linkscan, "LINE_WINDOW_BYTES", 300), \
+                        mock.patch.object(linkscan, "LINE_WINDOW_OVERLAP", 80):
+                    got = sorted(d for _n, d in
+                                 linkscan.iter_links_from_path(self.tmp / "a.md"))
+                self.assertEqual(want, got)
+                self.assertEqual(60, len(got))
+
+    def test_a_held_finding_is_clipped(self):
+        f = linkscan.Finding("a.md", 1, "missing-file", "x" * 5000, "y" * 5000,
+                             "z" * 5000)
+        for text in (f.target, f.detail, f.suggest):
+            self.assertLessEqual(len(text), linkscan.MAX_HELD_TEXT_CHARS + 20)
+
 if __name__ == "__main__":
     unittest.main()
