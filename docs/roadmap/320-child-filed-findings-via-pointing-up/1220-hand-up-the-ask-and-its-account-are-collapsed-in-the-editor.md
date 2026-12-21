@@ -26,9 +26,11 @@
       A child memory that says every text message stays visible in this view
       is wrong as of this screenshot.
 
-      **What the child did, pending the house's answer:** nothing silent. The
-      reporting session told the principal, and puts no further ask in the
-      device until he or the house says how asks should travel in this view.
+      **What the child does, pending the house's answer:** it keeps following
+      the rule as written (account as text, then the device). The reporting
+      session first told the principal it would stop using the device; he
+      corrected that at once, verbatim: *"No that is against DOCTRINE
+      JESUS"*. A rule that looks broken is reported here and still followed.
 
       **For the house to decide:** how an ask reaches the principal when the
       chat view collapses text between tool calls and minimises the device,
