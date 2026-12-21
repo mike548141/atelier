@@ -67,3 +67,13 @@
         ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3 (off-tier, formed no finding); sibling and review log
         folded into the brief:
         [verdict, reconcile, folded sibling and review log](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md).
+  - **Weakened pass: the principal picked a top-up (2026-12-21, drain session
+    ae7a4122, AskUserQuestion; options Claude's):** *"Top-up live checks only"*.
+    The pass ran on the API credit lane, which cannot read live systems or run
+    commands outside its sandbox, though this brief needs both. One laptop pass
+    in the next drain he orders runs only the checks the API pass could not, and
+    its reviewer is asked whether the top-up is enough or a full re-run is owed.
+    His words beside it, verbatim: *"I find your sending review work to the API
+    that it cant possibly do a proper job of because it requires access to
+    infomation and the ability to run things that the API based cant do"*.
+    Needs his yes to start (Fable).
