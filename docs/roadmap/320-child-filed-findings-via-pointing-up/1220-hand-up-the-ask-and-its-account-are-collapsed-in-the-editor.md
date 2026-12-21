@@ -1,0 +1,37 @@
+- [ ] 🎯 **Hand-up: in the editor's chat view the principal no longer sees the ask: the account is shown as a one-line summary and the question device opens minimised.** Reported 2026-12-21 by a private child's session, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+
+      A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
+      It reports that a house rule no longer works as written, with evidence.
+
+      **The rule.** `COMMUNICATION.md` § *Asking for a ruling* (and the floor's
+      *Asking* bullet): write the account out as text first, then put the choice
+      in the harness's question device in the same turn.
+
+      **What the principal saw (his screenshot, 2026-12-21 06:22 UTC, Claude
+      Code in VS Code, focus view on):**
+      - each text message written between tool calls is shown as a single
+        "· summary" line that rewrites the account in one sentence, so the
+        options, their costs and the recommendation are not on screen;
+      - the question device itself sits at the bottom of the chat, collapsed to
+        its header word (for example "Root cause") with an expand arrow, and
+        "Waiting for your answer…" beside it.
+
+      So the account the rule requires never reaches him, and the question is
+      easy to miss. His words, verbatim: *"Any why do you keep opening
+      questions in a collapsed UI element so I dont see them in recent
+      weeks!!"*.
+
+      **Why it matters.** The rule exists so a ruling is informed
+      (`00-APEX.md`). Followed exactly, it now produces asks he cannot read.
+      A child memory that says every text message stays visible in this view
+      is wrong as of this screenshot.
+
+      **What the child did, pending the house's answer:** nothing silent. The
+      reporting session told the principal, and puts no further ask in the
+      device until he or the house says how asks should travel in this view.
+
+      **For the house to decide:** how an ask reaches the principal when the
+      chat view collapses text between tool calls and minimises the device,
+      for example the whole ask as the turn's final text message (which this
+      view shows in full) with the device after it or not at all; and whether
+      that depends on a view setting the principal controls.
