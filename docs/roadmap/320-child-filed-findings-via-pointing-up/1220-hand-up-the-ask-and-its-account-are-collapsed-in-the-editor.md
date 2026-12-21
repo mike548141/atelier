@@ -32,8 +32,21 @@
       corrected that at once, verbatim: *"No that is against DOCTRINE
       JESUS"*. A rule that looks broken is reported here and still followed.
 
-      **For the house to decide:** how an ask reaches the principal when the
-      chat view collapses text between tool calls and minimises the device,
-      for example the whole ask as the turn's final text message (which this
-      view shows in full) with the device after it or not at all; and whether
-      that depends on a view setting the principal controls.
+      **The cause, read 2026-12-21 (extension 2.1.353 and the transcripts):**
+      - *The account.* Text written just before a tool call can come back from
+        the service as a short summary, not the text. The transcript holds only
+        the summary, so no view setting can bring the original back. Of 835
+        asks in 45 days of transcripts, 362 had only a summary before them,
+        449 had full text and 24 had nothing. The earliest seen is 2026-10-25;
+        older transcripts were not read. What decides which text is summarised
+        is not known.
+      - *The device.* The extension opens a question folded when the message
+        box holds text or other input, or dictation is on, as the question
+        arrives; otherwise it opens unfolded. Read from the minified code, not
+        tested. No setting for it was found.
+
+      **For the house to decide:** the principal wants the cause fixed, not the
+      rule worked around. Both causes are in the vendor's product, so: whether
+      to report them to the vendor, and whether the device should also carry the
+      full account meanwhile, which the floor's "the device carries the choice
+      alone" forbids today.
