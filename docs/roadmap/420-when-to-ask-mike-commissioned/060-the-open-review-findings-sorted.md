@@ -317,8 +317,8 @@
         Left for a later run: groups 4, 5, 7, 11 (less `CB1`) and 12, and the held list.
       - **Progress, 2026-12-27 (queue run 79165f65, Opus 5.6 orchestrating Opus workers, no
         review run).** On `main`, each id's outcome on its own 160 item: group 4; group 12;
-        the parts of group 5 that need neither `skills/review/` nor `ccfleet`; and the first
-        half of group 7 (`340`, `410`, `420`, `750`, `860`, `997`, `1130`, `1180`, `1190`).
+        the parts of group 5 that need neither `skills/review/` nor
+        `ccfleet`; and group 7, less what each item calls deferred.
         Every repair's re-check is owed, in a drain he orders.
         - 🚩 **Written and not yet on `main`: every repair that edits
           `docs/method/REVIEW.md`** (`230`, `710`, `780`, `999`, `1210`, `1280`, `1460`, `1490`, `2030`). The
