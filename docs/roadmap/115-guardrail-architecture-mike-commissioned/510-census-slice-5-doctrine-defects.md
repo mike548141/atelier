@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Defects the enforcement census found in slice 5.** Found
+- [x] 🔎 **Defects the enforcement census found in slice 5.** Found
       2026-11-23 UTC by `020/220` slice 5
       (`docs/method/census/2026-11-23-1651-reach-secrets-signing-storage-toolbox-session-open.md`);
       reported, not fixed in passing. The signing finding is `115/520`.
@@ -38,3 +38,10 @@
       Cold pass queued as `160/1750`. **Still open:** item 2 (which commit
       "boundary" names) and item 7 ("posture" in two senses), both naming
       choices.
+      ✅ **Items 2 and 7 done 2026-12-27** (queue run 79165f65), wording only; nothing is
+      left on this item. 2: `SIGNING.md` § *The adoption boundary* now says the boundary is
+      the first signed commit and the value written in `SIGN_BOUNDARY` is its parent, with
+      why (`signscan` leaves the named commit out) and atelier's own pair. Neither commit
+      changed, nor did `ci.yml`. 7: `SECRETS.md` § *The boundary's posture* says which
+      sense it uses and names the other, and `GLOSSARY.md` gains a *Posture* entry for the
+      three uses. review: not warranted — it states what the code already does.
