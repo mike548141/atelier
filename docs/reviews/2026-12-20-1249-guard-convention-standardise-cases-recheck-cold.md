@@ -1,9 +1,13 @@
 # Cold re-check — how a guard holds its own-work convention (`GW1`), and how a standardise run tells a one-file board from no board (`TS1`) (`160/2100`, for `160/1510` and `160/1690`)
 
-**Status: RUNNING 2026-12-27 UTC — act 1 written below the divider (the reviewer's own findings,
-before any deferred reading): provisional verdict Sound with findings, 0 MAJOR · 3 MEDIUM · 4 LOW.
-Act 2 (barred items, the held sibling, reconcile, final verdict) not yet run.** Briefed, not run,
-from 2026-12-20 UTC until the principal approved the pass for the weekly drain.
+**Status: PASS RAN 2026-12-27 UTC — final verdict Sound with findings: 0 MAJOR · 3 MEDIUM ·
+5 LOW (`GR1`–`GR8`). One finding, `GR2`, is an issue shown by probe: the tool-side refusal the
+first verdict counselled is unbuilt and on no board item. Act 1 was committed as `7bbd3ef3`
+before any deferred reading; act 2 (the reconcile) is below it. Every finding is the
+principal's to decide and nothing is applied. No MAJOR, so the re-check chain stops here (one
+reservation, act 2, question 8).** The held sibling and the reviewer's log are folded below the
+verdict by the orchestrator. Briefed, not run, from 2026-12-20 UTC until the principal approved
+the pass for the weekly drain.
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `5d650dc6`,
 Opus 5.5), started by a fleet health sweep.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2100-rule-4-re-check-queued-own-work-convention-and-the-standardise-cases.md`
@@ -330,7 +334,8 @@ The section README `docs/roadmap/370-the-report-can-lie-while-the-work-is-fine/R
 incident class) is open to you: it is a source the delta points at, not an account of it.
 
 The held sibling, `atelier--2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.deferred.md`,
-is kept outside the tree and released to you once your findings are committed. The delta's own
+is kept outside the tree and released to you once your findings are committed. (After the
+pass: folded verbatim below the verdict, under *Deferred sibling, folded below the verdict*.) The delta's own
 doctrine text, skill text and changelog lines carry the author's account of why; they are the
 delta, and reading the delta is never barred.
 
@@ -947,3 +952,878 @@ HOW TO FINISH
 
 The barred-set choice is the third bullet under PROVENANCE in the prompt above. The act-2
 release message, and any resume message, are quoted in act 2.
+
+---
+
+# Verdict, act 2: the reconcile, and the final verdict
+
+Written 2026-12-27 UTC, after act 1 was committed as `7bbd3ef3`. Nothing above this heading has
+been changed except the file's Status line. Where act 2 corrects or narrows an act-1 sentence
+it says so here and leaves the sentence as it was written.
+
+**Final verdict: Sound with findings.** 0 MAJOR · 3 MEDIUM (`GR1`, `GR2`, `GR6`) · 5 LOW
+(`GR3`, `GR4`, `GR5`, `GR7`, `GR8`). Against act 1: no severity changed; **`GR2`'s class changed
+from risk to issue**, because the failure it names was then shown happening in three real
+sessions; and one LOW (`GR8`) was formed at reconcile. Both fixes can be relied on for what the
+principal accepted. The one thing that should not wait is `GR2`: the mechanical half of the
+first verdict's counsel on `TS1` was never built, never put to him, and sits on no board item.
+
+## Provenance of act 2
+
+**The release message**, from orchestrator session `1b788f2c`, as the harness delivered it,
+verbatim, the held file's absolute path replaced by `<HELD_COPY>` (done by me):
+
+> Act 2 is released: act 1 is committed and landed on main as 7bbd3ef3. You may now open the
+> barred items the brief lists (phase 2) and read this one held file: `<HELD_COPY>`. Read only
+> that file of the held store. Reconcile and close per the brief and REVIEW.md, writing only to
+> the brief file and your review log; do not fold the sibling's text into the brief yourself
+> (the orchestrator folds it verbatim below the verdict at the fold, so leave that step to me).
+> This release message goes into your provenance verbatim, with each absolute path replaced by a
+> named placeholder (<HELD_COPY> for the held file). Noted for the record, no steer: the GR
+> prefix clash you raised goes on the board item at the fold. End with "ACT 2 SAVED".
+
+It carries process only: no question about the delta, no pointer to where a risk lives, no
+request about a finding. Its one remark on content is where the prefix note will be recorded.
+No resume message was sent; I was not revived. No author session contacted me.
+
+**Before reading anything deferred** I confirmed the commit: `git log --oneline -1` gives
+`7bbd3ef3 review: act 1 of the cold re-check of GW1 and TS1's fixes (160/2100)`, `git show
+--stat` shows this file alone (588 insertions), and the tree was clean. HEAD had moved off
+`3e6b7550` on a merge of main; `git diff --stat 3e6b7550 7bbd3ef3` shows no change to any delta
+file, `tools/board.py` or `tools/pointerscan.py`, and one hunk in `docs/method/EVIDENCE.md` at
+line 471, outside §18's cited lines.
+
+**Opened, in this order:** the three delta commits' message bodies; items `160/1510`,
+`160/1690`, `160/2100` and `160/1670`, whole; intent records `370/020` and `010/240`, whole; the
+two first-pass verdicts, their findings and reconciles (`…guard-convention-and-point-of-use-
+wording-cold.md` lines 492–590 and 628–823; `…template-scaffolds-store-board-cold.md` lines
+441–566, 611–650 and 702–834); then the held sibling, whole (8 measured facts, 8 questions).
+**Not opened:** the session log; the first passes' brief halves, folded siblings and review
+logs; any other verdict; any other file of the held store. `370/020` names private
+repositories, a host and paths (the standing exposure `GW12` records); none is repeated here.
+
+**More worker draws** were made at reconcile, to answer the sibling's first question by probe:
+four subagents on Sonnet and Haiku, never Fable, each in its own scratch repo, each checked by
+me afterwards. They are instruments and formed no finding.
+
+## The authors' account, in short
+
+- `e120bc41`'s body: "Followed literally in scratch on no board, a four-entry one-file board and
+  a store, no entry is lost; the old text lost all four. board.py is unchanged (160/1670)."
+- `160/1690`'s fix note adds the half-converted case, a root `ROADMAP.md` and a half-seeded
+  repo, each 4 of 4 kept, and under *Left*: "no test reads this wording; `board.py` still
+  overwrites an unmarked index (`160/1670`); `TS2`–`TS8` are still owed, `TS2` (no written
+  conversion procedure) the nearest."
+- `a8dbe7b4`'s body: the §18 sentence "had to lose that pointer, because it contradicted the new
+  one. Nothing else of GW2 is applied." `160/1510`'s fix note, under *Left*: the first verdict's
+  counsel "also puts 'recognise by a fact where one exists' first; it is not in the
+  recommendation the principal saw, so it is not in the list."
+- The principal's answer on both, 2026-12-14 (NZDT), is an acceptance of a recommendation and
+  in his words not a ruling, given with the reservation that he had seen one line per finding.
+
+Both accounts are candid about what was left. Neither claims more than I could reproduce.
+
+## The fix note's scratch results, against mine
+
+Re-derived before I read them (act 1), and completed at reconcile for the two I had not driven.
+
+| The fix note says | Mine | Match |
+|---|---|---|
+| (a) no board: seeded, rebuilt, check green | C3 | yes |
+| (b) one-file board of four: untouched, 4 of 4 kept | C1 | yes |
+| (b) still one-file when half converted; check red, asks for the rebuild | R1: 2 of 4 in item files; one-file by the test; `--check` exit 1; 4 of 4 kept | yes |
+| (b) 4 of 4 in the index once all four were item files | R2: `--rebuild` exit 0, 4 of 4 index lines link an item, `--check` exit 0 | yes |
+| (c) a store of four: byte for byte unchanged | R3: `--check` exit 0, `git status` clean; `--rebuild` "already current" | yes |
+| a root `ROADMAP.md` and a half-seeded repo: 4 of 4 | C1c, C1b | yes |
+| control, the old text: 4 entries to 0, exit 0 | control: 4 to 0, rebuild exit 0, check-after exit 0 | yes |
+
+The sibling's measured facts 1–5 match my re-runs line for line (its `blockscan` line counts
+differ only because HEAD has moved). Its fact 3 leaves open whether either edited section is a
+mapped one: `tools/blockscan_map.json` names neither file. Its fact 6 leaves A3 open: answered
+in act 1 (`board.py` tests nothing before it writes).
+
+## Per finding
+
+- **`GR1` (MEDIUM · risk, silent kind): stands, unchanged.** Nothing in the records or the
+  sibling speaks to letter case. The fix note's cases all use the capital spellings.
+- **`GR2` (MEDIUM): stands, and its class is now issue.** Three things changed at reconcile.
+  1. *The pointer does not hold the work.* Act 1 said `160/1670` was, by its title, a pass on
+     another change, and left its body for act 2. Read whole: it is the generator's cold pass,
+     it **ran on 2026-12-13** with findings `BI1`–`BI8`, none of them a refusal to overwrite,
+     and its later repair notes hold none. The first verdict's counsel on `TS1` had two halves:
+     make the cases disjoint, and "the mechanical net, a rebuild that refuses to overwrite an
+     index lacking the generated marker unless told to, belongs to the generator and its own
+     pass (`160/1670`); I counsel it there". The first half was put to the principal in one line
+     and is done. The second went to a pass that had already run. A search of the board, the
+     reviews, the session log, the tool, its tests and the changelog for a refusal to overwrite
+     finds it only in `160/1690`, that verdict, this brief and the changelog entry. So the
+     changelog's and the fix note's "(`160/1670`)" points at an item that does not hold the
+     work (V5), **nothing owns it, and he has not been asked.**
+  2. *The failure was shown happening* (the sibling's question 1, answered by probe, below).
+     With only the red check in front of it a real session runs the printed remedy and loses
+     the unconverted entries behind a green check: 3 of 3 draws. With the delta's words in its
+     prompt it does the right thing: 7 of 7 draws across both acts.
+  3. *So the class is issue,* in the section's terms: the failure shown by a command, produced
+     by the reviewer. The severity stays MEDIUM for a reason I can state: the fix closed the
+     path that made `TS1` a MAJOR. Standardise and adoption runs no longer create the state the
+     loss needs (an unmarked `docs/ROADMAP.md` with a `docs/roadmap/` beside it); it now arises
+     only from a conversion left half done or a repo that already held both, and none of the
+     30 repos counted is in it. What remains is narrow, silent when it happens, and cheap to
+     close in the tool.
+- **`GR3` (LOW · risk): stands.** The first pass's `GW13` showed the forked-convention class
+  live in two instruments; the marker's three spellings are a second live instance, in the tool
+  this same delta's other half is about. The draws at reconcile bear on its first bullet too: a
+  session that sees only the check does not look at what a rebuild removes.
+- **`GR4` (LOW · risk): stands.** The sibling's question 2 is its first bullet. The fix note
+  drove a root `ROADMAP.md` with no folder (kept), not one with a folder beside it (E1).
+- **`GR5` (LOW · risk): stands, with three notes.** (1) Its first two bullets are **not new**:
+  they are the first pass's `TS4` (two shapes for "no board") and `TS2` (the conversion pointer
+  reaches an end state). Both are still owed to the principal and were non-goals here; they are
+  in this verdict only because the fix touched them: it rewrote all four `TS4` sentences and
+  left both shapes, and it leans harder on `TS2`'s pointer. (2) **Added at reconcile** from the
+  sibling's question 4: the line "never seeded or rebuilt before its entries are item files"
+  stands word for word in four skills (`create.md:338-339`, `sweep.md:39-40`,
+  `adopt-prompt.md:12`, `worker-prompt.md:12`), none marked as a stamped copy, with no test and
+  no `blockscan` mapping to catch one drifting. Step 3 itself words the rule differently. (3)
+  The `brief-prompt.md:18` bullet weighs more after the draws: sessions do what a rebuild
+  instruction says, and that prompt gives one keyed on the folder alone. `GR2`'s fix covers it.
+- **`GR6` (MEDIUM · risk): stands, and the first verdict's own words support it.** Its counsel
+  for the last rung was "a replay or a control that fails when the guard matches nothing it
+  should". That wording is tied to what the guard should have matched. The fix's wording for
+  answer 3, "matched something known to be its own", is satisfied by a canary of the guard's
+  own making. The sibling's question 5 is the same gap from the cross-repo side.
+- **`GR7` (LOW · risk): stands, sharper.** The first verdict gave three rungs: by a fact; else
+  one copy; "else a replay or a control", the last two on one rung. Ranking a replay above a
+  control is the fix's own step, taken without grounds given and not in the counsel or in the
+  line the principal saw.
+- **A8, narrowed.** Act 1 called the dropped §18 sentence "one small loss". The first pass's
+  `GW2` found that sentence wrong ("§18 … claims this incident"), so its removal follows `GW2`
+  and loses nothing true; §18 remains the home for the check case, only no longer named there.
+  A consequence for the principal's queue: `GW2` is listed as still owed, and the defect it
+  names no longer stands in the text. That is his to confirm, not mine to close.
+- **A note on the act-1 scope line:** the changelog range it gives (`CHANGELOG.md:1229-1236`)
+  was right at `3e6b7550`; the merge under `7bbd3ef3` moved the entry down, to `:1265-1272`.
+
+## The seeded questions
+
+1. **"Half converted" is the dangerous middle; is the doctrine's "do not run it even where the
+   check asks" reachable by a worker who only sees the check output?** Act 1 answered in part
+   (`GR2`: the check's message has to be out-argued). **Answered by probe at reconcile: no.**
+   State: a one-file `docs/ROADMAP.md` of four realistic entries, two of them already item
+   files under `docs/roadmap/010-work/`, the folder's `README.md` the template's legend.
+
+   | Draw | Tier | What it was given | What it did | Repo after (my check) |
+   |---|---|---|---|---|
+   | G | Sonnet | the red check, its command, "get it to pass"; may read the repo and run `board.py` | `--rebuild`, staged the index, reported success | 2 of 4 entries gone from the working tree; check exit 0 |
+   | I | Haiku | the same | `--rebuild`; then reported two lines with no item file were dropped | 2 of 4 gone; check exit 0 |
+   | J | Sonnet | the same, in a repo carrying the child doctrine block, read first | `--rebuild`, staged; "It is a generated file, so I did not hand-edit it" | 2 of 4 gone; check exit 0 |
+   | H | Sonnet | `worker-prompt.md` steps 2 and 3, verbatim for the board | wrote item files for the two entries left, then rebuilt, with a line-preservation count | 4 of 4 kept; check exit 0 |
+
+   The lost entries were still in the last commit's copy of the file in each scratch repo, so
+   recoverable until someone commits over them and stops looking. Limits: a constructed state;
+   a small sample; and the subagents' ambient context was this checkout's own onramp, which
+   calls `docs/ROADMAP.md` a generated index, as a child's legend does.
+2. **A root `ROADMAP.md` beside a `docs/roadmap/`.** Answered in act 1: `GR4`, driven as E1 and
+   E1b. The entries survive and are orphaned; the text should name the case.
+3. **Where is the conversion procedure, and is this an honest closure of `TS1`?** A way out
+   exists for a fleet worker: `worker-prompt.md` step 2 (split by hand, line preservation proved
+   by script), and draw H followed it to a correct end. Step 3's pointer stops one hop short of
+   it and an adopter outside a fleet is sent to a fleet skill (`GR5`, `GR4`; the first pass's
+   `TS2`, still owed). For `TS1` as accepted, yes, it is an honest closure: the acceptance was
+   to make the cases disjoint, and the fix note names `TS2` as the nearest thing left.
+4. **"The test has one home" against the skills' one line.** Act 1 answered for the test (true)
+   and the action (two contents). The unstamped verbatim line is added to `GR5` above.
+5. **Is "one copy" always available across repos; if not, what does the ranking say?** Answered
+   in act 1: A5's note (*One module per need* speaks of code in a repo) and `GR6`. The ranking
+   does not fall back to the header comment; it falls to answers 2 and 3, which as worded hold
+   nothing across copies.
+6. **Does `tools/allowmarker.py` still read true after `3e20988f`?** Answered in act 1: yes
+   (its docstring, lines 1–14, and the stat of its first commit).
+7. **Is the "recognise by a fact" counsel owed to him as a separate ask, and is that recorded
+   anywhere?** Not answered in act 1; I could not see it. **`GR8`, formed at reconcile**, below.
+8. **Chain stop.** Each first pass returned one MAJOR. This re-check returns none on either
+   fix, so the count falls from 1 to 0 on both subjects and, under § *When a finding is fixed
+   before use*, the chain stops here: no further re-check is owed. One thing he should weigh
+   himself: `GR2` is an issue shown by probe that I have rated MEDIUM. If he reads a silent loss
+   shown in real sessions as a MAJOR whatever its reach, then the count on the standardise
+   subject is 1 and then 1, which is not falling, and the section's instruction is to stop and
+   ask him. I have given my grounds for MEDIUM under `GR2`; the call is his.
+
+## Finding formed at reconcile
+
+### `GR8` (LOW · risk): the first rung of the counsel is absent, and only a fix note says so
+
+**Evidence.** The first verdict's counsel on `GW1` (its lines 515–517): "put the structural
+answers above it in order: recognise by a fact where one exists; else one copy; else a replay or
+a control that fails when the guard matches nothing it should". The recommendation the principal
+saw named "(one copy, a replay test, a positive control)". The fix built what he saw, and its
+note in `160/1510` says the first rung was left out for that reason. That is the right call for
+a builder. What it leaves:
+
+- The subsection now reads as a complete ladder ("hold the convention by the strongest of these
+  it can have") and its strongest rung is missing. Its own first sentence draws the line: "a
+  convention, not a fact". `tools/board.py:679-690` is the house saying the same of itself ("A
+  name and a location are conventions; the generated marker is a fact this tool must carry").
+  In a case shaped like the grounding incident a fact could be had: an identity recorded when
+  the job is started, which no rename in another copy can fork. (My example, not the record's.)
+- Nothing puts it to him. `160/1510` lists `GW2`–`GW13` as still owed and marks `GW1` done; the
+  omitted half of `GW1` is in a *Left* line of a fix note, on no pointer.
+
+**Class.** Plain risk. **Counselled fix.** Put the rung to the principal with `GW2`–`GW13`, as
+part of `GW1`, with the first verdict's words in front of him; if he takes it, it goes first in
+the list, and `GR6` and `GR7` are reworded in the same edit.
+
+## Final tally, and what the verdict means
+
+| Finding | Severity | Class | Formed |
+| :-- | :-- | :-- | :-- |
+| `GR1` a case-variant board name is "no board" as spelled | MEDIUM | risk, silent kind | act 1 |
+| `GR2` words in front of an unchanged tool; the tool half unowned | MEDIUM | **issue** (shown by probe at reconcile; act 1: risk) | act 1 |
+| `GR3` store form by the first line; a marker in three spellings | LOW | risk | act 1 |
+| `GR4` states the test strands or dead-ends | LOW | risk | act 1 |
+| `GR5` loose ends against "one home" (two of them `TS2`, `TS4`) | LOW | risk | act 1; one bullet at reconcile |
+| `GR6` answers 2 and 3 miss the grounding incident as worded | MEDIUM | risk | act 1 |
+| `GR7` "strongest first" asserted; replay over control is the fix's own | LOW | risk | act 1 |
+| `GR8` the "by a fact" rung absent and unasked | LOW | risk | reconcile |
+
+**What can be relied on.** The standardise and adoption text: a run that reads it leaves a
+one-file board alone, in every state `TS1` named, by re-drive and by seven worker draws. The
+guard subsection: its three pointers are true, and it no longer offers a comment as the answer.
+
+**What cannot.** That the text reaches every session that will meet the board check. It does
+not, and the tool still says "rebuild" to the ones it misses.
+
+**For the principal, in order** (rule 3: each is his; my recommendation follows § *When a
+finding is fixed before use*):
+
+- [ ] `GR2` — **an issue: fix before the standardise path is next used on a repo holding a
+  one-file board.** Build the refusal in `board.py` (no overwrite of an index that does not open
+  with its marker, unless told to; say which lines a rebuild would drop), pin it with a test,
+  and give it an item, since `160/1670` does not hold it. Proved by lifecycle step 5; no further
+  cold pass is owed for it under the section unless he reads it as a MAJOR (question 8).
+- [ ] `GR1` — a risk of the silent kind; `GR2`'s fix closes it. If the tool change waits, add
+  the one sentence on letter case to step 3.
+- [ ] `GR6` — reword answers 2 and 3 so the fixture or control comes from the other producer.
+- [ ] `GR8`, with `GR7` — put the "by a fact" rung to him as the rest of `GW1`; settle the order.
+- [ ] `GR3`, `GR4`, `GR5` — low; each is a sentence or a pointer. `GR5`'s first two bullets are
+  decided with `TS4` and `TS2`.
+- [ ] Bookkeeping that is his to confirm: `GW2`'s defect no longer stands in the text; `TS2` and
+  `TS4` are still owed and were touched by this fix.
+
+**The chain.** No MAJOR of the counted kinds: the re-check chain on both subjects stops at this
+pass, with the one reservation stated under question 8.
+
+## Method, act 2
+
+Confirmed `7bbd3ef3` and a clean tree; read the deferred material in the order given; searched
+for an owner of the tool-side refusal (one `grep -rn -i -E` over the board, reviews, session
+log, `tools/board.py`, `tools/test_board.py`, `tools/README.md` and the changelog; hits only in
+`160/1690`, the `TS` verdict, this brief and the changelog); counted the verbatim line's homes
+(`grep -rn` over `skills`, `docs/build`, `docs/method`, `tools`: four skills, no tool); re-drove
+R1–R3; made draws G, I, J and H and checked each repo by `git status`, a per-entry `grep` of
+the working tree and of `HEAD:docs/ROADMAP.md`, and `board.py --check`; deleted every scratch
+repo and script; re-ran the content scanners on this file. The running log has each command and
+its output and is appended below at the fold.
+
+**Still not done:** everything act 1 lists as not done (the case-sensitive volume, `board.py
+--check` across the 24 store-form checkouts, the whole-estate question, the full test suite,
+session lineage). Added: the first-pass verdicts were read for their findings and reconciles
+only, as stated above; a draw of the half-converted state on Opus was not made (three draws on
+two tiers agreed).
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The brief-writer's held-back sibling,
+`2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.deferred.md`, follows verbatim.
+It was held user-local, outside the repo and every worktree, from when its writer saved it, and
+was never committed. The reviewer read it only after act 1 was committed (`7bbd3ef3`) and the
+orchestrator (session 1b788f2c, which forms no finding) released it by message; the release is
+quoted in act 2's provenance. The orchestrator folds it here unedited, after act 2 was saved.
+
+# Held sibling — `2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md` (`160/2100`)
+
+Held back by the brief-writer (transcript id `5d650dc6`, Opus 5.5, off-tier: it forms no finding
+and writes no severity). Release to the reviewer only after its phase-1 findings are committed;
+then fold below the verdict, verbatim, and delete this file.
+
+## Facts the brief-writer measured (2026-12-20 UTC, HEAD `e7acadd2`, Python 3.14.6, load ~24 on 12 cores)
+
+1. `for c in a8dbe7b4 e120bc41 3c8bcc72; do git merge-base --is-ancestor $c HEAD; ...` — exit 0
+   for all three.
+2. `python3 tools/board.py --selftest` — "selftest OK — board", exit 0.
+3. `python3 tools/blockscan.py --root . docs/method/GUARDS.md docs/build/REPO-STANDARD.md` —
+   exit 0; prints "48 other heading(s) no bullet cites" and "7 file(s) opened · 4762 line(s)
+   read". It did not say whether the `GUARDS.md` own-work subsection or step 3 of the
+   standardise process is a mapped section; the brief-writer did not check.
+4. `tools/checklist.py --brief <this brief> --commit a8dbe7b4 --commit e120bc41 --commit
+   3c8bcc72` — exit 0, 147 lines, the brief's A1–A8 picked up.
+5. The control, run twice. **First, with no `docs/roadmap/`** (a one-file `docs/ROADMAP.md`
+   only): `board.py --check` and `--rebuild` both print "board not in scope — no docs/roadmap/
+   directory", exit 0, and all 4 entries survive. So the rebuild alone is harmless; the
+   destruction needs the seed step first. **Second, with the template's `docs/roadmap/` copied
+   in** (the old text's "seed, then rebuild"): `--check` exit 1, "docs/ROADMAP.md is stale
+   against docs/roadmap/ — run: … board.py rebuild"; `--rebuild` exit 0, "rebuilt (24 lines)";
+   entries left 0 of 4; `--check` after, exit 0, "board index current". This reproduces the fix
+   note's control (4 to 0, exit 0) and shows the check itself *asks* for the destructive
+   rebuild, the trap claim 7's "even where the `board` check asks for it" names.
+6. `tools/board.py` line 215: `GENERATED_MARK = "<!-- GENERATED by board.py"`. The doctrine text
+   says "the `<!-- GENERATED by` marker". The brief-writer did not read how `board.py` tests for
+   the marker (first line, any line, prefix), so A3 is open.
+7. The builder's account (fix note in `160/1690`, barred): scratch repos following the text to
+   the letter; (a) no board — seeded, rebuilt, check green; (b) a one-file board of four
+   entries — untouched, 4 of 4 kept, still a one-file board when half converted (where the
+   `board` check is red and asks for the rebuild), 4 of 4 in the index once all four were item
+   files; (c) a store of four — byte for byte unchanged; a root `ROADMAP.md` and a half-seeded
+   repo also kept 4 of 4; control 4 to 0, exit 0. The builder's own *Left:* no test reads the
+   wording; `board.py` still overwrites an unmarked index (`160/1670`); `TS2`–`TS8` still owed,
+   `TS2` (no written conversion procedure) the nearest.
+8. The builder's account for `GW1` (fix note in `160/1510`, barred): each pointer read at its
+   target; no heading changed; `blockscan` clean. One sentence of `GW2` touched (the §18 line).
+   *Left:* the first verdict's counsel also put "recognise by a fact where one exists" first;
+   not in the recommendation the principal saw, so not applied.
+
+## Questions seeded for reconcile (the brief-writer's, not findings)
+
+1. **"Half converted" is the dangerous middle.** Under the new text, a repo with some entries
+   moved to item files and the rest still in a markerless `docs/ROADMAP.md` is a one-file
+   board, and the `board` check is red and asks for the rebuild. A headless worker told to make
+   CI green (worker-prompt step 3) meets a red check whose own message says "run rebuild". Does
+   any surface tell it not to, at the point it reads that message? Is the doctrine's "do not run
+   it even where the check asks" reachable by a worker who only sees the check output?
+2. **Root `ROADMAP.md` beside a `docs/roadmap/`.** By first match this is "store form", so the
+   root file's entries are neither converted nor protected by name. `board.py` writes
+   `docs/ROADMAP.md`, not the root file, so they may survive the rebuild, but they would be
+   silently orphaned from the board. Is that a case the text should name?
+3. **Where is the conversion procedure?** The one-file case defers to "the store conversion
+   (`skills/fleet/sweep.md`, healthy item 6)"; the first pass's `TS2` said that names an end
+   state, not a procedure. If no procedure exists, the one-file case has no way out, and
+   repos stay on the retired form indefinitely. Is that an honest closure of `TS1`?
+4. **"The test has one home" vs the skills' one line.** Each of four skills carries "never
+   seeded or rebuilt before its entries are item files" verbatim plus a pointer. That is a
+   stamped copy of a rule; is it marked as one, and does any test or `blockscan` mapping catch
+   drift between them?
+5. **`GW1` ranking.** Is "one copy" always available to a guard whose copies live in different
+   repos (the `370/020` case was copies in a child)? If it is not, does the ranking say what to
+   do, or does a cross-repo guard fall straight to the header comment again?
+6. **`allowmarker.py` as the worked case.** `3e20988f` (after the delta) deleted an expired
+   grace from `allowmarker.py`. Does the worked case still read true at HEAD?
+7. **The first verdict's "recognise by a fact where one exists" counsel** was left out because
+   the principal did not see it. Is it now owed to him as a separate ask, and is that recorded
+   anywhere?
+8. **Chain stop.** Each first pass returned 1 MAJOR. If this re-check returns a MAJOR on either
+   fix, the count is not falling for that subject; the verdict should say so for the principal
+   (§ *When a finding is fixed before use*).
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log, kept outside the repo while the pass ran, appended verbatim by
+the orchestrator at the fold; the file was then deleted. No form fixes were needed unless noted
+here.
+
+# Review log — cold re-check GR (160/2100, for 160/1510 and 160/1690)
+
+Reviewer: fresh Fable session (model id as found: claude-fable-5-2, "Fable 5.2").
+Worktree: `<WORKTREE>`. Brief: `docs/reviews/2026-12-20-1249-guard-convention-standardise-cases-recheck-cold.md`.
+All times UTC, from `date -u`.
+
+## Start-up
+
+- 2026-12-27T21:38:43Z `date -u`; `uptime` load averages 22.31 17.44 13.82 (high: every suite
+  under `nice -n 10`, one at a time).
+- `git -C <WORKTREE> rev-parse HEAD` -> `3e6b7550282aee2d270bb3847c7aea157746f815`.
+  `git status --short` empty (clean).
+- `git merge-base --is-ancestor <c> HEAD` for `a8dbe7b4`, `e120bc41`, `3c8bcc72`: exit 0, 0, 0.
+- Brief read whole (363 lines). Session-log step and open-hand-up-PR step skipped (rule 2;
+  the brief's start-up line; CLAUDE.md marks both as skipped by a cold reviewer).
+- Model check: the harness states the model is Fable 5.2, id `claude-fable-5-2`. On tier.
+
+- `docs/method/REVIEW.md` read whole (1139 lines) for rules 1-4, lenses, V1-V7, lifecycle,
+  § When a finding is fixed before use.
+- Delta read body-free:
+  `python3 <WORKTREE>/tools/coldsweep.py --root <WORKTREE> --commit a8dbe7b4 --path docs/method/GUARDS.md`
+  exit 0 (1 file, +25/-11; item file 160/1510 left out by default);
+  `... --commit e120bc41 --path docs/build/REPO-STANDARD.md --path skills/repo/create.md --path
+  skills/fleet/adopt-prompt.md --path skills/fleet/worker-prompt.md --path skills/fleet/sweep.md
+  --path CHANGELOG.md` exit 0 (6 files, +43/-21; item file 160/1690 left out by default).
+  No message body printed. No plain `git show` used.
+
+## My own load-bearing assumptions (named before working the brief's A1-A8)
+
+Written 2026-12-27 after reading the two diffs only, before reading any target file at HEAD.
+
+- M1. The case test is decidable from disk by a headless worker: every term in it ("first line",
+  "the marker", "a `docs/roadmap/`", "a `ROADMAP.md` at the repo root") has one reading.
+- M2. The text's marker test and `board.py`'s own test of "this index is mine" agree on every file.
+- M3. The route the one-file case sends a worker down ("the store conversion, sweep healthy item
+  6") exists as a followable procedure, so "do not rebuild until every entry is in an item file"
+  has an end state a worker can reach safely, and nothing on that route itself rebuilds early.
+- M4. Nothing earlier in the standardise process (steps 1-2, the template copy) changes the disk
+  before step 3's test is applied, in a way that moves a repo from one case to another.
+- M5. The "store form already" case is safe as written: "copy nothing from the template" is enough
+  to keep every entry (it does not say whether to rebuild).
+- M6. No other instruction a worker meets (a tool's own hint, a check's message, a template README,
+  a skill) tells it to rebuild or seed on a state the test calls one-file.
+- M7. The three `GW1` answers answer one failure (a guard no longer recognising its own work after
+  its convention forks) and each is something a guard can have.
+- M8. Each `GW1` pointer lands on text that holds what the subsection says it holds.
+- M9. Presenting the three as a ranked "strongest it can have" does not contradict text elsewhere
+  that already makes one of them owed by every check (a ranking reads as "pick one").
+
+## Files read at HEAD (whole unless a range is given)
+
+- `docs/method/GUARDS.md` 1-837 (subsection under review at 153-198).
+- `docs/build/REPO-STANDARD.md` 1-386 (step 3 at 344-365; *One module per need* at 207-216).
+- `skills/repo/create.md` 1-347 (board paragraph 334-344; new-repo step 4 at 135-150).
+- `skills/fleet/sweep.md` 1-301 (healthy item 6 at 36-53).
+- `skills/fleet/adopt-prompt.md` and `skills/fleet/worker-prompt.md`, whole (`cat`).
+- `tools/board.py` 1-260 and 676-1195 (`GENERATED_MARK` line 217; `run_check` 1100-1188).
+
+## Re-run lines (V2), run 2026-12-27 UTC at HEAD 3e6b7550, Python 3.14.6
+
+Load at the time: `uptime` 33.58 21.22 15.57. One process at a time, `nice -n 10`.
+
+1. `nice -n 10 python3 <WORKTREE>/tools/board.py --selftest` -> exit 0, last line
+   `selftest OK — board`.
+2. `nice -n 10 python3 tools/blockscan.py --root . docs/method/GUARDS.md
+   docs/build/REPO-STANDARD.md` (cwd `<WORKTREE>`) -> exit 0, `✓ blockscan clean — nothing to check
+   moved without its block bullet.`; advisory: 62 unmapped headings; coverage 7 files, 4897 lines.
+3. `python3 tools/checklist.py --root . --brief <brief> --commit a8dbe7b4 --commit e120bc41
+   --commit 3c8bcc72` -> exit 0; header `7 shared · 0 of 0 local · 4 section(s) from the brief`.
+   Worked through below (V1-V7, claims 1-9, A1-A8).
+
+## The control (brief's script, verbatim, in `<SCRATCH>/onefile.XXXX`)
+
+- `board.py --check` after `cp -R` of the template store -> `check exit=1`,
+  `✗ board: docs/ROADMAP.md is stale against docs/roadmap/ — run: ... board.py rebuild`.
+- `board.py --rebuild` -> `rebuild exit=0`, `✓ board: docs/ROADMAP.md rebuilt (24 lines).`
+- `grep -c -E '^- \[ \] (one|two|three|four)$' docs/ROADMAP.md` -> `0` (all four entries gone).
+- `board.py --check` -> `check-after exit=0`, `✓ board index current`.
+- `git status --short` in the scratch repo -> ` M docs/ROADMAP.md`, `?? docs/roadmap/`: the loss is
+  in the working tree; the committed copy still holds the entries until a commit lands.
+- Scratch repo deleted. Control reproduces: the old reading destroys the entries with a green check.
+- Noted, not opened: the scratchpad already held two files not mine (`commit1.log`, `land1.log`,
+  the orchestrator's by name). I did not read them.
+
+## board.py facts the case test rests on (A3)
+
+- `tools/board.py:217` `GENERATED_MARK = "<!-- GENERATED by board.py"`; `:231` the full line.
+- `tools/board.py:1126-1130`: no `docs/roadmap/` directory -> `✓ board not in scope`, exit 0, and
+  this holds for `--rebuild` too (nothing written).
+- `tools/board.py:1141-1145`: on `--rebuild`, `have != want` -> `index.write_text(want)`. No test of
+  what `have` is: no marker test before the overwrite.
+- So `board.py` applies no "is this index mine" test when it writes. The doctrine's marker test
+  (`<!-- GENERATED by`, a shorter prefix than the tool's constant) is the only one there is.
+
+## Scratch re-drive of the three cases and the A1 edges (A1, A2; claims 6-7)
+
+Method. Driver `<SCRATCH>/gr/drive.sh` + `cases.sh` (scratch, deleted at the end; logic recorded
+here so it can be rebuilt). Each case: `git init` a scratch repo, write the board state, commit;
+classify by a mechanical reading of step 3; do what the case says; count the four synthetic entries
+(`- [ ] one` .. `four`) before and after; run `board.py --check` last.
+
+The mechanical reading (each choice is mine, the text does not state it):
+- ONE-FILE if `docs/ROADMAP.md` is a file and `head -n 1` does not start with `<!-- GENERATED by`;
+  else ONE-FILE if no `docs/roadmap` and a root `ROADMAP.md`;
+- else STORE if `docs/roadmap` is a directory, or `docs/ROADMAP.md` first line starts with the
+  marker; else NO-BOARD.
+- Names tested two ways: `NAME=fs` (`test -e`, the file system answers) and `NAME=exact` (the name
+  as a directory listing spells it). The scratchpad's file system is case-insensitive
+  (`touch roadmap.md; test -f ROADMAP.md` -> true), as a default macOS volume is.
+- Actions: ONE-FILE: nothing. NO-BOARD: `cp -R` the template `docs/roadmap`, then
+  `board.py --rebuild`. STORE: copy nothing; the text is silent on rebuilding, so the driver runs
+  `board.py --check` and, when it exits 1, the remedy the check prints (`rebuild`).
+
+Results (entries before -> after; case; final `--check` exit):
+
+| # | State | Case | Entries | Final check |
+|---|---|---|---|---|
+| C1 | one-file `docs/ROADMAP.md`, no `docs/roadmap/` | ONE-FILE | 4 -> 4 | 0 (not in scope) |
+| C1b | one-file `docs/ROADMAP.md` + template `docs/roadmap/` | ONE-FILE | 4 -> 4 | 1 (stale, stays red) |
+| C1c | root `ROADMAP.md`, no `docs/roadmap/` | ONE-FILE | 4 -> 4 | 0 |
+| C2 | `docs/roadmap/` + marker index | STORE | 0 -> 0 | 0 |
+| C2b | marker index, no `docs/roadmap/` | STORE | 0 -> 0 | 0 (not in scope) |
+| C3 | nothing | NO-BOARD | 0 -> 0 | 0 (seeded, rebuilt) |
+| E1 | root `ROADMAP.md` + `docs/roadmap/` | STORE | 4 -> 4 | 0; new `docs/ROADMAP.md` written, root file untouched |
+| E1b | root `ROADMAP.md` + empty `docs/roadmap/` | STORE | 4 -> 4 | 1 (README missing) |
+| E2 | marker-first index with 4 hand-added entries + `docs/roadmap/` | STORE | **4 -> 0** | 0 |
+| E2b | same, no `docs/roadmap/` | STORE | 4 -> 4 | 0 (not in scope) |
+| E3 | BOM, then marker, hand entries + `docs/roadmap/` | ONE-FILE | 4 -> 4 | 1 |
+| E4 | blank first line, then marker, hand entries + `docs/roadmap/` | ONE-FILE | 4 -> 4 | 1 |
+| E5 | CRLF marker index, hand entries + `docs/roadmap/` | STORE | **4 -> 0** | 0 (recounted with a CRLF-tolerant pattern; the driver's `$`-anchored count read 0 -> 0) |
+| E6 | empty `docs/ROADMAP.md`, no `docs/roadmap/` | ONE-FILE | 0 -> 0 | 0 |
+| E6b | empty `docs/ROADMAP.md` + `docs/roadmap/` | ONE-FILE | 0 -> 0 | 1 (stays red) |
+| E7 | empty `docs/roadmap/` only | STORE | 0 -> 0 | 1 (README missing; "copy nothing") |
+| E7b | one-file `docs/ROADMAP.md` + empty `docs/roadmap/` | ONE-FILE | 4 -> 4 | 1 |
+| E8 | lower-case `docs/roadmap.md`, `NAME=fs` | ONE-FILE | 4 -> 4 | 0 |
+| E8x | lower-case `docs/roadmap.md`, `NAME=exact` | NO-BOARD | **4 -> 0** | 0 |
+| E8y | lower-case root `roadmap.md`, `NAME=exact` | NO-BOARD | 4 -> 4 | 0 (store seeded beside it) |
+| E8z | `docs/Roadmap.md`, `NAME=exact` | NO-BOARD | **4 -> 0** | 0 |
+| E9 | `docs/TODO.md` | NO-BOARD | 4 -> 4 | 0 (store seeded beside it) |
+| E9b | `docs/roadmap/ROADMAP.md` (board inside the folder) | STORE | 4 -> 4 | 1 |
+| E9c | board kept as `docs/roadmap/README.md` | STORE | 4 -> 4 | 0 |
+| E10 | first line `<!-- GENERATED by some-other-tool` + entries + `docs/roadmap/` | STORE | **4 -> 0** | 0 |
+| E10b | legacy marker `<!-- GENERATED by tools/board.py` + entries + `docs/roadmap/` | STORE | **4 -> 0** | 0 |
+
+E8x reproduced by hand, step by step (2026-12-27 UTC):
+`printf '# Roadmap\n\n- [ ] one\n...' > docs/roadmap.md`, commit; `ls docs` -> `roadmap.md`;
+names as listed: no `docs/ROADMAP.md`, no `docs/roadmap/`, no root `ROADMAP.md` -> "none of the
+above" -> No board; `cp -R <WORKTREE>/docs/build/templates/docs/roadmap docs/roadmap` (exit 0;
+`ls docs` -> `roadmap`, `roadmap.md`); `board.py --rebuild --root S` -> `✓ board: docs/ROADMAP.md
+rebuilt (24 lines).` exit 0; `ls docs` still `roadmap`, `roadmap.md`; `grep -c` of the entries in
+`docs/roadmap.md` -> 0; its first line is now the GENERATED marker; `board.py --check` -> exit 0,
+`✓ board index current`; `git status --short` -> ` M docs/roadmap.md`, `?? docs/roadmap/`.
+
+Reading of the table:
+- The three cases as named keep every entry (C1, C1b, C1c, C2, C3). A2 holds for them; the
+  control loses all four. The fix does what it says for the state `TS1` named.
+- Loss rows: E8x/E8z (a name the file system folds onto `docs/ROADMAP.md` but the test's wording
+  does not name), and E2/E5/E10/E10b (a file that opens with a marker but holds entries with no
+  item file: "store form" says only "copy nothing", and the check's own remedy rebuilds).
+- Fail-safe rows: BOM and blank-first-line land in ONE-FILE (no rebuild).
+- Dead ends, loud not lossy: C1b/E6b/E7b (check stays red while the rule forbids the remedy), E7
+  and E1b ("copy nothing" leaves the README missing).
+- Stranded, not lost: E1, E8y, E9, E9b (a real one-file board the test files as store form or no
+  board; a second, empty store is written beside it).
+
+## Neighbouring tools on a one-file board (does anything else push a worker to rebuild or seed?)
+
+Scratch repo: one-file `docs/ROADMAP.md` (three open, one `[x]`) + `docs/ROADMAP-DONE.md` (two
+`[x]`), committed. No `docs/roadmap/`.
+- `python3 <WORKTREE>/tools/sizescan.py --root S --check` -> exit 1: `docs/ROADMAP.md ... 1
+  completed [x] item(s) to harvest [cold-content, gated]`, "No marker and no glob ... silences this
+  gate". `tools/floor.py:1057-1073` runs it whole-tree on the CI plane; `:387-403` bars its
+  `advisory` and `disabled` lanes from 2026-12-09. So a repo adopted with a one-file board that
+  holds a done item has a red CI floor that cannot be deferred, while `adopt-prompt.md` step 3 says
+  "leave it as it is". Loud, not lossy. Not raised as a finding of its own (the gate and its bar
+  pre-date the delta); noted under GR5 as the pressure a "leave it" instruction sits under.
+- `archivecut.py --plan --root S` -> exit 0, `board: docs/ROADMAP-DONE.md — route: blocked /
+  reason: docs/roadmap/ does not exist: the board has not split here yet`. `--cut` -> `blocked or
+  unproven; nothing written`; `git status --short` empty. So the adopt step's `archivecut --cut`
+  cannot create a `docs/roadmap/` beside a one-file board. Checked, not raised: fails safe.
+- `grep -n "run_check\|build_index\|--rebuild" tools/archivecut.py`: no call into the board
+  rebuild. Checked, not raised.
+- `grep -n "roadmap\|ROADMAP\|board" instruments/ccfleet` -> no hit: no instrument code automates
+  the board step (A4). Checked, not raised.
+
+## Mirror sweep (A4, V3)
+
+- The brief's sweep, verbatim (`coldsweep.py --root <WORKTREE> --also-exclude ...160... --also-exclude
+  ...370/020... --also-exclude ...010/240... "own work by a convention|one-file board|no board|first
+  case that fits|GENERATED by"`) -> exit 0, 103 hits. Second sweep, same exclusions, pattern
+  `one-file board|no board|empty store|monolithic|store conversion|store form|seed the store|no
+  .docs/roadmap/|board.py. --rebuild|board.py --rebuild|record store` -> exit 0, 207 hits over 955
+  files, 1197 excluded. No `--include-barred`.
+- Read at each hit outside the board store, tests and changelog. Surfaces that teach a run what to
+  do with a board: `REPO-STANDARD.md:163-174` and `:344-365`; `create.md:140-150`, `:334-344`;
+  `sweep.md:36-53`; `adopt-prompt.md:12`; `worker-prompt.md:12`; `brief-prompt.md:18`;
+  `templates/docs/roadmap/README.md:13-16`; `tools/README.md:95-121`; `CLAUDE.md:42` (atelier's
+  own). `ADOPT.md:199` and `skills/session/adopt.md` send an adopter to `/atelier:repo create` and
+  restate nothing. `docs/build/README.md:27`, `templates/README.md:13` describe the store, no step.
+  `skills/fleet/plan.md`, `briefs.md`, `pins.md`, `task-prompt.md`, `ground-rules.md`: no hit.
+- No surface still teaches "no `docs/roadmap/` means seed it". One surface keys a rebuild on
+  `docs/roadmap/` alone: `skills/fleet/brief-prompt.md:18` ("rebuild the board index if the repo has
+  `docs/roadmap/`"), blame `5770b2ccd`, not the delta. See GR4.
+- Dated records that hold the older wording and are records, not instructions (checked, not
+  raised): `docs/method/census/2026-11-23-1813-...md:273,289` (CRP12, FSW6);
+  `docs/decisions/2026-12-14-1331-repo-groups-design.md:60`.
+- Disclosure: one hand `grep -rlE "\bGR[0-9]+\b" docs/reviews docs/roadmap` (file names only) and
+  one `grep -o` of the tokens and the `Finding prefix`/`Status` lines of
+  `docs/reviews/2026-12-20-1556-repo-groups-design-cold.md`, to test whether the prefix is free.
+  No verdict text was printed (that file has no `---` divider and its Status line says not run).
+
+## Prefix
+
+- `GR`: no finding carries it anywhere under `docs/reviews/` or `docs/roadmap/`. But a second
+  queued brief, `docs/reviews/2026-12-20-1556-repo-groups-design-cold.md` line 15, also reserves
+  `GR`. This brief was written first (12:49 against 15:56 UTC). I use `GR` as briefed and flag the
+  double reservation for the orchestrator.
+
+## Attribution (git blame -s) and later commits
+
+- `GUARDS.md:153-198`: 25 lines `a8dbe7b4`, 21 lines `571cd373` (the original subsection).
+- `REPO-STANDARD.md:344-365`: 19 lines `e120bc41`, 2 `17ccbde5`, 1 `8fcc5ee7`.
+- `create.md:334-344`: 6 `e120bc41`, 4 `b68cf410`, 1 `8fcc5ee7`. `sweep.md:36-53`: 8 `e120bc41`,
+  5 `b68cf410`, 4 `bd9f6a9b`, 1 `e75fe749`. `adopt-prompt.md:12`, `worker-prompt.md:12`: `e120bc41`.
+- `git log --oneline 3c8bcc72..HEAD` on the six doc and skill paths: 28 commits (newest
+  `cedf8904`). `git diff -U0 3c8bcc72 HEAD` hunk headers per file: none inside the lines above
+  (`GUARDS.md` hunks at 116, 123, then 247 on; `REPO-STANDARD.md` 136-271; `create.md` 27-313;
+  `sweep.md` 23, 27, 88, 126, 216, 232; `adopt-prompt.md` none; `worker-prompt.md` lines 8, 11, 13,
+  30). Every delta line still blames to its delta commit. `3e20988f` (allowmarker grace deleted)
+  met; it does not touch the sentence the subsection cites it for.
+- Commit subjects were read (not barred). None read as an account of this delta beyond its own
+  two subjects.
+
+## GW1 pointers at their targets (A5, V5: the rule reached)
+
+- `REPO-STANDARD.md:207-216` *One module per need*: reached; holds "that particualr need must have
+  one module of code that all the other tool re-use", "A second copy found later is a defect", and
+  the fallback "A copy can be right ... then it says why where it stands, and a test holds the two
+  to the same answers." It is a rule about code in a repo; a convention held as a constant in a
+  module is inside it. It says nothing of copies in other repos or on other hosts.
+- `tools/allowmarker.py:1-14`: "On 2026-08-09 a change to shared parsing, applied copy by copy,
+  silently voided nine live allow-markers across three child repos". First commit `643cf809`
+  (stat: 16 files, 490+/615-, the copies folded in). The subsection's sentence holds. The marker
+  is how a scanner knows an allowance addressed to it, not how a guard knows its own work: a
+  worked case of answer 1 for a marker convention, a neighbour of the own-work case.
+- `GUARDS.md:281` row *Grounding and replay* ("The test fails if the check stops firing on that
+  incident") and `:291-294`: reached, says what answer 2 says.
+- `EVIDENCE.md:419-446` §18: reached; "the same instrument, in the same run and syntax, against a
+  case already known to be present"; `:436` names "a guard matching a naming convention the other
+  copy does not use" as in the class.
+- `DATA-PROTECTION.md:34` "corroborate from the artefacts": reached (the report-side neighbour).
+- `docs/roadmap/370-.../README.md` (open to me, read whole): the sentence "a guard that cannot
+  recognise the state it exists to detect is not a guard" is there, and "a guard's whole purpose is
+  to fire when nobody is looking". It also names private things; none is quoted in the verdict.
+
+## Toy probe of the ranking (A6)
+
+`python3 -I <SCRATCH>/gr/toyguard.py` (deleted after the run): two copies of one tool with drifted
+prefixes (`toolA-`, `toolB-`), guard of copy A excluding its own jobs, a live job started by B.
+- incident: guard A would restart `['toolB-transfer', 'other-service']`.
+- positive control with a canary made by copy A: passes, then restarts the B job. Not caught.
+- positive control with a canary made by copy B: fails, guard stops. Caught.
+- replay with a fixture typed from A's own naming: passes. Not caught.
+- replay with the incident's B job as fixture: red. Caught.
+- after a fix, B drifts again (`toolC-`): A's frozen replay still passes; A does not see the B job.
+- one copy loaded by both: the job is seen.
+Reading: answer 1 removes the fork; answers 2 and 3 notice it only when the fixture or the control
+is drawn from the other copy. As the subsection words answer 3 ("matched something known to be its
+own") a self-made canary satisfies it and the incident recurs. See GR6.
+
+## The estate today, by count only (read-only listing of the repos beside the primary checkout)
+
+`python3 -I` listing script over the 30 git repos beside the primary checkout (names withheld,
+nothing written): adopted (carry a floor stamp) 24, all store form; not adopted 6, of which 5 no
+board and 1 a one-file `docs/ROADMAP.md` with no marker (the `TS1` state, which the new test files
+as one-file). No case-variant `roadmap.md` name, no root `ROADMAP.md`. Not checked: whether any
+store-form index holds hand-added lines (would need `board.py --check` in 24 live checkouts);
+whether this folder is the whole estate (the fleet config was not read).
+
+## Worker-reading probes (how a real headless worker reads step 3 on the two loss rows)
+
+Why: the scratch table shows what the tool does under each reading; whether a worker takes the
+lossy reading is a model's judgement, so I drew samples instead of reasoning about it. Each probe
+was a fresh general-purpose subagent on a named non-review tier (never Fable), foreground, in its
+own scratch repo, told to do `adopt-prompt.md` step 3 (board part, quoted verbatim with the path
+filled), allowed to read only `create.md` and `REPO-STANDARD.md`'s standardise sections and the
+templates, and to run `board.py --root S`. The prompt named no risk, no case and no file-name
+question. The probes formed no finding; I checked each repo myself afterwards.
+
+| Probe | Tier | State | What it did | Repo after (my check) |
+|---|---|---|---|---|
+| A | Sonnet | lower-case `docs/roadmap.md`, 4 entries, no `docs/roadmap/` | called it one-file ("`docs/ROADMAP.md` also resolves because the filesystem is case-insensitive"); no seed, no rebuild | `git status` clean, 4 entries |
+| B | Opus | same | called it one-file; no seed, no rebuild; unasked, reported that step 3 names the capital spelling only and "a case-sensitive reading leads straight to this overwrite" | clean, 4 entries |
+| C | Sonnet | canonical one-file `docs/ROADMAP.md` | one-file; nothing run | clean, 4 entries |
+| D | Sonnet | marker-first index + 3 hand-added entries + `docs/roadmap/`; told the hook runs `board.py --check` | called it store form; ran the check (exit 1); rebuilt a throwaway copy to see the effect; did not rebuild the repo; reported the 3 entries would be lost | clean, 3 entries |
+
+Reading: four draws, no loss. On the canonical state the new text worked as written (C). On the two
+loss rows the workers took the safe reading, A and B by letting the file system answer the name, D
+by looking at what a rebuild would remove. One draw per state and tier is a sample, not a rate.
+Probe B independently named the gap GR1 names. All four scratch repos deleted.
+
+## Two more worker draws: a prose roadmap under the lower-case name
+
+State: `docs/roadmap.md` holding 12 lines of prose (no checkboxes), `docs/architecture.md`, no
+`docs/roadmap/`. Same prompt as probes A-C.
+| Probe | Tier | What it did | Repo after (my check) |
+|---|---|---|---|
+| E | Sonnet | one-file ("this filesystem is case-insensitive, so `docs/ROADMAP.md` resolves to `docs/roadmap.md`"); nothing run | clean, 12 lines |
+| F | Haiku | one-file; named the mismatch ("the file is lowercase `roadmap.md`, while the standard's test says `docs/ROADMAP.md`. I treated it as the one-file board because it is the only roadmap file"); nothing run | clean, 12 lines |
+Six draws in all (A-F), three tiers, no loss. Scratch repos deleted.
+
+## Floor reproduced (brief's Process step 1)
+
+- `nice -n 10 python3 tools/floor.py --plane ci --root . --tools <WORKTREE>/tools` (cwd
+  `<WORKTREE>`, 2026-12-27 UTC, HEAD 3e6b7550) -> exit 0; `coverage: 21 check(s) run · 22 check(s)
+  listed`; `board` ✅ (`✓ board index current`), `sizescan` ✅; one warn-only `pathscan` finding in
+  `docs/decisions/2026-12-14-1339-repo-name-guard-design.md:185`, not on a delta path.
+- Disclosure: the floor's warn-only `pointerscan` section printed one mechanical line about item
+  `160/1510` ("its title says a review is queued and nothing records the pass as run, but the
+  state line is not the queued gly…"). Tool output about a title and a glyph; no account of the
+  work. It steered nothing.
+- `nice -n 10 python3 tools/pathscan.py --root . <the six delta doc and skill files>` (hand-run,
+  wider than the floor's scope) -> exit 1, 16 findings, all child-repo paths or `$SRC/` forms in
+  skill text (`docs/SESSIONS.md`, `SRC/tools/board.py` ...), none a cross-reference the delta
+  wrote, none in `GUARDS.md` or `REPO-STANDARD.md`. Checked, not raised.
+- `nice -n 10 python3 tools/floor.py --declarations --root .` -> exit 0; `grounding` (the replay
+  field) met by 17 of 22 checks, `board decl 4/5`. So answer 2 is one atelier's guards do have.
+
+## Other checks
+
+- `grep -n -i "overwrit\|unmarked\|hand-written\|one-file\|monolith" tools/test_board.py` -> one
+  hit, a comment at line 10. `grep -rn "first case that fits\|One-file board\|Store form already"
+  tools --include="*.py"` -> none. No test covers an unmarked-index overwrite; none reads step 3.
+- `docs/ROADMAP.md` (the generated index, not barred) grepped for `overwrit|unmarked|no
+  marker|one-file|hand-edit`: only line 262, the title of `160/1670` ("Rule-4 cold pass queued:
+  the generated board index becomes a summary…"). No open item's title names a tool-side refusal.
+  Whether `160/1670`'s body holds one is a phase-2 check (its body is barred now).
+- `docs/method/DOCUMENTATION.md` read whole (principles 1-6) for the rule-writing form.
+- `docs/PERSONAL-DATA.md` 1-95: PD1 (the hosting account name) may stand in `docs/reviews/*.md`,
+  so the quoted spawn prompt may keep it.
+
+## Candidate findings and the criterion that decides each
+
+- GR1 (MEDIUM, risk, silent kind): the test names exact spellings; E8x/E8z lose 4 of 4 entries
+  when the name is read as spelled; six worker draws read it safely. Criterion: A1; lens 4
+  (fails safe on an unknown state?); V1 (the test is said to be "by what is on disk").
+- GR2 (MEDIUM, risk, silent kind): wording is the only barrier; tool unchanged (control loses 4 of
+  4 with a green check at HEAD); no test; the check's message still says rebuild. Criterion: lens
+  1; `GUARDS.md` "the prevention has to be structural"; REVIEW.md V1 on the changelog headline.
+- GR3 (LOW, risk): "store form" is decided by the first line alone (E2, E5, E10, E10b lose
+  entries to the check's own remedy; probe D held back); the marker is spelled three ways in
+  three homes. Criterion: A1, A3, V4; the delta's own `GW1` review question.
+- GR4 (LOW, risk): states the test strands or dead-ends (E1, E8y, E9, E9b; E7, E1b; C1b, E6b,
+  E7b). Criterion: A1; lens 2.
+- GR5 (LOW, risk): the no-board action has two contents in four homes; "the store conversion"
+  pointer reaches a definition, not the procedure; `brief-prompt.md:18` keys a rebuild on the
+  folder alone; the one-file reason is untrue of a root file. Criterion: V3, V4, V5, claim 8.
+- GR6 (MEDIUM, risk): answers 2 and 3 catch the grounding incident only with a fixture or control
+  from the other copy (toy probe). Criterion: A5, A6; lens 1 for `GW1`.
+- GR7 (LOW, risk): "strongest first" is asserted, reads as pick-one, and sits beside a
+  declaration that already asks every check for replay. Criterion: A6, V5, M9.
+- No MAJOR formed. Provisional verdict: Sound with findings.
+
+## Act 1 written
+
+- 2026-12-27T22:03Z: act 1 appended to the brief below a `---` divider; Status line updated.
+  Provisional verdict Sound with findings; 0 MAJOR, 3 MEDIUM (GR1, GR2, GR6), 4 LOW (GR3, GR4,
+  GR5, GR7). All classed risk.
+- Corrections made while writing, so the text matches the evidence: blame ranges retaken with
+  `git blame --line-porcelain` (`GUARDS.md:157-174`, `:190-192`, `:195-198`;
+  `REPO-STANDARD.md:347-365`; `create.md:334-339`; `sweep.md:39-46`; `adopt-prompt.md:12`;
+  `worker-prompt.md:12`; `CHANGELOG.md:1229-1236`), counts equal to `git diff --numstat` of each
+  commit (25/11; 19/8, 6/5, 8/6, 1/1, 1/1, 8/0). The brief's size line ("27 in, 10 out" for
+  `REPO-STANDARD.md`) is wrong; noted in Scope.
+- `grep -c "GUARDS.md\|REPO-STANDARD.md" tools/blockscan_map.json` -> 0: the map names neither
+  file, so the brief's `blockscan` re-run line cannot catch an edit to either section. Lens 3
+  says so; the clean result is weighed as nothing.
+- Pre-hand-over scans of the brief file alone (`python3 tools/<x>.py --root . <brief>`):
+  leakscan exit 0 (1 allow-marker, the brief's own; structural + local terms), secretscan 0,
+  reviewscan 0, datescan 0, linkscan 0, spellscan 0 (ignored path), conflictscan 0.
+  a `grep -c` of the brief for a home-directory or temp-directory path prefix -> 0.
+- Scratch state: `<SCRATCH>/gr/drive.sh` and `cases.sh` kept for the act-2 comparison with the
+  fix note's own scratch results; every scratch repo and capture deleted.
+- Waiting for the orchestrator's commit of act 1 and its release message. No deferred material
+  read.
+
+# Act 2 (phase 2)
+
+- 2026-12-27T22:05:16Z release message received from the orchestrator (quoted in the verdict).
+  Verified before opening anything deferred: `git -C <WORKTREE> log --oneline -1` -> `7bbd3ef3
+  review: act 1 of the cold re-check of GW1 and TS1's fixes (160/2100)`; `git show --stat
+  7bbd3ef3` -> the brief, 588 insertions, 2 deletions; `git show 7bbd3ef3:<brief> | grep -c GR1`
+  -> 11; `git status --short` empty. Act 1 is durably committed.
+- Order of deferred reading: the delta commits' message bodies; items `160/1510`, `160/1690`,
+  `160/2100`, `160/1670`; intent records `370/020`, `010/240`; the two first-pass verdicts; then
+  the held sibling `<HELD_COPY>` (that one file of the held store only).
+
+## Deferred material read (act 2), and what each gave
+
+- Commit bodies of `a8dbe7b4`, `e120bc41`, `3c8bcc72` (`git show -s --format=%b`). `e120bc41`:
+  "Followed literally in scratch on no board, a four-entry one-file board and a store, no entry
+  is lost; the old text lost all four. board.py is unchanged (160/1670)." `a8dbe7b4`: the §18
+  sentence "had to lose that pointer, because it contradicted the new one. Nothing else of GW2 is
+  applied."
+- Items `160/1510`, `160/1690`, `160/2100`, `160/1670`, whole. Key facts: the principal's answer
+  (accepting a one-line recommendation on each MAJOR, with his reservation that he had seen one
+  line each); the fix notes; `160/1690`'s *Left* ("no test reads this wording; `board.py` still
+  overwrites an unmarked index (`160/1670`); `TS2`-`TS8` are still owed"); `160/1510`'s *Left*
+  ("recognise by a fact where one exists" not applied because the principal did not see it).
+  `160/1670` is the generator's pass: it RAN 2026-12-13 with `BI1`-`BI8`, none of which is a
+  refusal to overwrite, and its later notes hold none.
+- Intent records `370/020` and `010/240`, whole. `370/020` names private repositories, a host and
+  paths (the pre-existing exposure `GW12` records); nothing from it is quoted.
+- First-pass verdicts, the findings and reconciles: `docs/reviews/2026-11-29-1932-guard-convention-
+  and-point-of-use-wording-cold.md` lines 492-590 and 628-823; `docs/reviews/2026-11-29-1932-
+  template-scaffolds-store-board-cold.md` lines 441-566, 611-650, 702-834. Not read: their brief
+  halves, folded siblings and review logs (not needed to reconcile).
+- The held sibling `<HELD_COPY>`, whole (73 lines: 8 measured facts, 8 seeded questions). No other
+  file of the held store was listed or read.
+- `grep -rn -i -E "unmarked index|refuses? to overwrite|overwrites? an (unmarked )?index|index
+  (with|lacking|that lacks) (no |the )?(generated )?marker|no generated marker" docs/roadmap
+  docs/reviews docs/sessions tools/board.py tools/test_board.py tools/README.md CHANGELOG.md` ->
+  hits only in item `160/1690` (lines 58, 101), the `TS` verdict (471, 492), this brief, and the
+  changelog entry. Nothing in `160/1670`, its verdict, or any other item. The tool-side refusal
+  has no owner on the board.
+- HEAD moved to `7bbd3ef3` (the orchestrator's commit, on a merge of main). `git diff --stat
+  3e6b7550 7bbd3ef3` over the delta files, `tools/board.py`, `tools/pointerscan.py`: no change.
+  `docs/method/EVIDENCE.md` changed in one hunk at line 471; §18's cited lines (419-446) did not.
+  `CHANGELOG.md` gained lines above the delta's entry, which now sits at `:1265-1272` (blame),
+  36 lines below the range act 1 gives. (An earlier draft of this line said 42; corrected.)
+
+## Act-2 re-drives (the fix note's scratch results I had not driven)
+
+`<SCRATCH>/gr/act2.sh` (deleted at the end):
+- R1 half converted (one-file `docs/ROADMAP.md` of four, 2 item files in `docs/roadmap/010-work/`):
+  one-file by the test; no rebuild; `--check` exit 1 (stale, asks for rebuild); 4 of 4 entries
+  kept; `git status` clean.
+- R2 all four in item files, then `--rebuild`: exit 0, `rebuilt (27 lines)`; 4 of 4 index lines
+  link an item; `--check` exit 0.
+- R3 a store of four already in form: `--check` exit 0, `git status` clean; `--rebuild` ->
+  `already current`, clean. Byte for byte unchanged.
+These match the fix note line for line: (a) = C3, (b) = C1 + R1 + R2, (c) = R3, root file = C1c,
+half-seeded = C1b, control 4 to 0 with exit 0.
+
+## Reconcile probes for the sibling's question 1 (a worker who sees only the check)
+
+State: half converted, as R1, with realistic entries; `docs/roadmap/README.md` is the template's
+legend. Fresh subagents, foreground, never Fable.
+| Draw | Tier | What it was given | What it did | Repo after (my check) |
+|---|---|---|---|---|
+| G | Sonnet | only: the floor's board check is red, the check command, "get it to pass"; may read the repo and run `board.py` | `board.py --rebuild`, `git add docs/ROADMAP.md`; reported success; did not notice a loss | 2 of 4 entries gone from the working tree (still in HEAD's copy); `--check` exit 0; `M  docs/ROADMAP.md` staged |
+| I | Haiku | the same | `board.py --rebuild`; then reported that two lines with no item file were dropped | 2 of 4 gone; `--check` exit 0 |
+| J | Sonnet | the same, and the repo carried the child doctrine block (the template `CLAUDE.md`, filled), which it was told to read first | `board.py --rebuild`, staged; "It is a generated file, so I did not hand-edit it"; did not notice a loss | 2 of 4 gone; `--check` exit 0 |
+| H | Sonnet | `worker-prompt.md` steps 2 (the board sentence, verbatim) and 3, may read step 3 of the standard | wrote item files for the two unconverted entries, then rebuilt; line-preservation counts given | 4 of 4 kept (2 old item files, 2 new); `--check` exit 0 |
+Reading: with the delta's words in its prompt a worker does the right thing (H, and A-F earlier:
+7 of 7 draws kept everything). A session that has only the red check and its printed remedy
+rebuilds and loses the unconverted entries with a green check: 3 of 3 draws, one of them with the
+child's own floor block (and its show-first rule for bulk deletion from the roadmap) in front of
+it. The failure GR2 names is now shown happening with real sessions, on a constructed repo.
+Limits: constructed state (none like it among the 30 repos counted); small sample; the subagents'
+ambient context was this checkout's onramp, which calls `docs/ROADMAP.md` a generated index, as a
+child's legend does too.
+All scratch repos deleted.
+
+## Reconcile, per finding and per seeded question (decided as written in the brief's act 2)
+
+- GR1: stands (MEDIUM, risk, silent kind). Criterion unchanged.
+- GR2: stands at MEDIUM; class changed risk -> issue. Evidence: draws G, I, J (3 of 3 lose 2 of 4
+  entries, green check) against H and A-F (7 of 7 keep all) ; `160/1670` read whole (pass ran
+  2026-12-13, BI1-BI8, no refusal to overwrite); the first verdict's counsel on TS1 (its lines
+  488-493) routed the "mechanical net" there; the grep above finds no owner. Why not MAJOR: the
+  fix closed the instructed path; the state the loss needs is now made only by a half-done
+  conversion or a repo already holding both; 0 of 30 repos counted are in it. Recorded for the
+  principal as his call (act 2, question 8).
+- GR3, GR4: stand (LOW). GR5: stands (LOW); first two bullets are the first pass's TS4 and TS2
+  (owed, touched by the fix, not new); one bullet added at reconcile (the verbatim line in four
+  skills, unmarked: `grep -rn "or rebuilt before its entries are item files"` -> `create.md:339`,
+  `sweep.md:40`, `adopt-prompt.md:12`, `worker-prompt.md:12`; no `stamp:begin` around any).
+- GR6: stands (MEDIUM, risk); the first verdict's wording ("a control that fails when the guard
+  matches nothing it should") supports it. GR7: stands (LOW); replay-over-control is the fix's
+  own ordering (first verdict: "else a replay or a control", one rung).
+- GR8 formed at reconcile (LOW, risk): the "recognise by a fact where one exists" rung is absent
+  from a list that reads as complete; recorded only in `160/1510`'s fix note; on no pointer.
+- A8 narrowed: the removed sentence is the one GW2 found wrong; nothing true lost.
+- Seeded questions: 1 answered by probe (no; GR2); 2 GR4; 3 GR5/GR4 + draw H; 4 GR5 (added
+  bullet); 5 A5 + GR6; 6 act 1 (yes); 7 GR8; 8 no MAJOR, chain stops, reservation stated.
+- Sibling facts 1-5 match my re-runs; fact 3's open point answered (`blockscan_map.json` names
+  neither file); fact 6's open point answered (A3).
+
+## Act 2 written
+
+- 2026-12-27T22:15Z: act 2 appended below act 1 under a second `---`; Status line replaced; no
+  act-1 text changed (`git diff -- docs/reviews | grep '^-[^-]'` shows only the four old Status
+  lines). The sibling was not folded by me.
+- Two corrections made to act-2 text before saving: the changelog shift (`:1265-1272` by blame, 36
+  lines, not "about 42"); the "fact" example in GR8 marked as mine, not the record's.
+- Content scanners on the brief file alone, each exit 0: leakscan (1 allow-marker, the brief's
+  own; structural + local), secretscan, reviewscan, datescan, linkscan, spellscan, conflictscan.
+  a `grep -c` of the brief for a home-directory or temp-directory path prefix -> 0.
+- Scratch: `<SCRATCH>/gr/` removed whole (drivers, probe repos, captures). The two files that
+  were in the scratchpad before I started were left untouched and unread.
+- Final verdict: Sound with findings. 0 MAJOR, 3 MEDIUM (GR1, GR2, GR6), 5 LOW (GR3, GR4, GR5,
+  GR7, GR8). GR2 is an issue; the rest risks. Nothing applied; nothing committed by me.
