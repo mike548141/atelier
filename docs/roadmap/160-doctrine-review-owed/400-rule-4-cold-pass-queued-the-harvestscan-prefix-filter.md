@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — `harvestscan`'s prefix-filter rewrite
+- [ ] **Rule-4 cold pass queued — `harvestscan`'s prefix-filter rewrite
       (`020/400`).** Self-authored by the run (its dispatched worker's output
       is the run's authorship); queued at landing, and the run neither takes
       nor spawns it. *Tier:* Fable, the principal-named review tier — checked
@@ -74,3 +74,6 @@
         the 2026-12-20 replay, 10 in scope, 4 warn, 16 items (HP7); one
         `containment()` formula serves `similarity()` and `vanished()` (HP8).
         Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

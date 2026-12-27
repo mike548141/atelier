@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: git resolves a staged scan's positional
+- [ ] **Rule-4 cold pass queued: git resolves a staged scan's positional
       scope, and an unknown one is refused (`160/950`, QS1 applied).** The
       staged-positional reader every staged guard shares now asks git what a
       scope names. The authoring session (a principal-opened Opus 5.5 queue
@@ -64,3 +64,6 @@
         the residual stated beside `nul_paths`. GS7 — a failed scope read says
         "git failed resolving the --staged scope". Re-check owed, in a drain
         he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

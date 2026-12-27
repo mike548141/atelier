@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the 2026-09-18 floor-registry code: a scanner
+- [ ] **Rule-4 cold pass queued — the 2026-09-18 floor-registry code: a scanner
       added, one removed, two blocking nets widened.** Self-authored by the
       run (its dispatched workers count as its authorship), queued at landing;
       the run neither takes nor spawns it. *Tier:* Fable, the principal-named
@@ -58,3 +58,7 @@
         test files run by module name from the repo root. RC12 — `220/060`
         now speaks of `plainscan` in the past tense; `115/080` and `020/260`
         are closed, so moot. Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. `RC4` was re-rated minor by its own reviewer,
+        and the cost it names was measured and accepted before the merge.

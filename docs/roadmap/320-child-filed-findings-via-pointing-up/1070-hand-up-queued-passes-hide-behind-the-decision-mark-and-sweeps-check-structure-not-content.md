@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up: 79 of atelier's 134 open "cold pass queued" items carry 🎯, not ⏳, on their state line, and 21 carry neither, so a count of the queue by its glyph reads 34. A fleet sweep proves each child's board and session-log *structure* but not that items follow the board's state-line conventions, which is less than the principal expects a sweep to guarantee.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: 79 of atelier's 134 open "cold pass queued" items carry 🎯, not ⏳, on their state line, and 21 carry neither, so a count of the queue by its glyph reads 34. A fleet sweep proves each child's board and session-log *structure* but not that items follow the board's state-line conventions, which is less than the principal expects a sweep to guarantee.** Reported 2026-12-06 by a private child's fleet sweep, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       The principal asked for it, his words verbatim on 2026-12-06, about the
@@ -94,3 +94,8 @@
       this item because it matched this item's description of *other* items'
       queued passes (finding 1's measurement), not because of any review pointer.
       The principal rules whether it runs, joins another pass, or closes.
+      - **Closed** (2026-12-27 UTC, queue run 79165f65). Finding 2 was built on 2026-12-14, and
+        the brief-writer's check says no review of it is owed. Finding 1 is answered by the
+        board's legend (`docs/roadmap/README.md`): ⏳ says a review is queued, the commit that
+        lands its verdict takes ⏳ off, and 🎯 then means a ruling is owed. The same day the 🎯
+        came off the items that owe only a re-check.

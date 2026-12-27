@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `ccapple` checks the filter before it
+- [ ] **Rule-4 cold pass queued: `ccapple` checks the filter before it
       looks for a store (`210/340`).** `ccapple` reads the principal's
       Apple stores and its exit status is what a caller branches on, so the
       authoring session (a principal-opened Opus 5.5 queue run, session
@@ -59,3 +59,7 @@
         test file says which tests run the script and how each is kept off the real stores),
         CA5 (the test looks for the store error's own words). Re-check owed, in a drain he
         orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. `CA1` is answered (2026-12-02), but the later
+        review on `160/2020` found that fix partial; its repair is there.

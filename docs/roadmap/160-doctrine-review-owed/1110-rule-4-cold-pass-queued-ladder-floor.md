@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the ladder gains a floor: framing always, a mechanism by value (`020/240`).** The authoring session (a
+- [ ] **Rule-4 cold pass queued: the ladder gains a floor: framing always, a mechanism by value (`020/240`).** The authoring session (a
       principal-opened Opus 5.5 queue run, session 722ac2e2, 2026-11-09, in
       its ruling round, which dispatched the Sonnet worker that wrote it)
       queues this and does not take it.
@@ -54,3 +54,6 @@
         each other (LF4); the pick keeps its date, labelled as his local day,
         2026-11-08 UTC (LF5; `020/240` and this item are records and keep theirs).
         Re-check owed, in a drain he orders.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: `LF2` is moot, since `020/230`, which it
+        calls open, is closed. No decision of the principal's is left here, so the 🎯 is off the
+        state line. Owed: the re-check, in a drain he orders.

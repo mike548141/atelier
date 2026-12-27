@@ -57,3 +57,5 @@
         says which orchestrator it means. Re-check owed, in a drain he orders.
       - Not landed: RR5's second half, the brief-writer's tier. No rule names one, so
         writing one would set who may write a brief: his call.
+      - Noted 2026-12-27 UTC, queue run 79165f65: `RR14`, the findings of 2026-08-17 that no
+        open item carried, now has its own item, `290/080`.

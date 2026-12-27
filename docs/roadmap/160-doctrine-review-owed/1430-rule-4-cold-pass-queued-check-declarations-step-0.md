@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: every check states its five declaration fields (`115/120`, step 0).** The authoring session (a
+- [ ] **Rule-4 cold pass queued: every check states its five declaration fields (`115/120`, step 0).** The authoring session (a
       principal-opened Opus 5.5 queue run, session d0ca5d24, 2026-11-09 UTC,
       which dispatched the worker that wrote it) queues this and does not
       take it.
@@ -53,3 +53,7 @@
         owed, in a drain he orders.
       - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): CD5 —
         `secretscan`'s entry cites `SECRETS.md` § *The boundary's posture* and resolves.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. `CD8` to `CD14` are notes nobody has compared
+        with the code.

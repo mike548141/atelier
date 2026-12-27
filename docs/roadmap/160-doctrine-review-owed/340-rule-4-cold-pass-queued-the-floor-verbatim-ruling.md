@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the floor is copied verbatim (`115/030`):
+- [ ] **Rule-4 cold pass queued — the floor is copied verbatim (`115/030`):
       one doctrine change and the scanner half that enforces it.**
       Self-authored, queued at landing by its author (the run's dispatched
       worker counts as the run's authorship), who may not take it. *Tier:*
@@ -63,3 +63,7 @@
         which every child copies, is held for the pin-bump batch); a NUL byte in `source=` is
         the config error `missing-source`, exit 2, not a traceback. Re-check owed, in a drain he
         orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. The template half of `FV6` also waits for the
+        shared-text batch.

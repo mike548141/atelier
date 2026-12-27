@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: coverage accounting: a scan of nothing no longer reads as clean (`115/130`, eleven scanners).** The authoring session (a
+- [ ] **Rule-4 cold pass queued: coverage accounting: a scan of nothing no longer reads as clean (`115/130`, eleven scanners).** The authoring session (a
       principal-opened Opus 5.5 queue run, session d0ca5d24, 2026-11-09 UTC,
       which dispatched the worker that wrote it) queues this and does not
       take it.
@@ -67,3 +67,8 @@
       - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): VC8 —
         `signscan` says "signature(s) checked" and splits good, bad and accepted
         (`115/510`).
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. Also owed: `VC9`, a plain repair nobody has
+        sorted (a scan of nothing still opens with a clean tick, by the verdict). It joins
+        question 1 of `420/080`.

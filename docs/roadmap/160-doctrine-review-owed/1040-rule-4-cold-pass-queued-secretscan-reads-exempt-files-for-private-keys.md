@@ -98,3 +98,5 @@
       - Not built 2026-12-20: XK14's board half (the floor board carrying the
         per-rule breakdown is a new board field, beyond what the text says).
         XK4, XK5, XK6, XK9, XK12 stay choices.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: `XK5` is done. `115/050`, which it calls
+        untouched, is closed. The rest, `XK4` `XK6` `XK9` `XK12`, is question 19 of `420/080`.

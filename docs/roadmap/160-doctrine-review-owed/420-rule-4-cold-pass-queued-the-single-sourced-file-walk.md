@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the single-sourced file walk (`115/080`
+- [ ] **Rule-4 cold pass queued — the single-sourced file walk (`115/080`
       part 1).** Self-authored by the run (its dispatched worker's output is
       the run's authorship); queued at landing, and the run neither takes nor
       spawns it. *Tier:* Fable, the principal-named review tier — checked at
@@ -62,3 +62,6 @@
         prunes nothing in silence; `reviewscan` and `linkscan`'s suggestion index go through the
         shared walk (`filewalk.dirs_named`, `160/410` LW1 LW4). `reviewscan` reads the same
         briefs and records in 25 repos as before. Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

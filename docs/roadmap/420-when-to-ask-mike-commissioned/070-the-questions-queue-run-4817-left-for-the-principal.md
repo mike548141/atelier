@@ -1,4 +1,4 @@
-- [ ] 🎯 **Twenty questions for the principal, left by queue run 4817868d, each with a recommended answer**
+- [x] **Twenty questions for the principal, left by queue run 4817868d, each with a recommended answer**
 
       Put on the board 2026-12-20 at his word, verbatim: *"Put all your questions on the
       board as I want to close this session once its ready"*. Each question names the
@@ -81,3 +81,19 @@
 
       **Not a question, his task at the laptop:** setting up the archive's encryption,
       four steps on `210/020`.
+      - **Replaced by `420/080`** (2026-12-27 UTC, queue run 79165f65): ask from that list, not
+        this one. Every question here is carried there, merged, moved to its "not ripe" part, or
+        listed as needing a recommendation first; the text here is kept as the record.
+        Corrections to it, checked the same day:
+      - 🛑 The last paragraph, his task at the laptop, is withdrawn: **do not set up the
+        archive's encryption.** Its review found it not ready, with two serious faults
+        (`160/2240`, `210/020`).
+      - Question 20 says about thirty-five minor choices, each with a recommendation.
+        `420/060`'s table holds 147 choices outside the ten; eleven are rated serious, and the
+        table gives ids only, with no recommendation. `420/080` holds the ones that have one and
+        lists the rest.
+      - Question 9's condition is met: the two serious faults were repaired on 2026-12-20
+        (`160/1040` `XK1` `XK2`); the re-check is owed.
+      - Question 8's 2026-12-31 date turns a line red and stops nothing.
+      - Questions 12 to 15 wait for their review (`160/2220`), and 12 would reverse his
+        2026-11-27 pick of the full model (`320/960`).

@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `ccclose` lists board ids in number
+- [ ] **Rule-4 cold pass queued: `ccclose` lists board ids in number
       order (`210/370`).** `ccclose`'s identifiers block is pasted into
       records as fact, so the authoring session (a principal-opened Opus 5.5
       queue run, session deeac927, 2026-11-03, which wrote it inline) queues
@@ -43,3 +43,6 @@
         comment no longer claims board.py's mechanism, only that the orders agree on the
         board's ids (CO2; the 2026-11 CHANGELOG entry is history and left as written).
         Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

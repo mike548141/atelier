@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: cctranscript's archive-pool speedup
+- [ ] **Rule-4 cold pass queued: cctranscript's archive-pool speedup
       (`210/050`).** The run authored this itself (its dispatched workers'
       output counts as the run's authorship). It was queued at landing, and
       the run neither takes it nor spawns a reviewer for it. *Tier:* Fable,
@@ -48,3 +48,6 @@
         that reads as another file's. CP5 — a test drives `sessionRecord` with a hand-built
         flag map, both ways. CP6 — the missing changelog entry is written. Re-check owed, in
         a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

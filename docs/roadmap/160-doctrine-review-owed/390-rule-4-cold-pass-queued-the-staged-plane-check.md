@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the staged-plane board check and its doctrine
+- [ ] **Rule-4 cold pass queued — the staged-plane board check and its doctrine
       sweep (`010/020`, BS1's fund).** Self-authored by the run: its dispatched
       worker built the code, the orchestrator wired the registry and swept the
       doctrine surfaces, so the whole delta is the run's authorship and it
@@ -61,3 +61,6 @@
         Re-check owed, in a drain he orders.
       - SG7 fixed or moot on re-check, 2026-12-20, at 0d03955a: the 2026-11-09 `010/160`
         CHANGELOG entry logs the 2026-09-20 `--staged` work under BA5.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

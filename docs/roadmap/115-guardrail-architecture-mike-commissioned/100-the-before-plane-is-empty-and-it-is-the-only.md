@@ -1,4 +1,4 @@
-- [ ] 🎯 **Build a before-plane — the guardrail class that acts at the moment of
+- [x] **Build a before-plane — the guardrail class that acts at the moment of
       decision, which is empty in atelier and reaches no child.** Measured
       2026-08-15 across the whole guardrail surface, not just scanners: **21
       mechanisms act after an act** — at commit, at CI, at review, at audit —
@@ -27,3 +27,9 @@
       **Sequencing:** this is item 1 of the four-part shape in the section
       README, and the other three are cheaper. It is queued first because it is
       the only thing that could ever mechanise the two items below.
+      - **Closed into `020/460`** (2026-12-27 UTC, queue run 79165f65). The title is no longer
+        true: on the principal's machine two guards act before the act, in every repo
+        (`tools/modelguard.py` before an agent or a shell command, `tools/secretguard.py` before
+        a shell command), and hooks from `tools/` run at session start. What is left, which rule
+        comes next and whether other adopters get these by default, is `020/460`'s, and question
+        16 of `420/080`.

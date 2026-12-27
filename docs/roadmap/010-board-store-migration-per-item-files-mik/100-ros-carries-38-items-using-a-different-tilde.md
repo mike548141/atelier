@@ -1,4 +1,4 @@
-- [ ] 🎯 **A child has used `[~]` for *partially delivered* where the house
+- [x] **A child has used `[~]` for *partially delivered* where the house
       means *held by a live session* — 38 items in `ros`, and the fleet
       rollout will keep finding it.** Handed up by the `ros` session that ran
       its split 2026-08-17, which carried all 38 across **verbatim** rather
@@ -31,3 +31,8 @@
       after should ask the question before the cut, not after.
       *Source: the `ros` session's hand-up, 2026-08-17, measured in `ros` at
       its split (`98ec234`, regenerated `5cff027`).*
+      - **Closed** (2026-12-27 UTC, queue run 79165f65). The half-done marks are gone: in every
+        local checkout with a board, the child named here has only real claims under `[~]`. Of
+        the others, one item in one repo wears `[~]` with no claim, which is that repo's to
+        tidy. The options above need no ruling: the legend's three states stand, and the wider
+        vocabulary is `310/160`'s.

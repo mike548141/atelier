@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: ccarchive hardening (`210/210`).** The
+- [ ] **Rule-4 cold pass queued: ccarchive hardening (`210/210`).** The
       run authored this itself. It was queued at landing, and the run neither
       takes it nor spawns a reviewer for it. *Tier:* Fable, the
       principal-named review tier, checked at selection. *Pass type:* code
@@ -71,3 +71,7 @@
         beside the code that rests on it. Left as it is in HD7: the second copy of a file
         (`160/2240` EAR2 and EAR10 are about that same step) is still read to its end, under
         a 2 GiB ceiling.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. Also owed, a task and not a decision: `HD13`
+        (b), one look at a real evicted file.

@@ -72,3 +72,7 @@
         claim's one touch). Not built in `docs/build/templates/CLAUDE.md`: that sentence is
         stamped into every repo, so it joins the held shared-text batch (one pin bump), the
         principal's to order. IDS6 and IDS9 stay his choices.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: the held shared-text batch is not
+        waiting for his order. `IDS5` is a repair, so his 2026-12-15 answer on `420/060` covers
+        it; it waits only for the one pin bump that carries the batch. `IDS6` looks overtaken
+        and `IDS9` is in part 2 of `420/080`.

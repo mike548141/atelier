@@ -1,4 +1,4 @@
-- [ ] 🎯 **`shed` and client-data repos rely on an "always confirm" floor rule,
+- [x] **`shed` and client-data repos rely on an "always confirm" floor rule,
       not an enforced control.** His words: *"We need better ways to protect
       data like that in shed, and client data repo's. In particular to make
       sure they are never published publicly or shared to unauthorised
@@ -48,3 +48,6 @@
         root or any other private repo; cheap, detects within a day, cannot
         prevent. Queued on the estate root's own board for a session there
         to build (queue, never deliver).
+      - **Closed** (2026-12-27 UTC, queue run 79165f65): his answer above is built. The estate
+        root's own item for it is closed, and its daily check reads each private repo's
+        collaborators and reports anyone but him (read in its code; not run here).

@@ -68,3 +68,5 @@
       - Not landed: DC4 — the drain's `skills/review/orchestrator-prompt.md` was in use by a
         running drain; the repair is one clause there, on a non-scalar value under a kept
         field. Held for the pin-bump batch: DC5, the floor block every child copies.
+      - Noted 2026-12-27 UTC, queue run 79165f65: `DC4`, not landed above, now has its own item,
+        `160/2280`.

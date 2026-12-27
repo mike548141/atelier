@@ -80,3 +80,7 @@
       principal's ask is owed: one plain briefing over the 17, the three MAJORs first, with the
       verdict's counsel as the recommendation, and `DR17` with `DR13` put as one question (is
       metadata-only what he chose, and where the gating line sits); the pass does not wait on it.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: the title and pointer say this reader
+        warns until 2027-01-18. It has **blocked since 2026-11-20**, on his answer *"Move both
+        to blocking from today"* (`115/480`; `DOCUMENT_UNTIL` in `tools/leakscan.py`). So `DR1`
+        to `DR3` are faults in a check that is live.

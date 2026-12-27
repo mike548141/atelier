@@ -60,3 +60,7 @@
         note; (a) was already met by `floorfleet`'s `MSG_SHIM_PATH`), MP8 (`commit_files`
         passes only a full sha, then `--`), MP9 (the note's docstring says "on each commit").
         Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: the 🎯 stays for one thing, the second half of
+        `MP2` (whether a message check that exits clean without its count line should fail). It
+        needs a recommendation first (`420/080`). The re-check is owed as well, in a drain he
+        orders.
