@@ -162,8 +162,8 @@ function delegationConfigured(cfg) {
 // sends the operator into a client-ID setup they cannot answer and do not need
 // — the fix for a lapsed delegation is `gcloud auth login`, nothing else. The
 // --auth advice is kept for the one case it is right: no delegation at all.
-// (Grounded: the old "fix: ccmail --auth" line was relayed to the operator,
-// twice, by sessions reading --status, after delegation was already live.)
+// (Grounded: sessions reading --status repeatedly relayed the old "fix: ccmail
+// --auth" line to the operator after delegation was already live.)
 function keychainAbsentDetail(delegated, onMac) {
   if (!onMac) return 'unavailable off macOS';
   return delegated
@@ -263,16 +263,26 @@ function saveCreds(creds) {
 const IAM_SIGN_JWT =
   'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa}:signJwt';
 
+// A route that fails says why, and, where the cause is known, `fix`: what repairs
+// THAT cause. `gcloud auth login` is the fix for a lapsed login and nothing else; a
+// session relays whatever is printed here, so a guess sends the operator to do
+// something that cannot help (review MA2).
+const LOGIN_FIX = 'gcloud auth login';
+const fixText = (r) => (r.fix ? ` — fix: ${r.fix}` : '');
+
+// CCMAIL_GCLOUD, when set, is the answer, right or wrong: falling through to
+// another copy would run a program nobody named (review MA3).
 function gcloudBin() {
+  const named = process.env.CCMAIL_GCLOUD;
+  if (named) return fs.existsSync(named) ? named : null;
   // An agent shell is not a login shell and does not see the SDK on PATH, so a
   // bare "gcloud" dies with ENOENT — which has already been misread once on
   // this estate as "the credential expired" when auth was in fact live.
   const candidates = [
-    process.env.CCMAIL_GCLOUD,
     path.join(os.homedir(), 'google-cloud-sdk', 'bin', 'gcloud'),
     '/opt/homebrew/bin/gcloud',
     '/usr/local/bin/gcloud',
-  ].filter(Boolean);
+  ];
   for (const c of candidates) if (fs.existsSync(c)) return c;
   const which = spawnSync('sh', ['-c', 'command -v gcloud'], { encoding: 'utf8' });
   return which.status === 0 ? which.stdout.trim() : null;
@@ -280,23 +290,36 @@ function gcloudBin() {
 
 function gcloudToken() {
   const bin = gcloudBin();
-  if (!bin) return { ok: false, why: 'the Google Cloud CLI is not on this machine' };
+  if (!bin) {
+    return process.env.CCMAIL_GCLOUD
+      ? { ok: false, why: `CCMAIL_GCLOUD names ${process.env.CCMAIL_GCLOUD}, which does not exist`, fix: 'correct CCMAIL_GCLOUD, or unset it' }
+      : { ok: false, why: 'the Google Cloud CLI is not on this machine', fix: 'install it, or set CCMAIL_GCLOUD to its path' };
+  }
   const r = spawnSync(bin, ['auth', 'print-access-token'], { encoding: 'utf8' });
   if (r.status !== 0) {
-    const err = (r.stderr || '').trim();
+    const err = (r.error ? r.error.message : r.stderr || '').trim();
     // Distinguish the two failures that look identical from the exit code, and
     // read very differently to whoever has to fix them.
     if (/[Rr]eauthentication|invalid_grant|expired|not logged in|do not have valid credentials/.test(err)) {
-      return { ok: false, expired: true, why: 'the Google Cloud login has lapsed' };
+      return { ok: false, expired: true, why: 'the Google Cloud login has lapsed', fix: LOGIN_FIX };
     }
-    return { ok: false, why: `gcloud failed: ${err || `exit ${r.status}`}` };
+    return { ok: false, why: `gcloud failed: ${err || `exit ${r.status}`}`, fix: `check that ${bin} runs, or set CCMAIL_GCLOUD to a copy that does` };
   }
   return { ok: true, token: r.stdout.trim() };
 }
 
-async function delegatedToken(delegate) {
+// Google not answering is a route that failed, like any other, not a crash: the next
+// route is tried, and the report names both.
+async function orUnreachable(work) {
+  try { return await work(); } catch (e) {
+    return { ok: false, why: `Google could not be reached (${e.message})`, fix: 'check the network, then try again' };
+  }
+}
+
+const delegatedToken = (delegate) => orUnreachable(() => signAndExchange(delegate));
+async function signAndExchange(delegate) {
   const user = gcloudToken();
-  if (!user.ok) return { ok: false, expired: user.expired, why: user.why };
+  if (!user.ok) return user;
 
   const now = Math.floor(Date.now() / 1000);
   const claims = {
@@ -317,7 +340,9 @@ async function delegatedToken(delegate) {
   try { signedBody = JSON.parse(signed.body); } catch { signedBody = {}; }
   if (signed.status !== 200 || !signedBody.signedJwt) {
     const why = (signedBody.error && signedBody.error.message) || `HTTP ${signed.status}`;
-    return { ok: false, why: `could not sign as the workspace identity: ${why}` };
+    return { ok: false, why: `could not sign as the workspace identity: ${why}`,
+      fix: signed.status === 401 ? LOGIN_FIX
+        : `check delegate.serviceAccount in ${configFile()}, and that your login may sign as it (Service Account Token Creator)` };
   }
 
   const form = new URLSearchParams({
@@ -337,11 +362,12 @@ async function delegatedToken(delegate) {
   if (exch.status !== 200 || !exchBody.access_token) {
     if (exchBody.error === 'unauthorized_client') {
       return { ok: false, why:
-        'the workspace identity is not registered for domain-wide delegation with ' +
-        'gmail.readonly (Admin console: Security > Access and data control > API controls)' };
+        'the workspace identity is not registered for domain-wide delegation with gmail.readonly',
+        fix: 'register it (Admin console: Security > Access and data control > API controls)' };
     }
     const why = exchBody.error_description || exchBody.error || `HTTP ${exch.status}`;
-    return { ok: false, why: `delegated token exchange failed: ${why}` };
+    return { ok: false, why: `delegated token exchange failed: ${why}`,
+      fix: `check that delegate.subject in ${configFile()} is a mailbox in the identity's domain` };
   }
   return { ok: true, token: exchBody.access_token };
 }
@@ -378,7 +404,8 @@ function request(url, { method = 'GET', headers = {}, body = null } = {}) {
 }
 
 // Route 2 — the operator's own consented grant, refreshed from the Keychain.
-async function personalToken(creds) {
+const personalToken = (creds) => orUnreachable(() => refreshGrant(creds));
+async function refreshGrant(creds) {
   const form = new URLSearchParams({
     client_id: creds.client_id,
     client_secret: creds.client_secret,
@@ -431,10 +458,10 @@ async function resolveToken() {
   const cfg = loadConfig();
   const delegate = cfg.delegate;
 
-  if (delegate && delegate.serviceAccount && delegate.subject) {
+  if (delegationConfigured(cfg)) {
     const r = await delegatedToken(delegate);
     if (r.ok) return { token: r.token, route: 'delegation', subject: delegate.subject };
-    tried.push(`delegation — ${r.why}${r.expired ? ' (fix: gcloud auth login)' : ''}`);
+    tried.push(`delegation — ${r.why}${fixText(r)}`);
   } else {
     tried.push(`delegation — not configured in ${configFile()}`);
   }
@@ -443,7 +470,7 @@ async function resolveToken() {
   if (creds) {
     const r = await personalToken(creds);
     if (r.ok) return { token: r.token, route: 'keychain', subject: creds.account };
-    tried.push(`stored grant — ${r.why}`);
+    tried.push(`stored grant — ${r.why}${fixText(r)}`);
   } else if (keychainError) {
     tried.push(`stored grant — the Keychain could not be read (${keychainError})`);
   } else {
@@ -783,7 +810,7 @@ function ask(rl, q) {
 async function cmdAuth(fallback) {
   // Check the route that needs no setup BEFORE asking for anything. Where
   // delegation is configured, --auth is never the fix: live means nothing to
-  // do, lapsed means `gcloud auth login`. Either way, no client-ID prompt.
+  // do, and a failure has a remedy of its own. Either way, no client-ID prompt.
   const cfg = loadConfig();
   if (delegationConfigured(cfg) && !fallback) {
     const r = await delegatedToken(cfg.delegate);
@@ -793,8 +820,8 @@ async function cmdAuth(fallback) {
       return;
     }
     die('--auth is not the fix here: the delegation route is configured, so no client ID or\n' +
-        `secret is needed. ${r.expired ? 'The Google Cloud login has lapsed — run' : `Delegation failed (${r.why}) — try`}\n` +
-        '  gcloud auth login\n' +
+        `secret is needed. Delegation failed: ${r.why}. To fix it:\n` +
+        `  ${r.fix}\n` +
         'then check with  ccmail --status\n' +
         '(To set up the keychain fallback deliberately anyway: ccmail --auth --fallback)');
   }
@@ -941,18 +968,21 @@ async function cmdStatus(json) {
   const cfg = loadConfig();
   const routes = [];
 
-  if (cfg.delegate && cfg.delegate.serviceAccount && cfg.delegate.subject) {
+  // `optional` is on every route: true only for an empty keychain that delegation
+  // makes unnecessary, so a reader never has to tell false from missing.
+  if (delegationConfigured(cfg)) {
     const r = await delegatedToken(cfg.delegate);
     routes.push({
       route: 'delegation',
       live: r.ok,
+      optional: false,
       detail: r.ok
         ? `keyless, impersonating as ${cfg.delegate.subject}; nothing stored by ccmail ` +
           '(the identity itself reaches the whole domain — man ccmail, AUTHORISATION)'
-        : r.why + (r.expired ? ' — fix: gcloud auth login' : ''),
+        : r.why + fixText(r),
     });
   } else {
-    routes.push({ route: 'delegation', live: false, detail: `not configured in ${configFile()}` });
+    routes.push({ route: 'delegation', live: false, optional: false, detail: `not configured in ${configFile()}` });
   }
 
   const { creds, error: keychainError } = loadCreds();
@@ -961,12 +991,14 @@ async function cmdStatus(json) {
     routes.push({
       route: 'keychain',
       live: r.ok,
-      detail: r.ok ? `stored grant for ${creds.account}, in the macOS Keychain` : r.why,
+      optional: false,
+      detail: r.ok ? `stored grant for ${creds.account}, in the macOS Keychain` : r.why + fixText(r),
     });
   } else if (keychainError) {
     routes.push({
       route: 'keychain',
       live: false,
+      optional: false,
       detail: `the Keychain could not be read (${keychainError})`,
     });
   } else {
@@ -1307,7 +1339,7 @@ const HELP = `ccmail — open Gmail attachments from any session
 
 USAGE
   ccmail --auth                       keychain fallback setup — only where delegation
-                                      is NOT configured; with it, says gcloud auth login
+                                      is NOT configured; with it, says what to fix
   ccmail --auth --fallback            set up the keychain fallback beside delegation
   ccmail --status                     is it live, and for which account
   ccmail --search <gmail-query>       find message ids (Gmail search syntax)
@@ -1386,6 +1418,8 @@ async function main(argv) {
     }
   }
 
+  // It mints a credential, so it is never quietly ignored anywhere else.
+  if (opts.fallback && mode !== 'auth') die('--fallback only goes with --auth');
   if (mode === 'auth') return cmdAuth(opts.fallback);
 
   // Housekeeping on every working run: tighten what is looser than private and
@@ -1421,7 +1455,7 @@ if (require.main === module) {
 module.exports = {
   attachmentsOf, walkParts, safeName, select, xmlText, extractXlsx,
   extractOffice, officeKind, human, insideGitWorkTree, header, buildUrl,
-  loadConfig, configFile, keychainAvailable, delegationConfigured, keychainAbsentDetail,
+  loadConfig, configFile, delegatedToken, personalToken, keychainAvailable, delegationConfigured, keychainAbsentDetail,
   cacheHygiene, hygieneLine, writePrivate, selectDetailed, printable,
   rootRefusal, hasCacheMarker, claimOwnCache, builtinCacheRoot, sweepRoot, CACHE_MARKER, SWEEP_ID_RE,
   terminalSafe, searchRowText, listHeadText, api,

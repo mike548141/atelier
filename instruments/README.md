@@ -210,8 +210,9 @@ macOS, a systemd user timer on Linux; see its man page). After `install` puts it
 `PATH`, a new machine is ready to archive.
 
 `ccmail` may need one, and it is the only instrument whose extra step needs a
-*person*: where the delegation route is unavailable, `ccmail --auth` mints a
+*person*: where the delegation route is not configured, `ccmail --auth` mints a
 read-only Gmail grant, which takes a terminal and a browser once per machine.
+Where it is configured, `--auth` sets up nothing and says what the route needs.
 `ccmail --status` reports which routes are live. Until one is,
 `ccmail` says so and exits non-zero rather than failing obscurely — see
 [ccmail — reading the attachments, not just their names](#ccmail--reading-the-attachments-not-just-their-names)
@@ -838,7 +839,10 @@ operator never hits, since the operator just opens their own mail.
   secret.
   **(2) The operator's own grant.** `ccmail --auth`, once per machine. It exists
   because route 1 depends on a cloud login that lapses, and a tool promising
-  "any session, any repo" cannot go dark for a day when that happens.
+  "any session, any repo" cannot go dark for a day when that happens. Where
+  route 1 is configured, plain `--auth` sets up nothing: it says that route is
+  live, or what would repair it. Setting up both is a deliberate act,
+  `ccmail --auth --fallback`.
   When both fail, **both** reasons are reported — "not set up" and "your cloud
   login lapsed" need different hands. `--status` shows every route, live or not,
   so a preferred route that quietly stopped answering is visible before it

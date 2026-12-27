@@ -59,3 +59,18 @@
             re-authored content, PR #108 closed unmerged (MA10). MA14 (note)
             and MA15 (minor) formed at reconcile. Findings are the principal's
             to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): MA2 — each failure of route
+        1 names the remedy for that failure, `gcloud auth login` only for a lapsed or
+        refused login, and a dead network is a failed route, not a crash. MA3 — a set
+        `CCMAIL_GCLOUD` is the only copy used, and the tests run a stand-in with no
+        `CLOUDSDK_*` passed on. MA5 and MA9 — SYNOPSIS, OPTIONS and EXAMPLES say what
+        `--auth` does now, its check without a terminal included, and a test holds every
+        `--help` flag to both sections. MA6 — both README sites and a changelog entry. MA7 —
+        the `--status --json` object is documented once and `optional` is on every route.
+        MA8 — `--fallback` without `--auth` is refused. MA11 — the untested rows have tests.
+        MA13 — one home for the predicate. MA14 — neutral wording, no count. When "not
+        needed" is said is unchanged: that is the choice in MA1. Re-check owed, in a drain
+        he orders.
+      - MA10, a correction to this record: the content of PR #108 reached `main` as a
+        separately authored direct push, and the PR itself was closed unmerged. "The commit
+        that landed PR #108" above means that push.

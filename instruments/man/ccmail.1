@@ -1,8 +1,9 @@
-.TH CCMAIL 1 "2026-12-14" "atelier instruments" "User Commands"
+.TH CCMAIL 1 "2026-12-27" "atelier instruments" "User Commands"
 .SH NAME
 ccmail \- open the Gmail attachments the mailbox connector can only name
 .SH SYNOPSIS
 .B ccmail \-\-auth
+.RI [ \-\-fallback ]
 .br
 .B ccmail \-\-status
 .RI [ \-\-json ]
@@ -23,6 +24,7 @@ ccmail \- open the Gmail attachments the mailbox connector can only name
 .I what
 .RI [ \-\-dest
 .IR dir ]
+.RI [ \-\-allow\-repo\-dest ]
 .RI [ \-\-text ]
 .RI [ \-\-json ]
 .br
@@ -118,14 +120,15 @@ mints it once per machine, interactively.
 .B Where route 1 is configured, plain
 .B \-\-auth
 .B asks for nothing:
-it reports the delegation route live, or says the fix is
-.BR "gcloud auth login" ,
-and stops before any client\-ID prompt. Setting up the fallback beside a
+it reports the delegation route live, or says why it is not and what repairs
+that, and stops before any client\-ID prompt. The repair is
+.B gcloud auth login
+only where the cloud login has lapsed. Setting up the fallback beside a
 configured delegation is a deliberate act:
 .BR "ccmail \-\-auth \-\-fallback" .
 (Grounded: sessions read the old status line \(em an empty keychain shown as a
 failure with \(lqfix: ccmail \-\-auth\(rq \(em and sent the operator into a
-client\-ID setup he did not need, more than once.) It needs a terminal and a
+client\-ID setup nobody needed, repeatedly.) It needs a terminal and a
 browser, and prints the four Google Cloud console steps first: enable the Gmail
 API, set up
 the consent screen (choose
@@ -260,14 +263,50 @@ not.
 .SH OPTIONS
 .TP
 .B \-\-auth
-One\-time interactive setup. Refuses to run without a terminal rather than
-half\-completing.
+Where route 1 is not configured: the one\-time interactive setup of route 2,
+which refuses to run without a terminal rather than half\-completing. Where it
+is configured: check route 1, say it is live (exit 0) or what would repair it
+(exit 1), and set up nothing. That check needs no terminal; it runs the cloud
+CLI and asks Google for a token, as
+.B \-\-status
+does.
+.TP
+.B \-\-fallback
+With
+.BR \-\-auth ,
+skip that check and set up route 2 beside a configured route 1. Refused with
+anything else.
 .TP
 .B \-\-status
 Confirm the credential works, and report which account it reads, which scope it
 holds, where the secret is stored and where downloads land. It tests every
 route, so it makes several live calls and mints the delegated token more than
-once; it is not free to run in a loop.
+once; it is not free to run in a loop. A route that fails says why and, where
+the cause is known, what repairs it. Exit 1 when no route is live.
+.IP
+With
+.BR \-\-json ,
+one object:
+.I authorised
+(is any route live),
+.I account
+(the mailbox read, or null),
+.IR scope ,
+.IR dest ,
+.I swept
+(do downloads go to the cache ccmail made, rather than to
+.BR CCMAIL_DEST ),
+.IR retentionDays ,
+and
+.IR routes ,
+a list in the order they are tried, each with
+.I route
+(delegation or keychain),
+.IR live ,
+.I detail
+(the text above) and
+.I optional
+(true only for a keychain that holds nothing while route 1 is configured).
 .TP
 .BI \-\-search " query"
 Find message ids using Gmail's own search syntax
@@ -470,7 +509,8 @@ Path to the config file, overriding the default above.
 .TP
 .B CCMAIL_GCLOUD
 Path to the cloud CLI used by route 1, when it is not in the usual places. An
-agent shell is not a login shell and may not see it on PATH.
+agent shell is not a login shell and may not see it on PATH. When this is set it
+is the only copy used: if nothing is there, route 1 fails and says so.
 .TP
 .B CCMAIL_DEST
 Base directory for downloads, replacing the cache default. A directory named
@@ -486,12 +526,19 @@ is unset: the cache is
 .IR $XDG_CACHE_HOME/ccmail .
 A relative path is ignored by the sweep.
 .SH EXAMPLES
-Set up once on this machine:
+See whether it already works here, and what to repair if it does not:
+.PP
+.RS
+.nf
+ccmail \-\-status
+.fi
+.RE
+.PP
+Only where that says route 1 is not configured, set up route 2, once:
 .PP
 .RS
 .nf
 ccmail \-\-auth
-ccmail \-\-status
 .fi
 .RE
 .PP

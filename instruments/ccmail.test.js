@@ -326,21 +326,144 @@ test('an empty keychain still offers --auth where there is no delegation', () =>
   assert.equal(cc.keychainAbsentDetail(true, false), 'unavailable off macOS');
 });
 
-test('--auth with delegation configured asks for nothing and points at gcloud', () => {
-  // A delegation config with no gcloud on PATH: the route fails, and --auth
-  // must stop with the gcloud advice instead of prompting for a client ID.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccmail-auth-'));
-  const cfg = path.join(dir, 'ccmail.json');
+// A scratch home with delegation configured and a stand-in for the cloud CLI, so no
+// test can run the machine's own. The stand-in logs each call and does what `gcloud`
+// says; nothing of the caller's environment that a real CLI would read is passed on,
+// and the network is a preloaded stand-in too: `google` answers each request in turn
+// ({ status, body }), and one past the end fails as a dead network does.
+function delegatedHome({ gcloud = 'exit 1', google = [], ...extra } = {}) {
+  const home = fs.realpathSync(tmpdir());
+  const cfg = path.join(home, 'ccmail.json');
   fs.writeFileSync(cfg, JSON.stringify({ delegate: { serviceAccount: 'test-service-account', subject: 'test-mailbox' } }));
-  const r = spawnSync(process.execPath, [path.join(__dirname, 'ccmail'), '--auth'], {
-    encoding: 'utf8',
-    input: '',
-    env: { ...process.env, HOME: dir, CCMAIL_CONFIG: cfg, CCMAIL_GCLOUD: path.join(dir, 'no-gcloud'), PATH: '/nonexistent' },
-  });
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /gcloud auth login/);
-  assert.doesNotMatch(r.stdout + r.stderr, /Client ID/);
+  const bin = path.join(home, 'stub-gcloud');
+  const calls = path.join(home, 'calls');
+  fs.writeFileSync(bin, `#!/bin/sh\necho "$@" >> '${calls}'\n${gcloud}\n`, { mode: 0o755 });
+  const net = path.join(home, 'net.js');
+  fs.writeFileSync(net, `const answers = ${JSON.stringify(google)};
+    require('node:https').request = (opts, cb) => {
+      const { EventEmitter } = require('node:events');
+      const req = new EventEmitter();
+      Object.assign(req, { setTimeout() {}, write() {}, destroy() {}, end() {
+        const a = answers.shift();
+        if (!a) return process.nextTick(() => req.emit('error', new Error('getaddrinfo ENOTFOUND ' + opts.hostname)));
+        const res = Object.assign(new EventEmitter(), { statusCode: a.status });
+        cb(res); res.emit('data', Buffer.from(JSON.stringify(a.body))); res.emit('end');
+      } });
+      return req;
+    };`);
+  const env = cleanEnv(home, { CCMAIL_CONFIG: cfg, CCMAIL_GCLOUD: bin, ...extra });
+  for (const k of Object.keys(env)) if (k.startsWith('CLOUDSDK_')) delete env[k];
+  return {
+    run: (...args) => spawnSync(process.execPath, ['-r', net, TOOL, ...args], { encoding: 'utf8', input: '', env }),
+    calls: () => (fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : []),
+  };
+}
+const TOKEN = 'echo invented-token';
+const LAPSED = 'echo "Reauthentication required" >&2; exit 1';
+
+test('--auth with delegation configured asks for nothing, and names the fix for what went wrong', () => {
+  const refused = { status: 403, body: { error: { message: 'Permission denied' } } };
+  const signed = { status: 200, body: { signedJwt: 'invented' } };
+  const rows = [
+    ['a lapsed login', { gcloud: LAPSED }, /login has lapsed/, /^ {2}gcloud auth login$/m],
+    ['a CLI that crashes', { gcloud: 'echo boom >&2; exit 3' }, /gcloud failed: boom/, /check that .*stub-gcloud runs/],
+    ['a named CLI that is not there', { CCMAIL_GCLOUD: '/nonexistent/gcloud' }, /CCMAIL_GCLOUD names \/nonexistent\/gcloud, which does not exist/, /correct CCMAIL_GCLOUD/],
+    ['a refused signature', { gcloud: TOKEN, google: [refused] }, /could not sign .*Permission denied/, /delegate\.serviceAccount .*Token Creator/],
+    ['a token Google does not take', { gcloud: TOKEN, google: [{ status: 401, body: {} }] }, /could not sign/, /^ {2}gcloud auth login$/m],
+    ['an identity not registered', { gcloud: TOKEN, google: [signed, { status: 401, body: { error: 'unauthorized_client' } }] }, /not registered/, /Admin console/],
+    ['a wrong mailbox', { gcloud: TOKEN, google: [signed, { status: 400, body: { error: 'invalid_grant' } }] }, /exchange failed: invalid_grant/, /delegate\.subject/],
+    ['no network', { gcloud: TOKEN }, /Google could not be reached \(getaddrinfo/, /check the network/],
+  ];
+  for (const [name, opts, why, fix] of rows) {
+    const home = delegatedHome(opts);
+    const r = home.run('--auth');
+    assert.equal(r.status, 1, name);
+    assert.match(r.stderr, why, name);
+    assert.match(r.stderr, fix, name);
+    // Only a login that lapsed is repaired by logging in.
+    assert.equal(/gcloud auth login/.test(r.stderr), String(fix).includes('gcloud auth login'), name);
+    assert.doesNotMatch(r.stdout + r.stderr, /Client ID/, name);
+    // --status gives the same reason and the same remedy, and does not crash.
+    const s = home.run('--status');
+    assert.equal(s.status, 1, name);
+    assert.match(s.stdout, why, name);
+    assert.match(s.stdout, new RegExp(fix.source.replace(/^\^ \{2\}|\$$/g, '')), name);
+  }
 });
+
+test('a named CLI that is missing is never replaced by another copy', () => {
+  const home = delegatedHome({ CCMAIL_GCLOUD: '/nonexistent/gcloud' });
+  // One at a usual place, which the old order fell through to.
+  assert.match(home.run('--status').stdout, /which does not exist/);
+  assert.deepEqual(home.calls(), []);
+});
+
+test('--auth --fallback skips the delegation check; without --auth it is refused', () => {
+  const home = delegatedHome({ gcloud: LAPSED });
+  const r = home.run('--auth', '--fallback');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--auth needs a terminal/);
+  assert.deepEqual(home.calls(), [], 'the cloud CLI was not asked');
+  for (const args of [['--fallback'], ['--status', '--fallback'], ['0123456789abcdef', '--fallback']]) {
+    const bad = home.run(...args);
+    assert.equal(bad.status, 1, args.join(' '));
+    assert.match(bad.stderr, /--fallback only goes with --auth/);
+    assert.equal(bad.stdout, '');
+  }
+  assert.deepEqual(home.calls(), []);
+});
+
+test('--status --json: `optional` is on every route, and the empty fallback is drawn as such', () => {
+  const home = delegatedHome({ gcloud: LAPSED });
+  const j = JSON.parse(home.run('--status', '--json').stdout);
+  assert.deepEqual(j.routes.map((r) => [r.route, r.live, typeof r.optional]),
+    [['delegation', false, 'boolean'], ['keychain', false, 'boolean']]);
+  assert.equal(j.routes[0].optional, false);
+  if (process.platform === 'darwin') return;       // `security` is off PATH here: a read error, not an empty store
+  assert.equal(j.routes[1].optional, true);
+  assert.match(home.run('--status').stdout, /➖ keychain/);
+});
+
+test('--status on a Mac with nothing in the Keychain draws the fallback as optional', { skip: process.platform !== 'darwin' }, () => {
+  const bin = tmpdir();
+  fs.writeFileSync(path.join(bin, 'security'), '#!/bin/sh\nexit 44\n', { mode: 0o755 });
+  const home = delegatedHome({ gcloud: LAPSED, PATH: bin });
+  assert.equal(JSON.parse(home.run('--status', '--json').stdout).routes[1].optional, true);
+  assert.match(home.run('--status').stdout, /➖ keychain/);
+});
+
+test('when both routes fail for want of a network, both are named', () => {
+  const bin = tmpdir();
+  fs.writeFileSync(path.join(bin, 'security'),
+    `#!/bin/sh\necho '{"account":"test-mailbox","client_id":"i","client_secret":"s","refresh_token":"r"}'\n`, { mode: 0o755 });
+  const r = delegatedHome({ gcloud: TOKEN, PATH: bin }).run('0123456789abcdef');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no way in to the mailbox/);
+  assert.match(r.stderr, /delegation — Google could not be reached/);
+  assert.match(r.stderr, process.platform === 'darwin' ? /stored grant — Google could not be reached/ : /stored grant — /);
+});
+
+test('a man page ships and is well-formed roff', () => {
+  assert.match(manPage(), /^\.TH CCMAIL 1 /m);
+  for (const sec of ['NAME', 'SYNOPSIS', 'DESCRIPTION', 'OPTIONS', 'EXAMPLES', 'EXIT STATUS', 'SEE ALSO']) {
+    assert.match(manPage(), new RegExp(`^\\.SH ${sec}`, 'm'), `a ${sec} section`);
+  }
+});
+
+test('drift guard: every flag --help prints is in the SYNOPSIS and has its own OPTIONS entry', () => {
+  const help = spawnSync(process.execPath, [TOOL, '--help'], { encoding: 'utf8', env: cleanEnv(tmpdir()) }).stdout;
+  const flags = [...new Set(help.match(/--[a-z][\w-]*/g))];
+  assert.ok(flags.length >= 11, `expected a real flag list, got ${flags.length}`);
+  const section = (name) => manPage().replace(/\\-/g, '-').split(/^\.SH /m).find((s) => s.startsWith(name));
+  const entries = section('OPTIONS').split(/^\.TP\n/m).slice(1).map((e) => e.split('\n')[0]);
+  for (const flag of flags) {
+    const word = new RegExp(`${flag}(?![\\w-])`);
+    assert.match(section('SYNOPSIS'), word, `${flag} in SYNOPSIS`);
+    assert.ok(entries.some((e) => word.test(e)), `${flag} has an OPTIONS entry`);
+  }
+});
+
+const manPage = () => fs.readFileSync(path.join(__dirname, 'man', 'ccmail.1'), 'utf8');
 
 // ===========================================================================
 // Review CC2/CC5/CC6/CC7/CC8/CC11 — the cache, the write path, the parser
