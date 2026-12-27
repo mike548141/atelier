@@ -48,3 +48,18 @@
       Routing: on his word, a fresh session applies the approved wording in
       `docs/method/COMMUNICATION.md` (plus the template, glossary and ADR stamp for AQ1/AQ6);
       AQ1's template-turn contradiction stays with `160/1440`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): AQ1 (the glossary
+        half), AQ3 AQ4 AQ5 AQ7 AQ9 AQ11 AQ12 — text only. `COMMUNICATION.md`: his
+        pasted method has its opening line back, from `320/820`, with a sentence
+        saying he took it to be in the doctrine already (AQ3), and the 2026-11-06
+        follow-up (AQ7); the four-per-box example cites `420/030` and is no longer
+        called a ruling round or covered by the wrong source line (AQ5, AQ12); "one
+        older reply" is "several" (AQ4); the "self-affirming" phrase is credited to
+        the record, not to him (AQ9); what was tried in 2026-08 was a rule, not a
+        scanner (AQ11). `GLOSSARY.md` defines ruling and answer (AQ1). Re-check owed,
+        in a drain he orders.
+      - Held: AQ1's other half, a clause in the asking bullet every child copies,
+        waits for the pin-bump batch.
+      - Nothing to change: AQ8 and AQ10. The verdict rates neither and gives no
+        counsel; both cross-references resolve and the section already owns the
+        tension in its title.

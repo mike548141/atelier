@@ -66,11 +66,11 @@ Grounded in the live instance, not invented to fill a heading:
   structure and consistency around it had landed well.)
   One check belongs to the moment of writing: **before sending, go through every
   term a reader could not have met, and introduce it once.** No scanner holds
-  this. One was built on 2026-08-09 and deleted the same day: it fired on 90.6%
-  of 6,764 replies, because a reader's knowledge spans years of working together
-  and nothing inside one text tells a term he owns from one he has never met.
-  That is one attempt on one corpus, and it is why this stays wording
-  (`020/270`).
+  this. A rule for it was tried inside the prose scanner of the day on
+  2026-08-09 and deleted the same day: it fired on 90.6% of 6,764 replies,
+  because a reader's knowledge spans years of working together and nothing
+  inside one text tells a term he owns from one he has never met. That is one
+  attempt on one corpus, and it is why this stays wording (`020/270`).
 - **Cognitive-load stance** — solutions, drafts, and summaries versus option
   surveys; whether stating the obvious helps or grates.
 - **Tone** — register, humour, and *how much*. Dosage is part of the
@@ -308,8 +308,11 @@ is the principal's alone — taste, his own appetite for risk — the
 recommendation says so rather than dressing itself as analysis.
 
 **His method, as he wrote it.** Mike pasted this to sessions three times on
-2026-11-05, as the method they were to use:
+2026-11-05. He took it to be in the doctrine already; the filing found it was not
+(`320/820`), and this section is where it now lives:
 
+> ask me the questions or decisions you need to finish this work. But when you
+> ask me a question use the method I described in the atelier doctrine i.e.
 > * ask one question at a time
 > * Put the context in the session transcript where I can read the longer
 >   detail. This can include things like what to consider, impacts, risks etc
@@ -319,11 +322,12 @@ recommendation says so rather than dressing itself as analysis.
 >   exmaple you often use reference ID's that I have no idea what they are.
 
 The same day: *"The long form detail goes into the session not into
-askuserquestion"*. In practice:
+askuserquestion"*. The next day: *"detailed context with impacts, risks, benefits
+etc in the session transcript and using askuserquestion"*. In practice:
 
 - **One question at a time.** The ceiling above is the tool's and never a
-  target. Several waiting decisions go one after another. The ruling round of
-  2026-11-09 still asked up to four per box.
+  target. Several waiting decisions go one after another. The round of asks on
+  2026-11-09, after the filing, still put up to four per box (`420/030`).
 - **The long form in the session, the box short.** What to consider, the impacts
   and the risks go in text he can read; the box holds the question, the options
   and the recommendation. Option previews are one way to break this: he accepted
@@ -354,10 +358,10 @@ askuserquestion"*. In practice:
 
 The four-line list is his written method. The last three bullets are his
 reactions to asks that failed, and the examples under the others are single
-cases. All of it was gathered from transcripts in several repositories,
-2026-10-30 to 11-08, and handed up through § *Pointing up* of `PROPAGATION.md`
-(`320/820`). Whether a session should stop to ask at all while he is away is
-§ *When to ask* below.
+cases. Except where a line cites another item, it was gathered from transcripts
+in several repositories, 2026-10-30 to 11-08, and handed up through § *Pointing
+up* of `PROPAGATION.md` (`320/820`). Whether a session should stop to ask at all
+while he is away is § *When to ask* below.
 
 **What comes back is an answer or a ruling, and the record says which.** Mike,
 2026-10-03, verbatim: *"My answer to questions are not rulings unless I say
@@ -374,7 +378,7 @@ which is quite different from a ruling and should not carry the same weight"*.
   it is one.
 
 A pick recorded as "Mike ruled X" makes a session's framing binding doctrine,
-the self-affirming loop he named the same day. Two records had already credited
+the loop `420/020` records as self-affirming. Two records had already credited
 him with what a session proposed (`310/080`, `320/510`).
 
 **The record marks.** A line recording his decision carries one of the two
@@ -389,8 +393,8 @@ reply to a session's question are an **answer** unless he says they are a
 ruling: quote them, mark them 💬, and say they answered a question. (Mike's
 pick, 2026-11-12 UTC, from options a session offered: "Answer unless I say
 ruling (Recommended)". An answer, not a ruling, and it matches his 2026-10-03
-words above.) One older reply stands marked ⚖️ (`115/270`); the sweep of old
-records and any guard are the open parts of `420/020`.
+words above.) Several older replies stand marked ⚖️, `115/270` for one; the
+sweep of old records and any guard are the open parts of `420/020`.
 
 ## When to ask — an ask stops the run, so say what the rest does meanwhile
 

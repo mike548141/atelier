@@ -83,6 +83,10 @@ full in this file.
 
 - **Harvest** — closing a piece of work by extracting what it taught into the
   records that outlive it; integrity rules in [`RECORD.md`](RECORD.md).
+- **Ruling** and **answer** — a ruling (⚖️) is a decision in the principal's own
+  words; an answer (💬) is their pick from a question and options a session
+  wrote, or a reply to its question, and carries less weight
+  ([`COMMUNICATION.md`](COMMUNICATION.md) § *Asking for a ruling*).
 - **ADR** — architecture decision record: the durable capture of a
   re-litigable decision ([`RECORD.md`](RECORD.md); instances in
   `docs/decisions/`).
