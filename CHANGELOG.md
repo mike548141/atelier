@@ -5,6 +5,40 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — the archive, transcript and mail tools, group 11 of `420/060`: `160/440`, `670`, `890`, `991`, `1240` CB2, CB4, CB14 (the `ccarchive` half), CB15 and CB25; and `secretscan` past its cap, `320/1210`)
+- **The defects, `secretscan`.** Past 50,000 blocking findings the report gave a count and no place, so a real
+  secret there could not be found from it. A token in the overlap of two windows of one very long line was
+  counted twice there. A line of 130,000 tokens took more than two minutes, because each finding was compared
+  with every other. (The other half of the hand-up, excused lines counted past the cap, had been fixed.)
+- **The defects, `ccarchive`.** `--verify` and `--audit` passed an archive whose index was gone and whose
+  signature was left. The only way to accept a rolled-back index was to roll the signing key, which blinded the
+  rollback check on every other archive under it. An index accepted by hand left no trace, and a run that
+  found its local record gone started a new one without a word. A dead lock of this Mac, read after its host name changed,
+  stopped every run. A failed re-install removed the schedule that was there and said nothing was changed. A
+  file of 255 KB could make a run unpack 256 MB. A folder name with a line break could print a false "all good"
+  line. Three early stops gave `--json` nothing.
+- **The defects, `cctranscript` and `ccmail`.** `cctranscript` dropped a queued record it did not know without
+  a word. One path that begins with a dash lost the eviction check for 400 files. `ccmail` answered every
+  failure of the delegation route with `gcloud auth login`, which repairs one of them; it crashed with no
+  network; and a wrong `CCMAIL_GCLOUD` fell through to whatever copy the machine had, which its own test ran.
+- **The repairs, `secretscan`.** A blocking finding past the cap is named by path, line and rule, in the report
+  and in `--json` (`suppressed.beyond_finding_cap.blocking_at`), with no excerpt. Nothing it stops has changed.
+- **The repairs, `ccarchive`.** Every mode asks the same question of the index. `--accept-rollback` accepts a
+  rolled-back index and nothing else, keeps the key, and saves past both save numbers. The local record keeps
+  every clear by hand and `--verify` prints it; a run that starts that record again says so. The lock also carries a
+  hash of the Mac's hardware id. A failed install puts the old schedule back and says whether it runs. A mirror
+  is unpacked only as far as the longest text that could be right. One function escapes every report line. A
+  signing key other accounts can open is closed by the next run, and one that is not all hex is refused.
+- **The repairs, `cctranscript` and `ccmail`.** The header always prints `N queued not shown`, and `--json`
+  gives the same count by shape (`queuedNotShown`). Its tests use strict assertions: the older kind let any
+  value stand for an absent reference. `ccmail` names the remedy for the failure that happened, uses only the
+  `CCMAIL_GCLOUD` it was given, and refuses `--fallback` without `--auth`. A test holds its man page to
+  `--help`. The 2026-11-03 entry says a task notification is read "the same way" from either record: its role
+  is, and its number, rule and reference are not.
+- **Adopter action.** None for the checks. To accept a rolled-back archive, use `ccarchive --accept-rollback`
+  in place of `--rekey --accept-unverified`. A script that reads `cctranscript`'s header line will find one
+  more field, after `harness`. Let one machine write an archive: the lock cannot see another.
+
 ### Fixed (2026-12-27 — the machinery the checks run on, second half: `160/1220`, `1240`, `1270`, `1300`, `1310`, `1320`, `1380`, `1430`, `2050`, under `420/060`)
 *The defects.* Nine cold passes found the checks saying more, or less, than was
 true of them. **What a run read:** seven checks printed "scanned nothing" on every
@@ -2933,7 +2967,7 @@ words, except where quoted).
 Mike's answers of 2026-11-09 (answers to options offered, not rulings in his own
 words, except where quoted); the reviewers' counsel on the rest applied as written.
 - **The floor's report-only lane is barred for `sizescan` from 2026-12-09
-  (`160/790` HX1; *"Bar it; nova converts"*).** The check enforces the board's
+  (`160/790` HX1; *"Bar it"*, and one child to convert).** The check enforces the board's
   design (a short main board, each item's detail in its own file), and the
   floor's `advisory` form was a lane round the ruling's *"Never allow it"* that
   its briefing never named. `floor.ADVISORY_BARRED_FROM` makes an
@@ -4843,6 +4877,11 @@ cold reviews' findings (`210/210`), in plain terms:
   ONE BAD FILE; new tests pin the regression shape (`HL11`), a checkpoint test the
   checkpoint can fail (`MC3`), and a drift guard for the environment variables.
   `ccrepo --from-archive` also skips the new `_anomalies/` and `_versions/` areas.
+
+### Changed (2026-10-03 — `cctranscript`: the archive listing asks for its files' flags in batches, `210/050`; entry written 2026-12-27)
+- Listing an archive started one `stat` for each file to learn which ones iCloud had evicted. It now asks for up
+  to 400 at a time, and reads only the start of each mirror for its folder name. The output is the same, and the
+  listing is about three times faster. The memory a listing needs is unchanged. **Adopter action.** None.
 
 ### Changed (2026-10-03 — who applies a review finding depends on what was reviewed, `200/100` C10; entry written 2026-12-27)
 - The review-brief skill (now `skills/review/brief.md`) no longer has the author apply findings on

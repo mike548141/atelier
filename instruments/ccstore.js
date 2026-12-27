@@ -421,7 +421,7 @@ function isDatalessFlags(flags) {
 function statFlags(p) {
   if (process.platform !== 'darwin') return null;
   try {
-    const n = Number(execFileSync('stat', ['-f', '%f', p], { encoding: 'utf8' }).trim());
+    const n = Number(execFileSync('stat', ['-f', '%f', '--', p], { encoding: 'utf8' }).trim());
     return Number.isFinite(n) ? n : null;
   } catch { return null; }
 }
@@ -443,16 +443,25 @@ function isDataless(p, flags) {
 // one per file (a spawn costs ~15 ms; a 960-mirror archive paid ~15 s). Returns
 // Map<path, flags>; a path stat could not read is simply absent, which
 // isDataless treats exactly like statFlags returning null. Each output line is
-// "<flags>\t<path>", so a failed path (stderr, no line) cannot shift the rest.
+// "<flags>\t<path>", so a failed path (stderr, no line) cannot shift the rest;
+// and `--` ends the options, so a path that begins with "-" (a relative --dest)
+// cannot fail the whole chunk, which would read every mirror in it as local. A
+// path with a newline in it would split its own output line, so it is asked alone.
 function statFlagsBatch(paths) {
   const out = new Map();
   if (process.platform !== 'darwin') return out;
   const CHUNK = 400;
-  for (let i = 0; i < paths.length; i += CHUNK) {
-    const chunk = paths.slice(i, i + CHUNK);
+  const oneLine = paths.filter((p) => {
+    if (!p.includes('\n')) return true;
+    const f = statFlags(p);
+    if (f !== null) out.set(p, f);
+    return false;
+  });
+  for (let i = 0; i < oneLine.length; i += CHUNK) {
+    const chunk = oneLine.slice(i, i + CHUNK);
     let text = '';
     try {
-      text = execFileSync('stat', ['-f', '%f\t%N', ...chunk],
+      text = execFileSync('stat', ['-f', '%f\t%N', '--', ...chunk],
         { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
     } catch (e) { text = (e && typeof e.stdout === 'string') ? e.stdout : ''; }
     for (const line of text.split('\n')) {

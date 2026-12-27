@@ -346,7 +346,7 @@ test('an attachment notification (210/260) leaves ccclose numbering and cctransc
   const youRefs = (j) => j.turns.filter((x) => x.role === 'you').map((x) => x.ref);
   assert.deepEqual(youRefs(ct), youRefs(ctOf(plain)));
   assert.equal(b.asks[b.asks.length - 1].ref, youRefs(ct)[youRefs(ct).length - 1]);
-  assert.deepEqual(ct.turns.filter((x) => x.role === 'harness').map((x) => x.ref), [null, null]);
+  assert.deepStrictEqual(ct.turns.filter((x) => x.role === 'harness').map((x) => x.ref), [null, null]);
 });
 
 // --- whole runs over throwaway repos -------------------------------------

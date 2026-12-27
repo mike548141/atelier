@@ -40,3 +40,11 @@
             unchanged. CP9 re-finds CS2 and CP4 widens CS11 (both unruled since
             2026-08-15); CP10 counsels counting each once at ruling. Findings
             are the principal's to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CP2 — `ccstore.js` ends
+        `stat`'s options with `--`, singly and in the batch, so a path that begins with a
+        dash no longer loses its whole chunk; the counsel's second half, an absolute archive
+        root, is not needed with it. CP3 — a path with a
+        newline in it is asked for alone, so it can neither go missing nor print a line
+        that reads as another file's. CP5 — a test drives `sessionRecord` with a hand-built
+        flag map, both ways. CP6 — the missing changelog entry is written. Re-check owed, in
+        a drain he orders.

@@ -210,8 +210,9 @@ macOS, a systemd user timer on Linux; see its man page). After `install` puts it
 `PATH`, a new machine is ready to archive.
 
 `ccmail` may need one, and it is the only instrument whose extra step needs a
-*person*: where the delegation route is unavailable, `ccmail --auth` mints a
+*person*: where the delegation route is not configured, `ccmail --auth` mints a
 read-only Gmail grant, which takes a terminal and a browser once per machine.
+Where it is configured, `--auth` sets up nothing and says what the route needs.
 `ccmail --status` reports which routes are live. Until one is,
 `ccmail` says so and exits non-zero rather than failing obscurely — see
 [ccmail — reading the attachments, not just their names](#ccmail--reading-the-attachments-not-just-their-names)
@@ -467,9 +468,11 @@ notification that arrived as an attachment record reads as harness too but
 takes no number, so no existing ref moves), then **agents started ·
 finished**, then the context peak, then the clock span. It is designed to be read by **comparing two sessions side by side**,
 which fixes one rule: the *field set* never varies between runs. Every field
-prints even when it is zero, the **mid-turn** and **harness** chips included
-(until 2026-11-09 those two printed only when the session held at least one;
-`160/880` HC11 ended the exception). The one field that can still be absent is
+prints even when it is zero, the **mid-turn**, **harness** and **queued not
+shown** chips included. The last counts queued-message records that became no
+turn, so a change in their shape shows as a number. (Until 2026-11-09 the first
+two printed only when the session held at least one; `160/880` HC11 ended the
+exception.) The one field that can still be absent is
 the context size, because a log with no usage records leaves it *unknown*, and
 `0` would misreport that.
 
@@ -664,12 +667,13 @@ that cleanup:
   verify (SECRETS.md's redundancy obligation, applied). Every manifest write
   re-signs — but only after the run has **authenticated** the manifest it loaded:
   a run (or `--restore`) refuses an index whose signature is anything but
-  verified, exit 2, and `--rekey --accept-unverified` is the one deliberate clear,
+  verified, exit 2, and `--rekey --accept-unverified` is the deliberate clear,
   so a run never launders a forged index into a signed one. A **rolled-back**
   index (an older manifest and signature put back, which would otherwise verify)
   is caught by a save number in the signature, checked against a small local
   record of the last save this machine made; a sync fault looks the same, so the
-  message says what to check. `--verify` fails
+  message says what to check. `--accept-rollback` is the clear for that one state:
+  it keeps the key, so your other archives keep their own check. `--verify` fails
   **safe and honest**, never green on doubt: it separates a `MISMATCH` (tamper) from
   a `different-key` signature, an `unsigned` manifest (migrate), and an
   `unverifiable` one (no key here). What it does **not** stop: a tamperer who also
@@ -836,7 +840,10 @@ operator never hits, since the operator just opens their own mail.
   secret.
   **(2) The operator's own grant.** `ccmail --auth`, once per machine. It exists
   because route 1 depends on a cloud login that lapses, and a tool promising
-  "any session, any repo" cannot go dark for a day when that happens.
+  "any session, any repo" cannot go dark for a day when that happens. Where
+  route 1 is configured, plain `--auth` sets up nothing: it says that route is
+  live, or what would repair it. Setting up both is a deliberate act,
+  `ccmail --auth --fallback`.
   When both fail, **both** reasons are reported — "not set up" and "your cloud
   login lapsed" need different hands. `--status` shows every route, live or not,
   so a preferred route that quietly stopped answering is visible before it

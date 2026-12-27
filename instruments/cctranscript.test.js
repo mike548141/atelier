@@ -15,7 +15,9 @@
 //      contract assertions fail loudly instead of the tool silently mis-rendering.
 
 const test = require('node:test');
-const assert = require('node:assert');
+// Strict: under the legacy deepEqual a null inside an expected array matches
+// anything, so an absent ref was never really checked (160/991 TN5).
+const assert = require('node:assert').strict;
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -496,6 +498,58 @@ test('statFlagsBatch: more paths than one chunk still all resolve', { skip: proc
   assert.equal(cc.statFlagsBatch(files).size, 850);
 });
 
+test('--from-archive lists sessions only, never what ccarchive keeps in its own four folders (160/670 HD11)', () => {
+  const { dest } = makeArchive();
+  for (const area of ['_external', '_untrusted', '_anomalies', '_versions']) {
+    fs.mkdirSync(path.join(dest, area));
+    fs.writeFileSync(path.join(dest, area, `${UUID(7)}.jsonl.gz`), zlib.gzipSync('{}\n'));
+  }
+  const j = JSON.parse(execFileSync('node', [SCRIPT, '--json', '--list', '--all', '--dest', dest], { encoding: 'utf8' }));
+  assert.deepEqual(j.map((s) => s.id), [ARCHIVE_UUID]);
+});
+
+test('statFlagsBatch: a path that begins with a dash is a path, and does not lose its chunk', { skip: process.platform !== 'darwin' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cctranscript-dash-'));
+  const good = path.join(dir, 'good.jsonl.gz');
+  const dashed = path.join('-pool', 'a.jsonl.gz');
+  fs.mkdirSync(path.join(dir, '-pool'));
+  fs.writeFileSync(good, 'x');
+  fs.writeFileSync(path.join(dir, dashed), 'x');
+  const was = process.cwd();
+  process.chdir(dir);
+  try {
+    assert.deepStrictEqual([...cc.statFlagsBatch([dashed, good]).keys()], [dashed, good]);
+  } finally { process.chdir(was); }
+});
+
+test('statFlagsBatch: a newline in a name neither hides that file nor speaks for another', { skip: process.platform !== 'darwin' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cctranscript-nl-'));
+  const split = path.join(dir, 'new\n1073741824\tother.jsonl.gz');   // its second half looks like an output line
+  const good = path.join(dir, 'good.jsonl.gz');
+  for (const f of [split, good]) fs.writeFileSync(f, 'x');
+  const map = cc.statFlagsBatch([split, good]);
+  assert.deepEqual([...map.keys()].sort(), [good, split].sort());
+  assert.equal(map.get(split), map.get(good));
+});
+
+test('sessionRecord: the batched flags decide what is evicted, and an evicted mirror is not read', () => {
+  // A real eviction cannot be forced and the simulate seam skips the batch, so
+  // the map is built by hand (160/440 CP5).
+  const { dest } = makeArchive();
+  const repo = '-home-dev-synthetic-repo';
+  const file = path.join(dest, repo, `${ARCHIVE_UUID}.jsonl.gz`);
+  const dataless = 0x40000060;
+  const evicted = cc.sessionRecord(file, repo, new Map([[file, dataless]]));
+  assert.strictEqual(evicted.evicted, true);
+  assert.strictEqual(evicted.cwd, null);
+  // Local flags, and a path stat could not read (absent), are both read.
+  for (const map of [new Map([[file, 0x20]]), new Map([[`${file}x`, dataless]])]) {
+    const local = cc.sessionRecord(file, repo, map);
+    assert.strictEqual(local.evicted, false);
+    assert.ok(local.cwd);
+  }
+});
+
 // --- first-prompt column: bounded prefix, whole-file fallback ----------------
 
 // A tool-result carrier line (never a prompt) of roughly `bytes` of hex, so the
@@ -614,7 +668,7 @@ test('--list: a readable mirror carries no unreadable mark', () => {
 test('header: the mid-turn and harness chips print at zero, so the field set never varies (160/880 HC11)', () => {
   const out = execFileSync('node', [SCRIPT, '--no-color', FIXTURE], { encoding: 'utf8' });
   const header = out.split('\n').find((l) => / turns · /.test(l));
-  assert.match(header, / you · \d+ Claude · \d+ mid-turn · \d+ harness · \d+ agents? started/);
+  assert.match(header, / you · \d+ Claude · \d+ mid-turn · \d+ harness · \d+ queued not shown · \d+ agents? started/);
 });
 
 test('first prompt: a small mirror with no prompt is inflated once, not twice', () => {
@@ -668,7 +722,8 @@ const returns = (out, ts = '2026-01-02T03:04:35.000Z') => ({
 // "human", prompt as content blocks — the same shape a real "user" message
 // carries), a cross-session message from a peer agent (origin.kind "peer",
 // isMeta: true, prompt a plain XML-wrapped string), and a harness task
-// notification (commandMode "task-notification", no origin field at all).
+// notification (commandMode "task-notification"; here in its older form, with no
+// origin: cctranscript's isNotificationQueuedCommand has the shape's one home).
 const midTurn = (text, ts = '2026-01-02T03:04:12.000Z') => ({
   type: 'attachment', timestamp: ts, cwd: '/home/dev/synthetic-repo',
   attachment: { type: 'queued_command', commandMode: 'prompt', timestamp: ts,
@@ -1035,8 +1090,9 @@ test('CLI: the human render shows harness text on the left, labelled and clipped
 });
 
 // --- the same notification arriving as an attachment (board item 210/260) ---
-// One event, one reading: a task notification reads as harness whether the
-// harness wrote it as a user record or as an attachment · queued_command.
+// One role for one event: a task notification reads as harness whether the
+// harness wrote it as a user record or as an attachment · queued_command. The
+// rest differs on purpose: the attachment has no number, no rule and no ref.
 
 const noteAtt = (id, extra = {}, ts = '2026-01-02T03:04:16.000Z') => ({
   type: 'attachment', timestamp: ts, cwd: '/home/dev/synthetic-repo',
@@ -1092,7 +1148,7 @@ test('numberTurns: a user-record notification still takes its number beside an a
 });
 
 test('--list: a peer message and an attachment notification do not become the first prompt', () => {
-  const file = midTurnFile([noteAtt('aaa'), you('the real first ask'), claude('r')]);
+  const file = midTurnFile([peerMsg('from another agent'), noteAtt('aaa'), you('the real first ask'), claude('r')]);
   const out = JSON.parse(execFileSync('node', [SCRIPT, '--json', '--list', file], { encoding: 'utf8' }));
   assert.equal(out[0].firstPrompt, 'the real first ask');
 });
@@ -1108,8 +1164,40 @@ test('CLI: an attachment notification is a grey Harness line without a rule, cou
   const at = lines.findIndex((l) => l.includes('Harness'));
   assert.ok(at > 0, 'a Harness label is printed');
   assert.match(lines[at], /^ ◦ Harness /);
-  assert.doesNotMatch(lines[at - 1], /◦ \d+ ──$/);            // no exchange rule above it
-  assert.doesNotMatch(out, /◦ 2 ──/);
+  assert.equal(lines[at - 1], '');                            // no rule of any kind above it
+  assert.equal(out.split('──\n').length - 1, 1);              // one rule in all: the prompt's
+});
+
+test('CLI: an attachment notification is clipped to one line in the human view, whole in --json', () => {
+  const long = 'x'.repeat(400);
+  const file = midTurnFile([you('ask'), noteAtt('aaa', { prompt: `<task-notification>\nfirst\n${long}</task-notification>` }), claude('b')]);
+  const out = execFileSync('node', [SCRIPT, '--no-color', '--width', '80', file], { encoding: 'utf8' });
+  const lines = out.split('\n');
+  const at = lines.findIndex((l) => l.includes('Harness'));
+  assert.match(lines[at + 1], /<task-notification> first x+…$/);
+  assert.equal(lines[at + 2], '');
+  const j = JSON.parse(execFileSync('node', [SCRIPT, '--json', file], { encoding: 'utf8' }));
+  assert.ok(j.turns[1].text.includes(long));
+});
+
+test('CLI: a queued record that becomes no turn is counted by shape, never silent (160/991 TN6, TN12)', () => {
+  const file = midTurnFile([
+    you('ask'),
+    noteAtt('aaa', { origin: { kind: 'task-notification-v2' } }),
+    noteAtt('bbb', { commandMode: 'task-notice' }),
+    noteAtt('ccc', { prompt: '  ' }),
+    noteAtt('ddd', { commandMode: undefined, origin: { kind: 'coordinator' } }),
+    peerMsg('one'), peerMsg('two'),
+    midTurn('a real one'), noteAtt('eee'), claude('b'),
+  ]);
+  const j = JSON.parse(execFileSync('node', [SCRIPT, '--json', file], { encoding: 'utf8' }));
+  assert.deepEqual(j.turns.map((t) => t.role), ['you', 'you-mid', 'harness', 'claude']);
+  assert.deepEqual(j.queuedNotShown, { total: 6, byShape: {
+    'task-notification/task-notification-v2': 1, 'task-notice/no origin': 1,
+    'task-notification/no origin': 1, 'no mode/coordinator': 1, 'prompt/peer': 2 } });
+  const out = execFileSync('node', [SCRIPT, '--no-color', file], { encoding: 'utf8' });
+  assert.match(out, / 1 mid-turn · 1 harness · 6 queued not shown · /);
+  assert.doesNotMatch(out, /task-notification-v2|coordinator/);
 });
 
 test('search: an attachment notification is found as harness and reported against the exchange it sits in', () => {

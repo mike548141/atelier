@@ -72,8 +72,8 @@
         fill (`320/370`, `320/620`), so it is a choice.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB10 — the child's name is
         out of the quoted answer in `GUARDS.md`, the tools README, `floor.py` and its tests,
-        forward only; git history and the dated records keep it, and one changelog line is
-        still to be reworded at the landing. Re-check owed, in a drain he orders.
+        forward only; git history and the dated records keep it, and the changelog line is
+        reworded with them. Re-check owed, in a drain he orders.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB12 CB18 CB19 CB20 CB21
         CB23 — text, and one small function. `PROPAGATION.md` says where the mining pass
         files an item and that a public board cites evidence by session id and class, that
@@ -83,3 +83,18 @@
         not yet wired; `report.safe_text` drops U+2028 and U+2029. Not built from CB23:
         anything that surfaces a due date, which would be a new duty or a timer. Re-check
         owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB2 — `--verify` and
+        `--audit` ask the same question a run does, so a signature with no index beside it
+        fails both; one test covers index, signature and mirrors kept or gone, for all
+        three. CB4 — `--accept-rollback` clears a rollback, keeps the signing key, and saves
+        the accepted index past both save numbers, so another archive under the key still
+        reports its own rollback; it refuses every other state, and the messages point to
+        it.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB14, the two `ccarchive`
+        mutations — a test moves a newer save number onto an older pair and it is refused,
+        and a test holds a dry run to writing no local record; both fail on the mutated
+        code. CB15 — a run that finds no local record it can read says so as it starts one,
+        and a new archive stays quiet. CB25 — the local record keeps each clear by hand (its
+        date, the state cleared, the option used) across saves and key rolls, and `--verify`
+        prints them without failing. CB3 not touched: held for one re-signing. Re-check of
+        these and of CB2 and CB4 owed, in a drain he orders.

@@ -97,7 +97,15 @@ neither is ever rendered as if you had typed it \(em see NOTES for how the
 three are told apart. The task notification is shown as harness text (below);
 the peer's message is not shown. A header chip,
 .BR "N mid-turn" ,
-always prints, a known zero included.
+always prints, a known zero included. So does
+.BR "N queued not shown" ,
+which counts the
+.I queued_command
+records that became no turn: a peer's message, one with no text, or a shape
+this build does not know.
+.B \-\-json
+gives the same count by shape in
+.IR queuedNotShown .
 .PP
 Not everything the log records as a user message is something you typed. A
 background task's
@@ -146,7 +154,11 @@ Counts of
 .B you
 taken before 2026-10-16 included what is now
 .BR harness ,
-so they are not comparable with a fresh run of the same session.
+so they are not comparable with a fresh run of the same session. Counts of
+turns and of
+.B harness
+taken before 2026-11-03 left out every notification that arrived as an
+attachment record, so they are not comparable either.
 .PP
 With no
 .I session
@@ -769,9 +781,12 @@ under
 .I ~/.claude/projects/
 on 2026-09-18:
 .IR attachment.commandMode " " "task-notification"
-is never yours \(em the harness's own record of a background job, carrying no
+is never yours \(em the harness's own record of a background job, carrying
+either no
 .I origin
-field at all.
+field (every one before 2026-10-01) or
+.IR attachment.origin.kind " " task-notification
+(every one since 2026-10-18).
 .IR attachment.commandMode " " prompt " with " attachment.origin.kind " " peer
 is a cross-session message from another agent's session
 .RI ( isMeta:true
@@ -794,7 +809,11 @@ or
 claimed as yours: guessing at an unfamiliar shape is exactly the mistake this
 fix exists to correct (an earlier pass at this same defect counted
 system-injected text as the principal's, and published a figure a third too
-high before it was caught and corrected).
+high before it was caught and corrected). A subagent's log also holds records
+with no
+.I commandMode
+at all, from its coordinator or a peer; they are neither yours nor a
+notification, and are counted as not shown.
 .PP
 .B Coverage is still not complete.
 An

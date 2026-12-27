@@ -46,3 +46,16 @@
       the ask: `TN10` repeats HC9 of the 2026-10-17 harness-classification pass, and `TN4`'s class
       is its HC12. Recommendation (routing only): take `TN1`–`TN6` as one instruments follow-up item under
       `210`, with `TN12` riding on `TN6`'s count. Routing: the instruments work section, once ruled.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TN2 — the record's shape is
+        stated once, on `isNotificationQueuedCommand`, and the other three places agree with
+        it. TN3 — the census there says what it covered: 4,138 records, top-level logs,
+        2026-11-29 (this item's own review count, not a new read). TN4 — the man page says
+        turn and harness counts from before 2026-11-03 do not compare. TN5 —
+        `cctranscript`'s tests use strict assertions, as does the one `ccclose` test named;
+        the absent rule and the clipped line are pinned, and the `--list` test holds the
+        peer message its title names. TN6 and TN12 — a queued record that becomes no turn is
+        counted: `N queued not shown` in the header, always printed, and by shape in
+        `--json` (`queuedNotShown`). TN8 — the test comment says one role, not one reading;
+        the old changelog heading stays as history and the new entry corrects it. Whether
+        the origin check stays (the second half of TN6) changes what is read, so it is left
+        with the choices TN1, TN7 and TN9. Re-check owed, in a drain he orders.
