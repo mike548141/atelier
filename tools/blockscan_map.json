@@ -21,6 +21,8 @@
     "stop-and-confirm": {
       "anchor": "**Always stop and confirm (the floor):**",
       "sources": [
+        {"path": "docs/method/AUTONOMY.md", "heading": "## Always confirm"},
+        {"path": "docs/method/RECORD.md", "heading": "## The roadmap — one file per item, a generated index"},
         {"path": "docs/method/00-APEX.md",
          "heading": "### The principal's authority is absolute; his rulings are conditioned on being informed"}
       ]

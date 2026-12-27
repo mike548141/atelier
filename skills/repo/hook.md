@@ -53,6 +53,15 @@ Do this:
    hooks.atelierTools` → in-repo `tools/`. The absolute path above is what makes it
    work from a repo that has no scanners of its own.)
 
+   **Do not replace a value that works for the drift check.** The doctrine block in
+   a live-mode repo's `CLAUDE.md` (its heading pins a commit, not a plugin version)
+   checks for drift by running git in the directory this setting names. The
+   plugin's copy need not be in a git repository, and there that check fails. So in
+   such a repo, if the present value holds `floor.py` and
+   `git -C "$(git config hooks.atelierTools)" rev-parse` succeeds, leave it and say
+   so. If there is no such value, set it as above and tell the user that the drift
+   check gives no result until the setting names a checkout of atelier.
+
    **Once per machine, the private word list.** The hook also looks for words only
    this person can name, kept in `~/.claude/leakscan-terms.txt` and never in a repo.
    With no such file, or one holding only comments, it **refuses every commit**. If

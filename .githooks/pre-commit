@@ -58,8 +58,9 @@ status=0
 
 if [ ! -f "$tools_dir/floor.py" ]; then
     echo >&2 "pre-commit: floor.py not found under $tools_dir — BLOCKING (fail closed)."
-    echo >&2 "  The scanners live in atelier's tools/. Point them out with:"
-    echo >&2 "    git config hooks.atelierTools <atelier-path>/tools   (/atelier:repo create bakes this in)"
+    echo >&2 "  The scanners live in atelier's tools/. Point this hook at them:"
+    echo >&2 "    with the atelier plugin, in Claude Code:  /atelier:repo hook   (also after a plugin update)"
+    echo >&2 "    with a checkout of atelier:  git config hooks.atelierTools <atelier-path>/tools"
     echo >&2 "  or set ATELIER_TOOLS in the environment."
     exit 1
 fi

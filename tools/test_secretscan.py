@@ -936,6 +936,15 @@ class Fingerprints(unittest.TestCase):
         # zero suppressions print no extra line
         self.assertNotIn("suppressed at:", ss.render_human([], ss.Tally()))
 
+    def test_two_on_one_line_say_why_the_count_exceeds_the_list(self):
+        """160/1220 TL11: a count of 3 beside two places, with no word why."""
+        tally = ss.Tally()
+        ss.scan_text("k.txt", f"SHA256:{self.FP256} SHA256:{self.FP256}\n"
+                              f"host key SHA256:{self.FP256}\n", frozenset(), tally)
+        self.assertEqual((3, 2), (tally.fingerprints, len(tally.fingerprint_at)))
+        self.assertIn("suppressed at: k.txt:1, k.txt:2 (3 on 2 line(s): a line with "
+                      "more than one is listed once)", ss.render_human([], tally))
+
     def test_the_location_list_is_bounded_and_the_count_stays_exact(self):
         tally = ss.Tally()
         cap = ss.FINGERPRINT_LOCATIONS_CAP

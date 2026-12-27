@@ -28,8 +28,10 @@ TOOLS = Path(__file__).resolve().parent
 
 
 def _hermetic_env(**extra):
+    # ATELIER_TOOLS: the drift command reads it first, so an exported one sends
+    # `git fetch` into a real checkout and answers from there.
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith("GIT_") and k != estate.ENV_VAR}
+           if not k.startswith("GIT_") and k not in (estate.ENV_VAR, "ATELIER_TOOLS")}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", **extra)
     return env
 
@@ -397,7 +399,7 @@ class FloorDriftCheckFromAWorktree(Fixture):
     def setUp(self):
         super().setUp()
         self.commit_and_worktree()
-        src = self.base / "upstream"
+        src = self.src = self.base / "upstream"
         (src / "tools").mkdir(parents=True)
         (src / "tools" / "keep").write_text("")
         _git(src, "init", "-q", "-b", "main")
@@ -424,6 +426,28 @@ class FloorDriftCheckFromAWorktree(Fixture):
             capture_output=True, text=True, check=True, env=self.env).stdout.strip()
         r = self.run_floor(self.wt, head)
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def test_an_exported_tools_path_does_not_reach_the_command(self):
+        with mock.patch.dict(os.environ, {"ATELIER_TOOLS": str(TOOLS)}):
+            self.assertNotIn("ATELIER_TOOLS", _hermetic_env())
+
+    def test_drift_is_read_from_the_published_mainline_not_the_parked_branch(self):
+        # Parked at the pin, and the parent has moved since the last fetch.
+        _git(self.main, "config", "hooks.atelierTools", str(self.atelier / "tools"))
+        _git(self.atelier, "checkout", "-q", "-b", "parked", self.pin)
+        _git(self.src, "commit", "-q", "--allow-empty", "-m", "landed since the last fetch")
+        r = self.run_floor(self.wt, self.pin)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("moved since the pin", r.stdout)
+        self.assertIn("landed since the last fetch", r.stdout)
+
+    def test_a_failed_fetch_is_no_result_and_prints_no_stale_log(self):
+        _git(self.main, "config", "hooks.atelierTools", str(self.atelier / "tools"))
+        shutil.rmtree(self.src)
+        r = self.run_floor(self.wt, self.pin)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stdout, "")
+        self.assertTrue(r.stderr.strip(), "a failure must say so on stderr")
 
     def test_no_setting_fails_loudly_rather_than_reading_as_current(self):
         r = self.run_floor(self.wt, self.pin)

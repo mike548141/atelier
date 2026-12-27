@@ -5,6 +5,38 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — repairs left over from `420/060`: `160/1500` PH17, `160/1540` FS1, FS4, FS5 and FS6, `160/1280` RC4, `160/1220` TL11; and `260/030` (d) and (f))
+*The defects.* `secretguard` took a bare `shasum`, which computes SHA-1, for a safe
+way to compare a secret, against `PRINCIPLES.md` §5. The floor's drift check had no
+test for its `&&` or for `origin/main`, and an exported `ATELIER_TOOLS` sent its
+tests into a real checkout. `/atelier:repo hook` could replace the path of an atelier
+checkout with the plugin's copy, which keeps the hook and loses the drift check.
+`blockscan`'s map did not name the two sections the floor's confirm list summarises,
+so an edit to either was not compared. `secretscan` counted two fingerprints on one
+line and listed one place, without a word. A commit blocked because the scanners were
+not found named a path a plugin adopter does not have, and a new scaffold's docs
+named `docs/method/...`, which a child does not have.
+*The repairs.*
+- `secretguard` counts `shasum` as a digest only with `-a 224` or higher. Replayed
+  over one machine's session history, no command is newly refused.
+- Two drift-check tests: a failed fetch gives no stale log, and a parked parent is
+  read at `origin/main`. The tests drop `ATELIER_TOOLS`.
+- `/atelier:repo hook` keeps a setting that already serves the drift check in a repo
+  that pins a commit, and says so where it cannot. `tools/README.md` and
+  `/atelier:repo create` say what the setting and the sibling path are for.
+- `blockscan`'s map names `AUTONOMY.md` § *Always confirm* and `RECORD.md` § *The
+  roadmap* for the *stop-and-confirm* bullet. It warns on 3 more of the last 1,000
+  commits, and blocks none more when the sub-section check starts on 2027-01-11.
+- `secretscan` says how many fingerprints are on how many lines. What it flags is
+  unchanged.
+- The `pre-commit` hook names `/atelier:repo hook` beside the `git config` line. The
+  seeded docs name atelier's files by name, and a test holds that.
+
+*Adopter action.* If you wire `secretguard`, compare a secret with `sha256sum` or
+`shasum -a 256`. Copy `.githooks/pre-commit` again at your next pin bump: until then
+`floorfleet` shows it as `drifted`, in amber, with no change to any exit code.
+Nothing to do in docs a scaffold has already written.
+
 ### Added (2026-12-27 — `cclive --search`: which board item, in any repo, says this? `320/640`)
 - `cclive --search <text>` lists the board items that hold a text, in every repo under its roots: state,
   item, title. Literal, case ignored; a phrase that wraps, or has bold or code marks inside it, is found.

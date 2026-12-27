@@ -97,3 +97,15 @@
         - 🔎 FS9 is its own item, `030/150`: nothing measures how far
           the checkout a hook calls sits behind its `origin/main`, and resolving the
           scanners from a ref instead of a path is undecided.
+        - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): the four halves left above.
+          FS4: two tests in `tools/test_estate.py`, one for a fetch that fails (no stale log,
+          non-zero exit), one for a parent parked on a branch behind `origin/main`; each of
+          the reviewer's first three changes to the command now fails one. FS5: the tests
+          drop an exported `ATELIER_TOOLS`. FS1: `tools/README.md` says the setting may name
+          the plugin's copy, where the drift check gives no result; `skills/repo/hook.md`
+          keeps a value that already serves that check in a repo that pins a commit, which is
+          the second of the verdict's two counsels. FS6: `skills/repo/create.md` no longer
+          gives the drift check as the reason for a sibling-relative path. Re-check owed, in
+          a drain he orders.
+        - Left: FS4's three other changes (the environment carrier, the `/..`, the quotes)
+          have no test; the verdict asks for the two above.

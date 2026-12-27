@@ -53,4 +53,4 @@ An inline claim (`wt: none`) closes in the commit that lands its work.
   Plain work items don't.
 
 The full legend, the review-pointer rules and the claim protocol are atelier's:
-its `docs/roadmap/README.md` and `docs/method/RECORD.md` § *The roadmap*.
+its `docs/roadmap/README.md` and `RECORD.md` § *The roadmap*.

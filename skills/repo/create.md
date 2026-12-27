@@ -152,8 +152,8 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    inherits house doctrine gets it). Fill the four placeholders:
    - `<atelier-path>` → the **sibling-relative** path to the doctrine source
      (`../atelier` when repos live beside an atelier checkout). Never stamp an
-     absolute: sibling-relative survives the workspace moving and keeps the
-     drift-check command the block hands every future session valid.
+     absolute: sibling-relative survives the workspace moving. The block's
+     drift check does not use this path; it reads the tools path step 6 sets.
    - `<SHA>` → `git -C "$SRC" rev-parse --short HEAD` (live mode).
    - **Bundled mode stamps the canonical variant, verbatim.** With no sibling
      checkout, the block's canonical text is `$SRC/docs/method/PROPAGATION.md`

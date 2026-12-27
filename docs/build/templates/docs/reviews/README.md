@@ -71,7 +71,7 @@ call, not this file's: see *Whether work earns a review at all* in `REVIEW.md`.
 
 One file per review, `<YYYY-MM-DD>-<HHMM>-<slug>.md` (start time, 24-hour, in
 UTC — `date -u`, atelier ADR 2026-07-15; coordination-free, per atelier's
-`method/CONCURRENCY.md` record-identifier rule). Keep it a brief the reviewer can
+`CONCURRENCY.md` record-identifier rule). Keep it a brief the reviewer can
 act on, not a transcript. Every field takes work that isn't built yet:
 
 - **Subject** — what is under review, in what state (designed / built / shipped),

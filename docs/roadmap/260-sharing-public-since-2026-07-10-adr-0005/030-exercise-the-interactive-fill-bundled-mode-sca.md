@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-27-2112, session 79165f65, wt: atelier-qr-7916-left) **Exercise the interactive fill + bundled-mode scaffold end-to-end**
+- [ ] **Exercise the interactive fill + bundled-mode scaffold end-to-end**
       — owed post-ship; both flagged unexercised (model-prose, proven at
       use) in the CHANGELOG's own honesty note. Per VA2 (2026-07-23) the
       exercise now includes the **plugin-update case**: install 0.2.0,
@@ -68,3 +68,27 @@
       review: not warranted — wording and one shell fix to prose a session follows,
       each tied to an observed run, changing no check and no stamped floor text; the
       open choices are listed above for the principal rather than decided here.
+
+      2026-12-27 — (d) and (f) built (worker of queue run 79165f65). **(d)** The
+      `pre-commit` hook that finds no `floor.py` now names `/atelier:repo hook` first,
+      for someone who has the plugin and no checkout, then the `git config` line; the
+      tracked copy and its sample stay the same file. It turns nothing red: `floorfleet`
+      reads a child's hook against the sample at that child's own pin, so a child reads
+      `drifted` only once its pin moves past this and until its hook is copied again,
+      which the sweep does. That mark is amber and changes no exit code. (`floorfleet`'s
+      own tests read the sample from disk and the tool read it from the main checkout, so
+      any change to it was red in a worktree; both now read the same one.) The
+      `commit-msg` hook prints the same old message; it is reached only when
+      `pre-commit` has already passed, so it is left. **(f)** The seeded
+      `docs/ECONOMICS.md`, `docs/decisions/` (both files), `docs/reviews/README.md` and
+      `docs/roadmap/README.md` name atelier's files by name and not by a path a child
+      does not have; a test in `tools/test_templates.py` holds it. A new scaffold gets
+      it; no check compares these files with an existing child, so nothing there
+      changes. Left out of (f): the stamped floor's own `method/TOOLBOX.md`, which every
+      child copies and `pathscan` does not report.
+      **Still open here:** (a), the principal's call; (c); (e); (g). And two more
+      `pathscan` lines a new scaffold still prints, seen while measuring (f): `CLAUDE.md`
+      and `CONTRIBUTING.md` name `docs/PERSONAL-DATA.md`, which is written only when a
+      repo first holds an exception.
+      review: not warranted — one message line in a hook that already refused, and file
+      names in seeded prose; no check, verdict or stamped text changes.

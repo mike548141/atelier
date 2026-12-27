@@ -61,3 +61,12 @@
       - Not landed: RC3's line in `skills/review/`, off limits while review passes
         read it, and RC4, which is a change to `tools/blockscan_map.json` and so to
         what a check reports: tool work, not wording.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RC4 —
+        `tools/blockscan_map.json` names both homes as sources of the *stop-and-confirm*
+        bullet: `AUTONOMY.md` § *Always confirm* and `RECORD.md` § *The roadmap*. An edit
+        to either that leaves the bullet as it was is now reported. Replayed over the last
+        1,000 commits, 64 of which touch a mapped file: 17 were reported by the old map
+        and 20 by the new, all three more from *Always confirm*. That report is a warning
+        and stays one. The sub-section check, which blocks from 2027-01-11, finds the same
+        6 with either map: neither heading has a sub-heading today, so it gains something
+        to watch only if one is written there. Re-check owed, in a drain he orders.

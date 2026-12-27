@@ -592,6 +592,25 @@ STAMP_INVENTORY = {
 }
 
 
+class SeededDocsNameNoPathAChildLacksTest(unittest.TestCase):
+    """260/030 (f): a scaffold's first commit printed a `pathscan` red, because
+    the seeded docs named `docs/method/...` and a child has no such folder. A
+    template names atelier's file by its name alone, or in full from
+    `<atelier-path>`. Not read: guidance comments (a line that opens with one),
+    which `/atelier:repo create` deletes, and the stamped floor, which is
+    `PROPAGATION.md`'s text and changes there."""
+
+    def test_no_seeded_doc_names_the_method_folder_as_its_own(self):
+        hits = []
+        for path in sorted(TEMPLATES_DIR.rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            text = re.sub(r"(?s)<!-- stamp:begin.*?<!-- stamp:end -->", "", text)
+            text = re.sub(r"(?ms)^ *<!--.*?-->", "", text)
+            for m in re.finditer(r"(?<![\w/>-])(?:docs/)?method/\w[\w.-]*", text):
+                hits.append(f"{path.relative_to(TEMPLATES_DIR)}: {m.group()}")
+        self.assertEqual([], hits)
+
+
 class TemplateSetNamesNoModelTest(unittest.TestCase):
     """160/590 TT6 — C8 removed the model names from the child-facing templates
     by hand, and nothing pinned it, so the next one would be found at a cold

@@ -3058,7 +3058,8 @@ built in an estate child repo, homed here). It denies a Bash command whose stage
 runs a printing verb (`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq`
 and kin) and names a secret path, because reading a whole config file for one
 value puts every credential in it into the transcript. It lets through a read
-inside `$( )` (a value fed to a program), output piped into `sha256sum` or `wc`,
+inside `$( )` (a value fed to a program), output piped into `sha256sum`, `wc` or
+`shasum -a 256` (a bare `shasum` is SHA-1, so it does not count),
 `grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, a heredoc body that is
 data (one a shell reads, `bash <<EOF`, is judged as commands), and a stage that
 runs a configured masked reader. It is a pattern match on command
@@ -3900,7 +3901,10 @@ value that is not an absolute directory is reported on stderr and ignored.
 
 **What it does not do**, named: it resolves references for the tools. The
 floor's drift check is not keyed to it: that command finds the parent through
-the hooks' tools setting instead, which names atelier itself (`320/180`). And it
+the hooks' tools setting instead (`320/180`). That setting names atelier's own
+checkout where the scaffold wrote it. Where `/atelier:repo hook` wrote it, it
+names the installed plugin's copy, which need not be in a git repository; the
+drift check then fails and gives no result, while the hook still works. And it
 cannot land anything on a host with no parent checkout at all (`320/660`'s
 addendum).
 

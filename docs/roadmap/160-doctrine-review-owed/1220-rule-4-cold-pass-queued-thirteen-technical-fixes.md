@@ -68,3 +68,7 @@
         some. The verdict's other half, "or unset the list", is left out: under
         `--require-terms` an absent list is refused too. No result moved. Re-check owed, in a
         drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL11 — where two public-key
+        fingerprints sit on one line, `secretscan`'s line of places now says how many
+        fingerprints are on how many lines, so the count no longer exceeds the list without
+        a word. What is flagged is unchanged. Re-check owed, in a drain he orders.

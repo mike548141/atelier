@@ -78,3 +78,11 @@
         preference is chosen and declared and not asked about.
       - Not landed: PH17, `tools/secretguard.py` letting a secret through to a bare
         `shasum`, which computes SHA-1. That is tool code, not wording.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PH17 —
+        `tools/secretguard.py` takes `shasum` as a digest only where `-a` names a SHA-2
+        size; a secret file read into a bare `shasum` is refused, and the refusal names
+        `sha256sum`. It stops nothing ordinary: replayed over one machine's own session
+        history (777 distinct commands naming `shasum`, 36 that leaned on a bare one), no
+        command is newly refused, and 34 everyday commands pass, as a test. The other
+        findings on this hook (`160/1620`, `160/2090`) are not approved and not touched.
+        Re-check owed, in a drain he orders.
