@@ -5,6 +5,42 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-27 — `cclive --search`: which board item, in any repo, says this? `320/640`)
+- `cclive --search <text>` lists the board items that hold a text, in every repo under its roots: state,
+  item, title. Literal, case ignored; a phrase that wraps, or has bold or code marks inside it, is found.
+  It says how many board files in how many repos it searched, names each repo it could not and why, and exits
+  `2` when no board could be read, so "no match" never stands without its scope. Section READMEs and
+  hand-kept boards are searched and shown as `note`. `EVIDENCE.md` § 18 names it beside
+  `cctranscript --search`. It writes and fetches nothing.
+- *Adopter action.* None.
+
+### Fixed (2026-12-27 — `ccapple`'s two cold passes `160/989` and `160/1000`, the workflow halves of `160/1180` and `160/1320`, `160/1220`, under `420/060`; and `115/230`, `115/580`, `320/170`)
+*The defects.* `ccapple` printed what other people had written to the terminal as it stood, so a message
+could move the cursor or pass for a second result. A filter of one space matched everything. A photo found
+by its text came with the place it was taken. Two name filters were called accent-insensitive and were not.
+A folder macOS will not list was reported as a store that is not there. A locked note's encrypted body was
+fetched, then left alone. Two of its tests opened the Mac's real stores to count rows. The hosted floor gave
+its visibility check no token, so a private repo's state was never read live. `conflictscan` and `wrapscan`
+took a scoped marker as a reasoned one. `pathscan` flagged a path its own line said was in a private repo.
+The instruments' page made seven statements the tools do not bear out.
+*The repairs.*
+- `ccapple`: one line a value and no control characters in text output; a blank filter is refused, beside a
+  real one too; coordinates only with `--near` or the new `--gps`, with `has_gps` in `--json`; `--calendar` and
+  `--list` ignore accents; a refused folder is named as one; a locked body is not selected. One table of
+  filters serves the early check and each search. Its tests load it with an empty home folder.
+- `.github/workflows/floor.yml` gives the floor step the job's own read-only token. No permission is added, and
+  in Actions `floor.py` does not pass it on to the checks it runs, a repo's own local checks included.
+- `ci.yml` says the co-change step blocks on sub-section edits from 2027-01-11.
+- `conflictscan:allow:foo: why` and the `wrapscan` twin exempt nothing, and the note gives the form to write.
+- `pathscan` skips a path followed at once by "(private repo)", and only that path. No longer flagged: a stale
+  path of the repo's own that carries those words.
+- `leakscan`'s refusal of an empty term list tells a new adopter to add terms.
+- `instruments/README.md` and `ccfleet.1` corrected; a test holds `ccfleet`'s page and help to its exit codes.
+*Correction to an older entry.* `ccapple` was called the first Python instrument; it is the first command here
+in standard-library Python (`browser-fetch` came before it).
+*Adopter action.* A script that read `gps` from `ccapple photos --json` now passes `--gps`. A `conflictscan` or
+`wrapscan` marker written with a scope stops exempting its line; none was found in any repo here.
+
 ### Fixed (2026-12-27 — the archive, transcript and mail tools, group 11 of `420/060`: `160/440`, `670`, `890`, `991`, `1240` CB2, CB4, CB14 (the `ccarchive` half), CB15 and CB25; and `secretscan` past its cap, `320/1210`)
 - **The defects, `secretscan`.** Past 50,000 blocking findings the report gave a count and no place, so a real
   secret there could not be found from it. A token in the overlap of two windows of one very long line was
