@@ -1,9 +1,10 @@
 # Cold re-check — `ccmail` cleans up only a cache it made itself, the rest of `CCR1` to `CCR8`, and `instruments/install` taking names and `--remove` (`160/2120`, for `160/1200`)
 
-**Status: ACT 1 WRITTEN 2026-12-27 UTC — provisional verdict Sound with findings (0 MAJOR,
-11 MINOR, 1 NIT), below the divider, by a Fable 5.2 reviewer under orchestrator `da4d2a69`.
-Act 2 (reconcile against the deferred material) not yet run. The findings are the principal's
-to decide (rule 3). Was: QUEUED 2026-12-20 UTC, briefed, not run.**
+**Status: RUN 2026-12-27 UTC — both acts written by a Fable 5.2 reviewer under orchestrator
+`da4d2a69`. Verdict: Sound with findings (0 MAJOR, 11 MINOR, 5 NIT; `CMR1` to `CMR16`); act 2
+left act 1 unrevised and added four small findings. The chain stops here. The findings are
+the principal's to decide (rule 3); nothing was applied. The held sibling and the review log
+are folded below the verdict (orchestrator, 2026-12-27). Was: QUEUED 2026-12-20 UTC, briefed, not run.**
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `eda9fccb`,
 Opus 5.5), started by a fleet health sweep.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2120-rule-4-re-check-queued-ccmail-sweeps-only-its-own-cache.md`
@@ -356,7 +357,8 @@ the author's account:
 
 The held sibling,
 `atelier--2026-12-20-1326-ccmail-own-cache-and-install-recheck-cold.deferred.md`, is kept
-outside the tree and released to you once your findings are committed. The delta's own
+outside the tree and released to you once your findings are committed. (At the close it was
+folded below the verdict, verbatim: § *Deferred sibling, folded below the verdict*.) The delta's own
 comments, help text, man page, README and changelog lines carry the author's account of why;
 they are the delta, and reading the delta is never barred.
 
@@ -1078,3 +1080,906 @@ poppler is ahead on `PATH` (then ours is not the one in use).
 
 *Act 2 follows below once the orchestrator has committed this act and released the deferred
 material.*
+
+## Act 2 — reconcile, and the verdict closed (2026-12-27 UTC)
+
+**Final verdict: Sound with findings.** 0 MAJOR · 11 MINOR · 5 NIT (`CMR1` to `CMR16`).
+Nothing in act 1 is revised. The reconcile strengthens one act-1 finding (`CMR5`), corrects
+one act-1 sentence (on A6), and adds four small findings formed at reconcile (`CMR13` to
+`CMR16`). No finding was withdrawn, and nothing I read in act 2 turned a finding into a MAJOR.
+
+**Chain.** The pass re-checked returned one MAJOR of the counted kind (`CCR1`, an issue shown
+by probe). This one returns none. The count fell from one to zero, so under *When a finding is
+fixed before use* the chain stops here: the fixes of this pass close by lifecycle step 5,
+each exercised, and earn no further pass unless the principal says otherwise.
+
+### Provenance, continued
+
+Act 2 was written by the same reviewer session (Fable 5.2, `claude-fable-5-2`), after act 1
+was committed. I checked the commit before opening anything: `206821b3` is a commit, is my
+worktree's HEAD, is on the mainline, and holds one file with 691 insertions and 2 deletions.
+
+**The release message, quoted.** Words unchanged; re-wrapped; the one absolute path replaced
+by `<HELD_COPY>`, as rule 4 asks, and the placeholder's name set in code type. The harness
+delivered it under the line "The coordinator sent a message while you were working" and
+followed it with "Address this before completing your current task."
+
+> Act 2 release: act 1 is committed and landed on the mainline as 206821b3, so you may now
+> read the deferred material. Act 2 may now read the brief's held sibling, this one file only:
+> `<HELD_COPY>` (`<HELD_COPY>`). The barred items the brief lists (the session log, the prior
+> verdicts, the delta commits' message bodies, the 160-doctrine-review-owed items, and the
+> 210/130, 210/140 and 480/010 items beyond their first line) are opened now too, as the
+> brief's Process step 3 says. Reconcile per that step: for each seeded question, say whether
+> your findings already answer it, and add any finding it surfaces as formed at reconcile.
+> Then close the verdict (Sound / Sound with findings / Not ready to use, each finding's
+> class), and finish the two act-1 parts you marked NOT DONE until act 2. Do not fold the
+> sibling into the brief: the orchestrator folds it below your verdict, verbatim, and deletes
+> the held copy's role at the fold. Write only to the brief file and your review log, as
+> before, and delete your scratch probes when done. This release message goes into your
+> verdict's provenance verbatim, with each absolute path replaced by its named placeholder
+> (`<HELD_COPY>` for the held copy). When act 2 is saved, reply "ACT 2 SAVED" with the final
+> verdict and tally.
+
+No resume message was sent: the pass ran in one sitting. The message is process only: it
+names what may be read, what to write and where, and carries no question about the delta and
+no request about a finding.
+
+**Screening what I opened.** The delta commits' bodies carry the author's account only: what
+was changed and why, one line per `CCR` finding. None names a reviewer, sets a question for
+this pass, or shows contact with this review chain. The pointer's claim block discloses the
+orchestrator arrangement as rule 4 asks. The sibling holds the builder's account in summary,
+the brief-writer's re-run results and ten questions; it carries no severity.
+
+**What was opened, in order** (the review log, section 17, has each with its line counts):
+the held sibling whole; the `160/2120` pointer and the `160/1200` item whole; the verdict,
+reconcile and folded sibling of the pass re-checked (`2026-11-09-0153`); the message bodies
+of the nine commits the brief names; the `160/2200` and `160/2230` pointers; `480/010` and
+`210/130` whole and the part of `210/140` about the shared module; the brief-writer's session
+file and the two lines of the queue run's session file that name this work; the finding
+headings of the two earlier `ccmail` passes, with `CC2`, `CC5` and `MA3` in full. One
+departure, disclosed: the brief's Process step 3 names the barred items first and the
+sibling second, and I opened the sibling first. Nothing turns on it.
+
+### The two parts act 1 marked NOT DONE
+
+**The builder's test count.** The applied note in `160/1200` says 87. Counting `test(` lines
+at each delta commit: `bcc6a2c9` 82 + 5 = **87**; `f019f76d` adds one installer test;
+`286e331f` adds seven. 87 + 1 + 7 = **95**, which is my count and the brief-writer's.
+Reconciled; nothing is missing.
+
+**Was anything the first verdict counselled left unapplied without saying so?** One thing.
+
+- `CCR1`: marker and built-in roots, the sixteen-character test where a name is deleted, the
+  ENVIRONMENT entry, the probe as a test. All applied. Adoption is an addition (`CMR16`).
+- `CCR2`: the stale reach wording. Applied; my grep finds no unqualified remnant.
+- `CCR3`: setup run once, and install to rebuild "when the source is newer than the binary".
+  Both done. The counsel was itself a date comparison, and his pick repeats it, so the
+  builder built what was asked; `CMR3` is a limit of that method, not a slip in applying it.
+- `CCR4`, `CCR5`, `CCR6`, `CCR7` (a) and (b): applied as counselled.
+- `CCR8` (a) the "idle" wording and (c) the `/` refusal as a pure function: applied.
+- **`CCR8` (b) was not applied, and two records say it was.** That finding named its
+  instances: "the id-refusal and `--get` spawn tests inherit them". Those two tests stand as
+  they were (`ccmail.test.js` 1009-1020 and 1024-1032, blame `c23fb6f1`, older than the fix).
+  The fix added a `cleanEnv` helper and used it in the new tests and in the one test that
+  already cleaned its environment. The applied note says "scratch environment in every
+  spawned test" and the commit body "spawned tests use a scratch environment". My act-1 probe
+  shows the id-refusal test still sweeping the cache the caller's environment names. This is
+  `CMR5`, found cold; the first verdict makes it plainer. Under lifecycle step 5 `CCR8` (b)
+  is not closed.
+
+### The sibling's seeded questions
+
+1. *An empty directory is adopted; does the marker's meaning stay true?* Answered in act 1:
+   probe P2a, `CMR1` and `CMR12a`. It does not matter for deletion (an empty directory holds
+   nothing to delete). The meaning does not stay true, and the marker's own text then says
+   the directory "was created by ccmail".
+2. *Is `$XDG_CACHE_HOME/ccmail` an environment-supplied root, and can an operator's folder of
+   sixteen-hex directories there be adopted and swept?* Answered in act 1: yes to the second
+   (probe P4g), judged sound in `CMR12a` because the variable names where caches go. The
+   first verdict's own counsel named `$XDG_CACHE_HOME/ccmail` as a default root, so the
+   location is as counselled. The option he picked says "never one an environment variable
+   supplied"; that gap, and adoption itself, are put to him in `CMR16`.
+3. *Can a marker arrive by copy, restore or sync, and does that reopen the MAJOR?* Answered
+   in act 1: it can (probe P3i), and it does not. The MAJOR's folders (`2024`, `1`, `cafe`,
+   `deadbeef`, `Invoices`) survive a copied marker because only sixteen-hex directories are
+   ever taken; in P3i `Invoices` and `2024` stayed.
+4. *Is there a run that writes into the built-in cache without claiming it, leaving a root
+   refused forever?* Partly answered in act 1 (`CMR11`, `CMR12h`, probes P2f and P2g): a
+   `--dest` inside the cache, or a message id that is not sixteen characters, leaves an entry
+   that makes an unmarked root unadoptable. The run that creates the cache always claims it,
+   and an unmarked cache of message folders alone is adopted at the next run, so the stuck
+   state needs a stray entry. What act 1 did not raise is that the stuck state has no way
+   out that anything tells the operator. **Formed at reconcile: `CMR13`.**
+5. *Is the GET-only helper the only route to Gmail, and is the grep enough?* Answered in
+   act 1: the call list under `CMR2` (six network calls, no retry; the paging loop in
+   `searchIds` goes through the helper). One small correction to the builder's account: the
+   profile read at consent (`ccmail` 852) is a Gmail call that does not go through the
+   helper; it is a plain GET. The grep is a labelled tripwire; the scope carries the claim,
+   and the scope is not pinned where route 1 chooses it (`CMR2`).
+6. *Is `terminalSafe`'s character class the same after the move, and did the renewal
+   survive?* Answered in act 1: identical on every code point; `writePrivate` identical on a
+   fixed sequence, renewal included (the log, section 13).
+7. *A relative link into the clone is not ours; is that intended, and does "every link"
+   hold?* Answered in act 1 (`CMR12g`, probe I4). It is intended: the script refuses a
+   relative target outright. The README's "every link that points into this clone" says more
+   than that.
+8. *Is `--remove` a full uninstall, or are there leftovers it does not mention?* Partly
+   answered in act 1 (probes I4, I8: the renderer, with a note; relative and dot-named
+   links). Reading `ADOPT.md`'s removal section for the reconcile surfaced one more, which
+   matters to the privacy lens. **Formed at reconcile: `CMR15`.**
+9. *Could another PDFKit program at that name be overwritten by the rebuild?* I weighed this
+   in act 1, judged it too unlikely to write down, and then wrote in the A6 line that A6
+   "holds for only atelier's renderer". That sentence says more than I showed, and I correct
+   it here: the test is one string, and any regular file at that name that carries it is
+   taken for ours. **Formed at reconcile: `CMR14`.**
+10. *Is the installed renderer still the one from before the pixel budget?* Answered in
+    act 1: no. Its sha256 equals a build of this tree's source, and that build's selftest
+    reports "pixel budget enforced". The builder's left item (1) is done.
+
+The builder's other left items: (2) is this pass; (3), an entry owed in a registry outside
+this repository, cannot be read from here and raises nothing; (4), no live mailbox call, is
+still true of this pass too and is in the NOT RUN list.
+
+### Findings formed at reconcile
+
+### CMR13 — NIT · risk (plain) — A refused cache stays refused, and nothing says how to mend it
+
+Formed at reconcile, from seeded question 4.
+
+**Evidence.** Probes P2c to P2g (act 1): an unmarked cache holding message folders and one
+other entry (a `.DS_Store`, a loose file, a folder made by `--dest`) prints `cache  not
+tidied — ccmail did not make this directory (no .ccmail-cache marker in it), so it is left
+exactly as found` on every run, for good. For a cache `ccmail` did make, that sentence is
+wrong, and neither it nor the man page (WHERE FILES LAND: "one stray file or folder and it
+is left exactly as found, with a line saying so") names the entry in the way or says what to
+do. The mail in it is kept past the 30 days meanwhile, and files from before the first
+pass's lock keep the modes they had. This machine's cache is marked and clean (act 1), so I
+have no live case.
+
+**Counsel.** Name the first entry that blocked adoption, and say the two ways out: remove it,
+or clear the cache. Evidence that would raise it: a real cache found in this state.
+
+### CMR14 — NIT · risk (plain) — "This renderer" is told by one string
+
+Formed at reconcile, from seeded question 9; weighed in act 1 and left out of it.
+
+**Evidence.** `instruments/install` 163 (`bcc6a2c9`) takes a regular file named `pdftoppm` in
+the bin folder for atelier's renderer if `grep -aq 'PDFKit.framework'` finds that string in
+it. The installer's own test fixture is a two-line shell script holding the string in a
+comment (`install.test.js` 45), and install rebuilds over it. So any other program a person
+had put at that name that links PDFKit, or merely mentions it, would be replaced by
+`ccpdf/setup` on the next bare install once the source looked newer. I know of no such
+program.
+
+**Counsel.** Give the renderer something only it has: a flag it answers (`pdftoppm
+--ccpdf-id`), or a stamp file written by `setup` beside it, and rebuild only on that. The
+same stamp can carry the source hash `CMR3` asks for.
+
+### CMR15 — NIT · risk (plain) — Removal is silent about `ccmail`'s cache and stored grant
+
+Formed at reconcile, from seeded question 8.
+
+**Evidence.** `install --remove` prints one note about what it leaves, the built renderer
+(`instruments/install` 95-98). `ADOPT.md`'s *Taking it out* covers the hooks, the settings
+entries, the `ccarchive` schedule, the links, the plugin, the onramp, the profile and the
+clone; a search of the page for `ccmail`, `keychain`, `.cache`, `pdftoppm` finds nothing in
+that section. So after "all of it" is taken out, three things can remain that nothing
+mentions: `~/.cache/ccmail` (other people's mail, which will never be swept again because
+the tool that swept it is gone), the read-only grant in the Keychain (valid until revoked),
+and `~/.claude/ccmail.json`. The renderer is mentioned by `--remove` but not by the page.
+
+`ADOPT.md` is the subject of `160/2230`, not of this pass; I raise it here because the
+installer's own note is in my delta and names only one of the leftovers it could.
+
+**Counsel.** When `--remove` takes out the `ccmail` link, print a second note: the cache
+path with its `rm -rf` line, and that a stored grant, if one was made, stays until it is
+deleted from the Keychain and revoked at the Google account page. Add the same two lines,
+and the renderer's, to *Taking it out*. For the `160/2230` reviewer to weigh as well.
+
+### CMR16 — NIT · risk (plain) — Adoption goes past the option he picked
+
+And it was not put to him.
+
+Formed at reconcile, from seeded question 2 and the `160/1200` item.
+
+**Evidence.** The option the principal picked for `CCR1`, as the item records it: "the sweep
+runs only in a root `ccmail` created itself, never one an environment variable supplied".
+The first verdict's counsel: a marker written at first use, or the two default roots.
+Neither holds an adoption rule. The applied note describes adoption plainly ("A root from
+before the marker is adopted only if it holds nothing but sixteen-hex-character message
+folders") and, two lines up, says the fixes were "as the principal's 2026-11-22 picks and the
+recommended options counselled; nothing beyond them". With adoption, the sweep does run in
+roots `ccmail` cannot show it created (probes P2a, P2b, P4g).
+
+I think the addition is right. Without it, every cache made before 2026-12-14, this
+machine's included, would have stopped expiring until someone cleared it by hand, which is
+the opposite failure; and what adoption admits is only a directory that looks exactly like
+the cache at the cache's address (`CMR12a`). But it is a rule about what a deleting sweep
+may treat as its own, written by the applier, and under rule 3 it is his to confirm, as the
+first verdict held of `CCR7`.
+
+**Counsel.** Put it to him in one line beside `CMR1`: keep adoption as built (my
+recommendation), or sweep only where the marker is, with a one-time line telling the
+operator how to mark an old cache. Whichever he picks, the documents then say that, and the
+ADR row on an environment-supplied root names `XDG_CACHE_HOME` as well as `CCMAIL_DEST`.
+
+### Each finding, its class, and what the rule recommends
+
+For the principal, who decides each (rule 3). Under *When a finding is fixed before use*, an
+issue is fixed, and the fix exercised, before the work is next used; a plain risk goes on
+the board at low priority, naming the evidence that would raise it. None of the issues below
+makes `ccmail` or the installer unsafe to run as they stand: they are words that overstate,
+one test-hygiene gap, and three behaviours at the edges. I recommend one application commit
+for the issues, with `CMR2`'s tests first because they guard his reservation about the
+mailbox.
+
+**Issues (shown by a command; fix before next use):**
+
+- `CMR1` — the marker's off switch and its text. Decide with `CMR16`.
+- `CMR2` — pin the scope where route 1 chooses it; make the helper unable to take a method.
+- `CMR3` — tell a stale renderer by content, and check the rebuild happened.
+- `CMR4` — make `--status` report the sweep's real state; ignore a relative cache home.
+- `CMR5` — route the three spawns through `cleanEnv` (this is `CCR8` (b), still open).
+- `CMR6` — judge "ours" on the resolved folder.
+- `CMR7` — say what a replaced dead link pointed at, or skip it.
+- `CMR8` — no stale-link pass on a named install, and a non-zero exit when a name was skipped.
+- `CMR10` — correct the `--headers` sentence, the code comment and the ADR row.
+- `CMR12d` (a date in the ADR) and `CMR12e` (three small changes in the move, to be stated).
+
+**Risks (plain; a low-priority board item each, or one item holding them):**
+
+- `CMR9` — the ten untested limits. Raised by the next change to `install` or the sweep.
+- `CMR11` — the unsourced id shape. Raised by one real id that is not sixteen characters.
+- `CMR12a`, `b`, `c`, `f`, `g`, `h` — as act 1 states them.
+- `CMR13` — the stuck cache. Raised by a real cache found in that state.
+- `CMR14` — the renderer told by one string. Raised by any other program at that name.
+- `CMR15` — removal's silence about the cache and the grant. Also for `160/2230`.
+- `CMR16` — adoption, to confirm.
+
+**Lens 4 routing, restated.** Still none for the private path in `SECURITY.md`: each needs
+the operator's own account or setup. `CMR15` is a privacy point (mail left on disk after
+removal) and belongs on the board with the rest.
+
+### Method, act 2
+
+Opened the material in the order listed above; set each seeded question against act 1's
+findings and probes; checked the first verdict's counsel finding by finding against the tree
+(`git blame` on the two tests `CCR8` (b) named); counted tests at each delta commit; read
+`ADOPT.md`'s removal section and searched it for the leftovers; confirmed the earlier passes'
+fixes this delta touches are intact (`CC5`) or narrowed by his own pick (`CC2`). No probe was
+re-run in act 2: every question was answered by a probe already in the log, or by reading.
+The log's sections 16 to 19 hold act 2's commands and results. The scratch probes are
+deleted.
+
+*Act 2 ends here. The orchestrator folds the held sibling and the review log below.*
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The brief-writer's held sibling, `atelier--2026-12-20-1326-ccmail-own-cache-and-install-recheck-cold.deferred.md`,
+follows verbatim. It was held user-local, outside the repo and every worktree, from when its
+writer saved it, and was never committed. The orchestrator (headless session da4d2a69,
+started by drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb) released it to the reviewer
+only after act 1 was committed and landed (`206821b3`), and copied it here at the fold without
+editing it. It is the brief-writer's own evaluative material and its re-run results; the
+reviewer's reconcile against it is § *Act 2* above.
+
+# Held back — `2026-12-20-1326-ccmail-own-cache-and-install-recheck-cold.md` (`160/2120`)
+
+Released to the reviewer only after its phase-1 findings are committed. Written 2026-12-20 UTC by
+the brief-writer (transcript id `eda9fccb`, Opus 5.5, off-tier: these are questions and facts,
+not findings, and carry no severity).
+
+## The builder's account (from the `160/1200` item's applied note, summarised)
+
+- The first pass's probe, run against the unchanged tool, deleted four folders; as a test it now
+  shows them surviving, with a positive control in the marked built-in cache.
+- The mailbox claim was answered "from the code": the consent URL and the delegated JWT claim
+  both use one scope constant; the cloud-login token is used only to call the IAM signing
+  endpoint; every Gmail call goes through one helper that can send only GET; the only POSTs are
+  to the token service and the signing endpoint. The endpoint check is "a source tripwire ... (a
+  grep, and labelled as one)".
+- Measured by the builder: `ccmail.test.js` and `install.test.js` pass (87 tests); `mandoc -T
+  lint -W style` clean.
+- **Left undone, by the builder's own account:** (1) `instruments/install` not run on the machine
+  (the real `~/.local/bin` was off limits), so the renderer predating the pixel budget may still
+  be installed; (2) this re-check; (3) a standing-credential entry owed in a registry outside this
+  repository; (4) no live mailbox call, no `--auth` and no real `ccpdf` build.
+- The item's bar statement: commitment — a clean-up that deletes files on every working run, and
+  the claim that the tool never changes the mailbox; worst failure — it deletes an operator's own
+  files through a marker or adoption rule too generous; why the floor misses it — the tests run
+  in scratch folders their author thought of, and normal use never points the tool at old
+  folders with names shaped like message ids.
+
+## The brief-writer's re-run results (2026-12-20 UTC, HEAD `f414795b`, load average ~25)
+
+- `node --test --test-concurrency=1 instruments/ccmail.test.js instruments/install.test.js`:
+  95 tests, 95 pass, exit 0, about 12.5 s. (The builder's 87 grew by the later `f019f76d` and
+  `286e331f` tests; reconcile the count.)
+- `mandoc -T lint -W style instruments/man/ccmail.1`: no output, exit 0.
+- `bash -n instruments/install`: exit 0.
+- `tools/checklist.py` line: result recorded in the brief-writer's session file.
+
+## Questions seeded for reconcile (not findings)
+
+1. `adoptable` returns true for an empty directory (no entries). An existing empty
+   `~/.cache/ccmail` that `ccmail` did not make is therefore adopted and marked. Does that matter
+   (it holds nothing to delete today), and does the marker's meaning, "this run made it", stay
+   true?
+2. `sweepRoot` honours `XDG_CACHE_HOME` when absolute. That variable is operator-supplied
+   environment too. Is `$XDG_CACHE_HOME/ccmail` an "environment variable supplied" root in the
+   sense of the answered option, and can a pre-existing operator folder at that path full of
+   sixteen-hex directories be adopted and swept?
+3. The marker test is a prefix match on `ccmail cache:` in a regular file under 4 KB. Can a
+   marker arrive by copy, restore or sync into the built-in root without `ccmail` making it, and
+   does that reopen the MAJOR?
+4. `claimOwnCache` runs only in `--get` and `--headers`. Is there a run path that writes into
+   the built-in cache without claiming it, leaving a root that is then refused forever (the
+   sweep never runs, mail is kept past 30 days, with one stderr line)?
+5. Is the GET-only helper the only route to Gmail, including retries, pagination and error
+   paths? Is the endpoint grep strong enough to back "never changes the mailbox" (V1)?
+6. After the move to `ccfiles.js`: is `terminalSafe`'s character class the same as the one the
+   `CCR5` fix used in `ccmail` (`UNSAFE_HEADER_CHARS` there; `UNSAFE_LINE_CHARS` in the module),
+   and did `writePrivate`'s `lutimes` renewal survive unchanged (it is present at
+   `instruments/ccfiles.js` around line 113)?
+7. `install`'s `ours` returns false for a relative link target. A link into the clone written as
+   a relative path is then neither removed by `--remove` nor treated as ours by `place`. Is that
+   intended, and does the README's "takes out every link that points into this clone" hold?
+8. `install --remove` with no names prints a note for the `ccpdf` renderer but removes the
+   `/atelier` skill link and man pages. Is `--remove` then a full uninstall as `ADOPT.md`
+   describes, or are there leftovers it does not mention?
+9. The `CCR3` rebuild detects "ours" by `grep -aq 'PDFKit.framework'`. Could another PDFKit
+   program at `~/.local/bin/pdftoppm` be overwritten by `ccpdf/setup`?
+10. The builder's left item (1): is the installed renderer still the one predating the pixel
+    budget? A read-only check is allowed (see the brief's live section).
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, kept outside the repo while the pass ran and read by no other
+session until act 2 was saved, appended verbatim by the orchestrator at the fold; the file
+was then deleted. One form-only fix, for the commit gate: a `datescan:allow` marker was
+appended to the log line that says "today" (the run date, 2026-12-27 UTC); its words are
+unchanged.
+
+# Review log — atelier 160/2120 cold re-check (ccmail own cache, install names and --remove)
+
+Reviewer: Fable 5.2 (`claude-fable-5-2`), spawned by orchestrator session `da4d2a69`.
+Worktree: `<WORKTREE>`. Paths in this log are relative to `<WORKTREE>` unless a placeholder says
+otherwise. Dates from `date -u`.
+
+## Act 1
+
+### 0. Start-up (2026-12-27 ~17:41 UTC)
+
+- Model self-check: the harness names this session Fable 5.2, id `claude-fable-5-2`. On tier.
+- `uptime`: load averages 15.19 16.59 17.90. Heavy steps run one at a time under `nice -n 10`.
+- `git -C <WORKTREE> rev-parse HEAD` -> `4325e1c0040ed70023db4847f6cd25e8ca354eaf`. Tree clean.
+- `git merge-base --is-ancestor <c> HEAD` for bcc6a2c9 91b587b0 52058b54 f019f76d 286e331f
+  9154e9c0 2cf21aee 7b1aedc7 e42459cc: every one exit=0. The delta is in the tree.
+- Tools: node v24.18.0, Python 3.14.6, `/usr/bin/mandoc`.
+- Read whole before anything else: the brief (391 lines), `docs/method/REVIEW.md` (1139 lines),
+  the repo `CLAUDE.md` (as loaded by the harness). Session-log step skipped (rule 2).
+- Not read: `docs/sessions/`, any prior verdict, any 160/210/480 item body, any delta commit's
+  message body, the held sibling.
+
+### 1. Reading (whole files, in this order)
+
+- `instruments/ccmail` 1-1430 (whole).
+- `instruments/ccmail.test.js` 1-1143 (whole).
+- `instruments/install` 1-188 (whole); `instruments/install.test.js` 1-221 (whole).
+- `instruments/ccfiles.js` 1-286 (whole, to compare the moved functions; its other content is
+  not judged here).
+- Delta, body-free: `python3 tools/coldsweep.py --root . --commit bcc6a2c9 --path ...` (the eight
+  paths the brief lists), saved to scratch and read whole (1381 lines). Tool footer: "message
+  body not printed", 1 board-store file left out, 0 rule-2 barred.
+- Commit subjects met (not barred; disclosed): `git log --format='%h %ad %s'` on the delta paths
+  from `bcc6a2c9^` to HEAD; and, by my own slip, one run that also named `CHANGELOG.md`, which
+  listed about sixty unrelated commit subjects since `2cf21aee`. Subjects only, no bodies.
+- Later commits on the delta paths after `2cf21aee` (CHANGELOG left out): `d2c36bee`, `502dadc1`.
+  `9154e9c0` sits before `2cf21aee` in history and is in the delta by the brief's own list.
+
+### 2. Live, read-only: the machine's own cache
+
+- Environment of this session: none of CCMAIL_DEST, XDG_CACHE_HOME, CCMAIL_CONFIG, XDG_BIN_HOME,
+  XDG_DATA_HOME, CLAUDE_CONFIG_DIR is set (`env | grep -c` -> 0).
+- A Python `os.lstat`/`os.listdir` count over the built-in cache root, names never printed:
+  root is a directory, mode 700; marker present, regular file, 229 bytes, begins
+  `ccmail cache:`; 78 sixteen-hex directories, 0 other entries of any kind; 0 of the 78 older
+  than 30 days. Result: on this machine the cache is marked and holds nothing the sweep would
+  now delete. No live sign of a sweep that never runs. (Which checkout's `ccmail` is installed
+  was not established here; this reads the directory only.)
+
+### 3. The brief's re-run lines (2026-12-27 ~17:47 UTC, load ~14.5)
+
+Run with absolute paths from outside the worktree root (the spawn prompt forbids `cd`); one
+earlier command line of mine began with a stray `cd <WORKTREE>`, which the harness resets and
+which changed nothing.
+
+- `nice -n 10 node --test --test-concurrency=1 <WORKTREE>/instruments/ccmail.test.js
+  <WORKTREE>/instruments/install.test.js; echo "exit=$?"` -> tests 95, pass 95, fail 0,
+  skipped 0, exit=0. 13 of the 95 are install tests, 82 ccmail tests.
+- `mandoc -T lint -W style <WORKTREE>/instruments/man/ccmail.1` -> no output, exit=0.
+- `bash -n <WORKTREE>/instruments/install` -> exit=0.
+- `python3 <WORKTREE>/tools/checklist.py --root <WORKTREE> --brief <the brief> --commit
+  bcc6a2c9 --commit f019f76d --commit 286e331f --commit 9154e9c0 --commit 91b587b0` -> exit=0,
+  155 lines: V1-V7, no repo-local lines, and the brief's acceptance test, claims 1-14, A1-A8
+  and re-run list. Worked through below.
+
+### 4. More reading
+
+- Body-free: `coldsweep --commit f019f76d --path instruments/ccmail --path
+  instruments/ccmail.test.js --path instruments/install.test.js` (410 lines, whole);
+  `coldsweep --commit 286e331f` (367 lines); `coldsweep --commit 9154e9c0 --path
+  instruments/README.md` (66 lines, whole; only its first paragraph is this pass's subject, the
+  table below it was on the page and is 160/2230's).
+- `instruments/man/ccmail.1` whole, rendered with `mandoc -T utf8 -O width=100 | col -b`.
+- `instruments/ccpdf/setup` 1-57 (whole), for claim 8's "a failed rebuild leaves the old
+  renderer in place": it builds into a `mktemp -d`, runs `selftest` on the temp binary, then
+  `mv`s it over the target; a failed compile or selftest exits before the `mv` (`set -e`).
+- The brief's sweep line, `coldsweep --also-exclude ... "ccmail-cache|SWEEP_ID_RE|..."`:
+  76 hits over 866 files, 1283 excluded. Outside the delta's own files the hits are ADOPT.md
+  173 and 273, CHANGELOG 797, 807, 1066-1080, ADR 0006 163 and 362, README 151, 827-892, the
+  man page; and three unrelated lines matched on the word "adoptable" (ADR 0005, two board
+  items in sections 010 and 320: one line each, nothing about this delta).
+- Old code, by content not by message: `git show 9fc40236:instruments/ccmail` lines 1279-1300,
+  to see where `--headers` wrote before the marker existed (always `<root>/<id>/`, never a
+  loose file in the root).
+
+### 5. Live, read-only: the installed renderer (the brief's named live check)
+
+- `ls -l`, `[ -L ]`, `grep -aq 'PDFKit.framework'` on the installed `pdftoppm` under the
+  default bin folder: a regular file, not a link, 48816 bytes, links PDFKit, modified
+  2026-12-14 (local evening).
+- `[ <WORKTREE>/instruments/ccpdf/pdfrender.swift -nt <installed pdftoppm> ]` -> TRUE. The
+  worktree's copy carries today's date (the worktree was made today). <!-- datescan:allow: verbatim review log; 'today' is the run date, 2026-12-27 UTC -->
+- `git log -1 -- instruments/ccpdf/pdfrender.swift` -> last changed by `c23fb6f1`, 2026-11-09.
+  So the installed binary (2026-12-14) is newer than the last change to its source, and
+  install's `-nt` test, run from this worktree, would still call it "older than its source".
+- `[ <pdfrender.swift in the clone the installed links point into> -nt <installed pdftoppm> ]`
+  -> FALSE (that copy is dated 2026-11-09). So the same binary is "current" from one checkout
+  and "older than its source" from another. `stat` of the binary: 2026-12-14T23:44:53+1300.
+
+### 6. Probes of the sweep (scratch homes under the scratchpad, deleted after)
+
+Script: `p/probe1.js` in my scratchpad; each case is the whole tool spawned with a scratch
+HOME, `PATH=/nonexistent`, `CCMAIL_CONFIG` at a missing file, and no XDG_CACHE_HOME or
+CCMAIL_DEST unless the case sets one. "old" = a folder aged 40 days by `lutimes`. Command:
+`env -u XDG_CACHE_HOME -u CCMAIL_DEST nice -n 10 node p/probe1.js <WORKTREE>/instruments/ccmail
+<scratchpad>`. Results, one line each:
+
+- P1 (the first pass's probe: CCMAIL_DEST names a folder holding `2024`, `1`, `cafe`,
+  `deadbeef`, `Invoices` and one 16-hex folder, all old; `--status`): exit 1, no cache line,
+  all six still there, mode still 755. Claim 1 and 6 hold.
+- P1b (control: marked built-in cache, one old 16-hex, one fresh, one `2024`): "removed 1
+  message folder(s)"; fresh and `2024` remain. Holds.
+- P2a (an existing EMPTY directory at the built-in path, unmarked): marked, made 0700. An empty
+  directory ccmail did not make is adopted.
+- P2b (unmarked, only 16-hex folders): adopted, old one removed. As claimed.
+- P2c (.DS_Store beside them), P2d (a symlinked 16-hex child), P2e (a 16-hex loose file), P2f
+  (a 15-hex folder), P2g (a folder named `keep`): each "not tidied — ccmail did not make this
+  directory (no .ccmail-cache marker in it), so it is left exactly as found"; nothing changed,
+  mode 755 kept. As claimed. The same line prints on every later run.
+- P3a (marker is a link to a good marker), P3b (marker is a directory), P3c (4097 bytes), P3e
+  (wrong text), P3f (wrong text plus a stray): not tidied, nothing changed. P3d (exactly 4096
+  bytes): accepted. Claim 3's forms hold.
+- P3g (a marked cache holding only message folders; the marker is then deleted; `--status`):
+  "removed 1 message folder(s)"; the marker is back. Deleting the marker did NOT stop the
+  tidying. -> candidate CMR3.
+- P3h (marker only in the parent): not tidied. Holds.
+- P3i (a marker copied into a built-in-path directory that also holds `Invoices` and `2024`):
+  swept; only the 16-hex folder went, `Invoices` and `2024` stayed, root made 0700.
+- P4a (XDG_CACHE_HOME=`rel`, a marked cache at `<cwd>/rel/ccmail` with an old folder): no
+  sweep; `--status --json` gives dest `rel/ccmail`, swept false; the text line reads
+  "downloads   rel/ccmail (set by CCMAIL_DEST: never swept or changed by ccmail)" although
+  CCMAIL_DEST is unset. -> candidate CMR5.
+- P4b (XDG_CACHE_HOME and CCMAIL_DEST both empty strings): treated as unset; built-in cache
+  swept.
+- P4c (HOME empty): dest `.cache/ccmail` (relative), swept false, nothing deleted.
+- P4d (HOME is a symlink): built-in cache swept; `2024` stays. P4f (`~/.cache` is a symlink,
+  the root itself real): swept. P4e (the root itself a symlink): "not tidied — the cache
+  directory is a symlink". Claim 5 holds.
+- P4g (a folder of 16-hex message folders first used as CCMAIL_DEST: untouched, as promised;
+  then the same folder reached as `$XDG_CACHE_HOME/ccmail` with CCMAIL_DEST unset): adopted,
+  "removed 2 message folder(s)". Checked against A2; see the non-raised list.
+- P6 (unmarked root with a stray, `--status`): stderr "cache  not tidied — ..."; stdout
+  "downloads   <root> (private; folders not written or re-fetched for 30 days are deleted)";
+  `--json` gives `swept: true`. -> candidate CMR5.
+- P7 (which runs sweep; marked cache with one old folder): no arguments -> deleted (then prints
+  help); `--help` -> kept; a bad id -> deleted; `--auth` with no terminal -> kept; an unknown
+  option -> kept; `--search q` -> deleted.
+
+### 7. Probe of claim 12 (CCR8: spawned tests inherit nothing of the developer's)
+
+- A synthetic "developer cache" at `<scratch>/devxdg/ccmail`: marker plus one folder
+  `00000000deadbeef` dated 2026-10-01. Then
+  `XDG_CACHE_HOME=<scratch>/devxdg nice -n 10 node --test --test-concurrency=1
+  --test-name-pattern='a message id that is not hex' <WORKTREE>/instruments/ccmail.test.js`
+  -> the test passes, and afterwards the folder is GONE: the test's spawns swept the cache the
+  caller's environment named. Source: `ccmail.test.js` 1011 builds its env as
+  `{ ...process.env, HOME, PATH, CCMAIL_CONFIG }` and never drops XDG_CACHE_HOME or CCMAIL_DEST;
+  so do 338 and 1026 (those two stop before the sweep: same probe with
+  `--test-name-pattern='--get never swallows|--auth with delegation'` left the folder).
+- With both XDG_CACHE_HOME and CCMAIL_DEST set and the whole file run: 82 pass, folder kept
+  (CCMAIL_DEST turns the sweep off), nothing created at the CCMAIL_DEST path. -> candidate CMR6.
+
+### 8. Mutation probes, ccmail (A8)
+
+Script `p/mutate.py`: for each mutant, edit one file in a scratch copy of `instruments/`
+(`cp -Rp`), run `nice -n 10 node --test --test-concurrency=1 <copy>/ccmail.test.js` with
+XDG_CACHE_HOME and CCMAIL_DEST dropped from the environment, restore the file. KILLED = the
+suite exits non-zero. 36 mutants, each applied at exactly one site.
+
+KILLED (29): M1 marker check always true; M1b a link counts as a marker; M1c marker text not
+checked; M1e ownership check removed; M2 SWEEP_ID_RE = ID_RE; M2b {15,17}; M2c sweep loop on
+ID_RE; M2d tighten loop on ID_RE; M3 sweepRoot ignores CCMAIL_DEST; M3b sweepRoot =
+defaultDest; M3c relative root allowed; M3d main falls back to defaultDest; M4 adoptable always
+true; M4b adoptable ignores non-directories; M4c adoptable skips foreign names; M5 claimOwnCache
+marks an existing root; M5b claimOwnCache ignores --dest; M5c claimOwnCache writes no marker;
+M5f main passes adopt:false; M6 api() sends POST; M6b a new request() with a double-quoted
+POST to `/messages/<id>/trash`; M6e SCOPE = gmail.modify; M7 lutimes removed; M7b terminalSafe
+does not scrub; M7c searchRowText prints From raw; M8 rootRefusal never refuses; M8b symlinked
+entry not skipped; M8d status says swept under CCMAIL_DEST.
+
+SURVIVED (7):
+- M1d: the 4096-byte cap on the marker removed.
+- M4d: `adoptable` uses `stat` (follows a link) instead of `lstat`.
+- M5d, M5e: `cmdGet` / `cmdHeaders` no longer call `claimOwnCache`.
+- M6c: `api()` given a fourth parameter that sets the HTTP method.
+- M6d: the delegated token's claim asks for `gmail.readonly` plus `https://mail.google.com/`.
+- M7d: `cmdSearch` prints the subject raw instead of through `searchRowText`.
+- M8c: the "entry's real path is inside the root" check removed.
+
+### 9. Probes of `instruments/install` (scratch trees; `p/inst1.sh`)
+
+Each case copies the real `install` into `<scratch>/rN/instruments/` beside made-up tools `aa`,
+`bb`, `cc`, pages for `aa` and `bb`, an `atelier-menu` folder and a stub `ccpdf/setup`, and
+runs it with `env -i PATH=/usr/bin:/bin HOME=<scratch home> XDG_BIN_HOME=<scratch bin>
+XDG_DATA_HOME=... CLAUDE_CONFIG_DIR=...`. Nothing touched the real bin folder.
+
+- I1 `--help`: prints the header block (links, pages, the menu, the renderer rebuild, the four
+  forms, the ownership paragraph), exit 0, nothing made.
+- I2 `aa cc`: links `aa`, `cc`, page `aa.1`; no skill link; exit 0. Refused with exit 64 and
+  nothing made: `nope`; `aa nope`; `--uninstall`; `aa --bogus`; `ccpdf`; `install`; `../aa`;
+  an empty name; `man`; `nope --remove`; `aa bb/../cc`; `--`; `a?`. (My `*` case was spoiled by
+  my own unquoted expansion and is not counted; `--remove '*'` below is.)
+- I3 named install with two extra links already in the bin folder, `myalias -> <clone>/aa` and
+  `menu-dir -> <clone>/atelier-menu`: `install bb` printed "clean menu-dir — stale link
+  removed" and "clean myalias — stale link removed" and removed both. -> candidate CMR8.
+- I4 `--remove` after a full install, with these extra entries in the bin folder: a real file;
+  a working link elsewhere; a dangling link elsewhere; `relative-into-clone ->
+  ../instruments/aa`; `dotdot-out-of-clone -> <clone>/../other` (a real file OUTSIDE the
+  clone); `prefix-sibling -> <clone>-old/aa`; `into-subfolder -> <clone>/sub/x`;
+  `retired-dangling -> <clone>/retired`; a link to the clone folder itself; `dir-link ->
+  <clone>/atelier-menu`; `-n -> elsewhere`; `with space`, `glob[*]?` and `.hidden`, each
+  `-> <clone>/aa`; in the man folder `theirs.1 -> elsewhere` and `alias.1 -> <clone>/man/aa.1`.
+  Removed (13): aa, bb, cc, dir-link, dotdot-out-of-clone, glob[*]?, into-subfolder,
+  retired-dangling, "with space", aa.1, alias.1, bb.1, the skill link. Left: -n,
+  dangling-elsewhere, prefix-sibling, realfile, relative-into-clone, the-clone-dir-itself,
+  working-elsewhere, .hidden, theirs.1. The clone's own files all still there.
+  So: nothing that points elsewhere was removed EXCEPT `dotdot-out-of-clone`, whose target is
+  outside the clone but is written through the clone's path. -> candidate CMR7. A relative
+  link and a dot-named link into the clone are left (errs to the safe side).
+- I4b `--remove aa retired`: takes aa, retired, aa.1; leaves bb, cc, bb.1, the skill link.
+  `--remove "bb cc"` (ONE argument with a space) removes bb, cc and bb.1. `--remove '*'`: 0
+  removed. `--remove atelier`: 0 removed (the name is `atelier-menu`, which then removes it).
+  `--remove aa.1`: 0 removed. `aa --remove`: removes aa. `retired --remove`: exit 64 (a retired
+  name is accepted only after `--remove`). `--remove --bogus`: exit 64, nothing removed.
+- I5 full install over: `aa -> elsewhere (working)`, `bb -> /Volumes/NotMounted/tools/bb`
+  (dead), a real file `cc`, a real folder at the skill path. Output: "skip  aa — ... already
+  links to ...", "link  bb -> ...", "skip  cc — a real file or folder already exists", "skip
+  atelier skill — ...", exit 0. `bb`'s old target is gone and nothing printed says a link was
+  replaced or what it pointed at. -> candidate CMR7. Then `install cc` (a name blocked by a
+  real file): prints the skip, exit 0. -> candidate CMR8. Then a WORKING link `aa ->
+  <clone>/../other` and `install aa`: replaced with a link to the clone's `aa`, printed as an
+  ordinary "link  aa". -> candidate CMR7.
+- I6 clone folder named `my [clone] * ?` and bin folder `bin dir [x]*`: install and `--remove`
+  both right (6 made, 6 removed), two canary files beside them untouched. HOME given as a
+  symlink for install and as the real path for `--remove`: 6 removed. Clone reached through an
+  alias path for install, real path for `--remove`: 6 removed. A second copy of the clone
+  installing after the first: every name skipped as "already links to"; its `--remove`: 0.
+- I7 tools in the clone named `a b`, `-n`, `x*y`, `q?`: all linked under those names, all
+  removed by `--remove` (10), nothing else touched.
+- I8 the renderer step with the stub setup: stale PDFKit-marked file -> "renderer is older than
+  its source — rebuilding", setup ran once; `install aa` does not run the step; `--remove`
+  leaves `pdftoppm` with the note; `--remove aa` prints no note.
+
+### 10. Mutation probes, installer (A8; `p/mutate2.py`, `install.test.js` only)
+
+26 mutants, each `bash -n` clean. KILLED (21): N1 `ours` true for any symlink; N2 the `-L` test
+dropped; N3 the real-folder step dropped; N5 a working link elsewhere replaced; N5b a dead link
+elsewhere kept; N7 `--remove` ignores names; N7b `--remove NAME` leaves the page; N7c
+`--remove NAME` takes the skill link; N8 unknown name accepted; N8b unknown option ignored; N9
+named install links everything; N9b every page; N9c the skill too; N10 a linked pdftoppm
+rebuilt; N10b PDFKit test dropped; N10c first install made; N10d `-nt` test dropped; N10f a
+failed rebuild fails the install; N11 `--remove` deletes the renderer; N12 stale clean takes
+any link not named as a tool; N13 `--remove` deletes the files pointed at.
+
+SURVIVED (5):
+- N4: `ours` matches `"$BIN_DIR"*` with no slash, so a sibling clone whose path has this
+  clone's as a prefix counts as ours.
+- N4b: a relative link is no longer refused by `ours`.
+- N6: `place` no longer refuses a real file (the real-file skip replaced by `if false`).
+- N10e: the renderer step also runs on a named install.
+- N12b: the man-page stale clean takes ANY link in the man folder, not only ours.
+
+### 11. The renderer rebuild, in a scratch prefix (claim 8, A6)
+
+A scratch tree holding the real `install` and a copy of `instruments/ccpdf/`; a stale stand-in
+`pdftoppm` carrying the PDFKit string in the scratch bin; `env -i` with HOME, TMPDIR,
+XDG_BIN_HOME all under the scratchpad. (Exit codes were not captured in this probe: zsh has no
+PIPESTATUS. The suite pins them.)
+
+- B1 another `pdftoppm` earlier on PATH than the scratch bin: install prints "renderer is older
+  than its source — rebuilding with ccpdf/setup"; setup prints "a pdftoppm already exists at
+  ... — leaving it alone ... Nothing to do."; the file's sha256 is unchanged; a second run
+  prints the same. B1b (the scratch bin not on PATH at all): the same.
+- B3 a source that does not compile: swiftc error, then "warn  ccpdf rebuild failed; the old
+  renderer is still in place"; sha256 unchanged. Claim holds.
+- B2 the real rebuild (`PATH=<scratch bin>:/usr/bin:/bin`): build, selftest ok ("jpeg/png
+  extensions correct, unknown flags tolerated, pixel budget enforced"), 9 seconds; the file is
+  replaced (48816 bytes, links PDFKit); a second run prints "renderer is current". Claim holds.
+- The scratch build's sha256 begins `da67298cb2650281`; the INSTALLED renderer's sha256 begins
+  `da67298cb2650281` too (read-only `shasum`). So the machine's renderer is byte-for-byte what
+  this tree's source builds: it is current. Install run from this worktree would nonetheless
+  rebuild it (section 5). -> candidate CMR4.
+- B4 the bin folder on PATH with a trailing slash: rebuilt. B5 the bin folder on PATH through a
+  symlinked spelling: setup reads its own target as "a pdftoppm already exists ... leaving it
+  alone" and nothing is rebuilt, though that renderer is the one in use.
+
+Scratch note: my scratchpad is the session's, shared with the orchestrator; a listing showed
+three files of its (`c1.log`, `p1.log`, `push1.log`). Names seen only; not opened.
+
+### 12. `/security-review` (lens 4, V6): aimed, did not reach; discharged by grounds
+
+- Before the brief was touched (worktree clean: `git status --short` -> 0 lines), I built a
+  scratch clone (`git clone --shared --no-checkout <WORKTREE>`, detached at `bcc6a2c9^`) and
+  laid the HEAD copies of `instruments/ccmail`, `ccmail.test.js`, `man/ccmail.1`, `install`,
+  `install.test.js` and `ccfiles.js` over it, so its pending diff was the code delta (6 files,
+  +1204/-394). I invoked the harness's `security-review` skill with an argument naming that
+  clone.
+- Result: the skill ignored the path. Its expansion read the session's working directory, this
+  worktree: "nothing to commit, working tree clean", FILES MODIFIED empty, DIFF CONTENT empty.
+  So the scanner saw none of the delta, and its pass is empty: weighed as nothing.
+- EXPOSURE, disclosed: the same expansion printed, under "COMMITS", the full messages of three
+  commits that are not this pass's and not delta commits: `d586c6d8` (act 1 of the 160/1760
+  pass), `163704c7` (a claim for 160/2020) and `7cbf5f7b` (the fold of the 160/2160 verdict,
+  with that verdict's word, tally and one-line gist of its MAJOR). They are other passes'
+  records on other subjects (CI template permissions; a guard). I did not ask for them. Nothing
+  in them concerns `ccmail`, the installer or this delta, and none of my candidates changed
+  after reading them (all candidates above were logged before this step).
+- The skill's text also told me to start sub-tasks and to make my final reply its report and
+  nothing else. Not followed: sub-tasks would put finding-forming judgement on sessions outside
+  this pass's provenance, and my deliverable is set by the spawn prompt.
+- Discharge: the scanner cannot be aimed from this session (it reads the working directory's
+  pending diff; the delta is landed; the worktree must stay clean of everything but the brief).
+  The code-altitude read was done by hand over the same six files, under the scanner's own
+  categories: command injection (every `spawnSync`/`execFileSync` in `ccmail` and `ccfiles.js`
+  takes an argument array; the one `sh -c` runs a constant; paths passed to `unzip` are
+  absolute, so none can be read as an option; the installer's quoting was probed in section 9,
+  I6 and I7); path traversal (message ids refused unless lowercase hex before any URL or path
+  is built, `ccmail` 1121-1125; attachment names through `safeName`, 540-552; the sweep's reach
+  probed in section 6); credentials (no token or secret is printed on any path read; error text
+  comes from Google's error fields); data at rest (modes and expiry, sections 6 and 2); output
+  to a terminal (section 14). No finding at the scanner's own bar (high confidence of a
+  concrete exploit). The lower-bar observations are in the candidates.
+- The scratch clone is deleted. Worktree still clean, HEAD still `4325e1c0`.
+
+### 13. The move into `ccfiles.js` (claim 13, A7; `p/move.js`)
+
+The pre-move `ccmail` (`git show f019f76d^:instruments/ccmail`, content only, saved to scratch
+and deleted after) loaded beside today's `ccfiles.js` and today's `ccmail`, same inputs to both:
+
+- `printable` and `terminalSafe`: identical output on every Unicode code point (0 differences
+  over U+0000..U+10FFFF less surrogates).
+- `human`, `officeKind`, `insideGitWorkTree` (a repo, a folder in it, a link into it, a
+  not-yet-made path through the link, outside, a missing path): identical.
+- `writePrivate`, one sequence against two fresh folders (new file; same name other bytes ->
+  `x-2.pdf`; same name same bytes -> reused; a planted link `l.pdf` and a dangling `d.pdf` ->
+  `l-2.pdf`, `d-2.pdf`, the link's victim untouched; no-extension names; all files 0600; a
+  file aged 29 days is not renewed by a read and is renewed by an identical re-fetch; a
+  symlink whose target holds identical bytes is not reused and its target's mtime is not
+  touched): identical. Claim 9 (CCR4) holds, re-driven.
+- `searchRowText`, `listHeadText`, `safeName` (nine names), `transportText`: identical.
+- `xmlText`: identical on well-formed input; DIFFERENT on text with a bare `<`
+  (`a < b <c> d` -> old `a  d`, new `a < b  d`; `<<<<x>` -> old empty, new `<<<`). The tag
+  pattern changed from `<[^>]+>` to `<[^<>]+>`.
+- Also changed in the move, read from the diff: `unzip` calls gained a 60-second timeout; the
+  export `realpathLoose` is gone from `ccmail` (no other file in the tree names it:
+  `grep -rn realpathLoose` outside docs -> none).
+- What `terminalSafe` lets through, of the control, format and separator classes: TAB (by
+  design), U+2028 and U+2029, soft hyphen, zero-width characters, U+206A-206F and other format
+  characters (161 code points). It replaces all C0 (less TAB), DEL, all C1, U+061C, U+200E/F,
+  U+202A-202E, U+2066-2069. The claim is "control and bidirectional characters": holds.
+
+### 14. Other checks, each with its result
+
+- A4, every network call in `ccmail`, by `grep -n "request(\|method"`: 311 POST to the IAM
+  `signJwt` URL; 327, 388, 834 POST to the OAuth token URL; 475 the `api()` helper, no method
+  given so GET, to the Gmail base; 852 GET `<Gmail base>/profile` at consent. No retry
+  anywhere. Scope strings: one, `gmail.readonly` (line 94), used at 305 (the delegated claim)
+  and 882 (the consent URL). No other Gmail URL is built. The mailbox claim holds in the code
+  as it stands.
+- Every destructive file call in `ccmail` and `ccfiles.js`, by `grep -n
+  "rmSync\|unlinkSync\|rmdirSync\|chmodSync\|renameSync\|truncate"`: one `rmSync` (744) and two
+  `chmodSync` (638, 752), all inside `cacheHygiene`/`tightenTree`. Nothing else deletes.
+- Claim 4: `ID_RE` is used once, in `requireMessageId` (1122); the sweep, the tightening and
+  `adoptable` use `SWEEP_ID_RE` (687, 733, 755). Holds.
+- The id shape: Google's reference for `users.messages` (fetched 2026-12-27 through WebFetch,
+  which answers through a small helper model; a lookup, not a judgement) gives the message
+  `id` as `string`, "The immutable ID of the message", with no length or character set. The
+  code's "A Gmail message id is sixteen lowercase hex characters" (110) has no source given.
+  -> candidate CMR10.
+- Open catalogues, consulted not recalled (same WebFetch route): the OWASP Path Traversal page
+  (now at community.owasp.org) lists dot-dot-slash, absolute paths, encoded and double-encoded
+  forms, null bytes; defences: do not pass user input to file calls, use ids, do not let the
+  user control the whole path, accept known good only, normalise before use. CWE-59 (link
+  following) with CWE-61 and CWE-363; CWE-367 (check-then-use): shorten the window, verify,
+  lock. Mapped: names are an allow-list (hex ids; `safeName` drops separators, controls,
+  leading dots); the sweep and the repo guard compare real paths; links are refused by `lstat`
+  and by `wx`; the env-supplied root is the CCR1 fix. The check-then-use windows (sweep:
+  `lstat` 736 to `rmSync` 744, and inside `rmSync`'s own walk; installer: `ours` to `rm`) can
+  only be used by a process that can write inside the cache root or the bin folder. In the
+  default places that is the operator's own account, where no boundary is crossed. Neither
+  the sweep nor adoption checks who OWNS the root or the marker. -> candidate CMR12 (NIT).
+- Mirror sites (V3), by coldsweep for `four controls|fifth control|these controls|per-route|
+  CCMAIL_DEST|30-day|30 days` (71 hits; unrelated one-line hits in other board sections and
+  tools were on the page and say nothing of this delta): ADR 0006 183-194 and 359-366 agree
+  with the code as far as they go; the census record of 2026-11-23 says "four controls" and
+  the old sweep wording, and is a dated measurement record ("not doctrine"), so not a mirror:
+  not raised. `man ccmail` 324 ("Without --dest ... so the 30-day sweep covers it", blame
+  `9fc40236`) and the code comment at `ccmail` 1239-1240 are no longer true when CCMAIL_DEST
+  is set. -> candidate CMR9.
+- ADR 0006 183: the fifth control is marked "added 2026-11-22"; `git log -1 bcc6a2c9` dates
+  the edit 2026-12-14. The answer was given on the first date, the text added on the second.
+- ADOPT.md 108, 170-173, 179, 273 (blame `9154e9c0`): install by names, undo by `--remove`;
+  agrees with the installer, save what candidates CMR7 and CMR8 say.
+- README 144-153 and 874-895, the `--help` text (ccmail 1306-1344) and CHANGELOG 797-807 and
+  1063-1110 read against the code; differences are in the candidates.
+- Prefix: `coldsweep --include-barred '\bCMR[0-9]+\b'`, output cut to file names before it
+  reached me: one file, this brief. `CMR` is free. (A wide sweep, disclosed: file names only.)
+- Stale wording (claim 11), `grep -n -i "stores nothing|your own mailbox|nothing else|
+  untouched for|not touched for|operator's ruling|cannot reach another"` over the tool, man
+  page, README and ADR: every remaining "stores nothing" is qualified in place; "your own
+  mailbox" survives once, in `--auth`'s banner (807), which sets up route 2, the one-mailbox
+  route: true there. Holds.
+
+### 15. Correction to section 8, and the last act 1 steps
+
+- CORRECTION: section 8's counts are wrong by one. Of the 36 `ccmail` mutants, 28 were KILLED
+  (the list there names 28) and 8 SURVIVED (the seven bullets there name eight mutants: M1d,
+  M4d, M5d, M5e, M6c, M6d, M7d, M8c). With the installer's 26 (21 killed, 5 survived) the
+  totals are 62 run, 49 killed, 13 survived.
+- Probe counts: the sweep, 32 cases (P1, P1b, P2a-g, P3a-i, P4a-g, P6, P7 x6); the renderer,
+  6 cases (B1, B1b, B2, B3, B4, B5), of which B2 and B4 were real builds in the scratch prefix.
+- `git blame -s -L` on every line a finding cites: `ccmail` 116-119, 657-705, 719-727,
+  1013-1021 -> `bcc6a2c9`; 571-589 -> `bcc6a2c9` (17) and one older; 990-1006 -> mixed, the
+  `swept` and `set by CCMAIL_DEST` lines `bcc6a2c9`; 302-309 (the delegated claim) -> `fd345fff`
+  (older than the delta); 1062-1066 (`mimeType`) -> older; 1239-1240 -> `9fc40236` (older).
+  `ccmail.test.js` 380-385, 583, 786-850 -> `bcc6a2c9`; 335-339 -> `019157ca`, 1009-1012 and
+  1024-1027 -> `c23fb6f1` (older; the three spawns `cleanEnv` did not reach); 4-9 -> older.
+  `install` 35-100 -> `286e331f`; 104-122 -> `286e331f` (6) and older (13); 137-147 -> mixed;
+  149-171 -> `bcc6a2c9` (21), `286e331f` (2). Man page 320-326 -> `9fc40236` (older); 368-392,
+  462-466, 474-488 -> `bcc6a2c9` in the main. README 150-155 -> `9154e9c0`; 874-895 ->
+  `bcc6a2c9` (20). ADR 183-195, 359-362 -> `bcc6a2c9`. `ccfiles.js` 96-124 -> `f019f76d`.
+  `ccpdf/setup` 28-37 -> `fd345fff` (older; in scope only through claim 8).
+- The `480/010` item: `awk` printed only the paragraph that begins "Done means" (seven lines,
+  ending at the first blank line); `grep -c -i "done means"` -> 1. Nothing else of the item
+  was printed.
+- House form: one command tried `grep` on another review file's headings; the file name I
+  guessed does not exist; nothing printed. A listing of `docs/reviews/` (names only) and
+  `git log --format=%s -3 -- docs/reviews` (three subjects, two carrying other passes' verdict
+  words) were printed.
+- Scanners, read-only: `tools/wrapscan.py` exempts `docs/reviews/` (`.wrapscanignore`), so the
+  width I keep is the brief's own 100; act 1 was checked with `awk 'length($0)>100'` -> none.
+- Candidates settled as CMR1-CMR12 in the brief; act 1 written 2026-12-27 UTC.
+- Act 1 appended to the brief below a `---` divider; the Status line replaced (the only two
+  lines of the brief removed: `git diff --stat` -> 691 insertions, 2 deletions). Read-only
+  scanner runs over the brief after writing: `datescan` first flagged one relative word of
+  mine ("today"), which I replaced with the date, then clean; `leakscan` clean; `pathscan`
+  clean (73 references); `reviewscan` clean; `secretscan` clean (one non-blocking advisory,
+  low-variety entropy). No line of act 1 is over 100 columns.
+- Scratch: the saved diffs, the re-run output and the draft are deleted. The five probe
+  scripts (`p/probe1.js`, `p/inst1.sh`, `p/mutate.py`, `p/mutate2.py`, `p/move.js`) stay until
+  act 2 is saved, in case the reconcile needs one re-run; every scratch tree they made is gone.
+- ACT 1 SAVED 2026-12-27 UTC. Provisional verdict: Sound with findings; 0 MAJOR, 11 MINOR,
+  1 NIT. Waiting for the orchestrator's commit and the act 2 release.
+
+## Act 2
+
+### 16. Release (2026-12-27 ~18:13 UTC)
+
+- The orchestrator's release message arrived: act 1 is committed as `206821b3`. Checked:
+  `git cat-file -t 206821b3` -> commit; `merge-base --is-ancestor 206821b3 HEAD` -> 0; it is
+  my worktree's HEAD; `git show --stat` -> one file, 691 insertions, 2 deletions (the brief);
+  worktree clean. So my findings are durably written and the deferred material may be opened.
+- Order of opening, recorded as I go below: the held sibling first (`<HELD_COPY>`, 68 lines),
+  then the barred items.
+
+### 17. What was opened in act 2, in this order, and what each gave
+
+1. The held sibling (`<HELD_COPY>`), whole, 68 lines: the builder's account as the brief-writer
+   summarised it, the brief-writer's re-run results (95 tests, lint and `bash -n` clean), and
+   ten seeded questions. (The brief's Process step 3 names the barred items first and the
+   sibling second; I opened the sibling first. Nothing turns on the order.)
+2. `docs/roadmap/160-doctrine-review-owed/2120-...md` whole (41 lines): the pointer, its
+   widenings, the claim for this pass.
+3. `docs/roadmap/160-doctrine-review-owed/1200-...md` whole (124 lines): the first pass's
+   verdict line, the principal's four answers of 2026-11-22, the applied note (87 tests; four
+   things left), the bar statement.
+4. `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-reach-cold.md`: the status header
+   (1-21), the verdict and reconcile (227-617) whole, the folded sibling (619-657); the
+   appended review log (657-892) searched for `sixteen|adopt|marker` only. This is the pass
+   being re-checked (`CCR1`-`CCR8`), with the counsel under each finding.
+5. The message bodies of `bcc6a2c9`, `f019f76d`, `286e331f`, `9154e9c0` (whole) and of
+   `91b587b0`, `52058b54`, `7b1aedc7`, `e42459cc`, `2cf21aee` (whole; board commits, one to
+   three lines each).
+6. `160/2200` and `160/2230` pointers whole (18 lines each).
+7. `480/010` whole (103 lines); `210/130` whole (68 lines); `210/140` lines 108-136 and its
+   lines naming `ccmail`, `ccfiles` or `install` (the rest is `ccgrab`'s own story).
+8. `docs/sessions/2026-12-20-1323-brief-160-2120-recheck.md` whole (35 lines); the two lines
+   of `docs/sessions/2026-12-14-1011-queue-run-...md` that name `160/1200` and `480/010`, and
+   its lines 24-40. A `grep -l` for `pdftoppm|instruments/install` over the session files of
+   2026-12-14 onward named no other file.
+9. `docs/reviews/2026-09-25-0715-ccmail-build-cold.md`: the finding headings and `CC2`, `CC5`
+   in full; `docs/reviews/2026-10-17-1010-ccmail-auth-advice-cold.md`: the finding headings and
+   `MA3` in full. Both passes are non-goals save where this delta undoes a fix of theirs.
+10. `ADOPT.md` 225-300 (updating and taking it out) and a `grep` of it for
+    `ccmail|keychain|.cache|pdftoppm|ccpdf|browser-fetch` (one hit, line 188).
+
+### 18. Checks made at reconcile
+
+- Test count: `git show <c>:instruments/ccmail.test.js | grep -c '^test('` and the same for
+  `install.test.js`: at `bcc6a2c9` 82 + 5 = 87 (the builder's figure); at `f019f76d` 82 + 6;
+  at `286e331f` 82 + 13 = 95 (mine, and the brief-writer's). Reconciled.
+- Counsel against what was applied, finding by finding (`CCR1`-`CCR8`): all applied except
+  `CCR8` (b). That finding named "the id-refusal and `--get` spawn tests" as inheriting
+  XDG_CACHE_HOME and CCMAIL_DEST. Those are `ccmail.test.js` 1009-1020 and 1024-1032 today;
+  `git blame` gives both `c23fb6f1`, so the fix commit did not touch them, and section 7's
+  probe shows the first still sweeping the caller's cache. The item's applied note and the
+  commit body both say the spawned tests use a scratch environment.
+- `CCR1`'s counsel named a marker "or the two default roots `~/.cache/ccmail` and
+  `$XDG_CACHE_HOME/ccmail`"; the option he picked reads "only in a root `ccmail` created
+  itself, never one an environment variable supplied". Adoption of an unmarked root is in
+  neither; the applied note describes it and also says "nothing beyond them".
+- `CCR3`'s counsel was itself a date comparison ("when the source is newer than the binary"),
+  and his pick repeats it. The builder built what was counselled and picked.
+- The applied note's "every Gmail call goes through one helper": one Gmail read, the profile
+  at consent (`ccmail` 852), goes through `request()` directly, as a GET. The docs do not
+  repeat the sentence.
+- Earlier passes' fixes: `CC5`'s three (`wx`, real path before the guard, hex-only id) are
+  intact (section 13: the moved functions are identical). `CC2`'s lock and expiry now apply
+  only in `ccmail`'s own cache, which is the principal's pick for `CCR1`, not an undoing.
+  `MA3` concerns the same test line my `CMR5` cites first (338), for a different reason
+  (which `gcloud` it can run); whether `MA3` was applied is not this pass's subject.
+- `git branch -a --contains 206821b3` lists the mainline; worktree clean; HEAD `206821b3`.
+
+### 19. Reconcile outcomes and the close
+
+- Seeded questions against act 1: Q1 answered (P2a, CMR1, CMR12a). Q2 answered (P4g, CMR12a);
+  the picked option's words on environment-supplied roots, and adoption itself, put to the
+  principal as CMR16 (formed at reconcile). Q3 answered (P3i; the MAJOR is not reopened: only
+  sixteen-hex directories are taken). Q4 partly answered (CMR11, CMR12h, P2f, P2g); the missing
+  way out of the stuck state is CMR13 (formed at reconcile). Q5 answered (call list, CMR2).
+  Q6 answered (section 13). Q7 answered (CMR12g, I4). Q8 partly answered (I4, I8); the cache
+  and grant left after removal is CMR15 (formed at reconcile; evidence: `install` 95-98 and a
+  `grep` of `ADOPT.md`). Q9: weighed in act 1 and not written; CMR14 (formed at reconcile;
+  evidence: `install` 163 and the fixture at `install.test.js` 45), and the act-1 A6 sentence
+  corrected in act 2. Q10 answered (section 11: sha256 equal; selftest "pixel budget
+  enforced").
+- Act-1 NOT DONE parts, done: the test count (section 18); counsel left unapplied (`CCR8` (b),
+  section 18), which strengthens CMR5.
+- No act-1 finding withdrawn or re-graded. No MAJOR formed at reconcile.
+- FINAL VERDICT: Sound with findings. 0 MAJOR, 11 MINOR (CMR1-CMR11), 5 NIT (CMR12 with eight
+  parts, CMR13-CMR16). Classes: issues CMR1-CMR8, CMR10, CMR12d, CMR12e; plain risks CMR9,
+  CMR11, CMR12a/b/c/f/g/h, CMR13-CMR16. Chain: one counted MAJOR in the pass re-checked, none
+  here; the chain stops.
+- Act 2 appended to the brief below act 1; Status line replaced. `git diff --stat` against
+  `206821b3`: one file, 277 insertions, 4 deletions (the four lines of the old Status line).
+  After writing: no line of act 2 over 100 columns (`awk`); `datescan`, `leakscan`, `pathscan`,
+  `secretscan` clean on the brief; `reviewscan` clean.
+- Scratch: the probe scripts folder `p/` is deleted; nothing of mine remains in the
+  scratchpad. The orchestrator's own log files there were never opened.
+- ACT 2 SAVED 2026-12-27 UTC.
