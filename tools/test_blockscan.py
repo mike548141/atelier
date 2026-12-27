@@ -494,6 +494,32 @@ class ExtractionHelpers(unittest.TestCase):
         self.assertIsNone(bs.extract_bullet(region, "**X:**"))
 
 
+class TheRealMap(unittest.TestCase):
+    """The map atelier ships, against atelier's own files."""
+
+    ROOT = Path(__file__).resolve().parent.parent
+
+    def test_an_edit_to_either_home_of_the_confirm_list_is_seen(self):
+        """160/1280 RC4: the floor's stop-and-confirm bullet summarises the list
+        in AUTONOMY.md and the record-store rule in RECORD.md, and an edit to
+        either raised nothing."""
+        cfg = bs.load_map(self.ROOT / "tools" / "blockscan_map.json")
+
+        def read(path):
+            return (self.ROOT / path).read_text(encoding="utf-8")
+
+        for path, line in (
+                ("docs/method/AUTONOMY.md", "## Always confirm"),
+                ("docs/method/RECORD.md",
+                 "## The roadmap — one file per item, a generated index")):
+            def edited(p):
+                return read(p).replace(line + "\n", line + "\n\nA new rule.\n") if p == path else read(p)
+            with self.subTest(path=path):
+                found = bs.check_costaged(self.ROOT, cfg, read, edited)
+                self.assertEqual([(f.kind, f.bullet, f.source_path) for f in found],
+                                 [("violation", "stop-and-confirm", path)])
+
+
 class BoundedMemory(unittest.TestCase):
     """020/380 — blockscan is not a tree-walker (its unit is a small, fixed,
     hand-maintained map — see the module docstring's BOUNDED MEMORY
