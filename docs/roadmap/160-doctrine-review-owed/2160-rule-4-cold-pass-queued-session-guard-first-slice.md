@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: `sessionguard`, the hook that refuses kill-by-name, and
+- [ ] 🎯 **Rule-4 cold pass queued: `sessionguard`, the hook that refuses kill-by-name, and
       the tokeniser it shares with `modelguard` (`320/990`, first slice).** Authored
       2026-12-14 by queue run 4817868d (Opus 5.5 orchestrating an Opus 5.5 worker), which
       queues this and neither briefs nor takes it. Owed reviews run in the next drain.
@@ -15,7 +15,7 @@
         Delta pinned to `5f4d3d61` (the pointer commit `1d943f06` is board only). Queued,
         waiting on the principal's approval of the review tier; the held sibling is outside the
         tree.
-      - [~] **Claimed 2026-12-27T16:15Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+      - **Claimed 2026-12-27T16:15Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
         approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
         run command with no further words, his standing form for ordering the weekly drain. That
         order is the approval of the review tier this item and its brief wait on. Orchestrator:
@@ -27,3 +27,43 @@
         worker). Reviewer: one fresh Fable subagent (the newest version; its exact model id goes
         in the verdict as it reports it). The held sibling is outside the repo (it was never
         committed) and is released only after act 1 is committed.
+      - ✅ **PASS RAN 2026-12-27 UTC — Not ready to use, 1 MAJOR · 10 MINOR · 3 NOTE
+        (`KN1`–`KN14`).** Reviewer: one fresh Fable subagent (`claude-fable-5-2`), both acts; act 1 committed
+        `d51937b5` before the held sibling was released; sibling and review log folded below the
+        verdict in the [brief](../../reviews/2026-12-20-1431-sessionguard-kill-by-name-and-shared-tokeniser-cold.md).
+        **Standing MAJOR:** `KN1` (security) — a command the guard has decided to refuse can
+        still run: a time limit, a nesting limit or a stalled file turns the refusal into
+        "broken, let through", one stalled-log route with no word at all. It is fix-before-use,
+        so one re-check pass scoped to its fixes is owed before the guard is switched on. MINOR:
+        `KN2` (one typed approval let two calls through), `KN3` (the own-files rule misses most
+        writers), `KN4` (kill shapes in the claimed reach that pass), `KN5` (case and built
+        spellings unread), `KN6` (the family and limits are wider than said), `KN7` (refuses a
+        cwd scope the doctrine allows), `KN8` (the move gave the live `modelguard` a new silent
+        failure), `KN9` (the close notice rests on the session remembering), `KN10` (two fields
+        shown unescaped; length counted in characters), `KN14` (no threat enumeration; formed at
+        reconcile). NOTE: `KN11`–`KN13`. Sound: the tokeniser move — `modelguard` answers as
+        before (0 differing answers over the replayed history under Python 3.14.6 and 3.9.6).
+        Nothing applied (rule 3).
+      - 🎯 **Owed ask (principal's, rule 3: house machinery every session runs under):** rule on
+        `KN1`–`KN14`, each fix or decline, from the verdict's *Final tally and what is the
+        principal's* and *Follow-up checklist*. The reviewer names three rulings as his alone:
+        (1) `KN1` (b) — when the guard cannot read a command holding a rule's word (too deep, too
+        slow), refuse, or let through loudly as now (his "Let through, warn loudly" was given for
+        a guard that breaks); (2) `KN7` — is a kill scoped by the worktree's cwd allowed in one
+        command, as doctrine says, and are kills in a container or on another host in the
+        family; (3) `KN6` — which other programs join the family now (`launchctl`, `osascript`
+        quit, `tmux kill-server`) and whether the skill-command route is wired. Recommendation,
+        the reviewer's: fix `KN1`–`KN5` and `KN8`–`KN10` before switching on; `KN14` written
+        before the fixes; `KN11`–`KN13` record and small repairs.
+      - 🎯 **Owed ask, disclosure routing (principal's):** `KN1`, `KN3`, `KN4` and `KN5` are
+        security findings in tooling this repo ships, so REVIEW.md routes them to `SECURITY.md`'s
+        private path as well. The reviewer judged a private advisory protects nothing here (the
+        party that would use them is the adopter's own session, which the block message already
+        tells not to; no outsider gains a way in) and recommends no advisory plus one README line
+        in § *`sessionguard.py`*, "under cold review; do not rely on it yet", until `KN1`'s fix
+        and its re-check land. Fact for the ruling: act 1 was pushed at `d51937b5` under the
+        drain's procedure before he could rule, so the ruling now can only confirm or order
+        follow-up; a push cannot be retracted. Recommendation: take the reviewer's (orchestrator's
+        recommendation on form only; it formed no finding).
+        Routing: the fixes he picks become build items under `320/990` (the guard's intent item);
+        `KN8` touches the live `modelguard`; switching the guard on stays his, after the re-check.
