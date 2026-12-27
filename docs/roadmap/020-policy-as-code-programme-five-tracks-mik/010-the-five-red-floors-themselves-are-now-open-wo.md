@@ -1,4 +1,4 @@
-- [ ] **The five red floors themselves are now open work.** `--status` found
+- [x] **The five red floors themselves are now open work.** `--status` found
       them; it does not fix them. Each is a real finding in a child repo and
       each is that repo's own call to clear (the same reasoning as the
       bootstrap reds already recorded below). Deliberately not named here with
@@ -15,3 +15,10 @@
         because this ask is not Mike's (tidy line above). Original: that line
         began `- [ ] 🎯`. To revert: git revert this repo's marker commit (listed
         in `docs/sessions/2026-11-16-0534-asks-tidy-applied.md`).
+      ✅ **Closed 2026-12-27** (queue run 79165f65). Cleared, each by its own repo.
+      In the estate's daily conformance run (`floorfleet --from-github --status
+      --check`), read 2026-12-27 from the run of 2026-12-26, 23 of 24 wired floors
+      are green on their default branch, atelier's included. The other one has
+      GitHub Actions switched off by the principal's dated ruling, which the run
+      lists by name with its review date. An archived repo's last run is red and
+      stays so: GitHub runs nothing there.
