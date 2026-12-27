@@ -50,13 +50,19 @@ Five moving parts, no engine, no new machinery:
    two git steps are joined with `&&` because a failed fetch must not reach the
    `log`: its empty output would read as "current" when a fetch error is *no
    result*, not *no drift*. The parent is found through the tools setting the
-   hooks already read, which is absolute and shared by every worktree of the
-   child; a `../atelier` path resolves only from the main checkout, so from a
-   worktree it failed with empty stdout (`320/180`). With the setting unset the
-   path is `/`, and git says so on stderr and exits non-zero rather than
-   printing nothing. Empty output after a good fetch ⇒ current. Any output ⇒
-   the house doctrine has moved since the pin: read the changes, decide if they
-   bear on this repo, and bump the pin **deliberately**.
+   hooks already read, which every worktree of the child shares; a `../atelier`
+   path resolves only from the main checkout, so from a worktree it failed with
+   empty stdout (`320/180`). The check needs that setting to be an absolute path
+   into atelier's own checkout, which is what the scaffold writes. A relative
+   value fails from a worktree, and the value `/atelier:repo hook` writes is the
+   installed plugin's copy, which need not be in any git repository. Git does
+   not carry the setting to a new clone either, so there the check cannot run
+   until the hooks are wired. In each case git prints an error and exits
+   non-zero; that is *no result*, never *current*. The `fetch` runs in whatever
+   repository the setting names, at every session start, so the setting is
+   trusted for this as it is for the hooks. Empty output after a good fetch ⇒
+   current. Any output ⇒ the house doctrine has moved since the pin: read the
+   changes, decide if they bear on this repo, and bump the pin **deliberately**.
    Bump even when the delta turns out not to bear on this repo (tool commits,
    session logs) — the pin means "inspected up to here", and a check that keeps
    re-surfacing old noise trains sessions to skim it (alarm fatigue kills the
@@ -86,31 +92,30 @@ still holds in full.
 Copy this to the **top** of a child repo's `CLAUDE.md`, fill the four
 placeholders (`<atelier-path>`, `<SHA>`, `<visibility fact>`,
 `<visibility check>` — quote the path if it contains spaces; the
-sibling-relative `../atelier` is the house shape), and keep it **deliberately
-lean**: the block is the hottest read path in the fleet — every child session
-pays its length at every open — so a line earns its place or moves behind a
-pointer. **Structural rule (SR2, 2026-07-20; the number dropped after review,
-2026-07-21):** one bullet per irreducible floor concern — **nine** today (the
-apex, the always-stop floor,
-asking, concurrency, session rhythm, doctrine problems point up, source & drift,
-estate resources, this repo's visibility), each as tight as it can be while
-stating its concern in full and pointing up for the rest. *(The count read
-"seven" until 2026-08-23 and was wrong by one before this change: the **asking**
-bullet landed 2026-08-22 without it. Corrected by counting the block rather than
-incrementing the sentence — which is the only way this line can be trusted, and
-the reason it is worth keeping a count at all.)* That structure *is* the spec —
-there is deliberately
-**no line figure**: a number picked to sit just above what the block weighs
-today is circular (it can't be exceeded the moment it's written), and nothing
-gates on length here anyway, so a figure would be decoration with a circularity
-liability. A block that has grown means a concern has accreted narratable detail
-that belongs behind its pointer, not that it "broke a budget"; a concern can
-only *leave* the block by being genuinely redundant with another, never by
-trimming a live safety statement. (The earlier "~15 lines" and "~50 lines"
-figures are both retired — the first was dead on arrival, the second tracked the
-measurement it claimed to be independent of.) `/atelier:repo create` stamps it on new
-repos; existing repos are retrofitted once. Everything below the block is
-repo-specific onramp.
+sibling-relative `../atelier` is the house shape, for reading the doctrine; the
+drift check finds atelier by the hooks' setting instead), and keep it
+**deliberately lean**: the block is the hottest read path in the fleet — every
+child session pays its length at every open — so a line earns its place or moves
+behind a pointer. **Structural rule (SR2, 2026-07-20; the number dropped after
+review, 2026-07-21):** one bullet per irreducible floor concern — **nine** today
+(the apex, the always-stop floor, asking, concurrency, session rhythm, doctrine
+problems point up, source & drift, estate resources, this repo's visibility),
+each as tight as it can be while stating its concern in full and pointing up for
+the rest. *(The count read "seven" until 2026-08-23 and was wrong by one before
+this change: the **asking** bullet landed 2026-08-22 without it. Corrected by
+counting the block rather than incrementing the sentence — which is the only way
+this line can be trusted, and the reason it is worth keeping a count at all.)*
+That structure *is* the spec — there is deliberately **no line figure**: a
+number picked to sit just above what the block weighs today is circular (it
+can't be exceeded the moment it's written), and nothing gates on length here
+anyway, so a figure would be decoration with a circularity liability. A block
+that has grown means a concern has accreted narratable detail that belongs
+behind its pointer, not that it "broke a budget"; a concern can only *leave* the
+block by being genuinely redundant with another, never by trimming a live safety
+statement. (The earlier "~15 lines" and "~50 lines" figures are both retired —
+the first was dead on arrival, the second tracked the measurement it claimed to
+be independent of.) `/atelier:repo create` stamps it on new repos; existing
+repos are retrofitted once. Everything below the block is repo-specific onramp.
 
 **The two visibility slots are the child's facts, not the house's text**
 (`320/370`, `320/620`; the house's choice, 2026-11-16). `<visibility check>` is
@@ -1009,12 +1014,14 @@ answers a different threat, *whose code does the hook run*, and tells whoever
 sets the hook up to point it only at a tools directory they own. A directory
 you own can still be mid-edit. What narrows the exposure is already doctrine:
 write-heavy or multi-commit work on the parent happens in a worktree
-(`CONCURRENCY.md` § *The trigger*), so the checkout that children call stays at
-the last landed state. What stays open is a light write made straight on that
-checkout, and a session that skipped the worktree. Closing it fully would mean
-resolving the scanners from a ref instead of a path, a change to the call
-mechanism that is not made here and belongs with the open question of
-single-sourcing the scanner harness.
+(`CONCURRENCY.md` § *The trigger*), so the checkout that children call holds the
+last state pulled there. That state can be old, which is the stale gate again:
+on 2026-11-29 it was 66 commits behind `origin/main`, with six files under
+`tools/` differing, so any hook run then used the older scanners. CI takes its
+scanners from a ref and is the backstop. What stays open is that lag, a light
+write made straight on that checkout, and a session that skipped the worktree.
+Closing it fully would mean resolving the scanners from a ref instead of a path,
+a change to the call mechanism that is not made here (`160/1540` FS9 holds it).
 
 The parent is not exempt. atelier runs the floor it ships, scoped by the same
 config a child uses. A parent enforcing something its children don't — or missing
@@ -1039,15 +1046,16 @@ whether the check's subject exists in a child at all:
   check reached the registry (`020/110`): a warn-only line on the CI plane,
   reading a child's source from atelier at the child's own pin. Blocking is a
   later ruling.
-- **Not parent-only at all.** Commit-signature verification runs in every
-  child too, through `floor.yml`. The two differ in the trust root only:
+- **Not parent-only at all.** Commit-signature verification also runs in each
+  child whose CI calls `floor.yml`, and is skipped with a warning where the child
+  has no pin or one older than the trust list. The two differ in the trust root:
   atelier verifies against its own `allowed_signers` because it is the root, a
   child against the copy at its pin.
 
 The test for a check that only the parent runs: *does what it checks exist
-anywhere but the parent?* If not, it is parent-only by nature, and the
-workflow step beside it says so. If yes, the parent is enforcing what its
-children do not, and the paragraph above applies in full.
+anywhere but the parent?* If not, it is parent-only by nature (in atelier's
+workflow only the two `blockscan` steps say so beside them). If yes, the parent
+is enforcing what its children do not, and the paragraph above applies in full.
 
 **A parent's local narrowing is written where its children can read it**
 (`310/130`, option a). A scope declaration, an exemption or any other

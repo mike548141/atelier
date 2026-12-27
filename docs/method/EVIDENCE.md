@@ -400,15 +400,15 @@ command for one fixed pattern. Neither looks for a check chained to the act it
 guards, and nothing else does, so this rule still has no forcing function and
 is still counted as the kind `020/220` exists to count.
 
-What is open is whether a warn-only hook should read for `<check> && <act>`,
-`;` and pipes. The costs are real: it would fire on many harmless compound
-commands; both hooks above let a payload they cannot read through, so a hook
-fails open; a hook runs only where it is wired, and a session on another
-machine or in the cloud has none (`020/460`); and a script that chains the two
-inside itself is invisible to it, as `modelguard`'s own docstring says of a
-script that launches `claude`. Whether it earns its cost is the question of
-the value ranking in `PROPAGATION.md` § *When a rule keeps breaking*, not a
-reason found in this section.
+What is open is whether a warn-only hook should read for `<check> && <act>`, `;`
+and pipes (listed for ranking on `020/460`). The costs are real: it would fire
+on many harmless compound commands; both hooks above let a payload they cannot
+read through, so a hook fails open; a hook runs only where it is wired, and a
+session on another machine or in the cloud has none (`020/460`); and a script
+that chains the two inside itself is invisible to it, as `modelguard`'s own
+docstring says of a script that launches `claude`. Whether it earns its cost is
+the question of the value ranking in `PROPAGATION.md` § *When a rule keeps
+breaking*, not a reason found in this section.
 
 ## 18. A negative needs a positive control first
 
