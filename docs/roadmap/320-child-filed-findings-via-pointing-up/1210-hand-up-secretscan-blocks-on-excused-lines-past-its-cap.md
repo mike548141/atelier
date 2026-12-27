@@ -1,4 +1,4 @@
-- [ ] **Hand-up: once a tree passes 50,000 findings, `secretscan` counts lines that carry a valid allow-marker as blocking, and lists none of them.** Filed 2026-12-15 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-27-1845, session 79165f65, wt: atelier-qr-7916-tools) **Hand-up: once a tree passes 50,000 findings, `secretscan` counts lines that carry a valid allow-marker as blocking, and lists none of them.** Filed 2026-12-15 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
