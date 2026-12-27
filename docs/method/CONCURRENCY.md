@@ -221,9 +221,9 @@ session offered: "Every session at open (Recommended)"; an answer, not a
 ruling). Where it is not, the session says so in one line and reads what it
 can instead: `git status`, `git worktree list` and the board's claims;
 `instruments/install cclive` installs it (`160/1440` AN7). Two cheap rules
-cover most of the rest. (Approved 2026-11-09, `360/010`, as Mike's pick from options
-offered, not a ruling in his words; the evidence is the 2026-08-23 incident
-the item records.)
+cover most of the rest. (Approved 2026-11-09 his date, `360/010`, as Mike's pick
+from options offered, not a ruling in his words; the evidence is the 2026-08-23
+incident the item records.)
 
 1. **Name what you launch on a shared host, and let the name say whose it is.**
    A container, background process or scheduled job started where a peer can
@@ -248,11 +248,12 @@ the item records.)
    window.
 
 **A rate-limited API fails in disguise.** Two sessions probing one login
-inside the same window produce `Invalid credentials` and a lockout, which reads
-as a credential fault and sends whoever hits it hunting in the wrong place.
-Before treating such a failure as a credential problem, ask whether a peer is
-using the same login, and name that login in the announcement when you rely on
-it.
+inside the same window produce `Invalid credentials` and a lockout (`360/010`
+records it), which reads as a credential fault and sends whoever hits it hunting
+in the wrong place. Before treating such a failure as a credential problem, ask
+whether a peer is using the same login. When you rely on one, name it in the
+announcement by its role and host, never by its value (§ *The channel crosses
+publication boundaries too*).
 
 **Not decided, and not built.** A long job's claim outliving its session (a
 marker file beside the work) is deferred: its failure mode is the stale marker,
@@ -654,8 +655,8 @@ The reconciliation with law 1 is **talk to decide, write to hold**. The
 conversation reaches the agreement; the artefact (a claim edit, a commit, a
 record) is what makes it survive either session's death. A handover agreed in
 words is not a handover until the holder has written it, and a message alone
-never lets you take a claim. (Approved 2026-11-09, `280/050`, as Mike's pick
-from options offered, not a ruling in his words; the reconciliation is the
+never lets you take a claim. (Approved 2026-11-09 his date, `280/050`, as Mike's
+pick from options offered, not a ruling in his words; the reconciliation is the
 item's reading.)
 
 - **The cost clause still applies.** A negotiation is peer contact, so claims

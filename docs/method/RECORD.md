@@ -268,8 +268,9 @@ stopped instead of re-deriving it:
 Every onramp and close-out above assumes a tree: a repo's `CLAUDE.md`, a
 session log, a board, a commit. A session opened outside any repo (a small job,
 an idea being shaped) has only the person-level instructions, and the record
-rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09,
-`410/010`, as Mike's pick from options offered, not a ruling in his words.)
+rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09
+his date, `410/010`, as Mike's pick from options offered, not a ruling in his
+words.)
 
 - **Onramp: a thin person-level one.** A short file in the person's own
   configuration, not in any repo, that points at the house doctrine and says
@@ -290,7 +291,9 @@ rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09,
   no future session of the repo will read.
 - **Hand-on: the output reaches the repo it belongs to by a route, not by
   luck.** The routes are the principal carrying it across, or a message to a
-  live session in that repo (`CONCURRENCY.md` § *Talk first*). Handing it on as
+  live session in that repo. The message says what the output is and where it
+  rests, and never carries the output itself, so the receiver queues it as its
+  own item (`CONCURRENCY.md` § *What the channel is not*). Handing it on as
   a pull request is a further route that is not settled here.
 
 **The privacy line travels with the output.** A session with no repo is where

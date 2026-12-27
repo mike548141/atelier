@@ -234,10 +234,10 @@ well-formed question about nothing. So before the device, sort what you hold:
 When he answers the **frame** instead of the question ("is this the wrong way
 to ask me?"), that is evidence against the form, not new input to it: stop
 asking in that shape and re-examine the form before the next ask.
-(Approved 2026-11-09, `320/110`, as Mike's pick from options offered, not a
-ruling in his words. Grounded in one incident in one child repository, filed
-through § *Pointing up* of `PROPAGATION.md`: seven structured asks, three of
-them about items already measured clean, before he stopped the run and asked
+(Approved 2026-11-09 his date, `320/110`, as Mike's pick from options offered,
+not a ruling in his words. Grounded in one incident in one child repository,
+filed through § *Pointing up* of `PROPAGATION.md`: seven structured asks, three
+of them about items already measured clean, before he stopped the run and asked
 for a paragraph per item instead. One principal, one repo: a suspicion with an
 incident behind it, not a counted class.)
 
@@ -395,16 +395,16 @@ records and any guard are the open parts of `420/020`.
 ## When to ask — an ask stops the run, so say what the rest does meanwhile
 
 The sections above settle **whether** a question is owed and **how** it reaches
-him. This one settles **when**, because in a harness an ask is a stop: the turn
-ends and everything behind the question waits, whether it depended on the
-answer or not. Both costs are real. Asking early and often halts the run on the
-first question, he may not know it is waiting, and by the time he answers the
-prompt cache has expired and the resume re-pays context. Not asking costs
-wasted work, wrong work, and, past the `AUTONOMY.md` floor, unapproved action.
-His message "don't stop to ask" does not lift that floor. (Approved 2026-11-09,
-`420/010`, as Mike's pick from options offered, not a ruling in his words. His
-own words that commissioned it, 2026-10-01, are on the item: *"Its about when to
-ask rather than if you should ask I think"*.)
+him. This one settles **when**, because in a harness an ask is a stop: the
+device waits for him and everything behind it waits too, whether it depended on
+the answer or not. Both costs are real. Asking early and often halts the run on
+the first question, he may not know it is waiting, and by the time he answers
+the prompt cache has expired and the resume re-pays context. Not asking costs
+wasted work, wrong work, and, past the `AUTONOMY.md` floor, unapproved action. A
+message from him not to stop and ask does not lift that floor. (Approved
+2026-11-09 his date, `420/010`, as Mike's pick from options offered, not a
+ruling in his words. His own words that commissioned it, 2026-10-01, are on the
+item: *"Its about when to ask rather than if you should ask I think"*.)
 
 **Sort each question by what it blocks**, then act on the sort:
 
@@ -423,17 +423,17 @@ ask rather than if you should ask I think"*.)
   device, account first, and only those where a decision exists (above).
 
 **Away is a mode he declares, and it binds the timing.** When he says he will
-be away ("I won't be here for several hours"), the parked-asks cadence above is
-the rule for the whole run: park what needs him, finish what does not, ask
-together at the end. Absent such a word the default stays the ask-through-the-
-device cadence of the sections above, since that is correct when he is watching.
-His session-open prompt declares it in *Working with me*: ask at the start of
-the session or once all the work is done, not in the middle, and record what
-blocks only part of the work and carry on (`180/220`, 2026-11-24). So a run
-started by `/atelier:work run` takes the parked-asks cadence, with its
-run-gating asks put first (the orchestrated-run section of `CONCURRENCY.md`
-says so), and a session reads a declaration the same way wherever it appears,
-by his words and no other cue.
+be away, in whatever words, the parked-asks cadence above is the rule for the
+whole run: park what needs him, finish what does not, ask together at the end.
+Absent such a word the default stays the ask-through-the-device cadence of the
+sections above, since that is correct when he is watching. His session-open
+prompt declares it in *Working with me*: ask at the start of the session or once
+all the work is done, not in the middle, and record what blocks only part of the
+work and carry on (`180/220`, 2026-11-24). So a run started by
+`/atelier:work run` takes the parked-asks cadence, with its run-gating asks put
+first (the orchestrated-run section of `CONCURRENCY.md` says so), and a session
+reads a declaration the same way wherever it appears, by his words and no other
+cue.
 
 **Parking is his decision, never a session's reading.** He may decide that a
 piece of work is parked, and say so in a session; that session then writes a

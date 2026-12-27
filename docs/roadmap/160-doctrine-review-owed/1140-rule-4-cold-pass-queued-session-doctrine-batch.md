@@ -49,3 +49,15 @@
       `SDB4`, `SDB8`, `SDB9` are small wording fixes in the brief's follow-up checklist; bulk
       approval fits them. *Routing:* fixes land in atelier (`docs/method/CONCURRENCY.md`,
       `docs/method/COMMUNICATION.md`, `docs/method/RECORD.md`).
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SDB2 SDB4 SDB5 SDB6
+        SDB7 SDB8 — text only. `RECORD.md`: a hand-on message says what the output is
+        and where it rests, never carries it, and cites § *What the channel is not*
+        (SDB2). `CONCURRENCY.md`: the lockout cites `360/010`, which records it
+        (SDB4), and a login is named by role and host, never by value (SDB7).
+        `COMMUNICATION.md`: two paraphrases of his words lose their quotation marks
+        (SDB5), and an ask stops the run because the device waits, not because the
+        turn ends (SDB6). The five approval lines say the date is his (SDB8). Re-check
+        owed, in a drain he orders.
+      - Not landed: SDB9. It asks whether an existing public record may keep what it
+        says about a private repo, which is the fourth of the ten questions on
+        `420/060`: his call.
