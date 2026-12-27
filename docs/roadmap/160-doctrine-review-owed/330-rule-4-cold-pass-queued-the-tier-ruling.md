@@ -54,3 +54,11 @@
       - [x] ✅ **TR2 applied 2026-11-09:** his "Yes, change it" is in
             `docs/method/session-open/session-open-prompt.md`, whose stop line
             now reads "or a review needs a tier you are not".
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TR1 TR4 TR6 TR7 TR9 TR11 —
+        text only. `CONCURRENCY.md`: *Tier at open* names rule 4's reviewer-plus-orchestrator
+        shape as the other lawful route for an off-tier session (TR1; the run skill's own copy
+        of the line is gone since 2026-10-18), and *Taking a `⏳` review item* says rule 4's
+        tier check is made there too (TR6). `ECONOMICS.md`: *Tier at open* replaces the
+        retired "role check" name (TR4), "the dearer of its two seats" replaces "the expensive
+        tier" (TR7), and the 90-column line is rewrapped (TR9). The 2026-09-19 session record
+        gains a dated correction (TR11). Re-check owed, in a drain he orders.

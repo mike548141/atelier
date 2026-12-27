@@ -377,3 +377,9 @@ claims**. Local suite 1,519 tests OK.
   `_walk_files`) are the two live consequences of this run's own work.
 - `320/010` stays open on purpose: its closing evidence is a re-measurement
   with a **non-zero true-positive rate**, which nothing has produced.
+
+**Correction, 2026-12-27** (`160/330` TR11): § *320/320* above says all four links
+of the chain were cut in `c38b7da`. That commit cut three. The fourth is an
+inference from records held outside this repo, which no commit here can cut; the
+sentence in `ECONOMICS.md` that says how to read "most capable available" is its
+treatment.

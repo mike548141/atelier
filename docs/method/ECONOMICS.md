@@ -91,8 +91,8 @@ shorthand for *the cheapest that does this job well at this job's stakes*.
 and any sub-agents' tiers from the rule above — cheapest-drawing tier that
 genuinely does the building, the named tier for review, capability for the
 stuck problem — without putting it to the principal first. State which tier
-you're on; don't ask which to use. The only things that override the default are the guard
-below (a cap-crossing or usage-billed bulk-work flag) and a **per-run
+you're on; don't ask which to use. The only things that override the default are
+the guard below (a cap-crossing or usage-billed bulk-work flag) and a **per-run
 override** a run's own brief sets (`CONCURRENCY.md` § Orchestrated queue
 runs) — absent one, apply the default. (Mike, 2026-09-16: this question has
 reached him from well over a hundred sessions across every repo; the answer
@@ -340,22 +340,21 @@ the structural judgement calls at merge are exactly the judgement-heavy,
 silent-failure-prone work this section says to pay capability for. **The
 workhorse tier executes** — most items' builds are pattern-following work under
 a mechanical floor (the scanners, the test suite), which is where a cheaper
-model is safe because failure is *catchable*. So the run spends the expensive
-tier where its marginal value is highest and lets the cheap tier carry the bulk
-— the "cheapest model that genuinely does the work" rule reaching its natural
-shape across a chain of items. **Flex on judgement is allowed:** an
+model is safe because failure is *catchable*. So the run spends the dearer of
+its two seats where its marginal value is highest and lets the other carry the
+bulk — the "cheapest model that genuinely does the work" rule reaching its
+natural shape across a chain of items. **Flex on judgement is allowed:** an
 orchestrator may execute a small item inline rather than dispatch it, and a
 first-of-kind, structural, **or doctrine-text** item escalates to the capable
 tier per the rework rule above (a hand-up that looks likely is taken up front;
 doctrine text because no scanner catches a wrong rule — this section's own
 "pay for capability" example, and the modal atelier queue item; 2026-07-23,
-QR5). The split is the default, not a
-fence. The marginal-cost self-check still runs at whatever
-seat a session takes — the **role check** `CONCURRENCY.md` describes at
-run-open *is* that self-check applied to orchestration, and since 2026-09-19
-it **states and proceeds**: the session names the tier it is on and gets on
-with the run. It stops only where the work itself outruns the model — the
-hand-up rule above — never because a more capable model exists.
+QR5). The split is the default, not a fence. The marginal-cost self-check still
+runs at whatever seat a session takes — *Tier at open* in `CONCURRENCY.md` *is*
+that self-check applied to orchestration, and since 2026-09-19 it **states and
+proceeds**: the session names the tier it is on and gets on with the run. It
+stops only where the work itself outruns the model — the hand-up rule above —
+never because a more capable model exists.
 
 The two seats are not the whole ladder (adopted 2026-07-23, Mike). **Fan-out
 delegates below the workhorse**: the mechanical reads, searches and scans a

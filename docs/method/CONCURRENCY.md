@@ -1232,7 +1232,8 @@ work that **outruns the model actually doing it** (hand up, noisily —
 `ECONOMICS.md`), and a review pass whose **named tier** the session cannot
 honour (`REVIEW.md` rule 4 — cold passes run on the tier the principal names,
 currently Fable, and an off-tier session leaves the `⏳` for one that
-qualifies).
+qualifies, or runs it in rule 4's reviewer-plus-orchestrator shape with the
+reviewer on the named tier, disclosed).
 
 **Where the doctrine is read from, and outside a floor repo.** A run reads the
 repo's `CLAUDE.md` first. Where that carries the floor block, or the run is in
@@ -1425,7 +1426,8 @@ doctrine items: a later session in the chain often authored none of a queued
 delta. But eligibility is **per delta, not per run** — a run takes a `⏳` item
 only where *that session* passes rule 4's criterion for that delta (`REVIEW.md`
 rule 4: the review comes from a session the author neither started nor
-instructed). **A run that authored a delta never takes its own review**, however
+instructed), and rule 4's tier check is made at the same moment (*Tier at open*
+above). **A run that authored a delta never takes its own review**, however
 many items later it reaches it; it leaves the `⏳` for a session that did not.
 Authorship counts the run's workers: **a delta built by a worker the run
 dispatched is the run's own authorship for rule 4** — the dispatch prompt is
