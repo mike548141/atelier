@@ -213,6 +213,16 @@ class ReusableFloorWorkflowTest(unittest.TestCase):
             self.assertIn("--root repo", ln)
             self.assertNotRegex(ln, r"--root\s+\.\s")
 
+    def test_the_floor_step_has_the_token_and_no_new_permission(self):
+        """160/1180 RNV1: floor.py reads GITHUB_TOKEN for its live visibility
+        read, and Actions does not export it by itself. The job's permissions
+        stay the one read scope they were."""
+        m = re.search(r"(?ms)^      - name: scanner floor\n(.*?)(?=^      (?:-|#) )", self.text)
+        self.assertIsNotNone(m)
+        self.assertIn("          GITHUB_TOKEN: ${{ github.token }}\n", m.group(1))
+        self.assertEqual(["permissions:\n  contents: read\n"],
+                         re.findall(r"(?m)^ *permissions:\n(?: +\S.*\n)+", self.text))
+
     def test_selftests_run_before_the_floor(self):
         """2026-07-11 review N5: prove the fetched instruments before trusting
         their pass. A scanner that cannot detect its own fixtures goes red

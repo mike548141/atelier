@@ -3457,6 +3457,11 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
     stderr so stdout carries nothing but the JSON document — a caller parsing
     this must not have to strip nine scanners' prose out of it first."""
     child_stdout = sys.stderr if json_mode else None
+    # The hosted workflow hands this process a token for the visibility read
+    # (160/1180 RNV1). No check needs it, and a repo's own local check is not
+    # atelier's code, so in Actions it goes no further than this process.
+    child_env = ({k: v for k, v in os.environ.items() if k != "GITHUB_TOKEN"}
+                 if ci else None)
     results: list[Result] = []
     later = moved_later(root, cfg) if plane == "hook" else {}
     for scanner, state in plan(plane, cfg, tools=tools):
@@ -3680,7 +3685,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
                 # finish a whole tree in well under a second, so nothing is lost
                 # that live streaming was protecting.
                 proc = subprocess.run(argv, check=False, stdout=subprocess.PIPE,
-                                      text=True, errors="replace")
+                                      text=True, errors="replace", env=child_env)
                 rc = proc.returncode
                 print(proc.stdout, end="", file=child_stdout, flush=True)
                 # Exit 2 is a scan that could not run (160/800 SX2), and a
@@ -3692,8 +3697,8 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
                     0 if rc == 2 else
                     _read_advisory_count(proc.stdout, scanner.name))
             else:
-                rc = subprocess.run(argv, check=False,
-                                    stdout=child_stdout).returncode
+                rc = subprocess.run(argv, check=False, stdout=child_stdout,
+                                    env=child_env).returncode
         except OSError as exc:
             # The exec-bit guard above has a sibling: an EXECUTABLE non-Python
             # script with no valid shebang raises Errno 8 here and takes the

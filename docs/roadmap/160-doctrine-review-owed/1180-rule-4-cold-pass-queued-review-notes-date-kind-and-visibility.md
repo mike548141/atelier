@@ -66,3 +66,11 @@
         read, and a token is never sent on to a redirect. Still open:
         `.github/workflows/floor.yml` hands the floor step no token, so the live read still
         cannot answer for a private repo. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RNV1, the workflow half —
+        `.github/workflows/floor.yml` gives the "scanner floor" step the job's own token, so
+        the visibility check can read a private repo's state live. No permission is added (the
+        workflow stays `contents: read`). `tools/floor.py` in Actions no longer passes that
+        token on to the checks it runs, a repo's own local checks included. It cannot turn a
+        repo here red: read 2026-12-27, all 25 with a floor config are what they declare, or
+        declare nothing. Not run: a hosted run, which is the first proof. Re-check owed, in a
+        drain he orders.

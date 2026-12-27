@@ -676,6 +676,23 @@ class LocalSeamInvocationTest(unittest.TestCase):
             self.assertIn("fail closed", r.stderr.lower())
             self.assertIn("tripwire", r.stderr)
 
+    def test_in_actions_the_job_token_is_not_passed_on_to_a_check(self):
+        """160/1180 RNV1: the hosted workflow gives floor.py GITHUB_TOKEN for
+        the visibility read; a repo's own local check must not receive it. The
+        rest of the environment is passed on as it always was."""
+        script = ("import os, sys\n"
+                  "sys.exit(1 if 'GITHUB_TOKEN' in os.environ "
+                  "or os.environ.get('KEPT') != 'yes' else 0)\n")
+        with tempfile.TemporaryDirectory() as td:
+            root = self._repo(td, {"run": "tools/tripwire.py", "why": "w"}, script)
+            r = subprocess.run(
+                [sys.executable, str(TOOLS_DIR / "floor.py"),
+                 "--plane", "ci", "--root", str(root), "--json"],
+                capture_output=True, text=True,
+                env={**os.environ, "GITHUB_ACTIONS": "true",
+                     "GITHUB_TOKEN": "not-a-token", "KEPT": "yes"})
+            self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_a_child_authored_why_cannot_forge_an_actions_annotation(self):
         """Local seam cold pass, LS1. Actions parses its `::` log commands line
         by line, so a newline inside an interpolated value ends the command and

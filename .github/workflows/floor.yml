@@ -130,7 +130,15 @@ jobs:
       # The floor itself. One command, because the list is not this file's
       # business — it is atelier/tools/floor.py's. Per-scanner grouping and
       # ::error:: annotations come from floor.py when it detects Actions.
+      #
+      # GITHUB_TOKEN is for one read: floor.py's visibility line asks GitHub what
+      # this repo is NOW, and a private repo answers only a caller with a token
+      # (160/1180 RNV1). It is the job's own token, held to `contents: read` above,
+      # so no permission is added; floor.py uses it for that request alone and does
+      # not pass it on to the checks it runs, a repo's own local checks included.
       - name: scanner floor
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 atelier/tools/floor.py --plane ci --root repo --tools atelier/tools
 
       # --- commit-signature verification (SIGNING.md, ADR 0007) --------------
