@@ -47,3 +47,12 @@
         names the two paths that fail it; `ReviewBriefSkillTest` pins the
         phrase. Not a floor-copied file: it reaches children with the plugin,
         no pin bump. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RB5 (atelier's own page),
+        RB6, RB9 — `ECONOMICS.md` says ordinary-code fixes go back on the building model and
+        doctrine findings wait for the principal; the 2026-10-03 skill change gets its missing
+        changelog entry, back-dated; `ReviewBriefSkillTest` pins rule 3's "applies nothing"
+        words. Held for the pin-bump batch: RB5's two template copies. Re-check owed, in a
+        drain he orders.
+      - Not landed, because `skills/review/brief.md` was in use by a running drain: RB2 RB3
+        RB4 RB7 RB8 RB10 RB11. Each is a sentence in that file, as the verdict's checklist
+        gives it.

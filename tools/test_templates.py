@@ -713,6 +713,13 @@ class ReviewBriefSkillTest(unittest.TestCase):
         self.assertIn("neither started nor instructed", flat)
         self.assertNotIn("never from the author's own session", flat)
 
+    def test_rule3_applies_nothing_phrase(self):
+        """160/580 RB9: stampscan does not compare this copy, so rule 3's
+        carve-out from "the author applies the finding" is pinned here."""
+        flat = " ".join(self.text.split())
+        self.assertIn("the author applies nothing on its own", flat)
+        self.assertIn("The findings are the principal's to decide", flat)
+
 
 REVIEW_DOCTRINE = ROOT / "docs" / "method" / "REVIEW.md"
 

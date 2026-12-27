@@ -70,7 +70,8 @@ Two refinements the states force:
   the building model is stuck on belong to the capable tier**, whatever billing
   state the plan currently serves it in. Reviews are **scoped and short** (hand
   the reviewer the diff / commit range / named files, not the repo; ask for
-  findings, not rewrites — apply fixes back on the building model); builds are
+  findings, not rewrites — apply ordinary-code fixes back on the building model;
+  findings on doctrine wait for the principal, `REVIEW.md` rule 3); builds are
   the bulk.
 
 **The rule, in the principal's own words (2026-09-19): "the cheapest model that
