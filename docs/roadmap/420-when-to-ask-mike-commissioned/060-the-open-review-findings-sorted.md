@@ -315,3 +315,17 @@
         - 🚩 `860` `AV1` took option (a) of three the verdict left to him; (b) and (c) are
           open on `860`.
         Left for a later run: groups 4, 5, 7, 11 (less `CB1`) and 12, and the held list.
+      - **Progress, 2026-12-27 (queue run 79165f65, Opus 5.6 orchestrating Opus workers, no
+        review run).** On `main`, each id's outcome on its own 160 item: group 4; group 12;
+        the parts of group 5 that need neither `skills/review/` nor `ccfleet`; and the first
+        half of group 7 (`340`, `410`, `420`, `750`, `860`, `997`, `1130`, `1180`, `1190`).
+        Every repair's re-check is owed, in a drain he orders.
+        - 🚩 **Written and not yet on `main`: every repair that edits
+          `docs/method/REVIEW.md`** (group 5, and one each from groups 12 and 2). The
+          items say *Repaired*; the text waits on the pushed branch `qr-7916-review-md`,
+          because a review drain was working from that file. Land it once the drain ends.
+        - Left for a later run: the ids each item calls deferred (`skills/review/`,
+          `instruments/ccfleet`, `.github/workflows/`), and the shared-text batch, now
+          with the halves of `240` SW8, `580` RB5, `610` TG2 to TG4, TG8 and TG9, `999`
+          DC5, `1280` RC3, `1460` VM6, `1490` PT2, `1540` FS2, FS6, FS7 and FS11, `1590`
+          FB5 and `340` FV6 added to its list.
