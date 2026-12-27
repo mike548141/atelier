@@ -927,9 +927,45 @@ class TestCensus(unittest.TestCase):
                 "one secretscan:allow:a,b: a list for a one-scope scanner\n",
                 encoding="utf-8")
             rows = am.census(root)
-            self.assertEqual([("a.md", 2, "leakscan:allow:ipv4:"),
-                              ("a.md", 3, "leakscan:allow:email, ipv4:"),
-                              ("a.md", 7, "secretscan:allow:a,b:")], rows)
+            self.assertEqual([("a.md", 2, "leakscan:allow:ipv4:", False),
+                              ("a.md", 3, "leakscan:allow:email, ipv4:", False),
+                              ("a.md", 7, "secretscan:allow:a,b:", False)], rows)
+
+    def test_a_quoted_marker_is_labelled_a_mention(self):
+        """SML2, SML7 (160/1190): a fixture, or a code span that wraps."""
+        m = "leakscan" + ":allow:ipv4:"
+        for before, mention in (("bad ", False), ('x = "', True), ("x = '", True),
+                                ("write it as `", True), ("it's a ", False),
+                                ("the boys' ", True), ('"a" b ', False)):
+            with self.subTest(before=before):
+                self.assertEqual([(m, mention)], am.census_line(before + m))
+
+    def test_a_file_its_scanner_ignores_is_counted_and_not_listed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / ".leakscanignore").write_text("fix/  # test data\n", encoding="utf-8")
+            (root / "fix").mkdir()
+            (root / "fix" / "a.md").write_text(
+                "x leakscan" + ":allow:ipv4:\ny linkscan" + ":allow:a,b:\n",
+                encoding="utf-8")
+            by_glob = []
+            rows = am.census(root, None, by_glob)
+            self.assertEqual([("fix/a.md", 2, "linkscan" + ":allow:a,b:", False)], rows)
+            self.assertEqual(["fix/a.md"], by_glob)
+
+    def test_the_printed_head_is_bounded_and_printable(self):
+        """SML1 (160/1190): the head was printed raw, whatever was glued to it."""
+        glued = "a\x1b[2J\u202eEVIL\x07" + "T" * 60
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "a.md").write_text(
+                "x leakscan" + ":allow:" + glued + ": why\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(0, am.main(["--census", "--root", td]))
+        line = out.getvalue().splitlines()[0]
+        self.assertTrue(line.isprintable(), repr(line))
+        self.assertIn("leakscan" + ":allow:a?[2J?EVIL?T", line)
+        self.assertNotIn("T" * 40, line)
 
     def test_the_cli_reports_and_exits_zero(self):
         with tempfile.TemporaryDirectory() as td:
@@ -960,7 +996,7 @@ class TestCensusSaysWhatItDidNotRead(unittest.TestCase):
             root = self._tree(td, 500)
             skipped = []
             rows = am.census(root, skipped)
-            self.assertEqual([("small.md", 1, "leakscan:allow:ipv4:")], rows)
+            self.assertEqual([("small.md", 1, "leakscan:allow:ipv4:", False)], rows)
             self.assertEqual([("big.md", "over 3 MB")], skipped)
 
     def test_the_cli_prints_the_count_and_the_name(self):
@@ -983,7 +1019,7 @@ class TestCensusSaysWhatItDidNotRead(unittest.TestCase):
             self.assertEqual(100, len(body.encode()))
             (root / "edge.md").write_text(body, encoding="utf-8")
             skipped = []
-            self.assertEqual([("edge.md", 1, "leakscan:allow:ipv4:")],
+            self.assertEqual([("edge.md", 1, "leakscan:allow:ipv4:", False)],
                              am.census(root, skipped))
             self.assertEqual([], skipped)
             out = io.StringIO()

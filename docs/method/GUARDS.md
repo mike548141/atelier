@@ -532,7 +532,9 @@ Four conditions, and all four bind:
    least of.
 4. **Expiring, where the claim rots** — "this credential is rotated" is a claim
    about the world that decays; "this line is a test fixture" is not. Deferment
-   expires; acceptance does not. CVSS quarantines its time-varying metrics for
+   expires; acceptance does not. That is the test at the *line* level; at the
+   *check* and *repo* levels the end date is always required (§ *Ruled
+   2026-11-09*, below). CVSS quarantines its time-varying metrics for
    the same reason.
 
 What E6d(i) was protecting survives intact: a "this one doesn't matter" lane
@@ -569,6 +571,9 @@ a feeling:
 | floor `disabled` (a check is off) | required | `review-by`, optional for now: missing or passed warns, never blocks (320/800); the bare string still parses | yes: dated, 🟡 when undated, 🔴 when passed |
 | floor `ci-off` (a repo's CI is off by the principal's ruling, so the fleet job does not red on it) | required (`why`, citing the ruling, and its `ruled` date) | required (`review-by`), red again when it passes | yes: ⏸️ `ruled-off` with both dates, 🔴 when expired or malformed (`320/1010`) |
 | floor `scope` / `flags` (a check looks at less, or is tuned) | required (`why`) | none: ruled a permanent fact about the repo (2026-07-28) | not as a lowering |
+| repo in adopt mode (checks report while old content is brought up to them) | as floor `advisory` above, one entry per check | as `advisory` | as `advisory` |
+| repo does not call the floor (nothing runs) | none asked for, unless `ci-off` states one | none | yes: `absent`, red |
+| hook bypassed (`git commit --no-verify`) | none asked for | none | no: CI reads the pushed tree, and nothing records the bypass (`C4`, open) |
 | line marker, vouched value, ignore-file glob (acceptance) | required | none, by design | counted in the scan's suppressed line |
 
 **One check is barred from the `advisory` row** (160/790 HX1, the principal,

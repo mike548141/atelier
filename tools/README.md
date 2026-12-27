@@ -3879,7 +3879,7 @@ the deliberate whole-line case (`method/GUARDS.md`, *Granularity*).
 | `leakscan` | a line | rule names, comma-joined (`email,ipv4`); `local-term` for the term list |
 | `secretscan` | a line | one rule name (`aws-access-key-id`, `assigned`, `high-entropy`) |
 | `datescan` | a line | one kind (`non-iso-date`, `relative-time-word`, `invalid-iso-date`) |
-| `linkscan` | a line | one kind (`missing-file`, `missing-anchor`) |
+| `linkscan` | a line | one kind (`missing-file`, `missing-anchor`, `outside-root`) |
 | `spellscan` | a line | the one US word the marker is for |
 | `pathscan` | a line | `missing-path`, its one kind |
 | `licenscan` | a file or declaration | a kind (`no-license`, `unknown-license`, `mismatch`, ...) |
@@ -3915,9 +3915,14 @@ period"*):
   end. It used to be read as the unscoped form with the scope word as its
   reason, which exempted every kind on the line. A glued word followed by a
   space and more words (`datescan:allow:historical record`) is still read as an
-  unscoped marker whose reason lacks its leading space; write the space.
+  unscoped marker whose reason lacks its leading space; write the space. With a
+  colon later in that reason, inside 80 characters
+  (`datescan:allow:historical record: see ADR 0005`), it is the malformed shape
+  above and exempts nothing.
 - A marker **inside an inline code span** is a mention and exempts nothing, in
-  every scanner. Put the syntax in backticks to document it. A prose mention
+  every scanner. Put the syntax in backticks to document it, with the whole span
+  on one line: spans are read a line at a time, so one that wraps to the next line
+  is not seen as a span. A prose mention
   outside a code span that happens to fit the grammar still counts; that residual
   is inherent to the grammar.
 - A line that carries the **marker word but no recognised allowance** (a marker
@@ -3930,8 +3935,11 @@ period"*):
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers
 in a tree (file, line, marker head) and exits 0, so a repo can find its own.
-Each exempts nothing. Its last line always says how many files it did not read
-(over 3 MB, or unreadable) and names them, so a count of none is a measurement.
+Each exempts nothing. A row inside an open quote or code span is labelled
+probably a mention, a marker in a file its own scanner ignores is counted and not
+listed, and a head is printed cut to length with control characters replaced
+(`160/1190` SML1 SML2). It always says how many files it did not read (over 3 MB,
+or unreadable) and names them, so a count of none is a measurement.
 
 **Ignore files** (`.<scanner>ignore`, `.leakscanignore` and its siblings) hold
 one glob per line, each with a reason: a trailing `# reason`, or a comment block
