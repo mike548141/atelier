@@ -1,8 +1,10 @@
 # Cold pass — `.secretscanvalues`, the digest that vouches for one value in `secretscan` (`320/140`) (`160/2170`)
 
-**Status: ACT 1 WRITTEN 2026-12-27 UTC — the cold reviewer's own findings are below the
-divider: Not ready to use, for one MAJOR (`VV1`); 10 findings, 1 MAJOR, 2 MINOR, 7 NIT. Act 2
-(the barred items and the held sibling) is not yet done, and nothing is decided or applied.**
+**Status: VERDICT 2026-12-27 UTC — Not ready to use, for one MAJOR (`VV1`); 12 findings, 1 MAJOR
+· 2 MINOR · 9 NIT (`VV1`–`VV12`, the last two formed at reconcile). Cold pass run on Fable
+(`claude-fable-5-2`), both acts, below the divider; act 1 committed as `833f5d2e`. The findings
+are the principal's to decide (rule 3); nothing was applied. The held sibling and the
+reviewer's log are folded below the verdict by the orchestrator.**
 Queued 2026-12-20 UTC; run 2026-12-27 UTC on the principal's approval of the review tier (Fable).
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `e7ac7b76`,
 Opus 5.5), started by a fleet health sweep.
@@ -343,7 +345,8 @@ the bar answers):
 The parts of that item this brief needs (the child's report, written before the build) are
 quoted above. The held sibling,
 `atelier--2026-12-20-1453-secretscan-vouched-value-digest-cold.deferred.md`, is kept outside the
-tree and released to you once your findings are committed. The delta's own text, including the
+tree and released to you once your findings are committed. (Pass run: it is folded verbatim
+below the verdict, under *Deferred sibling, folded below the verdict*.) The delta's own text, including the
 module comments, the README section and the test docstrings, is the delta, and reading it is
 never barred.
 
@@ -884,3 +887,809 @@ an entry, and the JSON key gap `VV1` rests on is already in the public source
 - [ ] `VV2` decided: judge by the line, or narrow the claim; the test iterates every rule.
 - [ ] `VV3` decided: own-line reason, or say what a stanza does.
 - [ ] `VV4`–`VV10`: wording, one skip, one warning line, four tests.
+
+---
+
+# Verdict — final (act 2: the deferred reading and the reconcile)
+
+**Not ready to use**, for one MAJOR (`VV1`). Unchanged by the reconcile. Written
+2026-12-27T16:09Z by the same reviewer (`claude-fable-5-2`), after act 1 was committed as
+`833f5d2e`.
+
+**Final tally:** 12 findings — 1 MAJOR, 2 MINOR, 9 NIT. Ten were formed in act 1 and stand as
+written above. Two NITs (`VV11`, `VV12`) were formed at reconcile and are marked so. Nothing was
+applied; the findings are the principal's to decide (rule 3).
+
+Act 1 above is left as it was committed. Where the deferred reading corrects a sentence in it,
+the correction is here, not there.
+
+## Provenance, continued
+
+- **Order kept.** Before opening anything barred I checked that act 1 was durable: the brief's
+  last commit is `833f5d2e`, that commit is on `origin/main`, and the working copy equals it.
+- **The release message, as received** (paths replaced by placeholders, words unchanged). The
+  harness delivered it under the line "The coordinator sent a message while you were working":
+
+> Act 1 is committed and landed on main as 833f5d2e; act 2 may begin. You may now read the held
+> sibling at `<HELD_COPY>` (that one file, nothing else outside the worktree), along with the
+> items the brief bars until phase 2. Reconcile as the brief's Process step 3 says, finalise the
+> verdict and tally in the brief, and keep your review log current. This release message goes
+> into the verdict's provenance verbatim, with each absolute path replaced by its named
+> placeholder (`<HELD_COPY>` for the sibling path above). Do not fold the sibling or the log into
+> the brief; the orchestrator does that. Do not commit. Reply ending with "ACT 2 SAVED".
+
+- **No resume message** was sent. No author session made contact. The orchestrator's two
+  messages hold no question about the delta and no pointer to where a risk lies.
+
+## What was read in act 2
+
+In this order: the pointer `160/2170` whole; the intent item `320/140` whole; the message
+bodies of `ba7cb05a` and `b1516080`; the subjects and diffs of `785909e2` and `e42459cc`; the
+`CHANGELOG.md` entry; the held sibling whole. Then the records a search for this work's names
+turned up: the builder's and the brief-writer's session files, and the `160/2190` review's
+lines on the `floor.py` refusal. The sibling says no prior verdict exists for this subject, and
+none was found.
+
+## What the deferred reading changes
+
+- **The verdict: nothing.** The intent item names its own worst failure as "a real credential
+  with no telling key name or format is vouched for by digest". `VV1` shows the same end reached
+  with a telling key name, in JSON.
+- **The same overclaims stand in three more places:** the commit body, the `CHANGELOG.md` entry
+  and the intent item each say an assigned secret is never excused (`VV1`), that turning a
+  provider's rule off does not make its key excusable (`VV2`) and that a pasted line is refused
+  until a reason is written (`VV3`); the commit body and the changelog say "a private key"
+  never, without the README's limit (`VV5`). They are records. If a claim is narrowed, a new
+  changelog line says so; the old ones are not rewritten.
+- **The pointer form.** The intent item says it plainly: "Not built: the `path + JSON-pointer`
+  form, which the value form makes unnecessary for the two cases seen." That is honest, and
+  true of the two cases. The README does not repeat it.
+- **Threats named before building** (lens 4's build-time duty). The intent item's "Built" list
+  and the README's limits are that list in substance: the wrong class of finding excused, a
+  value typed into a shell, a value echoed by a refusal, the listing flag as a guaranteed pass,
+  the two planes disagreeing, a guessable digest. Discharged. The JSON key is not on it.
+- **The builder's measurement.** "13 repos … identical … apart from the two new fields" is
+  stated as a measurement with its counts, which is the strength a measurement allows. It stays
+  NOT RUN here, as the brief requires; on this tree and on a scratch corpus it reproduced.
+- **A correction to act 1 and to the brief.** Act 1 said no board title names another pass on
+  the `floor.py` refusal. True of titles, wrong in substance: `e42459cc` moved that hunk into
+  pointer `160/2190` and said so there, and that pass ran in this drain and found the refusal
+  holds (its claim 14), as `P10` did here. So the brief's sentence "Neither says where those
+  parts are reviewed" is wrong for the `floor.py` half. Both passes judged the hunk; they agree.
+  For `GUARDS.md` the sentence is right (`VV12`).
+- **The brief-writer's re-runs** agree with mine line for line. Its test counts (322 and 102 at
+  `f5455412`) are lower than mine (345 and 105 at HEAD) because later commits added tests.
+
+## The seeded questions
+
+For each: whether act 1 already answers it.
+
+1. **Path narrowness.** Answered (A3, `P5`, `P11`). `*a*` and `*.json` pass the grammar; a
+   bare directory name covers the directory. "Narrow" is carried by the digest, and that is
+   enough for the property the report asked for, which is one value. Not raised.
+2. **The excusable set and the hint.** The first half is answered more strongly than asked:
+   `VV1` shows it under the keys the rule does know, not only under an innocuous one. The second
+   half was noted in act 1 and not raised: the hint prints on any blocked entropy run, and an
+   entry counts in a file that could hold a marker. Weighed again here, it stays not raised.
+   The hint's own words limit it to a file that can hold no marker, and no new evidence came.
+3. **The staged plane.** Answered (`VV9`, `P7`). The converse the sibling asks about was not
+   driven in act 1 and was driven now (`P13`): the values file deleted in the index and kept in
+   the working tree lets the hook pass, and a fresh clone of that commit blocks. Same direction,
+   publish then red; it extends `VV9`'s evidence and changes nothing else.
+4. **`_is_structural` coverage.** Answered (`VV2`, `VV5`). A format added to `NAMED` later takes
+   the finding, and the old entry is then reported as unmatched on a whole-tree run (`P13`, with
+   an existing format). One never added is the no-format case of A2.
+5. **Which token is hashed.** Answered (A4; `P1`, `P7`, `P8`). The hashed span is always what
+   `--value-entries` offered. A value written with a JSON escape inside it is offered in pieces,
+   one entry a piece, or not at all where no piece reaches 32 characters. That is not said in
+   the README; act 1 lists it under claim 10's unstated limits.
+6. **Digest guessability.** Partly answered in act 1 (the warning was taken as stated, not
+   probed). Driven now (`P13`): a whole-tree run reads an untracked file and `--value-entries`
+   offers its digest, and a git-ignored file named outright is offered too, so a digest can be
+   offered for a value that is not in the tracked tree. The README's "Vouch only for a value
+   you would be content to publish" covers that. Moving the advisory rule out of the excusable
+   set would not help: what makes a value guessable is its structure (a machine name and a
+   stamp), and those shapes fire the blocking rule. Not raised.
+7. **Duplicates.** Not weighed in act 1, which recorded only that a duplicate shows as
+   unmatched. `VV11`, formed at reconcile.
+8. **The cap.** Answered (`VV4`). As built, the tally and the exit code agree (the vouched
+   token past the cap is counted live and blocks). At HEAD the subtraction comes first.
+9. **The stderr notes.** Answered for the excerpt (length and entropy only, for both rules,
+   `P4`). A path holding control characters was reasoned in act 1 and driven now (`P13`): no
+   stdout line, a `repr` on stderr, no raw control byte in either stream.
+10. **The narrowings.** Answered above and in `VV12`.
+11. **The builder's measured claim.** Answered above.
+
+## Findings formed at reconcile
+
+### VV11 — NIT · issue (shown by probe) · formed at reconcile
+
+**The "excused nothing" row names a cause that is often not the cause.** An entry that excused
+nothing on a whole-tree run is reported `excused nothing in the whole tree: delete it if the
+value has gone` (`secretscan.py:1307–1309`). The same row is printed for a second entry on the
+same value (`P13`), for an entry whose finding a line marker took first, and for an entry whose
+file a `.secretscanignore` glob exempts (`P6`). In each the value is still there. Deleting the
+entry is still right for a duplicate; for the other two it tells the reader the wrong thing
+about the tree. **Fix:** say what the tool knows: nothing was left for this entry to excuse
+(the value has gone, or a marker, a glob or an earlier entry already covers it).
+
+### VV12 — NIT · issue · formed at reconcile
+
+**`785909e2` took `docs/method/GUARDS.md` off this pointer and nothing says where its two rows
+are reviewed.** The commit carries a subject and a trailer; no open pointer names the rows. They
+are doctrine text, and they were reviewed only because the brief-writer put them back in scope.
+They were read and checked here (act 1, V3 and V5: the level table and the lowering table agree
+with the tool, with one note on "where a file can hold no marker"), so nothing is left
+unreviewed. `e42459cc`, by contrast, named the new home in the pointer it moved the `floor.py`
+hunk to. **Fix:** record on the pointer that the rows were reviewed in this pass; when a path
+is dropped from a queued pointer, the pointer says where it went.
+
+## Left out, and why (final)
+
+- **NOT RUN:** the builder's comparison across other repositories (the brief bars it).
+- **Not driven:** `floorfleet --remote`; `fnmatch`'s case folding on Windows; a values file
+  with many thousands of entries.
+- **Not delegated:** the `/security-review` skill's sub-task steps (act 1, lens 4).
+- **Not read:** `secretscan.py` 1847–1976 and 2000–2119 (act 1, method 3).
+- Every other part the brief and `REVIEW.md` ask for was done, in both acts.
+
+## Follow-up checklist (final)
+
+- [ ] `VV1` decided: gate on the credential-named key, or withdraw the claim; JSON tests either
+      way; a board item for the JSON key gap itself (`P12`).
+- [ ] `VV2` decided: judge by the line, or narrow the claim; the test iterates every rule.
+- [ ] `VV3` decided: own-line reason, or say what a stanza does.
+- [ ] `VV4`–`VV11`: wording, one skip, one warning line, four tests.
+- [ ] `VV12`: one line on the pointer.
+- [ ] If a claim is narrowed, a changelog line says so (the older records keep their words).
+
+---
+
+# Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief-writer's held sibling,
+`atelier--2026-12-20-1453-secretscan-vouched-value-digest-cold.deferred.md`, copied verbatim. It
+was written with the brief on 2026-12-20, held outside the repo and never committed, and released
+to the reviewer only after act 1 was committed as `833f5d2e`. The reviewer's act 2 above
+reconciles against it. The orchestrator (session d89dbf99, started by drain session
+6c31d9bd-5900-4cce-9a86-bbf09fc0defb) did not read it before this fold, formed no finding from
+it and changed none of its words.
+
+# Deferred material — 2026-12-20-1453-secretscan-vouched-value-digest-cold
+
+Held sibling of `docs/reviews/2026-12-20-1453-secretscan-vouched-value-digest-cold.md` (atelier,
+`160/2170`). Released to the reviewer only after its phase-1 findings are committed. Written
+2026-12-20 UTC by the brief-writer (transcript id `e7ac7b76`, Opus 5.5), started by `5ec7b52c`.
+The brief-writer forms no finding and writes no severity: everything below is a seeded question
+or a recorded result, for reconcile.
+
+## The brief-writer's re-run results (HEAD `f5455412`, worktree root, 2026-12-20 ~14:50 UTC)
+
+Load average at start about 16 on 12 cores. Python 3.14.6 on `PATH`; `/usr/bin/python3` 3.9.6.
+
+| Line | Result |
+|---|---|
+| `merge-base --is-ancestor ba7cb05a HEAD`, `b1516080 HEAD` | exit 0, exit 0 |
+| `git log --oneline b1516080..HEAD -- <four delta paths>` | `f5455412`, `4e07d3f5`, `3e20988f`; none changes a value-allow line (grep of each diff) |
+| `python3 -m unittest test_secretscan` (in `tools/`) | 322 tests, OK, exit 0 |
+| `python3 -m unittest test_allowmarker` | 102 tests, OK, exit 0 |
+| `test_floor.G3GraceCannotBeExtendedTest test_floor.DefermentLineTest` | OK, exit 0 |
+| `secretscan.py --selftest` | `selftest OK`, exit 0 |
+| `secretscan.py --root . .` | exit 0; `suppressed:` line ends `· 0 by vouched value` |
+| `secretscan.py --root . --value-entries .` (not in the brief's lines) | exit 0; offered lines for advisory findings in this tree (first two in `.github/workflows/ci.yml`), 83 lines of notes on stderr. Digests not copied here |
+| old (`ba7cb05a^`) against new (`ba7cb05a`) scanner, `--json`, this tree | both exit 0; new adds only `vouched_values` and `suppressed.by_vouched_value` (0, no entries); identical once those are dropped: `True`. Both print four `allowmarker: note:` lines on stderr for unparseable markers in the tree, the same in each |
+| `checklist.py --brief <this brief> --commit ba7cb05a --commit b1516080` | exit 0; 7 shared lines, 0 local, 4 sections from the brief, 164 lines printed |
+
+## Seeded questions (for reconcile; not findings)
+
+1. **Path narrowness (A3).** `_value_fault` refuses a path only when it has no word character.
+   `allowmarker.ignored` matches with `fnmatch`, where `*` crosses `/`, and also as a directory
+   prefix. So does `*a*`, `*.json`, or a bare top-level directory name pass the grammar and reach
+   far wider than one file? Is "narrow (one value)" then carried by the digest alone, and is that
+   enough given the property the report asked for?
+2. **The excusable set is the no-format net (A2).** A credential with an unknown format under an
+   innocuous key (or in JSON under a key `assigned-secret` does not know) is caught only by
+   `high-entropy`. What in the flow stops a person, or a session following the blocked run's own
+   hint ("vouch for the one value"), from vouching for it? The hint is printed on any blocking
+   entropy finding, not only in a file that can hold no marker: does it steer people towards
+   vouching where a marker or a fix would do?
+3. **Working-tree read on the staged plane (A7).** The README states an unstaged entry passes the
+   hook and blocks in CI. In a public repo CI runs after the push, so the "block" lands after
+   publication. Which direction is that failure, and is the README honest about it? Conversely,
+   can a staged deletion of an entry, with the working-tree copy kept, let something through?
+4. **`_is_structural` coverage (A5).** It tests `NAMED` regexes and `_bare_run_hit` against the
+   span. Is every span the entropy rules flag one the named regexes would see whole (prefixes,
+   surrounding punctuation, JSON escapes)? What about a provider format added to `NAMED` later
+   whose old vouched digests now sit unused, or one never added?
+5. **Which token is hashed (A4).** Overlong lines are read in windows; `--staged` reads added lines;
+   `4e07d3f5` (later) changed how JSON-escaped text in exempt files is read. Does the hashed span
+   always equal what `--value-entries` offered, so a pasted line matches on every plane? A
+   JSON-escaped value (`\/`, `\u00xx`) in the generated file and its raw form in the source differ:
+   is one entry per form expected, and said?
+6. **Digest guessability.** `low-variety-entropy` reaches lower-entropy tokens than
+   `high-entropy`. The README warns that a digest of a guessable value confirms the guess. Is the
+   warning enough, or should the advisory rule's values be outside the excusable set? The brief's
+   incident shapes (a machine name, a role and a 14-digit stamp) are of the guessable kind.
+7. **Duplicates and order.** `_for_path` gives a finding to the first entry whose glob covers the
+   path, so a duplicate shows as "excused nothing". Is the message for that case accurate ("delete
+   it if the value has gone") when the value has not gone?
+8. **The cap.** Past the 50,000 materialisation cap, `_record` returns False and no digest is kept,
+   so the finding is counted live. Is that consistent in the tally (`by_value` versus
+   `blocking_over_cap`) and in the exit code?
+9. **`--value-entries` stderr notes.** Each note prints `path:line` and the finding's excerpt. The
+   excerpt is the redacted fingerprint; confirm on every rule in `VALUE_RULES` that it never holds
+   enough of the value to matter, and that a path holding control characters is refused rather
+   than echoed raw (the code uses `!r` in one note).
+10. **Scope narrowings.** `785909e2` dropped `GUARDS.md` and `e42459cc` dropped `floor.py` from the
+    pointer's named paths without saying where they are reviewed. The brief pulls both back into
+    scope. Was either covered by another open pass, and does it matter?
+11. **Builder's measured claim.** The intent item (barred) records a comparison across 13 repos and
+    a fixture tree. This pass can re-drive it on this tree only (done above: identical). The
+    rest is a claim the public pass cannot re-run; judge whether the intent item states it with
+    the strength its evidence allows.
+
+## Nothing else is deferred
+
+No prior verdict exists for this subject. The brief-writer's exposure is disclosed in the brief.
+
+---
+
+# Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log of checks and evidence, kept outside the repo while the pass ran and
+read by no other session until act 2 was saved. Appended here verbatim by the orchestrator; no
+form-only fix was needed.
+
+# Review log — atelier 160/2170, cold pass on `.secretscanvalues` (the vouched-value digest)
+
+Reviewer: a fresh session on `claude-fable-5-2` (Fable 5.2), spawned by orchestrator session
+d89dbf99 for this pass alone. Paths are written with placeholders: `<WORKTREE>` is the review
+worktree, `<SCRATCH>` the reviewer's scratch folder, `<REVIEW_LOG>` this file. All times UTC
+(`date -u`). Every probe token is synthetic, built at run time; none is written here.
+
+## 0. Start-up (2026-12-27T15:25Z onward)
+
+- Read the brief whole: `<WORKTREE>/docs/reviews/2026-12-20-1453-secretscan-vouched-value-digest-cold.md`
+  (374 lines). Read `<WORKTREE>/docs/method/REVIEW.md` whole (1139 lines).
+- Session-log step skipped (rule 2). Not opened: `docs/sessions/`, `docs/roadmap/990-…`, any prior
+  verdict in `docs/reviews/`, any delta commit's message body, any `160-…` item beyond its title,
+  `CHANGELOG.md`'s entry for the delta, the intent item `320/140`. The pointer `160/2170` was read
+  for its title only: `head -5` printed its first bullet (title, author run id, tier line), which
+  is refs and provenance, no account of the delta. Disclosed.
+- `git -C <WORKTREE> status --short` → clean. `git rev-parse HEAD` →
+  `7404446729125b5e99d37bbede0e542571a1685c` (pinned; the brief was written at `f5455412`).
+- `for c in ba7cb05a b1516080; do git merge-base --is-ancestor $c HEAD; echo exit=$?; done` →
+  `ba7cb05a exit=0`, `b1516080 exit=0`. The delta is in the tree.
+- `git log --oneline b1516080..HEAD -- tools/secretscan.py tools/allowmarker.py
+  tools/test_secretscan.py tools/test_allowmarker.py` → eight commits, five more than the brief
+  met: `3e20988f`, `4e07d3f5`, `f5455412` (the brief's three) and `9e0b25c5`, `7daae2ae`,
+  `ca73f179`, `80de5e3d`, `0958748952` (after the brief). To be checked for value-unit lines (§2).
+- `uptime` → load 5.84 7.70 9.59. `python3 --version` → 3.14.6; `/usr/bin/python3 --version` →
+  3.9.6.
+- Delta read body-free: `python3 <WORKTREE>/tools/coldsweep.py --root <WORKTREE> --commit ba7cb05a
+  --path tools/secretscan.py --path tools/allowmarker.py --path tools/test_secretscan.py --path
+  tools/test_allowmarker.py --path tools/README.md --path tools/floor.py --path tools/test_floor.py
+  --path tools/test_report.py --path docs/method/GUARDS.md` → exit 0, 9 files, 871 insertions, 39
+  deletions; message body not printed; 1 board-store file left out (the intent item). Read whole
+  (1281 lines of output).
+
+## 1. My own load-bearing assumptions (lens 1, named before any probing)
+
+Named from the delta's text alone, before reading the brief's A1–A9 as a work list:
+
+- **R1. Token identity.** The string hashed is the entropy loop's `span`, and that span is the
+  whole of what a person means by "the value". False if the tokeniser can hand the unit a piece of
+  a longer secret, or the same value hashes differently on different reading paths.
+- **R2. The excusable set holds under every flag.** `VALUE_RULES` plus `_is_structural(span)` keep
+  a credential un-excusable. `_is_structural` sees the token alone, so it is false for a format
+  whose shape lives in context outside the token (a URL's userinfo, a dotted token, a PEM header),
+  and it knows nothing of the key name `assigned-secret` reads.
+- **R3. The path narrows.** `allowmarker.ignored` semantics keep an entry to the paths its writer
+  meant; the grammar's "wildcards alone" check is the only width check.
+- **R4. A reason is written per entry.** The reason grammar is an ignore file's, stanza included,
+  so "pasted as it is, the line is refused" holds only where no stanza already stands above.
+- **R5. Nothing prints a value or a refused line's text**, on secretscan's surfaces and on every
+  other reader of the file (`floor.py`, `floorfleet`, any tool reading `DEFERMENT_FILES`).
+- **R6. Every excusal is counted**, on every caller of the engine (`scan_paths` loads the file by
+  default: any caller that passes no `values` and renders its own output excuses silently).
+- **R7. The working-tree read on `--staged` is safe for a public repo.**
+- **R8. A repo without the file is unchanged**, human output and JSON, and no other tool parses a
+  surface that gained a part.
+- **R9. The tests would red on each claimed refusal** (mutation, not only reading).
+
+## 2. Scope check on the later commits (2026-12-27T15:35Z)
+
+- For each of the eight later commits, `git -C <WORKTREE> diff <c>^ <c> -- tools/secretscan.py
+  tools/allowmarker.py | grep -E '^[+-]' | grep -iE
+  'value|VALUE_RULES|ValueAllows|secretscanvalues|vouch|digest|_is_structural|offered'`
+  (`git diff` prints no message body).
+  - `3e20988f`, `4e07d3f5`, `f5455412`, `7daae2ae`, `80de5e3d`, `0958748952`: no value-unit line.
+  - `9e0b25c5`: three hits, all the word "digest"/"signatureValue" in PEM comments; no unit line.
+  - **`ca73f179` changes the unit's own code**: in `scan_lines` the digest is now taken for every
+    entropy match (no longer only for one `_record` kept), and the allow-marker and vouched-value
+    subtraction now run per line BEFORE the cap is charged (`_record` moved after `excuses`).
+    `_scan_file`'s overlong-line dedupe is now by character offset, not by `(rule, excerpt)`.
+    Read whole with `git diff ca73f179^ ca73f179 -- tools/secretscan.py`.
+- Consequence for method: the delta is judged as built (`ba7cb05a`, extracted to `<SCRATCH>/new`)
+  AND as it stands at HEAD `74044467`, which is what a child runs. Each probe below says which.
+
+## 3. Reading (2026-12-27T15:35Z–15:50Z)
+
+- `<WORKTREE>/tools/secretscan.py` at HEAD, read: lines 1–1180 (module doc, Tally, key and
+  placeholder patterns, `NAMED`, `HIGH_ENTROPY_RX`, PEM and fingerprint and URL carve-outs,
+  `_assigned_is_secret`), 1179–1330 (the unit: `VALUE_RULES`, `_is_structural`, `ValueAllows`,
+  `value_entry_lines`), 1332–1640 (`scan_lines`, `_dedupe_same_span`, rule names, file
+  classification), 1648–1847 (`_iter_numbered_lines`, `_scan_file`), 1976–2000 (`_bare_run_hit`),
+  2119–2638 (exempt-file check, `scan_paths`, staged readers, renderers, `_main`, `_selftest`).
+  Not read: 1847–1976 and 2000–2119 (the exempt-file private-key outline internals), which the
+  unit reaches only through `_bare_run_hit`'s result.
+- `<WORKTREE>/tools/allowmarker.py` at HEAD, lines 384–1083 read whole (reason grammar,
+  `load_ignore_globs`, `ignored`, review-by reader, `Deferment`, the vouched-value reader,
+  deferment report and summary, `DEFERMENT_FILES`).
+- `<WORKTREE>/tools/report.py` `safe_text` (114–127), `guarded_main` (137–171).
+- `<WORKTREE>/tools/floor.py` 1839–1888 (`FORBIDDEN_FLAGS`, `forbidden_flags`).
+
+Facts taken from the reading, each to be driven by a probe before it is used:
+- `SECRET_KEY_RX` (secretscan.py:386–388) is `key\b\s*[:=]\s*["']?value`. A JSON key's closing
+  quote sits between the key word and the colon, so `"password": "…"` cannot match. The comment
+  at 389–395 says so in words ("which SECRET_KEY_RX never matched"). `CREDENTIAL_KEY_LINE_RX`
+  (396–397) exists for that shape and is used only for the fingerprint carve-out (1450).
+- `_is_structural` (1208–1211) tests the token alone. `HIGH_ENTROPY_RX`'s class (537) has no `.`,
+  `/`, `:` or `@`, so a JWT, a SendGrid key and a URL's userinfo reach it in pieces.
+- `_dedupe_same_span` (1526–1537) is per LINE: one named or assigned hit removes every entropy
+  finding on that line.
+- `reasoned_parts_from_text` (428–448): a stanza is reset only by a blank line, never by an entry.
+- `ignored` (576–596): `fnmatch`, `*` crosses `/`, `g` also matches `g/*`.
+- `Deferment.malformed` holds the raw token after `review-by:` and `deferment_lines` (926–929)
+  prints it, for a refused line too.
+- At HEAD the cap is charged after the value subtraction (1506–1511), so the README's "a finding
+  past the 50,000 cap is counted as live, vouched or not" needs driving.
+
+## 4. Re-run lines (2026-12-27T15:30Z–15:45Z; `uptime` load 5.9 before the first)
+
+The brief's `(cd tools && …)` lines were run without `cd`, as below; each alone, under `nice`.
+
+| # | Command (as run) | Result |
+|---|---|---|
+| 1 | `git merge-base --is-ancestor` for both commits | exit 0, exit 0 |
+| 2 | `nice -n 10 python3 -m unittest discover -s <WORKTREE>/tools -t <WORKTREE>/tools -p test_secretscan.py` | exit 0; `Ran 345 tests in 28.472s`, `OK` (run twice; 24.6 s the first time, exit not captured that time) |
+| 3 | same with `-p test_allowmarker.py` | exit 0; `Ran 105 tests in 1.612s`, `OK` |
+| 4 | `PYTHONPATH=<WORKTREE>/tools nice -n 10 python3 -m unittest test_floor.G3GraceCannotBeExtendedTest test_floor.DefermentLineTest` | exit 0; `Ran 18 tests in 103.469s`, `OK` |
+| 5 | `nice -n 10 python3 <WORKTREE>/tools/secretscan.py --selftest` | `selftest OK`, exit 0 |
+| 6 | `nice -n 10 python3 <WORKTREE>/tools/secretscan.py --root <WORKTREE> <WORKTREE>` | exit 0; `✓ secretscan all accepted`, `… · 0 by vouched value`, no `vouched values:` block, 96 advisory |
+| 7 | `git archive ba7cb05a^ tools` and `ba7cb05a tools` into `<SCRATCH>/old`, `<SCRATCH>/new` | both exit 0 |
+| 8 | `python3 -I <SCRATCH>/old/tools/secretscan.py --root <WORKTREE> --json <WORKTREE>` and the same with `new` | both exit 0 |
+| 9 | `<SCRATCH>/cmp.py old.json new.json` (drops `vouched_values` and `suppressed.by_vouched_value` from new, tests equality) | `dropped vouched_values = {'entries': [], 'refused': [], 'unmatched_lines': []} ; suppressed.by_vouched_value = 0` · `equal after dropping the two fields: True` · 96 findings each |
+| 9b | (mine) the same two scanners without `--json`, `diff old.txt new.txt` | one line differs: the `suppressed:` line gains ` · 0 by vouched value`; nothing else |
+| 9c | (mine) old against HEAD's scanner | differs in `accepted` and `suppressed` (19 → 20 markers, 4 → 3 URL tokens): the later commits, not the delta |
+| 10 | `python3 <WORKTREE>/tools/checklist.py --root <WORKTREE> --brief … --commit ba7cb05a --commit b1516080` | exit 0; 7 shared lines, 0 local, 4 brief sections; worked through in §9 |
+
+`git -C <WORKTREE> status --short` after the runs: clean.
+
+## 5. Probes (2026-12-27T15:45Z–15:57Z)
+
+All in scratch git repos under `<SCRATCH>/repos/`, built by `<SCRATCH>/lib.py` (a `Repo` helper:
+`git init`, write files, run a scanner with `python3 -I <scanner> --root <repo> …` and cwd set to
+the repo, so `--staged` reads that repo; every run's stdout and stderr is searched for the
+registered synthetic tokens and a hit prints `!!! LEAK`). Tokens come from a seeded generator
+(`rnd(label, n)`), never written down. Each probe ran against HEAD's scanner
+(`<WORKTREE>/tools/secretscan.py`) and the build's (`<SCRATCH>/new/tools/secretscan.py`, from
+`git archive ba7cb05a`). "Both" below means the two gave the same result.
+
+### P1 — core corpus, three planes (`<SCRATCH>/p1.py`)
+A pretty-printed `data/summary.json` holding: `<machine>_OsDisk_1_<32 hex>`, `<machine>-DiskCopy-
+<14 digits>` (machine name long enough to reach 32 characters), a dated mixed-case filename stem,
+a 40-char mixed token, a 40-char lower-hex token.
+- No values file: whole tree, path and `--staged` each rc=1; four `high-entropy`, one
+  `low-variety-entropy`. `unmatched_lines` is `[]` on the tree run and `null` on the other two.
+- `--value-entries data/summary.json`: rc=0, five lines; the five digests equal `sha256` of my
+  own five tokens (computed in the probe, not by the scanner).
+- Those five lines written unedited under one comment line: all three planes rc=0, `verdict
+  accepted`, `by_vouched_value 5`; headline `✓ secretscan all accepted — nothing live; excused,
+  not absent: 5 by vouched value.`; five `first at data/summary.json:<n>` rows; five advisory
+  findings on `.secretscanvalues` itself. Both. (Also the first sight of §P4c.)
+- Same under `/usr/bin/python3` (3.9.6) via `RV_PY`: same results.
+- Criterion: claims 2, 6, 8, 9. Holds.
+
+### P2 — a value under a credential-named key (`<SCRATCH>/p2.py`)
+Eight keys (`password`, `api_key`, `client_secret`, `token`, `private_key`, `secret`,
+`auth_token`, and the control `name`), each with its own 40-char token, in four files.
+| Form | What fires | `--value-entries` offers | Every token vouched |
+|---|---|---|---|
+| YAML `key: value` | `assigned-secret` ×7, `high-entropy` on `name` | `name` only | rc=1, 7 `assigned-secret` live, `by_vouched_value 1` |
+| JSON, pretty | `high-entropy` ×8 | all eight, the seven credential keys included | rc=0, nothing live, `by_vouched_value 8` |
+| JSON, one object a line | `high-entropy` ×8 | all eight | rc=0, `by_vouched_value 8` |
+| JSON, 40-char lower-hex values | `low-variety-entropy` ×8, rc=0 with no file | all eight | rc=0, `by_vouched_value 8` |
+Both scanners, identical. Criterion: claim 1 ("`assigned-secret` never can"), claim 5 ("it never
+offers a credential"), README "Never `assigned-secret`: the key has already called the value a
+credential". Fails in JSON. Candidate VV1.
+- Sweep for a record of the cause: `coldsweep … "SECRET_KEY_RX never matched|closing quote on the
+  key|JSON key|quoted key|\"password\": \""` → one hit, `tools/secretscan.py:395` (the comment).
+  A second sweep for `assigned`/`SECRET_KEY` within 80 characters of `JSON` → 0 hits in the
+  unbarred tree. `tools/README.md` lines 700–1090: no statement that a JSON key is not read.
+- The delta's own tests of this line: `test_an_assigned_secret_is_not_excused_by_value` and
+  `test_a_credential_is_never_offered` both write `data/c.yaml` (delta, test_secretscan.py).
+
+### P3 — each named format, rule on and rule off (`<SCRATCH>/p3.py`)
+One synthetic sample per rule in `NAMED` (asserted equal to the rule set), in JSON, with an entry
+for the whole sample and for every token in it.
+- Rule on: all 16 still fire, `by_vouched_value 0`. Both. Claim 1's first half holds.
+- Rule off (`--disable <rule>`): `github-token`, `slack-token`, `google-api-key`,
+  `gcp-oauth-secret`, `stripe-key`, `anthropic-key`, `openai-key`, `npm-token` leave one
+  `high-entropy` finding that stays live and is not offered (`_is_structural` holds). The two
+  header rules, `aws-access-key-id`, `slack-webhook` and `twilio-key` leave no entropy finding.
+  **`sendgrid-key`: rc=0, `by_vouched_value 2`, 2 offered. `jwt`: rc=0, `by_vouched_value 3`, 3
+  offered.** Both scanners. **`basic-auth-url`: HEAD rc=0, `by_vouched_value 1`, 1 offered**; the
+  build rc=0 with nothing fired (the userinfo token became an entropy candidate in `f5455412`).
+- `password: <token>` in YAML with `--disable assigned` or `--disable assigned-secret`: rc=0,
+  `by_vouched_value 1`; `--value-entries --disable assigned` offers it. Both.
+- Criterion: claim 1's second half, A5, the comment at secretscan.py:1198–1200. Fails for three
+  named rules at HEAD (two at the build) and for the assigned rule. Candidate VV2.
+
+### P4 — `--value-entries`, odd paths, the reason grammar (`<SCRATCH>/p4.py`)
+Eight files (plain, `a[1]`, `st*r`, `q?`, a space, a `#`, a macron, a leading space), one entry
+already in place and one refused (40-hex) line.
+- rc=0. stdout: one `<digest>  <glob-escaped path>` line per live excusable finding (`a[[]1]`,
+  `q[?]`, `st[*]r`), none for the already-vouched file, none for the two unwritable paths, and
+  **two lines for `.secretscanvalues` itself** (the 64-hex digest on line 1 and the 40-hex run on
+  the refused line 3). stderr: `path:line <N chars, entropy X>` per line, a note for each
+  unwritable path (`repr` of the path), and the closing instruction. No token in either stream.
+- (a) the printed lines pasted after a blank line: all refused (`refused 8`), rc=1.
+- (b) pasted directly under an entry whose reason is trailing: all refused.
+- **(c) pasted directly under a block that opens with a comment line: `refused 0`,
+  `by_vouched_value 8`.** No reason was written for any pasted line. Candidate VV3.
+- (d) each given a reason: only the two unwritable paths stay live.
+- (e) `--value-entries --json` rc=2. (f) with a blocking finding present: plain rc=1,
+  `--value-entries` rc=0; argparse accepts `--value`, `--va`, `--v`.
+- Both scanners identical.
+
+### P5 — refused lines and never-print (`<SCRATCH>/p5.py`)
+23 line shapes, each run as `--json`, human, `--staged` and `--value-entries`.
+- A value where the digest goes (bare, with a reason, with a lapsed date, with an unreadable
+  date, after a `sha256:` label): refused, finding still live, no token in any output; the
+  deferment row reads `'(refused entry)'`. Holds.
+- 63 hex, 65 hex, no path, `**/*`, `*.*`, no reason, `#` alone, `# --`, a date alone, a BOM before
+  the digest: each refused with the fault named, finding live.
+- Accepted: a one-letter reason; the glob `*a*`; tab separators.
+- A leading `/` or `!`: a whole entry that never matches, reported `excused nothing in the whole
+  tree`.
+- **Echoes found:** (i) a token written straight after `review-by:` is printed on the deferments
+  row and in `--json` `malformed`, on a whole entry and on a refused line alike; (ii) a whole
+  entry's path text is printed (`excused nothing` row, `--json` `path`). Neither is the
+  pasted-digest mistake. Candidate VV8 (NIT).
+- Both scanners identical.
+
+### P6 — shapes of the values file; token edges (`<SCRATCH>/p6.py`)
+- CRLF (trailing or stanza reason), no final newline, upper-case digest, a symlink to a file in
+  the repo: entry counts, rc=0. NUL and invalid bytes above an entry: that line refused, the
+  entry below counts. A directory of that name, or mode 000: rc=2 `cannot read <path>`.
+- A mixed-case digest: the entry counts and the values file's own line trips `high-entropy`
+  (rc=1). Not raised: fails closed, and a digest is copied, not typed.
+- A duplicate entry: the second shows as unmatched. A data file both exempt by
+  `.secretscanignore` and vouched: `files_by_ignore_glob 1`, `by_vouched_value 0`, entry
+  unmatched (A4's last clause holds). A marker and an entry on one YAML finding: marker 1, value
+  0 (claim 3).
+- A value pasted into the values file: `high-entropy` on `.secretscanvalues`; with the file
+  listed in `.secretscanignore` that finding is gone (README says not to).
+- Entry `<digest>  data/`: excused in `summary.json`, in `two.json` (its other value still
+  blocks) and after `k=` in a text file; `src/config.json`, the value plus one character, the
+  value plus `==`, and one character plus the value all still block (claim 2).
+- Both scanners identical.
+
+### P7 — the staged plane (`<SCRATCH>/p7.py`)
+- (a) data staged, values file untracked: hook rc=0 `by_vouched_value 1`; no output line says
+  the values file is not staged; after the commit a fresh `git clone` scans rc=1.
+- (b) values file git-ignored: hook rc=0, local whole tree rc=0; fresh clone rc=1.
+- (c) entry committed, deleted from the working tree only: hook rc=1.
+- (d) index holds a whole entry, working tree a refused one: hook rc=1, `refused 1`.
+- (e) a macron in the path: `--staged --value-entries` line, given a reason, counts on both
+  planes.
+- Both scanners identical. Criterion: claim 8, A7, README "Limits, stated". The limit is as
+  stated; the hook is silent about it. Candidate VV9 (NIT, risk).
+
+### P8, P9 — overlong lines, the cap, JSON escapes, PEM bodies (`<SCRATCH>/p8.py`, `p9.py`)
+One-line files of 4,194,304 + 300,000 characters (window 4 MiB, overlap 64 KiB).
+- A vouched 40-char token mid-window: `by_vouched_value 1`. **In the overlap: one occurrence,
+  `by_vouched_value 2`** (both scanners). Straddling the cut with 18 characters before it: rc=0,
+  counted once (the short piece is no finding). An 80-char vouched token with 40 characters before
+  the cut: rc=1, the cut piece live, as the README says.
+- A longer token cut by the window exactly after a vouched prefix: the prefix piece is excused
+  (`by_vouched_value 1`) and the whole token still blocks from the next window. Safe.
+- **The cap.** 50,001 blocking lines, then a vouched token. Build: `by_vouched_value 0`, entry
+  `matched 0`, the token counted live past the cap (README true as built). **HEAD:
+  `by_vouched_value 1`, `matched 1`** (README's sentence no longer true; `ca73f179`). Candidate
+  VV4 (NIT).
+- JSON escapes: a token with `+` in its middle is cut there and neither piece reaches 32
+  characters, so nothing fires and nothing is offered; a token with `\/` is offered as two lines,
+  one per piece; every offered line, given a reason, excuses its piece. The digest is always of
+  the piece the scanner flagged (A4 holds); it is the sha256 of the decoded value only when no
+  escape falls inside it.
+- PEM: header and body on one JSON line: `private-key-header` fires, nothing offered. Body with
+  no header (one line, an array of 64-char lines, bare text lines): 13 or 23 `high-entropy`
+  findings, **all offered, all excused when vouched** (README states this limit). For three
+  synthetic key forms `_bare_run_hit(whole body)` is true and `_is_structural` calls 0 of the
+  entropy tokens structural: every body holds `/`, which the token class leaves out. Candidate
+  VV5 (NIT).
+
+### P10 — the floor (`<SCRATCH>/p10.py`)
+- `.atelier-floor.json` `flags.secretscan.args` of `--value-entries`, `--value`, `--va`, `--v`,
+  `--value-entries=1`, on `--plane hook` and `--plane ci`: each refused, `may not contain …`.
+- `flags` of `["--disable", "assigned"]` with an entry for a YAML `password:` value: on both
+  planes secretscan prints `all accepted … by vouched value`. (VV2's route is reachable from a
+  child's declared flags.)
+- No floor config, a values file with one lapsed date on an entry and one on a refused line:
+  both planes honour the entry; the scanner's line and the floor's own note agree (2 lapsed).
+- Probe artefact, not a finding: run as `python3 -I floor.py`, the floor's `deferments` came
+  back all zero, because isolated mode drops the script directory from `sys.path` and
+  `_deferments_for` reads an import failure as none. Re-run without `-I`: `dated 2, lapsed 2`.
+- `allowmarker.DEFERMENT_FILES` counted by hand: 14 files, as README's "fourteen extra reads".
+- Readers of the values file outside secretscan: `floor.py:3415` and `floorfleet.py:1294`, both
+  through `deferment_summary_for` (counts only; no glob or line text printed).
+
+### P11 — leftovers (`<SCRATCH>/p11.py`)
+- Escaped entries `st[*]r.json` and `a[[]1].json` reach only their own files; written raw they
+  reach `st-other-r.json` and `a1.json` (plain `fnmatch`).
+- 26 entries: 20 `first at` rows, then `…and 6 more (--json lists every one)`; `--json` has 26.
+- `unmatched_lines` is a list for `()`, `.`, the absolute root, `. a.md`, `--disable jwt`,
+  `--disable assigned`; `null` for a file, a subdirectory, `--staged`, `--disable high-entropy`,
+  `--disable low-variety-entropy` (claim 6).
+- A repo with findings and no values file, old scanner against the build, three planes: exit
+  codes equal, `--json` equal once the two fields are dropped. The human report gains the
+  ` · 0 by vouched value` part and, on a blocked run with an entropy finding, five hint lines
+  naming `--value-entries` (claim 11 holds for the gate; the hint is new text on every such run).
+
+## 6. Mutation probes for A9 (`<SCRATCH>/mut.py`, 2026-12-27T15:50Z)
+
+A scratch copy of HEAD's `tools/`; one edit per mutant; then `python3 -B -m unittest` over
+`test_secretscan.VouchedValue`, `…Rules`, `…Refusals`, `…Review`, `…Entries`, `…Staged` and
+`test_allowmarker.TestValueEntries` (36 tests; the pristine copy is green).
+- Killed (18): `_is_structural` always false; an entry's glob matching every path; the reason
+  test dropped; a date alone as a reason; the wildcards test dropped; a refused line's deferment
+  keeping its text; a refusal quoting the line's first word; the staged plane passing no values;
+  every run claiming it saw everything; a rule turned off still judging; no glob escape;
+  `--value-entries` exiting by the findings; an exempt file consulting the values; the digest
+  compared case-sensitively; the value subtraction ahead of the marker; the hint removed; the
+  hint on a named-only block; the excused count left out of the verdict; the per-line dedupe off.
+- Survived (5): (m1b) `_is_structural` without its private-key half; (m2) `excuses()` without
+  its `VALUE_RULES` test (an equivalent mutant: a digest is only ever taken for an entropy
+  finding); (m11) `--value-entries` offering a path that holds `#`; (m14) the value hashed
+  without its `=` padding; (m20) `scan_paths` no longer loading the file by default (no caller
+  but `_main`, which always passes it).
+- Not reachable by mutation because no test exists at all: a value under a JSON credential key
+  (P2), 12 of the 16 named rules under `--disable` (P3), a vouched token on a windowed line (P8).
+
+## 7. Mirror sites, V3 (2026-12-27T15:52Z)
+
+- `coldsweep … "secretscanvalues|ValueAllows|value_entries|value-entries|vouched|VALUE_RULES"`
+  (the three `--also-exclude` paths the brief gives): outside the four delta paths the unit is
+  named in `docs/method/GUARDS.md:372` and `:568`, `tools/README.md` (§ *Vouching for one value*,
+  the usage block, the escape-hatch paragraph, the deferments section), `tools/floor.py:1848–1865`,
+  `tools/test_floor.py:2807`, `tools/test_report.py:736`, and the board index line for this
+  pass. (`instruments/ccarchive*` hits are the unrelated word "vouched".)
+- `coldsweep … --also-exclude docs/roadmap --also-exclude CHANGELOG.md … "secretscanignore"` and
+  `"secretscan:allow|two hatches|escape hatch"`: three places list the hatches for a false
+  positive and stop at two: `docs/build/templates/workflows/floor.yml:57–66` ("Two hatches"),
+  `skills/repo/scan.md:40–44` ("the two hatches"), `skills/repo/hook.md:92–94`. Candidate VV6.
+- `docs/method/GUARDS.md`: the level table (366–374) and the lowering table (568) carry the new
+  row; 366 says "four levels" (no other "three levels" left: sweep for `three levels|four
+  levels` → only unrelated hits). 507–509 ("it does, in three places") lists marker, glob and
+  floor advisory as the downward lanes and was not touched; read as history of the argument, not
+  raised alone, noted under VV6.
+- `publishscan.matches(".secretscanvalues")` → `None` (the file is not treated as unsafe to
+  publish).
+- Board titles (index only): `grep` of `docs/ROADMAP.md` for `secretscan|GUARDS|floor.py|flags`
+  shows this pass (`160/2170`), four other queued secretscan passes by title (`160/350`, `/660`,
+  `/1030`, `/1040`), and `320/1210` (a hand-up about the 50,000 cap). No title names a pass on
+  the `floor.py` refusal or the `GUARDS.md` rows this delta added, so those two parts are
+  reviewed here (the brief put them in scope); whether another record covers them is checked at
+  reconcile.
+
+## 8. Lens 4 (2026-12-27T15:55Z)
+
+- Catalogues read, not recalled: OWASP Top 10 2021 A04 and A09 (top10.owasp.org pages) and ASVS
+  4.0.3 V1 and V14 (the project's GitHub source), fetched this session. Lines that bear: A04
+  "plausibility checks at each tier" and "misuse cases" in tests (→ VV1, VV2), CWE-209 (→ P5);
+  A09 CWE-117 (echoed text is passed through `report.safe_text` or `repr`: `ValueAllows.
+  report_lines`, `deferment_lines`, `value_entry_lines`; `str.isprintable` is false for format
+  characters, so a bidi control goes the `repr` way), CWE-223/778 (every excusal is counted; the
+  overlap double count and the silent hook, VV4 and VV9), CWE-532 (`--value-entries` prints
+  digests; the floor refuses it in `flags`, P10); ASVS 1.1.2 (threat modelling per design change:
+  the build-time enumeration, if any, is in the barred intent item, checked at reconcile), 1.1.6
+  (the reason and date grammar and the path match are the shared ones), 14.1.5 (the values file
+  is ordinary tracked text, so a change shows in a diff as a digest and a reason and nothing
+  else: the README's "open that line before you approve" is the only control).
+- `/security-review`: the skill was invoked at 2026-12-27T15:54Z with the worktree clean (`git
+  status --short` → 0 lines; this brief unmodified), so it could read nothing barred. Its own
+  preamble ran against the worktree and showed an empty diff, plus one commit (a board claim by
+  another queue run: subject and trailer, no account of this delta). It reads the session's
+  pending diff and cannot be aimed at a landed commit, so the delta's three `.py` files were laid
+  out as a pending diff in a scratch repo (`<SCRATCH>/secrev`: the three files from `ba7cb05a^`
+  committed, then overwritten from `ba7cb05a`; `git diff --stat` → 335 insertions, 27 deletions)
+  and the skill's method was applied to that diff by this reviewer, inline. Its sub-task steps
+  were not delegated: a sub-agent's model is not this session's to fix, and rule 4 puts every
+  judgement on the named tier. Result under the skill's own bar (report only what is above 0.8
+  confidence of exploitation; hardening, logging and audit-trail gaps excluded): nothing to
+  report. No command or code injection (no new subprocess, `eval` or deserialisation; the file is
+  read as text), no traversal (a fixed name under `--root`; a symlink is followed, and what is
+  echoed from it is line numbers, fixed fault strings, an entry's path field and a `review-by`
+  token), SHA-256 used as an identifier and not as a secret-keeper. Weight: nearly none. The
+  skill's exclusions are the classes this unit's risk lives in, so its silence is no evidence on
+  VV1 or VV2.
+- Privacy of the text: the delta's added lines searched for addresses, hosts and paths
+  (`grep -E '^\+' <SCRATCH>/delta.txt | grep -Ei '@host|\.nz|\.com|/Users/|private IP ranges'`) →
+  two hits, both fixture shapes (`hooks.slack.com/services/` and `user:…@example.org`).
+  `leakscan` and `secretscan` over the five delta files at HEAD: both exit 0. Test tokens are
+  built at run time from digests of fixed words.
+
+## 9. Other checks
+
+- Finding prefix: `grep -rlE '\bVV[0-9]+\b' docs/reviews docs/roadmap` (names only, no content
+  printed; a deliberate names-only look across barred folders, disclosed) → one file, this
+  brief. `VV` is free.
+- Test suites under `/usr/bin/python3` 3.9.6: `test_secretscan` exit 0 (345 tests),
+  `test_allowmarker` exit 0 (105 tests). `test_floor` does not import on 3.9 (one test tried:
+  `FAILED (errors=1)`), as `tools/README.md` § *Tests* says (tools run on 3.9, tests need 3.11).
+  The floor workflow pins 3.12 (`.github/workflows/floor.yml:101`); the hook runs the machine's
+  `python3`.
+- `namescan.py:168` calls `secretscan.scan_lines("body", numbered)` with no `values`: a commit
+  message is never vouched for (claim 8's second half; the author's test of it is green in §4).
+- No other caller of `scan_paths` exists outside `secretscan._main` and tests (`grep` over
+  `tools/`, `skills/`, `docs/build/`).
+- Side effect, disclosed: running the brief's test lines wrote git-ignored bytecode under
+  `<WORKTREE>/tools/__pycache__`; `git status --short` stayed empty throughout.
+- NOT RUN: the builder's comparison across other repositories (the brief bars it).
+
+### P12 — a short value under a credential key (`<SCRATCH>/p12.py`, 2026-12-27T16:01Z)
+A 14-character mixed token as `password: <t>` in YAML, and as `{"password": "<t>"}` in JSON
+(pretty and one line). HEAD and the scanner from before the delta (`<SCRATCH>/old`): YAML fires
+`assigned-secret`; both JSON files fire nothing. So the JSON key gap that VV1 rests on predates
+the delta and is wider than it. Outside the delta; named in VV1 as wanting its own board item.
+
+## 10. Candidate findings and what decided each (2026-12-27T16:02Z)
+
+| ID | Severity | Evidence | Criterion |
+|---|---|---|---|
+| VV1 | MAJOR | P2, P12; secretscan.py:386–397, 1190–1196; the two YAML-only tests | claim 1, claim 5, README "Never `assigned-secret`"; a silent pass on the credential gate in the unit's own file class |
+| VV2 | MINOR | P3, P10; secretscan.py:1198–1211 | claim 1 second half, A5; needs a visible `--disable` |
+| VV3 | MINOR | P1, P4(c); allowmarker.py:428–448 | claim 5 "refused until a reason is written"; the report's "reasoned" |
+| VV4 | NIT | P8 (cap, overlap) | claim 10's cap sentence at HEAD; claim 6's count |
+| VV5 | NIT | P9; mutant m1b | `_is_structural`'s docstring; README states the limit |
+| VV6 | NIT | §7 | V3 |
+| VV7 | NIT | P4 | claim 5 "each live finding a value may excuse" feeding on the file's own digests |
+| VV8 | NIT | P5 | claim 4 "its text is never printed" |
+| VV9 | NIT | P7 | A7; README states the limit |
+| VV10 | NIT | mutants m11, m14, m20; no windowed-line test | A9 |
+
+Checked and not raised: a one-letter reason is accepted (the marker grammar's own floor); `*a*`
+is accepted as a path (the entry is exact-value, and the scanner's own lines are exact paths); a
+mixed-case digest trips the blocking net on the values file (fails closed); `.secretscanvalues`
+as a directory or unreadable is exit 2; a whole entry whose path is `/x` or `!x` never matches
+and is reported; a token cut by a window so that a piece equals a vouched value still blocks
+from the next window; `GUARDS.md`'s "where a file can hold no marker" is not enforced by the tool
+(an entry may name a YAML file); the human report shows the first 20 rows of each kind and says
+`--json` has the rest; the blocked report's new hint lines (claim 11); `floor.py -I` reading no
+deferments (a probe artefact).
+
+Severity reasoning for VV1: the line "never what a key calls a credential" is the unit's own
+safety line, stated in the README and the code; it fails in JSON, the file class the unit
+serves; the failing run is green and says `all accepted`; the two tests that assert the line
+pass because they use YAML. Shown by probe, so an issue; a way round a check, so of the kind
+`REVIEW.md` fixes before use. The verdict word follows: not to be relied on as it stands for
+that one MAJOR.
+
+## 11. Act 1 written (2026-12-27T16:03Z)
+
+- Act 1 appended to the brief below a `---` divider and the Status line updated; nothing else
+  in the worktree changed (`git status --short` → ` M docs/reviews/2026-12-20-1453-…-cold.md`).
+- The repo's own text scanners over the edited brief: `secretscan` exit 0 (one advisory, the
+  pinned 40-hex HEAD id); `reviewscan` exit 0; `linkscan`, `datescan` exit 0; `spellscan`,
+  `wrapscan` exit 0 (the review store is out of their scope); `pathscan` exit 1 on a fixture
+  path named in the text (`pathscan` is scoped out of `docs/reviews` in `.atelier-floor.json`).
+  `leakscan` first exit 1: the 8-digit short id of the last later commit reads as a phone
+  number (`nz-phone`). That id is now written with 10 characters, here and in the brief;
+  `leakscan` then exit 0 over a scratch copy of both files.
+- Slip, disclosed: while checking the above, one command copied this log to a file beside the
+  worktree folder and removed it in the same command. It is gone (`ls` shows no such file). No
+  other write was made outside the worktree's brief, this log and `<SCRATCH>`.
+- Scratch kept for act 2 (probe scripts and the two extracted scanners); to be deleted when the
+  pass ends.
+- Times in this log's headings are to the nearest few minutes. Clock readings taken with
+  `date -u` during the pass: 15:25:38Z (start), 15:56:21Z, 15:59:51Z, 16:03:35Z (act 1 saved).
+
+## 12. Act 2 (from 2026-12-27T16:05Z)
+
+- Release message received from the orchestrator. Checked before opening anything barred:
+  `git -C <WORKTREE> log -1 --format='%h %s' -- <brief>` → `833f5d2e reviews: act 1 of the
+  160/2170 cold pass (secretscan vouched value)`; `git branch -a --contains 833f5d2e` →
+  `origin/main`; `git status --short` empty; `git diff 833f5d2e -- <brief>` empty. Act 1 is
+  durable and committed. The worktree's HEAD is now `833f5d2e`.
+- Order of the deferred reading: the pointer, the intent item, the two delta commits' message
+  bodies, the `CHANGELOG.md` entry, then the held sibling.
+
+### Deferred reading done (2026-12-27T16:05Z–16:08Z)
+
+- The pointer `160/2170`, whole: refs, the brief line and the drain's claim; no account of the
+  delta.
+- The intent item `320/140`, whole (132 lines): the report, the second instance, "Built
+  (2026-12-14)", "Closed", the three bar answers.
+- `git log -1 --format=%B` for `ba7cb05a` and `b1516080`; the subjects and diffs of `785909e2`
+  and `e42459cc` (both carry a subject and a trailer only).
+- `CHANGELOG.md` lines 833–846, the delta's entry.
+- The held sibling `<HELD_COPY>`, whole (76 lines): the brief-writer's re-run table and eleven
+  seeded questions. It says no prior verdict exists for this subject.
+- Records that mention this work, found with `grep -rlE '320/140|secretscanvalues|160/2170'
+  docs/sessions docs/reviews`: the builder's session file (one table row), the brief-writer's
+  session file (read), the `160/2190` brief-writer's session file (three lines), and the
+  `160/2190` review (`docs/reviews/2026-12-20-1513-…-cold.md`, its lines on `--value-entries`
+  and on the overlap with this pass: claim 14 there, its record point 10, its log 6.8). Three
+  other review files name the item number only in lists of work then in flight.
+
+What the deferred reading changes:
+- The intent item says the pointer form was "Not built … which the value form makes unnecessary
+  for the two cases seen". Said plainly; the README does not repeat it.
+- The intent item's "Built" list and the README's limits together are the design's threat list
+  in substance (the wrong class of finding excused; a value typed into a shell; a value echoed
+  by a refusal; the listing flag as a guaranteed pass; the two planes disagreeing; a guessable
+  digest). The JSON key is not on it.
+- `e42459cc` moved the `floor.py` refusal into pointer `160/2190` and said so there. The
+  `160/2190` pass ran in this drain and found the refusal holds (its claim 14), as P10 did here.
+  So this brief's sentence "Neither says where those parts are reviewed" is wrong for the
+  `floor.py` half, and my act-1 line "No board title names another pass on them" was true of
+  titles and wrong in substance for `floor.py`. `785909e2` dropped `docs/method/GUARDS.md` and
+  no open pointer names the two rows (a loop over every `160/…` pointer's "Delta, scoped to
+  paths" lines for `floor.py|GUARDS.md` shows eleven pointers, none for these rows).
+- The same three overclaims stand in the commit body, the `CHANGELOG.md` entry and the intent
+  item: "an assigned secret never" (VV1), "turning a provider's rule off does not make its key
+  excusable" (VV2), "a pasted line is refused until someone writes one" (VV3); and "a private
+  key never", without the README's limit (VV5).
+- The builder's comparison over 13 repositories stays NOT RUN. The record states it as a
+  measurement with its counts, which is the strength a measurement allows; on this tree and on
+  a scratch corpus it reproduced.
+- The brief-writer's re-runs: 322 and 102 tests at `f5455412` against 345 and 105 at HEAD (the
+  later commits added tests); every other line agrees with mine.
+
+### P13 — the seeded questions not yet driven (`<SCRATCH>/p13.py`, 2026-12-27T16:07Z)
+- Q3, second half: the values file deleted in the index, kept in the working tree, new data
+  staged: hook rc=0, `by_vouched_value 1`; a fresh clone of the commit rc=1 with both data files
+  live. Both scanners. The same direction as VV9.
+- Q6: a whole-tree run reads an untracked file that is not git-ignored and `--value-entries`
+  offers its digest; a git-ignored file is not walked, and named outright it is scanned and
+  offered. So a digest can be offered for a value that is not in the tracked tree. The README's
+  "Vouch only for a value you would be content to publish" covers it. Not raised.
+- Q9: a file name holding ESC and a newline: no stdout line, the stderr note prints its `repr`,
+  no raw control byte in either stream. Both scanners. (The build's plain blocked report echoed
+  a raw control byte from that name somewhere outside the unit's lines; HEAD does not.)
+- Q4: an entry for a token a named rule takes: rc=1, the named finding live, the entry reported
+  unmatched on the whole-tree run.
+- Q7: two entries for one value: the second is reported `excused nothing in the whole tree:
+  delete it if the value has gone`. The value has not gone. Same wording when a marker (P6) or a
+  `.secretscanignore` glob (P6) took the finding first. Candidate VV11, formed at reconcile.
+
+### Findings formed at reconcile
+| ID | Severity | Evidence | Criterion |
+|---|---|---|---|
+| VV11 | NIT | P6, P13 Q7; secretscan.py:1307–1309 | seeded question 7; the row names a cause that is not the cause |
+| VV12 | NIT | `785909e2`'s diff; the pointer loop above | seeded question 10; the brief's "a narrowing that fences off a risk is a finding" |
+
+Seeded question 2's second half (the hint prints for any file, and an entry counts in a file
+that could hold a marker) was weighed again with the question in front of me and stays not
+raised, as in act 1: no new evidence, and the hint's own words limit it to a file that can hold
+no marker.
+
+Final: Not ready to use, for VV1. 12 findings: 1 MAJOR, 2 MINOR, 9 NIT.
+
+## 13. Act 2 written (2026-12-27T16:10Z)
+
+- Act 2 appended to the brief below a second `---` divider, act 1 left as committed; the Status
+  line now reads VERDICT. `git status --short` → the brief only (`160 insertions, 3 deletions`
+  against `833f5d2e`). Not committed, not folded: both are the orchestrator's.
+- The orchestrator's release message is quoted in the verdict's provenance with `<HELD_COPY>`
+  for the sibling's path. No resume message was received.
+- Over a scratch copy of the final brief and this log: `leakscan` exit 0, `secretscan` exit 0
+  (one advisory each, the pinned 40-hex HEAD id). On the brief in place: `reviewscan`,
+  `linkscan`, `datescan` exit 0. A search of both files for a home path, the held folder or the
+  log folder → none (one hit in this log is the literal text of a search pattern).
+- Scratch deleted: `<SCRATCH>` no longer exists (probe scripts, the two extracted scanners, the
+  scratch repos, the mutation copy). The probes are described above in enough detail to rebuild.
+- Clock readings in act 2 (`date -u`): 16:05:29Z (release checked), 16:07:56Z, 16:08:41Z,
+  16:09:39Z.
