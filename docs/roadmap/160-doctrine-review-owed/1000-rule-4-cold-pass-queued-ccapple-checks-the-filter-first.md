@@ -52,3 +52,10 @@
       that change, and `160/2020` checks the fixes rather than re-deriving the faults. Every
       other finding here still waits on his ruling. Recorded by a session in a private child
       that put the question; it wrote none of the code.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15), in `instruments/ccapple` and its
+        test: CA2 (one table, `FILTERS`, read by the check before any store is looked for and by
+        each search function), CA3 (a subcommand with no row there is refused, and one wired to
+        no search is an error; the tests take the list of subcommands from the parser), CA4 (the
+        test file says which tests run the script and how each is kept off the real stores),
+        CA5 (the test looks for the store error's own words). Re-check owed, in a drain he
+        orders.

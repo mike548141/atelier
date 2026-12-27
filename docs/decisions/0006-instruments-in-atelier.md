@@ -278,7 +278,9 @@ What it stretches, in the layer's practice of naming each stretch:
   is Python because the standard library has `sqlite3`, `zlib` and `struct`,
   which is the whole of what is needed. Its tests are `unittest`, run by CI
   beside the Node suite (`python3 -m unittest discover -s instruments -p
-  'test_*.py'`).
+  'test_*.py'`). *(Corrected 2026-12-27, `160/989` AX14: it is the first command
+  here in standard-library Python. `browser-fetch`, admitted 2026-07-12 as
+  "Python + dependencies", was the first Python.)*
 - **It is the first instrument whose output is other people's private content**
   (their messages, their numbers), not the operator's own logs or an
   attachment the operator asked for. So the controls are properties of the

@@ -6,8 +6,9 @@ Every store here is a SYNTHETIC SQLite file built in a temp dir, mirroring only
 the columns the tool queries. Names, numbers and messages are obviously fake
 (Alex Example, Sam Sample, UK drama-range 020 7946 numbers, example.invalid). No
 real Apple data is read, and none belongs in this file. The tool is never pointed
-at the machine's real stores: the one test that runs the script as a process
-sets HOME to an empty temp dir first.
+at the machine's real stores: the module is loaded with HOME set to a folder that
+does not exist, so every default path is empty, and the tests that run the script
+as a process set HOME to an empty temp dir first.
 
 What the tests are for: the read-only guarantee (a write is refused and the
 file is byte-identical afterwards), the "search, never dump" gate (no filter
@@ -64,7 +65,8 @@ def _load():
     spec = importlib.util.spec_from_loader("ccapple", loader)
     module = importlib.util.module_from_spec(spec)
     sys.modules["ccapple"] = module
-    loader.exec_module(module)
+    with mock.patch.dict(os.environ, HOME="/nonexistent-home-for-ccapple-tests"):
+        loader.exec_module(module)  # the default store paths are fixed here
     return module
 
 
@@ -110,6 +112,15 @@ def build(path, statements):
             con.execute(s)
     con.commit()
     con.close()
+
+
+def in_utc(case):
+    """Run the rest of this test with the machine's zone set to UTC."""
+    patch = mock.patch.dict(os.environ, TZ="UTC")
+    patch.start()
+    time.tzset()
+    case.addCleanup(time.tzset)
+    case.addCleanup(patch.stop)  # cleanups run last first: the zone is put back, then re-read
 
 
 class TmpCase(unittest.TestCase):
@@ -631,6 +642,7 @@ class Calendar(TmpCase):
             cc.search_calendar(self.db)
 
     def test_window_returns_oneoffs_allday_and_cached_occurrences_not_tasks(self):
+        in_utc(self)  # the fixture's instants are UTC and the window is local days (160/989 AX15)
         got = cc.search_calendar(self.db, since="2026-05-09", until="2026-05-19")
         titles = [(e["title"], e["start"][:10]) for e in got]
         self.assertEqual(titles, sorted(titles, key=lambda t: t[1]), "sorted by start")
@@ -806,6 +818,25 @@ class Notes(TmpCase):
             cc.decode_note_body = real
         self.assertNotIn(b"\x00ENCRYPTED-NOT-GZIP-NOT-READ", calls)
 
+    def test_a_locked_notes_bytes_are_not_fetched_from_the_store(self):
+        # 160/989 AX13: they were selected and left undecoded.
+        fetched = []
+        real = cc.open_ro
+
+        class Spy:
+            def __init__(self, con): self.con = con
+            def execute(self, *a):
+                rows = self.con.execute(*a).fetchall()
+                fetched.extend(v for r in rows for v in tuple(r) if isinstance(v, bytes))
+                return rows
+            def close(self): self.con.close()
+
+        with mock.patch.object(cc, "open_ro", lambda p: Spy(real(p))):
+            rows = cc.search_notes(self.p, since="2000-01-01")
+        self.assertTrue(any(r["locked"] for r in rows))
+        self.assertTrue(fetched, "the unlocked bodies are still read")
+        self.assertNotIn(b"\x00ENCRYPTED-NOT-GZIP-NOT-READ", fetched)
+
     def test_locked_note_refuses_full(self):
         with self.assertRaises(cc.UsageError) as cm:
             cc.search_notes(self.p, note_id=3, full=True)
@@ -921,10 +952,18 @@ class Photos(TmpCase):
         self.assertTrue(r["viewable_path"].endswith("_cvt_t0000.jpeg"))
 
     def test_gps_present_absent_and_minus_180_sentinel(self):
-        by = {r["uuid"]: r for r in cc.search_photos(self.db, since="2026-01-01")}
+        by = {r["uuid"]: r for r in cc.search_photos(self.db, since="2026-01-01", show_gps=True)}
         self.assertEqual(by[PH_A1]["gps"], {"lat": -10.0, "lon": 20.0})
         self.assertIsNone(by[PH_B2]["gps"])   # -180 means "none"
         self.assertIsNone(by[PH_D4]["gps"])   # NULL
+        self.assertEqual([by[u]["has_gps"] for u in (PH_A1, PH_B2, PH_D4)], [True, False, False])
+
+    def test_where_a_photo_was_taken_is_shown_only_when_asked(self):
+        # 160/989 AX18: a search by text also handed back the coordinates.
+        row = cc.search_photos(self.db, uuid=PH_A1)[0]
+        self.assertEqual((row["has_gps"], row["gps"]), (True, None))
+        self.assertNotIn("gps:", cc.render_text("photos", [row]))
+        self.assertEqual(cc.search_photos(self.db, near="-10.0,20.0")[0]["gps"], {"lat": -10.0, "lon": 20.0})
 
     def test_near_uses_distance_and_ignores_assets_without_gps(self):
         rows = cc.search_photos(self.db, near="-10.0,20.0")
@@ -1317,6 +1356,8 @@ class Cli(TmpCase):
         self.assertEqual(rc, 0)
         self.assertIn("IMG_0001.HEIC  " + PH_A1, out)
         self.assertIn("original: on disk", out)
+        self.assertNotIn("gps:", out)
+        rc, out, _ = self.run_cli("photos", "--db", db, "--text", "serial", "--gps")
         self.assertIn("gps:      -10.0, 20.0", out)
         rc, out, _ = self.run_cli("photos", "--db", db, "--uuid", PH_B2)
         self.assertIn("original: not on disk", out)
@@ -1473,7 +1514,7 @@ class AsAProcess(TmpCase):
                 self.assertEqual((rc, out), (2, ""))
                 self.assertIn("ccapple: %s needs " % cmd, err)
                 self.assertIn(flags, err)
-                self.assertNotIn("store", err)
+                self.assertNotIn("cannot read store", err)
                 self.assertNotIn("Traceback", err)
 
     def test_a_filter_with_no_store_is_still_exit_1(self):
@@ -2337,6 +2378,150 @@ class PhotosCopyOutsideItsLibrary(_Cli):
             cc.build_parser().parse_args(["photos", "--help"])
         self.assertIn("--library", out.getvalue())
         self.assertIn("--library", cc.__doc__)
+
+
+class ColdPassRepairs(_Cli):
+    """The repairs of `160/989` (AX) and `160/1000` (CA), each by its id."""
+
+    def searches(self):
+        """Every subcommand that searches, from the parser itself."""
+        sub = next(a for a in cc.build_parser()._actions if isinstance(a.choices, dict))
+        return sorted(set(sub.choices) - {"status"})
+
+    def test_ax3_text_output_is_one_line_a_value_and_holds_no_control(self):
+        nasty = "Hi\x1b[2J\x07\u202egnp\u2069\n2026-01-01 09:00  me  (Alex)  forged"
+        row = {"id": 1, "when": "2026-03-01 09:00", "from": nasty, "service": "SMS", "chat": nasty,
+               "attachments": False, "text": nasty}
+        out = cc.render_text("messages", [row])
+        self.assertEqual(len(out.splitlines()), 1)
+        event = {"id": 1, "title": nasty, "calendar": nasty, "start": "2026-01-01", "end": None, "all_day": True,
+                 "location": nasty, "repeats": False, "notes": nasty}
+        out += cc.render_text("calendar", [event])
+        for ch in "\x1b\x07\u202e\u2069":
+            self.assertNotIn(ch, out)
+        self.assertEqual(cc.printable({"a": ["x\ny", 3, None]}), {"a": ["x y", 3, None]})
+
+    def test_ax3_a_full_note_keeps_its_lines_and_loses_its_controls(self):
+        row = {"id": 1, "title": "T", "folder": "F", "modified": "2026-03-01 09:00", "locked": False, "deleted": False,
+               "decoded": True, "text": "one\n\ttwo\x1b[2J\nMāori"}
+        self.assertTrue(cc.render_text("notes", [row]).endswith("one\n    two[2J\nMāori"))
+
+    def test_ax3_names_said_on_stderr_are_made_safe(self):
+        c, m = self.path("c"), self.path("m")
+        make_contacts(c); make_messages(m)
+        build(c, [("UPDATE ZABCDRECORD SET ZFIRSTNAME=? WHERE ZFIRSTNAME='Alex'", ("Alex\x1b[2J",))])
+        rc, _, err = self.run_cli("messages", "--db", m, "--contacts-db", c, "--person", "alex")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("resolved to: Alex", err)
+        self.assertNotIn("\x1b", err)
+
+    def test_ax4_a_blank_filter_is_refused_on_every_subcommand(self):
+        values = {"home": [["--rooms", flag] for flag in ("--home", "--room", "--text")]}
+        for cmd in self.searches():
+            flags = values.get(cmd) or [[f] for f, name in cc.FILTERS[cmd] if name not in ("open_only", "note_id")]
+            for flag in flags:
+                for blank in (" ", "\t\n", "\u0301"):  # the last folds away to nothing
+                    with self.subTest(cmd=cmd, flag=flag, blank=blank):
+                        rc, out, err = self.run_cli(cmd, *flag[:-1], "%s=%s" % (flag[-1], blank))
+                        self.assertEqual((rc, out), (2, ""), err)
+                        self.assertIn("%s is blank" % flag[-1], err)
+
+    def test_ax4_a_blank_filter_beside_a_real_one_is_refused_too(self):
+        p = self.path("c")
+        make_contacts(p)
+        with self.assertRaises(cc.UsageError):
+            cc.search_contacts([p], name=" ", org="example")
+
+    def test_ax8_calendar_and_list_names_ignore_accents_and_case(self):
+        cal, rem = self.path("cal"), self.path("r")
+        make_calendar(cal); make_reminders(rem)
+        build(cal, ["UPDATE Calendar SET title='Whānau ÉCOLE' WHERE ROWID=2"])
+        build(rem, ["UPDATE ZREMCDBASELIST SET ZNAME='Mahi Āpōpō' WHERE Z_PK=1"])
+        window = {"since": "2026-05-09", "until": "2026-05-19"}
+        for name in ("whanau", "école"):
+            got = {e["title"] for e in cc.search_calendar(cal, calendar=name, **window)}
+            self.assertEqual(got, {"Review meeting", "Weekly fixture sync"}, name)
+        self.assertEqual(cc.search_calendar(cal, calendar="nothing by this name", **window), [])
+        self.assertEqual({r["list"] for r in cc.search_reminders([rem], list_name="apopo")}, {"Mahi Āpōpō"})
+        self.assertEqual(cc.search_reminders([rem], list_name="%"), [])
+
+    def test_ax11_there_is_one_door_to_every_store(self):
+        with open(SCRIPT, encoding="utf-8") as fh:
+            src = fh.read()
+        # open_ro itself, and the checkpoint of a private --wal copy.
+        self.assertEqual(src.count("sqlite3.connect("), 2)
+        import inspect
+        self.assertEqual(inspect.getsource(cc.open_ro).count("sqlite3.connect("), 1)
+        self.assertEqual(inspect.getsource(cc.WalCopies._copy).count("sqlite3.connect(dest)"), 1)
+
+    def test_ax11_no_credential_column_is_named_anywhere_in_the_code(self):
+        with open(SCRIPT, encoding="utf-8") as fh:
+            src = fh.read()
+        doc, code = cc.__doc__, src.replace(cc.__doc__, "")
+        self.assertLess(len(code), len(src))
+        listed = doc[doc.index("CREDENTIAL-SHAPED COLUMNS EXIST"):doc.index("A new\n             column is never exposed")]
+        names = set(re.findall(r"\bZ[A-Z]{4,}\b", listed)) - {"ZMKFACCESSORY", "ZMKFHOME", "ZMKFCHARACTERISTIC"}
+        names |= {"ZMEDIAKEY", "ZMETADATA"}
+        self.assertGreater(len(names), 15)
+        for col in sorted(names):
+            self.assertNotRegex(code, r"\b%s" % col, col)
+        self.assertNotIn("SELECT *", code)
+
+    def test_ax11_status_has_a_fixed_shape_and_its_counts_are_numbers(self):
+        make = {"contacts": make_contacts, "messages": make_messages, "calendar": make_calendar, "reminders": make_reminders,
+                "notes": make_notes, "home": make_home, "whatsapp": make_whatsapp}
+        paths = {}
+        for app, fn in make.items():
+            paths[app] = [self.path("s-" + app)]
+            fn(paths[app][0])
+        paths["photos"] = [make_photos(self.dir)]
+        shape = {"app", "path", "opens_read_only", "counts", "wal_pending_kb"}
+        for e in cc.status(paths):
+            with self.subTest(app=e["app"]):
+                self.assertEqual(set(e), shape | ({"notes", "newest_message"} if e["app"] == "whatsapp" else set()))
+                wanted = set(cc.STATUS_COUNTS[e["app"]])
+                if e["app"] == "photos":
+                    wanted |= {"originals_on_disk", "indexed_assets"}
+                self.assertEqual(set(e["counts"]), wanted)
+                self.assertTrue(all(type(n) is int for n in e["counts"].values()), e["counts"])
+
+    @unittest.skipIf(os.geteuid() == 0, "root can list any folder")
+    def test_ax12_a_folder_that_cannot_be_listed_is_not_called_not_found(self):
+        shut = os.path.join(self.dir, "shut")
+        os.makedirs(os.path.join(shut, "Sources"))
+        os.chmod(shut, 0)
+        self.addCleanup(os.chmod, shut, 0o700)
+        cc.DEFAULT_PATTERNS["contacts"] = [os.path.join(shut, "Sources", "*", "a.abcddb")]
+        cc.DEFAULT_PATTERNS["calendar"] = [os.path.join(shut, "c.sqlitedb")]
+        by = {e["app"]: e["error"] for e in cc.status()}
+        for app in ("contacts", "calendar"):
+            self.assertIn("cannot be listed", by[app])
+            self.assertIn("Full Disk Access", by[app])
+            rc, out, err = self.run_cli(app, "--name" if app == "contacts" else "--text", "x")
+            self.assertEqual((rc, out), (1, ""))
+            self.assertIn("cannot be listed", err)
+        self.assertEqual(by["notes"], "store not found")
+
+    def test_ca2_the_filters_are_the_arguments_and_the_parameters(self):
+        import inspect
+        parser = next(a for a in cc.build_parser()._actions if isinstance(a.choices, dict)).choices
+        for cmd, flags in cc.FILTERS.items():
+            args = {a.dest: a.option_strings for a in parser[cmd]._actions}
+            params = inspect.signature(getattr(cc, "search_" + cmd)).parameters
+            for flag, name in flags:
+                with self.subTest(cmd=cmd, flag=flag):
+                    self.assertIn(flag, args[name])
+                    self.assertIn(name, params)
+
+    def test_ca3_every_search_subcommand_has_a_filter_rule_and_an_unknown_one_is_refused(self):
+        for cmd in self.searches():
+            with self.subTest(cmd=cmd):
+                rc, out, err = self.run_cli(cmd)
+                self.assertEqual((rc, out), (2, ""))
+                self.assertIn("at least one", err)
+        self.assertEqual(sorted(cc.FILTERS), sorted(set(self.searches()) - {"home"}))
+        with self.assertRaises(cc.UsageError):
+            cc.check_filters(cc.argparse.Namespace(cmd="podcasts"))
 
 
 if __name__ == "__main__":
