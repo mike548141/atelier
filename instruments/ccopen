@@ -6,10 +6,10 @@
  * prompt's anchor, its live-session and interruption lines, and
  * CONCURRENCY.md's recovery sweep. A session narrates them from habit, and one
  * that skips a step skips it silently. This runs them from a fresh read of the
- * repo, the host and GitHub, prints ten reads in a fixed order (kind of
+ * repo, the host and GitHub, prints eleven reads in a fixed order (kind of
  * session, sync, live work, interrupted predecessor, hand-up PRs, published CI,
- * pin currency, newest session files, machine load, waiting on the principal) and ends with
- * one verdict line. The design of record is
+ * pin currency, newest session files, machine load, waiting on the principal, the
+ * scanners the hook runs) and ends with one verdict line. The design of record is
  * instruments/ccopen.design.md.
  *
  * IT IS A COMMAND THE SESSION-OPEN PROMPT RUNS, NEVER A HOOK. The principal
@@ -53,7 +53,7 @@ OPTIONS
                 measured offline against atelier's local HEAD.
   -h, --help    This help.
 
-Ten reads, every run: kind of session, sync (dirty files, ahead/behind),
+Eleven reads, every run: kind of session, sync (dirty files, ahead/behind),
 live work (cclive's read of this repo, excluding this session), an interrupted
 predecessor (claims, worktrees, branches, stashes no live session explains),
 open hand-up PRs, published CI (the default branch's last finished runs), pin currency (pins.py: it fetches the atelier checkout's
@@ -62,7 +62,8 @@ origin), the newest three session files, machine load (read by ccfleet status
 $CCOPEN_MAX_LOAD, default the core count, or free memory is under
 $CCOPEN_MIN_MEM_PCT, default 25; falls back to its own load reading, and says
 why, if ccfleet cannot answer; re-check every $CCOPEN_RECHECK_MIN minutes, default 30), and
-the asks waiting on the principal (🎯, which are parked, which parks changed).
+the asks waiting on the principal (🎯, which are parked, which parks changed), and how far
+the checkout this repo's hook runs its scanners from is behind (a warning, never in the verdict).
 Ends with a verdict: ready to start, look first, or recover first. A command the session-open prompt runs, never a
 hook. Exit 0, or 1 when a read is a recover-first, or 2 for bad usage.
 Full manual: man ccopen`;
@@ -853,9 +854,116 @@ function readWaiting(repo, ref) {
   return read('waiting', L_WAIT, 'pass', `${counts} · 0 changed since parked`, { data });
 }
 
+// --- read 11: the scanners the hook runs -------------------------------------
+
+// A repo's pre-commit hook runs atelier's scanners from the checkout
+// $ATELIER_TOOLS or the git config hooks.atelierTools names, so that checkout's
+// age is the age of the gate, and nothing else measures it (board 030/150).
+// Refs already on disk only: no fetch of its own, and nothing is written there
+// (a peer may be mid-edit in it). It warns and never holds a start: verdictOf
+// leaves it out, because a stale scanner still scans and CI is the backstop.
+const L_SCAN = 'Hook scanners';
+// Atelier's main moves many times a day, so a ref fetched more than a day ago
+// cannot show that a checkout is current.
+const FETCH_OLD_MS = 24 * 3600 * 1000;
+const RUNS_SCANNERS = /floor\.py|ATELIER_TOOLS|atelierTools/;
+
+// When the remote's `branch` was last fetched into this clone, in ms, or null.
+// A fetch from any worktree moves the shared ref and writes that worktree's own
+// FETCH_HEAD, so the newest one naming the branch is the answer; a failed fetch
+// leaves the file empty, and one of another branch does not name it.
+function lastFetched(commonDir, branch) {
+  const linked = path.join(commonDir, 'worktrees');
+  let names = [];
+  try { names = fs.readdirSync(linked); } catch { /* no linked worktrees */ }
+  const times = [commonDir, ...names.map((n) => path.join(linked, n))].map((d) => {
+    const f = path.join(d, 'FETCH_HEAD');
+    try { return fs.readFileSync(f, 'utf8').includes(`branch '${branch}' of `) ? fs.statSync(f).mtimeMs : null; } catch { return null; }
+  }).filter((t) => t !== null);
+  return times.length ? Math.max(...times) : null;
+}
+
+function readScanners(repo, env = process.env) {
+  const data = { source: null, setting: null, checkout: null, branch: null, head: null, ref: null, behind: null, ahead: null, toolsDiffer: null, toolsDifferList: [], dirty: null, dirtyTools: null, lastFetch: null, fetchOld: null, command: null };
+  const na = (why) => read('scanners', L_SCAN, 'na', why, { data });
+  if (!repo.isGit) return na('not a git repository');
+  const at = git(repo.root, ['rev-parse', '--path-format=absolute', '--git-path', 'hooks/pre-commit']);
+  const hook = at.ok ? at.out.trim() : null;
+  let text = null;
+  try { text = fs.readFileSync(hook, 'utf8'); } catch { /* no hook, or unreadable: said below */ }
+  if (text === null || !RUNS_SCANNERS.test(text)) return na(`${text === null ? 'no pre-commit hook to read' : "the pre-commit hook does not run atelier's scanners"} (${hook ? cc.tildePath(hook) : 'git did not say where'})`);
+
+  // The hook's own order: the environment, then the git config, then in-repo tools/.
+  const cfg = git(repo.root, ['config', '--get', 'hooks.atelierTools']);
+  data.setting = env.ATELIER_TOOLS || (cfg.ok ? cfg.out.replace(/\n+$/, '') : '') || null;
+  data.source = env.ATELIER_TOOLS ? '$ATELIER_TOOLS' : data.setting ? 'hooks.atelierTools' : null;
+  const own = "the hook runs this repo's own tools/, so there is no other checkout to be behind";
+  const unknown = (why, advice) => read('scanners', L_SCAN, 'warn', `unknown — ${why}, so the age of the scanners the hook runs was not read`, { flag: 'hook scanners unknown', advice: [advice], data });
+  const setIt = 'git config hooks.atelierTools <absolute path to the atelier checkout>/tools';
+  if (!data.setting) {
+    return isFile(path.join(repo.root, 'tools', 'floor.py')) ? na(own)
+      : unknown('hooks.atelierTools is unset and this repo has no tools/floor.py (the hook blocks every commit)', `name the checkout: ${setIt}`);
+  }
+  const named = `${data.source} = ${clip(cc.tildePath(data.setting), 120)}`;
+  if (!path.isAbsolute(data.setting)) return unknown(`${named} is a relative path, which names a different place from each worktree`, `make it absolute: ${setIt}`);
+  if (!isFile(path.join(data.setting, 'floor.py'))) return unknown(`${named} holds no floor.py (the hook blocks every commit)`, `name a checkout that is there: ${setIt}`);
+
+  const dir = safeReal(data.setting);
+  const co = cc.repoFacts(dir);
+  if (co.isGit && co.root === safeReal(repo.root)) return na(own);
+  const copy = `if this is an installed copy (a plugin's, say), its own updater keeps it current; to have the lag read here, name a git checkout: ${setIt}`;
+  if (!co.isGit) return unknown(`git reads no repository at ${named}`, copy);
+  // A copy can sit inside some other repository, whose history says nothing about it.
+  if (!git(dir, ['ls-files', '--error-unmatch', 'floor.py']).ok) return unknown(`${named} is not tracked by the repository it sits in (${cc.tildePath(co.root)})`, copy);
+  Object.assign(data, { checkout: co.root, branch: co.branch, head: co.head });
+  const where = cc.tildePath(co.root);
+  const inIt = `git -C ${cc.shQuote(co.root)}`;
+  if (!co.remoteRef) return unknown(`${where} holds no remote default branch to measure against`, `fetch it: ${inIt} fetch ${co.remote || 'origin'}`);
+
+  const ref = refShort(co.remoteRef);
+  const rel = path.relative(co.root, dir) || '.';
+  const count = git(co.root, ['rev-list', '--left-right', '--count', `HEAD...${co.remoteRef}`]);
+  const m = count.ok ? count.out.trim().match(/^(\d+)\s+(\d+)$/) : null;
+  const diff = git(co.root, ['diff', '--name-only', '-z', 'HEAD', co.remoteRef, '--', rel]);
+  if (!m || !diff.ok) return unknown(`git could not compare ${where} with ${ref} (${clip(count.err || diff.err, 100) || 'no detail'})`, `read it by hand: ${inIt} status`);
+  const [ahead, behind] = [Number(m[1]), Number(m[2])];
+  const differ = diff.out.split('\0').filter(Boolean);
+  const status = git(co.root, ['status', '--porcelain=v1']);
+  const statusTools = git(co.root, ['status', '--porcelain=v1', '--', rel]);
+  const dirty = status.ok ? lines(status.out).length : null;
+  const dirtyTools = statusTools.ok ? lines(statusTools.out).length : null;
+  const fetchedAt = lastFetched(co.commonDir, co.defaultBranch);
+  const age = fetchedAt === null ? null : Math.max(0, Date.now() - fetchedAt);
+  const old = age === null || age > FETCH_OLD_MS;
+  Object.assign(data, { ref, behind, ahead, toolsDiffer: differ.length, toolsDifferList: differ.slice(0, JSON_CAP), dirty, dirtyTools, lastFetch: fetchedAt === null ? null : new Date(fetchedAt).toISOString(), fetchOld: old });
+
+  const files = `${plural(differ.length, 'file')} under ${rel}/ ${differ.length === 1 ? 'differs' : 'differ'}`;
+  const stale = behind > 0 && differ.length > 0;
+  const parts = [`${behind === 0 && !ahead && !old && !dirtyTools ? 'current: ' : ''}${where} is ${plural(behind, 'commit')} behind ${ref}, ${files}${behind > 0 && !differ.length ? ' (the same scanners)' : ''}`];
+  if (ahead) parts.push(`${plural(ahead, 'commit')} ahead`);
+  if (co.branch !== co.defaultBranch) parts.push(co.branch ? `on branch ${co.branch}` : 'HEAD detached');
+  if (dirty === null) parts.push('whether it is dirty could not be read');
+  else if (dirty) parts.push(`DIRTY: ${plural(dirty, 'changed file')}, ${dirtyTools === null ? '?' : dirtyTools} under ${rel}/${dirtyTools === 0 ? '' : ', which the hook runs as they stand'}`);
+  parts.push(age === null ? 'last fetch unknown (no FETCH_HEAD names the branch)' : `last fetched ${cc.utc(fetchedAt)} UTC (${ago(age)} ago${old ? ', old' : ''})`);
+  const summary = parts.join(' · ');
+  const items = capped(differ, (f) => f, 'differing file(s)');
+  if (stale) {
+    const pull = `pull ${ahead ? '--rebase' : '--ff-only'} ${co.remote} ${co.defaultBranch}`;
+    data.command = `${co.branch === co.defaultBranch ? '' : `${inIt} switch ${co.defaultBranch} && `}${inIt} ${pull}`;
+    const first = dirty !== 0 ? 'the changed files there may be a live peer\'s: settle them first, never stash them; then ' : '';
+    return read('scanners', L_SCAN, 'warn', summary, { flag: 'hook scanners behind', items, advice: [`${first}bring it up to date: ${data.command}`, 'a warning only: a stale scanner still scans, CI takes its own from a ref, and this holds no start'], data });
+  }
+  if (old) {
+    data.command = `${inIt} fetch ${co.remote}`;
+    return read('scanners', L_SCAN, 'warn', `${summary}, so it cannot be called current`, { flag: 'hook scanners measured against an old fetch', items, advice: [`refresh the ref, then read again: ${data.command}`], data });
+  }
+  return read('scanners', L_SCAN, 'pass', summary, { items, data });
+}
+
 // --- the verdict ---------------------------------------------------------
 
-function verdictOf(reads) {
+function verdictOf(allReads) {
+  const reads = allReads.filter((r) => r.id !== 'scanners');   // read 11 warns and holds nothing (030/150)
   const recover = reads.filter((r) => r.status === 'fail').map((r) => r.flag || r.label);
   const look = reads.filter((r) => r.status === 'warn').map((r) => r.flag || r.label);
   if (recover.length) return { status: 'recover', text: `❌ recover first: ${recover.join('; ')}`, recover, look };
@@ -892,6 +1000,7 @@ async function collect(opts, env = process.env) {
     readFiles(repo, ref),
     readLoad(env, readMachine(env)),
     readWaiting(repo, ref),
+    readScanners(repo, env),   // after the pin read, whose fetch freshens the same refs
   ];
   return {
     tool: 'ccopen',
@@ -946,6 +1055,6 @@ async function main() {
   process.exit(r.verdict.status === 'recover' ? 1 : 0);
 }
 
-module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readCi, judgeCi, readFiles, readLoad, readMachine, readWaiting, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
+module.exports = { parseArgs, collect, render, verdictOf, readKind, readSync, readHandups, readCi, judgeCi, readFiles, readLoad, readMachine, readWaiting, readScanners, integrationRef, HANDUP_HEAD, HANDUP_TITLE, HANDUP_BODY, handupBy };
 
 if (require.main === module) main();

@@ -563,7 +563,7 @@ reference is `man ccclose`.
 order, the session-open prompt's anchor and its live-session and interruption
 lines, and `CONCURRENCY.md`'s recovery sweep are prose, and a session that
 narrates them from habit can skip one without anyone seeing. `ccopen` runs them
-from a fresh read of the repo, `gh` and `cclive`, and prints ten reads in a
+from a fresh read of the repo, `gh` and `cclive`, and prints eleven reads in a
 fixed order (✅ ready · ⚠️ look · ❌ recover first · ➖ not applicable, with the
 reason) then one verdict line: *ready to start*, *look first*, or *recover
 first*. It exits 1 only on a recover-first.
@@ -582,7 +582,7 @@ hand-up PRs (❌ in atelier itself, where landing them is the first act); publis
 CI (the default branch's last finished run of each workflow, a cancelled run looked
 past, ❌ and dated when red); pin
 currency (`ccclose` check 14's own read); the newest three session files by
-name; machine load and memory (read by `ccfleet status --machine`, with its own load reading if that cannot answer); and the asks waiting on the principal. What it cannot read prints unknown, never a pass, and "no live session
+name; machine load and memory (read by `ccfleet status --machine`, with its own load reading if that cannot answer); the asks waiting on the principal; and how far the checkout this repo's hook runs its scanners from is behind its own `origin/main`, with the command to update it (a warning that never enters the verdict). What it cannot read prints unknown, never a pass, and "no live session
 matched" is never proof of none, which the line and the man page say. Read-only
 apart from the fetch it announces (`--no-fetch` skips it, and the pin is then
 measured offline); the test seams are `ccclose`'s (`$CCCLOSE_GH`,

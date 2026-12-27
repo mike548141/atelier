@@ -3,7 +3,7 @@
 Status: **built 2026-11-22** (board `210/520`; design committed first).
 It is the twin of `ccclose` (`ccclose.design.md`, which it follows in shape:
 home, four states, read-only, stable fields, one verdict line) and scales that
-design down: ten reads instead of sixteen checks, and no transcript to
+design down: eleven reads instead of sixteen checks, and no transcript to
 attribute work from, because a session that has only just opened has done
 nothing yet.
 
@@ -205,8 +205,32 @@ with the cut counted, and known zeros are printed.
    shares the parsing). ➖ with no per-item board. The parsing helpers live in
    `ccclose` and are required, not copied.
 
+11. **Hook scanners** (board `030/150`). A repo's pre-commit hook runs atelier's
+   scanners from the checkout `$ATELIER_TOOLS`, else the git config
+   `hooks.atelierTools`, names (the hook's own order), so that checkout's age is
+   the age of the gate. The line says how many commits that checkout is behind
+   its own remote's default branch, how many files under its `tools/` differ,
+   whether it is dirty, on another branch or ahead, and when the ref was last
+   fetched. The date is the newest `FETCH_HEAD`, in the checkout or one of its
+   linked worktrees, that names the branch: a failed fetch leaves the file
+   empty. ✅ not behind, or behind with no tools file differing. ⚠️ behind with
+   tools files differing, with the exact command. ⚠️ too when the ref was
+   fetched more than a day ago or at an unknown time: atelier's main moves many
+   times a day, so an old ref cannot show that a checkout is current. ⚠️
+   `unknown` when the setting is unset with no in-repo `tools/floor.py`, is
+   relative, or holds no `floor.py`, and when it names a copy no git repository
+   tracks (an installed plugin's). ➖ when no pre-commit hook here runs the
+   scanners, or the hook runs this repo's own `tools/` (atelier itself; `Sync`
+   covers that checkout). It makes no network call of its own and writes nothing
+   in that checkout. It runs last, so a child's pin read has usually just fetched
+   the same refs. **It never enters the verdict or the exit code**: a stale
+   scanner still scans, and CI takes its scanners from a ref. `--json` carries
+   `source`, `setting`, `checkout`, `branch`, `head`, `ref`, `behind`, `ahead`,
+   `toolsDiffer`, `toolsDifferList`, `dirty`, `dirtyTools`, `lastFetch`,
+   `fetchOld` and `command`, null where not read.
+
 **Verdict**: `✅ ready to start`, `⚠️ look first: <each ⚠️ read, in words>`, or
-`❌ recover first: <each ❌ read, in words>` (❌ wins when both).
+`❌ recover first: <each ❌ read, in words>` (❌ wins when both). Read 11 is left out of it.
 
 ## 7. Honest limits, printed or in the man page
 
@@ -220,6 +244,8 @@ with the cut counted, and known zeros are printed.
   a ref here only after a fetch.
 - **A branch no live worktree holds** may belong to a live session between
   commits; read 4 lists it and the session judges.
+- **A hook run between two sessions still says nothing** about its scanners' age:
+  read 11 is taken at open, and only in a session that runs `ccopen`.
 - **Counts from a stale ref** after `--no-fetch` are as of the last fetch.
 
 ## 8. What is not mechanised
@@ -232,7 +258,7 @@ with the cut counted, and known zeros are printed.
   unattributable. **Whether a dirty tree is the session's own predecessor's or
   a peer's**: the read says what proves each (a live session) and no more.
 - **A cold reviewer.** The session log is on the review rules' barred list
-  (`REVIEW.md` rule 2); a cold pass does not run `ccopen`, whose reads 4 and 7
+  (`REVIEW.md` rule 2); a cold pass does not run `ccopen`, whose reads 4 and 8
   look at the record. This is a property of the prompt (a review brief never
   includes it), stated in the man page.
 
