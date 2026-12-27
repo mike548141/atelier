@@ -13,7 +13,7 @@ will ever write to that person.
 
 ## Two things, kept separate
 
-The same split as `TOOLBOX.md`, applied to communication:
+The practice is published and the instance is not:
 
 - **The practice (shareable — this doc).** *Keep a calibration. Cover the axes
   below. Maintain it from observed evidence. Keep it person-local and point to

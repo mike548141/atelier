@@ -43,8 +43,8 @@ Read in this order:
    laptop disposable.
 9. **`CONCURRENCY.md`** — one worktree per line of work; serialise real-world
    side-effects.
-10. **`TOOLBOX.md`** — keep a tool manifest; approved-but-missing may be
-   installed; keep the personal inventory machine-local.
+10. **`TOOLBOX.md`** — the list of tools every session should expect, how to
+   find each and when one may be installed; machine detail stays off it.
 11. **`PRINCIPLES.md`** — the design principles (resilience, structure,
    events-over-polling, state/concurrency, security/privacy/cost, legibility,
    reproducibility, leverage, data modelling, posture, first-principles
