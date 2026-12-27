@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **MISSING HOUSE RULE — the doctrine's own sync command
+- [x] 🔎 **MISSING HOUSE RULE — the doctrine's own sync command
       (`git pull --rebase`) flattens local merge commits and gives every
       replayed commit a new hash, so a record that cites hashes written before
       the push cites commits that exist nowhere on the integration branch**
@@ -67,3 +67,35 @@
       staged record is by nature written before its own push, so a hook would fire on
       every hash of the same run; a check belongs after the push, and its value rests on how
       often this happens, which nobody has measured.
+
+      ✅ **2026-12-27, the rate is measured, and a check is not worth building** (queue run
+      79165f65). Atelier only; no child's records were read.
+      **Method.** Every Markdown file tracked under `docs/` and at the root (1,862 files).
+      Each run of 7 to 40 hex characters holding both a letter and a digit was asked of git
+      (`cat-file --batch-check`), and a commit was called dead when it is not an ancestor of
+      `origin/main`. Session ids were taken out by matching the ids of this Mac's session
+      logs, and other repos' commits by asking the other local clones.
+      **Result, distinct hashes:**
+
+      | What the hash is | Count |
+      |---|---|
+      | a commit on `origin/main` | 1,917 |
+      | a commit in this clone that is not on `origin/main` (dead) | 63 |
+      | a session id | 222 |
+      | a commit in another repo | 52 |
+      | found nowhere here: test strings, agent ids, other projects' pins, commits in throwaway repos, and three lost commits | 35 |
+      | a checksum, a pin or a blob | 8 |
+
+      So 63 of 1,980 commit citations are dead, **3.2%**, or 3.3% with the three lost ones.
+      **Where.** 59 of the 63 are in review records, the rest in session records; none is in
+      a decision record or in `docs/method/`. 26 say in the text that the hash is local or
+      what it landed as. 32 are one habit: a reviewer naming the local commit of its first
+      act, which the landing then replayed under a new hash. Most have a commit with the same
+      subject on `main`, so a reader can still find the work.
+      **Since the rule landed (2026-12-14): 166 commits cited for the first time, none dead**,
+      a full review drain among them.
+      **Why no check.** The rule is holding, the cost of a dead hash is a reader's
+      search for the same subject on `main`, and a check could not tell a careless citation from one that names a
+      lost commit on purpose. Reopen this if a dead hash turns up in a decision record or in
+      doctrine, or if one written after 2026-12-14 misleads a reader. The old ones stay as
+      written: they are records.

@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **A real credential pasted into an exempt fixture file is invisible to
+- [x] 🔎 **A real credential pasted into an exempt fixture file is invisible to
       the floor, and it has already nearly happened.** Verified at HEAD
       2026-08-15: both `.leakscanignore` and `.secretscanignore` exempt
       `tools/test_leakscan.py`, `tools/test_secretscan.py` and
@@ -23,3 +23,13 @@
       when an exempt fixture file grows; or accepting the gap explicitly in the
       ignore files' own reasons, which today state why the exemption is safe
       without naming what it gives up.
+      ✅ **Done 2026-12-27** (queue run 79165f65), by the third shape: `.leakscanignore` and
+      `.secretscanignore` each carry a *What this gives up* note saying that nothing checks
+      a fixture value is fictional, that a real one passes unseen on both planes, and what
+      to do instead (invent the value, never adapt a real one). Comments only: no path was
+      added or removed and no scan reads differently. **What narrowed since this was filed:**
+      `115/380` made `secretscan` read exempt files for real private-key material, as a
+      warning. **Not built, and not owed here:** the fictional-source marker and the prompt
+      on a growing fixture file. Whether a real key in such a file should stop the commit
+      is the principal's question, held on `420/070` (question 9), and this does not
+      answer it.

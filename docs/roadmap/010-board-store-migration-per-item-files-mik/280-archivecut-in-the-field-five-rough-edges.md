@@ -1,4 +1,4 @@
-- [ ] 🔎 **`archivecut` in the field: five rough edges from its first fleet
+- [x] 🔎 **`archivecut` in the field: five rough edges from its first fleet
       run.** Filed 2026-11-20 by session 19378351 from the reports of the
       workers it ran in sixteen children (class only; every cut that ran
       proved byte for byte and landed with green CI). None lost data; each
@@ -88,3 +88,12 @@
       **Still open: item 5 only,** the `attribscan` record-path decision. It
       is the principal's call and no worker takes it; the claim is released
       so the item shows as waiting on him, not as in flight.
+      ✅ **Closed 2026-12-27** (queue run 79165f65). Item 5, the last one, is built:
+      since 2026-12-21 `tools/attribscan.py` does not judge an added line whose
+      words the same diff also removes (`160/1330` AT3, approved under `420/060`).
+      Checked 2026-12-27 on a throwaway repo: an archive holding two unquoted
+      "ruled" lines, one with a link the cut re-points, was cut with `archivecut
+      --cut`; `attribscan --staged` listed neither, and listed the same words when
+      they were typed as new text. It covers a move inside one diff, which is what a
+      cut is; text pasted from another repo still reads as new. The warning turns
+      blocking on 2027-02-08, a date this does not touch.

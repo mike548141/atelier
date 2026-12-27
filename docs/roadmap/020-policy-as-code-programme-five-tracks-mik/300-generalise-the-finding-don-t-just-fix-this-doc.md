@@ -1,4 +1,4 @@
-- [ ] **Generalise the finding, don't just fix this doc.** The census in (a)
+- [ ] 🎯 **Generalise the finding, don't just fix this doc.** The census in (a)
       should treat "the rule declares itself unenforced" as a *search key* —
       this one was sitting in plain sight in a clause that reads as honesty.
       🛑 **The cold pass RAN 2026-08-15 and returned FAIL — 1 MAJOR / 5 MODERATE /
@@ -26,7 +26,26 @@
       work*, landed `753adb6` (on `main` as `c374959`). *Intent record:* this
       item. The pointer was queued one commit late, against the
       landing-equals-queuing rule stated in this file's preamble.
-      - [ ] 🎯 **CMF1 RULED 2026-08-17 — a Fable design review first, else
+      - [x] 🎯 **CMF1 RULED 2026-08-17 — a Fable design review first, else
             destroy.** Verbatim ruling and the queued `⏳` design review at
             `290-ruling-round-2026-08-17-the-cold-run-find/070-…`; the CMF cycle
             closes on the outcome either way (CMF1's premise is already unwired).
+      ✅ **All but one part done, 2026-12-27** (queue run 79165f65). The generalised search is
+      `020/220`'s census, which reads every rule and records what enforces it, so a
+      rule that declares itself unenforced is caught by the reading, not by a search
+      key; its remaining slices stay on `020/220`. The review's findings: CMF1 was
+      ruled and carried out on 2026-09-18 (hook destroyed, engine archived,
+      `020/360`), and CMF2, CMF4, CMF5, CMF6, CMF8 and CMF9 were about that hook and
+      engine, which are gone. CMF7: `120/010` is closed and the `CHANGELOG.md` entry
+      for the removal exists. CMF10 asked for nothing.
+      **Left: CMF3, which is his to decide** (`REVIEW.md` rule 3: a finding on
+      doctrine is the principal's). `COMMUNICATION.md` § *The meta-rules that make
+      it work* says the measured rules "were broken in 37% to 67% of replies" and that the
+      rate "did **not** fall after they were written down". The landing commit's own
+      table (`c374959`) gives four figures over 6,704 replies of 200 or more
+      characters: a bracketed aside over 25 characters in 67%, an unexpanded acronym
+      in 56%, a sentence over 35 words in 37% and a bare reference code in 17%. So
+      the range leaves out the lowest figure, and only the first two had a rule in
+      that file before the measurement, so it shows no trend.
+      🎯 **The ask:** may the sentence give the four figures and drop the trend
+      claim? Recommended: yes. Nothing a session must do changes.

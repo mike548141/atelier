@@ -175,3 +175,22 @@
         then a re-sweep of slices 1–3 and the re-grades later slices
         named (`AUT14`, half of `AUT15`, `AUT17`, `PRI8`), the
         `*.design.md` notes and the scanner docstrings.
+      - 2026-12-27, slice 9 done, with the four re-grades and the re-sweep of
+        slices 1 to 3 (queue run 7916), in
+        `docs/method/census/2026-12-27-1600-instruments-page-ccfleet-manual-resweep.md`.
+        Slice 9 (`instruments/README.md`, `instruments/man/ccfleet.1`): 115 new
+        rules, 104 with a test or refusal behind them (29 partial), 11
+        directive-only. `AUT14`, `AUT15` and `AUT17` are now enforced, partial;
+        `PRI8` keeps its state with its measurement corrected. The re-sweep read
+        every change to the eleven files of slices 1 to 3 since each was read: 36
+        rules added (7 with a check), 1 removed (`REC6`), and five more rows whose
+        enforcement changed (`REC29`, `REV40`, `PRO4`, `GRD14`, `GRD21`).
+        **Running total, re-grades applied: 1,003 rules (1,002 distinct), 365
+        enforced (187 partial), 625 directive-only, 13 accepted; 36.4% enforced,
+        21.5% on doctrine alone.** Five guard candidates for `020/240`, led by a
+        test that a man page lists its tool's exit codes. Defects filed as
+        `115/580`, two of them in part the principal's.
+        **Remaining:** a re-sweep of slices 4 to 8 (`skills/` was reorganised, so
+        slice 7 needs a fresh reading, not a diff); and the sources no slice has
+        read: the `*.design.md` notes, the scanners' module docstrings, the
+        eleven other man pages and `instruments/browser-fetch/README.md`.

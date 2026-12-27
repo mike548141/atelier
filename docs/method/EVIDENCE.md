@@ -107,7 +107,10 @@ both load-bearing: different consuming models have **different knowledge
 cutoffs**, so a relative date is ambiguous across readers; and a session is
 re-read weeks later, where "now" has silently moved. A dated fact reads
 identically to every reader, forever. (This is `PRINCIPLES.md` §6 legibility
-applied to time.)
+applied to time.) `datescan` stops the words that always name a moving date and
+leaves "recently" and "currently" alone, because their tie to a date is
+looser and it prefers to miss one than to cry wolf; the rule still covers both,
+and a reader enforces it.
 
 ## 8. Store the rule, not the derived value
 

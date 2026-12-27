@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Build the six checks he chose, warnings first, then blocking, each
+- [ ] 🔎 **Build the six checks he chose, warnings first, then blocking, each
       turned on at a staggered date.** His words, 2026-11-09: *"all six, warnings
       at first and then move to blocking action. With a staggered turn on of each
       so they dont all hit at once"*. The six, each with its home item: commits
@@ -115,3 +115,20 @@
     installed anywhere.
     Claim released at landing (queue run 4817868d). review: not warranted — it adds two reported
     columns and changes no exit code; each flip is decided on its own probe by exit code, not on them.
+  - ✅ **The probe before the first flip, run 2026-12-27** (queue run 79165f65), for
+    `SUBSECTION_WARN_UNTIL` 2027-01-11 only. No date moved and no code changed.
+    **Children: none is reached.** Of the 25 checkouts on this Mac that declare a floor,
+    only atelier has `tools/blockscan_map.json`, no child workflow names `blockscan`, and the
+    reusable floor workflow does not call it. **Atelier, by exit code, with the clock patched
+    to 2027-01-11:** the two commands `ci.yml` runs, `--check --warn` and `--against HEAD^
+    --warn`, exit 0 today and on the date at the tip probed, whose last commit edited no mapped
+    subsection. A commit that does edit one, tonight's merge of the rule repairs, exits 0
+    today and 1 on the date. **How often it would have fired:** 149 first-parent commits
+    touching `docs/method/` or the template since 2026-11-09, each read with the map of its
+    time or a later one that still resolves: 4 would have gone red, 0 config errors.
+    **What a session meets on the date:** the check runs in CI only, so the first notice is a
+    red run after the push, from a step still labelled advisory and given `--warn`; the way
+    out is to move the bullet or add a reasoned `blockscan:allow` marker.
+    **Left before 2027-01-11:** the approved repairs on `160/1320` (`SU1`, `SU2`, `SU3` among
+    them) are not built, and whether the five dates wait for their repairs is the principal's
+    question 2 on `420/070`. **Left after it:** the other four flips, each with its own probe.
