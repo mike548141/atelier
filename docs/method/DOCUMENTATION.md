@@ -124,7 +124,10 @@ docs":
   that guesses is worse than one that says "I don't know, here's what I checked".)
 - **The machine contract is documentation-for-software** — `--json` shapes and
   exit codes are documented and **versioned like an API**, because the
-  orchestrator cannot ask a follow-up question. tiki's man page carries a
+  orchestrator cannot ask a follow-up question. *Versioned* means at least that a
+  change a consumer must act on is named in the changelog. A version field in the
+  payload is the stronger form: tiki's `fleet.json` has one, and atelier's own
+  `--json` payloads have none (as of 2026-12-27). tiki's man page carries a
   dedicated `MACHINE OUTPUT` section — byte-stable JSON, "machine mode never
   prompts", per-verb schemas — which is the exemplar of this cell done right.
 
@@ -143,8 +146,8 @@ restating (principle 1, applied to itself).
    commit* as the thing — the man-page rule (`RECORD.md`, docs-as-code)
    generalised to every artefact. Currency is **structural, not aspirational**;
    a stale doc is a lie the moment it merges. For the software consumer this
-   becomes the contract's version discipline (schema_version moves with the
-   schema).
+   becomes the contract's version discipline (where a payload has a `schema_version`,
+   it moves with the schema).
 3. **Docs are claims, and claims carry their proving rung.** "fixtured /
    real-kernel / live-proven" applies to a sentence exactly as to code. Honest
    docs say what is *known* versus *believed*, and a not-yet-built thing is

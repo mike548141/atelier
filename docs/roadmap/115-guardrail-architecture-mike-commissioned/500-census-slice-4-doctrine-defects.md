@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Five defects the enforcement census found in slice 4.**
+- [ ] 🔎 **Five defects the enforcement census found in slice 4.**
       Found 2026-11-23 UTC by `020/220` slice 4
       (`docs/method/census/2026-11-23-1559-access-conventions-documentation-glossary-mechanisms-principles.md`,
       rows named below); reported, not fixed in passing. The orchestrator
@@ -28,3 +28,13 @@
       SHA-1 or hashless name, and a fresh pass sets all three aside. Test
       in `instruments/test_ccfleet.py`. Items 1–4 stay open: each is a
       choice of which side moves.
+      ✅ **Items 1, 3 and 4 done, item 2 left, 2026-12-27** (queue run 79165f65). 1: already
+      fixed when read; `PRINCIPLES.md` says §10 and §11 are not rungs on the ladder and why
+      (landed 2026-12-27 under `160/1500`). 3: the sentence moved, no field was built.
+      `DOCUMENTATION.md` says *versioned* means at least that a change a consumer must act on
+      is named in the changelog, that a version field is the stronger form, and that
+      atelier's payloads have none. 4: `GLOSSARY.md` points each sense of *stated bridge*
+      at the section that covers it. review: not warranted — wording made true.
+      **Left: item 2 only.** `DOCUMENTATION.md` principle 6 binds as a review question no
+      review asks. The question belongs in the review checklist, which `skills/review/`
+      carries, and that folder was not to be edited while a review drain ran from it.
