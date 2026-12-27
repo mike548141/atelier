@@ -3940,8 +3940,11 @@ def render(results: list[Result], plane: str) -> str:
             # 320/800, the twin of the advisory end date above: warn-first, so
             # neither branch touches `failed` or the exit status.
             if r.undated:
-                note += ("  ⚠️  no end date — a disabled check carries a "
-                         "review-by date (020/170); warning only")
+                # The mark the fleet board gives the same state (160/1270 DE10).
+                if mark != "❌":
+                    mark = "🟡"
+                note += ("  no end date — a disabled check carries a "
+                         "review-by date; warning only")
             elif r.review_by:
                 if r.expired and mark != "❌":
                     mark = "🔴"

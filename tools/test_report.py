@@ -835,6 +835,36 @@ class TestScannerLinePins(unittest.TestCase):
                          # 115/130: one record opened, one check run.
                          "  coverage: 1 file(s) opened \u00b7 1 check(s) run\n")
 
+    def test_reviewscan_that_matched_no_record(self):
+        # DE14 (160/1270): the two zero-record outputs, held whole.
+        import reviewscan as m
+        tail = ("; nothing was checked for a review line. {} review brief(s) keep "
+                "deferred material out of the brief.\n"
+                "  suppressed: 0 record(s) by allow-marker\n")
+        scope = (f"\u2713 reviewscan not in scope for decision records \u2014 0 "
+                 f"post-{m.BOUNDARY} dated record(s) matched")
+        none = ("\u26a0\ufe0f reviewscan read none of 1 decision record(s): named by "
+                "number (NNNN-slug), with no date to gate on")
+        for name, files, want in (
+                ("nothing", (), scope + tail.format(0)
+                 + "  coverage: 0 file(s) opened \u00b7 0 check(s) run \u2014 not in "
+                   "scope here: no dated decision record and no review brief\n"),
+                ("one brief", ("reviews/b.md",), scope + tail.format(1)
+                 + "  coverage: 1 file(s) opened \u00b7 1 check(s) run\n"),
+                ("one numbered", ("decisions/0001-x.md",), none + tail.format(0)
+                 + "  coverage: 0 file(s) opened \u00b7 0 check(s) run \u2014 "
+                   "\u26a0\ufe0f scanned nothing: no files were evaluated, so this "
+                   "result covers nothing.\n")):
+            with self.subTest(name), tempfile.TemporaryDirectory() as td:
+                for f in files:
+                    p = Path(td) / "docs" / f
+                    p.parent.mkdir(parents=True)
+                    p.write_text("# x\n")
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    self.assertEqual(0, m.run([Path(td)], Path(td), False))
+                self.assertEqual(want, buf.getvalue())
+
 
 class TestFindingIdHelpers(unittest.TestCase):
     """`115/080`: the namespaced finding ID, its line form and its JSON field."""

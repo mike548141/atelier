@@ -356,7 +356,7 @@ fingerprint, public-key-line and published-URL carve-outs, `spellscan`'s allowli
 store-directory roadmaps), rules switched off, inert markers, and coverage gaps (pruned or truncated
 files). Where a scan runs `--warn` (or `sizescan` without `--check`, or `pointerscan` without `--block`, which is
 advisory), a live finding is `blocked` in the verdict while the exit stays 0. A `reviewscan` run that
-matched no decision record prints `not in scope`, never `clean`, and its verdict is `clean` (nothing blocks,
+matched no decision record prints `not in scope`, or `read none of` when it found only numbered ones, never `clean`, and its verdict is `clean` (nothing blocks,
 nothing excused; `checked` is empty and the coverage line says what it read). `licenscan`'s glob count is the scan's own and counts a hit once per
 walk of the tree (it walks twice), so it reads high; the verdict does not depend on the number.
 
@@ -1693,8 +1693,10 @@ records are append-only and never flagged), that carries no review line.
 Presence only, by design; scope deliberately excludes roadmap headings (a lint
 there fires on prose — the `2026-07-18-0820` record's grounds). Exemption
 hatch: `reviewscan:allow: <reason>` on any line. A scan that matches no dated
-record prints "not in scope" (exit unchanged) and counts any `NNNN-slug.md`
-records it did not read, instead of "clean". Deliberation:
+record never prints "clean" (exit unchanged): it says "not in scope" where there
+was nothing to check, and "read none of N", with a warning glyph, where the only
+records are named `NNNN-slug.md`. Both planes count those, on the clean line's
+output too: the tree's on CI, the staged ones on the hook. Deliberation:
 `docs/decisions/2026-07-21-0744-review-line-artefact.md`.
 
 **Check 3, warn only** (`320/440`): a file under `docs/reviews/` named for

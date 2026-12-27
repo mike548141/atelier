@@ -829,7 +829,17 @@ class AdvisoryAgeingTest(unittest.TestCase):
             "a": "legacy", "b": {"why": "obj", "review-by": "2999-01-01"},
             "c": {"why": "bad date", "review-by": "soon"}})
         self.assertEqual(why, {"a": "legacy", "b": "obj", "c": "bad date"})
-        self.assertEqual(dates, {"b": "2999-01-01"})
+        # DE6 (160/1270): kept as written, so the board can say it is unreadable.
+        self.assertEqual(dates, {"b": "2999-01-01", "c": "soon"})
+
+    def test_a_malformed_end_date_is_called_unreadable_not_missing(self):
+        for bad in ("soon", "2026-02-31", "7"):
+            with self.subTest(bad=bad):
+                out = self._render_disabled({"spellscan": "no prose"}, {"spellscan": bad})
+                self.assertIn(f"review-by unreadable: {bad!r}", out)
+                self.assertNotIn("no end date", out)
+        self.assertIn("no reason stated", self._render_disabled(
+            {"spellscan": ""}, {"spellscan": "2999-01-01"}))
 
     def test_a_barred_advisory_names_the_date_on_the_board(self):
         """160/790 HX1: the check whose report-only form is closing says so on

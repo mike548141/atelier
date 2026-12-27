@@ -1131,8 +1131,9 @@ def _advisories(raw: object) -> dict[str, tuple[str, str]]:
 def _disabled(raw: object) -> tuple[dict[str, str], dict[str, str]]:
     """`disabled` as declared, in either spelling: name -> why, and name ->
     review-by where one is declared. Reads what the config SAYS and stays
-    tolerant of a malformed one (floor.py is what blocks); a date that is not
-    a real ISO date is dropped here, so the board never compares garbage."""
+    tolerant of a malformed one (floor.py is what blocks). A date that is not a
+    real ISO date is kept as written, for the board to call unreadable: dropped,
+    it read as "no end date" (160/1270, DE6)."""
     if not isinstance(raw, dict):
         return {}, {}
     why: dict[str, str] = {}
@@ -1141,15 +1142,22 @@ def _disabled(raw: object) -> tuple[dict[str, str], dict[str, str]]:
         if isinstance(v, dict):
             why[str(name)] = str(v.get("why", "") or "")
             by = str(v.get("review-by", "") or "")
-            if floor.ISO_DATE_RE.match(by):
-                try:
-                    datetime.date.fromisoformat(by)
-                except ValueError:
-                    continue
+            if by:
                 dates[str(name)] = by
         else:
             why[str(name)] = str(v)
     return why, dates
+
+
+def _real_date(text: str) -> bool:
+    """Is `text` a date `floor.py` would accept as a `review-by`?"""
+    if not floor.ISO_DATE_RE.match(text):
+        return False
+    try:
+        datetime.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 # 320/1010: the key, its fields, and the only states it may cover — the four
@@ -1855,7 +1863,12 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
             # shown in the same style. Warn-first: the board reports, nothing
             # blocks on it (the floor's exit status is untouched).
             by = i.disabled_review_by.get(name, "")
-            if not by:
+            why = why or "no reason stated"
+            if by and not _real_date(by):
+                lines.append(
+                    f"      🔴 {name} disabled, review-by unreadable: {by!r} "
+                    f"(the floor refuses this config) — {why}")
+            elif not by:
                 lines.append(
                     f"      🟡 {name} disabled — no end date (a disabled "
                     f"check carries a review-by date, 020/170) — {why}")

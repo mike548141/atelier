@@ -15,8 +15,8 @@
         and `flags` narrowing is left as it was (the principal's to revisit).
         `tools/README.md` and `GUARDS.md` updated where they describe `disabled`.
       - [ ] **Open: turning this from a warning into a block: date and fleet
-        probe owed.** Kept open on purpose: the rule (`020/170`) says a lowering
-        must expire, and a warning does not enforce that.
+        probe owed.** Kept open on purpose: the rule (`020/170`; 💬 his answer
+        to an ask, not a ruling in his own words) says a lowering must expire, and a warning does not enforce that.
         **Fleet probe 2026-11-29** (headless Opus work run a8aa51a3,
         `atelier-50`; read-only): of the 25 `.atelier-floor.json` files under
         the estate root, one child's lists anything under `disabled`. It has one

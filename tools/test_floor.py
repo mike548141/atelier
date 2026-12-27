@@ -2943,7 +2943,9 @@ class DisabledEndDateTest(unittest.TestCase):
     def test_the_legacy_string_warns_and_exits_zero(self):
         r = self._run({"disabled": {"spellscan": "no prose here"}})
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("🟡", self._line(r))   # the fleet board's mark (DE10)
         self.assertIn("no end date", self._line(r))
+        self.assertNotIn("020/170", self._line(r))   # no child can resolve it
 
     def test_a_future_date_shows_and_does_not_warn(self):
         r = self._run({"disabled": {"spellscan": {

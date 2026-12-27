@@ -81,11 +81,15 @@ are append-only once accepted (RECORD.md): retrofitting the field into frozen
 records would rewrite history, so the lint binds from the day the templates
 began prompting for the field. Same shape as floor.yml's SIGN_BOUNDARY — the
 boundary is the mechanism's own landing date, not a number picked to pass.
-Records named under the retired numeric scheme (`0001-…`) all predate the
-convention and are skipped by construction (they carry no date to test). A scan
-that matches no dated record says "not in scope" and counts the numbered ones
-it did not read, rather than printing "clean" (320/770); reading a numbered
-record's date from its body or history stays open.
+Records named under the retired numeric scheme (`0001-…`) are skipped by
+construction: they carry no date to test. In this repo they all predate the
+convention; a child's may not (320/770 counted recent ones). So both planes count
+the numbered records they did not read and say so on their own line. A scan that
+matches no dated record never prints "clean": with no numbered one either it says
+"not in scope" (there was nothing to check), and with some it says it read none
+of them, with the warning glyph, because there was something and it could not
+(160/1270, DE3). Reading a numbered record's date from its body or history stays
+open.
 
 Stated residual (2026-07-21 cold-pass RS4): the boundary reads the FILENAME
 date, so a record deliberately backdated below BOUNDARY escapes the lint.
@@ -493,16 +497,16 @@ def count_unread_numbered(paths: list[Path]) -> int:
     keeps its records under that scheme says what it did not look at (320/770).
     """
     dirs: list[Path] = []
+    seen: set[Path] = set()
     for base in paths:
         if base.is_file():
-            if _is_decisions_dir(base.parent):
-                dirs.append(base.parent)
+            if _is_decisions_dir(base.parent) and NUMBERED_NAME.match(base.name):
+                seen.add(base)
         elif _is_decisions_dir(base):
             dirs.append(base)
         else:
             dirs.extend(d for d in filewalk.dirs_named(base, "docs", "decisions")
                         if _is_decisions_dir(d))
-    seen: set[Path] = set()
     for d in dict.fromkeys(dirs):
         seen.update(f for f in d.glob("*.md") if NUMBERED_NAME.match(f.name))
     return len(seen)
@@ -534,6 +538,14 @@ def find_records(paths: list[Path]) -> list[Path]:
                 if _is_decisions_dir(decisions_dir):
                     records.extend(_dir_records(decisions_dir))
     return sorted(dict.fromkeys(records))
+
+
+def staged_numbered(rel: str) -> bool:
+    """Is this staged path a numbered record `count_unread_numbered` would count?"""
+    p = Path(rel)
+    return (NUMBERED_NAME.match(p.name) is not None
+            and p.parent.name == "decisions" and p.parent.parent.name == "docs"
+            and "templates" not in p.parts)
 
 
 def staged_kind(rel: str) -> str | None:
@@ -660,6 +672,14 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
     # every brief the deferral check, one file each, so files opened and checks
     # run are one count here. Zero of both is a run that judged nothing.
     n_checked = len(records) + len(briefs)
+    # A numbered record is something to check that this scan cannot read, so a
+    # run over those alone keeps the "scanned nothing" alarm; a run over nothing
+    # at all is out of scope (GUARDS.md draws the line, 160/1270 DE3).
+    in_scope = bool(n_checked or unread_numbered)
+    coverage = report.coverage_line(
+        n_checked, n_checked, unit="check(s) run",
+        not_in_scope=None if in_scope
+        else "no dated decision record and no review brief")
     # 020/040: the excuse is a `reviewscan:allow` marker that exempted a record
     # (briefs' deferral markers are not in this tally, so not in this count).
     accepted = [(n_suppressed, "record(s) by allow-marker")]
@@ -668,8 +688,8 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             # `verdict` is about what blocks and what was excused. A run that
             # matched no record is `clean` here (nothing blocks, nothing was
             # excused); `coverage.scanned_nothing` and `checked: []` say it
-            # judged no record, and its human line is still "not in scope",
-            # never "clean" (320/770).
+            # judged no record, and its human line is "not in scope" or "read
+            # none of", never "clean" (320/770).
             **report.verdict_fields(len(failures) + len(misplaced), accepted),
             "checked": records,
             "failures": failures,
@@ -678,7 +698,8 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             "unread_numbered_records": unread_numbered,
             "review_header_warnings": [{"path": p, "missing": k} for p, k in warnings],
             "coverage": report.coverage_dict(n_checked, n_checked,
-                                             unit_key="checks_run"),
+                                             unit_key="checks_run",
+                                             in_scope=in_scope),
             "deferments": allowmarker.deferments_dict(marker_deferments),
         }, indent=2))
         return report.exit_code(len(failures) + len(misplaced))
@@ -711,15 +732,16 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
         # Zero records matched: nothing was judged, so "clean" would read as
         # compliance over a repo whose records this scan cannot see (320/770).
         # Same exit status; only the wording changes.
-        note = (f" ({unread_numbered} numbered NNNN-slug record(s) not read: "
-                "they carry no date to gate on)" if unread_numbered else "")
-        print(f"✓ reviewscan not in scope for decision records — 0 "
-              f"post-{BOUNDARY} dated record(s) matched{note}; nothing was "
-              f"checked for a review line. {len(briefs)} review brief(s) keep "
-              "deferred material out of the brief.")
+        head = (f"⚠️ reviewscan read none of {unread_numbered} decision "
+                "record(s): named by number (NNNN-slug), with no date to gate on"
+                if unread_numbered else
+                "✓ reviewscan not in scope for decision records — 0 "
+                f"post-{BOUNDARY} dated record(s) matched")
+        print(f"{head}; nothing was checked for a review line. {len(briefs)} "
+              "review brief(s) keep deferred material out of the brief.")
         print(report.suppressed_line(
             [f"{n_suppressed} record(s) by allow-marker"]))
-        print(report.coverage_line(n_checked, n_checked, unit="check(s) run"))
+        print(coverage)
     elif not failures and not misplaced:
         print(report.pass_head(
             "reviewscan",
@@ -728,7 +750,10 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
             "of the brief.", accepted))
         print(report.suppressed_line(
             [f"{n_suppressed} record(s) by allow-marker"]))
-        print(report.coverage_line(n_checked, n_checked, unit="check(s) run"))
+        print(coverage)
+    if unread_numbered and (records or failures or misplaced):
+        print(f"  not read: {unread_numbered} numbered NNNN-slug record(s), which "
+              "carry no date to gate on")
     for ln in _warning_lines(warnings):
         print(ln)
     # 110/060 part 4: no ignore file, so only a dated marker prints this.
@@ -851,7 +876,9 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as e:
             return report.cannot_read("reviewscan", e)
         return _render(recs, fails, briefs, misplaced, len(suppressed),
-                       args.json, warnings=header_warns,
+                       args.json,
+                       unread_numbered=sum(map(staged_numbered, staged)),
+                       warnings=header_warns,
                        marker_deferments=marker_deferments)
     # A RELATIVE target resolves against --root, never the caller's cwd:
     # mixing the two reads one repo's file under another repo's rules,
