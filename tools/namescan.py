@@ -23,6 +23,11 @@ a commit replayed by rebase or cherry-pick, which runs no `commit-msg` hook;
 and any commit in a clone without that hook. A clean line covers this commit's
 title and the branch checked out, no more.
 
+WHERE THE NAMES ARE READ (board `160/1410` NS3). The term list is on the author's
+machine and in no repo, so only the message plane matches names. The CI plane has
+no list by design: it reads structural shapes only (a hostname, an address), and a
+private name in a pushed title passes it.
+
 SCOPE. A repo that declares `"visibility": "public"` in `.atelier-floor.json`
 (`260/050`). A private repo may name itself and its clients in its own titles,
 and they are out of scope here, as in `pdlistscan`.
@@ -47,10 +52,10 @@ and exits 0; on and after it, it exits 1, unless `--warn`. The constant is
 compared with the UTC clock and no flag, environment variable or config key
 moves it. The date is the run's choice, not his (`320/810`).
 
-EXEMPTION. A line `namescan:allow: <reason>` in the message body. A subject
-cannot exempt itself and a bare marker exempts nothing: a title is what the
-world reads, so the reason has to sit where someone looking at the commit will
-see it.
+EXEMPTION. A line `namescan:allow: <reason>` in the message body, the reason on
+the marker's own line. The title is not read for it, so a subject cannot exempt
+itself, and a bare marker exempts nothing: a title is what the world reads, so the
+reason has to sit where someone looking at the commit will see it.
 
 Exit codes: 0 nothing blocking · 1 a finding on the message plane on or after
 the date · 2 the scan itself is broken, including `--require-terms` with no
@@ -84,8 +89,7 @@ NAME = "namescan"
 NAME_WARN_UNTIL = datetime.date(2027, 5, 3)
 
 ALLOW_MARKER = f"{NAME}:allow"
-ALLOW_RX = allowmarker.marker_rx(ALLOW_MARKER, sep=allowmarker.SEP_ANY_SPACE,
-                                 named_reason=False)
+ALLOW_RX = allowmarker.marker_rx(ALLOW_MARKER, named_reason=False)
 
 
 class ConfigError(RuntimeError):
@@ -138,11 +142,17 @@ def _scan_line(text: str, where: str,
     return [Finding(where, f.rule, report.safe_text(f.excerpt)[:60]) for f in found]
 
 
+def exempted(message: str) -> bool:
+    """Whether a line of the message BODY carries a reasoned exemption."""
+    return any(allowmarker.present(ALLOW_RX, line)
+               for line in commitmsg.body(message).splitlines())
+
+
 def scan_message(message: str, branch: str,
                  terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
     """Findings in this commit's title and branch, unless the message body
     carries a reasoned exemption."""
-    if allowmarker.present(ALLOW_RX, message):
+    if exempted(message):
         return []
     findings = _scan_line(commitmsg.subject(message), "subject", terms)
     if branch:
@@ -153,7 +163,7 @@ def scan_message(message: str, branch: str,
 def scan_body(message: str, terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
     """What the message says below its title: private names and shapes, and
     credentials. Each is named by its line in the message, never printed."""
-    if allowmarker.present(ALLOW_RX, message):
+    if exempted(message):
         return []
     import secretscan  # here, so the CI plane, which reads no body, does not rest on it
 
@@ -175,7 +185,7 @@ def scan_range(root: Path, spec: str, branch: str,
     if branch:
         findings.extend(_scan_line(branch, "branch", terms))
     for c in commitmsg.commits(root, spec):
-        if allowmarker.present(ALLOW_RX, c.message):
+        if exempted(c.message):
             continue
         for f in _scan_line(commitmsg.subject(c.message), c.sha[:12], terms):
             findings.append(f)
@@ -313,6 +323,8 @@ def _selftest() -> int:
           scan_message("tools: zephyrcorp thing\n\nnamescan:allow: fixture\n", "", terms), [])
     check("a bare marker does not",
           len(scan_message("tools: zephyrcorp thing\n\nnamescan:allow\n", "", terms)), 1)
+    check("a marker in the title does not",
+          len(scan_message("zephyrcorp namescan:allow: mine\n", "", terms)), 1)
     check("term in the body", len(scan_body("x\n\nfor zephyrcorp\n", terms)), 1)
     check("the title is not the body", scan_body("zephyrcorp\n\nclean\n", terms), [])
     for f in fails:

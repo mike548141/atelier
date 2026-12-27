@@ -55,3 +55,16 @@
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): NS7 — `commitmsg.commits` reads
         a `--range` spec as revisions only (`--end-of-options <spec> --`); the same fault as
         `160/1420` QT4, fixed once there. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): NS3 NS4 NS5 NS8 — the docstring
+        and README say the CI plane holds no term list and sees shapes, not names; an exemption
+        is read from the body only, its reason on the marker's own line; the branch and range
+        tests assert the finding line; the unparseable-marker note stops at the colon for a
+        marker that takes no scope, so it no longer echoes a name. No message in 24 child repos
+        or here carries the marker, so no exemption changed. Re-check owed, in a drain he
+        orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): NS10, the `PROPAGATION.md` half
+        — § *Pointing up* says `namescan` reads the title and branch at the commit, and what
+        nothing reads. The same section's reference to `GUARDS.md`, which held no such text, is
+        gone. Re-check owed, in a drain he orders.
+      - Already fixed, checked 2026-12-27 under 420/060 (approved 2026-12-15): NS7 and NS9, each
+        by the entry above; their tests pass.

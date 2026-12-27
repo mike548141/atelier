@@ -169,6 +169,9 @@ _REASON = r"[\w\"\'“‘]"
 # `read_reasoned_lines` and has no allow-marker of its own; its list's
 # grammar is pinned by test_signscan's accepted-list cases.
 _LOADER_ONLY = {"publishscan", "signscan"}
+# Reads another scanner's marker through that scanner's own pattern (`leakscan`,
+# pinned below), so it has none of its own to pin (160/1340 PN6).
+_READS_ANOTHERS = {"pdlistscan"}
 
 _PIN = {
     "conflictscan": {"ALLOW_RX": r"\bconflictscan:allow:[ \t]*(?P<reason>" + _REASON + ")"},
@@ -193,7 +196,7 @@ _PIN = {
     # apostrophe); the two are the same character set, pinned as the shared form.
     "blockscan": {"ALLOW_MARKER_RX": r"\bblockscan:allow:\s*" + _REASON},
     "attribscan": {"ALLOW_RX": r"\battribscan:allow:\s*" + _REASON},
-    "namescan": {"ALLOW_RX": r"\bnamescan:allow:\s*" + _REASON},
+    "namescan": {"ALLOW_RX": r"\bnamescan:allow:[ \t]*" + _REASON},
     "quotescan": {"ALLOW_RX": r"\bquotescan:allow:\s*" + _REASON},
 }
 
@@ -214,7 +217,7 @@ class TestScannerParametersPinned(unittest.TestCase):
         # `publishscan` imports the module for its ignore-file loader only: it
         # has no marker regex to pin (210/590), and its parameters are pinned
         # by `test_publishscan_passes_its_strict_parameters`.
-        self.assertEqual(importers, set(_PIN) | _LOADER_ONLY)
+        self.assertEqual(importers, set(_PIN) | _LOADER_ONLY | _READS_ANOTHERS)
 
     def test_publishscan_passes_its_strict_parameters(self):
         import publishscan
@@ -615,6 +618,19 @@ class TestUnparseableNote(unittest.TestCase):
                                   f"password = hunter2  # {M}:ipv4:")
         self.assertIn(f"`{M}:ipv4:`", err)
         self.assertNotIn("hunter2", err)
+
+    def test_the_note_of_a_scopeless_marker_stops_at_its_colon(self):
+        # 160/1410 NS8: `namescan:allow:<name>` echoed the name it hides
+        for rx in (self.UNSCOPED, self.ANYSPACE):
+            _, err, seen = self.run_read(am.present, rx, f"{M}:-hiddenname")
+            self.assertIn(f"`{M}:`", err)
+            self.assertNotIn("hiddenname", err)
+            self.assertEqual([f"{M}:"], seen)
+
+    def test_reason_of_reads_the_counted_marker_to_the_line_end(self):
+        self.assertEqual("why not", am.reason_of(self.LIST, f"x {M}:a: why not\nnext"))
+        self.assertEqual("why", am.reason_of(self.UNSCOPED, f"{M}: why"))
+        self.assertIsNone(am.reason_of(self.LIST, f"`{M}: why`"))
 
     def test_a_good_marker_is_never_noted(self):
         for fn, rx, text in ((am.scope_of, self.ONE, f"{M}:ipv4: why"),

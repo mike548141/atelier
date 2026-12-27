@@ -61,3 +61,30 @@
         file holds no exceptions" reads as allowed. So whether an empty list is a broken
         scan or a valid declaration is a choice, tied to PN4: his ruling first. The half
         that fails an entry missing a field newly fails none, and waits with it.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN3 — the `tools/` and
+        `instruments/` exemption covers markers only and is keyed on `pins.looks_like_atelier`,
+        not on one file by `leakscan`'s name, so a listed string there is a finding; the
+        docstring and README say what atelier's own test checks and this does not. Re-check
+        owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN5 — the README's stale fleet
+        sentence is gone. The dated probe it asked for already stands on `320/810` (*What
+        remains: the flips and their probes*, 2027-03-08). Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN6, in part — the marker is
+        read by `leakscan.parse_allow`, so a mention in a code span is not one, and an unscoped
+        marker over a blocking personal-data shape in a file no entry names is counted and named
+        on every run. Probed over 24 child repos by exit code, today and with the date patched
+        past the flip: no change. Re-check owed, in a drain he orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): PN6, making that unscoped
+        marker a finding — a choice. It would fail atelier itself from 2027-03-08 on two lines
+        that hold no person's data (a placeholder address and GitHub's own public one), and one
+        public child on 15, and only he grants an entry.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN7 PN8 PN9 PN10 PN11 — binary
+        files and paths that would not open are counted (the oversize half was fixed under
+        `350/020`); the fixture list wraps a field, so a broken continuation reader fails the
+        suite; an unknown `visibility` exits 2; a finding's path is printed through
+        `report.safe_text`, a symbolic link is read as its target path, and undecodable names no
+        longer raise; each finding carries its namespaced ID. Re-check owed, in a drain he
+        orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): PN14 — the docstring and
+        README now say that a file any entry names may carry any personal-data marker. Narrowing
+        that changes what is stopped, so it is a choice.

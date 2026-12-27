@@ -185,8 +185,9 @@ def present(rx: "re.Pattern[str]", text: str) -> bool:
 # mention stays quiet) but no allowance is recognised, the reader says so, once
 # per distinct head per run, on stderr, beside the findings the scan prints. A
 # NOTE ONLY: it changes no result and no exit status, and it shows the head of
-# the marker (the word and up to forty glued characters), never the line, so a
-# line that holds a secret is not echoed. It fires on any line a reader is asked
+# the marker (the word and up to forty glued characters, or the word and its colon
+# where the pattern takes no scope), never the line, so a line that holds a secret
+# is not echoed. It fires on any line a reader is asked
 # about, finding or not, because the reader is not told whether the line has one.
 _NOTE_HEAD_LEN = 40
 
@@ -199,8 +200,11 @@ def _note_unparseable(rx: "re.Pattern[str]", blanked: str) -> None:
         return
     # The word must end at a colon, a space or the end of the line: a code string
     # such as `"leakscan:allow"` is a mention in source, not an attempt at one.
-    head = re.search(r"\b" + re.escape(marker) + r"(?![^\s:])[^\s<>`]{0,"
-                     + str(_NOTE_HEAD_LEN) + r"}", blanked)
+    # A pattern with no scope has nothing after the colon worth showing: what is
+    # glued there is the author's own text, which may be the very name the guard
+    # hides (160/1410 NS8), so that head stops at the colon.
+    glued = (r"[^\s<>`]{0," + str(_NOTE_HEAD_LEN) + r"}") if rx in _SCOPED else r":?"
+    head = re.search(r"\b" + re.escape(marker) + r"(?![^\s:])" + glued, blanked)
     if head is None:
         return
     shown = re.sub(r"[^\x21-\x7e]", "?", head.group(0))
@@ -811,6 +815,20 @@ def _counted_match(rx: "re.Pattern[str]", text: str):
     return rx.search(blank_code_spans(text))
 
 
+def reason_of(rx: "re.Pattern[str]", text: str) -> str | None:
+    """The reason of the marker `rx` counts on `text`: from its first character
+    to the end of the line, code spans blanked. None when no marker counts.
+    For a guard that judges what a counted reason says (`marker_review_by`, and
+    `pdlistscan`'s `invented` markers)."""
+    m = _counted_match(rx, text)
+    if m is None:
+        return None
+    blanked = blank_code_spans(text)    # same length, so `m`'s offsets hold
+    start = m.end() - 1                 # every pattern ends on the reason's 1st char
+    end = blanked.find("\n", start)
+    return blanked[start:end if end != -1 else len(blanked)]
+
+
 def marker_review_by(rx: "re.Pattern[str]", text: str, skip_words: int = 0
                      ) -> tuple[str | None, tuple[str, ...]] | None:
     """`(review_by, malformed)` declared in the reason of the marker `rx`
@@ -823,13 +841,9 @@ def marker_review_by(rx: "re.Pattern[str]", text: str, skip_words: int = 0
     default, is the whole text after the colon."""
     if "review-by:" not in text:
         return None             # cheap exit: most marked lines carry no date
-    m = _counted_match(rx, text)
-    if m is None:
+    reason = reason_of(rx, text)
+    if reason is None:
         return None
-    blanked = blank_code_spans(text)    # same length, so `m`'s offsets hold
-    start = m.end() - 1                 # every pattern ends on the reason's 1st char
-    end = blanked.find("\n", start)
-    reason = blanked[start:end if end != -1 else len(blanked)]
     for _ in range(skip_words):
         reason = re.sub(r"^\s*\S+", "", reason, count=1)
     for cut in (_NEXT_MARKER_RX, _COMMENT_CLOSE_RX):

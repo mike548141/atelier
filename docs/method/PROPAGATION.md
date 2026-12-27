@@ -837,10 +837,12 @@ RU2–RU4, RU12):
   body say it is a hand-up and name no private repo; the files are the filed
   item, the regenerated index and nothing else. A branch name and a title are
   published once pushed and cannot be retracted, so a failure here is a note on
-  the PR and a record, not something a merge or a deletion undoes. A
-  branch-name and title lint at the reporter's push, or a `handupscan` run at
-  merge, is the next rung (`GUARDS.md`); it is not built, and is not this
-  section's to build.
+  the PR and a record, not something a merge or a deletion undoes. In a repo
+  declared public, `tools/namescan.py` reads the commit title and the branch at
+  the commit, where the reporter's clone has the hook and a term list, and warns
+  until the date it carries. A pull-request title, and a branch named or renamed
+  after the commit, are read by nothing: a check at push, or a `handupscan` run
+  at merge, is the next rung. It is not built, and is not this section's to build.
 - **Resolve an index conflict by merging, in the parent's own worktree.** A hand-up
   that rebuilt `docs/ROADMAP.md` over a base `main` has since passed arrives
   `DIRTY` although its floor run is green. In an integration worktree of the

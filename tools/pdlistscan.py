@@ -8,9 +8,11 @@ while the account name stood on 27 lines with no declaration and the leak guard
 passed it unmarked. The fix was one closed list, `docs/PERSONAL-DATA.md`, which
 `tools/test_personal_data.py` keeps true for atelier alone, and the rule that in
 a public repo only the principal grants an exception, in his own words. A test
-in atelier's suite reaches no child. This is the same check, in the floor, for
-any repo that declares itself public (`visibility` in `.atelier-floor.json`,
-`260/050`).
+in atelier's suite reaches no child. This is that test's two central checks
+(a listed string, and a personal-data marker, each only in a named place), in the
+floor, for any repo that declares itself public (`visibility` in
+`.atelier-floor.json`, `260/050`). What the test checks and this does not is
+under WHAT IT DOES NOT SEE.
 
 WHAT IT READS. A repo not declaring `"visibility": "public"` is out of scope and
 says so: in a private repo the principal's order for the work is the grant
@@ -23,10 +25,19 @@ says so: in a private repo the principal's order for the work is the grant
   unlisted-holder   a string an entry pins under `Data` stands in a tracked file
                     no entry's `May stand in` for it names.
 
-A marker or string in `tools/` or `instruments/` is not counted WHEN `tools/leakscan.py`
-exists at the root: those paths in atelier itself hold the scanners' own invented
-fixtures (the exemption `tools/test_personal_data.py` makes). A child's `tools/`
-is read like any other path.
+The marker is read by leakscan's own reader (`leakscan.parse_allow`), so the two
+agree on what a marker is: a mention inside a code span, or a marker with no
+reason, is none.
+
+The unscoped form (`leakscan:allow: <reason>`) exempts every structural rule, the
+personal-data ones included. Where it stands on a line a blocking personal-data
+rule matches, in a file no entry names, it is COUNTED AND NAMED on every run and is
+not a finding: whether it should be one is the principal's call (`160/1340` PN6).
+
+A MARKER in `tools/` or `instruments/` is not counted in atelier itself
+(`pins.looks_like_atelier`), where those paths hold the scanners' own invented
+fixtures: the exemption `tools/test_personal_data.py` makes. A listed STRING there
+is a finding like anywhere else, and a child's `tools/` is read like any other path.
 
 INVENTED TEST DATA (board `320/1020`). The leak scanner cannot tell a made-up
 shop address from a real one, so a test that needs a realistic one carries an
@@ -47,14 +58,18 @@ public yet with a list, so today this reads only atelier.
 
 WHAT IT DOES NOT SEE. Personal data the list never pinned: the given name and
 commit headers (`PD4`, `PD5` in atelier's list) carry no string to find, and a
-name nobody listed is the leak scanner's job, not this one's. A marker without
-a scope (the unscoped form exempts every structural rule) is the leak scanner's
-to judge. A list that lies about why a place holds its data: this checks where,
-never whether the reason is good.
+name nobody listed is the leak scanner's job, not this one's. A list that lies
+about why a place holds its data: this checks where, never whether the reason is
+good. Which entry licenses a marker: a file ANY entry names may carry any
+personal-data marker, as in atelier's test. A binary file (a UTF-16 text file
+reads as one), which is counted in the output and not read. And three things
+atelier's test checks for atelier alone: that the set of entries has not grown, that
+a named place still holds its string, and that a named place exists.
 
 Exit codes: 0 nothing blocking (clean, out of scope, a warning before the date,
 or `--warn`) · 1 a finding on or after the date · 2 the scan is broken (an
-unparseable config or list, or no git repository to list files from).
+unparseable config or list, a `visibility` the floor does not know, or no git
+repository to list files from).
 
 Stdlib-only, like every sibling.
 """
@@ -64,13 +79,17 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import allowmarker  # noqa: E402
+import leakscan  # noqa: E402
+import pins  # noqa: E402
 import report  # noqa: E402
 
 NAME = "pdlistscan"
@@ -88,10 +107,9 @@ PERSONAL_SCOPES = frozenset({
     "nz-bank-account", "nz-ird", "payment-card", "iban", "coordinates",
     "diagnosis-key",
 })
-MARKER_RX = re.compile(r"leakscan:allow:([a-z0-9,-]+):")
 MECHANISM_PREFIXES = ("tools/", "instruments/")
 # 320/1020: a marker whose reason begins "invented", in a test or fixture file.
-INVENTED_RX = re.compile(r"[ \t]*[\"'“‘]?invented\b", re.IGNORECASE)
+INVENTED_RX = re.compile(r"[\"'“‘]?invented\b", re.IGNORECASE)
 FIXTURE_DIRS = frozenset({"test", "tests", "__tests__", "testdata", "fixtures", "__fixtures__"})
 FIXTURE_FILE_RX = re.compile(r"(?:test_.*|.*_test\.[^.]+|.*\.(?:test|spec)\.[^.]+|conftest\.py)\Z")
 # A tracked file over this is not read: a blocking guard that reads whatever a
@@ -183,7 +201,15 @@ def declared_public(root: Path) -> bool:
         raw = json.loads(cfg.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         raise ConfigError(f"cannot read {cfg}: {e}") from e
-    return raw.get("visibility") == "public"
+    visibility = raw.get("visibility")
+    if visibility is not None and visibility != "public":
+        # The floor refuses a value it does not know; run by hand, so does this,
+        # because `"Public"` read as "not public" is a silent pass.
+        from floor import VISIBILITIES
+        if visibility not in VISIBILITIES:
+            raise ConfigError(f"{cfg}: visibility must be one of "
+                              f"{', '.join(VISIBILITIES)}, got {visibility!r}")
+    return visibility == "public"
 
 
 def tracked(root: Path) -> list[str]:
@@ -192,29 +218,42 @@ def tracked(root: Path) -> list[str]:
     if out.returncode != 0:
         raise ConfigError(f"git ls-files failed under {root}: "
                           f"{out.stderr.decode('utf-8', 'replace').strip()}")
-    return [p for p in out.stdout.decode("utf-8").split("\0") if p]
+    return report.nul_paths(out.stdout)
 
 
-def read(root: Path, rel: str) -> str | None:
-    """A tracked file's text, or None for a binary or an oversized one."""
+def read(root: Path, rel: str) -> tuple[str | None, str]:
+    """(a tracked file's text, ""), or (None, why it was not read): `oversize`,
+    `binary` or `unopened`. A symbolic link's text is its target path, which is
+    what git holds for it; the file it points at is read under its own name when
+    that is tracked, and is not this repo's when it is not."""
     p = root / rel
     try:
+        if p.is_symlink():
+            return os.readlink(p), ""
         if p.stat().st_size > MAX_FILE_BYTES:
-            return None
+            return None, "oversize"
         data = p.read_bytes()
     except OSError:
-        return None
+        return None, "unopened"
     if b"\0" in data:
+        return None, "binary"
+    return data.decode("utf-8", "replace"), ""
+
+
+def personal_marker(line: str) -> str | None:
+    """The scopes of the line's allow-marker when it excuses personal data, `""`
+    for the unscoped form on a line where a blocking personal-data rule finds
+    something, None otherwise. The marker is read as leakscan reads it."""
+    if leakscan.ALLOW_MARKER not in line:
         return None
-    return data.decode("utf-8", "replace")
-
-
-def oversized(root: Path, rel: str) -> bool:
-    """A tracked file `read` leaves unread for its size alone."""
-    try:
-        return (root / rel).stat().st_size > MAX_FILE_BYTES
-    except OSError:
-        return False
+    scopes = leakscan.parse_allow(line)
+    if scopes is None:
+        return None
+    if scopes:
+        return ",".join(sorted(scopes)) if scopes & PERSONAL_SCOPES else None
+    hits = {f.rule for f in leakscan.scan_lines("", [(1, line)], [], honour_markers=False)
+            if f.response == leakscan.RESPONSE_BLOCK} & PERSONAL_SCOPES
+    return "" if hits else None
 
 
 def is_fixture(rel: str) -> bool:
@@ -241,31 +280,38 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
              for g in ticks(e["fields"].get("May stand in", ""))]
     per_entry = [(e, [glob_rx(g) for g in ticks(e["fields"].get("May stand in", ""))],
                   pinned(e)) for e in entries]
-    mechanism_exempt = (root / "tools" / "leakscan.py").is_file()
+    mechanism_exempt = pins.looks_like_atelier(root)
     findings: list[Finding] = []
     for rel in tracked(root):
-        if rel == LIST_PATH or (mechanism_exempt and rel.startswith(MECHANISM_PREFIXES)):
+        if rel == LIST_PATH:
             continue
-        text = read(root, rel)
+        text, unread = read(root, rel)
         if not text:
-            if text is None and cov is not None and oversized(root, rel):
+            if unread == "oversize" and cov is not None:
                 cov["not_read"].append(rel)
+            elif unread and cov is not None:
+                cov[unread] += 1
             continue
+        markers_count = not (mechanism_exempt and rel.startswith(MECHANISM_PREFIXES)
+                             or any(rx.match(rel) for rx in named))
         if cov is not None:  # 115/130: files opened and lines evaluated
             cov["files"] += 1
             cov["lines"] += len(text.splitlines())
         for i, line in enumerate(text.splitlines(), 1):
-            for m in MARKER_RX.finditer(line):
-                if set(m.group(1).split(",")) & PERSONAL_SCOPES \
-                        and not any(rx.match(rel) for rx in named):
-                    if INVENTED_RX.match(line, m.end()) and is_fixture(rel):
-                        if cov is not None:
-                            cov["invented"] += 1
-                        continue
+            scope = personal_marker(line) if markers_count else None
+            if scope is not None:
+                reason = allowmarker.reason_of(leakscan.ALLOW_RX, line) or ""
+                if INVENTED_RX.match(reason) and is_fixture(rel):
+                    if cov is not None:
+                        cov["invented"] += 1
+                elif not scope:
+                    if cov is not None:
+                        cov["unscoped"].append(f"{rel}:{i}")
+                else:
                     findings.append(Finding(
                         "unlisted-marker", rel, i,
                         "a personal-data allow-marker stands in a file no entry "
-                        f"names ({m.group(1)}); a marker is not a grant"))
+                        f"names ({scope}); a marker is not a grant"))
             for entry, rxs, strings in per_entry:
                 if not strings or any(rx.match(rel) for rx in rxs):
                     continue
@@ -277,14 +323,17 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
     return findings
 
 
+def _named(paths: list[str]) -> str:
+    """The first `MAX_LISTED` places, and how many more there are."""
+    more = f", and {len(paths) - MAX_LISTED} more" if len(paths) > MAX_LISTED else ""
+    return ", ".join(report.safe_text(p) for p in paths[:MAX_LISTED]) + more
+
+
 def not_read_line(not_read: list[str]) -> str:
     """The one line that says which tracked files were left unread, and why."""
-    shown = ", ".join(not_read[:MAX_LISTED])
-    more = (f", and {len(not_read) - MAX_LISTED} more" if len(not_read) > MAX_LISTED
-            else "")
     return (f"  {len(not_read)} tracked file(s) over {MAX_FILE_BYTES // (1024 * 1024)} "
             f"MiB were NOT read, so a marker or listed string in them is unchecked: "
-            f"{shown}{more}.")
+            f"{_named(not_read)}.")
 
 
 def render(findings: list[Finding], *, blocking: bool, scope_note: str,
@@ -307,8 +356,9 @@ def render(findings: list[Finding], *, blocking: bool, scope_note: str,
         lines.append(f"⚠ {NAME}: {len(findings)} closed-list finding(s) "
                      f"(warning; blocking from {until}).")
     for f in findings[:MAX_LISTED]:
-        where = f.path + (f":{f.line}" if f.line else "")
-        lines.append(f"  {where}  [{f.kind}] {report.safe_text(f.detail)}")
+        where = report.safe_text(f.path) + (f":{f.line}" if f.line else "")
+        lines.append(report.with_id(
+            f"  {where}  [{f.kind}] {report.safe_text(f.detail)}", NAME, f.kind))
     if len(findings) > MAX_LISTED:
         lines.append(report.over_cap_line(len(findings) - MAX_LISTED, MAX_LISTED))
     if findings:
@@ -339,7 +389,8 @@ def _main(argv: list[str] | None) -> int:
     if rc is not None:
         return rc
 
-    cov: dict = {"files": 0, "lines": 0, "invented": 0, "not_read": []}
+    cov: dict = {"files": 0, "lines": 0, "invented": 0, "not_read": [],
+                 "unscoped": [], "binary": 0, "unopened": 0}
     if declared_public(root):
         findings = scan(root, cov)
         scope_note = ""
@@ -358,9 +409,11 @@ def _main(argv: list[str] | None) -> int:
             "warn": args.warn,
             "blocking": blocks,
             "until": PERSONAL_DATA_WARN_UNTIL.isoformat(),
-            "findings": [asdict(f) for f in findings],
+            "findings": report.finding_dicts(NAME, findings, lambda f: f.kind),
             "invented_markers": cov["invented"],
+            "unscoped_markers": cov["unscoped"],
             "not_read": {"over_bytes": MAX_FILE_BYTES, "files": cov["not_read"]},
+            "skipped": {"binary": cov["binary"], "unopened": cov["unopened"]},
             "coverage": report.coverage_dict(cov["files"], cov["lines"],
                                              in_scope=not scope_note),
         }, indent=2))
@@ -369,6 +422,12 @@ def _main(argv: list[str] | None) -> int:
                      not_read=cov["not_read"]))
         if cov["not_read"]:
             print(not_read_line(cov["not_read"]))
+        if not scope_note:
+            print(f"  skipped: {cov['binary']} binary file(s) · {cov['unopened']} "
+                  "that could not be opened; a listed string in one is not seen.")
+            shown = f": {_named(cov['unscoped'])}" if cov["unscoped"] else ""
+            print(f"  {len(cov['unscoped'])} unscoped marker(s) excuse a personal-data "
+                  f"shape in a file no entry names: not a finding{shown}.")
         if cov["invented"]:
             print(f"  {cov['invented']} marker(s) in test or fixture files say their "
                   "data is invented: not counted, and not checked.")
