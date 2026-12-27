@@ -45,3 +45,12 @@
       (the review pointer landed in a second adjacent commit; intent held).
       Routing: all atelier doctrine and board text (`docs/method/PROPAGATION.md`, `CHANGELOG.md`,
       `020/230`, `GUARDS.md`); no other repo is affected.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): LF1 LF3 LF4 LF5 —
+        text only. `PROPAGATION.md` § *When a rule keeps breaking*: says the census is
+        where a check not built is recorded, and that a rule written since has no set
+        place (LF1; naming one would add a duty, so it is not named); rung 2 says
+        recurrence is what *usually* earns a check, and the `200/` README the same
+        (LF3); the evidence window in `GUARDS.md` and the value test here now point at
+        each other (LF4); the pick keeps its date, labelled as his local day,
+        2026-11-08 UTC (LF5; `020/240` and this item are records and keep theirs).
+        Re-check owed, in a drain he orders.

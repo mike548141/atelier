@@ -1116,11 +1116,11 @@ feels like progress and reliably is not.
    breaks? Then build it, and aim it at the **trigger**, not at the rule text:
    all three occurrences of the private-repo × posture join happened at one
    identical moment, and a check aimed at that moment would have caught all
-   three. Recurrence, not severity, is what earns a check — a severe-but-once
-   failure is a judgement call; a trivial-but-thrice failure is a defect in the
-   system that keeps producing it. `reviewscan`'s review-line lint is the
-   worked example: a rule that had been written three times became a check
-   once, and stopped recurring.
+   three. Recurrence, not severity, is what usually earns a check (the floor
+   below gives the full test) — a severe-but-once failure is a judgement call; a
+   trivial-but-thrice failure is a defect in the system that keeps producing it.
+   `reviewscan`'s review-line lint is the worked example: a rule that had been
+   written three times became a check once, and stopped recurring.
 
 3. **Remove the situation.** Where no check can see the failure, ask whether
    the *arrangement that produces it* can be deleted. This rung is the newest
@@ -1146,14 +1146,18 @@ framing and a check from the day it is written? The answer has two parts.
   where it is worth building, ranked against every other piece of work on the
   board like any other item; no rule is owed one by existing. Recurrence is the
   cheapest evidence of value, so rung 2's *recurrence earns a check* stands as
-  the usual way a rule qualifies, not the only one.
+  the usual way a rule qualifies, not the only one. Whether a check *can*
+  enforce the rule is asked first (`GUARDS.md` § *Before building a check: the
+  evidence window*).
 
 So the ladder is unchanged in how it is climbed (stop at the first rung that
 would have prevented the recorded occurrences), and gains a floor under it:
 rung 1 is never skipped, and a check not built is a decision with its reason
-recorded, not silence. Mike, 2026-11-09, `020/240`: *"Written always, checker
-by value"*, his pick from options the queue run offered, so an answer and not
-a ruling in his own words. It rests on his words of 2026-11-08
+recorded, not silence. The census (`docs/method/census/`) is where that is
+recorded for the rules it covers; a rule written since has no set place for it
+yet. Mike, 2026-11-09 (his local day, 2026-11-08 UTC), `020/240`: *"Written
+always, checker by value"*, his pick from options the queue run offered, so an
+answer and not a ruling in his own words. It rests on his words of 2026-11-08
 on `115/170` (the proportionality question), asked whether to cap guard work:
 *"This sounds like yet another artifical limit that is not helpful. It is about
 balancing importance and priority to do the work that is most valuable"*. No

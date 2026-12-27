@@ -254,7 +254,9 @@ reading, so it is a person's, at the check's review. (Mike's pick,
 (Recommended)". An answer, not a ruling; `115/120`.)
 
 **Necessary, not sufficient.** This says when to accept a proxy for a rule. It
-says nothing about testing the proxy once accepted, which is the next section.
+says nothing about testing the proxy once accepted, which is the next section,
+or about whether the check is worth its cost, which is `PROPAGATION.md` § *When
+a rule keeps breaking*.
 
 Adopted on Mike's 2026-11-09 answer *"Everything, on every check now"* (to
 options a session offered, so an answer, not a ruling in his words). The
