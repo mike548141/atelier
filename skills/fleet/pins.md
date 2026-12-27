@@ -49,3 +49,7 @@ Then report: which children are current, which are stale and by how much, and �
 a stale child — that reconciling it is a **pin bump** (re-stamp the block at the new
 SHA after reviewing the intervening doctrine commits), not a blind edit. Don't
 recommend bumping a pin you haven't shown the intervening commits for.
+
+The report is for the principal and names the repos. A **public** record does not:
+how far behind a private repo's pin is, is its state, so it goes by type there ("a
+private child was behind"; `docs/method/RECORD.md` § *The record is public*).

@@ -49,3 +49,18 @@
       Routing: the fixes are doctrine edits in this repo (`RECORD.md`, the ADR, the
       review-brief skill, the fleet-pins command, item `030/070`), Sonnet-tier once
       ruled; the reviewer's counsel suggests the reworded clauses.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TY1 TY3 TY8 — `RECORD.md` §
+        *The record is public* lists the places where a stricter rule bars the name itself, the
+        closing block of a session record among them, so the block no longer contradicts the
+        section it cites; it gives an example of a type that is a name. Re-check owed, in a
+        drain he orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): TY1, the counsel's rewording
+        — loosening the closing block to let it name a private repo is a choice, tied to TY2:
+        the block sets commits and open work beside the name.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TY4 TY7 TY9 TY10 — a dated
+        addendum on the ADR: the right board item, the third drafter's reading marked, what "the
+        work in flight" means, and where the 2026-11-09 correction belonged. The accepted text
+        is not edited. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TY5, the pins command —
+        `skills/fleet/pins.md` points its report at the rule, and the closing block does
+        already. Re-check owed, in a drain he orders.
