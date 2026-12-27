@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: `ccclose` check 15, launched work finished
+- [~] ⏳ **Rule-4 cold pass queued: `ccclose` check 15, launched work finished
       (`210/460`), its four close listings (`210/480`), and the session-open
       hook `tools/idhook.py` (`210/490`).** The authoring session (12a41aa2,
       Opus 5.5, principal-opened, 2026-11-22 UTC, which wrote `idhook` and
@@ -52,3 +52,16 @@
           table names the pass that owns each. Briefed and not yet run: waiting on the principal's
           approval of the review tier. Barred from running it, beyond the brief's own list:
           af8ed913, 6346300e, and a2097e54 with its worker.
+      - [~] **Claimed 2026-12-27T22:36Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+        approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
+        run command with no further words, his standing form for ordering the weekly drain; then
+        ~10:55 NZDT, "Keep pushing". That order is the approval of the review tier this item and
+        its brief wait on. Orchestrator: headless Opus 5.5 session d9f1ef83, started for this
+        pass by drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb; it is a rule-4 off-tier
+        orchestrator, holds the context partition, commits the records, forms no finding and
+        writes no severity. Neither it nor the drain session wrote the brief or the delta, and
+        neither was started or instructed by a barred session (the brief's list: `12a41aa2`,
+        `78ca9153`, `a2097e54`, `057cdb77`, `c7a1e36e`, their workers, `8a554ca5`, `af8ed913`,
+        `6346300e`). Reviewer: one fresh Fable subagent (the newest version; its exact model id
+        goes in the verdict as it reports it). The held sibling is outside the repo (never
+        committed) and is released only after act 1 is committed.
