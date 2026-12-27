@@ -1,4 +1,4 @@
-- [ ] 🔎 **Hand-up: a cross-estate question gets answered from one repo's
+- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Hand-up: a cross-estate question gets answered from one repo's
       tree, and "it does not exist" goes back to the principal**
       `[S][doctrine]`. Handed up by a private child's orchestrated queue run
       on 2026-10-17, under `PROPAGATION.md` § *Pointing up*. **Evidence, as

@@ -1,4 +1,4 @@
-- [ ] 🔎 **Defects the enforcement census found in slice 9, in the instruments'
+- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Defects the enforcement census found in slice 9, in the instruments'
       page and the `ccfleet` manual.** Found 2026-12-27 UTC by `020/220` slice 9
       (`docs/method/census/2026-12-27-1600-instruments-page-ccfleet-manual-resweep.md`);
       reported, not fixed in passing. Line numbers are of that day's tree.

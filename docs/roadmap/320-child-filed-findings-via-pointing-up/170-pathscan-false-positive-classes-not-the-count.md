@@ -1,4 +1,4 @@
-- [ ] **REPORT — four verified `pathscan` false-positive classes from a second
+- [~] (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **REPORT — four verified `pathscan` false-positive classes from a second
       child, and a correction to the child's own headline figure: "20 of 20
       false" is stale and must not be carried** `[M][tools]` — filed from a
       private child, 2026-09-06, via § *Pointing up*. The classes were read

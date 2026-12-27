@@ -1,4 +1,4 @@
-- [ ] 🔎 **Single-sourcing the allow-marker grammar surfaced four
+- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Single-sourcing the allow-marker grammar surfaced four
       divergences, and one of them widens an exemption** `[S][tools]`. Found
       2026-10-03 by `080` part 2, which preserved every one of them on
       purpose, because unifying is a behaviour change and needs a decision.
