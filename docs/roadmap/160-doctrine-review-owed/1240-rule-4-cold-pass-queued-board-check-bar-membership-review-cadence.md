@@ -57,3 +57,18 @@
         archive identity in the signed bytes (re-signs, beside held CB3) and refusing
         a destination that resolves through a link (a new refusal, a choice). CB2 to
         CB4 not touched. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB2 — `--verify` and
+        `--audit` ask the same question a run does, so a signature with no index beside it
+        fails both; one test covers index, signature and mirrors kept or gone, for all
+        three. CB4 — `--accept-rollback` clears a rollback, keeps the signing key, and saves
+        the accepted index past both save numbers, so another archive under the key still
+        reports its own rollback; it refuses every other state, and the messages point to
+        it.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB14, the two `ccarchive`
+        mutations — a test moves a newer save number onto an older pair and it is refused,
+        and a test holds a dry run to writing no local record; both fail on the mutated
+        code. CB15 — a run that finds no local record it can read says so as it starts one,
+        and a new archive stays quiet. CB25 — the local record keeps each clear by hand (its
+        date, the state cleared, the option used) across saves and key rolls, and `--verify`
+        prints them without failing. CB3 not touched: held for one re-signing. Re-check of
+        these and of CB2 and CB4 owed, in a drain he orders.

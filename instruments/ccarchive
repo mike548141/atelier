@@ -71,14 +71,15 @@
  *
  * Trust model: the signed manifest is the index of what ccarchive itself wrote.
  * A run that writes authenticates it first and refuses an index it cannot (exit 2;
- * --rekey --accept-unverified is the deliberate clear). Each save carries a save
+ * --rekey --accept-unverified is the deliberate clear, or --accept-rollback for one
+ * that is only rolled back, which keeps the key). Each save carries a save
  * number, and a private record of the last save this machine made sits beside the
  * signing key, so an index older than that is flagged as rolled back (a rolled-back
  * manifest and signature pair would otherwise verify). A private intent journal beside the signing
  * key, off the archive, lets the next run put back exactly the mirrors a dead run
  * wrote. Any other archive file the index does not vouch for is adopted only if
  * it is byte-identical to the live copy, and otherwise moved to <dest>/_untrusted/
- * — never deleted, never adopted. One run at a time per archive, by a lock that
+ * — never deleted, never adopted. One run at a time per archive on this machine, by a lock that
  * can be checked (--lock-status) and, when stuck, cleared (--clear-lock).
  *
  * Encryption (off until --encrypt-setup is run; ccarchive.encryption.design.md): an
@@ -100,6 +101,15 @@ const { isDatalessFlags, statFlags, isDataless, datalessPaths, MIRROR } = store;
 
 const argv = process.argv.slice(2);
 
+// Every report for a person goes out through here, one array element a line. A file or
+// folder name can hold a newline or a terminal escape, so control characters are written
+// as JSON writes them: a name can never print a line the tool did not (HD8).
+function oneLine(s) {
+  return String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g,
+    (c) => ({ '\n': '\\n', '\r': '\\r', '\t': '\\t' }[c] || `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
+}
+function printLines(lines) { process.stdout.write(lines.map(oneLine).join('\n') + '\n'); }
+
 const HELP = `ccarchive — durably preserve every Claude Code transcript, word for word
 
 USAGE
@@ -112,7 +122,7 @@ OPTIONS
   --force                Make a live file that is not an append the archive's copy (the old one is kept); with --restore, a newer live file.
   --allow-repo-dest      Permit an archive dir inside a git work tree.
   --verify [--materialise] [--deep]  Re-check archive vs signed sha256 manifest; --materialise reads evicted files too, --deep opens encrypted ones.
-  --rekey [--accept-unverified]  New signing key; re-signs the index only after verifying it under the old key. --accept-unverified is the deliberate clear for an index that does not verify (it says which state it cleared).
+  --rekey [--accept-unverified]  New signing key; re-signs the index only after verifying it under the old key. --accept-unverified is the deliberate clear for an index that does not verify (it says which state it cleared); --accept-rollback, on its own, is the clear for one only rolled back, and keeps the key.
   --audit                Check the live store against the archive; report drift.
   --restore [--delta]    Restore from the archive; --delta: only --audit's drift.
   --lock-status | --clear-lock  Is a run holding this archive? Clear a stuck lock.
@@ -133,7 +143,7 @@ function takeValues(flag) { return argv.filter((_, i) => i > 0 && argv[i - 1] ==
 const VALUE_FLAGS = new Set(['--dest', '--source', '--at', '--recipient', '--break-glass']);
 const VALUE_WANTED = { '--at': 'a time (HH:MM)', '--recipient': 'a public key (age1...)', '--break-glass': 'a file' };
 const BOOL_FLAGS = new Set(['--dry-run', '--force', '--allow-repo-dest', '--verify', '--materialise',
-  '--rekey', '--accept-unverified', '--audit', '--restore', '--delta', '--json', '--lock-status', '--clear-lock', '-h', '--help',
+  '--rekey', '--accept-unverified', '--accept-rollback', '--audit', '--restore', '--delta', '--json', '--lock-status', '--clear-lock', '-h', '--help',
   '--install-schedule', '--schedule-status', '--uninstall-schedule',
   '--encrypt-setup', '--encrypt-off', '--encrypt-archive', '--decrypt-archive',
   '--no-break-glass', '--apply', '--deep', '--plaintext']);
@@ -157,6 +167,11 @@ function parseArgs(args) {
   }
   checkScheduleArgs(args);
   checkEncryptionArgs(args);
+  // A clear is its own mode: never half of another command.
+  if (args.includes('--accept-rollback')) {
+    const stray = args.find((a, i) => a.startsWith('-') && !VALUE_FLAGS.has(args[i - 1]) && !['--accept-rollback', '--dest', '--json'].includes(a));
+    if (stray) throw new CcError(`${stray} does not go with --accept-rollback — refused, nothing was done`, 'EUSAGE');
+  }
 }
 
 // Each encryption option is its own mode and takes only what goes with it: a command that
@@ -357,6 +372,8 @@ function isOffloadError(e) {
 //   missing    — the .gz is absent
 //   offloaded  — the read hit an evicted iCloud placeholder (not a defect)
 //   corrupt    — it is there but is not valid gzip (bit rot, truncation, wrong file)
+//   oversize   — it holds more than maxRaw bytes, so it is not the text the caller
+//                is comparing with, whatever it is
 //   unreadable — any other I/O failure (permissions, a device error)
 //   locked     — it is encrypted, and there is no identity here that opens it
 // readStored gives the bytes as they lie on the disk, with no key and no unpacking.
@@ -369,11 +386,36 @@ function readStored(p, read = fs.readFileSync) {
     return { ok: false, kind: 'unreadable', detail: e.code || e.message };
   }
 }
-function readMirror(gzPath) {
+//
+// maxRaw bounds the memory a planted file can make a run take (HD7): a few hundred KB of
+// gzip can hold hundreds of MB. Each caller passes the longest text that could still be
+// the right answer (expectedMax), so stopping there never changes a verdict.
+function readMirror(gzPath, maxRaw = LARGEST_SOURCE) {
   const gz = readStored(gzPath, store.mirrorGzip);
   if (!gz.ok) return gz;
-  try { return { ok: true, buf: zlib.gunzipSync(gz.buf) }; }
-  catch (e) { return { ok: false, kind: 'corrupt', detail: e.message }; }
+  try { return { ok: true, buf: inflate(gz.buf, maxRaw) }; }
+  catch (e) {
+    if (e.code === 'ERR_BUFFER_TOO_LARGE') {
+      return { ok: false, kind: 'oversize', detail: `it holds more than the ${maxRaw} bytes it should` };
+    }
+    return { ok: false, kind: 'corrupt', detail: e.message };
+  }
+}
+function inflate(gz, maxRaw) { return zlib.gunzipSync(gz, { maxOutputLength: Math.max(1, maxRaw) }); }
+// Node reads no file over 2 GiB whole, so no run ever archived a longer one: the ceiling
+// where a signed entry from before lengths were recorded says nothing better.
+const LARGEST_SOURCE = 2 ** 31 - 1;
+// For a mirror nothing describes (no entry, no live copy). It is set aside whatever it
+// holds, and is read only to say whether it is damaged, so this is a memory budget.
+const UNDESCRIBED_MAX = 64 * 1024 * 1024;
+// The longest text a mirror can hold and still match its signed entry, its journal records
+// or the live copy (its length in bytes).
+function expectedMax(entry, liveBytes, records = []) {
+  // One of them with no length recorded (written before lengths were; a journal record then
+  // says -1) rules nothing out.
+  if ([entry, ...records].some((e) => e && !(e.rawBytes >= 0))) return LARGEST_SOURCE;
+  const known = [entry, ...records].filter(Boolean).map((e) => e.rawBytes).concat(liveBytes ?? []);
+  return known.length ? Math.max(...known) : UNDESCRIBED_MAX;
 }
 
 // --- atomic writes -------------------------------------------------------
@@ -791,13 +833,27 @@ function macEqual(aHex, bHex) {
 
 // Load the signing key (raw bytes, stored hex-encoded). null when absent — the
 // caller decides: a write path mints one, a verify treats it as "unverifiable".
+// The whole text must be hex: Buffer.from stops at the first pair that is not, and a
+// key cut short that way reads as tampering with the archive (HD14).
 function loadKey(keyPath) {
   let text;
-  try { text = fs.readFileSync(keyPath, 'utf8'); }
+  try { text = fs.readFileSync(keyPath, 'utf8').trim(); }
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
-  const buf = Buffer.from(text.trim(), 'hex');
-  if (buf.length === 0) throw new Error(`ccarchive: signing key at ${keyPath} is empty or not hex`);
-  return buf;
+  if (!/^(?:[0-9a-f]{2})+$/i.test(text)) {
+    throw new CcError(`the signing key at ${keyPath} is empty or not hex — nothing was changed; put back a good copy`, 'EKEY');
+  }
+  return Buffer.from(text, 'hex');
+}
+// A key file copied in by hand keeps whatever mode the copy gave it, and anyone who can
+// read the key can sign an index. A run that writes closes it and says so (HD10).
+function tightenKey(keyPath) {
+  let mode;
+  try { mode = fs.statSync(keyPath).mode & 0o777; } catch { return; }
+  if (!(mode & 0o077)) return;
+  let done = 'it is now 0600';
+  try { fs.chmodSync(keyPath, 0o600); } catch (e) { done = `it could not be changed (${e.code || e.message}); set it to 0600 yourself`; }
+  process.stderr.write(`ccarchive: other accounts here could open the signing key at ${oneLine(keyPath)} ` +
+    `(mode ${mode.toString(8).padStart(4, '0')}); ${done}\n`);
 }
 
 // Mint a fresh 32-byte key at maximum entropy (SECRETS.md — machine-minted, no
@@ -887,6 +943,16 @@ function lastSavedMac(keyBuf, r) {
 // or when it cannot be checked (a damaged file, or one written under a key since
 // rolled by an older ccarchive). The caller then starts a new record rather than
 // refusing for ever over a local file.
+//
+// `cleared` lists each time a person accepted an index that did not verify, or a rollback
+// ({ state, at, by, seq }), so a later green check can still say so (CB25). It has a MAC of
+// its own, so an older ccarchive still reads the record, and it is dropped if that fails.
+function clearedMac(keyBuf, cleared) {
+  return computeMac(keyBuf, Buffer.from(JSON.stringify(['ccarchive-cleared', cleared])));
+}
+function clearsIn(r, keyBuf) {
+  return r && Array.isArray(r.cleared) && macEqual(r.clearedMac, clearedMac(keyBuf, r.cleared)) ? r.cleared : [];
+}
 function readLastSavedAt(file, keyBuf) {
   let r;
   try { r = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
@@ -908,9 +974,12 @@ function readLastSaved(keyPath, destRoot, keyBuf) {
 // next run adopts the volume's index (a volume ahead of the record is never a
 // rollback). Said aloud, because a record that silently stops being kept would
 // switch the check off.
-function writeLastSaved(keyPath, destRoot, keyBuf, seq, bytes) {
+// The list of clears goes forward with every save, unless the caller passes its own.
+function writeLastSaved(keyPath, destRoot, keyBuf, seq, bytes, cleared) {
   const r = { seq, sha256: sha256(bytes), at: new Date().toISOString() };
   r.mac = lastSavedMac(keyBuf, r);
+  const clears = cleared || clearsIn(readLastSaved(keyPath, destRoot, keyBuf), keyBuf);
+  if (clears.length) Object.assign(r, { cleared: clears, clearedMac: clearedMac(keyBuf, clears) });
   try {
     ensureStateDir(keyPath);
     for (const file of lastSavedPaths(keyPath, destRoot)) {
@@ -941,8 +1010,10 @@ function judgeRollback(keyPath, destRoot, keyBuf, bytes, volSeq) {
 }
 
 // One verdict for the index at a destination, the signature states plus `rolled-back`
-// and `absent` (no manifest and no signature: nothing to attest). `orphan-signature`
-// is a signature whose manifest is gone.
+// and `absent` (no manifest and no signature: nothing to attest, unless this machine kept
+// a record of a save, and then it is a rollback to nothing). `orphan-signature` is a
+// signature whose manifest is gone. Every mode asks here, a read-only one too (CB2):
+// --verify and --audit once called an orphan signature `absent` and passed it.
 function indexState(destRoot, keyPath, keyBuf, bytes) {
   const sigExists = fs.existsSync(sigPath(destRoot));
   if (bytes === null) {
@@ -954,11 +1025,6 @@ function indexState(destRoot, keyPath, keyBuf, bytes) {
   if (v.state !== 'verified') return v;
   const rb = judgeRollback(keyPath, destRoot, keyBuf, bytes, v.seq === undefined ? null : v.seq);
   return rb ? { ...v, state: 'rolled-back', ...rb } : v;
-}
-// A volume with no manifest (and no signature): absent, unless this machine kept a
-// record of a save, in which case the index is gone and that is a rollback to nothing.
-function indexRollbackOnly(destRoot, keyPath, keyBuf) {
-  return fs.existsSync(sigPath(destRoot)) ? { state: 'absent' } : indexState(destRoot, keyPath, keyBuf, null);
 }
 // The save number the next save carries: past both the volume's and this machine's.
 function chainFor(keyPath, destRoot, keyBuf, volSeq) {
@@ -1056,9 +1122,11 @@ function signatureLine(sig, keyPath) {
     case 'tampered':     return `  ✗ manifest signature MISMATCH — the manifest was altered after signing (TAMPER EVIDENT)`;
     case 'key-mismatch': return `  ✗ manifest signed by a different key (sig ${sig.sigKeyId} vs your key ${sig.keyId}) — an unexpected key roll, or tampering`;
     case 'rolled-back':  return `  ✗ ${rollbackSentence(sig)} Once you are satisfied the volume copy is the one to keep, ` +
-      `accept it with ccarchive --rekey --accept-unverified`;
+      `accept it with ccarchive --accept-rollback, which keeps the signing key`;
     case 'unsigned':     return `  ⚠ manifest is NOT signed — a pre-signing archive to migrate (run ccarchive), or the signature was removed`;
     case 'no-key':       return `  ⚠ manifest signature UNVERIFIABLE — no signing key at ${keyPath}; bring it here out-of-band or run ccarchive to establish one (the hash results below then trust an unauthenticated manifest)`;
+    case 'orphan-signature': return `  ✗ the archive index (manifest.json) is GONE while its signature is still there — it was removed, ` +
+      `or a sync fault lost it. Look for a copy to put back; ccarchive --rekey --accept-unverified starts a new index`;
     default:             return null;   // 'absent' — no manifest, nothing to attest
   }
 }
@@ -1095,9 +1163,13 @@ function rekeyManifest(destRoot, keyPath, asJson, opts = {}) {
   const keyBuf = mintKey(keyPath);           // fresh key, replacing any existing
   const id = keyId(keyBuf);
   const hasManifest = bytes !== null;
+  const clears = clearsIn(last, oldKey);         // read under the old key, kept under the new
+  if (cleared) clears.push({ state: cleared, at: new Date().toISOString(), by: '--rekey --accept-unverified', seq: hasManifest ? nextSeq : 0 });
   if (hasManifest) {
     signManifest(destRoot, keyBuf, bytes, nextSeq);
-    writeLastSaved(keyPath, destRoot, keyBuf, nextSeq, bytes);
+    writeLastSaved(keyPath, destRoot, keyBuf, nextSeq, bytes, clears);
+  } else if (clears.length) {
+    writeLastSaved(keyPath, destRoot, keyBuf, 0, Buffer.alloc(0), clears);   // #0 guards nothing: a new record, with the clears
   } else {
     clearLastSaved(keyPath, destRoot);        // nothing on the volume: a new archive starts a new record
   }
@@ -1139,7 +1211,43 @@ function rekeyManifest(destRoot, keyPath, asJson, opts = {}) {
         (journalDropped ? `, ${journalDropped} that failed their check under the old key dropped` : ''));
   }
   lines.push(`  ⚠ back up this key out-of-band: a new machine needs THIS key to verify the archive's signatures. Minting on loss re-signs but cannot reproduce a lost key (SECRETS.md redundancy).`);
-  process.stdout.write(lines.join('\n') + '\n');
+  printLines(lines);
+  return 0;
+}
+
+// --accept-rollback: the clear for `rolled-back` and nothing else (CB4). A rollback puts
+// no doubt on the key, and rolling it to clear one archive left every other archive under
+// that key signed by an old one, with its own rollback record unreadable: the next
+// rollback there would have read as a plain key change. So the key stays, and the index on
+// the volume is saved again as it stands, past both save numbers, which moves this
+// machine's record up to it and leaves every older copy behind the record.
+// With the index gone from the volume, a new empty one is saved the same way.
+function acceptRollback(destRoot, keyPath, asJson) {
+  const keyBuf = loadKey(keyPath);
+  const bytes = readManifestBytes(destRoot);
+  const before = indexState(destRoot, keyPath, keyBuf, bytes);
+  if (before.state !== 'rolled-back') {
+    throw new CcError(`refused: --accept-rollback clears a rollback and nothing else, and the archive index at ` +
+      `${destRoot} is not one (signature state: ${before.state}). Nothing was changed. ccarchive --verify says more`, 'EUNTRUSTED');
+  }
+  const chain = chainFor(keyPath, destRoot, keyBuf, before.volumeSeq);
+  // Parsed first: the index must be one a run can read, not only one that verifies.
+  const seq = chain.seq + 1;
+  const clears = [...clearsIn(readLastSaved(keyPath, destRoot, keyBuf), keyBuf),
+    { state: before.state, at: new Date().toISOString(), by: '--accept-rollback', seq }];
+  if (bytes !== null) {
+    parseManifest(bytes, destRoot);
+    signManifest(destRoot, keyBuf, bytes, seq);
+  } else saveManifestSigned(destRoot, {}, keyBuf, chain);
+  writeLastSaved(keyPath, destRoot, keyBuf, seq, readManifestBytes(destRoot), clears);
+  const result = { accepted: true, was: before.why, localSeq: before.localSeq, volumeSeq: before.volumeSeq,
+    seq, keyId: keyId(keyBuf) };
+  if (asJson) { process.stdout.write(JSON.stringify(result, null, 2) + '\n'); return 0; }
+  printLines([`cc-transcripts accept rollback → ${destRoot}`,
+    bytes === null ? `  the index was gone from the volume: a new, empty one is there now, saved as #${result.seq}`
+      : `  the index on the volume is accepted as it stands, and saved again as #${result.seq}`,
+    `  signing key ${result.keyId} is unchanged, so your other archives are not affected`,
+    `  sessions only the lost index knew are not in this one: run ccarchive, then ccarchive --audit`]);
   return 0;
 }
 
@@ -1169,7 +1277,8 @@ function untrustedIndexError(state, destRoot, keyPath, detail, rb, mode) {
     'orphan-signature': 'is missing while its signature is present — the manifest was removed',
     'rolled-back': rb ? `is older than, or not the same as, the last index this machine saved: ${rollbackSentence(rb).replace(/^manifest ROLLED BACK — /, '')}` : 'is a rollback',
   }[state] || state;
-  const clear = 'once you are satisfied the archive is intact, clear this deliberately with ccarchive --rekey --accept-unverified';
+  const clear = 'once you are satisfied the archive is intact, clear this deliberately with ccarchive ' +
+    (state === 'rolled-back' ? '--accept-rollback, which keeps the signing key' : '--rekey --accept-unverified');
   const e = mode === 'rekey'
     ? new CcError(`refused: --rekey would re-sign an index it could not verify first — the archive index ` +
         `(manifest.json) at ${destRoot} ${what} (signature state: ${state}). Nothing was changed. ` +
@@ -1181,12 +1290,27 @@ function untrustedIndexError(state, destRoot, keyPath, detail, rb, mode) {
   return e;
 }
 
+// A run with no record it can read starts one from whatever index is on the volume, so a
+// rollback made before this run is not seen. Said aloud (CB15): on an archive this machine
+// has long used, it means the record was lost or the destination is not the one it was.
+function tellNewRecord(destRoot, keyPath, keyBuf, v) {
+  if (readLastSaved(keyPath, destRoot, keyBuf)) return;
+  const damaged = lastSavedPaths(keyPath, destRoot).some((f) => fs.existsSync(f));
+  if (!damaged && v.state === 'absent') return;            // a new archive: nothing to have a record of
+  process.stderr.write(`ccarchive: ${damaged ? 'the local record of the last save of this archive cannot be checked (damaged, or written under another key)'
+    : 'there is no local record of a save of this archive'}; the rollback check starts again from ` +
+    `${v.state === 'absent' ? 'this run' : v.seq ? `save #${v.seq}, the index on the volume now` : 'the next save'}. ` +
+    `If this machine has archived here before, check that no session is missing (ccarchive --audit)\n`);
+}
+
 // Returns { manifest, keyBuf, fresh, chain }. opts: { onCorrupt, mintIfFresh }. chain
 // carries the save number forward to every save this run makes (see saveManifestSigned).
 function authenticateManifest(destRoot, keyPath, opts = {}) {
   const bytes = readManifestBytes(destRoot);
   let keyBuf = loadKey(keyPath);
+  if (opts.tighten) tightenKey(keyPath);
   const v = indexState(destRoot, keyPath, keyBuf, bytes);
+  if (opts.adopt && keyBuf && ['absent', 'verified'].includes(v.state)) tellNewRecord(destRoot, keyPath, keyBuf, v);
   if (v.state === 'absent') {
     if (!keyBuf && opts.mintIfFresh) keyBuf = mintKey(keyPath);
     return { manifest: {}, keyBuf, fresh: true, chain: chainFor(keyPath, destRoot, keyBuf, null) };
@@ -1308,6 +1432,27 @@ function processStartId(pid) {
   } catch { return null; }
 }
 
+// This machine, whatever it is called today. macOS changes its host name with the
+// network, and a dead lock of its own then read as another host's: every run refused, and
+// --clear-lock too (HD5). The hardware id does not change; only a hash of it is kept.
+// null where there is none to read, and the host name decides, as before. macOS only: a
+// Linux machine-id can be shared by cloned machines, and reading a live run on one of
+// those as ours would let two runs write one archive.
+let machine;
+function machineId() {
+  if (machine !== undefined) return machine;
+  machine = null;
+  if (process.platform === 'darwin') {
+    try {
+      const text = execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const m = /"IOPlatformUUID" = "([^"]+)"/.exec(text);
+      if (m) machine = sha256(Buffer.from(`ccarchive-machine ${m[1]}`)).slice(0, 16);
+    } catch {}
+  }
+  return machine;
+}
+
 function readLock(lp) {
   let text;
   try { text = fs.readFileSync(lp, 'utf8'); }
@@ -1323,11 +1468,12 @@ function readLock(lp) {
 //   stuck   — this host, and the holder is provably not running (pid gone, or the pid
 //             now belongs to a process that started at another time), or the lock
 //             file is unreadable (a run never writes a partial one)
-//   foreign — written on another host: its liveness cannot be checked from here
+//   foreign — written on another machine: its liveness cannot be checked from here
 function lockState(holder) {
   if (holder === null) return { state: 'free' };
   if (holder.unreadable) return { state: 'stuck', why: 'the lock file is unreadable' };
-  if (holder.host !== os.hostname()) return { state: 'foreign', why: `held on host ${holder.host}` };
+  const here = holder.host === os.hostname() || (!!holder.machine && holder.machine === machineId());
+  if (!here) return { state: 'foreign', why: `held on host ${holder.host}` };
   if (!pidAlive(holder.pid)) return { state: 'stuck', why: `pid ${holder.pid} is not running` };
   const now = processStartId(holder.pid);
   if (holder.startId && now && now !== holder.startId) {
@@ -1363,7 +1509,7 @@ function acquireLock(keyPath, destRoot, mode) {
   ensureStateDir(keyPath);
   const lp = lockPath(keyPath, destRoot);
   const now = new Date().toISOString();
-  const me = { pid: process.pid, host: os.hostname(), startId: processStartId(process.pid),
+  const me = { pid: process.pid, host: os.hostname(), machine: machineId(), startId: processStartId(process.pid),
     startedAt: now, heartbeat: now, mode, dest: realpathNearest(destRoot) };
   const tmp = `${lp}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(me, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
@@ -1471,6 +1617,12 @@ function clearLock(keyPath, destRoot, asJson) {
 // entry is vouched for. An entry from before these fields existed (legacy) is trusted
 // as signed until a run's catch-up pass has read its mirror once and recorded them, or
 // its next write (its bytes are still checked by --verify).
+//
+// ASSUMED, NOT OBSERVED (HD13): that an iCloud placeholder keeps the size and mtime of
+// the file it stands for. The one real observation on record is of the SF_DATALESS flag,
+// and the tests simulate eviction. If it is false, every evicted mirror reads as not
+// vouched for, and a session that has grown since is reported NOT ARCHIVED: loud, and
+// nothing is lost.
 function metadataAgrees(entry, st) {
   if (!entry) return false;
   if (typeof entry.gzBytes !== 'number' || typeof entry.gzMtimeMs !== 'number') return true;   // legacy
@@ -1537,16 +1689,18 @@ function verifyArchive(destRoot, asJson, materialise, keyPath, deep) {
     // key, so a scheduled verify never asks for one. --deep also opens it and checks
     // what is inside against the hash of the original.
     const sealed = store.isEncrypted(gzPath);
-    let m = sealed ? readStored(gzPath) : readMirror(gzPath);
+    const most = expectedMax(manifest[rel]);
+    let m = sealed ? readStored(gzPath) : readMirror(gzPath, most);
     if (sealed && m.ok) {
       if (sha256(m.buf) !== manifest[rel].cipherSha256) { result.mismatch.push(rel); continue; }
       if (!deep) { result.ok++; continue; }
-      m = readMirror(gzPath);
+      m = readMirror(gzPath, most);
       if (m.kind === 'locked') { locked.push({ rel, reason: m.detail }); continue; }
     }
     if (!m.ok) {
       if (m.kind === 'missing') result.missing.push(rel);
       else if (m.kind === 'offloaded') result.evicted.push(rel);
+      else if (m.kind === 'oversize') result.mismatch.push(rel);   // longer than the recorded text, so not it
       else if (m.kind === 'corrupt') result.corrupt.push({ rel, reason: m.detail });
       else result.unreadable.push({ rel, reason: m.detail });
       continue;
@@ -1574,15 +1728,12 @@ function verifyArchive(destRoot, asJson, materialise, keyPath, deep) {
   const posture = postureCounts(destRoot, manifest);
   if (posture.policy || posture.encrypted) result.encryption = { ...posture, deep: !!deep, locked };
 
-  // Signature: the manifest's own tamper-evidence. Check it only when a manifest
-  // file exists (nothing to attest otherwise). A verdict other than `verified`
-  // fails the verify — TAMPER (mismatch/key-mismatch), a legacy UNSIGNED manifest
+  // Signature: the manifest's own tamper-evidence. A verdict other than `verified`, or
+  // `absent` for an archive with no index at all, fails the verify — TAMPER (mismatch/key-mismatch), a legacy UNSIGNED manifest
   // to migrate, or an UNVERIFIABLE one (no key). None is ever a silent green.
-  const manifestExists = fs.existsSync(manifestPath(destRoot));
   const vKey = loadKey(keyPath);
-  result.signature = manifestExists
-    ? indexState(destRoot, keyPath, vKey, fs.readFileSync(manifestPath(destRoot)))
-    : (vKey ? indexRollbackOnly(destRoot, keyPath, vKey) : { state: 'absent' });
+  result.signature = indexState(destRoot, keyPath, vKey, readManifestBytes(destRoot));
+  result.accepted = clearsIn(readLastSaved(keyPath, destRoot, vKey), vKey);
   const sigFailed = result.signature.state !== 'verified' && result.signature.state !== 'absent';
 
   // An unmanifested file fails the verify: it is either injected, or archived
@@ -1594,6 +1745,10 @@ function verifyArchive(destRoot, asJson, materialise, keyPath, deep) {
   const lines = [`cc-transcripts verify → ${destRoot}`];
   const sigLine = signatureLine(result.signature, keyPath);
   if (sigLine) lines.push(sigLine);
+  for (const c of result.accepted) {
+    lines.push(`  ⚠ accepted by hand on ${String(c.at).slice(0, 10)}, when its state was ${c.state} (${c.by}): ` +
+      `what the index held then was not checked`);
+  }
   lines.push(postureLine(posture));
   if (locked.length) {
     lines.push(`  ✗ LOCKED ${locked.length} encrypted file${locked.length === 1 ? '' : 's'} could not be opened for --deep: ` +
@@ -1645,7 +1800,7 @@ function verifyArchive(destRoot, asJson, materialise, keyPath, deep) {
       ? `  ✓ every checked transcript matches its recorded sha256 (${result.evicted.length} evicted, skipped).`
       : '  ✓ every archived transcript matches its recorded sha256.');
   }
-  process.stdout.write(lines.join('\n') + '\n');
+  printLines(lines);
   return failed ? 1 : 0;
 }
 
@@ -1771,10 +1926,7 @@ function auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath) {
   const bytes = readManifestBytes(destRoot);
   const manifest = bytes === null ? {} : parseManifest(bytes, destRoot, { onCorrupt: 'throw' });
   const auditKeyPath = keyPath || resolveKeyPath(os.homedir());
-  const aKey = loadKey(auditKeyPath);
-  const signature = bytes === null
-    ? (aKey ? indexRollbackOnly(destRoot, auditKeyPath, aKey) : { state: 'absent' })
-    : indexState(destRoot, auditKeyPath, aKey, bytes);
+  const signature = indexState(destRoot, auditKeyPath, loadKey(auditKeyPath), bytes);
   const unverified = signature.state !== 'verified' && signature.state !== 'absent';
   const unreadable = [];
   const liveList = liveListWithHashes(srcRoot, unreadable);
@@ -1799,8 +1951,10 @@ function auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath) {
     if (!materialise && isDataless(gzPath)) { evicted.push({ rel, liveBytes: liveBuf.length }); continue; }
     // An encrypted copy is not opened: the signed entry's length and hash answer the same
     // question (is the archived text the start of the live one?) with no key.
-    const m = store.isEncrypted(gzPath)
-      ? (lexists(gzPath) ? { ok: true } : { ok: false, kind: 'missing' }) : readMirror(gzPath);
+    // So is one longer than both the record and the live file.
+    let m = store.isEncrypted(gzPath) ? (lexists(gzPath) ? { ok: true } : { ok: false, kind: 'missing' })
+      : readMirror(gzPath, expectedMax(manifest[rel], liveBuf.length));
+    if (m.kind === 'oversize') m = { ok: true };
     if (!m.ok) {
       // The archived copy cannot be read for comparison. An evicted placeholder the
       // flag check missed is undetermined, as above; a missing, undecompressable or
@@ -1871,7 +2025,7 @@ function auditLiveStore(srcRoot, destRoot, asJson, materialise, keyPath) {
   if (!drift && !unverified && !result.grown && !result.added && !revised && !evicted.length) {
     lines.push('  ✓ the live store matches the archive (only expected pruning).');
   }
-  process.stdout.write(lines.join('\n') + '\n');
+  printLines(lines);
   return status;
 }
 
@@ -1939,8 +2093,8 @@ function restoreTargets(manifest, srcRoot, destRoot, delta) {
       if (!lexists(gzPath) || (divergenceFromEntry(manifest[rel], liveBuf) !== 'grown' && dataKind(rel) !== 'living')) mutated.push(rel);
       continue;
     }
-    const m = readMirror(gzPath);
-    // .gz gone, undecompressable or unreadable: still drift (restoreArchive then
+    const m = readMirror(gzPath, expectedMax(manifest[rel], liveBuf.length));
+    // .gz gone, undecompressable, oversize or unreadable: still drift (restoreArchive then
     // reports the specific failure by name).
     if (!m.ok) { mutated.push(rel); continue; }
     // grown is ahead of the archive, and a living document edited since the last
@@ -1956,8 +2110,7 @@ function restoreTargets(manifest, srcRoot, destRoot, delta) {
 function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manifest: given }) {
   const manifest = given || loadManifest(destRoot);
   if (mirrorRels(manifest).length === 0) {
-    process.stderr.write(`ccarchive: nothing to restore — no manifest at ${destRoot}.\n`);
-    return 1;
+    return reportStop(`nothing to restore — no manifest at ${destRoot}.`, 'ENOMANIFEST', asJson, 1);
   }
   const rels = restoreTargets(manifest, srcRoot, destRoot, delta);
   // Without the identity an encrypted file cannot be restored: said once, before anything
@@ -1986,7 +2139,13 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
     // One bad mirror never ends the restore: name it, say why, carry on. Restore
     // deliberately reads an evicted copy (faulting it down is the point), so an
     // offload error here means macOS refused the download — reported, not fatal.
-    const m = readMirror(gzPath);
+    const m = readMirror(gzPath, expectedMax(manifest[rel]));
+    if (m.kind === 'oversize') {                 // longer than the recorded text, so not it (HL7)
+      let liveBytes = null;
+      try { liveBytes = fs.statSync(liveAbs).size; } catch {}
+      report.refused.push({ rel, reason: 'hash-mismatch', liveBytes, archivedBytes: null });
+      continue;
+    }
     if (!m.ok) {
       const reason = { missing: 'no-archive', corrupt: 'corrupt-archive', offloaded: 'offloaded',
         unreadable: 'unreadable-archive', locked: 'locked-archive' }[m.kind];
@@ -2089,7 +2248,7 @@ function restoreArchive(srcRoot, destRoot, { delta, dryRun, force, asJson, manif
   if (!report.restored.length && !report.refused.length && !report.errors.length && !ahead.length) {
     lines.push('  ✓ nothing to restore — the live store already matches the archive.');
   }
-  process.stdout.write(lines.join('\n') + '\n');
+  printLines(lines);
   return failed ? 1 : 0;
 }
 
@@ -2460,8 +2619,8 @@ function convertArchive({ destRoot, keyPath, asJson, encrypt, apply, materialise
     const gz = encrypt ? stored.buf : age.decrypt(stored.buf, ids);
     let raw = null;
     if (j.entry) {
-      raw = zlib.gunzipSync(gz);
-      if (sha256(raw) !== j.entry.sha256) throw new CcError('it does not match its signed record; left as it is (ccarchive --verify)');
+      try { raw = inflate(gz, expectedMax(j.entry)); } catch (e) { if (e.code !== 'ERR_BUFFER_TOO_LARGE') throw e; }
+      if (raw === null || sha256(raw) !== j.entry.sha256) throw new CcError('it does not match its signed record; left as it is (ccarchive --verify)');
     }
     const opens = (bytes) => (encrypt ? age.decrypt(bytes, ids) : bytes).equals(gz);
     if (j.entry ? second.has(j.rel) : lexists(j.to)) {
@@ -2521,7 +2680,7 @@ function convertArchive({ destRoot, keyPath, asJson, encrypt, apply, materialise
   for (const f of r.failed) lines.push(`  ✗ NOT CONVERTED ${f.rel}: ${f.reason}`);
   lines.push(postureLine(counts));
   if (!apply && r.toConvert) lines.push(`  To do it: ccarchive ${word.flag} --apply. It can be stopped and run again.`);
-  out(lines.join('\n') + '\n');
+  printLines(lines);
   return left ? 1 : 0;
 }
 // An index entry for the same content in its other spelling: every other field is kept.
@@ -2726,16 +2885,30 @@ function installSchedule(opts) {
   if (!t) throw new CcError(`--at needs a time as HH:MM, 24-hour (for example 03:00) — got ${JSON.stringify(c.at)}; nothing was done`, 'EUSAGE');
   const extraArgs = scheduledArgs(c.dest);
   const hhmm = `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`;
+  // A unit file and a crontab are read line by line, and neither has a way to write a
+  // line break in a word: a path with one would become two broken lines.
+  if (c.platform !== 'darwin' && [c.nodePath, c.scriptPath, ...extraArgs].some((w) => /[\r\n]/.test(w))) {
+    throw new CcError('a path in the schedule holds a line break, which neither a systemd unit nor a crontab can carry — nothing was installed or changed', 'ESCHEDULE');
+  }
+  tellSeam();
   const cron = cronLine({ nodePath: c.nodePath, scriptPath: c.scriptPath, extraArgs, hour: t.hour, minute: t.minute });
   if (c.platform === 'darwin') return installLaunchd(c, t, extraArgs, hhmm);
   if (c.platform === 'linux') return installSystemd(c, t, extraArgs, hhmm, cron);
   return unsupportedPlatform(c.platform, cron);
 }
 
+// What became of the schedule a failed install had unloaded.
+function putBack(running) {
+  return running ? 'the schedule that was there before is back and loaded'
+    : 'the file of the schedule that was there before is back, but it could NOT be loaded again, ' +
+      'so nothing is scheduled now: see ccarchive --schedule-status';
+}
+
 function installLaunchd(c, t, extraArgs, hhmm) {
   const { label, plistPath, logPath } = c.paths;
   const domain = `gui/${c.uid}`;
   const before = readPlistInfo(plistPath);
+  const oldFile = before ? fs.readFileSync(plistPath) : null;
   // Replace cleanly: unload any old copy first (a failure just means it was not loaded).
   if (before) c.run('launchctl', ['bootout', `${domain}/${label}`]);
   fs.mkdirSync(path.dirname(plistPath), { recursive: true });
@@ -2745,9 +2918,15 @@ function installLaunchd(c, t, extraArgs, hhmm) {
   }));
   const r = c.run('launchctl', ['bootstrap', domain, plistPath]);
   if (r.status !== 0) {
-    try { fs.rmSync(plistPath); } catch {}
-    throw new CcError(`launchctl could not load the schedule (exit ${r.status === null ? 'none' : r.status}) — ` +
-      `nothing was installed; the file it wrote was removed`, 'ESCHEDULE');
+    const failed = `launchctl could not load the schedule (exit ${r.status === null ? 'none' : r.status}) — nothing was installed; `;
+    if (oldFile === null) {
+      try { fs.rmSync(plistPath); } catch {}
+      throw new CcError(failed + 'the file it wrote was removed', 'ESCHEDULE');
+    }
+    // The schedule that was there was unloaded to make room: put it back (HD6).
+    writeFileAtomic(plistPath, oldFile);
+    const again = c.run('launchctl', ['bootstrap', domain, plistPath]).status === 0;
+    throw new CcError(failed + putBack(again), 'ESCHEDULE');
   }
   out(`Scheduled: ${label} runs daily at ${hhmm} local time (and not at login).\n` +
     (before && before.kind === 'login' ? '  replaced an older login-style agent, which ran at every login\n' : '') +
@@ -2765,8 +2944,8 @@ function installSystemd(c, t, extraArgs, hhmm, cron) {
       `  (cron does not catch up a run missed while the machine was off.)\n`);
     throw new CcError('no systemd user manager answered (systemctl --user) — refused; nothing was installed', 'ESCHEDULE');
   }
-  const existed = fs.existsSync(timerPath) || fs.existsSync(servicePath);
-  if (existed) c.run('systemctl', ['--user', 'disable', '--now', `${SYSTEMD_UNIT}.timer`]);
+  const oldFiles = [servicePath, timerPath].filter((p) => fs.existsSync(p)).map((p) => [p, fs.readFileSync(p)]);
+  if (oldFiles.length) c.run('systemctl', ['--user', 'disable', '--now', `${SYSTEMD_UNIT}.timer`]);
   fs.mkdirSync(unitDir, { recursive: true });
   writeFileAtomic(servicePath, systemdService({ nodePath: c.nodePath, scriptPath: c.scriptPath, extraArgs }));
   writeFileAtomic(timerPath, systemdTimer(t));
@@ -2775,8 +2954,12 @@ function installSystemd(c, t, extraArgs, hhmm, cron) {
   if (enable.status !== 0) {
     try { fs.rmSync(servicePath); } catch {}
     try { fs.rmSync(timerPath); } catch {}
-    throw new CcError(`systemctl could not enable the timer (exit ${enable.status === null ? 'none' : enable.status}) — ` +
-      `nothing was installed; the files it wrote were removed`, 'ESCHEDULE');
+    const failed = `systemctl could not enable the timer (exit ${enable.status === null ? 'none' : enable.status}) — nothing was installed; `;
+    if (!oldFiles.length) throw new CcError(failed + 'the files it wrote were removed', 'ESCHEDULE');
+    for (const [p, was] of oldFiles) writeFileAtomic(p, was);
+    const again = c.run('systemctl', ['--user', 'daemon-reload']).status === 0 &&
+      c.run('systemctl', ['--user', 'enable', '--now', `${SYSTEMD_UNIT}.timer`]).status === 0;
+    throw new CcError(failed + putBack(again), 'ESCHEDULE');
   }
   out(`Scheduled: ${SYSTEMD_UNIT}.timer runs daily at ${hhmm} local time; a run missed while the machine was off is caught up.\n` +
     `  files: ${timerPath}\n         ${servicePath}\n` +
@@ -2787,9 +2970,14 @@ function installSystemd(c, t, extraArgs, hhmm, cron) {
   return 0;
 }
 
+// With the test seam set no scheduler is asked, so what follows did not happen.
+function tellSeam() {
+  if (process.env.CCARCHIVE_SCHEDULER_LOG) out('  (test seam active: no real scheduler was asked; loaded/enabled/scheduled below is pretended)\n');
+}
+
 function scheduleStatus(opts) {
   const c = scheduleContext(opts);
-  if (process.env.CCARCHIVE_SCHEDULER_LOG) out('  (test seam active: no real scheduler was asked; loaded/enabled below are pretended)\n');
+  tellSeam();
   const { label, plistPath, logPath, timerPath, servicePath } = c.paths;
   if (c.platform === 'darwin') {
     const info = readPlistInfo(plistPath);
@@ -2828,6 +3016,7 @@ function scheduleStatus(opts) {
 
 function uninstallSchedule(opts) {
   const c = scheduleContext(opts);
+  tellSeam();
   const { label, plistPath, timerPath, servicePath } = c.paths;
   if (c.platform === 'darwin') {
     const info = readPlistInfo(plistPath);
@@ -2890,6 +3079,9 @@ function run() {
     return withLock(keyPath, destRoot, 'rekey',
       () => rekeyManifest(destRoot, keyPath, asJson, { acceptUnverified: argv.includes('--accept-unverified') }));
   }
+  if (argv.includes('--accept-rollback')) {
+    return withLock(keyPath, destRoot, 'accept-rollback', () => acceptRollback(destRoot, keyPath, asJson));
+  }
   if (argv.includes('--verify')) return verifyArchive(destRoot, asJson, materialise, keyPath, argv.includes('--deep'));
   const convert = ['--encrypt-archive', '--decrypt-archive'].find((m) => argv.includes(m));
   if (convert) {
@@ -2911,11 +3103,9 @@ function run() {
   }
 
   if (insideGitWorkTree(destRoot) && !argv.includes('--allow-repo-dest')) {
-    process.stderr.write(
-      `ccarchive: refusing to archive into a git work tree (${destRoot}) — ` +
+    return reportStop(`refusing to archive into a git work tree (${destRoot}) — ` +
       `transcripts are personal data one commit away from publication. ` +
-      `Pass --allow-repo-dest to override.\n`);
-    return 1;
+      `Pass --allow-repo-dest to override.`, 'EREPODEST', asJson, 1);
   }
   if (argv.includes('--encrypt-setup')) {
     return withLock(keyPath, destRoot, 'encrypt-setup', () => encryptSetup({ destRoot, keyPath, asJson,
@@ -2943,7 +3133,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
   // changed. A corrupt-but-authenticated manifest (only after a deliberate --rekey)
   // is set aside by a real run; a dry run warns and moves nothing.
   const auth = authenticateManifest(destRoot, keyPath,
-    { onCorrupt: dryRun ? 'warn' : 'setaside', mintIfFresh: !dryRun, adopt: !dryRun });
+    { onCorrupt: dryRun ? 'warn' : 'setaside', mintIfFresh: !dryRun, adopt: !dryRun, tighten: !dryRun });
   const manifest = auth.manifest;
   const keyBuf = auth.keyBuf;
   let manifestChanged = false;
@@ -3014,10 +3204,8 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
   // capture, not the external history file, so a moved projects/ still trips the
   // alarm even if history.jsonl is still findable.
   if (underRootCount === 0 && mirrorRels(manifest).length > 0) {
-    process.stderr.write(
-      `ccarchive: source ${srcRoot} yielded no transcripts while the archive ` +
-      `holds ${mirrorRels(manifest).length} — has the live directory moved?\n`);
-    return 1;
+    return reportStop(`source ${srcRoot} yielded no transcripts while the archive ` +
+      `holds ${mirrorRels(manifest).length} — has the live directory moved?`, 'ENOSOURCE', asJson, 1);
   }
 
   // A journal at the start proves the previous run died part way. Put back in the
@@ -3076,7 +3264,9 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
     const stored = sealed ? readStored(gzPath) : null;
     const cipher = sealed && stored.ok ? { cipherSha256: sha256(stored.buf) } : {};
     const known = !!(entry && cipher.cipherSha256 && cipher.cipherSha256 === entry.cipherSha256);
-    const m = known || (sealed && !stored.ok) ? stored : readMirror(gzPath);
+    let liveBytes = null;
+    if (liveAbs) { try { liveBytes = fs.statSync(liveAbs).size; } catch {} }
+    const m = known || (sealed && !stored.ok) ? stored : readMirror(gzPath, expectedMax(entry, liveBytes));
     if (!m.ok && m.kind === 'offloaded') { noteOffloaded(rel); return { skip: 'offloaded' }; }
     if (!m.ok && m.kind === 'missing') return { gone: true };
     if (!m.ok && (m.kind === 'unreadable' || (m.kind === 'locked' && !entry))) {
@@ -3103,7 +3293,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
         return { ok: true };
       }
     }
-    const reason = h === null && m.kind !== 'locked' ? 'corrupt'
+    const reason = h === null && !['locked', 'oversize'].includes(m.kind) ? 'corrupt'
       : !entry ? (liveAbs ? 'no-entry-differs-from-live' : 'no-entry-no-live-copy')
         : (liveAbs ? 'disagrees-with-entry-differs-from-live' : 'disagrees-with-entry-no-live-copy');
     const movedTo = dryRun ? null : moveUntrusted(destRoot, rel, stamp, gzPath);
@@ -3446,9 +3636,12 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
       : `  ${humanBytes(report.bytesGz)} written (from ${humanBytes(report.bytesRaw)} raw)`);
   }
   if (report.versionsKept.length) {
+    const forced = report.versionsKept.filter((v) => dataKind(v.rel) !== 'living').length;
+    const living = report.versionsKept.length - forced;
+    const what = [living ? `${forced ? `${living} of ` : ''}living documents (memory notes, subagent metadata) that changed other than by appending` : '',
+      forced ? `${living ? `${forced} of ` : ''}transcripts or other append-only records replaced by --force` : ''].filter(Boolean).join(', ');
     lines.push(`  ${report.versionsKept.length} version${report.versionsKept.length === 1 ? '' : 's'} ` +
-      `${dryRun ? 'would be kept' : 'kept'}: living documents (memory notes, subagent metadata) that changed ` +
-      `other than by appending — the previous copy is under ${VERSIONS_DIR}/, the new one is current`);
+      `${dryRun ? 'would be kept' : 'kept'}: ${what} — the previous copy is under ${VERSIONS_DIR}/, the new one is current`);
   }
   for (const a of report.anomalies) {
     const what = a.kind === 'shrunk'
@@ -3532,7 +3725,7 @@ function archiveRun({ srcRoot, destRoot, keyPath, dryRun, force, asJson, lock, p
       `above need${failed === 1 ? 's' : ''} a person — the rest of the run completed; ` +
       `exiting non-zero so it is not missed`);
   }
-  process.stdout.write(lines.join('\n') + '\n');
+  printLines(lines);
   return failed ? 1 : 0;
 }
 
@@ -3576,7 +3769,7 @@ function recoverFromJournal(jp, keyBuf, destRoot, manifest, report, noteOffloade
       }
       if (!kst.isFile()) { summary.notAdopted.push({ rel, reason: 'not a regular file' }); continue; }
       if (isDataless(gzPath)) { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
-      const km = sealed ? readStored(gzPath) : readMirror(gzPath);
+      const km = sealed ? readStored(gzPath) : readMirror(gzPath, expectedMax(null, null, recs));
       if (!km.ok) {
         if (km.kind === 'offloaded') { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
         if (km.kind !== 'missing') summary.notAdopted.push({ rel, reason: km.kind });
@@ -3608,7 +3801,7 @@ function recoverFromJournal(jp, keyBuf, destRoot, manifest, report, noteOffloade
     // recorded it before the run died): nothing to repair, nothing to read.
     if (entry && typeof entry.gzBytes === 'number' && metadataAgrees(entry, st)) continue;
     if (isDataless(gzPath)) { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
-    const m = sealed ? readStored(gzPath) : readMirror(gzPath);
+    const m = sealed ? readStored(gzPath) : readMirror(gzPath, expectedMax(entry, null, recs));
     if (!m.ok) {
       if (m.kind === 'offloaded') { pending.push(...recs); summary.pending++; noteOffloaded(rel); continue; }
       if (m.kind !== 'missing') summary.notAdopted.push({ rel, reason: m.kind });
@@ -3652,13 +3845,14 @@ function reportFatal(e, asJson) {
   const detail = e instanceof CcError ? e.message
     : isOffloadError(e) ? `${e.syscall || 'read'} failed on an iCloud-offloaded file (${e.path || 'path unknown'}) — nothing was changed`
     : (e && e.message ? e.message : String(e));
-  const message = detail.split('\n')[0];
-  process.stderr.write(`ccarchive: ${message}\n`);
-  if (asJson) {
-    process.stdout.write(JSON.stringify({ error: message, code, ...(e && e.state ? { state: e.state } : {}) },
-      null, 2) + '\n');
-  }
-  return 2;
+  return reportStop(detail.split('\n')[0], code, asJson, 2, e && e.state ? { state: e.state } : {});
+}
+// A stop before there is a report to print: one line on stderr and, under --json, the same
+// in an object on stdout, so a machine caller never gets an empty document (HD12).
+function reportStop(message, code, asJson, status, more = {}) {
+  process.stderr.write(`ccarchive: ${oneLine(message)}\n`);
+  if (asJson) process.stdout.write(JSON.stringify({ error: message, code, ...more }, null, 2) + '\n');
+  return status;
 }
 
 if (require.main === module) {
@@ -3689,5 +3883,5 @@ module.exports = {
   parseArgs, authenticateManifest, readManifestBytes, parseManifest, UNTRUSTED_DIR, isReservedRel,
   stateDir, destId, journalPath, lockPath, appendJournal, readJournal, rewriteJournal, journalMacFor,
   policyOf, postureCounts, encryptionNotePath, mirrorPathFor, currentMirror, listArchivedFiles, entryKeys,
-  processStartId, readLock, lockState, acquireLock, releaseLock, heartbeatLock, metadataAgrees, moveUntrusted,
+  processStartId, machineId, acceptRollback, oneLine, expectedMax, readLock, lockState, acquireLock, releaseLock, heartbeatLock, metadataAgrees, moveUntrusted,
 };

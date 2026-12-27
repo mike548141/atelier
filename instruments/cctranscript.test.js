@@ -498,6 +498,16 @@ test('statFlagsBatch: more paths than one chunk still all resolve', { skip: proc
   assert.equal(cc.statFlagsBatch(files).size, 850);
 });
 
+test('--from-archive lists sessions only, never what ccarchive keeps in its own four folders (160/670 HD11)', () => {
+  const { dest } = makeArchive();
+  for (const area of ['_external', '_untrusted', '_anomalies', '_versions']) {
+    fs.mkdirSync(path.join(dest, area));
+    fs.writeFileSync(path.join(dest, area, `${UUID(7)}.jsonl.gz`), zlib.gzipSync('{}\n'));
+  }
+  const j = JSON.parse(execFileSync('node', [SCRIPT, '--json', '--list', '--all', '--dest', dest], { encoding: 'utf8' }));
+  assert.deepEqual(j.map((s) => s.id), [ARCHIVE_UUID]);
+});
+
 test('statFlagsBatch: a path that begins with a dash is a path, and does not lose its chunk', { skip: process.platform !== 'darwin' }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cctranscript-dash-'));
   const good = path.join(dir, 'good.jsonl.gz');

@@ -51,3 +51,23 @@
       version, so a rollback is refused or flagged; key rotation verifies the old
       signature first (HD2, HD3). HD4–HD16 are not yet approved.
       ✅ HD1–HD3 applied 2026-11-09 by queue run 722ac2e2: a local save record refuses or flags a rollback; `--rekey` verifies first; HD2 by the narrower option. HD4–HD16 are not yet approved. Cold pass `160/1240`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): HD4 — a test stops a save
+        at each rename in turn and the index verifies every time. HD5 — on a Mac the lock
+        also carries a hash of the hardware id, so a dead lock of this machine under a
+        changed host name is stuck, not another host's; LOCK says the lock is per machine,
+        and one machine should write an archive. HD6 — a failed re-install puts the old
+        schedule back, loads it, and says whether that worked. HD7 — a mirror is unpacked
+        only to the longest length that could still be right. HD8 — every report goes out
+        through one escaper. HD10 — a run closes a signing key other accounts can open, and
+        says so. HD12 — the early stops give `--json` an object, a `--restore` with no index
+        included. HD13 (a) — INTEGRITY states it. HD14 — `stat` takes `--` (with `160/440`
+        CP2), a key that is not all hex is refused, a path with a line break is refused for
+        systemd and cron, installing says when the test seam is on, and the doubled prefix
+        is gone. HD15 — the version line names transcripts `--force` replaced. Re-check
+        owed, in a drain he orders.
+      - Already fixed: HD11 — the reserved list has one home, `ccstore.js`; the missing
+        `cctranscript` test is added. Not landed: HD13 (b), one look at a real evicted
+        mirror, because this run may not touch the real archive; the assumption is stated
+        beside the code that rests on it. Left as it is in HD7: the second copy of a file
+        (`160/2240` EAR2 and EAR10 are about that same step) is still read to its end, under
+        a 2 GiB ceiling.

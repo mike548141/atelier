@@ -1,4 +1,4 @@
-.TH CCARCHIVE 1 "2026-12-14" "atelier instruments" "User Commands"
+.TH CCARCHIVE 1 "2026-12-27" "atelier instruments" "User Commands"
 .SH NAME
 ccarchive \- durably preserve every Claude Code transcript, word for word
 .SH SYNOPSIS
@@ -22,6 +22,10 @@ ccarchive \- durably preserve every Claude Code transcript, word for word
 .br
 .B ccarchive \-\-rekey
 .RI [ \-\-accept\-unverified ]
+.RI [ \-\-dest
+.IR dir ]
+.br
+.B ccarchive \-\-accept\-rollback
 .RI [ \-\-dest
 .IR dir ]
 .br
@@ -336,6 +340,16 @@ and
 .B TRUST
 below.
 .TP
+.B \-\-accept\-rollback
+Accept the index on the volume after a rollback was reported and you have looked
+into it (see
+.BR SIGNING ,
+Rollback). It saves that index again as it stands, with a save number past both,
+and leaves the signing key alone, so another archive under the same key keeps
+its own check. With the index gone from the volume it saves a new empty one. It
+clears a rollback and nothing else: an index in any other state is refused, exit
+2.
+.TP
 .B \-\-accept\-unverified
 With
 .BR \-\-rekey :
@@ -599,7 +613,11 @@ enable lingering; that is a machine-wide choice for you to make.
 If
 .B systemctl \-\-user
 cannot be reached, the installer refuses (exit status 2), installs nothing, and
-prints a crontab line to paste yourself. Cron does not catch up a missed run.
+prints a crontab line to paste yourself. Cron does not catch up a missed run. A
+path that holds a line break is refused: neither file can carry one.
+.SS If installing fails
+The schedule that was there before is put back and loaded again, and the message
+says whether that worked.
 .SS Other platforms
 Refused with exit status 2; nothing is written.
 .SS Environment
@@ -643,7 +661,9 @@ file, or
 .B corrupt
 file (one that will not decompress at all: bit rot, a truncated copy, a file
 that
-is not gzip), and exiting non-zero if the archive does not verify. A corrupt or
+is not gzip). A mirror is unpacked only as far as the length recorded for it, so
+a small file planted to unpack to gigabytes is a mismatch, not a crash. The
+check exits non-zero if the archive does not verify. A corrupt or
 otherwise unreadable mirror is named and the check carries on with the next
 file;
 it never ends the verify. The manifest tracks
@@ -727,7 +747,10 @@ The mirror image \(em a source restored from backup with an
 modification time \(em is silently left un-archived, since the archived copy is
 newer;
 .B \-\-audit
-shows it. For the same reason the run's own summary line says
+shows it. So does a rewrite that kept the file's modification time: a run does
+not read a file whose time has not moved, and only
+.B \-\-audit
+compares the bytes. For the same reason the run's own summary line says
 .B unchanged by modification time :
 that count is the files whose time is not newer than their mirror's, and it
 reads no content, so a live file edited without moving its time is in it.
@@ -886,7 +909,8 @@ or a dry run refuses it (exit 2, nothing changed), and
 and
 .B \-\-audit
 report it and exit 1. So does a volume whose index and signature are both gone
-when this machine has kept a record of saving one. A volume
+when this machine has kept a record of saving one. A signature left with no
+index beside it is reported as that, and fails both checks too. A volume
 .I ahead
 of the record is not a rollback (another machine saved, or this one died before
 keeping its record), and a machine with no record, or a signature from before
@@ -898,7 +922,16 @@ or its signature, whether another machine ran an older
 .B ccarchive
 on the archive, and whether any recent session is missing. Once you are
 satisfied, clear it with
-.BR "\-\-rekey \-\-accept\-unverified" .
+.BR \-\-accept\-rollback ,
+which keeps the key: a rollback puts no doubt on it, and rolling the key would
+blind the check on every other archive under it. A clear, this one or
+.BR "\-\-rekey \-\-accept\-unverified" ,
+is kept in the local record with its date and the state it cleared, and every
+later
+.B \-\-verify
+prints it; it does not change the exit status. An ordinary run that finds no
+local record it can read starts one from the index on the volume, and says so on
+standard error.
 It does not guard a machine whose own state directory is lost or written to.
 .PP
 The manifest and its signature are two files, and a write cannot replace both at
@@ -940,6 +973,9 @@ without a Keychain prompt (a file is chosen over the macOS Keychain precisely
 because background contexts cannot reliably reach the Keychain, and this key
 guards tamper-evidence, not a confidential value). It is
 minted at first use with 32 bytes of entropy \(em never a hand-composed value.
+A key file copied in by hand that other accounts can open is set to
+.B 0600
+by the next run that writes, which says so; one that is not all hex is refused.
 .PP
 .B Rotation.
 The key is re-mintable at will:
@@ -1262,7 +1298,10 @@ evicted, the replacement waits and is reported
 A living document with no recorded length is kept as a version, which needs no
 read.
 .SH LOCK
-One run at a time per archive. An ordinary run,
+One run at a time per archive, on this machine. The lock is kept beside the
+signing key, not in the archive, so it cannot keep out a run on another machine
+that writes the same destination: let one machine write an archive. An ordinary
+run,
 .B \-\-restore
 and
 .B \-\-rekey
@@ -1274,7 +1313,8 @@ and any
 .BR \-\-dry\-run )
 take none. The lock is a small file beside the signing key (see
 .BR FILES ),
-created whole in one step, recording the holder's pid, host, the start time of
+created whole in one step, recording the holder's pid, host, a hash of this
+Mac's hardware id (its host name can change with the network), the start time of
 that process (so a pid the system later hands to another process is not mistaken
 for the holder), when the run started, and a heartbeat refreshed at every
 checkpoint. A second run refuses, exit 2, naming the holder.
@@ -1285,8 +1325,8 @@ tells
 .B held
 by a live run since a given time, or
 .B "STUCK: holder not running"
-(exit 1). A lock is stuck when it was taken on this host and its process is no
-longer running, or its pid now belongs to a process that started at another
+(exit 1). A lock is stuck when it was taken on this machine and its process is
+no longer running, or its pid now belongs to a process that started at another
 time.
 .B ccarchive \-\-clear\-lock
 clears a stuck lock, and refuses while the holder is alive. A run that finds a
@@ -1812,7 +1852,8 @@ waits on an evicted mirror. See
 .I ~/.claude/ccarchive\-state/<id>.last
 The local record of the last save this machine made to one destination: its
 save number, the sha256 of the manifest and the time, signed with the signing
-key. Mode 0600, beside the journal. What makes a rolled-back index detectable;
+key, and every index that was accepted by hand. Mode 0600, beside the journal.
+What makes a rolled-back index detectable;
 see
 .BR SIGNING .
 Each save writes it twice: under an id from the destination as given, and under
@@ -1908,7 +1949,10 @@ means the command finished and found something that needs a person.
 means it could not finish: one clean line on standard error, or a structured
 error object under
 .BR \-\-json ,
-and no stack trace.
+and no stack trace. A stop before the work starts gives that same object with
+exit 1 where the list below says so. In a report for a person, control
+characters in a file's name are shown escaped, so a name cannot print a line of
+its own.
 .PP
 An ordinary run exits
 .B 1
@@ -1973,7 +2017,9 @@ file (kept copies are checked too), or a manifest signature that is not
 .BR MISMATCH ,
 a different-key signature, an
 .B unsigned
-manifest, or an
+manifest, a
+.B rolled\-back
+one, a signature whose manifest is gone, or an
 .B unverifiable
 one (no key). See
 .BR SIGNING .

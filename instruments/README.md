@@ -672,7 +672,8 @@ that cleanup:
   index (an older manifest and signature put back, which would otherwise verify)
   is caught by a save number in the signature, checked against a small local
   record of the last save this machine made; a sync fault looks the same, so the
-  message says what to check. `--verify` fails
+  message says what to check. `--accept-rollback` is the clear for that one state:
+  it keeps the key, so your other archives keep their own check. `--verify` fails
   **safe and honest**, never green on doubt: it separates a `MISMATCH` (tamper) from
   a `different-key` signature, an `unsigned` manifest (migrate), and an
   `unverifiable` one (no key here). What it does **not** stop: a tamperer who also

@@ -425,6 +425,39 @@ test('macOS install: if launchctl refuses, nothing is left installed and the run
   assert.ok(!fs.existsSync(cc.schedulePaths(e.home).plistPath));
 });
 
+test('HD6: a failed re-install puts the schedule that was there back, and says whether it is loaded', () => {
+  for (const platform of ['darwin', 'linux']) {
+    for (const loadsAgain of [true, false]) {
+      const e = schedEnv();
+      const o = { platform, home: e.home, nodePath: SCHED_NODE, scriptPath: SCHED_SCRIPT, uid: 1 };
+      withSeam(e, () => cc.installSchedule({ ...o, at: '03:00' }));
+      const p = cc.schedulePaths(e.home);
+      const files = platform === 'darwin' ? [p.plistPath] : [p.servicePath, p.timerPath];
+      const was = files.map((f) => fs.readFileSync(f, 'utf8'));
+      let starts = 0;
+      const run = (cmd, args) => ({ stdout: '', status: args.includes('bootstrap') || args.includes('enable')
+        ? (++starts === 1 || !loadsAgain ? 5 : 0) : 0 });
+      assert.throws(() => withSeam(e, () => cc.installSchedule({ ...o, at: '05:15', run })),
+        (err) => err instanceof cc.CcError && /nothing was installed/.test(err.message) &&
+          (loadsAgain ? /is back and loaded/ : /could NOT be loaded again/).test(err.message));
+      assert.deepEqual(files.map((f) => fs.readFileSync(f, 'utf8')), was, `${platform}: the old files are back`);
+      assert.equal(starts, 2);
+    }
+  }
+});
+
+test('HD14: a path with a line break is refused where the schedule is read line by line; the seam says it is one', () => {
+  for (const platform of ['linux', 'freebsd']) {
+    const e = schedEnv();
+    assert.throws(() => withSeam(e, () => cc.installSchedule({ platform, home: e.home, nodePath: SCHED_NODE,
+      scriptPath: '/a\nb/ccarchive' })), /holds a line break/);
+    assert.ok(!fs.existsSync(cc.schedulePaths(e.home).unitDir));
+  }
+  const e = schedEnv();
+  const { stdout } = withSeam(e, () => cc.installSchedule({ platform: 'darwin', home: e.home, nodePath: SCHED_NODE, scriptPath: SCHED_SCRIPT, uid: 1 }));
+  assert.match(stdout, /test seam active: no real scheduler was asked/);
+});
+
 const OLD_STYLE_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>com.ccarchive.archive</string>
@@ -1430,6 +1463,7 @@ test('contract: the closed caveat — a rewritten .gz AND a matching manifest ha
   fs.writeFileSync(path.join(dest, rel + '.gz'), zlib.gzipSync(forged));
   const mf = cc.loadManifest(dest);
   mf[rel].sha256 = cc.sha256(forged);                        // hash now matches the forgery
+  mf[rel].rawBytes = forged.length;                          // and so does the length beside it (HD7)
   cc.saveManifest(dest, mf);                                 // …but the tamperer can't re-sign
   const r = runCli('--verify', '--dest', dest, '--json');
   assert.equal(r.status, 1, 'the signature catches what the hash cannot');
@@ -1516,6 +1550,113 @@ test('contract: --rekey with no manifest yet still mints a ready key (exit 0)', 
   assert.equal(rk.status, 0);
   assert.equal(JSON.parse(rk.stdout).manifestSigned, false);
   assert.ok(fs.existsSync(key), 'the key is minted even without a manifest to sign');
+});
+
+test('HD10, HD14: a run closes a signing key other accounts could read; a key that is not all hex is refused, once named', () => {
+  const { src, dest } = makeTree();
+  const key = freshKeyFile();
+  fs.writeFileSync(key, 'ab'.repeat(32) + '\n');
+  fs.chmodSync(key, 0o644);
+  const v = runCliKey(key, '--dry-run', '--source', src, '--dest', dest);
+  assert.equal(fs.statSync(key).mode & 0o777, 0o644, 'a dry run changes nothing');
+  assert.equal(v.status, 0);
+  const r = runCliKey(key, '--source', src, '--dest', dest);
+  assert.equal(r.status, 0);
+  assert.equal(fs.statSync(key).mode & 0o777, 0o600);
+  assert.match(r.stderr, /could open the signing key .*mode 0644\); it is now 0600/);
+  assert.equal(runCliKey(key, '--source', src, '--dest', dest).stderr.includes('signing key'), false, 'said once');
+  fs.writeFileSync(key, 'abcdzz' + 'ab'.repeat(29));             // Buffer.from would read two bytes
+  const bad = runCliKey(key, '--verify', '--dest', dest);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /^ccarchive: the signing key at .* is empty or not hex/);
+});
+
+test('HD7: a small file that unpacks to hundreds of MB is not unpacked to be judged', () => {
+  const { src, dest } = makeTree();
+  const key = freshKeyFile();
+  assert.equal(runCliKey(key, '--source', src, '--dest', dest).status, 0);
+  const bomb = zlib.gzipSync(Buffer.alloc(256 * 1024 * 1024));
+  assert.ok(bomb.length < 1024 * 1024);
+  fs.writeFileSync(path.join(dest, '-repo-b', 'planted.jsonl.gz'), bomb);        // no entry, no live copy
+  fs.writeFileSync(path.join(dest, REL_B + '.gz'), bomb);                        // over an indexed mirror
+  // Peak memory of the child itself, read as it exits.
+  const probe = path.join(path.dirname(key), 'peak.js');
+  fs.writeFileSync(probe, "process.on('exit', () => require('fs').writeFileSync(process.env.PEAK_OUT, String(process.resourceUsage().maxRSS)));");
+  const peak = (...args) => {
+    const at = path.join(path.dirname(key), 'peak.txt');
+    const r = spawnSync('node', ['-r', probe, SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, CCARCHIVE_KEYFILE: key, PEAK_OUT: at } });
+    return { ...r, mb: Number(fs.readFileSync(at, 'utf8')) / 1024 };
+  };
+  const v = peak('--verify', '--json', '--dest', dest);
+  assert.deepEqual(JSON.parse(v.stdout).mismatch, [REL_B], 'longer than the record is a mismatch, as it was');
+  const r = peak('--json', '--source', src, '--dest', dest);
+  assert.equal(r.status, 1);
+  assert.deepEqual(JSON.parse(r.stdout).setAside.map((s) => [s.rel, s.reason]).sort(), [
+    [REL_B, 'disagrees-with-entry-differs-from-live'], [path.join('-repo-b', 'planted.jsonl'), 'no-entry-no-live-copy']].sort());
+  // A bare node is about 45 MB; the planted text alone is 256.
+  for (const x of [v, r]) assert.ok(x.mb < 230, `peak ${x.mb} MB`);
+  // The longest text that is still right is read: the record's own length, exactly.
+  const m = cc.loadManifest(dest)[REL_B];
+  assert.equal(cc.readMirror(path.join(dest, REL_B + '.gz'), m.rawBytes).ok, true);
+  assert.equal(cc.readMirror(path.join(dest, REL_B + '.gz'), m.rawBytes - 1).kind, 'oversize');
+  assert.equal(cc.expectedMax({ sha256: 'x' }, 5), 2 ** 31 - 1, 'an entry with no recorded length is never cut short');
+  assert.equal(cc.expectedMax({ rawBytes: 3 }, 5), 5);
+  assert.equal(cc.expectedMax(null, null, [{ rawBytes: 7 }, { rawBytes: 9 }]), 9);
+  assert.equal(cc.expectedMax(null, null, [{ rawBytes: 7 }, {}]), 2 ** 31 - 1);
+  assert.equal(cc.expectedMax(null, null, [{ rawBytes: -1 }]), 2 ** 31 - 1, 'a kept version of an entry with no length');
+  assert.equal(cc.expectedMax(null, null), 64 * 1024 * 1024);
+});
+
+test('HD8: a file name cannot print a line of its own in a report', () => {
+  const { src, dest } = makeTree();
+  const evil = '-repo-b\n  ✓ every archived transcript matches its recorded sha256.\x1b[2K';
+  fs.mkdirSync(path.join(src, evil));
+  fs.writeFileSync(path.join(src, evil, 'u.jsonl'), '{"a":1}\n{"b":2}\n');
+  const args = ['--source', src, '--dest', dest];
+  assert.equal(runCli(...args).status, 0);
+  const later = new Date(Date.now() + 5000);
+  fs.writeFileSync(path.join(src, evil, 'u.jsonl'), '{"z":9}\n');
+  fs.utimesSync(path.join(src, evil, 'u.jsonl'), later, later);
+  const run = runCli(...args);
+  assert.equal(run.status, 1);
+  fs.writeFileSync(path.join(dest, evil, 'u.jsonl.gz'), 'not gzip');
+  for (const out of [run.stdout, runCli('--verify', '--dest', dest).stdout, runCli('--audit', ...args).stdout]) {
+    assert.match(out, /-repo-b\\n  ✓ every archived/, 'the name is shown, escaped');
+    assert.doesNotMatch(out, /^  ✓ every archived transcript matches/m);
+    assert.doesNotMatch(out, /\x1b/);
+  }
+});
+
+test('HD12: a refusal before the run starts still gives --json an object', () => {
+  const { dir, src, dest } = makeTree();
+  assert.equal(runCli('--source', src, '--dest', dest).status, 0);
+  const empty = path.join(dir, 'moved');
+  fs.mkdirSync(empty);
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  for (const [code, args] of [
+    ['ENOSOURCE', ['--source', empty, '--dest', dest]],
+    ['EREPODEST', ['--source', src, '--dest', path.join(repo, 'archive')]],
+    ['ENOMANIFEST', ['--restore', '--source', src, '--dest', path.join(dir, 'nothing')]],
+  ]) {
+    const r = runCli('--json', ...args);
+    assert.equal(r.status, 1, code);
+    const j = JSON.parse(r.stdout);
+    assert.equal(j.code, code);
+    assert.ok(r.stderr.endsWith(`ccarchive: ${j.error}\n`), r.stderr);
+  }
+});
+
+test('HD15: the version line says when a kept version is of a transcript --force replaced', () => {
+  const { src, dest } = makeTree();
+  assert.equal(runCli('--source', src, '--dest', dest).status, 0);
+  const later = new Date(Date.now() + 5000);
+  const live = path.join(src, REL_B);
+  fs.writeFileSync(live, '{"rewritten":true}\n');
+  fs.utimesSync(live, later, later);
+  const { stdout } = runCli('--force', '--source', src, '--dest', dest);
+  assert.match(stdout, /1 version kept: transcripts or other append-only records replaced by --force —/);
+  assert.doesNotMatch(stdout, /living documents/);
 });
 
 test('the signing key is minted mode 0600 (readable only by its owner)', () => {
@@ -2966,6 +3107,20 @@ test('contract: a lock taken on another host cannot be judged from here: reporte
   } finally { fs.rmSync(lp, { force: true }); }
 });
 
+test('HD5: a dead lock of this machine under another host name is stuck, not foreign', { skip: process.platform !== 'darwin' }, () => {
+  const { src, dest } = makeTree();
+  const key = process.env.CCARCHIVE_KEYFILE;
+  assert.match(cc.machineId(), /^[0-9a-f]{16}$/);
+  const mine = { host: 'some-other-name.invalid', machine: cc.machineId() };
+  writeLock(key, dest, liveHolder({ ...mine, pid: deadPid(), startId: 'a start that is over' }));
+  assert.equal(JSON.parse(runCli('--lock-status', '--json', '--dest', dest).stdout).state, 'stuck');
+  assert.equal(runCli('--source', src, '--dest', dest).status, 0, 'a run clears it and goes on');
+  // Still running: held, whatever the machine is called now.
+  assert.equal(cc.lockState(liveHolder(mine)).state, 'held');
+  // Another machine's id is another machine.
+  assert.equal(cc.lockState(liveHolder({ host: 'some-other-name.invalid', machine: '0'.repeat(16), pid: deadPid() })).state, 'foreign');
+});
+
 test('acquireLock writes a whole 0600 lock; the heartbeat refreshes only a lock still ours; release removes it', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccarchive-lk-'));
   const key = path.join(dir, 'k.key');
@@ -3489,6 +3644,31 @@ test('contract: a kill between replacing the manifest and its signature leaves a
   assert.equal(cc.verifySignature(fs.readFileSync(cc.manifestPath(dest)), cc.loadSig(dest), keyBuf).state, 'verified');
 });
 
+test('MC4/HD4: a stop at any rename of a save leaves an index that verifies', () => {
+  const { src, dest } = makeTree();
+  const key = freshKeyFile();
+  runCliKey(key, '--json', '--source', src, '--dest', dest);
+  const keyBuf = cc.loadKey(key);
+  const real = fs.renameSync;
+  let stops = 0;
+  for (let at = 1; ; at++) {
+    const mf = cc.loadManifest(dest);
+    mf[REL_B].archivedAt = `edited by the save stopped at rename ${at}`;
+    const seq = cc.signatureSeq(cc.loadSig(dest), keyBuf, fs.readFileSync(cc.manifestPath(dest)));
+    let n = 0;
+    fs.renameSync = (...a) => { if (++n === at) throw new Error('stopped here'); return real(...a); };
+    let stopped = false;
+    try { cc.saveManifestSigned(dest, mf, keyBuf, { keyPath: key, seq: seq || at }); } catch (e) {
+      assert.match(e.message, /stopped here/);
+      stopped = true;
+    } finally { fs.renameSync = real; }
+    assert.equal(cc.checkManifestSignature(dest, fs.readFileSync(cc.manifestPath(dest)), keyBuf).state, 'verified', `rename ${at}`);
+    if (!stopped) break;
+    stops++;
+  }
+  assert.ok(stops >= 3, 'the pending signature, the manifest and the signature are three renames');
+});
+
 test('contract: a pending signature that does not match the manifest is not accepted', () => {
   const { src, dest } = makeTree();
   const key = freshKeyFile();
@@ -3631,7 +3811,7 @@ test('HD1: a rolled-back manifest and signature pair is refused by runs and flag
   assert.match(human, /ROLLED BACK/);
   assert.match(human, /sync fault/, 'a sync fault can raise this, and the message says so');
   assert.match(human, /iCloud Drive has finished syncing/, 'and says what to check first');
-  assert.match(human, /ccarchive --rekey --accept-unverified/);
+  assert.match(human, /ccarchive --accept-rollback/);
   const a = runCliKey(key, '--audit', '--source', src, '--dest', dest, '--json');
   assert.equal(a.status, 1, 'an audit against a rolled-back index is not an all-clear');
   assert.equal(JSON.parse(a.stdout).signature.state, 'rolled-back');
@@ -3665,6 +3845,140 @@ test('HD1: --rekey will not clear a rollback unasked; --accept-unverified does, 
   assert.equal(runCliKey(key, '--verify', '--dest', dest).status, 0, 'the accepted index is the new baseline');
   assert.equal(runCliKey(key, '--json', '--source', src, '--dest', dest).status, 0);
   assert.ok(sigOf(dest).seq > 2, 'the save number carried on past the record, never back to 1');
+});
+
+test('CB4: --accept-rollback clears a rollback and leaves the key, so a second archive keeps its own check', () => {
+  // Two archives under one key, both rolled back.
+  const { src, dest, key, older } = twoSaves();
+  const other = makeTree();
+  const save = () => assert.equal(runCliKey(key, '--json', '--source', other.src, '--dest', other.dest).status, 0);
+  save();
+  const olderOther = { m: fs.readFileSync(cc.manifestPath(other.dest)), s: fs.readFileSync(path.join(other.dest, 'manifest.json.sig')) };
+  fs.writeFileSync(path.join(other.src, '-repo-b', 'uuid3.jsonl'), '{"later":"session"}\n');
+  save();
+  putBack(dest, older);
+  fs.rmSync(path.join(dest, '-repo-b', 'uuid3.jsonl.gz'));
+  putBack(other.dest, olderOther);
+  const keyBefore = fs.readFileSync(key, 'utf8');
+  const stateOf = (d) => JSON.parse(runCliKey(key, '--verify', '--dest', d, '--json').stdout).signature.state;
+  const ok = runCliKey(key, '--accept-rollback', '--dest', dest, '--json');
+  assert.equal(ok.status, 0, ok.stderr);
+  const j = JSON.parse(ok.stdout);
+  assert.deepEqual([j.was, j.volumeSeq, j.localSeq, j.seq], ['older', 1, 2, 3], 'saved past the record');
+  assert.equal(fs.readFileSync(key, 'utf8'), keyBefore, 'the key is the same key');
+  assert.equal(stateOf(dest), 'verified');
+  assert.equal(stateOf(other.dest), 'rolled-back', 'the other archive still says what happened to it');
+  assert.equal(runCliKey(key, '--json', '--source', src, '--dest', dest).status, 0, 'and runs go on');
+  putBack(dest, older);
+  assert.equal(stateOf(dest), 'rolled-back', 'the accepted copy cannot itself be put back');
+});
+
+test('CB25: a clear by hand is kept in the local record, across saves and rolls, and --verify says so', () => {
+  const { src, dest, key, older } = twoSaves();
+  const accepted = () => JSON.parse(runCliKey(key, '--verify', '--dest', dest, '--json').stdout).accepted;
+  assert.deepEqual(accepted(), [], 'a known zero');
+  putBack(dest, older);
+  assert.equal(runCliKey(key, '--accept-rollback', '--dest', dest).status, 0);
+  fs.writeFileSync(path.join(src, '-repo-b', 'uuid5.jsonl'), '{"later":"yet"}\n');
+  assert.equal(runCliKey(key, '--json', '--source', src, '--dest', dest).status, 0);
+  assert.deepEqual(accepted().map((c) => [c.state, c.by, c.seq]), [['rolled-back', '--accept-rollback', 3]]);
+  fs.appendFileSync(cc.manifestPath(dest), ' ');
+  assert.equal(runCliKey(key, '--rekey', '--accept-unverified', '--dest', dest).status, 0);
+  assert.equal(runCliKey(key, '--rekey', '--dest', dest).status, 0, 'an ordinary roll keeps the list and adds nothing');
+  assert.deepEqual(accepted().map((c) => c.state), ['rolled-back', 'tampered']);
+  const v = runCliKey(key, '--verify', '--dest', dest);
+  assert.equal(v.status, 0, 'it is told, not failed');
+  assert.match(v.stdout, /accepted by hand on \d{4}-\d{2}-\d{2}, when its state was tampered \(--rekey --accept-unverified\)/);
+  // An edited list is dropped, and the rollback record beside it still counts.
+  for (const f of cc.lastSavedPaths(key, dest)) {
+    const r = JSON.parse(fs.readFileSync(f, 'utf8'));
+    r.cleared[0].state = 'nothing';
+    fs.writeFileSync(f, JSON.stringify(r));
+  }
+  assert.deepEqual(accepted(), []);
+  assert.ok(cc.readLastSaved(key, dest, cc.loadKey(key)));
+  // With the index gone too, the clear is still on record, and the next run starts at #1.
+  fs.rmSync(cc.manifestPath(dest));
+  assert.equal(runCliKey(key, '--rekey', '--accept-unverified', '--dest', dest).status, 0);
+  assert.deepEqual(accepted().map((c) => c.state), ['orphan-signature']);
+});
+
+test('CB15: a run that starts the local record again says so, and a new archive does not', () => {
+  const { src, dest, key } = twoSaves();
+  const run = (s = src, d = dest) => runCliKey(key, '--json', '--source', s, '--dest', d).stderr;
+  assert.doesNotMatch(run(), /local record/);
+  for (const f of cc.lastSavedPaths(key, dest)) fs.rmSync(f);
+  // CB14: a dry run writes no record, whatever is missing.
+  assert.equal(runCliKey(key, '--dry-run', '--source', src, '--dest', dest).status, 0);
+  assert.ok(cc.lastSavedPaths(key, dest).every((f) => !fs.existsSync(f)), 'a dry run kept no record');
+  assert.match(run(), /there is no local record .* starts again from save #2/);
+  assert.doesNotMatch(run(), /local record/, 'once');
+  for (const f of cc.lastSavedPaths(key, dest)) fs.writeFileSync(f, 'not a record');
+  assert.match(run(), /cannot be checked \(damaged/);
+  const fresh = makeTree();
+  assert.doesNotMatch(run(fresh.src, fresh.dest), /local record/);
+});
+
+test('CB14: a save number is bound to its own manifest, so a newer one cannot be moved onto an older pair', () => {
+  const { dest, key, older } = twoSaves();
+  const newer = sigOf(dest);
+  // The volume is ahead of the record, the one state in which a borrowed number would pass.
+  cc.writeLastSaved(key, dest, cc.loadKey(key), 1, Buffer.from('another save #1'));
+  putBack(dest, older);
+  fs.writeFileSync(path.join(dest, 'manifest.json.sig'), JSON.stringify({ ...sigOf(dest), seq: newer.seq, seqMac: newer.seqMac }));
+  const sig = JSON.parse(runCliKey(key, '--verify', '--dest', dest, '--json').stdout).signature;
+  assert.deepEqual([sig.state, sig.why], ['rolled-back', 'unnumbered']);
+});
+
+test('CB4: --accept-rollback clears nothing but a rollback, and rides with nothing', () => {
+  const { src, dest, key, older } = twoSaves();
+  const before = fs.readFileSync(path.join(dest, 'manifest.json.sig'), 'utf8');
+  const fine = runCliKey(key, '--accept-rollback', '--dest', dest, '--json');
+  assert.equal(fine.status, 2);
+  assert.match(JSON.parse(fine.stdout).error, /signature state: verified/);
+  fs.appendFileSync(cc.manifestPath(dest), ' ');
+  const bad = runCliKey(key, '--accept-rollback', '--dest', dest);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /signature state: tampered/);
+  assert.equal(fs.readFileSync(path.join(dest, 'manifest.json.sig'), 'utf8'), before, 'nothing was re-signed');
+  // An older manifest edited by hand is tampered, not a rollback to accept.
+  putBack(dest, older);
+  fs.appendFileSync(cc.manifestPath(dest), ' ');
+  assert.equal(runCliKey(key, '--accept-rollback', '--dest', dest).status, 2);
+  for (const extra of ['--rekey', '--dry-run', '--force', '--verify']) {
+    assert.throws(() => cc.parseArgs(['--accept-rollback', extra]), /does not go with --accept-rollback/);
+  }
+  cc.parseArgs(['--accept-rollback', '--dest', 'x', '--json']);
+  // With index and signature both gone: a new empty index, numbered past the record.
+  fs.rmSync(cc.manifestPath(dest));
+  fs.rmSync(path.join(dest, 'manifest.json.sig'));
+  const gone = JSON.parse(runCliKey(key, '--accept-rollback', '--dest', dest, '--json').stdout);
+  assert.deepEqual([gone.was, gone.seq], ['missing', 3]);
+  assert.equal(runCliKey(key, '--json', '--source', src, '--dest', dest).status, 0, 'and runs go on');
+});
+
+test('CB2: what is left on the volume decides the verdict the same way in --verify, --audit and a run', () => {
+  // manifest, signature, mirrors: kept (1) or gone (0), after two saves.
+  const want = { '111': 'verified', '110': 'verified', '101': 'unsigned', '100': 'unsigned',
+    '011': 'orphan-signature', '010': 'orphan-signature', '001': 'rolled-back', '000': 'rolled-back' };
+  for (const [shape, state] of Object.entries(want)) {
+    const { src, dest, key } = twoSaves();
+    if (shape[0] === '0') fs.rmSync(cc.manifestPath(dest));
+    if (shape[1] === '0') fs.rmSync(path.join(dest, 'manifest.json.sig'));
+    if (shape[2] === '0') for (const d of ['-repo-a', '-repo-b']) fs.rmSync(path.join(dest, d), { recursive: true });
+    const v = runCliKey(key, '--verify', '--dest', dest, '--json');
+    assert.equal(JSON.parse(v.stdout).signature.state, state, `verify ${shape}`);
+    assert.equal(v.status, shape === '111' ? 0 : 1, `verify ${shape}`);
+    const a = runCliKey(key, '--audit', '--source', src, '--dest', dest, '--json');
+    assert.equal(JSON.parse(a.stdout).signature.state, state, `audit ${shape}`);
+    assert.equal(a.status, state === 'verified' ? 0 : 1, `audit ${shape}`);
+    const r = runCliKey(key, '--json', '--source', src, '--dest', dest);
+    if (state === 'verified') assert.notEqual(r.status, 2, `run ${shape}`);
+    else assert.deepEqual([r.status, JSON.parse(r.stdout).state], [2, state], `run ${shape}`);
+    if (state === 'orphan-signature') {
+      assert.match(runCliKey(key, '--verify', '--dest', dest).stdout, /GONE while its signature is still there/);
+    }
+  }
 });
 
 test('HD1: same save number over a different index, an unnumbered signature, and a vanished index are all rollbacks', () => {
