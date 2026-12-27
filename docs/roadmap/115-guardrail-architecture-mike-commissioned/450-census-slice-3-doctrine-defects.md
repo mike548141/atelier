@@ -1,4 +1,4 @@
-- [ ] 🔎 **Three doctrine defects the enforcement census found in slice 3.**
+- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Three doctrine defects the enforcement census found in slice 3.**
       Found 2026-11-16 UTC by `020/220` slice 3
       (`docs/method/census/2026-11-16-1220-evidence-economics-communication-data.md`);
       reported, not fixed in passing. (A fourth, `EVIDENCE.md` §19 calling its
