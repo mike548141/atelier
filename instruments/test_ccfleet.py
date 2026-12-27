@@ -3010,7 +3010,15 @@ class ToldOnTheEndLine(EndToEnd):
 class HelpAndManual(unittest.TestCase):
     """The two-register convention: --help is a digest that points at the man
     page, and the page covers every flag --help prints."""
-    SUBCOMMANDS = ["check", "gate", "run", "drive", "drain", "plan", "close", "pass", "resume"]
+
+    @classmethod
+    def setUpClass(cls):
+        """The commands as --help lists them, so one added later is held to the page."""
+        text = subprocess.run([sys.executable, TOOL, "--help"], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL).stdout
+        listed = text.split("  COMMAND\n", 1)[1].split("\n\n", 1)[0]
+        cls.SUBCOMMANDS = re.findall(r"(?m)^    ([a-z]+) ", listed)
+        assert {"meter", "status", "resume"} <= set(cls.SUBCOMMANDS), cls.SUBCOMMANDS
 
     def help_text(self, *argv):
         r = subprocess.run([sys.executable, TOOL, *argv, "--help"], capture_output=True, text=True,
@@ -3036,6 +3044,15 @@ class HelpAndManual(unittest.TestCase):
         self.assertEqual(missing, [], "flags in --help but absent from man/ccfleet.1")
         for sub in self.SUBCOMMANDS:
             self.assertRegex(page, r"\.B(R)? " + sub + r"\b", f"no entry for {sub}")
+
+    def test_the_man_page_and_help_list_every_exit_code_the_tool_has_and_no_other(self):
+        codes = {0} | {v for k, v in vars(cf).items() if k.startswith("EXIT_")}
+        with open(os.path.join(HERE, "man", "ccfleet.1"), encoding="utf-8") as fh:
+            section = fh.read().split(".SH EXIT STATUS\n", 1)[1].split("\n.SH ", 1)[0]
+        listed = [int(n) for n in re.findall(r"(?m)^\.TP\n\.B (\d+)$", section)]
+        self.assertEqual(sorted(listed), sorted(codes))
+        line = re.search(r"(?s)Exit: (0 ran.*?)\n`close`", self.help_text()).group(1)
+        self.assertEqual({int(n) for n in re.findall(r"(?:^|, |\s)(\d+) ", line)}, codes)
 
 
 

@@ -55,8 +55,8 @@ The Node CLIs are converging on a concise `-h`/`--help` digest plus a fuller
 `man <tool>` page — the two-register convention in
 [`build/REPO-STANDARD.md`](../docs/build/REPO-STANDARD.md) (`--help` = one-screen
 reminder; `man` = plain-language reference with `FILES`/`EXAMPLES`/`NOTES`).
-`ccarchive` is the worked example (`man/ccarchive.1`); `cctranscript` and `ccrepo`
-follow (ROADMAP; ccrepo after its v2 rewrite). `browser-fetch` is an MCP server
+`ccarchive` is the worked example (`man/ccarchive.1`); every other command has its page
+in `man/` too, except `ccstatusline` and the `pdftoppm` that `ccpdf` installs. `browser-fetch` is an MCP server
 with its own `instruments/browser-fetch/README.md`.
 
 ## Flag vocabulary across the cc-tools
@@ -522,12 +522,14 @@ the transcript's window on this repo, so sessions that overlapped can be
 credited with each other's work. **The asks are a keyword match:** it lists, it
 does not judge. Repo conventions (session log, board, review paths) are
 detected, so it runs in any repo and a check whose input is absent says "not
-applicable" rather than pass. It is read-only: no fetch, no commit, no clean-up.
-Its launched-work check (15, `210/460`) fails closed: a live process carrying the
+applicable" rather than pass. It is read-only: no commit, no clean-up, and no fetch in
+the repo it checks (its pin check fetches in the atelier checkout).
+Its launched-work check (15, `210/460`) fails closed on what it can read: a live process carrying the
 session's id, a background command no notification ended, a detached launch
 (`nohup`, `&`, `setsid`, `tmux`, `launchctl`, ...) nothing shows finished, and
 harness-started work (`Workflow`, `Monitor`, `RemoteTrigger`) are blockers, and a
-schedule only warns. It reads the process table (`$CCCLOSE_PS` is the test seam).
+schedule only warns. It reads the process table (`$CCCLOSE_PS` is the test seam); a
+table it cannot read is a warning that says so, and the close can still exit 0.
 Its startup-item check (17, `210/670`) names each login, startup, background or cron
 item the session or its subagents installed (`launchctl`, a plist in `LaunchAgents`,
 `crontab`, `systemctl enable`, `at`, a login item) and did not remove: that fails until
@@ -628,7 +630,8 @@ that cleanup:
   and add **sessions** (only a top-level `<project>/<uuid>.jsonl` is a session),
   **subagent transcripts** (any `.jsonl` nested below one) and a per-kind
   breakdown, plus what the archive holds including sources since pruned. The field
-  set is the same on every run, known zeros included.
+  set is the same on every run that writes, known zeros included; a `--dry-run`
+  leaves out `manifestEntries`, `signed` and `keyId`, since it writes no manifest.
 - **Integrity — sha256 manifest + `--verify`.** gzip's CRC-32 catches a corrupted
   `.gz` on decompression, but it's weak and only proves the file is
   self-consistent. So ccarchive records a **sha256 of each transcript's raw bytes**
@@ -948,7 +951,7 @@ is the *same* gap `ccmail` was built to close, one step further along — which 
 why the fix belongs here rather than being left as a note.
 
 - **macOS already has the renderer.** PDFKit ships with the OS, so `ccpdf` is
-  ~120 lines of Swift and adds no dependency at all. `swiftc` is needed to build
+  one small Swift file and adds no dependency at all. `swiftc` is needed to build
   it, never to run it.
 - **It installs as `pdftoppm`, deliberately.** The reader looks up that exact
   name. `setup` **refuses to shadow a real poppler** where one exists — that is
@@ -978,7 +981,8 @@ why the fix belongs here rather than being left as a note.
 
 ## Schema caveat
 
-The observers (`ccrepo`, `cctranscript`) read Claude Code's session `.jsonl` logs,
-whose format is internal to the tool and can shift between releases. A clean run
-today can need a small nudge after an update; each instrument isolates the parsing
-so the fix is local. `ccarchive` is exempt — it copies bytes, it doesn't parse.
+Seven tools read what is inside Claude Code's session `.jsonl` logs (`ccrepo`,
+`cctranscript`, `ccclose`, `cclive`, `ccopen`, `ccfleet`, `cclimitwatch`). The format is
+internal to Claude Code and can shift between releases, so a clean run today can need a
+small nudge after an update. What they share of the reading is in `ccstore.js` and
+`ccstore.py`, so look there first. `ccarchive` is exempt — it copies bytes, it doesn't parse.

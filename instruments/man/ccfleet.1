@@ -2915,6 +2915,11 @@ for a public or unknown-visibility repo), or a placeholder was left unfilled
 .BR check ,
 a template has one).
 .TP
+.B 6
+A spend limit left room for no pass:
+.B drain
+started nothing.
+.TP
 .B 64
 Usage: no config, a config that cannot be read, is not JSON, misses a
 required key or has a malformed value
@@ -3025,7 +3030,7 @@ a load of 100.
 Never give a worker a repo's work as an Agent subagent of the orchestrator:
 that is the billing mistake this tool exists to avoid.
 .PP
-Requires Python 3.8 or later (tested on 3.9 and 3.14 only),
+Requires Python 3.9 or later (tested on 3.9, 3.12 and 3.14),
 .BR git (1),
 .BR nice (1)
 and
