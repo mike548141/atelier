@@ -2013,12 +2013,16 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None, photos_library_
 
 # ------------------------------------------------------------------ output ----
 
+_LINE_BREAKS = re.compile("[\t-\r\x1c-\x1e\x85\u2028\u2029]+")  # tab, and every end of line a viewer may honour
+
+
 def printable(value, keep_lines: bool = False):
     """A value as text output may show it: strings on one line, with control
     characters and bidi overrides dropped, inside dicts and lists too. The
-    stores hold text other people wrote. `keep_lines` is for a whole note."""
+    stores hold text other people wrote. Spaces are left as they are, because a
+    file path is a value too. `keep_lines` is for a whole note."""
     if isinstance(value, str):
-        return strip_controls(value.expandtabs(4) if keep_lines else " ".join(value.split()))
+        return strip_controls(value.expandtabs(4) if keep_lines else _LINE_BREAKS.sub(" ", value))
     if isinstance(value, dict):
         return {k: printable(v) for k, v in value.items()}
     if isinstance(value, list):

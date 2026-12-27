@@ -2400,6 +2400,9 @@ class ColdPassRepairs(_Cli):
         for ch in "\x1b\x07\u202e\u2069":
             self.assertNotIn(ch, out)
         self.assertEqual(cc.printable({"a": ["x\ny", 3, None]}), {"a": ["x y", 3, None]})
+        for brk in "\t\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029":
+            self.assertEqual(cc.printable("a%sb" % brk), "a b", repr(brk))
+        self.assertEqual(cc.printable("/a  b/c.heic"), "/a  b/c.heic")  # a path is still that path
 
     def test_ax3_a_full_note_keeps_its_lines_and_loses_its_controls(self):
         row = {"id": 1, "title": "T", "folder": "F", "modified": "2026-03-01 09:00", "locked": False, "deleted": False,
