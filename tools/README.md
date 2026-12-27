@@ -1162,7 +1162,7 @@ repo saying it is publish-ready, and that is the one switch.
 
 ## `conflictscan.py` — no unresolved merge-conflict marker reaches history
 
-The fourth check with `advisory=None`: a committed conflict marker is never
+One of the checks with `advisory=None`: a committed conflict marker is never
 correct, at any repo's stage of adopting the check, so it has no soft form —
 the same severity class as `secretscan`, not the first-of-kind advisory
 rollout `datescan`/`wrapscan`/`spellscan` used. Grounded in a real incident

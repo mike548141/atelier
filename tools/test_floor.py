@@ -13,7 +13,7 @@ ways to fail quietly, which is what these tests hold shut:
      scanners (secretscan, leakscan, conflictscan) and integrity scanners
      (linkscan, reviewscan, board) have NO advisory form, nor does licenscan: a
      burned secret, a leaked personal fact, a committed conflict marker and a
-     botched harvest are not re-baselining problems. A check is softenable
+     broken link are not re-baselining problems. A check is softenable
      exactly when its registry entry carries an advisory form, and that is
      now more than the prose-hygiene checks: sizescan, publishscan and the
      prose scanners have one (publishscan as an adoption aid, not a severity
@@ -121,10 +121,22 @@ class RegistryTest(unittest.TestCase):
     UNSOFTENABLE = ("secretscan", "leakscan", "conflictscan", "linkscan",
                     "reviewscan", "board", "licenscan")
 
+    # Every other check, spelled out for the same reason: a new check is on
+    # neither list until somebody decides which one it belongs to.
+    SOFTENABLE = ("publishscan", "sizescan", "datescan", "wrapscan",
+                  "spellscan", "harvestscan", "pointerscan", "pathscan",
+                  "stampscan", "indexscan", "attribscan", "pdlistscan",
+                  "sweepscan", "namescan", "quotescan")
+
     def test_boundary_and_integrity_checks_cannot_be_softened(self):
-        for name in self.UNSOFTENABLE:
-            self.assertIsNone(floor.BY_NAME[name].advisory,
-                              f"{name} must have no advisory form")
+        """Both directions (160/860 AV2, AV8): the list equals the registry."""
+        self.assertEqual(set(self.UNSOFTENABLE),
+                         {s.name for s in floor.SCANNERS if s.advisory is None})
+
+    def test_the_checks_with_an_advisory_form_are_the_named_ones(self):
+        self.assertEqual(set(self.SOFTENABLE),
+                         {s.name for s in floor.SCANNERS
+                          if s.advisory is not None})
 
     def test_a_child_cannot_ask_to_soften_any_of_them(self):
         """The registry pin above is the mechanism; this is the door a child
@@ -132,13 +144,12 @@ class RegistryTest(unittest.TestCase):
         offer is a config error, never a silent downgrade."""
         for name in self.UNSOFTENABLE:
             with self.subTest(name=name):
-                with self.assertRaises(floor.ConfigError):
+                with self.assertRaises(floor.ConfigError) as refused:
                     _cfg({"advisory": {name: _DATED}})
-
-    def test_hygiene_checks_can_re_baseline(self):
-        for name in ("sizescan", "datescan", "wrapscan", "spellscan"):
-            self.assertIsNotNone(floor.BY_NAME[name].advisory,
-                                 f"{name} needs an advisory form for adoption")
+                # The reason too: any other refusal of this entry would pass
+                # the line above without the door being there (AV7).
+                self.assertIn(f"{name!r} has no advisory form",
+                              str(refused.exception))
 
     def test_the_two_warn_only_checks_are_scoped_as_ruled(self):
         """`harvestscan` and `pointerscan` are in the registry on one condition:

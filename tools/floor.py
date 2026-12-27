@@ -4245,11 +4245,18 @@ def _selftest() -> int:
 
     # The boundary/integrity checks must have NO advisory form — this is the
     # rule the whole "nothing is silently absent" design rests on.
-    for name in ("secretscan", "leakscan", "conflictscan", "linkscan",
-                 "reviewscan", "board", "licenscan"):
-        check(f"{name} cannot be softened", BY_NAME[name].advisory is None)
-    for name in ("sizescan", "datescan", "wrapscan", "spellscan"):
-        check(f"{name} can re-baseline", BY_NAME[name].advisory is not None)
+    # Two hand-kept lists, held equal to the registry: a softened check, and a
+    # new check nobody put on either list, both fail here (160/860 AV2, AV8).
+    check("the checks that cannot be softened are exactly the seven named",
+          {s.name for s in SCANNERS if s.advisory is None}
+          == {"secretscan", "leakscan", "conflictscan", "linkscan",
+              "reviewscan", "board", "licenscan"})
+    check("the checks with an advisory form are exactly those named",
+          {s.name for s in SCANNERS if s.advisory is not None}
+          == {"publishscan", "sizescan", "datescan", "wrapscan", "spellscan",
+              "harvestscan", "pointerscan", "pathscan", "stampscan",
+              "indexscan", "attribscan", "pdlistscan", "sweepscan",
+              "namescan", "quotescan"})
 
     # THE THIRD RENDER STATE, and the invariant that keeps it derived rather
     # than declared. A check with no blocking form says so twice — once in the
