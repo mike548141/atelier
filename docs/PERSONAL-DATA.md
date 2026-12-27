@@ -16,7 +16,8 @@ checks every tracked file: a listed string standing in a file no entry names
 fails the suite, an entry naming a place where its string no longer stands
 fails it, and so does a personal-data allow-marker in a file that no entry
 names. An unscoped marker (`leakscan:allow: <reason>`) over a personal-data shape
-in such a file fails it too, unless the test names it as describing no one. Edit this file and the files together, or the suite is red.
+in such a file fails it too, unless the test names it as describing no one. Edit
+this file and the files together, or the suite is red.
 
 **What counts.** Real people's names, contact details and addresses; health,
 family and financial detail; identifiers that point at one person, such as an
