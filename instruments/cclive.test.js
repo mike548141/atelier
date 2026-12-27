@@ -880,3 +880,91 @@ test('LV8: a claim naming a worktree with no live session reads quiet', () => {
   assert.strictEqual(a.claims[0].live, false);
   assert.strictEqual(a.worktrees.find((t) => t.name === 'wt-idle').live, false);
 });
+
+// --- --search: which board item, in any repo, says this (320/640) ----------
+
+const OPEN_ITEM = '- [ ] **A title that\n      wraps** once\n      The body says the shared\n      **widget** is Blue.\n';
+
+function searchWorld() {
+  const w = world();
+  repo(w, 'alpha', { '010-one.md': OPEN_ITEM, '020-two.md': '- [x] **Done with the widget**\n', '030b-three.md': '- [~] (claimed 2026-12-01-0900, wt: x) **Held widget work**\n', '040-other.md': '- [ ] **Nothing here**\n' });
+  const beta = repo(w, 'beta');
+  fs.writeFileSync(path.join(beta, 'ROADMAP.md'), '# Board\n\n- [ ] **First**\n  about a widget\n- [ ] **Second**\n\n## Later\n\nA widget in prose.\n');
+  sh(w, beta, ['add', '-A']);
+  sh(w, beta, ['commit', '-q', '-m', 'board']);
+  repo(w, 'gamma');
+  return w;
+}
+const found = (v, name) => repoIn(v, name).matches.map((m) => [m.id, m.state, m.title]);
+
+test('--search lists the matching items of every board, open first, and one-file boards by line', () => {
+  const v = view(searchWorld(), ['--search', 'WIDGET']);
+  assert.deepStrictEqual(found(v, 'alpha'), [
+    ['010/010', 'open', 'A title that wraps once The body says the shared widget is Blue.'],
+    ['010/030b', 'claimed', 'Held widget work'],
+    ['010/020', 'done', 'Done with the widget'],
+  ]);
+  assert.deepStrictEqual(found(v, 'beta'), [
+    ['ROADMAP.md:3', 'open', 'First about a widget'],
+    ['ROADMAP.md:7', 'note', 'Later'],
+  ]);
+  assert.deepStrictEqual({ ...v.totals }, {
+    matches: 5, open: 2, claimed: 1, done: 1, note: 1,
+    reposFound: 3, reposSearched: 2, reposMatched: 2, filesSearched: 5, filesUnread: 0,
+  });
+});
+
+test('--search is literal, and finds a phrase that wraps or carries bold marks', () => {
+  const w = searchWorld();
+  assert.strictEqual(view(w, ['--search', 'the shared widget is blue']).totals.matches, 1);
+  assert.strictEqual(view(w, ['--search', 'shared **widget**']).totals.matches, 1);
+  assert.strictEqual(view(w, ['--search', 'wid.et']).totals.matches, 0);
+});
+
+test('--search that finds nothing exits 0 and says what it searched and what it could not', () => {
+  const w = searchWorld();
+  const r = run(w, ['--root', w.estate, '--search', 'absent phrase']);
+  assert.strictEqual(r.code, 0, r.err);
+  assert.match(r.out, /NO MATCH in the 5 board files in 2 of 3 repos/);
+  assert.match(r.out, /not searched {2}1 repos: gamma \(no board\)/);
+  assert.match(r.out, /limits {2}only boards were read/);
+  assert.ok(!/\bnone\b/i.test(r.out));
+});
+
+test('--search reads the default branch, not a checkout left on another one', () => {
+  const w = world();
+  const root = repo(w, 'alpha', { '010-one.md': '- [ ] **Landed widget**\n' });
+  sh(w, root, ['checkout', '-q', '-b', 'side']);
+  fs.writeFileSync(path.join(root, 'docs', 'roadmap', '010-area', '010-one.md'), '- [ ] **Changed**\n');
+  assert.deepStrictEqual(found(view(w, ['--search', 'widget']), 'alpha'), [['010/010', 'open', 'Landed widget']]);
+});
+
+test('--search names a repo whose board could not be read, and is never a no match when none could', () => {
+  const w = world();
+  const bad = repo(w, 'bad', { '010-one.md': '- [ ] **Widget**\n' });
+  fs.rmSync(path.join(bad, '.git', 'objects'), { recursive: true });
+  fs.mkdirSync(path.join(bad, '.git', 'objects'));
+  const none = run(w, ['--root', w.estate, '--search', 'widget']);
+  assert.strictEqual(none.code, 2);
+  assert.match(none.err, /no board could be read, so nothing was searched/);
+  repo(w, 'good', { '010-one.md': '- [ ] **Other**\n' });
+  const v = view(w, ['--search', 'widget']);
+  assert.strictEqual(repoIn(v, 'bad').searched, false);
+  assert.ok(repoIn(v, 'bad').why);
+  assert.strictEqual(v.totals.reposSearched, 1);
+});
+
+test('--search caps each repo at ten with the cut counted; --all and --json list every match', () => {
+  const w = world();
+  repo(w, 'alpha', Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`${100 + i}-x.md`, `- [ ] **Widget ${i}**\n`])));
+  const base = ['--root', w.estate, '--search', 'widget'];
+  const capped = run(w, base).out;
+  assert.strictEqual((capped.match(/^ {2}open /gm) || []).length, 10);
+  assert.match(capped, /\+3 more \(--all\)/);
+  assert.strictEqual((run(w, [...base, '--all']).out.match(/^ {2}open /gm) || []).length, 13);
+  assert.strictEqual(repoIn(view(w, ['--search', 'widget']), 'alpha').matches.length, 13);
+});
+
+test('--search refuses blank text, a missing value and --fresh', () => {
+  for (const args of [['--search', '  '], ['--search'], ['--search', '--json'], ['--search', 'x', '--fresh', '5']]) assert.ok(cl.parseArgs(args).error, args.join(' '));
+});

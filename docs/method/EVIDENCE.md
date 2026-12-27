@@ -468,12 +468,12 @@ a neighbouring class rather than this one.
 **"It does not exist" is never wider than the search behind it.** Say where you
 looked in the same sentence: "not in this repo's `docs/`" and "nowhere" are
 different claims, and only the first one was checked. A question about the whole
-estate is not answered from one repo: read the other repos' boards and the
-transcripts (`cctranscript --search`) first, or say that you have not. And a
-record filed where nobody will look is lost to the person asking, so say that
-and not that it is safe. (Grounded: a private child, 2026-10-17, told the
-principal an issue of his was recorded nowhere and asked for it again; a sibling
-repo's board held it. `320/640`.)
+estate is not answered from one repo: read the other repos' boards
+(`cclive --search`) and the transcripts (`cctranscript --search`) first, or say
+that you have not. And a record filed where nobody will look is lost to the person
+asking, so say that and not that it is safe. (Grounded: a private child,
+2026-10-17, told the principal an issue of his was recorded nowhere and asked
+for it again; a sibling repo's board held it. `320/640`.)
 
 **A client's signal is evidence about the client, not about the server.** A
 timeout says the answer did not arrive. It says nothing about whether the work

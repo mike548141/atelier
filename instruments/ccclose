@@ -4707,7 +4707,7 @@ async function main() {
 
 module.exports = { estateCandidates, REPO_ENV, launchForms, startupOps, startupFile, startupState, checkStartup, PERSIST_HINT, readProcs, checkLaunched, parseEtime, argvShown, parseArgs, stripWrappers, askSentences, bypassesIn, deleteRoutes, isRefusal, deleteRefusal, taskNotifications, readTranscript, locateTranscript, gather, collect, collectIdentifiers, renderIdentifiers,
   judgeAgent, FRESH_MS, checkPin, locateAtelier, board, CLAIM_LINE,
-  integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, boardWaiting, parkChanges,
+  integrationRef, stateOf, gistOf, parkOf, fenceReader, citedRefs, itemPathRe, itemIdOf, catBlobs, boardWaiting, parkChanges,
   repoFacts, run, git, lines, clip, isDir, isFile, ghReady, ghJson, ghRead, openPrs, PR_LIST_MAX, PR_LIST_CUT, hasWorkflows, runState, latestPerWorkflow, GREEN, RED, sessionLog, claudeMdText, PIN_IN_CLAUDE, FLOOR_STAMP, check, ICON, utc, checkScratch, scratchCommand, shQuote, worktreeAdds, ghPrCommands, commitSubjectsIn, commitCommandsIn, messageFilesIn, heredocWritesIn, render, boardOrder, CAP, tildePath };
 
 if (require.main === module) main();

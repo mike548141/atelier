@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Hand-up: a cross-estate question gets answered from one repo's
+- [x] 🔎 **Hand-up: a cross-estate question gets answered from one repo's
       tree, and "it does not exist" goes back to the principal**
       `[S][doctrine]`. Handed up by a private child's orchestrated queue run
       on 2026-10-17, under `PROPAGATION.md` § *Pointing up*. **Evidence, as
@@ -43,3 +43,12 @@
       **Left:** part 1, finding an item from the wrong repo. `cctranscript --search` reads
       every repo's transcripts; nothing reads every repo's board, and that helper is a
       build of its own.
+      ✅ **2026-12-27, part 1 built; nothing is owed** (queue run 79165f65).
+      `cclive --search <text>` (`instruments/cclive`) lists every board item, in
+      every repo under its roots, that holds the text: repo, item, state, title. It
+      says how many board files in how many repos it searched and names each repo it
+      could not, so "no match" never stands without its scope; with no board
+      readable it exits 2. The flag is `--search`, not a new word, because
+      `cctranscript` and `ccmail` use it for the same operation. `EVIDENCE.md` § 18
+      names it where a session answering "is this recorded?" reads. Not covered, and
+      printed on every run: session files, other docs, open branches, unfetched work.

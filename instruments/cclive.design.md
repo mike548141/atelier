@@ -158,8 +158,8 @@ what `quiet` is worth.
 
 - `310/020` (what the estate owes the house): doctrine currency, one mechanism
   later. `cclive` says nothing about pins or floor copies.
-- `320/640` (a question about the estate answered from one tree): search of records
-  across repos. `cclive` reads claims and live state, not records or history.
+- `320/640` (a question about the estate answered from one tree): the boards are
+  searched here since 2026-12-27 (§11); session files and other docs are not.
 - `320/650` (an estate fact learned in a child): where a fact is written. Not this.
 - `360/010` (name what you launch): the announcements and owner markers are a
   channel for what a tool can't see, and `cclive` does not read containers or
@@ -171,3 +171,23 @@ what `quiet` is worth.
 second is a new export, and the only change this build makes to an existing tool.
 Two copies of the bound would drift, and it is the one number both tools must
 agree on.
+
+## 11. `--search`: which board item, in any repo, says this?
+
+Added 2026-12-27 for `320/640`: a session asked whether a thing was recorded
+looked in its own repo, found nothing, and said it existed nowhere. This tool
+already walks every repo and reads its board, so the search is a flag here and
+not a new tool.
+
+- **The word is `--search`**, which `cctranscript` and `ccmail` use for the same
+  operation; the house rule is one word for one operation.
+- **The error that matters is a false "no match"**, so the reading is wide: whole
+  items and not titles, section READMEs and hand-kept boards too, white space
+  folded (board text wraps), and bold and code marks ignored. No pattern syntax.
+- **The result never stands without its scope**: files and repos searched, each
+  repo not searched with its reason, and what a board search does not cover. When
+  no board could be read it exits 2 and does not say "no match".
+- **Read at the same ref as the claims**, by one `git ls-tree` and one
+  `git cat-file --batch` per repo (`ccclose`'s `catBlobs`, now exported).
+- **Finding nothing exits 0**, as `cctranscript --search` does: an empty result is
+  an answer.

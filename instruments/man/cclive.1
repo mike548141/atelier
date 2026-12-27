@@ -11,6 +11,14 @@ cclive \- what any session on this machine is doing, holding or claimed on
 .RB [ \-\-json ]
 .br
 .B cclive
+.B \-\-search
+.I text
+.RB [ \-\-root
+.IR dir ]...
+.RB [ \-\-all ]
+.RB [ \-\-json ]
+.br
+.B cclive
 .BR \-h " | " \-\-help
 .SH DESCRIPTION
 Work is coordinated repo by repo: a claim on one board, a worktree in one
@@ -125,6 +133,36 @@ when a live session is in it or a live claim names it.
 Anything else is marked
 .BR quiet ,
 which means only that no such match was found.
+.SS Searching every board
+.B \-\-search
+answers a different question over the same repos: is this recorded on any
+board, and where?
+It prints no live work.
+Each match is one line: the state
+.RB ( open ,
+.BR claimed ,
+.B done
+or
+.BR note ),
+the item and its title, grouped by repo, open items first.
+A \fBnote\fR is board text that is no item: a section's
+.I README.md
+or the prose of a hand-kept board, cited by line.
+.PP
+The match is literal, case ignored, and there is no pattern syntax.
+A phrase that wraps over two lines is found, and so is one with bold or code
+marks inside it.
+The whole item is searched, not only its title.
+Each board is read where its claims are read, at the newest default-branch ref
+on this machine.
+.PP
+The answer always says how many board files in how many repos were searched,
+and names each repo that was not, with the reason.
+.B NO MATCH
+means only that: session files, other docs, open branches, uncommitted work
+and anything not yet fetched were not read.
+Transcripts are searched by
+.BR "cctranscript \-\-all \-\-search" .
 .SH OPTIONS
 .TP
 .BI \-\-root " dir"
@@ -141,9 +179,21 @@ Default ten, the bound
 .BR ccclose (1)
 uses, from a census of agent logs.
 .TP
+.BI \-\-search " text"
+List the board items in every repo that hold
+.IR text ,
+instead of the live view.
+Not with
+.BR \-\-fresh .
+A text that begins with two dashes is refused as a missing value; leave the
+dashes off.
+.TP
 .B \-\-all
 Lift the caps: every claim and worktree, undated claims too, and every skipped
 name.
+With
+.BR \-\-search ,
+every match; ten a repo are listed otherwise, and the cut is counted.
 .TP
 .B \-\-json
 Machine-readable output.
@@ -168,10 +218,14 @@ Repos with a live session come first, then by newest commit.
 .SH EXIT STATUS
 .TP
 .B 0
-The view printed, including a partial one that says what it could not read.
+The view printed, including a partial one that says what it could not read; or
+the search ran, whether or not it found anything.
 .TP
 .B 2
 Bad usage, or neither a search root nor the transcript store could be read.
+With
+.BR \-\-search ,
+no board could be read, so nothing was searched.
 .SH LIMITS
 .IP \(bu 2
 A claim is a commit, so a stale claim looks live.
@@ -231,9 +285,13 @@ Everyone active in the past hour.
 .TP
 .B cclive \-\-json | jq \(aq.totals\(aq
 The totals, for a tool.
+.TP
+.B cclive \-\-search \(dqgroup folder\(dq
+Every board item, in any repo, that says "group folder".
 .SH NOTES
 The design of record is
 .IR instruments/cclive.design.md .
 .SH SEE ALSO
 .BR ccclose (1),
+.BR cctranscript (1),
 .BR git\-worktree (1)
