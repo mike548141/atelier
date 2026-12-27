@@ -318,14 +318,23 @@
       - **Progress, 2026-12-27 (queue run 79165f65, Opus 5.6 orchestrating Opus workers, no
         review run).** On `main`, each id's outcome on its own 160 item: group 4; group 12;
         the parts of group 5 that need neither `skills/review/` nor
-        `ccfleet`; and group 7, less what each item calls deferred.
+        `ccfleet`; and groups 7 and 11, less what each item calls
+        deferred.
         Every repair's re-check is owed, in a drain he orders.
         - 🚩 **Written and not yet on `main`: every repair that edits
           `docs/method/REVIEW.md`** (`230`, `710`, `780`, `999`, `1210`, `1280`, `1460`, `1490`, `2030`). The
           items say *Repaired*; the text waits on the pushed branch `qr-7916-review-md`,
           because a review drain was working from that file. Land it once the drain ends.
+        - 🎯 Found to be choices while building, not built, each with its reason on its item:
+          `230` RR5 (second half); `1140` SDB9; `1500` PH6 (c, d) and PH7 (second half);
+          `1240` CB9 (failing a badly shaped slot); `1270` DE7; `1340` PN6 (an unscoped
+          marker as a finding) and PN14; `1090` TY1 (loosening the closing block); `1490`
+          PT13 (a); `1590` FB6 (the `AUTONOMY.md` half) and FB9. One owed ask came out of
+          `1160` PRB4.
+        - `1240` CB4 added an option, `ccarchive --accept-rollback`, as its finding advised:
+          it clears a rolled-back index and leaves the signing key alone.
         - Left for a later run: the ids each item calls deferred (`skills/review/`,
-          `instruments/ccfleet`, `.github/workflows/`), and the shared-text batch, now
+          `instruments/ccfleet`), `989` AX19 (two records disagree on who built it), and the shared-text batch, now
           with the halves of `240` SW8, `580` RB5, `610` TG2 to TG4, TG8 and TG9, `999`
           DC5, `1280` RC3, `1460` VM6, `1490` PT2, `1540` FS2, FS6, FS7 and FS11, `1590`
           FB5 and `340` FV6 added to its list.
