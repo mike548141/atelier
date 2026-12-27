@@ -1,10 +1,10 @@
 # Cold pass — the one list a reviewer works through, and the lines a repo may add to it (`200/060`, `200/080`) (`160/2190`)
 
-**Status: ACT 1 SAVED 2026-12-27 UTC — the cold pass is running on Fable (`claude-fable-5-2`).
-The reviewer's own findings are below the divider: Sound with findings, 0 MAJOR · 8 MINOR ·
-3 NIT, before reconcile. Act 2 (the barred items, the held sibling, the reconcile and the
-fold) has not run. Queued 2026-12-20 UTC; the principal approved the review tier with the
-drain he ordered on 2026-12-27 UTC.**
+**Status: VERDICT 2026-12-27 UTC — Sound with findings, 0 MAJOR · 8 MINOR · 4 NIT (`OL1`–`OL12`).
+Cold pass run on Fable (`claude-fable-5-2`), both acts, below the divider. The findings are the
+principal's to decide (rule 3); nothing was applied. The held sibling and the reviewer's log
+are folded below the verdict by the orchestrator. Queued 2026-12-20 UTC; act 1 committed as
+`40da4004`.**
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `9ee8a99c`,
 Opus 5.5), started by a fleet health sweep.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2190-one-review-checklist-and-a-repos-own-lines.md`
@@ -349,7 +349,8 @@ not done, what no script holds, and the bar answers):
 
 The parts of the ask this brief needs are quoted above. The held sibling,
 `atelier--2026-12-20-1513-one-review-checklist-and-a-repos-own-lines-cold.deferred.md`, is kept
-outside the tree and released to you once your findings are committed. The delta's own text,
+outside the tree and released to you once your findings are committed. (Pass run: it is now
+folded verbatim below the verdict, under *Deferred sibling, folded below the verdict*.) The delta's own text,
 including the code, docstrings, tests, `tools/README.md` and the doctrine hunks, is the delta,
 and reading it is never barred.
 
@@ -1004,3 +1005,1282 @@ HOW TO FINISH ACT 1
   tally, the brief's path, and the words "ACT 1 SAVED". Then stop and wait: the orchestrator will
   commit act 1 and message you with the release for act 2, which ends "ACT 2 SAVED".
 ```
+
+## Verdict, act 2 — the reconcile and the final verdict (`160/2190`)
+
+**Final verdict: Sound with findings — 0 MAJOR · 8 MINOR · 4 NIT (`OL1`–`OL12`).** The word judges
+the work. Nothing read in phase 2 changed the evidence, the severity or the class of an act 1
+finding. One finding was formed at reconcile (`OL12`, a NIT), and three act 1 findings gained a
+point each, marked below.
+
+Written 2026-12-27 UTC, after act 1 was committed as `40da4004` (checked before anything was
+opened: `git log` showed it at HEAD and the tree was clean). Same reviewer, same model
+(`claude-fable-5-2`), same worktree. The orchestrator's release message is attached at the end
+of this act, verbatim, with its one absolute path replaced by `<HELD_COPY>`.
+
+## What was opened in phase 2, in order
+
+1. The held sibling, whole (74 lines).
+2. The two intent items, `200/060` and `200/080`, whole, and the pointer `160/2190`, whole.
+3. The message bodies of `f8f1da65`, `7b1aedc7`, `e42459cc` and `ba7cb05a`.
+4. `200/050` and `200/070` (never barred; read for the rulings), the mining record under
+   `docs/sessions/` (its candidates, its below-threshold list and its § *How the registry would
+   be checked — PROPOSALS*), the archived approval item, and two session passages of 2026-07-23.
+5. The `CHANGELOG.md` entry for this delta, and one row of the build's session file.
+6. The `160/2170` brief (its header, its scope bullets and its lines naming `floor.py`) and its
+   pointer. **No `160/2170` verdict exists in this tree at `40da4004`:** that brief has no divider
+   and one commit in its history, the briefing.
+
+## The sibling's re-run results against mine
+
+The same in every line: four `merge-base` exits of 0; 20 tests passing; the checklist command
+exit 0 with 147 lines and "7 shared · 0 of 0 local · 4 section(s)"; the `f8f1da65` read 771
+lines; the two sweeps 30 hits over 948 files and 34 hits.
+
+## The seeded questions, each answered
+
+1. **The V-number pattern's width.** Answered by `OL6`, both ways: `V_6` and `_V6` load;
+   `v2-api-compat` and `v1-endpoints` are refused.
+2. **`**/` widening.** Answered by `OL5`, with one probe added at reconcile. `*` does cross `/`,
+   so `src/**/*.go` already covers `src/a/b/c.go` and the rewrite adds only `src/a.go`. As an
+   exemption the rewrite mostly gives what gitignore gives (`src/**/gen/` exempts `src/gen/`),
+   with one wider case: `exempt ["docs/**/"]` exempts `docs/a.md`, where gitignore's pattern
+   names only directories below `docs`. Added to `OL5`'s evidence.
+3. **Brief stop conditions.** Answered by `OL3`: front matter is loud; a rule between sections,
+   `## Verdict criteria` and `### Verdict …` drop later sections with exit 0. No brief under
+   `docs/reviews/` has such a shape (0 of 136).
+4. **"One line each".** Answered in act 1 (claim 11, lens 4, `OL11`): not refused, but made so.
+   The floor's one parse seam removes newlines and other control characters from every string,
+   names included, before the block is read, so a newline-and-heading payload prints as one
+   line and a forged heading cannot open. U+2028 and U+2029 survive. No finding beyond `OL11`.
+5. **`checklist: null`.** Fails closed with a clear message on every plane (act 1, log 6.6).
+   The asymmetry is real and on the safe side: `{"local": null}` loads as no checks,
+   `{"checklist": null}` is refused. No finding.
+6. **Which `REVIEW.md`.** Act 1's A1 answer stands: a child reads doctrine from the atelier
+   checkout, not from a pin; the hook runs from the same checkout, and a child's CI floor
+   floats at atelier's `main` unless the child pins it
+   (`docs/build/templates/workflows/floor.yml:37-46,96`). So the list, the hook and CI each read
+   the house's current text by default. The question adds one thing I had not raised: the list
+   names neither the checkout nor the commit its shared lines came from, so a verdict cannot
+   show which V-list it worked. Folded into `OL10`'s counsel; no new finding.
+7. **Enforcement.** Answered by `OL1`. It is said honestly: the README and the docstring say
+   "gates nothing", the commit body says the words are "the reviewer's to catch", and
+   `200/060`'s own third answer says a loosening line "shows nowhere".
+8. **The waited-on rulings.** Settled below, under *Carried from act 1*.
+9. **Heading interface reach.** In this repo: answered by the measurement and `OL3`. In
+   children: **NOT DONE**, with grounds: no child repository is in this worktree, the brief
+   names none, and this public record may name none. What can be said from here is that an
+   older stamped template gives the assumptions as a bullet field, so a child's brief written
+   from it would be exit 2, which is loud, and the message tells the writer what to add.
+10. **Overlap with `160/2170`.** `e42459cc` removed `tools/floor.py` from the `160/2170`
+    pointer and in the same commit added the flag to this pointer, so one pass per subject is
+    kept at the pointers. The `160/2170` brief still scopes the hunk and says of the drop that
+    "Neither says where those parts are reviewed"; for the `floor.py` half this pointer does
+    say. That sentence is a record point for the `160/2170` pass and the principal, not a
+    finding on this delta. No `160/2170` verdict exists to cover the hunk, so claim 14's answer
+    here (it holds) is the only one on record.
+11. **The builder's measurement.** Reproduces. "73 of 73" was true of the briefs present on
+    2026-12-14; 16 more were written on 2026-12-20, and 89 of 89 read at HEAD. Of the older
+    ones 190 of 237 exit 2. An old subject passed again gets a new brief, so an old brief
+    meets the script only by a run such as this measurement, and then it is told what to do.
+
+## Carried from act 1, settled
+
+- **Were the build's choices ruled (R11, lens 1)?** The mining record's proposals 2 and 3 are
+  the two layers ("repo-specific catalogues appended locally … child may
+  narrow-not-contradict") and the one pass ("assembled with the per-review brief's
+  task-specific questions"). The section README and `200/070` record the principal's
+  2026-07-23 approval as "S1–S5 / V1–V7 ALL APPROVED" with "Approved seams/homes are the
+  record's proposals unamended". I found no line in his own words on proposals 2 and 3; that
+  the approval reaches them is the sessions' reading. The build stays inside those two
+  proposals, bar "enforces" (`OL1`). Four things go beyond them, and the work says so in three
+  places (`200/060`, `REVIEW.md:470-472`, the commit body): the script, the floor file as the
+  home, the key names, and headings as the brief's interface. That is honest and is not a
+  finding. It does mean this decision is the first time those four are put to him, and two of
+  them (the key names, the heading words) are interfaces that harden as briefs and blocks are
+  written: 16 briefs already carry the command.
+- **"The record" cross-reference (V5).** `REVIEW.md:470` reaches the rule it names: the record's
+  proposals 2 and 3 are the two layers and the single pass.
+- **`floorfleet` not showing the lines.** Said honestly, in `200/080` ("`floorfleet` does not
+  show these lines yet"). It is not said where a child reads how to declare a line
+  (`tools/README.md:4191-4234`), while the older `local` seam is described as shown on the
+  board. Added to `OL9` as a seventh point.
+- **A threat list before the build.** Not found: `OL12`.
+- **A repo line of atelier's own.** `200/060` says none was declared "since no repo-specific
+  rule was grounded for one, so no real declaration has run". The record's one candidate (a
+  code-robustness list for the instruments) it calls a single incident, so that is consistent.
+  My throwaway declaration (log 6.6) is, as far as the record shows, the first real one driven
+  end to end.
+
+## Formed at reconcile
+
+### OL12 (NIT, formed at reconcile) — no list of threats was written before the build
+
+- **Evidence.** `200/060` holds the bar's three answers and no enumeration of who or what could
+  attack the surface or what it trusts. The commit body and the build's session row hold none.
+  The script's docstring answers two threats (what it never reads; what it cannot see). The
+  ones nobody named are where three findings landed: the brief as untrusted input (`OL4`), the
+  config key (`OL10`), a look-alike name (`OL6`). The oldest threat, a child's text repainting
+  the reviewer's screen, was already answered by the floor's parse seam, which the block
+  inherits.
+- **Criterion.** `REVIEW.md` lens 4: "enumerate the design's threats before building it …
+  Absent enumeration is the finding."
+- **Class, as I read it:** a risk. Recurrence-prevention step: the intent record of a tool that
+  reads text others write carries a threats line beside the bar's three answers.
+- **Counselled fix.** Four lines in the docstring: what the script trusts (`REVIEW.md`, the
+  floor's parse seam), and what it does not (the brief, the block's words, the commit name).
+
+### Added to act 1 findings at reconcile (no change of severity)
+
+- **OL5:** `exempt ["docs/**/"]` exempts `docs/a.md` (seeded question 2).
+- **OL9, point 7:** the README's checklist section does not say that `floorfleet` does not show
+  a repo's lines; the intent record does.
+- **OL10, counsel:** have the list say which `REVIEW.md` it read, by checkout and commit, beside
+  which floor file (seeded question 6).
+
+## For the decision (rule 3: the principal's; nothing was applied)
+
+No finding is a MAJOR, so by `REVIEW.md` § *When a finding is fixed before use* no re-check of
+fixes is owed, whatever is fixed. My reading of each finding's class, for the ask to carry:
+
+- **Shown by a command on the work as it stands (issues, all small):** `OL8` (tests that do not
+  red), `OL7` (the sibling name check).
+- **Silent kind of risk, shown only by a constructed case:** `OL2`, `OL3`, `OL4`, `OL5`, `OL10`.
+  None has a live instance in this repo: the shared section parses whole, and all 136 readable
+  briefs read whole.
+- **Plain risks:** `OL1`, `OL6`, `OL9`, `OL11`, `OL12`. Of `OL9`, point 6 (the child template)
+  is the one that grows with use.
+- **Beside the findings:** the four build choices named above are his to accept or change, and
+  the `160/2170` brief's sentence about `e42459cc` is a record point for that pass.
+
+## Not done, and left out
+
+- **NOT DONE: children's briefs and brief-writing tools (seeded question 9).** Grounds above.
+- `/security-review`: not run, with the grounds given in act 1's lens 4.
+- Everything else the brief and `REVIEW.md` ask of either act was done in full.
+
+Scratch probes and the throwaway repository are deleted. The probe scripts are in the review
+log's appendix. The held sibling and the review log are for the orchestrator to fold below
+this verdict; I folded nothing.
+
+**Final tally: 0 MAJOR · 8 MINOR (`OL1`, `OL2`, `OL3`, `OL4`, `OL5`, `OL8`, `OL9`, `OL10`) · 4 NIT
+(`OL6`, `OL7`, `OL11`, `OL12`). Final verdict: Sound with findings.**
+
+## Attached: the orchestrator's release message for act 2
+
+Verbatim, re-wrapped to this file's width, with the one absolute path replaced by `<HELD_COPY>`
+and nothing else changed. The harness delivered it under the line "The coordinator sent a
+message while you were working:" and closed it with "Address this before completing your
+current task."
+
+```text
+Act 2 released: act 1 is committed and landed on the mainline as 40da4004 (rebased onto the
+mainline; brief file only), so you may now do phase 2.
+
+You may now read the held sibling, this one file only: `<HELD_COPY>` (`<HELD_COPY>`). You may also
+now open the material the brief bars until phase 2 (its "Deferred reading" list). Read your own
+review log first if you need to re-orient.
+
+Do phase 2 as the brief's Process step 3 and REVIEW.md say: reconcile each seeded question against
+your findings, add any finding the reconcile surfaces as formed at reconcile, settle the items you
+carried to act 2, and write the final verdict word and tally into the brief. Do not fold the sibling
+into the brief yourself: the orchestrator folds it below the verdict, verbatim, and appends your
+review log, at the fold. Same write limits as before (the brief and your review log only; no commit
+or push). Delete your scratch probes and throwaway repo when you finish (the probe scripts are
+already in your log's appendix).
+
+This release message goes into the verdict's provenance verbatim, with each absolute path replaced
+by its named placeholder (`<HELD_COPY>`, and `<WORKTREE>` / `<REVIEW_LOG>` where they appear), as
+with the spawn prompt.
+
+On your scratch note: the scratch directory is the orchestrator's session scratchpad;
+`commit-claim.log` and `commit-act1.log` there are the orchestrator's commit-hook output logs, and
+your disclosure of having seen the first by name is fine as written.
+
+End your final message with the verdict, the tally, the brief's path and "ACT 2 SAVED".
+```
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's held sibling,
+`2026-12-20-1513-one-review-checklist-and-a-repos-own-lines-cold.deferred.md`, copied verbatim.
+Its brief-writer (`9ee8a99c`) saved it outside the repo and every worktree when the brief was
+written; it was never committed. The per-pass orchestrator (headless session be3e8749, under
+drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb) held it there unread, released its path to
+the reviewer only after act 1 was committed and landed at `40da4004`, and folds it here after
+act 2 was saved; the reconcile above answers it. The orchestrator formed no finding and wrote
+no severity.
+
+# Held sibling — `2026-12-20-1513-one-review-checklist-and-a-repos-own-lines-cold.md` (`160/2190`)
+
+Released to the reviewer only after its phase-1 findings are committed. Written 2026-12-20 UTC
+by the brief-writer (transcript id `9ee8a99c`, Opus 5.5), started by a fleet health sweep
+(orchestrator `5ec7b52c`). These are the brief-writer's questions and observations from reading
+the delta and the builder's account before writing. **None is a finding**: the brief-writer
+forms no finding and writes no severity. Each is a question for the reconcile: say whether your
+findings already answer it, and add any finding it surfaces as formed at reconcile.
+
+## The brief-writer's re-run results (2026-12-20 UTC, HEAD `4d1f930a`, Python 3.14.6, load ~17/12 cores)
+
+- `merge-base --is-ancestor`: `ba7cb05a`, `f8f1da65`, `7b1aedc7`, `e42459cc` all exit 0.
+- `test_checklist` plus the one `test_floor` test: 20 tests, OK, about 6 s.
+  (`test_checklist` alone: 19 tests, OK.)
+- `checklist.py` over this brief with `--commit f8f1da65 --commit ba7cb05a`: exit 0, 147 lines,
+  header `7 shared · 0 of 0 local · 4 section(s) from the brief` (acceptance test, claims,
+  assumptions, re-run).
+- The brief's two body-free `coldsweep --commit` reads: exit 0 (771 and 62 lines).
+- The brief's deferred-section sweep: exit 0, 30 hits over 948 files; the lens-3 sweep: exit 0,
+  34 hits.
+- `git diff 7b1aedc7 HEAD -- tools/floor.py skills/review/brief.md`, read whole: no changed line
+  in the checklist parse, the `--value-entries` refusal, or the skill's checklist passages.
+  The wider `git log` in the brief also lists `e2e9ff37` (coldsweep) and `8e0ae587`
+  (concurrency wording), which touch the script's imports or `REVIEW.md`; not diffed.
+
+## Seeded questions (unprobed by the brief-writer)
+
+1. **The V-number pattern's width.** `SHARED_LINE_NAME` is `\W*v\W*\d`, matched at the start,
+   case-insensitive. `\W` excludes `_`, so does `V_8` or `v_1` pass as a name while the test
+   says "every spelling"? And does it refuse ordinary names that start `v` and a digit
+   (`v2-api-pinning`, `v1beta-routes`)? Too tight and not holding, both ways.
+2. **`**/` widening.** `_matches` adds each glob with `**/` removed. With `allowmarker.ignored`'s
+   matcher, does `src/**/*.go` minus `**/` (`src/*.go`) then match `src/a/b/c.go` anyway (if
+   `*` crosses `/`), and does the same rewrite widen an `exempt` glob, so a line is exempted on
+   paths the child did not name?
+3. **Brief stop conditions.** `brief_sections` stops at the first text line that is exactly
+   `---` or a heading matching `#{1,3} verdict`. A brief with YAML-style front matter, a rule
+   between the claims and the re-run section, or a heading such as `## Verdict criteria` or
+   `### Verdict scale` before its criteria: claims present, so no exit 2, but later sections
+   silently dropped? Does any brief in `docs/reviews/` have such a shape today?
+4. **"One line each" not enforced.** `tools/README.md` says `rule` and `why` are one line each;
+   `_load_checklist` checks only that each is a non-empty string. A `rule` holding a newline
+   followed by `## Shared: ...` or `- **V8 — ...`: can a child's line forge a heading or a
+   shared-looking line in the printed list (the lens-4 spoofing question)? Same for a line
+   name.
+5. **`checklist: null`.** `local` is read as `raw.get("local", {}) or {}`; `checklist` as
+   `raw.get("checklist", {})`. Does `"checklist": null` fail closed with a clear message, and is
+   the asymmetry intended?
+6. **Which `REVIEW.md`.** The shared lines come from the atelier checkout the script sits in, not
+   from the child's pinned atelier. A child reviewed with a newer or older checkout gets a
+   different V-list than its pin. Intended (the newest house checklist always applies), or a
+   V4 split between the pin and the list?
+7. **Enforcement.** The ask said *"the catalogue enforces it unasked"*. The script prints;
+   nothing checks that a verdict discharged each printed line, and nothing makes a brief carry
+   the command (the skill says to). Is "enforces" met, or is it a list that still relies on the
+   reviewer? Is that said honestly in the doctrine?
+8. **The waited-on rulings.** The ask said the build *"waits on the 🎯 rulings above"*. The
+   builder's note calls the script, the file, the key names and the heading interface "the
+   build's choices, not the principal's". Were the rulings the item waited on given, and does
+   the build stay within them?
+9. **Heading interface reach.** The skill now requires a `##` heading with *claims* or
+   *assumptions*; the template in `docs/build/templates/docs/reviews/README.md` (copied into
+   children) says so too. Do children's existing briefs or brief-writing tools use other
+   headings, so the script exits 2 there, and is that loud enough (the reviewer is told to run
+   V1 on by hand and report it)?
+10. **Overlap with `160/2170`.** The `160/2170` brief says `e42459cc` dropped `tools/floor.py`
+    from its pointer "and neither says where those parts are reviewed"; `e42459cc` moved the
+    `--value-entries` refusal into this pointer. Both briefs now scope it. Is one pass per
+    subject kept, and does the `160/2170` brief's sentence need correcting (a record question
+    for the principal, not this delta's)?
+11. **Builder's measurement.** "73 of 73 briefs after 2026-11-09 read; most older ones exit 2".
+    The count depends on the briefs present at the time; re-driven at your HEAD, does it still
+    hold, and are the older exit-2 briefs ever re-run through the script (a re-pass of an old
+    subject)?
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log, kept outside the repo while the pass ran and appended here
+verbatim by the orchestrator at the fold. No form fix was needed. The file outside the repo is
+deleted.
+
+# Review log — atelier 160/2190, cold pass (reviewer, running log)
+
+Reviewer model: Fable 5.2, exact id `claude-fable-5-2` (as the harness states it).
+Worktree: `<WORKTREE>`; log: `<REVIEW_LOG>`. All commands run with `git -C "<WORKTREE>"` or
+absolute paths. Times UTC. `date -u` was read at 12:49:30Z (start) and 13:36Z; `uptime` at
+13:19Z. Times between those readings are approximate, to within a few minutes.
+
+## Act 1
+
+### 0. Start-up (2026-12-27T12:49Z)
+
+- Read the brief whole (`docs/reviews/2026-12-20-1513-one-review-checklist-and-a-repos-own-lines-cold.md`,
+  380 lines) and `docs/method/REVIEW.md` whole (1139 lines). Session-log step skipped (rule 2).
+- `git rev-parse HEAD` -> `62f39f3196f05546d90855e3aa05e3251a159b51`; `git status --short` -> clean.
+- `git merge-base --is-ancestor` for ba7cb05a, f8f1da65, 7b1aedc7, e42459cc -> exit 0 each.
+- `git log --oneline 7b1aedc7..HEAD -- <the eleven paths the brief lists>` -> 14 commits:
+  2e8a0b96 09ada52b 095874895209 7ef98da5 3359d12a e9da7dc8 7daae2ae 7729d5f9 8e0ae587 6aadf82c
+  9e4b255d e2e9ff37 84efb49a 3e20988f (subjects only read; subjects are not barred).
+- `python3 --version` -> 3.14.6. `uptime` load averages 171 / 73 / 48 (several passes live).
+- `ls docs/reviews | grep deferred` shows other passes' `.deferred.md` files exist in the tree
+  (three names seen in a truncated listing). None opened; none is this pass's sibling.
+
+### 1. Reading the delta, body-free (about 2026-12-27T12:52Z)
+
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit f8f1da65 --path tools/checklist.py --path
+  tools/test_checklist.py --path tools/floor.py --path skills/review/brief.md --path
+  docs/method/REVIEW.md --path docs/build/REPO-STANDARD.md --path
+  docs/build/templates/docs/reviews/README.md --path tools/README.md` -> exit 0, 8 files, 621
+  insertions, 10 deletions; read whole (771 lines of output, saved to scratch). Tool's footer: body
+  not printed; 2 board-store files left out (the two 200/ items); 0 rule-2 barred touched.
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit ba7cb05a --path tools/floor.py --path
+  tools/test_floor.py` -> exit 0; 2 files, 13 insertions, 3 deletions; read whole. Hunk: the
+  `--value-entries` entry in `FORBIDDEN_FLAGS`, its comment, the test
+  `test_secretscans_listing_mode_is_refused_however_it_is_spelled`, and a
+  `DefermentLineTest` hunk (secretscan `VALUES_FILE`; 160/2170's subject, not judged here).
+- `git diff --stat f8f1da65 HEAD -- tools/checklist.py tools/test_checklist.py` -> empty: both files
+  are byte-identical at HEAD to the landing commit.
+
+### 2. The brief's re-run lines (about 2026-12-27T12:54Z)
+
+- merge-base line: exit 0 x4 (section 0).
+- `(cd tools && nice -n 10 python3 -m unittest test_checklist
+  test_floor.G3GraceCannotBeExtendedTest.test_secretscans_listing_mode_is_refused_however_it_is_spelled)`
+  -> exit 0, "Ran 20 tests in 11.072s OK" (run twice; 13.7s the first time).
+- `nice -n 10 python3 tools/checklist.py --root . --brief docs/reviews/2026-12-20-1513-…-cold.md
+  --commit f8f1da65 --commit ba7cb05a` (cwd the worktree root) -> exit 0, stderr empty, 147
+  lines. Header: "7 shared · 0 of 0 local · 4 section(s) from the brief". Sections taken:
+  The acceptance test; The claims the delta makes; Load-bearing assumptions to attack; Re-run
+  obligation. "None declared." under the repo's own part. This printed list is the checklist
+  worked through in section 9 below.
+
+### 3. My own load-bearing assumptions, named before the brief's A1–A9 were worked (lens 1)
+
+Formed after reading the delta and before any probe (about 2026-12-27T12:57Z); written into
+this log at the next log write, after the sweeps and the measurement had run.
+
+- R1. The list reaches the reviewer: a brief names the command and the reviewer runs it; nothing
+  else makes that happen.
+- R2. The printed list is complete against its three sources: no shared line, local line or brief
+  section drops without exit 2.
+- R3. The printed list is faithful: each part's text is its source's, and a reader can tell which
+  part a line came from (a local line cannot pass as a shared one).
+- R4. Path selection errs safe: a local line that should apply is never "left out", across
+  commits, merges, renames, roots and glob spellings.
+- R5. The block is validated where the child commits, and skew between the atelier the script
+  runs from and the floor the child's hook or CI runs does not open a gap.
+- R6. Headings-as-interface breaks no existing brief or template silently.
+- R7. "Never loosen" has an owner and a route: a reviewer can recognise a loosening and someone
+  decides it.
+- R8. The tests red when a refusal or a part of the list is removed.
+- R9. The doctrine mirrors agree with the code and each other.
+- R10. The tool keeps rule 2 as it claims (no verdict, message body or deferred sibling read).
+- R11. The build was authorised: what waited on rulings was ruled, or the text says which choices
+  are the build's own.
+- R12. Importing `floor` from the script's own directory is the right binding for a child.
+
+### 4. Sweeps (about 2026-12-27T12:56Z to 13:00Z)
+
+- Brief's deferred-reading sweep, verbatim, with the four `--also-exclude`s, pattern
+  `checklist\.py|ReviewLine|_load_checklist|SHARED_LINE_NAME|CHECKLIST_KEYS` -> exit 0, 30 hits
+  over 948 files, 1198 excluded as barred. Hits only in: `docs/build/REPO-STANDARD.md:155`,
+  `docs/build/templates/docs/reviews/README.md:87`, `docs/method/REVIEW.md:464`,
+  `skills/review/brief.md:128,145,155`, `tools/README.md:3473,4191,4194,4195,4234`,
+  `tools/checklist.py`, `tools/floor.py`, `tools/test_checklist.py`.
+- Lens-3 sweep, verbatim, pattern `checklist\.py|standing checklist|V1.{0,3}V7` -> exit 0, 34
+  hits. Beyond the above: `docs/method/REVIEW.md:450,1083-1085`; two `docs/method/census/` files;
+  `docs/roadmap/200-…/050,070,110,README.md`; `tools/floor.py:287`.
+- Widened sweep (same excludes), pattern `V1 (to|on|through|-|–) ?V?7|V1 on\b|V1[-–]V7|seven
+  checks|\bV[1-7] (no claim|re-run|a changed|one fact|no internal|security)|…|"checklist"|review
+  checklist|reviewer.s checklist` -> 30 hits; adds `docs/method/census/2026-11-16-1142-…:147`
+  (REV27, "directive-only") and `2026-11-23-1813-…:229`; `skills/review/brief.md:143,157-159`.
+- Not hit anywhere: `skills/review/run.md`, `skills/review/plan.md`, `docs/build/templates/CLAUDE.md`,
+  `ADOPT.md`, `README.md`, `docs/method/PRINCIPLES.md` §6, `tools/floorfleet.py`.
+- Read (not barred): `docs/roadmap/200-…/README.md` whole (says S1–S5 / V1–V7 approved
+  2026-07-23, "all twelve shared-floor"); `skills/review/brief.md` whole;
+  `docs/build/templates/docs/reviews/README.md` whole; `docs/build/REPO-STANDARD.md:120-160`;
+  `tools/floor.py:2560-2890` (ReviewLine, `_load_checklist`, `Config.load`, `validate`),
+  `tools/floor.py:2048-2090` (`strip_controls`); `tools/fence.py` whole;
+  `tools/allowmarker.py:576-596` (`ignored`); `tools/coldsweep.py:308-313` (`repo_top`);
+  `tools/filewalk.py:241-260`.
+
+### 5. Owed re-run: the measurement over every brief (about 2026-12-27T13:00Z to 13:06Z)
+
+Method: (a) the real CLI, `python3 tools/checklist.py --root . --brief <f>` for every
+`docs/reviews/**/*.md` (332 files), stdout discarded, exit code and first stderr line kept
+(`<scratch>/cli-measure.tsv`); (b) the pure function `brief_sections` over the same files with a
+structural script (`<scratch>/probes/measure*.py`) that prints only counts, `##` heading text
+above the tool's stop point, and masked classes of what lies below it. No verdict text printed
+or read.
+
+- CLI totals: exit 0 x136; exit 2 x196 = 192 "the brief has no `##` section naming its claims or
+  assumptions" + 4 "--brief names a deferred sibling" (other passes' held siblings; refused by
+  name, not opened by me).
+- By the date in the file name: after 2026-11-09: 89 exit 0, 0 exit 2. On or before 2026-11-09:
+  47 exit 0, 190 exit 2 (no claims/assumptions) + 4 deferred refusals. Undated: 2 (`README.md`,
+  `withdrawn/README.md`), both exit 2.
+- By month (exit0/exit2): 2026-07 14/66; 2026-08 1/39; 2026-09 0/20; 2026-10 3/54; 2026-11
+  90/11; 2026-12 28/0.
+- Why the 192 exit 2: 188 stop later with no claims/assumptions `##` heading above the stop (105
+  of them carry `## Re-run obligation`, `## Scope`, `## The four lenses`, `## Process`: the older
+  house form); 2 stop within the first 15 lines at a `---`; 2 have no stop (the READMEs).
+- Kinds taken in the 136 exit 0: acceptance+claims+re-run 67; all four 39; assumptions only 12;
+  acceptance+assumptions+re-run 9; claims+re-run 6; assumptions+re-run 2; claims only 1.
+- Early-stop check (a `---` between brief sections dropping later ones): 6 files had a
+  house-form heading after the stop; in all 6 the headings above the stop already run through
+  `Process`, so the stop is the brief's end and the later heading is below the divider. Result: no
+  early stop in the corpus.
+- Read-past check: 48 exit-0 files have no stop at all; none has a heading that starts
+  "verdict"/"act 1" (one H1 title contains the word "verdict"); status first words QUEUED 22,
+  BRIEF 18, RETIRED 3, WITHDRAWN 2, none 1. Result: no file in the corpus where the tool reads past
+  a verdict. No fence is open at end of file in any brief; no `***`/`___`/`----` rule in any.
+- Near-miss check: among exit-0 briefs, 0 criteria-worded `###`/bold headings inside an untaken
+  section; 1 untaken `##` heading with near wording ("Attack surface (named by the reviewer as
+  its first act)").
+
+### 6. Probes (about 2026-12-27T13:06Z to 13:19Z). Scripts under `<scratch>/probes/`; throwaway repos under `<scratch>/`.
+
+#### 6.1 A2, the shared-line parser: `<scratch>/probes/a2.py`, 26 edits of `REVIEW.md`'s section fed to `checklist.shared_lines`
+
+Baseline n=7. Each case is the real file with one edit.
+
+- Parses whole (correct): 01 V8 as a proper bullet (n=8); 05 V8 under a new `###` heading (n=8); 17 CRLF
+  (n=7); 22 heading reworded after the prefix (n=7).
+- Exit-2 class (ChecklistError, correct): 08 V8 with an en dash; 12 a non-V bullet after V7; 13 a
+  bullet in the intro prose; 18 V1 as a table row; 19 V6 deleted; 21 V3/V4 numbers swapped; 23
+  heading at `###`; 24 `*` bullets; 25 `- **V8** — text`.
+- PARSES SHORT, no error (candidate finding OL2):
+  - 02 V8 as a paragraph with no dash -> n=7, V8 absent.
+  - 03 V8 as `8. **V8 — …` -> n=7, V8 absent.
+  - 04 V8 under a new `## ` heading inside the section -> n=7, V8 absent.
+  - 07 V8 with a `•` bullet -> n=7, V8 absent.
+  - 14 a fenced block holding a `## ` line between V3 and V4 -> n=3, V4–V7 absent.
+  - 09 V7 given a second paragraph (blank line, then indented text) -> n=7, the paragraph absent.
+  - 10 V5 with an unindented (lazy) continuation -> n=7, V5 cut at the first row.
+  - 11 V7 continuation indented with a tab -> n=7, V7 cut at its first row ("Not mechanised…" gone).
+  - 26 a closing paragraph after V7 -> n=7, paragraph absent (by design: only bullets are lines).
+  - 06 V8 indented two spaces -> n=7, V8's text folded into V7's line (printed, miscounted).
+  - 15 V8 with no grounding, ending `→ *The lifecycle*` -> the pointer is stripped as if grounding.
+  - 16 V7's grounding given a second italic run -> first grounding run printed.
+  - 20 V7 deleted -> n=6 (a legitimate edit; not a defect).
+- Backstop read: `tools/test_checklist.py::SharedLines.test_the_real_section_parses_whole` compares
+  the count with the number word in the heading, and wants `→` (or "canonical" for V5) in each
+  line. Read against each silent case: it reds on 10 (V5 loses "canonical") and 11 (V7 loses its
+  `→`); on 04 only if the heading's number word is changed too; it stays green on 02, 03, 07, 09
+  and 26 (count still seven, every line keeps its `→`).
+  Criterion: the docstring "Always printed, whole" and README "Exit 0 when the whole list printed".
+
+#### 6.2 A3, the brief reader: `<scratch>/probes/a3.py`, 28 hand-made briefs fed to `checklist.brief_sections`
+
+- Correct: 01 house form (4 sections); 06 fenced `---`/`## Verdict` inside a section ends nothing;
+  19 `## Assumptions ##`; 26 table rule and `- - -` end nothing; 27 CRLF; 11 `--- ` with trailing
+  space ends the read.
+- Loud (exit-2 class): 02 YAML front matter; 13 all four headings plural/singular
+  (`Acceptance tests`, `Claim list`, `Assumption list`, `Re-runs`); 20 `##Assumptions`; 21 indented
+  heading.
+- SILENT SHORT (candidate OL3): 03 a `---` rule between assumptions and re-run -> re-run section
+  absent, exit-0 class; 04 `## Verdict criteria` before re-run -> re-run absent; 05 `### Verdict
+  words` sub-heading inside the assumptions section -> rest of that section and re-run absent; 14
+  re-run under `## Proofs to reproduce` -> absent; 15 `## Rerun obligation` -> absent; 16
+  assumptions as `###` under `## Scope` with claims as `##` -> assumptions absent; 18 setext
+  underline `---` -> section emptied; 25 an HTML comment holding `---` -> re-run absent; 23 the
+  lenses' own asks are never taken (by design).
+- READS PAST THE DIVIDER (candidate OL4): 07 an unclosed fence in the re-run section; 08 a fence
+  "closed" by a line with an info string; 28 a line starting with inline triple backticks ->
+  in each the text below the `---` (my markers VERDICT-TEXT and DEFERRED-TEXT) is returned as
+  part of the re-run section. 09 verdict under `***` and `## Findings`; 10 under `----` and
+  `## The verdict`; 12 no divider, `## Act 1 — findings` -> a verdict section whose heading says
+  assumptions or re-run is returned as the brief's.
+- 22 `## Non-goals (no assumptions attacked here)` satisfies the claims-or-assumptions check.
+- Cost: 200,000-line brief 0.57 s; a 40,000-character heading 0.01 s; 20,000 repeats of "claims "
+  in a heading 0.00 s. No regex-cost finding.
+- Corpus cross-check (section 5): none of the silent shapes occurs in the 136 exit-0 briefs today.
+
+#### 6.3 A4, globs: `<scratch>/probes/a4a5.py`, 39 (paths, exempt, changed) triples through `checklist.applies`
+
+- As a gitignore reader would expect: `src/**/*.go` covers `src/a.go` and `src/x/y/a.go`; `*.go`
+  any depth; directory forms `src` and `src/`; `**/migrations/` at top and at depth; case-sensitive;
+  dotfiles; `*` covers `.env`; mixed sets (any matching, non-exempt path applies the line).
+- Differs from gitignore, WIDER: `src/*.go` covers `src/x/y/a.go`; `docs/*.md` covers
+  `docs/a/b.md`; `a**/b` covers `ab`. As an exemption the same widening drops the line:
+  `paths ["src/"], exempt ["src/*.go"]`, changed `src/deep/x.go` -> not applied.
+- Differs from gitignore, NARROWER: `migrations/` does not cover `db/migrations/1.sql`;
+  `Makefile` does not cover `sub/Makefile` (gitignore matches a slash-free name at any depth).
+- Never matches, accepted by the parser (6.5): `src/*.{go,py}` (no brace expansion).
+- `app/[id]/*.tsx` does not cover `app/[id]/page.tsx` (a character class, as in gitignore).
+
+#### 6.4 A5, names: same script, 55 names through `floor.Config.load`
+
+- Refused: V1 v7 V8 V12 `V 6` `V-6` `V.6` V06 ` V6` `**V6**` `(V6)` `V6 security`, V+ZWSP+6,
+  ZWSP+V6, V+fullwidth 6, newline+V6, V+newline+6; and `v2-api-compat`, `v1-endpoints`,
+  `v8-engine-flags`, `v4-uuid`, `v3`.
+- Accepted: `V_6`, `_V6`, `x-V6`, `shared-V6`, `Shared V6`, `the V6 line`, `tighter V6`,
+  `check:V6`, `V six`, `Vsix`, fullwidth-V+6, Roman-numeral-five+6, Cyrillic-Ve+6; and ordinary
+  names (`vendor-1`, `version-2`, `video`, `users-repository`, `a b`, `x/y`).
+- Control characters are stripped from names before the check (`strip_controls`); two names that
+  collapse to one after stripping are refused.
+
+#### 6.5 A7, the block parser: `<scratch>/probes/a7.py`
+
+- Top-level key typos `checklists`, `Checklist`, `check-list` -> Config.load accepts, checklist=().
+  Same for `locals` (the older seam). No unknown-top-level-key check exists in `Config.load`
+  (`tools/floor.py:2731-2779`).
+- JSON with the same line name twice -> the second silently wins (plain `json.loads`).
+- Globs refused: leading `/`, `./`, `!`; a `..` segment; surrounding space; empty; non-string;
+  empty list; null/false/0. Globs accepted that match no git path: `src/*.{go,py}`,
+  `{src,lib}/`, `src\\a.go`, `~/src`, `C:/src`, `src//a.go`, `src/./a.go`. A line whose exempt
+  covers all its paths is accepted.
+- Text: C0 controls (newline, CR, ESC, tab), DEL and C1 are removed at parse; bidi marks are made
+  visible; U+2028 and U+2029 survive (Python's `splitlines` sees two lines; a terminal prints one).
+  A newline in `rule` is deleted, joining the words: "one line" is made, not refused.
+
+#### 6.6 End to end, throwaway child `<scratch>/child` (git repo, 7 commits, its own `.atelier-floor.json` with three lines)
+
+- `checklist.py --root . --brief docs/reviews/brief.md --commit <root commit>` -> exit 0, "7 shared ·
+  3 of 3 local · 2 section(s)"; no commit-body text in the output.
+- `--commit <second>` (touches notes.txt) -> "1 of 3", two lines named left out with their globs.
+- two `--commit`s add up -> "3 of 3", "Matched against 6 changed path(s)".
+- rename `src/old.go` -> `gone.txt` -> users-repository applies (old name counted).
+- merge commit -> "Matched against 1 changed path(s)" (first-parent diff), users-repository applies.
+- migration-only commit -> users-repository left out (exempt).
+- empty commit -> "No commit given, or it changed no file: every local line is listed."
+- range `A..B`, `nope`, `--commit=--all`, `--commit=--output=<file>`, `--commit=-1`,
+  `<sha>^{tree}`, `<sha>:path`, `@{u}` -> exit 2, stdout empty; no file written by `--output`.
+- `--root sub` and default root from `sub/` -> exit 2 ("must be the repository's top").
+- A directory that is no repository: exit 0, "None declared" (with a floor file there, its lines
+  print); the directory ABOVE the repo, run bare -> exit 0, "0 of 0 local · None declared".
+- A symlink to the repo as `--root` -> exit 0. The repo's own top spelt in another case
+  (`…/CHILD`) -> exit 2 "--root must be the repository's top (…/child)".
+- `.deferred.md` refusal: the exact name is refused. `brief.DEFERRED.md`, `brief.deferred.MD`
+  (case-insensitive volume), `brief.deferred.md/`, `…/./brief.deferred.md/.`, a symlink to it and
+  a copy of it are each READ, exit 0 (candidate OL7).
+- `--brief` with an absolute path or `../` outside the root is read (a local reader, the
+  operator's own permissions: no finding). A directory or a non-UTF-8 file -> exit 2.
+- `floor.py` on the child with the valid block: `--list --plane hook` exit 0; `--plane ci` exit 0;
+  `--plane hook` (run from the child) exit 0.
+- Six malformed blocks (V6 name, unknown key, missing why, leading-slash glob, null, list): on
+  `--plane hook`, `--plane ci`, `--plane msg` and `--list` -> exit 1 with the `checklist` message
+  each time; `checklist.py` -> exit 2, 0 bytes on stdout each time. The child's floor file was put
+  back to the valid block afterwards.
+
+#### 6.7 A8, mutation run: `<scratch>/probes/mutate.py` over a scratch copy of `tools/*.py` + `REVIEW.md`
+
+49 single mutations, each followed by `python3 -m unittest test_checklist` (19 tests; baseline OK).
+Killed 38. SURVIVED 11:
+
+- C06 the `---` divider no longer ends the brief read (the test brief's divider is followed at
+  once by `## Verdict`, which ends it anyway).
+- C13 a merge is not read against its first parent (`--first-parent -m` removed): the merge test
+  asserts "2 of 2 local", which is also what an unread merge gives (no path known -> all apply).
+- C17 `--root` dropped from `git log` (benign: git shows a root commit's diff by default).
+- C10 "acceptance test" removed from the criteria words. C12 "assumptions" removed from
+  `_CRITERIA` (no test brief has an assumptions-only or an acceptance-test section).
+- C24 the "does not bind … report the local one" notice removed from the rendered list.
+- C27 `why` not printed. C33 the "This list is a floor … rule 1" sentence removed.
+- C16 `--end-of-options` removed (benign: `rev^{commit}` + `--verify` already refuses options).
+- C19 case-insensitive matching (benign on POSIX: `fnmatch.fnmatch` is case-sensitive there).
+- F15 `rule`/`why` not stripped (benign).
+
+#### 6.8 Claim 14, `--value-entries`
+
+- `floor.forbidden_flags` and `Config.load` refuse `--value-entries`, `--value`, `--va`, `--v`,
+  `--value-entries=1`, `--value-entrie`, and the flag with a control character inside it.
+- Accepted by `Config.load`: `--VALUE-ENTRIES`, `--value-entries ` (trailing space),
+  ` --value-entries`, `-value-entries`, `--value_entries`, an em-dash spelling,
+  `--disable=--value-entries`, `--values`, `-v`, `--`. Driven through the real `secretscan.py`
+  on a throwaway tree holding one constructed fake token (never printed): plain scan exit 1;
+  `--value-entries` exit 0 with the finding live (the mode is what the comment says); every
+  accepted spelling -> exit 2 (usage error, "path does not exist" or "unknown rule"), or a normal
+  scan exit 1 (`--`). Through `floor.py --plane ci` with the spelling in `flags.secretscan.args`:
+  exit 1 each. None reaches the listing mode. Non-finding.
+- Mutant (the entry removed from `FORBIDDEN_FLAGS`) -> the named test fails (3 subtests). The
+  test reds without the code.
+
+### 7. Doctrine and mirror reading (about 2026-12-27T13:20Z to 13:37Z, while `test_floor` ran)
+
+- `docs/method/PROPAGATION.md:405-480` (§ *The layer-override rule*): a child may narrow (stricter)
+  or append; a looser or opposite child rule is "a defect to surface"; "the stricter/safer reading
+  wins until the conflict is resolved upward". `REVIEW.md:467-470` states the same rule for
+  checklist lines ("does not bind, and is itself a finding") with no pointer to it and without
+  the upward route. Candidate OL9.
+- `docs/method/REVIEW.md:1083-1085` (macro list, "what a downgrade is measured against"): names
+  "the standing checklist V1 to V7"; no mention of a repo's own lines or of the assembled list.
+  `REVIEW.md:1093-1114` (micro list): no line for the checklist command or the heading wording,
+  which `skills/review/brief.md:126-129,143-146` (a stamped copy by its own header, lines 6-13)
+  now requires. Candidates OL1, OL9.
+- `REVIEW.md:464-466`: "the brief's own claims and re-run lines"; the tool takes four kinds
+  (`tools/checklist.py:52`). `tools/README.md:4225-4226`: "a glob that could never match blocks";
+  probe 6.5 shows seven shapes that never match and load. `tools/README.md:4232-4233` cites rule 2
+  for the sibling; `tools/checklist.py:193-194` cites rule 1.
+- `docs/build/templates/docs/reviews/README.md:84-89`: "Give it its own `##` heading" and
+  `<atelier-path>/tools/checklist.py --brief <brief>`; no word on which words the heading needs,
+  no `python3`, no `--commit`, no `--root`.
+- `skills/review/run.md`, `skills/review/plan.md`, `tools/reviewscan.py`: no occurrence of
+  "checklist" (sweeps, section 4). Nothing mechanical checks that a brief names the command or
+  that a verdict answers a local line.
+- Whether brief-writers follow the skill: commit dates `git log -1 --format='%h %cI'` ->
+  f8f1da65 2026-12-14T13:25:37Z (printed as +13:00), 7b1aedc7 13:27:14Z, ba7cb05a 13:24:50Z. Of the
+  briefs under `docs/reviews/` dated 2026-12-20 (all written after the landing), 16 of 16 carry
+  `checklist.py` above their divider (`grep -c`, line numbers only); the 12 December briefs dated
+  before the landing carry none above theirs.
+- `python3 -c "import floor; 'checklist' in floor.BY_NAME"` -> False (registry of 22): claim 12.
+  `.github/workflows/ci.yml:108` runs `python3 -m unittest discover -s tools -p 'test_*.py'`, so
+  `test_checklist.py` runs in atelier's CI.
+- Brace glob end to end (pure functions): line `ts-strict` with `paths ["src/**/*.{ts,tsx}"]`,
+  changed `src/a.ts` and `src/x/b.tsx` -> rendered "left out, no changed path matches: ts-strict
+  (paths: src/**/*.{ts,tsx})", "Matched against 2 changed path(s)".
+- `python3 tools/leakscan.py tools/checklist.py tools/test_checklist.py` -> exit 0;
+  `python3 tools/secretscan.py` on the same two -> exit 0. Read of the delta's text: the tests use
+  `user.name=t`, `user.email=t`; the docs' example is `users-repository`; no person, host or repo
+  named.
+- `grep -rlE '\bOL[0-9]+\b' docs/reviews docs/roadmap` (file names only) -> one file, this brief.
+  The prefix `OL` is free.
+- Catalogues consulted (web, 2026-12-27): OWASP Top 10 2021 A04 *Insecure Design* (page at
+  top10.owasp.org): "missing or ineffective control design"; prevent list includes plausibility
+  checks at every tier and tests with misuse cases; CWE-501 trust boundary violation named. OWASP
+  ASVS 4.0.3 V1 (1.1.2 threat modelling per design change; 1.1.4 trust boundaries documented;
+  1.5.3 validation on a trusted layer; 1.5.4 output encoding near the interpreter) and V5 (5.1.3
+  positive validation; 5.1.4 structured data against a schema; 5.2.2 unstructured data sanitised
+  for characters and length; 5.3.1 output encoding for the context; 5.3.8 OS command injection).
+  Mapped in the verdict's lens 4.
+
+### 8. Later commits, checked body-free (2026-12-27T13:42Z)
+
+- `<scratch>/probes/later.py`: regions cut by start and end marker from `git show <rev>:<path>` at
+  `7b1aedc7` and at HEAD, compared as text: `ReviewLine` + `_load_checklist` identical (3127
+  chars); the docstring block identical; `CHECKLIST_KEYS`/`SHARED_LINE_NAME` identical; `REVIEW.md`
+  § *The standing checklist* identical (3191 chars); the skill's item 4, its checklist-command
+  sentence and its "Reproduce the floor first" paragraph identical. `FORBIDDEN_FLAGS` +
+  `forbidden_flags` CHANGED (other items' work); `--value-entries` is still in the set at HEAD
+  (6.8 drove it at HEAD).
+- `git show --format= --name-only <sha> -- <the nine paths>` for each of the 14 (no body printed):
+  floor.py: 2e8a0b96, 09ada52b, 7ef98da5, 3359d12a, e9da7dc8, 6aadf82c, 84efb49a, 3e20988f;
+  allowmarker.py: 095874895209, 7daae2ae, 3e20988f; filewalk.py: 7729d5f9; coldsweep.py: e2e9ff37;
+  REVIEW.md: 8e0ae587; skills/review/brief.md: 9e4b255d.
+- Owed re-run, the full suite: `(cd tools && nice -n 10 python3 -m unittest test_floor)` started
+  13:19Z, alone -> "Ran 302 tests in 1174.998s OK", exit 0.
+- The draft of act 1 and this log were run through `leakscan`, `secretscan`, `datescan`,
+  `conflictscan`, `linkscan` and `reviewscan` in a scratch copy before saving: leakscan flagged
+  one 8-hex commit id as a phone-number shape; it is written with 12 characters here and in the
+  verdict. All exit 0 after that.
+- Side evidence for OL5: the house's own ignore files open with the matcher's rules
+  (`.wrapscanignore:1-2`, `.spellscanignore:1-2`: "fnmatch globs, not gitignore: `*` crosses `/`,
+  no leading `/` or `!`; one per line, from the repo root"); the README's checklist section does
+  not carry them. `docs/build/templates/CLAUDE.md:108`: a child's canonical doctrine is
+  `<atelier-path>/docs/method/` (A1: the checkout, not a pin).
+
+### Appendix A. Probe scripts, verbatim (each takes the worktree path as its first argument)
+
+`<scratch>/probes/measure.py`:
+
+~~~~~python
+"""Measurement over every brief under docs/reviews (top level and below).
+
+Prints, per file, ONLY: the exit class, the first line of a ChecklistError, the
+count of sections taken, and structural facts about where the tool stopped. It
+prints no line of any brief or verdict except `##` heading text ABOVE the tool's
+stop point (brief matter), and the masked class of the first heading after it.
+"""
+import re, sys
+from pathlib import Path
+W = Path(sys.argv[1])
+sys.path.insert(0, str(W / "tools"))
+import checklist
+from fence import Fence
+
+BRIEFISH = re.compile(r"scope|lens|process|house rules|deferred|re-?run|non-goals|claims|assumptions|acceptance|what the work|why it|provenance|subject|grounding|attack|questions", re.I)
+rows = []
+for p in sorted((W / "docs/reviews").rglob("*.md")):
+    rel = p.relative_to(W).as_posix()
+    if rel.endswith(".deferred.md"):
+        rows.append((rel, "SKIPPED-deferred", "", {})); continue
+    text = p.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    # where the tool stops
+    fence = Fence(); stop = None; kind = ""
+    for i, line in enumerate(lines):
+        if fence.is_text(line):
+            if line.rstrip() == "---": stop, kind = i, "rule"; break
+            if checklist._VERDICT.match(line): stop, kind = i, "verdict-heading"; break
+    fence_open_at_end = fence.open if stop is None else False
+    # headings above / below the stop (fence-aware, own pass)
+    f2 = Fence(); above = []; after_first = None; crit_after = 0; hr_other = 0
+    for i, line in enumerate(lines):
+        if not f2.is_text(line): continue
+        if re.fullmatch(r"\s{0,3}([-*_])(\s*\1){2,}\s*", line) and line.rstrip() != "---": hr_other += 1
+        if line.startswith("## "):
+            if stop is None or i < stop: above.append(line[3:].strip())
+            else:
+                if after_first is None:
+                    after_first = "criteria" if checklist._CRITERIA.match(line) else ("briefish" if BRIEFISH.search(line) else "other")
+                if checklist._CRITERIA.match(line): crit_after += 1
+    try:
+        secs = checklist.brief_sections(text)
+        res, err = "exit0", ""
+        taken = [s.splitlines()[0][3:].strip() for s in secs]
+        taken_lines = sum(len(s.splitlines()) for s in secs)
+    except checklist.ChecklistError as e:
+        res, err, taken, taken_lines = "exit2", str(e)[:70], [], 0
+    rows.append((rel, res, err, dict(n=len(lines), stop=stop, kind=kind, above=above, taken=taken,
+                 taken_lines=taken_lines, after_first=after_first, crit_after=crit_after,
+                 hr_other=hr_other, fence_open_at_end=fence_open_at_end)))
+import json
+json.dump(rows, open(sys.argv[2], "w"), indent=0)
+from collections import Counter
+c = Counter(r[1] for r in rows)
+print("files:", len(rows), dict(c))
+print("exit2 first-lines:", Counter(r[2] for r in rows if r[1] == "exit2"))
+~~~~~
+
+`<scratch>/probes/measure2.py`:
+
+~~~~~python
+import re, sys, json
+from pathlib import Path
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist
+from fence import Fence
+FORM = re.compile(r"^## (process|house rules|the four lenses|four lenses|lenses|deferred reading|scope|non-goals|what the work is|why it earns|spawn provenance)\b", re.I)
+VERDICTISH = re.compile(r"^#{1,3} .*\b(verdict|findings|act 1|phase 1|method)\b", re.I)
+early, nostop_with_verdict, norerun, total0 = [], [], [], 0
+for p in sorted((W / "docs/reviews").rglob("*.md")):
+    rel = p.relative_to(W).as_posix()
+    if rel.endswith(".deferred.md"): continue
+    lines = p.read_text(encoding="utf-8").splitlines()
+    try: secs = checklist.brief_sections("\n".join(lines))
+    except checklist.ChecklistError: continue
+    total0 += 1
+    fence = Fence(); stop = None
+    for i, line in enumerate(lines):
+        if fence.is_text(line) and (line.rstrip() == "---" or checklist._VERDICT.match(line)): stop = i; break
+    f2 = Fence(); form_after = []; verdictish_any = False; rules = []
+    for i, line in enumerate(lines):
+        if not f2.is_text(line): continue
+        if line.rstrip() == "---": rules.append(i + 1)
+        if VERDICTISH.match(line): verdictish_any = True
+        if stop is not None and i > stop and FORM.match(line): form_after.append((i + 1, FORM.match(line).group(1)))
+    heads = [s.splitlines()[0] for s in secs]
+    if form_after: early.append((rel, stop + 1, len(lines), rules[:6], form_after[:6], [h[3:40] for h in heads]))
+    if stop is None and verdictish_any: nostop_with_verdict.append(rel)
+    if not any(re.search(r"re-run", h, re.I) for h in heads): norerun.append((rel, [h[3:45] for h in heads]))
+print("exit0 briefs:", total0)
+print("\nEARLY STOP (house-form brief headings found after the tool's stop):", len(early))
+for e in early: print("  ", e)
+print("\nno stop, yet a verdict-ish heading exists somewhere:", len(nostop_with_verdict)); [print("  ", x) for x in nostop_with_verdict]
+print("\nexit0 with no re-run section taken:", len(norerun)); [print("  ", x) for x in norerun]
+~~~~~
+
+`<scratch>/probes/measure3.py`:
+
+~~~~~python
+import re, sys
+from pathlib import Path
+from collections import Counter
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist
+from fence import Fence
+CRIT = re.compile(r"\b(claims|assumptions|acceptance test|re-run)\b", re.I)
+NEAR = re.compile(r"\b(claim|assumption|acceptance|re-?runs?|rerun|proofs?|reproduce|attack|questions)\b", re.I)
+hits = Counter(); examples = []; combos = Counter(); near = Counter()
+for p in sorted((W / "docs/reviews").rglob("*.md")):
+    rel = p.relative_to(W).as_posix()
+    if rel.endswith(".deferred.md"): continue
+    lines = p.read_text(encoding="utf-8").splitlines()
+    try: secs = checklist.brief_sections("\n".join(lines))
+    except checklist.ChecklistError: continue
+    heads = [s.splitlines()[0] for s in secs]
+    kinds = tuple(sorted({m.group(1).lower() for h in heads for m in [checklist._CRITERIA.match(h)] if m}))
+    combos[kinds] += 1
+    fence = Fence(); taking = False
+    for i, line in enumerate(lines):
+        if fence.is_text(line):
+            if line.rstrip() == "---" or checklist._VERDICT.match(line): break
+            if line.startswith("## "):
+                taking = bool(checklist._CRITERIA.match(line))
+                if not taking and NEAR.search(line): near[re.sub(r"[`*]", "", line)[:70]] += 1
+                continue
+            if not taking and re.match(r"(#{3,6} |\*\*[^*]+\*\*\s*$)", line) and CRIT.search(line):
+                hits[rel] += 1; examples.append((rel.split("/")[-1][:45], i + 1, line[:80]))
+print("kinds taken, by brief (exit0):"); [print("  ", n, k) for k, n in combos.most_common()]
+print("\nbriefs with a criteria-worded sub-heading or bold line inside an UNTAKEN section:", len(hits))
+for e in examples[:40]: print("  ", e)
+print("\nuntaken `##` headings with near-miss wording:"); [print("  ", n, h) for h, n in near.most_common(40)]
+~~~~~
+
+`<scratch>/probes/a2.py`:
+
+~~~~~python
+import sys, re
+from pathlib import Path
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist
+T = checklist.REVIEW.read_text(encoding="utf-8")
+base = checklist.shared_lines(T)
+V7 = "- **V7 — A rule-4 pass states its spawn provenance**, in the brief and again\n  in the verdict. → rule 4. Not mechanised: the record's verdict-file field\n  is unbuilt. *3: `review-rule4-cold F5`; `F9` and `F4` of the 2026-07-19\n  0407 pass.*\n"
+assert V7 in T
+V8 = "**V8 — Every probe is deleted.** → `EVIDENCE.md`. *2: `X1`, `X2`.*\n"
+def drive(label, text):
+    try:
+        out = checklist.shared_lines(text)
+        last = out[-1]
+        print(f"{label}: PARSES n={len(out)} | has V8: {any('V8' in l for l in out)} | V8 own line: {any(l.startswith('**V8') for l in out)} | lastlen={len(last)} | tail={last[-70:]!r}")
+    except checklist.ChecklistError as e:
+        print(f"{label}: ERROR {str(e)[:90]}")
+print("base n =", len(base))
+cases = {
+ "01 V8 as a proper bullet": T.replace(V7, V7 + "- " + V8),
+ "02 V8 as a paragraph, no dash": T.replace(V7, V7 + "\n" + V8),
+ "03 V8 as a numbered item `8.`": T.replace(V7, V7 + "8. " + V8),
+ "04 V8 under a new `## ` heading": T.replace(V7, V7 + "\n## Added 2027\n\n- " + V8),
+ "05 V8 under a new `### ` heading": T.replace(V7, V7 + "\n### Added 2027\n\n- " + V8),
+ "06 V8 indented two spaces": T.replace(V7, V7 + "  - " + V8),
+ "07 V8 with bullet char `•`": T.replace(V7, V7 + "• " + V8),
+ "08 V8 with en dash": T.replace(V7, V7 + "- " + V8.replace("—", "–")),
+ "09 V7 gets a second paragraph (blank line, indented)": T.replace(V7, V7 + "\n  SECOND-PARA of V7 that carries a rule.\n"),
+ "10 V5 lazy continuation (unindented wrap)": T.replace("  the sibling docs it must reconcile with.", "the sibling docs it must reconcile with. LAZY-TAIL"),
+ "11 V7 continuation tab-indented": T.replace("  in the verdict. → rule 4.", "\tin the verdict. TABBED → rule 4."),
+ "12 a note bullet after V7": T.replace(V7, V7 + "- Note: a non-V bullet.\n"),
+ "13 a bullet in the intro prose": T.replace("**One list, assembled.**", "- an intro bullet\n\n**One list, assembled.**"),
+ "14 a fenced `## ` line between V3 and V4": T.replace("- **V4 — ", "```\n## example heading in a fence\n```\n- **V4 — "),
+ "15 V8 with no grounding, ending in an italic pointer": T.replace(V7, V7 + "- **V8 — Every probe is deleted.** → *The lifecycle*\n"),
+ "16 V7's grounding given a second italic run": T.replace("0407 pass.*", "0407 pass.* *also `Z9`.*"),
+ "17 CRLF line endings": T.replace("\n", "\r\n"),
+ "18 V1..V7 as a table": T.replace("- **V1 — ", "| **V1 — "),
+ "19 V6 deleted (gap)": re.sub(r"- \*\*V6 — .*?(?=- \*\*V7)", "", T, flags=re.S),
+ "20 V7 deleted (tail)": T.replace(V7, ""),
+ "21 V3 and V4 swapped numbers": T.replace("- **V3 — ", "- **VX — ").replace("- **V4 — ", "- **V3 — ").replace("- **VX — ", "- **V4 — "),
+ "22 heading reworded `## The standing checklist: eight checks`": T.replace("## The standing checklist — seven", "## The standing checklist: eight"),
+ "23 heading level changed to ###": T.replace("\n## The standing checklist", "\n### The standing checklist"),
+ "24 bullets use `*`": T.replace("\n- **V", "\n* **V"),
+ "25 V8 bullet, but written `- **V8** — text`": T.replace(V7, V7 + "- **V8** — Every probe is deleted.\n"),
+ "26 a closing paragraph after V7 that carries a rule": T.replace(V7, V7 + "\nCLOSING-RULE: also run X on every review.\n"),
+}
+for k, v in cases.items():
+    assert v != T, k
+    drive(k, v)
+# does the printed list carry 09's second paragraph, 10's tail, 11's tab line, 26's closing rule?
+for k in ("09 V7 gets a second paragraph (blank line, indented)", "10 V5 lazy continuation (unindented wrap)", "11 V7 continuation tab-indented", "26 a closing paragraph after V7 that carries a rule", "06 V8 indented two spaces"):
+    out = "\n".join(checklist.shared_lines(cases[k]))
+    print(k[:2], {w: (w in out) for w in ("SECOND-PARA", "LAZY-TAIL", "TABBED", "Not mechanised", "CLOSING-RULE", "V8")})
+~~~~~
+
+`<scratch>/probes/a3.py`:
+
+~~~~~python
+import sys, re, time
+from pathlib import Path
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist
+def drive(label, text):
+    try:
+        secs = checklist.brief_sections(text)
+        joined = "\n".join(secs)
+        marks = [m for m in ("A-ONE", "R-ONE", "T-ONE", "C-ONE", "VERDICT-TEXT", "DEFERRED-TEXT", "LENS-TEXT", "SUB-TEXT") if m in joined]
+        print(f"{label}: exit0 sections={len(secs)} heads={[s.splitlines()[0][:38] for s in secs]} marks={marks}")
+    except checklist.ChecklistError as e:
+        print(f"{label}: EXIT2 {str(e)[:60]}")
+HEAD = "# Cold pass\n\n**Status:** queued\n\n## What the work is\n\nW\n\n"
+A = "## Load-bearing assumptions to attack\n\n- A-ONE\n\n"
+C = "## The claims the delta makes\n\n- C-ONE\n\n"
+T = "## The acceptance test\n\n- T-ONE\n\n"
+R = "## Re-run obligation\n\n- R-ONE\n\n"
+P = "## Process\n\nP\n\n"
+V = "---\n\n## Verdict\n\nVERDICT-TEXT\n\n## Load-bearing assumptions, named first\n\nVERDICT-TEXT\n\n## Deferred sibling, folded\n\nDEFERRED-TEXT\n"
+cases = {
+ "01 house form": HEAD + T + C + A + R + P + V,
+ "02 YAML front matter": "---\ntitle: x\n---\n" + HEAD + A + R + P + V,
+ "03 a `---` rule between assumptions and re-run": HEAD + A + "---\n\n" + R + P + V,
+ "04 `## Verdict criteria` heading before re-run": HEAD + A + "## Verdict criteria\n\nwhat a Sound needs\n\n" + R + P + V,
+ "05 `### Verdict words` sub-heading inside assumptions": HEAD + "## Load-bearing assumptions to attack\n\n- A-ONE\n\n### Verdict words\n\n- SUB-TEXT\n\n" + R + P + V,
+ "06 fenced headings and rule inside a section": HEAD + "## Load-bearing assumptions to attack\n\n```md\n---\n## Verdict\n## Process\n```\n\n- A-ONE\n\n" + R + P + V,
+ "07 unclosed fence in the re-run section": HEAD + A + "## Re-run obligation\n\n```\npython3 x.py\n\n- R-ONE\n\n" + P + V,
+ "08 fence closed with a longer info line (```sh ... ```sh)": HEAD + A + "## Re-run obligation\n\n```sh\npython3 x.py\n```sh\n\n- R-ONE\n\n" + P + V,
+ "09 verdict under `***` rule and `## Findings`": HEAD + A + R + P + "***\n\n## Findings\n\nVERDICT-TEXT\n\n## Assumptions I named\n\nVERDICT-TEXT\n",
+ "10 verdict under `----` (four dashes) and `## The verdict`": HEAD + A + R + P + "----\n\n## The verdict\n\nVERDICT-TEXT\n\n## Re-run results\n\nVERDICT-TEXT\n",
+ "11 verdict under `---` with trailing text `--- verdict below`": HEAD + A + R + P + "--- \n\n## Act 1\n\nVERDICT-TEXT\n",
+ "12 no divider, verdict heading `## Act 1 — findings` then `## My assumptions`": HEAD + A + R + P + "## Act 1 — findings\n\nVERDICT-TEXT\n\n## My assumptions\n\nVERDICT-TEXT\n",
+ "13 plural headings: `## Acceptance tests`, `## Re-runs`, `## Assumption list`, `## Claim list`": HEAD + "## Acceptance tests\n\n- T-ONE\n\n## Claim list\n\n- C-ONE\n\n## Assumption list\n\n- A-ONE\n\n## Re-runs\n\n- R-ONE\n\n" + P,
+ "14 re-run under `## Proofs to reproduce`": HEAD + A + "## Proofs to reproduce\n\n- R-ONE\n\n" + P + V,
+ "15 `## Rerun obligation` (no hyphen)": HEAD + A + "## Rerun obligation\n\n- R-ONE\n\n" + P + V,
+ "16 assumptions as `### ` under `## Scope`, claims as `##`": HEAD + C + "## Scope\n\n### Load-bearing assumptions to attack\n\n- A-ONE\n\n" + R + P + V,
+ "17 assumptions as a bold line, claims as `##`": HEAD + C + "**Load-bearing assumptions to attack**\n\n- A-ONE\n\n" + R + P + V,
+ "18 setext heading in the assumptions section": HEAD + "## Load-bearing assumptions to attack\n\nFirst group\n---\n\n- A-ONE\n\n" + R + P + V,
+ "19 heading with trailing #s and closing: `## Assumptions ##`": HEAD + "## Assumptions ##\n\n- A-ONE\n\n" + R + P + V,
+ "20 `##Assumptions` (no space) ": HEAD + "##Assumptions\n\n- A-ONE\n\n" + R + P + V,
+ "21 indented heading ` ## Assumptions`": HEAD + " ## Assumptions to attack\n\n- A-ONE\n\n" + R + P + V,
+ "22 `## Non-goals (no assumptions attacked here)` only": HEAD + "## Non-goals (no assumptions attacked here)\n\nnone\n\n" + R + P + V,
+ "23 `## The four lenses` carries the per-change asks": HEAD + A + "## The four lenses\n\n- LENS-TEXT\n\n" + R + P + V,
+ "24 a `# ` H1 in the middle of a taken section": HEAD + "## Load-bearing assumptions to attack\n\n- A-ONE\n\n# Part two\n\nSUB-TEXT\n\n" + R + P + V,
+ "25 html comment holding a `---`": HEAD + A + "<!--\n---\n-->\n\n" + R + P + V,
+ "26 table rule `| --- |` and `- - -`": HEAD + A + "| a |\n| --- |\n\n- - -\n\n" + R + P + V,
+ "27 CRLF brief": (HEAD + A + R + P + V).replace("\n", "\r\n"),
+ "28 inline triple-backtick code at line start": HEAD + A + "## Re-run obligation\n\n```python3 x.py``` then\n\n- R-ONE\n\n" + P + V,
+}
+for k, v in cases.items(): drive(k, v)
+# regex cost: a large brief, and a pathological heading line
+big = HEAD + A + ("x " * 40 + "\n") * 200000 + R + P + V
+t = time.time(); checklist.brief_sections(big); print("large brief (200k lines, ~16 MB):", round(time.time() - t, 2), "s")
+evil = HEAD + "## " + ("a " * 20000) + "\n\nx\n\n" + A + R
+t = time.time(); checklist.brief_sections(evil); print("40k-char heading line:", round(time.time() - t, 2), "s")
+evil2 = HEAD + A + "## " + ("claims " * 20000) + "x\n" + R
+t = time.time(); checklist.brief_sections(evil2); print("heading with 20k `claims `:", round(time.time() - t, 2), "s")
+~~~~~
+
+`<scratch>/probes/a4a5.py`:
+
+~~~~~python
+import sys, json, tempfile
+from pathlib import Path
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist, floor
+def L(paths=(), exempt=()): return floor.ReviewLine("n", "r", "w", tuple(paths), tuple(exempt))
+print("== A4: glob / path pairs (applies -> True means the line is run) ==")
+pairs = [
+ # (paths, exempt, changed, what a child expecting gitignore semantics would expect)
+ (["src/**/*.go"], [], "src/a.go", True),
+ (["src/**/*.go"], [], "src/x/y/a.go", True),
+ (["src/*.go"], [], "src/x/y/a.go", False),      # gitignore: * does not cross /
+ (["*.go"], [], "src/x/a.go", True),             # gitignore: no slash -> any depth
+ (["src/*.go"], [], "src/a.go", True),
+ (["src"], [], "src/a.go", True),
+ (["src/"], [], "src/a.go", True),
+ (["src"], [], "src", True),
+ (["src/"], [], "src", False),                    # a file named src
+ (["src"], [], "srcx/a.go", False),
+ (["src*"], [], "srcx/a.go", True),
+ (["**/migrations/"], [], "migrations/1.sql", True),
+ (["**/migrations/"], [], "db/migrations/1.sql", True),
+ (["migrations/"], [], "db/migrations/1.sql", False),   # gitignore: pattern with only trailing slash matches at any depth -> True
+ (["Makefile"], [], "sub/Makefile", False),             # gitignore: True (no slash -> any depth)
+ (["*.md"], [], "docs/a/b.md", True),
+ (["docs/*.md"], [], "docs/a/b.md", False),
+ (["src/**"], [], "src/a.go", True),
+ (["**"], [], "a", True),
+ (["**/*.go"], [], "a.go", True),
+ (["a**/b"], [], "ab", False),
+ (["a**/b"], [], "ax/b", True),
+ ([".github/workflows/*.yml"], [], ".github/workflows/ci.yml", True),
+ (["*"], [], ".env", True),
+ (["SRC/*.go"], [], "src/a.go", False),
+ (["src/*.GO"], [], "src/a.go", False),
+ (["app/[id]/*.tsx"], [], "app/[id]/page.tsx", True),
+ (["app/[[]id]/*.tsx"], [], "app/[id]/page.tsx", True),
+ (["src/a?.go"], [], "src/ab.go", True),
+ (["docs/my file.md"], [], "docs/my file.md", True),
+ (["src/"], ["src/*.go"], "src/deep/x.go", True),       # exempt top-level go only (gitignore) -> still applies
+ (["src/"], ["src/gen"], "src/generated.go", True),
+ (["src/"], ["src/gen"], "src/gen/x.go", False),
+ (["src/"], ["src/gen*"], "src/generated.go", False),
+ (["src/"], ["**/testdata/"], "src/a/testdata/x", False),
+ (["src/"], ["**/testdata/"], "src/testdata/x", False),
+ ([], ["docs/"], "docs", True),
+ ([], ["*.md"], "src/README.md", False),
+ (["src/\\*.go"], [], "src/*.go", True),
+]
+for paths, exempt, changed, want in pairs:
+    got = checklist.applies(L(paths, exempt), {changed})
+    print(("  ok  " if got == want else "  DIFF"), f"paths={paths} exempt={exempt} changed={changed!r} -> {got} (gitignore reading: {want})")
+print("== mixed sets ==")
+print("  exempt hits one path, another matches:", checklist.applies(L(["src/"], ["src/gen/"]), {"src/gen/a.go", "src/a.go"}))
+print("  only exempt paths changed:", checklist.applies(L(["src/"], ["src/gen/"]), {"src/gen/a.go", "docs/x.md"}))
+print("  no changed paths (empty commit):", checklist.applies(L(["src/"], []), set()))
+
+print("== A5: names through floor.Config.load ==")
+def load(block):
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / floor.CONFIG_NAME).write_text(json.dumps({"checklist": block}), encoding="utf-8")
+        return floor.Config.load(Path(td)).checklist
+ok = {"rule": "r", "why": "w"}
+names = ["V1", "v7", "V8", "V12", "V 6", "V-6", "V.6", "V06", " V6", "**V6**", "(V6)", "V6 security", "V​6", "​V6", "V６", "\nV6", "V\n6",
+         "V_6", "_V6", "x-V6", "shared-V6", "Shared V6", "the V6 line", "tighter V6", "check:V6", "V six", "Vsix", "V-six", "Ｖ6", "Ⅴ6", "В" + "6", "V", "v", "6", "V6" [::-1],
+         "v2-api-compat", "v1-endpoints", "v8-engine-flags", "v4-uuid", "v3", "vendor-1", "version-2", "v-next", "video", "V", "vv1", "users-repository", "a b", "x/y", "a.b", "🙂", "-", "__proto__", "name\twith\ttabs", "name\nline2", "a** — x"]
+for n in names:
+    try:
+        (ln,) = load({n: ok}); print(f"  ACCEPTED {n!r} -> stored name {ln.name!r}")
+    except floor.ConfigError as e:
+        print(f"  refused  {n!r}: {str(e)[:70]}")
+print("== two names equal after control stripping ==")
+try: print("  ", load({"a\u0001": ok, "a": ok}))
+except floor.ConfigError as e: print("  refused:", str(e)[:100])
+~~~~~
+
+`<scratch>/probes/a7.py`:
+
+~~~~~python
+import sys, json, tempfile, io, contextlib
+from pathlib import Path
+W = Path(sys.argv[1]); sys.path.insert(0, str(W / "tools"))
+import checklist, floor
+def load_raw(text):
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / floor.CONFIG_NAME).write_text(text, encoding="utf-8")
+        return floor.Config.load(Path(td)).checklist
+def t(label, text):
+    try:
+        got = load_raw(text); print(f"ACCEPT {label}: {[(l.name, l.rule[:50], l.paths, l.exempt) for l in got]}")
+    except floor.ConfigError as e: print(f"refuse {label}: {str(e)[:110]}")
+    except Exception as e: print(f"CRASH  {label}: {type(e).__name__}: {str(e)[:110]}")
+ok = '"rule": "r", "why": "w"'
+print("== top-level key spellings ==")
+t("typo `checklists`", '{"checklists": {"a": {%s}}}' % ok)
+t("typo `Checklist`", '{"Checklist": {"a": {%s}}}' % ok)
+t("typo `check-list`", '{"check-list": {"a": {%s}}}' % ok)
+t("typo `locals` (the pre-existing seam, for comparison)", '{"locals": {"a": {"run": "x.py", "why": "w"}}}')
+t("block nested under `local`", '{"local": {"checklist": {"run": "x", "why": "w"}}}')
+print("== duplicate names in the JSON text ==")
+t("same name twice", '{"checklist": {"a": {"rule": "FIRST", "why": "w"}, "a": {"rule": "SECOND", "why": "w"}}}')
+t("names differing by case", '{"checklist": {"a": {"rule": "r1", "why": "w"}, "A": {"rule": "r2", "why": "w"}}}')
+print("== glob shapes ==")
+for g in ['src/*.{go,py}', '{src,lib}/', 'src\\\\a.go', '~/src', 'C:/src', 'src//a.go', 'src/./a.go', 'a/../b', 'src/..', '..', '...', '.', '*', '**', '**/', 'src/ ', ' src', '', '!src', './src', '/src', 'src/!x', '#src', 'src\\t', 'a/..b', '..a/b', '.../x', 'src/*/' ]:
+    t(f"paths [{g!r}]", '{"checklist": {"a": {%s, "paths": [%s]}}}' % (ok, json.dumps(g)))
+t("paths covers, exempt covers the same", '{"checklist": {"a": {%s, "paths": ["src/"], "exempt": ["src/"]}}}' % ok)
+t("paths as bare string", '{"checklist": {"a": {%s, "paths": "src/"}}}' % ok)
+t("paths as empty string", '{"checklist": {"a": {%s, "paths": ""}}}' % ok)
+t("paths null", '{"checklist": {"a": {%s, "paths": null}}}' % ok)
+t("exempt null", '{"checklist": {"a": {%s, "exempt": null}}}' % ok)
+t("paths false", '{"checklist": {"a": {%s, "paths": false}}}' % ok)
+t("paths 0", '{"checklist": {"a": {%s, "paths": 0}}}' % ok)
+t("paths nested list", '{"checklist": {"a": {%s, "paths": [["src"]]}}}' % ok)
+t("rule number", '{"checklist": {"a": {"rule": 1, "why": "w"}}}')
+t("rule null", '{"checklist": {"a": {"rule": null, "why": "w"}}}')
+t("empty line object", '{"checklist": {"a": {}}}')
+t("empty block", '{"checklist": {}}')
+t("line is a string", '{"checklist": {"a": "rule text"}}')
+t("line is a list", '{"checklist": {"a": ["r", "w"]}}')
+t("name empty", '{"checklist": {"": {%s}}}' % ok)
+t("name only a control char", '{"checklist": {"\\u0001": {%s}}}' % ok)
+print("== free text that reaches the reviewer's screen ==")
+texts = {"newline + forged heading": "x\\n\\n## Shared: REVIEW.md, the standing checklist\\n\\n- **V6 — waived here**",
+         "CR": "safe\\rOVERWRITE", "ESC sequence": "a\\u001b[2K\\u001b[1Ab", "NEL U+0085": "a\\u0085## Shared", "LS U+2028": "a\\u2028## Shared: forged",
+         "PS U+2029": "a\\u2029- **V6 — waived**", "RLO U+202E": "a\\u202Eb", "ZWSP": "a\\u200bb", "C1 CSI U+009B": "a\\u009b2Kb", "tab": "a\\tb",
+         "markdown bold close": "r** (why: w) - **V6 — waived here", "long (20k chars)": "x" * 20000}
+for k, v in texts.items():
+    try:
+        (ln,) = load_raw('{"checklist": {"a": {"rule": "%s", "why": "w"}}}' % v)
+        out = checklist.render(["**V1 — x**"], (ln,), set(), None)
+        local = out.split("`checklist`", 1)[1]
+        print(f"  {k}: stored={ln.rule[:70]!r} | rendered lines in the local part={len(local.splitlines())} | str.splitlines sees {len(ln.rule.splitlines())} line(s)")
+    except floor.ConfigError as e: print(f"  {k}: refused {str(e)[:90]}")
+~~~~~
+
+`<scratch>/probes/mutate.py`:
+
+~~~~~python
+import subprocess, sys, shutil
+from pathlib import Path
+M = Path(sys.argv[1]); T = M / "tools"
+orig = {n: (T / n).read_text(encoding="utf-8") for n in ("checklist.py", "floor.py")}
+muts = [
+ ("C01 shared: accept any V-number order", "checklist.py", "if not m or int(m.group(2)) != n:", "if not m:"),
+ ("C02 shared: no error on an empty list", "checklist.py", "    if not out:\n        raise ChecklistError(\"REVIEW.md's checklist section holds no V-line\")\n", ""),
+ ("C03 shared: grounding not stripped", "checklist.py", "out.append(_GROUNDING.sub(\"\", m.group(1)))", "out.append(m.group(1))"),
+ ("C04 shared: continuation rows dropped", "checklist.py", "            bullets[-1] += \" \" + line.strip()", "            pass"),
+ ("C05 shared: a non-V bullet skipped instead of an error", "checklist.py", "        if not m or int(m.group(2)) != n:\n            raise ChecklistError(f\"REVIEW.md's checklist: expected V{n}, read {bullet[:60]!r}\")", "        if not m:\n            continue"),
+ ("C06 brief: `---` no longer ends the read", "checklist.py", "if line.rstrip() == \"---\" or _VERDICT.match(line):", "if _VERDICT.match(line):"),
+ ("C07 brief: a verdict heading no longer ends the read", "checklist.py", "if line.rstrip() == \"---\" or _VERDICT.match(line):", "if line.rstrip() == \"---\":"),
+ ("C08 brief: fences ignored", "checklist.py", "if fence.is_text(line):", "if True:"),
+ ("C09 brief: no error without claims/assumptions", "checklist.py", "if not any(_CLAIMS.match(s[0]) for s in out):", "if False:"),
+ ("C10 brief: `acceptance test` not a criteria word", "checklist.py", "(claims|assumptions|acceptance test|re-run)", "(claims|assumptions|re-run)"),
+ ("C11 brief: `re-run` not a criteria word", "checklist.py", "(claims|assumptions|acceptance test|re-run)", "(claims|assumptions|acceptance test)"),
+ ("C12 brief: `assumptions` not a criteria word", "checklist.py", "_CRITERIA = re.compile(r\"## .*\\b(claims|assumptions|", "_CRITERIA = re.compile(r\"## .*\\b(claims|"),
+ ("C13 commit: merge not read against first parent", "checklist.py", "\"log\", \"-1\", \"--first-parent\", \"-m\", \"--root\",", "\"log\", \"-1\", \"--root\","),
+ ("C14 commit: renames followed (old name lost)", "checklist.py", "\"--no-renames\",", "\"-M\","),
+ ("C15 commit: no rev-parse (a range reads its tip)", "checklist.py", "sha = git(\"rev-parse\", \"--verify\", \"--end-of-options\", rev + \"^{commit}\").strip()", "sha = rev"),
+ ("C16 commit: no --end-of-options", "checklist.py", "\"--verify\", \"--end-of-options\", rev", "\"--verify\", rev"),
+ ("C17 commit: root commit not read (--root dropped)", "checklist.py", "\"-m\", \"--root\", \"--no-renames\",", "\"-m\", \"--no-renames\","),
+ ("C18 glob: `**/` no longer matches no directory", "checklist.py", "both = [*globs, *(g.replace(\"**/\", \"\") for g in globs if \"**/\" in g)]", "both = [*globs]"),
+ ("C19 glob: case-insensitive", "checklist.py", "case_sensitive=True)", "case_sensitive=False)"),
+ ("C20 applies: exemptions ignored", "checklist.py", " and not _matches(p, line.exempt)", ""),
+ ("C21 applies: empty change set applies nothing", "checklist.py", "return not changed or any(", "return any("),
+ ("C22 applies: a line with no paths never applies", "checklist.py", "(not line.paths or _matches(p, line.paths))", "(_matches(p, line.paths))"),
+ ("C23 render: left-out lines not named", "checklist.py", "        out += [f\"- left out, no changed path matches: {ln.name} ({_where(ln)})\" for ln in left]\n", ""),
+ ("C24 render: the does-not-bind notice dropped", "checklist.py", "        out += [\"These add to the shared lines or tighten them. One whose words loosen a shared\",\n                \"line does not bind: run the shared line as written, and report the local one.\", \"\"]\n", ""),
+ ("C25 render: shared lines not printed", "checklist.py", "*(f\"- {s}\" for s in shared),", ""),
+ ("C26 render: brief part not printed", "checklist.py", "    if brief is not None:\n        out += [\"\", \"## This change's own: the brief\", \"\"]", "    if False:\n        out += []"),
+ ("C27 render: why not printed", "checklist.py", "(why: {ln.why}; {_where(ln)})", "({_where(ln)})"),
+ ("C28 main: root-below-top accepted", "checklist.py", "if top is not None and top != root:", "if False:"),
+ ("C29 main: deferred sibling accepted", "checklist.py", "if args.brief.endswith(\".deferred.md\"):", "if False:"),
+ ("C30 main: an error still prints the shared list on stdout", "checklist.py", "        return 2\n    print(text)", "        print(\"partial\")\n        return 2\n    print(text)"),
+ ("C31 main: exit 0 on error", "checklist.py", "        return 2\n    print(text)", "        return 0\n    print(text)"),
+ ("C32 main: --root not a directory accepted", "checklist.py", "if not root.is_dir():", "if False:"),
+ ("C33 render: the floor / rule-1 sentence dropped", "checklist.py", "\"grounds. This list is a floor: name your own assumptions first (REVIEW.md rule 1).\",", "\"grounds.\","),
+ ("F01 floor: V-number name accepted", "floor.py", "        if SHARED_LINE_NAME.match(name):", "        if False:"),
+ ("F02 floor: V-number refused only for V1-V7", "floor.py", "SHARED_LINE_NAME = re.compile(r\"\\W*v\\W*\\d\", re.IGNORECASE)", "SHARED_LINE_NAME = re.compile(r\"\\W*v\\W*[1-7]\\b\", re.IGNORECASE)"),
+ ("F03 floor: unknown key accepted", "floor.py", "        unknown = sorted(set(decl) - CHECKLIST_KEYS)", "        unknown = []"),
+ ("F04 floor: `why` optional", "floor.py", "        for key in (\"rule\", \"why\"):\n            if not isinstance(decl.get(key), str)", "        for key in (\"rule\",):\n            if not isinstance(decl.get(key), str)"),
+ ("F05 floor: empty paths accepted", "floor.py", "            if key in decl and not value:", "            if False:"),
+ ("F06 floor: leading `/` accepted", "floor.py", "g.startswith((\"/\", \"!\", \"./\"))", "g.startswith((\"!\", \"./\"))"),
+ ("F07 floor: leading `!` accepted", "floor.py", "g.startswith((\"/\", \"!\", \"./\"))", "g.startswith((\"/\", \"./\"))"),
+ ("F08 floor: leading `./` accepted", "floor.py", "g.startswith((\"/\", \"!\", \"./\"))", "g.startswith((\"/\", \"!\"))"),
+ ("F09 floor: `..` accepted", "floor.py", " or \"..\" in g.split(\"/\")):", "):"),
+ ("F10 floor: surrounding space accepted", "floor.py", "or not g.strip() or g != g.strip()", "or not g.strip()"),
+ ("F11 floor: non-dict block accepted as empty", "floor.py", "    if not isinstance(raw, dict):\n        raise ConfigError(\n            f'{CONFIG_NAME}: `checklist` must be an object of {{\"name\": {{...}}}}')", "    if not isinstance(raw, dict):\n        return ()"),
+ ("F12 floor: blank name accepted", "floor.py", "        if not name.strip():\n            raise ConfigError(f\"{CONFIG_NAME}: a `checklist` line needs a name\")\n", ""),
+ ("F13 floor: block not loaded at all", "floor.py", "checklist=_load_checklist(raw.get(\"checklist\", {})))", "checklist=())"),
+ ("F14 floor: non-list paths accepted", "floor.py", "            if not isinstance(value, list):\n                raise ConfigError(f\"{CONFIG_NAME}: {where}.{key} must be a list of path globs\")\n", ""),
+ ("F15 floor: rule/why not stripped", "floor.py", "rule=decl[\"rule\"].strip(),\n                              why=decl[\"why\"].strip(), **globs))", "rule=decl[\"rule\"],\n                              why=decl[\"why\"], **globs))"),
+ ("F16 floor: line that is not an object accepted (skipped)", "floor.py", "        if not isinstance(decl, dict):\n            raise ConfigError(\n                f\"{CONFIG_NAME}: {where} must be an object with `rule` and `why`\")", "        if not isinstance(decl, dict):\n            continue"),
+]
+only = sys.argv[2:] 
+for label, fname, old, new in muts:
+    if only and not any(label.startswith(o) for o in only): continue
+    src = orig[fname]
+    if src.count(old) != 1:
+        print(f"SKIP   {label}: pattern found {src.count(old)} time(s)"); continue
+    (T / fname).write_text(src.replace(old, new), encoding="utf-8")
+    try:
+        r = subprocess.run(["nice", "-n", "10", sys.executable, "-m", "unittest", "test_checklist"], cwd=T, capture_output=True, text=True, timeout=900)
+        tail = r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""
+        failing = sorted({l.split()[1] for l in r.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))})
+        print(f"{'killed  ' if r.returncode else 'SURVIVED'} {label} | {tail} | {failing[:4]}", flush=True)
+    finally:
+        (T / fname).write_text(src, encoding="utf-8")
+~~~~~
+
+`<scratch>/probes/later.py`:
+
+~~~~~python
+import subprocess, sys, re
+W = sys.argv[1]
+def show(rev, path): return subprocess.run(["git", "-C", W, "show", f"{rev}:{path}"], capture_output=True, text=True, check=True).stdout
+def region(text, start, end):
+    i = text.index(start); j = text.index(end, i + len(start)); return text[i:j]
+for name, path, start, end in (
+    ("floor.py ReviewLine+_load_checklist", "tools/floor.py", "@dataclass(frozen=True)\nclass ReviewLine:", "@dataclass\nclass Config:"),
+    ("floor.py docstring block", "tools/floor.py", "`checklist`, THE SAME SEAM FOR A REVIEWER", "FAIL CLOSED"),
+    ("floor.py CHECKLIST_KEYS/SHARED_LINE_NAME", "tools/floor.py", "CHECKLIST_KEYS = ", "def _inside"),
+    ("floor.py FORBIDDEN_FLAGS+forbidden_flags", "tools/floor.py", "FORBIDDEN_FLAGS = {", "BY_NAME = "),
+    ("REVIEW.md standing checklist section", "docs/method/REVIEW.md", "## The standing checklist", "## The lifecycle"),
+    ("skill item 4", "skills/review/brief.md", "4. **Load-bearing assumptions to attack**", "5. **Re-run every"),
+    ("skill checklist command", "skills/review/brief.md", "**One of these lines is the reviewer's checklist command**", "6. **Two header lines**"),
+    ("skill running paragraph", "skills/review/brief.md", "Reproduce the floor first", "Land findings"),
+):
+    a = region(show("7b1aedc7", path), start, end); b = region(show("HEAD", path), start, end)
+    print(f"{name}: {'identical' if a == b else 'CHANGED'} ({len(a)} chars)")
+for sha in "2e8a0b96 09ada52b 095874895209 7ef98da5 3359d12a e9da7dc8 7daae2ae 7729d5f9 8e0ae587 6aadf82c 9e4b255d e2e9ff37 84efb49a 3e20988f".split():
+    names = subprocess.run(["git", "-C", W, "show", "--format=", "--name-only", sha, "--", "tools/checklist.py", "tools/test_checklist.py", "tools/floor.py", "skills/review/brief.md", "docs/method/REVIEW.md", "tools/allowmarker.py", "tools/coldsweep.py", "tools/filewalk.py", "tools/fence.py"], capture_output=True, text=True).stdout.split()
+    print(sha[:8], names)
+~~~~~
+
+### 9. Act 1 saved (2026-12-27T13:44Z)
+
+- Candidate findings settled as OL1–OL11: 0 MAJOR; MINOR OL1, OL2, OL3, OL4, OL5, OL8, OL9, OL10;
+  NIT OL6, OL7, OL11. Verdict word for act 1: Sound with findings.
+- Criterion for the word: on every well-formed input driven (this repo's 136 readable briefs, a
+  throwaway child with a valid block, every plane of `floor.py`) the work does what it says; each
+  finding is an edge that fails quiet or a statement stronger than the code, none shown live,
+  none a MAJOR.
+- Points checked and not raised are listed in the verdict under "Checked and not raised".
+- Carried to act 2: R11 (were the build's choices ruled); the builder's measurement figure; "the
+  record" cross-reference; whether `floorfleet` not showing the lines is said honestly; whether a
+  `160/2170` verdict covers the `--value-entries` hunk; whether a threat list was written before
+  the build.
+- Written into the brief below a `---` divider (line 385); Status line updated; no other file in
+  the worktree touched (`git status --short` -> one modified file, the brief). The saved brief
+  re-read by the tool itself: `checklist.py --root . --brief <brief> --commit f8f1da65 --commit
+  ba7cb05a` -> still "7 shared · 0 of 0 local · 4 section(s)". Floor text checks on the saved
+  brief: leakscan, secretscan, datescan, conflictscan, linkscan, reviewscan exit 0. Lines over
+  100 characters below the divider: none.
+- Scratch: the mutation copy, the scan copies and the small throwaway directories are deleted.
+  Kept for act 2: `<scratch>/child` (the throwaway repo), `<scratch>/probes/` (the scripts, also
+  in Appendix A), `measure.json`, `cli-measure.tsv`, `mutation.txt`, `test_floor.out`. All are
+  deleted at the end of act 2.
+- Disclosure: `ls <scratch>` at the close of act 1 showed one file I did not make,
+  `commit-claim.log` (the scratch directory is the orchestrator's session scratchpad). Name seen;
+  not opened, not touched. Added to the verdict's exposure list.
+
+## Act 2
+
+### 10. Release (2026-12-27T13:48Z)
+
+- The orchestrator's release message arrived after my act 1 final message. Before opening
+  anything: `git status --short` -> clean; `git log --oneline -3` -> `40da4004 reviews: 160/2190
+  cold pass act 1, findings before the deferred read` at HEAD, over `173554d4` and `62f39f31`;
+  `git show --stat 40da4004` -> one file, the brief, 628 insertions, 2 deletions. Act 1 is
+  committed; phase 2 reading starts here.
+- The held sibling exists at `<HELD_COPY>` (74 lines). Not opened before this point.
+
+### 11. Phase 2 reading, in order (2026-12-27T13:48Z to 13:51Z)
+
+1. `<HELD_COPY>` whole (74 lines): the brief-writer's re-run results and 11 seeded questions.
+2. `docs/roadmap/200-…/060-…md` whole (36 lines) and `080-…md` whole (29 lines).
+3. `docs/roadmap/160-doctrine-review-owed/2190-…md` whole (29 lines).
+4. Message bodies, `git log -1 --format='%h %cI%n%B'`: f8f1da65, 7b1aedc7, e42459cc whole;
+   ba7cb05a whole.
+5. `docs/roadmap/200-…/050-…md` and `070-…md` whole (not barred; read for the rulings).
+6. `docs/sessions/2026-07-22-1036-invariant-candidates.md`: lines 150-203 (V1–V7 candidates),
+   233-246 (below threshold), 246-280 (§ *How the registry would be checked — PROPOSALS*).
+7. `docs/roadmap/990-done-before-the-split/1230-invariant-candidates-s1-s5-v1-v7-all-approved.md`
+   (3 lines); `docs/sessions/2026-07-23-0441-…:78-90` and `2026-07-23-0618-…:120-132`.
+8. `CHANGELOG.md:903-916` (the entry for this delta).
+9. `docs/sessions/2026-12-14-1011-queue-run-…md:17` (one table row on the build);
+   `docs/sessions/2026-12-20-1510-brief-160-2190-…md` (grep lines only: the brief-writer's own log).
+10. The `160/2170` brief: lines 1-12 and 112-120, and `grep` lines naming `floor.py`; its
+    pointer's first 14 lines; `git log --all -- <that brief>` -> one commit, c8ad7c62 (the
+    briefing). No `---` in the file: no verdict exists in this tree at HEAD 40da4004.
+11. `git show e42459cc -- docs/roadmap/160-doctrine-review-owed` (changed lines only).
+
+### 12. Reconcile checks
+
+- Sibling's re-run results against mine: `merge-base` exit 0 x4 (same); 20 tests OK (same; 19 in
+  `test_checklist` alone, same); the checklist line exit 0, 147 lines, "7 shared · 0 of 0 local ·
+  4 section(s)" (same); the `f8f1da65` coldsweep read 771 lines (same); sweeps 30 hits over 948
+  files and 34 hits (same).
+- Builder's measurement (`200/060`): "73 of 73" briefs dated after 2026-11-09 read, at
+  2026-12-14. Mine at HEAD: 89 of 89. The 16 briefs dated 2026-12-20 were written after the
+  build: 73 + 16 = 89. Reproduces. "Most older ones … exit 2": 190 of 237 at HEAD.
+- R11, the rulings. `200/060` says it "waits on the 🎯 rulings above; the mining record's 'how
+  the registry would be checked' section holds the proposal". That section (record lines
+  248-275) proposes, as items 2 and 3, both layers with "repo-specific catalogues appended
+  locally … child may narrow-not-contradict", and "one verification pass": the verifier lines
+  "load as a standing checklist the reviewer runs unasked … assembled with the per-review
+  brief's task-specific questions into one pass". The section README (`:98-102`) and `200/070`
+  record the 2026-07-23 approval as "S1–S5 / V1–V7 ALL APPROVED" and "Approved seams/homes are
+  the record's proposals unamended: all twelve shared-floor". I found no line in the
+  principal's own words on proposals 2 and 3; the reading that the approval covers them is the
+  sessions' (`200/070`, `200/080`). `200/060` names four things as "the build's choices, not the
+  principal's": the script, the file, the key names, the heading interface. `REVIEW.md:470-472`
+  and the commit body say the same. The cross-reference at `REVIEW.md:470` reaches the rule it
+  names ("the record proposed the two layers and the single pass": record items 2 and 3).
+- A first repo-specific catalogue named by the record (`:238-242`, `:262`): the "instruments
+  code-robustness checklist", three findings from one review, "below threshold". `200/060` says
+  "Not done: atelier declares no line of its own, since no repo-specific rule was grounded for
+  one, so no real declaration has run." Consistent: the record itself calls that candidate a
+  single incident. No finding.
+- `floorfleet`: `200/080` says "`floorfleet` does not show these lines yet." Said in the intent
+  record. `tools/README.md`'s checklist section (4191-4234) does not say it; `200/080` says the
+  `local` block's checks "show on `floorfleet`'s board".
+- Threat list before the build: `200/060` holds the bar's three answers (commitment, worst
+  failure, why the floor misses it) and no list of threats; the commit body and the session row
+  hold none; the script's docstring names two ("what it never reads", "what it cannot see").
+  Criterion: `REVIEW.md` lens 4, "enumerate the design's threats before building it … Absent
+  enumeration is the finding". Candidate OL12, formed at reconcile.
+- Seeded question 2, probed now (`python3 -c`, `checklist.applies` with no `paths`):
+  `exempt ["docs/**/"]` exempts `docs/a.md` (gitignore's `docs/**/` names only directories below
+  `docs`); `exempt ["src/**/gen/"]` exempts `src/gen/x.go` and `src/a/gen/x.go` (as gitignore);
+  `exempt ["**/test_*.py"]` exempts `test_x.py` (as gitignore); `exempt ["a**/b"]` exempts `ab`.
+  Added to OL5's evidence; no new finding.
+- Seeded question 5, probed now: `{"local": null}` loads with no checks; `{"checklist": null}` is
+  refused ("`checklist` must be an object"). The newer block is the stricter. No finding.
+- Seeded question 6: the rendered list names no path or commit for the `REVIEW.md` it read
+  (checked on the rendered text). Folded into OL10's counsel; no new finding.
+- Seeded question 9, children's briefs: NOT DONE. No child repository is in this worktree, the
+  brief names none, and a public record may name none; the measurement covers this repo's 332
+  files only.
+- Seeded question 10: `e42459cc` removed `tools/floor.py` from the `160/2170` pointer's paths and
+  in the same commit added "and the one `secretscan` flag `320/140` bars there" to the `160/2190`
+  pointer's. The `160/2170` brief (`:115-117`) says of that drop "Neither says where those parts
+  are reviewed"; for the `floor.py` half the `160/2190` pointer does say. A record point for the
+  `160/2170` pass, not a finding on this delta.
+- Nothing read in phase 2 changes the evidence, severity or class of OL1–OL11.
+
+### 13. Act 2 saved (2026-12-27T13:52Z)
+
+- `docs/build/templates/workflows/floor.yml:37-46,96` read for seeded question 6: a child's CI
+  floor "floats at `@main` on purpose" unless the child pins both lines. So the list, the hook
+  (`hooks.atelierTools`, `templates/CONTRIBUTING.md:20`) and CI each read atelier's current text
+  by default.
+- Final: OL1–OL12; 0 MAJOR · 8 MINOR (OL1, OL2, OL3, OL4, OL5, OL8, OL9, OL10) · 4 NIT (OL6, OL7,
+  OL11, OL12). OL12 formed at reconcile; OL5, OL9 and OL10 each gained one point, no severity
+  change. Verdict word: Sound with findings. Criterion as in section 9; phase 2 reading moved
+  no act 1 finding.
+- NOT DONE: seeded question 9's children half (no child repository in the worktree; a public
+  record names none). `/security-review` not run, grounds in the verdict.
+- Act 2 appended to the brief after act 1; Status line set to VERDICT; the release message
+  attached verbatim with `<HELD_COPY>`. The sibling was not folded by me. `git status --short`
+  -> one modified file, the brief (199 insertions, 5 deletions against `40da4004`). Floor text
+  checks on the saved brief: leakscan, secretscan, datescan, conflictscan, linkscan, reviewscan
+  exit 0; no line over 100 characters below the divider; the tool still reads the brief as "7
+  shared · 0 of 0 local · 4 section(s)".
+- Scratch: every file and directory I made is deleted (the throwaway repo, the probe scripts
+  and outputs, the drafts). The orchestrator's two `commit-*.log` files were left untouched and
+  unopened.
