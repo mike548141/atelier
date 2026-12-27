@@ -1,8 +1,9 @@
 # Cold review — `leakscan`'s G3 reader for Office and PDF metadata (`160/1600`)
 
-**Status: ACT 1 SAVED 2026-12-27 UTC — the review ran; verdict below: Not ready to use (FAIL in
-this brief's words), 3 MAJOR · 4 MODERATE · 5 minor · 4 notes. Act 2 (reconcile) has not run; the
-findings are the principal's to decide (rule 3).**
+**Status: VERDICT WRITTEN (acts 1 and 2), 2026-12-27 UTC — Not ready to use (FAIL in this brief's
+words): 3 MAJOR · 5 MODERATE · 5 minor · 4 notes (one MODERATE formed at reconcile). Nothing is
+decided or applied: every finding is the principal's (rule 3). The held sibling and the review
+log are folded in below the reconcile by the orchestrator.**
 Briefed 2026-11-29 UTC by a subagent worker (Opus 5.5) of headless brief-writer 8a554ca5
 for the 2026-11-30 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1600-rule-4-cold-pass-queued-office-pdf-metadata-reader.md`
@@ -281,6 +282,8 @@ outside the repo and every worktree, and releases it to you only after your act 
 count it holds 12 questions and 4 facts. Never look for it in git history, other checkouts,
 scratchpads or temporary directories. Run by hand with no orchestrator, you open it yourself, as a
 deliberate second act, after act 1 is committed, and disclose when.
+*(Orchestrator, 2026-12-27: released after act 1 landed as `d13f8575`; now folded verbatim
+below the verdict, under* Deferred sibling, folded below the verdict*.)*
 
 The delta's own comments, set descriptions, tests and README text carry the author's account of
 why; they are the delta, and reading the delta is never barred.
@@ -979,3 +982,713 @@ The other 17 later commits on `leakscan.py` do not touch the documents block (li
 
 **Overall: Not ready to use (FAIL) — 3 MAJOR · 4 MODERATE · 5 minor · 4 notes.** Act 1 ends
 here; the sibling and the barred records are unopened.
+
+### Reconcile (act 2, written 2026-12-27 UTC, after act 1 was committed as `d13f8575`)
+
+**Overall, restated: Not ready to use (FAIL) — 3 MAJOR · 5 MODERATE · 5 minor · 4 notes** (17
+findings; one MODERATE, `DR17`, formed at reconcile and marked so). No act-1 finding is withdrawn
+and no act-1 severity changes. Act-1 text above is untouched.
+
+#### Provenance of act 2
+
+- **Order.** I opened nothing barred until the orchestrator's release arrived. Before reading, I
+  checked that `d13f8575` is HEAD of `<WORKTREE>`, touches only this file (661 insertions, 1
+  deletion) and leaves the tree clean, so the committed act 1 is the text I wrote.
+- **The release message, verbatim**, the one absolute path replaced by `<HELD_COPY>` as the rule
+  for a public repo requires. The harness delivered it framed as a message from "the coordinator"
+  sent while I was working; the text between those frame lines is:
+
+```text
+Act 2 is released: your act 1 is committed and landed on main as d13f8575, unrevised.
+
+You may now read this one held file, the brief's held-back sibling: `<HELD_COPY>`. Read it there; do not copy, move or edit it. The brief's Phase 2 also unbars the records it lists (the barred items, the census file, the commits' message bodies, prior verdicts as the brief allows); open those as the brief says.
+
+Append `### Reconcile` beneath your verdict in the brief, as the brief's Process section asks, without revising any act-1 text; do not fold the sibling in yourself (the orchestrator folds it below the verdict afterwards). Keep your review log current. Delete your scratch probe scripts and outputs when you finish. Do not commit or push.
+
+This release message goes into your verdict's provenance verbatim, with each absolute path replaced by a named placeholder (`<HELD_COPY>` for the held file) as your spawn prompt said. Reply ending with "ACT 2 SAVED".
+```
+
+  It is process only: it asks no question about the delta, points at no risk and asks for no
+  finding to be changed. No resume message was sent at any point.
+- **Read in act 2, in order:** the held sibling whole, in place (4 facts, 12 questions); item
+  `160/1600` whole; the intent record `115/390` whole; `115/480` and `115/490` whole; the census
+  file whole; the message bodies of `51720d97`, `5c2fc7e6`, `dd429d19` and `2a07900f`; and, found
+  by one wide sweep (`coldsweep --include-barred`, used now that it is allowed, disclosed here),
+  three passages of the authoring run's session-log file (its account of the recommendation, the
+  pick and the build) and two lines of item `160/990`.
+- **Prior verdicts.** The wide sweep finds no other file under `docs/reviews/` that mentions the
+  reader, so there is no prior verdict to reconcile with. Item `160/1600` records that an earlier
+  claim on this pass (2026-11-29) was released after its reviewer did start-up only, and that its
+  log was withdrawn to the drain's private record; I have not seen it and took nothing from it.
+- **New probes in act 2** (five fixtures for the sibling's questions I had not driven, and two
+  read-only estate counts) are in the review log and are named where used below.
+
+#### The sibling's facts and questions against act 1
+
+| Sibling | Act-1 finding or result | Note |
+|---|---|---|
+| F1 the author's own "test hardest" list | bounds → `DR3`, `DR4`, `DR5`; "unreadable is `unknown`" → `DR1`, `DR2`, `DR6`; nothing blocks before the date → moot at HEAD; estate probe → `DR15`; the two open choices → `DR13`, `DR14` | The author named both open choices itself; act 1 reached them unprompted |
+| F2, Q1 dispatch by leading bytes; prefix or late header | `DR12` (bytes before `PK`), P12 | **Probed now:** both files are still held by the file line (`binary-unlisted`) because both are judged binary; only the reader is skipped. F2 looked at the magic-byte test; the test above it, binary or text, is `DR1`, which no seeded question reaches |
+| F3 can the two end-record searches land on different records | Z1a: they agree (both take the last signature) | The hole in A4 is elsewhere: the Zip64 locator, `DR4` |
+| F4, Q2 losing the content-types match | `DR12` (duplicate: last wins; case is handled) | **Probed now:** a member named `/[Content_Types].xml` reads as "not Office", clean from the reader. Whether Word opens such a file is untested |
+| Q3 duplicate `docProps/core.xml` | Not a finding: every copy is read and gated (Z3a, Z3b) | Which copy Word shows is untested, and does not matter while both are read |
+| Q4 author removed by an incremental update; in the cannot-see list? | **`DR2`**, the same case; no, it is not in the list | The brief-writer suspected it; act 1 shows it with a real library |
+| Q5 `/Info` or `/Encrypt` split across a window by more than 8 KiB | `DR6` (P4b: a missed `/Info` reads as clean) | **Probed now for `/Encrypt`:** missed too; the file is then read as if clear, so its strings are scanned as ciphertext and it is not `unknown` |
+| Q6 octal, hex, UTF-16BE strings decoded before the rules | Not a finding: all decoded (P3a, P3b, P3d) | UTF-16LE is not (P3c, in `DR6`) |
+| Q7 one 64 MiB budget across every stream, both passes | `DR5`, last row | **Probed now:** one budget does span object streams and XMP streams, and when spent the later stream is `xmp:unknown` (fails closed). The first pass inflates nothing. The gap is only that failed inflations are not charged |
+| Q8 is `read(cap + 1)` bounded when the declared size is small and the stream is a bomb | **`DR3`**: bounded for deflate, not for bzip2, LZMA, zstd | The brief-writer's suspicion ("zipfile's own decompressor buffers") is right for three of four methods |
+| Q9 expat set-up on this version | Not a finding: holds on expat 2.8.1 (X1–X5) | **Probed now:** an external DTD reference with no internal subset is refused too. `DR8` stands: nothing pins it |
+| Q10 is a document value's excerpt masked like a text finding's | Not a finding: same path, same mask; gate findings print no value | The mask itself (first three, last two characters, length) is the rule engine's and outside this delta |
+| Q11 client names in title, subject, keywords, description | Lens 1 called the split defensible; `DR13` | See the note on `DR13` below: this question moves me |
+| Q12 size against the commissioned figure, and was he told | `DR14` | Answered below |
+
+The seeded questions did not reach `DR1`, `DR5`'s work bounds, `DR7`, `DR8`, `DR9`, `DR10`,
+`DR11` or `DR17`. Act 1 did not, before the sibling, drive the five items marked "probed now".
+
+#### Per-finding notes against the author's account
+
+- **`DR1`.** The census that grounds the reader counted documents by `file`'s type (27 PDFs) and
+  itself records that the line rules skip a file "with a NUL byte in its first chunk"; nothing in
+  the build's record connects the two. The built note's "every value read goes through the
+  ordinary rules" is silent on a PDF that is never handed to the reader. Stands as written.
+- **`DR2`.** Between the build's probe (2026-11-16) and 2026-12-27 the same 27 PDFs went from 6
+  `pdf-info` sets to 0 and from 14 `xmp` sets to 5: the siblings stripped PDF metadata once it
+  blocked, which is the flow `DR2` is about. A read-only count over those PDFs (raw bytes and
+  every Flate stream) finds a non-empty `/Author` string in none, so **there is no live instance
+  in the estate on 2026-12-27**; they were rewritten or replaced. The finding stands on its constructed
+  and real-library cases, and the estate shows the stripping habit is real.
+- **`DR3`, `DR4`, `DR5`.** The intent record's built note and the landing commit's message both
+  say "every read capped" and "bounded", listing the zip directory, member count, declared size
+  and per-part inflation. Those sentences are history and stay; they are further places the
+  overclaim of `DR9` was written down.
+- **`DR6`, `DR12`.** Extended by the two probes above (`/Encrypt` split; leading-slash
+  content-types member). No change in weight.
+- **`DR8`.** The built note cites "a bounded-memory regression test in the `020/380` shape" for
+  the memory claim; that is the benign-padding test act 1 describes. Stands.
+- **`DR9`, `DR10`.** The landing commit's message does not mention the CHANGELOG. Stand.
+- **`DR11`.** The census names PDF form fields and annotations as carriers and counted them in
+  the estate's PDFs at the time (4 with forms, 5 with annotations, by a byte probe that would
+  count link annotations too). So the carriers were known when the cut was drawn; the README's
+  examples still omit them. Stands as minor.
+- **`DR13`.** The author flagged the XMP-versus-Info asymmetry itself, as an open choice for this
+  pass. Q11 adds the sharper half: title, subject, keywords and description are where a client's
+  name sits, and a term list cannot hold every client. The build's own probe found 5 term-list
+  hits in document metadata, so such values do occur. *Counsel, changed by the sibling:* gate
+  those four Office fields and the PDF's Title, Subject and Keywords as named fields, which makes
+  the three carriers consistent at the cost of a few more reasoned lines; or accept the asymmetry
+  in the README in so many words. The principal's call either way.
+- **`DR14`.** Answered. The size is disclosed in one place: this pass's own board item lists
+  "about 700 lines against the 300–450 estimate" as an open choice for the reviewer. The intent
+  record's built note, the landing commit's message and the authoring run's log do not mention
+  it, and I find no record that it was put to the principal. The census's sizing was 120–200
+  lines for Office and 150–250 for PDF.
+- **`DR15`.** Answered. The intent record gives the unit: one finding per set per file, plus text
+  hits: 41 (`office-props` 12, `office-custom` 9, `pdf-info` 6, `xmp` 14) and 12 (ipv4 5, term
+  list 5, phone 2), over 29 sibling repos. Re-run over every sibling git repo, not only pinned
+  children (30 on 2026-12-27): the same three repos, 14 Office and 27 PDF files; by that unit 32 sets
+  present (14, 13, 0, 5) and no text hit. The drop is the PDF cleaning noted under `DR2`; the
+  Office rise is two more files. `115/480` records 48 (22, 25, 1) on 2026-11-20. The figures are
+  consistent with a corpus that moved; the method re-derives. A5 is **confirmed as to method**.
+- **`DR16`, `DR7`.** Nothing in the records bears on them.
+
+#### A finding formed at reconcile
+
+##### DR17 — MODERATE — the Office body text the census ranked first is not read, and no record says it was cut (formed at reconcile)
+
+**Class: issue** (one record against another, and a fixture).
+
+The census ranks "OOXML text and properties" first and gives the reason: the full text is
+recoverable without fuzzy decoding, and "spreadsheets are where financial detail lives" (census
+lines 132–150, 234). Its recommendation, carried onto the intent record, is to "build the Office …
+read first, then the PDF metadata slice", covering "text and author fields no guard sees" at the
+time (`115/390`). The option the principal answered with *"Build the reader"* reads "a ~300–450
+line standard-library reader for Office then PDF metadata", which can be read either way.
+
+What was built reads Office **metadata** only: properties, custom properties and comment parts. A
+workbook's cells, a document's paragraphs and a slide's text are not read (X25; the README's
+cannot-see list says so plainly). The built note on the intent record lists the new sets and does
+not say that the text, the census's stated reason for ranking Office first, was left out. Nor are
+the cheap name flags the census costed in: `vbaProject`, `embeddings/`, `externalLinks/` for
+Office; `/EmbeddedFile`, `/JavaScript`, `/Launch` for PDF (census lines 121–122, 145–146). Only
+`/Encrypt` is flagged.
+
+So the reader came in at twice the estimate (`DR14`) while delivering the smaller half of the
+investigated scope, and the one place the principal would learn that is a list of limits in a
+README. This is not a defect in the reader's code. It is a gap between what he was told he was
+choosing and what the record says he got, and under rule 3 his decisions on this pass are owed
+that account first.
+
+*Counsel:* put it to him as it is: Office body text is unread at HEAD; reading it is the census's
+rank-1 item and would need its own caps and its own pass; the name flags are a few lines.
+
+#### Follow-up checklist, additions
+
+- [ ] `DR17` tell the principal that Office body text is unread, and ask whether metadata-only is
+      what he chose; decide the name flags.
+- [ ] `DR13` put Q11's choice to him with `DR17` (they are one question about where the line sits).
+- [ ] `DR9` note, beside the intent record's built note, that "every read capped" is corrected by
+      this pass (the record itself is history and is not edited).
+
+**Overall: Not ready to use (FAIL) — 3 MAJOR · 5 MODERATE · 5 minor · 4 notes.** Nothing is
+decided or applied: every finding is the principal's (rule 3). The orchestrator folds the held
+sibling and the review log in below.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's `.deferred.md` sibling, verbatim, as the brief-writer wrote it. The
+orchestrator (headless session `406637a6`, started by drain session
+`6c31d9bd-5900-4cce-9a86-bbf09fc0defb`; off-tier, forms no finding) held it user-local, outside the
+repo and every worktree, while the pass ran; it was never committed. It was released to the
+reviewer only after act 1 was committed and landed (`d13f8575`), and is folded here at the close so
+the questions and facts the reconcile answers sit beside it. Nothing in it is a finding; the
+verdict and reconcile above are the reviewer's.
+
+# Deferred — seeded questions and facts for `2026-11-29-1947-office-pdf-metadata-reader-cold` (`160/1600`)
+
+Open only after your act-1 findings are committed. Written by a subagent worker (Opus 5.5) of
+headless brief-writer session 8a554ca5, 2026-11-29 UTC, at `78bf586e`. These are the brief-writer's
+attack angles plus the author's own "what to test hardest" from the item: a floor, never a fence.
+Each is a lead to reconcile against, not a finding.
+
+## Facts the brief-writer observed (4)
+
+F1. The item's author asked hardest about: the parsers' bounds (zip directory checked before
+    `zipfile` opens it, 1 MiB per part, DOCTYPE and entities refused, PDF read in 1 MiB windows
+    under a 64 MiB inflation cap; unreadable reads `unknown`, never clean); that nothing new blocks
+    before `DOCUMENT_UNTIL`, 2027-01-18; the estate probe; and two open choices: Office and PDF Info
+    gate only person or organisation fields while PDF XMP gates every field, and the reader is about
+    700 lines against the 300–450 estimate. The second of these is moot at HEAD: the reader blocks
+    from 2026-11-20 (`115/480`, `115/490`).
+F2. Dispatch (`tools/leakscan.py`, the metadata entry): a file is read as PDF when `%PDF-` occurs
+    anywhere in its first 1024 bytes and it does not start with `PK`; as a zip when it starts
+    `PK\x03\x04`. A document that starts with anything else (a prepended stub, a self-extracting
+    zip, a PDF with more than 1 KiB of junk before its header, which readers accept) is not read
+    and returns no format.
+F3. `_zip_refusal` finds the end record with `tail.rfind(b"PK\x05\x06")` over the last 64 KiB +
+    22 bytes; `zipfile` does its own search. Whether the two can land on different records (a
+    record inside the archive comment) is the A4 question.
+F4. The document reader's errors are caught by a bare `except Exception` and become `unknown`
+    (fail closed), and `zipfile.ZipFile(fh)` in `_ooxml_metadata` runs inside that `try`; but a
+    zip with no `[Content_Types].xml` returns None (not an Office file),
+    which the caller treats as no format rather than `unknown`.
+
+## Seeded questions (12)
+
+Q1. F2: is a PDF whose header sits past byte 1024, or a zip with a prefix, read at all, and if not,
+    does the G3 file line still hold it, or is it clean?
+Q2. F4: can an Office file be made to lose its `[Content_Types].xml` match (case, a leading `/`, a
+    duplicate entry) while Word still opens it, so it is read as "not Office" and passes clean?
+Q3. Duplicate member names: with two `docProps/core.xml` entries, which does the reader read, and
+    which does Word show?
+Q4. PDF incremental updates: an `Author` set in the first revision and removed in an update stays
+    in the bytes. Does reading only the last `/Info` leave the first one unseen (claim 6), and is
+    that in the "cannot see" list (claim 9)?
+Q5. A `/Info` reference, or an `/Encrypt` key, whose tokens are split across a window boundary with
+    more whitespace than `_PDF_OVERLAP` (8 KiB): missed? What does a missed `/Info` read as?
+Q6. PDF strings: are literal strings with octal escapes, hex strings, and UTF-16BE with a BOM all
+    decoded before the text rules see them? A name the rules miss because it arrived as `<FEFF…>`
+    is a false negative.
+Q7. Is `_PDF_INFLATE_BUDGET` (64 MiB) checked across every stream in a file, including object
+    streams and XMP metadata streams, and across both passes?
+Q8. Is a per-part `read(cap + 1)` on a `zipfile` member truly bounded when the member's declared
+    size is small but its compressed stream is a bomb (zipfile's own decompressor buffers)?
+Q9. Is the expat setup enough on this Python's expat version (`pyexpat.EXPAT_VERSION`)? Do parameter
+    entities, an external DTD reference with no internal subset, or a `<!ENTITY` inside an internal
+    subset all hit `refuse` before any expansion?
+Q10. Is a finding's printed excerpt for a document value masked the way text findings are, so a
+     CI log does not carry the name the gate found?
+Q11. Office field split (claim 5): `title`, `subject`, `keywords` and `description` are often where
+     a client's name sits. Is text-scanning them (term list only) enough, given most children's
+     term lists cannot name every client?
+Q12. Is the reader's size (about 800 lines against the commissioned 300–450) a sign of scope beyond
+     the option the principal picked, and is that told to him anywhere?
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, appended verbatim by the orchestrator at the fold; no form-only fix was
+needed. The file it was kept in, outside the repo, is deleted.
+
+# Review log — atelier 160/1600 (cold pass, Office/PDF metadata reader)
+
+Reviewer: fresh subagent session, model id `claude-fable-5-2` (Fable tier), spawned by orchestrator
+session 406637a6. Log opened 2026-12-27T16:04Z. HEAD at start: 7271d7ca. Tree clean at start.
+`<W>` below = the review worktree.
+
+## Start-up
+
+- 16:04Z `date -u`, `uptime` (load 11.3/14.4/15.4), `git -C <W> status --short` (empty),
+  `git -C <W> rev-parse HEAD` = 7271d7ca0874. Log path did not exist before this write.
+- Read the brief `docs/reviews/2026-11-29-1947-office-pdf-metadata-reader-cold.md` whole (322 lines).
+- Session-log step of the repo read order skipped (barred, rule 2). Harness loaded the repo CLAUDE.md
+  and a user-level instruction file (private context; none of it about this delta).
+- Read `docs/method/REVIEW.md` lines 1-672 (rules 1-4, lenses, re-run rule, V1-V7, lifecycle) and
+  805-893 (issue/risk classes). Verdict words: REVIEW.md lifecycle step 3 gives Sound / Sound with
+  findings / Not ready to use for verdicts from 2026-12-13; the brief (2026-11-29) asks for
+  PASS / PASS-WITH-FINDINGS / FAIL. I give both.
+- `git -C <W> merge-base --is-ancestor 51720d97 HEAD` -> exit 0 (delta is in the tree).
+- `python3 <W>/tools/coldsweep.py --root <W> --commit 51720d97 --path tools/leakscan.py --path
+  tools/test_leakscan.py --path tools/test_report.py --path tools/README.md` -> 1588 lines, saved to
+  scratch; same for 5c2fc7e6 and dd429d19 with `--path tools/leakscan.py` (49 and 357 lines). No
+  plain `git show` used at any point.
+- `git -C <W> log --format='%h %ad %s' --date=short 51720d97..HEAD -- tools/leakscan.py` -> 20
+  commits (brief said ten at 78bf586e; ten more since, 2026-12-15 and 2026-12-21).
+- The scratchpad directory the harness gave me is shared with the orchestrator session; it holds
+  three small files of the orchestrator's (commit/pull/push logs by name). Not opened. I work in a
+  subfolder `r1600/` of it.
+
+## Reading (order)
+
+1. Delta diff, README hunk and leakscan head hunks (scratch d1.txt lines 1-330).
+2. `tools/leakscan.py` at HEAD, lines 1180-1368 (G3 header, set descriptions, cut-off notes),
+   2030-2260 (XMP walker, token_field, field_valid), 2460-3240 (the whole G3 documents block,
+   dispatch, check_binary).
+
+## My load-bearing assumptions (named before probing; lens 1)
+
+- LA1 dispatch: a document reaches the reader at all. It is keyed on (a) the file being judged
+  binary and (b) `PK\x03\x04` at byte 0 or `%PDF-` in the first 1024 bytes (leakscan.py:3102).
+- LA2 the zip caps are checked on the structure `zipfile` later opens (brief A4): `_zip_refusal`
+  parses the 32-bit end record itself; `zipfile` has its own end-record and Zip64 logic.
+- LA3 PDF: the last textual `/Info N G R` in the file is the Info a viewer shows; the Info object
+  found by text search (last top-level `N G obj`, else object streams) is the live one.
+- LA4 PDF XMP is found by signature (`<?xpacket begin`, or `/Subtype /XML` with `/Type /Metadata`
+  and `/Filter`), not by following the catalogue's `/Metadata` reference.
+- LA5 every not-read path ends in `unknown` (brief A2), including values that are not direct strings.
+- LA6 the caps bound work as well as output: a budget is charged on every path that does work.
+- LA7 what the reader appends to `texts` is safe and cheap for the ordinary line scanner (size,
+  line length), and what it puts in labels is safe to print.
+- LA8 the tests fail when a cap, refusal or fail-closed branch is removed.
+
+3. `tools/test_leakscan.py` lines 4840-5384 (fixtures, `OfficeReader`, `PdfReader`, `DocumentGate`,
+   `DocumentBoundedMemory`). Noted: the `_pdf` test fixture writes its binary comment as
+   `%\x00\xe2\xe3` (test_leakscan.py:4884) with the comment "so it is read as a binary".
+4. `tools/leakscan.py` 597-625 (Finding, redact), 1013-1160 (scan_lines, scan_text, `_looks_binary`
+   = a NUL in the first 8192 bytes), 1700-1740, 3340-3640 (line reader, scan_paths dispatch,
+   binary_entries), 3760-3934 (`_where`, render_human).
+5. CPython 3.14.6 `zipfile/__init__.py`: `_EndRecData64` (l.285), `_EndRecData` (l.345),
+   `_RealGetContents`, `ZipExtFile._read1/_read2`. Environment: Python 3.14.6, expat 2.8.1.
+
+## Probes (scripts in scratch `r1600/`; all fixtures synthetic, invented names; deleted at the end)
+
+Helper `fx.py` builds zips/PDFs and prints, per fixture, the format returned, sets, field keys and
+the texts, classed UNKNOWN / FINDING(gate) / CLEAN(no gate).
+
+### p1_zip.py (reader called on bytes)
+- Z0 honest docx -> gate `office-props:creator`.
+- Z1a real end record whose archive comment holds a second, valid, empty end record -> fmt None,
+  CLEAN; `zipfile` itself lists [] for the same bytes (reader and zipfile agree; both take the
+  last signature).
+- Z1b signature appended after the real record -> UNKNOWN ("no end-of-central-directory record").
+- Z1c 10 NUL bytes appended -> still read, gate.
+- Z3a/Z3b duplicate `docProps/core.xml`, one named one empty, either order -> gate (both read).
+- Z3c two `[Content_Types].xml`, the override naming a renamed core part only in the FIRST -> CLEAN
+  (reader uses the last, leakscan.py:2655).
+- Z3d upper-case names -> gate. Z3e `docProps\core.xml` -> CLEAN. Z3f `/docProps/core.xml` -> CLEAN.
+- Z4a member with a Zip64 extra field in a non-Zip64 archive -> gate. Z4b total=0xFFFF -> UNKNOWN.
+- Z5a honest >1 MiB member -> `office-props:unknown`. Z5b headers say 100 bytes, deflate stream
+  inflates >1 MiB -> `office-props:unknown`. Z5c headers say 2 MiB, real small -> unknown.
+- Z6a encryption flag -> unknown. Z6b method 9 -> unknown. Z6c bzip2 and Z6d LZMA members, honest
+  -> read, gate.
+- Z8a 4 junk bytes before `PK` -> fmt None, CLEAN (not dispatched, leakscan.py:3102). Z8b no
+  content types -> None. Z8c truncated -> UNKNOWN. Z8d content types not XML -> `unknown` plus the
+  usual-name parts still read. Z8e empty zip -> None.
+
+### p2_zipcaps.py (hand-built archives; claim 1, A4)
+- C1: end record's count field says 2, central directory holds 15,002 entries in 0.77 MiB.
+  `_zip_refusal` -> None; `zipfile.ZipFile(...).infolist()` -> 15,002 members; reader then says
+  "Office zip of 15002 members, past the 10000 cap: not read". The list was built before the cap
+  fired; the count field is one zipfile never reads (`_RealGetContents` loops on size_cd). Bound
+  that does hold: the 1 MiB directory cap (about 22,800 minimal entries).
+- C2a Zip64 locator directly before the end record -> UNKNOWN "is a Zip64 archive".
+- C2b the same Zip64 records with a 65,535-byte archive comment, so the end record sits at tail
+  index 0 and the locator is outside the tail `_zip_refusal` reads (the `at >= 20` guard,
+  leakscan.py:2604); 32-bit record declares 1 member and a 46-byte directory. `_zip_refusal` ->
+  None. `zipfile` follows the locator (`_EndRecData64` is tried whenever the locator signature is
+  at record-20, whatever the 32-bit fields say) and builds 30,002 and 200,002 members. Reader:
+  "Office zip of 200002 members, past the 10000 cap: not read" (the wording itself shows the list
+  was built past both caps).
+- C2c same, no content types -> fmt None, CLEAN (after building the list).
+
+### p3_mkbombs.py + run_inspect.py (claim 2; separate process per file, ru_maxrss)
+Member `docProps/core.xml` holds 64 MiB of zeros; both headers patched to declare 100 bytes.
+| file | bytes on disk | result | max RSS |
+|---|---|---|---|
+| base.docx | 574 | gate creator | 21.6 MiB |
+| bomb64_deflate.docx | 65,656 | office-props:unknown | 23.9 MiB |
+| bomb64_bz2.docx | 503 | office-props:unknown | 153.2 MiB |
+| bomb64_lzma.docx | 9,975 | office-props:unknown | 157.7 MiB |
+| bomb64_zstd.docx | 2,490 | office-props:unknown | 152.0 MiB |
+Cause read in CPython: `ZipExtFile._read1` passes a max length to the decompressor for
+ZIP_DEFLATED only; for every other method it calls `decompress(data)` with no limit, on up to
+`n` compressed bytes (`_read2`), and trims to the declared size afterwards. So `read(cap + 1)`
+bounds what is returned, not what is inflated. Not run above 64 MiB (probe-safely rule).
+
+### p4_ascii_pdf.py, p7_real.py (LA1 dispatch)
+- Hand-built PDF in the form a common Python PDF library writes by default (binary comment of four
+  bytes above 127, ASCII85+Flate streams), `/Author (Tane Madeup)`: 0 NUL bytes. Reader called
+  directly -> gate `pdf-info:Author`. `_looks_binary_file` -> False.
+  `python3 <W>/tools/leakscan.py --root <dir> --terms <empty> <dir>` -> "leakscan clean", exit 0.
+  Same bytes plus one `%\x00` comment line -> exit 1, `binary-metadata pdf-info:Author` and
+  `binary-unlisted`.
+- pypdf 6.14.2 (installed on this machine), default `PdfWriter` output with `/Author`: 468 bytes,
+  0 NUL bytes, judged text; full scan -> "leakscan clean (structural only)", exit 0. Reader called
+  directly on the same bytes -> gate `pdf-info:Author`.
+- With a term list holding the surname, the text scan does hit the literal string (line 22).
+- openpyxl 3.1.5 workbook with creator, lastModifiedBy and a cell comment -> gate office-props
+  creator and lastModifiedBy, `office-comments`; comment author and text in the scanned text.
+
+### p5_pdf.py, p6_rev.py (claims 6-8, A2, A3, LA3-LA5)
+Read as expected (gate or unknown): P0 literal, P3a hex UTF-16BE, P3b literal UTF-16BE, P3d octal,
+P3e `/#41uthor`, P3g author as indirect reference (gates, unread), P1a two trailers newest names
+author, P1b redefined later, P1e `/Info 1 0 R` inside a later string (resolves to the catalogue,
+which has no gated string... result here: gate on Author because obj 1? no: see note) , P7e xref
+stream dictionary, P2a info in object stream, P2b predictor -> unknown, P2c ASCII85+Flate ->
+unknown, P2d `[ /FlateDecode ]` read, P2e unfiltered object stream -> unknown, P2g corrupt ->
+unknown, P5a Flate XMP stream read, P5b/P5c/P5d other filters or predictor -> `xmp:unknown`,
+P6a/P6b/P6c `/Encrypt` -> unknown, P4a reference straddling the 1 MiB limit -> read, P4c 9,000
+blanks inside one window -> read, P13a Info dictionary over 64 KiB -> unknown, P13b 1,100 keys ->
+unknown.
+Returned CLEAN (no gate, no unknown):
+- P3c Title in UTF-16LE with BOM: text decoded as Latin-1 with NULs between letters.
+- P3f `/Author (name) /Author ()`: last duplicate wins.
+- P3h `/Title 9 0 R /Subject 10 0 R` (indirect strings, a name and an email address): nothing
+  scanned, nothing gated.
+- P3i `/Keywords [(name)]`, `/Subject << /A (email) >>`: nothing scanned.
+- P1c obj 2 top-level and clean in the first revision, redefined WITH an author inside an object
+  stream later: reader takes the top-level copy (leakscan.py:2968-2970), shows "Producer: old".
+- P1d decoy object and `% /Info 99 0 R` after `%%EOF`; P1f decoy `2 0 obj` text inside a later
+  stream: decoy read.
+- P7a trailer holds `/Info << /Author (...) >>` directly; P7b `/Info%x\n2 0 R`; P7c `/#49nfo`.
+- P9a uncompressed `/Type /Metadata /Subtype /XML` stream with no `<?xpacket` wrapper; P9b
+  compressed XML stream with no `/Type /Metadata`; P9c compressed stream with neither key; P9d
+  `/Fi#6cter`; P9e UTF-16 packet.
+- P6d `/#45ncrypt`: not seen as encrypted.
+- P4b `/Info`, 9,000 blanks, `2 0 R` straddling the first window limit.
+- P13c object 2 is a bare string; the next object's dictionary is read as Info.
+- P12 `%PDF-` at byte 2000: not dispatched.
+- R1 first revision's Info (obj 2) has the author; appended revision names a new clean Info obj 5.
+- R2 same object number redefined clean in an appended revision.
+- R3 author in an old object stream; appended revision redefines the object top-level and clean.
+  (R4 appended trailer with no /Info -> the old reference is still the last one -> gate.)
+- RW2 (p7_real.py): pypdf `PdfWriter(reader, incremental=True)`, `/Author` deleted, written:
+  file grew 468 -> 675 bytes, original bytes kept as prefix, the author's name still in the file,
+  pypdf reports no author; reader -> CLEAN.
+- Correction to the list above: P1e is not a test of anything (the later string sits before the
+  trailer in my builder, so the trailer's reference is still last); disregard it.
+
+### Performance probes (p8-p10, run_gate.py = `check_binary` on one file in its own process, under
+`nice -n 10 /usr/bin/time -l`, `ulimit -t` set; one at a time; uptime load 7-10 at the time)
+- p8_scantime.py: `scan_text` on single lines of 16, 64, 256 KiB in 16 shapes (runs of letters,
+  digits, `a@`, `1-`, `https://`, ...): all linear; slowest `a@` repeated, 0.18 s per 256 KiB
+  (about 1.4 MiB/s). No super-linear line found. (No term list in this probe.)
+| fixture | bytes on disk | result | wall | max RSS |
+|---|---|---|---|---|
+| base.docx | 574 | gate | 0.17 s | 21.8 MiB |
+| perf_kids_1.docx (custom.xml = 1 MiB of `<p/>`) | 1,452 | office-custom:unknown | 1.7 s | 122 MiB |
+| perf_kids_15.docx (15 such parts) | 17,784 | unknown | 24.6 s | 120 MiB |
+| perf_text_15.docx (15 comment parts, 1 MiB text each) | 55,730 | office-comments | 15.1 s | 42 MiB |
+| perf_objstm_fail_64.pdf (64 streams, ~1 MiB each, bad checksum) | 73,135 | pdf-info:unknown | 0.24 s | 23 MiB |
+| perf_objstm_fail_512.pdf | 584,725 | pdf-info:unknown | 0.49 s | 24 MiB |
+| perf_objstm_ok_512.pdf (same, valid: budget stops at 64) | 584,725 | pdf-info:unknown | 0.32 s | 28 MiB |
+| perf_objstm_index_1.pdf (index names obj 2 30,000 times) | 1,843 | pdf-info:unknown | 1.3 s | 33 MiB |
+| perf_objstm_index_8.pdf | 13,967 | pdf-info:unknown | 8.4 s | 40 MiB |
+| perf_objstm_index_shared64.pdf (ONE such stream, 64 `/Type /ObjStm` marks in its dictionary) | 3,408 | pdf-info:unknown | 67.7 s | 41 MiB |
+| perf_xpackets.pdf (64 `<?xpacket begin` starts sharing one 1 MiB body) | 1,048,628 | xmp:unknown | 65.1 s | 92 MiB |
+| perf_zip64_hidden_200k.docx (C2b) | 10,866,322 | unknown, "200002 members" | 1.8 s | 152 MiB |
+  Reading: a failed inflation is not charged to `_PDF_INFLATE_BUDGET` (leakscan.py:2939, 2944,
+  2951 return before 2952), so 512 failing streams all inflate where 512 valid ones stop at 64;
+  the cost is small (0.49 s). The object-stream index loop slices `data` once per pair that names
+  the wanted object (leakscan.py:2984-2987) and every `/Type /ObjStm` match re-inflates the stream
+  it sits in (2972-2973), so one small stream is worked 64 times: 3.4 KiB -> 68 s. Each of up to
+  64 packet starts re-reads and re-scans up to 1 MiB (3051-3060): 1 MiB -> 65 s.
+
+### p11_labels.py (what the report prints)
+- xlsx whose `xl/persons/<name>.xml` member name holds ESC[2K, ESC[1A, CR, a forged
+  "leakscan clean" text and a newline. `ls.main([...])` human report: 4 ESC bytes and 2 CR in
+  stdout, and a line that starts with the forged text; exit code still 1. `--json`: no raw
+  control bytes (JSON-escaped). `--binary-entries` stdout: none. Cause: `_where` passes `f.path`
+  through `report.safe_text` but not `f.where`, and gate excerpts join raw labels
+  (leakscan.py:3769-3771, 3191, 3202); labels are `Office {member}` (2688).
+
+### p12_xml.py (claim 3 and part shapes)
+- X1 DOCTYPE, X2 internal subset with entity, X3 external entity, X4 parameter entity, X5
+  undeclared entity -> all `office-props:unknown`. X6 character references, X7 CDATA, X8 nested
+  child text, X11 other namespace same local name, X13 UTF-16, X14 windows-1252, X15 -> gate.
+  X12 undeclared prefix, X16 trailing junk -> unknown. X17 depth 100,000 parsed 0.30 s; X18
+  60,000 attributes 0.14 s; X19 40,000 namespace declarations 0.07 s.
+- CLEAN: X9 creator in an attribute; X10 properties one level deeper (text still scanned); X24
+  a renamed part typed `...commentsExtended+xml`; X25 tracked-change author in
+  `word/document.xml` (listed as unseen); X26 `customXml/item1.xml`; X27
+  `docMetadata/LabelInfo.xml`; X28 `xl/workbook.xml` `fileSharing userName`.
+- X21 empty and 300-byte custom property names -> `office-custom:unknown`; X22 a property named
+  `unknown` -> `office-custom:%75nknown`; X23 comments part found by content type; X29 300
+  comment parts -> parts past the 256 budget are `unknown`.
+
+### Harvest sweeps (lens 3)
+- `python3 <W>/tools/coldsweep.py --root <W> --also-exclude ... (the brief's five)
+  "office-props|office-custom|office-comments|pdf-info|_ooxml_metadata|_pdf_metadata|DOCUMENT_UNTIL"`
+  -> hits in CHANGELOG.md (2), tools/README.md (8), tools/leakscan.py (34),
+  tools/test_leakscan.py (43), and one board item `115/460` (1).
+- Second sweep, same exclusions, `2027-01-18|DOCUMENT_UNTIL|in_document_grace|document_warnings|
+  binary_documents|warns first|warn-first`. DISCLOSURE: this printed two body lines (5 and 8) of
+  board item `115/460` (the ipv4 user-agent item, a non-goal, not on the brief's barred list),
+  which say document hits "warn until 2027-01-18 (`DOCUMENT_UNTIL`)". It also printed one-line
+  hits from other board items and docs about unrelated "warn-first" rollouts. None is an account
+  of this delta's design; I formed nothing from them except the stale-date observation below.
+- tools/README.md:717-729 at HEAD says the reader "warned first, until 2026-11-20, and now
+  blocks" and names `DOCUMENT_UNTIL (2026-11-20, UTC)`; the constant no longer exists in
+  leakscan.py (removed by dd429d19; CHANGELOG.md:1963-1967 says so).
+- CHANGELOG: `git -C <W> diff --stat 51720d97^ 51720d97 -- CHANGELOG.md` -> empty; grep for
+  PDF/docx/document reader/115/390 in CHANGELOG.md finds no entry for the reader's landing; the
+  first mention is the 2026-11-20 entry that moves its date (CHANGELOG.md:2193-2199).
+  Rule reached: PROPAGATION.md:28-32 ("CHANGELOG.md carries one human-readable line per doctrine
+  change") and REPO-STANDARD.md:73-75.
+- `( cd <W> && python3 tools/checklist.py --brief <brief> --commit 51720d97 )` (subshell cd, the
+  tool takes paths relative to the root) -> 7 shared lines, 0 local lines, the brief's sections.
+
+### Mutation probes (lens 3; mutate.py; scratch copy of tools/, one mutant at a time)
+Each mutant is one exact-string replacement in a scratch copy of leakscan.py, then
+`python3 -m unittest test_leakscan.OfficeReader test_leakscan.PdfReader test_leakscan.DocumentGate
+test_leakscan.DocumentBoundedMemory` (baseline: 36 tests OK) and `leakscan.py --selftest`.
+KILLED by the four classes: M02 member-count refusal, M05 declared-uncompressed cap, M15, M16,
+M18 encrypted, M20 unresolved Info, M24, M25, M28, M30 first-not-last /Info, M32, M33, M34, M35,
+M36, M37, M39 window overlap, M41 (also killed by selftest), M42, M43.
+SURVIVED the four classes and the selftest: M01 Zip64 refusal removed; M03 directory-size refusal
+removed; M04 post-open member cap removed; M06 encrypted-flag check removed (equivalent: zipfile
+raises, caught); M07 declared-size check removed (equivalent: the read limit catches it); M08
+`read()` with no limit; M09 over-cap data returned as read; M10 part and byte budgets removed;
+M11 DOCTYPE not refused; M12 entity declaration not refused; M13 external entity not refused;
+M13b none of the three refused; M14 unreadable content types silent; M17 the fail-closed
+`except` appends nothing; M19 over-cap stream counts silent; M21 predictor not refused; M22
+per-stream inflate cap removed; M23 budget never charged; M23b budget check removed; M26 key
+cap; M27 depth cap; M29 stream-count caps; M31 first top-level definition kept; M38 token
+length; M40 compressed-stream text not scanned; M44 `/Encrypt <<` not seen.
+- M13b behaviour check: with the three handlers removed, an internal entity is expanded and the
+  part reads as `office-props:creator` (not unknown); the suite's billion-laughs test still
+  passes because libexpat 2.8.1 itself raises on the amplification.
+- Document tests outside the four classes: test_leakscan.py:3132 and 4081-4084 only (grep).
+- Survivors re-run against the WHOLE `test_leakscan` and `test_report` modules: mutate_full.py,
+  running in the background, results below when done.
+
+### Re-run obligation (brief § Re-run obligation), 2026-12-27 16:28-16:31Z, load 9-17
+- `( cd <W>/tools && nice -n 10 python3 -m unittest test_leakscan )` -> "Ran 508 tests in
+  69.847s", OK, exit 0. (Brief: 481 at 78bf586e. A first run piped through `tail` showed exit 0
+  but hid the count; re-run to a scratch file to read it.)
+- `( cd <W>/tools && nice -n 10 python3 -m unittest test_report )` -> "Ran 114 tests", OK, exit 0
+  (brief: 112).
+- `nice -n 10 python3 <W>/tools/leakscan.py --selftest` -> "selftest OK", exit 0.
+- `git -C <W> status --short` after the runs: empty.
+- mutate_full.py (16:32-17:07Z, background, one process, `nice`): each of the 24 survivors
+  (M01 M03 M04 M08 M09 M10 M11 M12 M13 M13b M14 M17 M19 M21 M22 M23 M23b M26 M27 M29 M31 M38 M40
+  M44; the two equivalents M06/M07 left out) run against the WHOLE `test_leakscan` and
+  `test_report` modules in the scratch copy -> all 24 "OK (skipped=1)": every one survives the
+  full suite. Scratch copy restored to the original afterwards.
+
+### Later commits on the documents block
+- `git -C <W> diff 51720d97 HEAD -- tools/leakscan.py` (a diff, no message bodies), and a
+  difflib comparison of the block from `# --- G3 documents` to `def metadata_fields` at the delta
+  and at HEAD: 658 lines vs 659; the only change is one docstring sentence of
+  `inspect_media_fields` (commit 2a07900f). So the reader at HEAD is the delta's reader.
+- dd429d19 read body-free (changed lines of scratch d3.txt, all of them): removes the warn-only
+  path, `DOCUMENT_UNTIL`, `DOCUMENT_FORMATS`, `in_document_grace`, `render_documents`; `gate` and
+  the text loop in `check_binary` now always record. 5c2fc7e6 read body-free whole (49 lines).
+- Callers of the reader (grep): `check_binary` (3174), `binary_entries` (3585), selftest. The
+  full-tree plane (3496, 3507) and the staged plane (4147-4153) both reach `check_binary` only
+  when `_looks_binary_file` is true.
+
+### Estate probe (estate_probe.py; READ-ONLY; counts only; 17:07Z)
+Children found the way `floorfleet` finds them (`pins.discover([estate.parent(main)], main)`);
+tracked files from `git -C <child> ls-files -z`; a file is a document if `%PDF-` is in its first
+1024 bytes or it is a zip the reader calls `ooxml`/`zip`; each judged-binary document goes
+through `ls.check_binary` with the child's own manifest and the machine's default term list (as
+a normal run does). Nothing but counts printed; no value, name or path left in scratch.
+- children: 25; tracking Office or PDF files: 3; files: 14 Office, 27 PDF (2 other zips, not
+  Office, not read).
+- sets present, kept or not: `office-props` in 14 files (14 `creator` fields), `office-custom`
+  in 13 files (199 field keys in all), `xmp` in 5 PDFs (57 field keys in all); `pdf-info` in 0;
+  `office-comments` in 0; `unknown` in 0.
+- blocking today: 2 `binary-metadata` findings (1 `office-props`, 1 `office-custom`) in 1 child,
+  beside 1 `binary-changed` on the same kind of file (a working-tree state; not mine to read
+  further). Text-rule hits inside document metadata: 0.
+- 1 of the 27 PDFs has no NUL in its first 8 KiB, so it is scanned as text and never reaches the
+  reader; called directly, the reader finds nothing to gate in that one.
+- 2 PDFs hold more than one `%%EOF`; in none does an earlier Info definition carry an Author the
+  reader misses.
+- gated `creator` values classed in memory, never printed: 13 free text that is not a known
+  tool default (a person or organisation, most likely), 1 generic default.
+- Against claim 11: "three siblings" reproduces. 53 (and the README's 48) do not re-derive from
+  today's corpus: unkept sets are 2, sets present are 32, fields present are 270. The counting
+  unit of the 53 is not stated on any surface open to me in act 1.
+
+### p13_pdfunseen.py
+- U1 annotation `/T` author and `/Contents`, U2 signature dictionary name and contact, U3 form
+  field value, U4 file specification name: all CLEAN, as the code predicts (the reader looks at
+  Info and XMP only).
+
+### p14_redos.py and two handler probes
+- Seven PDF regexes on 1 MiB (window) or 64 KiB (object) adversarial buffers, 2-6 shapes each:
+  worst 74 ms. `_pdf_dict` on seven 64 KiB shapes (13,000 keys, 60,000 open brackets, open
+  parens, long hex string, 9,000 literals, 30,000 comments, 20,000 name escapes): worst 75 ms.
+  No super-linear behaviour found.
+- H1 valid end record, central-directory signature overwritten -> fmt zip, `unknown` "ZIP
+  structure cannot be read (BadZipFile)": the fail-closed `except` (leakscan.py:3111) works when
+  reached. H2 object-stream index holding one 300,000-digit number -> `unknown` "PDF structure
+  cannot be read (ValueError)" (Python's int-conversion limit), 4 ms.
+- Imports of leakscan.py (lines 76-102): standard library plus the repo's own filewalk,
+  allowmarker, anchoredrx, commitmsg, report. Claim 10's "standard library only" holds.
+
+### /security-review
+- NOT RUN, discharged on grounds: it reads the session's pending diff. This delta is landed; my
+  worktree is clean and is read-only to me but for the brief, so the only way to aim the scanner
+  is to make the delta pending in a tree I may not write, or to run it with the brief dirty. The
+  code-altitude read was done by hand against CWE-409, 776, 611, 400, 834, 117/150, 22 and ASVS
+  v4 5.5.2 (XML parser configuration) and 12.1.2 (decompression), with the probes above.
+
+## Candidate findings, evidence, deciding criterion
+
+- DR1 MAJOR. PDFs with no NUL in the first 8 KiB never reach the reader. Evidence: p4, p7 (pypdf
+  default output: full scan "clean", exit 0; reader direct: gate), staged plane same test
+  (leakscan.py:4147-4153), estate 1 of 27 PDFs. Criterion: brief worst failure 1 (silent false
+  negative); README "Office and PDF files: their metadata, read"; V1.
+- DR2 MAJOR. Info is read from one revision, not always the newest. Evidence: R1-R3, RW2 (pypdf
+  incremental removal, name still in bytes, reader clean), P1c. Criterion: worst failure 1
+  ("looked at the wrong revision"); claim 6; A3.
+- DR3 MAJOR. bzip2/LZMA/zstd members inflate without limit. Evidence: p3 table; CPython
+  `_read1`. Criterion: claim 2 ("whatever its header claims"); CWE-409; worst failure 2.
+- DR4 MODERATE. Zip64 locator outside the tail read; count field unread by zipfile. Evidence:
+  C1, C2b, perf_zip64_hidden_200k. Criterion: claim 1, A4; CWE-400.
+- DR5 MODERATE. CPU not bounded by the caps. Evidence: perf table (68 s from 3.4 KiB; 65 s from
+  1 MiB; 25 s from 18 KiB). Criterion: A1; CWE-834/400.
+- DR6 MODERATE. PDF forms the signature search misses read clean, not unknown. Evidence: P3h,
+  P3i, P7a, P7b, P7c, P9a-P9e, P6d, P4b, P1d, P1f, P3f, P3c, P13c. Criterion: A2; claim 8.
+- DR7 minor (security). Raw control bytes from member names in the human report. Evidence: p11.
+  Criterion: CWE-117/150; the repo's own `report.safe_text` rule for echoed tracked text.
+- DR8 MODERATE. 24 of 45 mutants survive the whole suite. Evidence: mutate.py, mutate_full.py.
+  Criterion: brief lens 3; REVIEW.md "a wrong test verifies nothing".
+- DR9 minor. Contract text stronger than the code, and stale text. Evidence: the text sites
+  against DR3-DR5; README:717-720; board item 115/460. Criterion: V1, V3, V5.
+- DR10 minor. No CHANGELOG entry for the reader's landing. Criterion: PROPAGATION.md:28-32.
+- DR11 minor. Person-naming carriers neither read nor named as unseen. Evidence: X26-X28, U1-U4.
+  Criterion: lens 3; claim 9.
+- DR12 minor. Zip structure variants read as clean (duplicate content types, backslash and
+  leading-slash names, bytes before `PK`, decoy end record). Evidence: Z3c, Z3e, Z3f, Z8a, Z1a.
+  Criterion: A2; hostile-only, hence minor.
+- DR13 note. Gating line differs by carrier (XMP every field; Info and Office people fields);
+  an encrypted PDF's clear XMP is not looked at (P6c). Criterion: lens 1.
+- DR14 note. About 660 lines at HEAD against a commissioned 300-450. Criterion: lens 1; to check
+  at reconcile what the principal was told.
+- DR15 note. Claim 11: three siblings reproduces, 53 does not re-derive. Criterion: A5, V2.
+- DR16 note. Caps and field lists restated by value in README and set descriptions, unstamped;
+  they agree at HEAD (read side by side: 10,000 / 1 MiB / 1 GiB / 256 / 16 MiB / 1 MiB / 64 MiB;
+  creator, lastModifiedBy, Company, Manager; the eight standard Info keys). Criterion: V4.
+
+## Checked and not raised
+
+- Claim 3 (XML): DOCTYPE, internal subset, entity, external and parameter entities all refused
+  (X1-X5); deep nesting, many attributes, many namespace declarations cheap (X17-X19).
+- Deflate members: bounded by `read(cap + 1)` and the CRC check (Z5a-Z5c, bomb64_deflate).
+- Encrypted member, unsupported method, truncated zip, broken content types, broken directory:
+  all `unknown` (Z6a, Z6b, Z8c, Z8d, H1).
+- Duplicate member names: every copy is read (Z3a, Z3b). Case-insensitive names (Z3d).
+- PDF strings: literal, hex, UTF-16BE, octal escapes, `#xx` key names (P0, P3a, P3b, P3d, P3e);
+  an indirect Author gates as unread (P3g); references across the window edge inside the 8 KiB
+  overlap (P4a, P4c).
+- PDF filters: predictor, ASCII85, ASCIIHex, corrupt, unfiltered object stream -> unknown (P2b,
+  P2c, P2e, P2g, P5b-P5d). `/Encrypt` as reference or dictionary -> unknown (P6a, P6b).
+- Regexes and the dictionary parser: linear on every shape tried (p14). Line scanner: linear on
+  16 shapes (p8).
+- What a finding prints: a gate finding prints set names, field names and part labels, never a
+  value; a text hit prints `redact()` (first three and last two characters and the length), the
+  rule engine's standing behaviour, not this delta's. Custom-property names and Info keys are
+  printed and written to the manifest percent-encoded; they are already in the tracked file, so
+  nothing is published that the file does not publish. The reader writes nothing to disk.
+- Real-writer files: openpyxl workbook read correctly (RW3); pypdf PDF read correctly when the
+  reader is reached (RW1).
+- The rollout text in leakscan.py (lines 48-53, 1249-1252, 1360-1362) agrees with the code at
+  HEAD: no warn path remains.
+
+## Corrections and close of act 1 (17:10-17:15Z)
+
+- Mutant count, corrected: mutate.py holds 46 mutants (M01-M44 plus M13b and M23b), not 45. 20
+  killed by the four document classes; 26 survive them and the selftest. M06 and M07 were judged
+  equivalent beforehand and not re-run; the other 24 were re-run against the whole suite and all
+  pass. On a second look M09 (over-cap data returned as read) is equivalent too: `ZipExtFile`
+  never returns more than the declared size, and the declared-size guard (2640) already refuses
+  a declared size over the cap, so line 2650's length test cannot fire while that guard stands.
+  Real gaps: 23. `DR8` and the lens tables say 46 / 20 / 26 / 23.
+- bzip2 ratio measured: `len(bz2.compress(b"\0" * (64 << 20)))` = 79 bytes. `DR3` uses it.
+- README line numbers re-checked by grep (604, 608, 627, 636-649, 720, 727).
+- Later commits on leakscan.py not touching the block: 17 (20 less 5c2fc7e6, dd429d19, 2a07900f).
+- DR2's sentence about what a desktop editor and a command-line metadata tool do on save is from
+  general knowledge, not a probe; the verdict says so. The pypdf incremental run is the probe.
+- Verdict written to scratch, then appended to the brief below a `---` divider; Status line
+  replaced. `git -C <W> status --short` -> only the brief modified (661 insertions, 1 deletion).
+- The floor's text scanners run on the brief file alone, `( cd <W> && python3 tools/<x>.py
+  docs/reviews/<brief> )`: reviewscan, pathscan (27 references resolve), datescan, linkscan,
+  leakscan, secretscan -> clean, exit 0; wrapscan and spellscan -> the file is on their ignore
+  lists, nothing scanned.
+- Scratch: fixtures (`fix/`), the scratch copy of tools (`mut/`) and the two extracted source
+  files deleted now. Scripts and their text outputs kept until act 2 ends, then deleted.
+- Act 1 saved 2026-12-27T17:15Z (`date -u`). Sibling, barred records, commit bodies: unopened.
+
+## Act 2 (reconcile), 2026-12-27 17:16-17:30Z
+
+- 17:16Z release message received from the orchestrator (quoted in the Reconcile, path replaced by
+  `<HELD_COPY>`). Checked first: `git -C <W> log --format='%h %s' -3` -> HEAD is d13f8575 "review:
+  act 1 of the cold pass on 160/1600, before the held sibling opens"; `git show --stat
+  --format='%h %s' d13f8575` -> this file only, 661 insertions, 1 deletion; `git status --short`
+  empty, so the committed text is what I wrote.
+- Read, in this order, all after that check: the held sibling whole (59 lines: 4 facts, 12
+  questions), in place, not copied; board item `160/1600` whole; `115/390` whole; `115/480` whole;
+  `115/490` whole; the census file whole (285 lines); the message bodies of 51720d97, 5c2fc7e6,
+  dd429d19, 2a07900f (`git log -1 --format=%B`).
+- `python3 <W>/tools/coldsweep.py --root <W> --include-barred "office-props|office-custom|
+  office-comments|pdf-info|_ooxml_metadata|_pdf_metadata|_zip_refusal|document reader"` (the wide
+  sweep, phase 2, disclosed): hits in the two tool files, README, CHANGELOG, this brief, `115/390`,
+  `115/480`, item `160/990` (2 lines, a later repair naming the document sets), and the authoring
+  run's session-log file (2 lines). No other file under docs/reviews mentions the reader: there is
+  no prior verdict on it to reconcile with.
+- Read from the authoring run's session-log file lines 80-84, 134-138 and 172-186 only (its account
+  of the recommendation, the principal's pick and the build).
+- p15_reconcile.py (new probes for the sibling's questions I had not driven in act 1):
+  - Q1: `check_binary` on junk+docx and on a PDF whose header sits at byte 2000 (both judged
+    binary) -> `binary-unlisted` only: the file line still holds them; the reader does not run.
+  - Q2: member named `/[Content_Types].xml` -> fmt None, CLEAN from the reader.
+  - Q5: `/Encrypt`, 9,000 blanks, reference, straddling the first window limit -> not seen as
+    encrypted; the file is read as if clear (here: gate on the clear Author).
+  - Q9: `<!DOCTYPE p SYSTEM "x.dtd">` and a PUBLIC form, no internal subset -> `office-props:unknown`.
+  - Q7: 70 valid object streams of about 1 MiB (Info not in them), then a small valid Flate XMP
+    stream -> `pdf-info:unknown` and `xmp:unknown`; the same XMP stream alone -> `xmp:dc:creator`.
+    One budget spans both stream kinds (leakscan.py:3020, 3023, 3062), and it fails closed.
+- estate_probe_all.py: the same counts-only probe over EVERY sibling git repo under the estate
+  folder (the census's population), not only pinned children: 30 repos; identical document
+  figures (3 track documents; 14 Office, 27 PDF; office-props 14, office-custom 13, xmp 5,
+  pdf-info 0; 2 blocking; 1 PDF judged text).
+- With the intent record's unit (one finding per set per file, plus text hits): then 41 + 12 = 53
+  (office-props 12, office-custom 9, pdf-info 6, xmp 14; ipv4 5, local-term 5, nz-phone 2); today,
+  sets present whether kept or not: 32 (14, 13, 0, 5) and 0 text hits. Same 27 PDFs by count;
+  their Author sets went 6 -> 0 and XMP 14 -> 5.
+- estate_dr2.py (READ-ONLY, counts only): over the 27 PDFs, a non-empty `/Author` string anywhere
+  in the raw bytes or inside any Flate stream (each inflated to at most 8 MiB): 0 files. So no
+  live instance of DR2 in the estate today; the cleaning was by rewrite or replacement.
+- A token in dd429d19's body (the estate folder's home-relative name) checked with `git grep -c`:
+  already in 16 tracked files, so not raised.
+- Finding formed at reconcile: DR17 MODERATE. Evidence: census lines 132-150 and 232-235 (rank 1
+  "OOXML text and properties", value "high" for the recoverable text), 118-122 and 145-146 (flags
+  by name), `115/390` lines 17-22 ("text and author fields no guard sees today") against the
+  build (metadata only; X25 clean; README 650-656 lists the body as unseen) and the BUILT note,
+  which lists the sets and does not say the text was left out. Criterion: lens 2 (silent
+  scope-cut); rule 3's "informed" condition.
+- `### Reconcile` appended beneath the verdict; Status line replaced (the form the repo's last
+  folded review used: "VERDICT WRITTEN (acts 1 and 2)"). `git -C <W> diff d13f8575`: 154
+  insertions, 3 deletions, the deletions being the three Status lines only, so no act-1 verdict
+  text changed.
+- datescan flagged a relative-time word in my Reconcile; four of my sentences now carry
+  2026-12-27 or "at HEAD" instead, and one quotation of the intent record is cut one word
+  shorter (still a true fragment). Re-run on the file: datescan, reviewscan, pathscan, linkscan,
+  leakscan, secretscan clean, exit 0.
+- Overall after reconcile: Not ready to use (FAIL) - 3 MAJOR, 5 MODERATE, 5 minor, 4 notes; DR17
+  formed at reconcile; no act-1 finding withdrawn or re-rated.
+- Scratch folder `r1600/` deleted whole (scripts, outputs, drafts). The held sibling was read in
+  place and not copied. Nothing committed or pushed by me.
+- Act 2 saved 2026-12-27T17:22:35Z.

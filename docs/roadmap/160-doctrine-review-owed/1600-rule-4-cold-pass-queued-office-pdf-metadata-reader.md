@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
+- [ ] 🎯 **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
       metadata, warning until 2027-01-18 (`115/390`).** The authoring session
       (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC, which
       dispatched the worker that wrote it) queues this and does not take it.
@@ -29,10 +29,10 @@
       credit only, where the pass reaches laptop parity; a pass that cannot
       waits for his next weekly drain. The authoring run (78ca9153) neither
       briefs nor starts it.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1947-office-pdf-metadata-reader-cold.md`](../../reviews/2026-11-29-1947-office-pdf-metadata-reader-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1947-office-pdf-metadata-reader-cold.md`](../../reviews/2026-11-29-1947-office-pdf-metadata-reader-cold.md) — PASS RAN 2026-12-27, folded.
         Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
         for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
-      - [~] **Claimed 2026-12-27T16:02Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+      - [x] **Claimed 2026-12-27T16:02Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
         approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
         run command with no further words, his standing form for ordering the weekly drain. That
         order is the approval of the review tier this item and its brief wait on. Orchestrator:
@@ -44,3 +44,39 @@
         subagent (the newest version; its exact model id goes in the verdict as it reports it).
         The held sibling is outside the repo (it was never committed) and is released only after
         act 1 is committed.
+        Claim spent at the fold.
+      🎯 **PASS RAN 2026-12-27 (Fable reviewer, `claude-fable-5-2`; headless orchestrator 406637a6,
+      Opus 5.5, off-tier, formed no finding): Not ready to use (FAIL), 17 findings: 3 MAJOR,
+      5 MODERATE, 5 minor, 4 notes (`DR1`–`DR17`; `DR17` formed at reconcile).** Act 1
+      `d13f8575`; no act-1 finding withdrawn or re-rated at reconcile; sibling and the
+      reviewer's log folded into the verdict.
+      *Standing MAJORs:* `DR1`, a PDF with no NUL byte in its first 8 KiB is judged text and never
+      reaches the reader, so a PDF with an `/Author` scans clean (reproduced; one of the estate's
+      27 tracked PDFs is in that state today); `DR2`, the Info dictionary is read from one
+      revision only, so an author removed by an incremental save still sits in the bytes and reads
+      clean (reproduced; no live instance today); `DR3`, a zip part compressed with bzip2, LZMA or
+      zstd is inflated without limit (reproduced: a 503-byte file took peak memory from about
+      22 MiB to 153 MiB).
+      *Mike's to rule (rule 3, doctrine by function; all 17, nothing applied):* MAJOR `DR1`
+      (counsel: dispatch the reader on magic bytes before the NUL test, both planes), `DR2`
+      (counsel: gate the union of every revision's Info; say stripping must rewrite the file),
+      `DR3` (counsel: refuse any member not stored or deflate before opening it, with a test per
+      method); MODERATE `DR4` (a Zip64 locator hidden behind a full-length archive comment
+      bypasses both zip caps), `DR5` (the caps bound bytes, not work: a 3.4 KiB PDF cost 68 s of
+      CPU), `DR6` (PDF forms the signature search misses read as clean, not `unknown`), `DR8`
+      (23 single-change mutants survive the suite, the fail-closed branch and all three XML
+      refusals among them), `DR17` (Office body text, the census's rank-1 item, is not read and
+      no record says it was cut); minor `DR7` (control bytes from a member name reach the
+      terminal), `DR9` (contract text stronger than the code; two stale texts), `DR10` (no
+      CHANGELOG entry for the landing), `DR11` (person-naming carriers neither read nor named as
+      unseen), `DR12` (zip structure variants that read clean); notes `DR13` (the gating line
+      differs by carrier: XMP gates every field, Info and Office only people fields), `DR14`
+      (about 660 lines against 300–450, never put to him), `DR15` (the estate figure's counting
+      unit was unstated; re-derived at reconcile), `DR16` (caps and field lists restated by
+      value).
+      *Routing:* fixes, if he rules them, go to a build session that wrote none of this pass or
+      the delta; fixed MAJORs `DR1`–`DR3` earn one re-check scoped to their fixes under
+      `REVIEW.md` § *When a finding is fixed before use, and when fixes earn a re-check*. The
+      principal's ask is owed: one plain briefing over the 17, the three MAJORs first, with the
+      verdict's counsel as the recommendation, and `DR17` with `DR13` put as one question (is
+      metadata-only what he chose, and where the gating line sits); the pass does not wait on it.
