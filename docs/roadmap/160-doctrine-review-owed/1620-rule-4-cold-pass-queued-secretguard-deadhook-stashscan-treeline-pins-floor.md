@@ -22,7 +22,7 @@
       - [ ] 🎯 **Review:** brief [`2026-11-29-1934-secretguard-deadhook-stashscan-treeline-pins-floor-cold.md`](../../reviews/2026-11-29-1934-secretguard-deadhook-stashscan-treeline-pins-floor-cold.md) — PASS RAN 2026-12-20 UTC (below).
         Briefed 2026-11-29 by a subagent worker of headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d
         for the 2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
-      - [~] **Claimed 2026-12-20T14:36Z** for the 2026-12-21 NZDT weekly drain, under the principal's
+      - [x] **Claimed 2026-12-20T14:36Z** for the 2026-12-21 NZDT weekly drain, under the principal's
         drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a time for now
         but we will ramp that up shortly I think"* (widened about 00:10 NZDT; those words are in the
         drain's private record). That order is the approval of the review tier this item and its

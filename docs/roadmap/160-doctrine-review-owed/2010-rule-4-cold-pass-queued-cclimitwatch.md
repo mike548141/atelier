@@ -40,7 +40,7 @@
       fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
       of the subject, and both are barred from running the pass. No pass
       run: queued, waiting on the principal's approval of the review tier.
-      - [~] **Claimed 2026-12-20T12:31Z** for the 2026-12-21 NZDT weekly drain, under the
+      - [x] **Claimed 2026-12-20T12:31Z** for the 2026-12-21 NZDT weekly drain, under the
         principal's drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a
         time for now but we will ramp that up shortly I think"*. That order is the approval of the
         review tier this item and its brief wait on. Orchestrator: a headless Opus 5.5 session

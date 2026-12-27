@@ -46,3 +46,16 @@
       line in `dispatch-brief.md` and in the session-open prompt's
       *Anchor to doctrine first* paragraph, and the prompt is the principal's
       text, so its wording is his.
+
+      **A second occurrence, 2026-12-27, from the other side (queue run 79165f65,
+      Opus 5.6, started by the principal's own `/atelier:work run`).** The run
+      waited on `ccopen` from 11:45 UTC, load 142 on 12 cores. At 13:43 UTC the
+      session pacing the machine that night told it there was room for one worker,
+      and said the principal had asked it to manage the load across every session.
+      `ccopen` still read busy (5m 18, 15m 23, threshold 12). The run kept to the
+      principal's direct brief (`CONCURRENCY.md` § *The channel*: a relayed ruling
+      never overrides a direct order) and started at 14:21 UTC, when `ccopen` read
+      quiet: 38 minutes later than the pacer offered. So the gap also exists for a
+      run the principal starts himself on a night when another session owns the
+      load. The question for him is one line: when a session he has put in charge
+      of the machine's load says "start", does that replace the wait on `ccopen`?

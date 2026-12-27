@@ -40,7 +40,7 @@
       - [x] **Review:** brief [`2026-11-29-1950-run-start-gates-parked-work-run-cold.md`](../../reviews/2026-11-29-1950-run-start-gates-parked-work-run-cold.md) — ran 2026-12-20 UTC; verdict below.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
-      - [~] **Claimed 2026-12-20T11:43Z** for the 2026-12-21 NZDT weekly drain, under the
+      - [x] **Claimed 2026-12-20T11:43Z** for the 2026-12-21 NZDT weekly drain, under the
         principal's drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a
         time for now but we will ramp that up shortly I think"*. Orchestrator: a headless Opus 5.5
         session started for this pass by drain session ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3; it is

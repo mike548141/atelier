@@ -72,7 +72,7 @@
       `5ceec9c9`); neither wrote any part of the delta, and both are barred
       from running the pass. No pass run: queued, waiting on the
       principal's approval of the review tier.
-      - [~] **Claimed 2026-12-20T12:39Z** for the 2026-12-21 NZDT weekly drain, under the principal's
+      - [x] **Claimed 2026-12-20T12:39Z** for the 2026-12-21 NZDT weekly drain, under the principal's
         drain order of 2026-12-20 ~23:30 NZDT, verbatim: *"Start with one review at a time for now
         but we will ramp that up shortly I think"* (widened about 00:10 NZDT; those words are in the
         drain's private record). That order is the approval of the review tier this item and its

@@ -1,4 +1,4 @@
-- [ ] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices**
+- [~] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices** (claimed 2026-12-27-1435 for groups 4, 7, 11 and 12, then what the night's review drain leaves free of group 5, session 79165f65, wt: atelier-qr-7916-*)
 
       Reviewers' findings on atelier's rules and tools, sorted on 2026-12-14 by
       queue run 4817868d so that no later session has to do it again. **Nothing
