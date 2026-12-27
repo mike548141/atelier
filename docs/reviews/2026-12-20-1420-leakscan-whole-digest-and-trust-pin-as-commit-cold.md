@@ -1,8 +1,10 @@
 # Cold pass — `leakscan` compares a binary's whole digest, and the floor workflow reads the trust list at a pin resolved as a commit (`350/020` items 1 and 2) (`160/2150`)
 
-**Status: ACT 1 WRITTEN 2026-12-27 UTC — phase-1 findings are below the divider. Provisional
-verdict: Sound with findings (0 MAJOR, 2 MODERATE, 9 MINOR, 1 NOTE; prefix `WD`). Phase 2 (the
-barred reading, the held sibling, the reconcile and the final verdict) is not yet run.**
+**Status: REVIEWED 2026-12-27 UTC — final verdict: Sound with findings (0 MAJOR, 2 MODERATE,
+10 MINOR, 1 NOTE; WD1 to WD13). Act 1 (findings) and act 2 (reconcile, final verdict) are below
+the divider. The findings are the principal's to decide (rule 3); nothing has been applied.
+The held sibling and the reviewer's log are folded below the verdict by the orchestrator; act 1
+committed as `e0082429`.**
 Queued 2026-12-20 UTC; run on the Fable tier on 2026-12-27 UTC, on the principal's approval as
 the orchestrator states it (provenance below the divider).
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `88170952`,
@@ -313,8 +315,9 @@ cost it found, and the bar answers):
 The parts of that item this brief needs (items 1 and 2 as filed) are quoted above. The `350`
 group README and `350/010` were written before the build and are not barred. The held sibling,
 `atelier--2026-12-20-1420-leakscan-whole-digest-and-trust-pin-as-commit-cold.deferred.md`, is
-kept outside the tree and released to you once your findings are committed. The delta's own
-text, including the code comments, the README section and the test docstrings, is the delta,
+kept outside the tree and released to you once your findings are committed. (Pass run: it is
+now folded verbatim below the verdict, under *Deferred sibling, folded below the verdict*.) The
+delta's own text, including the code comments, the README section and the test docstrings, is the delta,
 and reading it is never barred.
 
 Sweep with `coldsweep`, never a hand-written exclusion:
@@ -1080,3 +1083,799 @@ relist before the date: a message for 20 lines a run, no tool (WD2).
       at landing.
 - [ ] WD12: full-length stamps.
 - [ ] Act 2: the barred reading, the held sibling, the reconcile and the final verdict.
+
+---
+
+# Verdict — act 2 (phase 2): reconcile and final verdict, written 2026-12-27 UTC
+
+**Final verdict: Sound with findings.** 0 MAJOR · 2 MODERATE · 10 MINOR · 1 NOTE, WD1 to WD13.
+Against act 1: WD11 is raised from NOTE to MINOR, and WD13 (NOTE) was formed at reconcile.
+Nothing in the barred reading or the held sibling withdraws or weakens an act-1 finding, and
+nothing in it raises one to MAJOR.
+
+**What can be relied on as it stands.** A file line accepts a binary only on its whole digest,
+on both planes, and the end date is exact. The floor step reads the trust list at the one
+commit the pin names, or fails, or skips with a warning. **What cannot:** that every digest in
+the manifest is compared whole (WD1), and that `signfleet` resolves a child's trust list the
+way its CI does (WD5).
+
+## Provenance, continued
+
+- **Act 1 was durable before anything barred was opened.** Checked on receipt of the release:
+  `e0082429` is a commit ("reviews: act 1 of the 160/2150 cold pass (findings before the
+  reconcile)"), its only file is this brief (741 insertions, 2 deletions), it is an ancestor of
+  the worktree's HEAD, and the tree was clean.
+- **The release message**, whole, as the orchestrator (session `8e113ca2`) sent it. The one
+  absolute path is replaced by `<HELD_COPY>` and line breaks are added to hold this file's
+  width; no word is changed.
+
+```
+Act 2 is released: act 1 is committed and landed on the mainline as e0082429. You may now read
+the barred items the brief names and the held sibling, which is this one file: <HELD_COPY> (read
+only that file at that path; do not edit, move or copy it). This release message goes into your
+verdict's provenance verbatim, with each absolute path replaced by its named placeholder
+(<HELD_COPY> for the sibling's path). Reconcile as the brief's Process step 3 says, write the
+reconcile and the final verdict in the brief file (do not fold the sibling; the orchestrator
+folds it), finish your review log, delete your scratch probes, and reply ending "ACT 2 SAVED".
+On your note about security-lens findings in a public file: the orchestrator forms no finding
+and makes no disclosure ruling; your judgement stands as written in the verdict, and the
+orchestrator will put the disclosure question on the board item as one of the principal's
+rulings.
+```
+
+- **No resume message** was received, and no other contact from any session.
+- **The model** was unchanged for act 2: Fable 5.2, `claude-fable-5-2`.
+
+## What was opened in act 2, in order
+
+1. The message bodies of `2a07900f`, `6f7f893f` and `75fb96a9`, with their author and
+   committer times.
+2. The intent item `350/020`, whole.
+3. The pointer `160/2150`, whole.
+4. `160/990`, whole.
+5. `CHANGELOG.md` lines 962 to 975, the entry for `350/020`.
+6. The held sibling at `<HELD_COPY>`, once, whole. It was not edited, moved or copied.
+7. The session records of the authoring queue run (`docs/sessions/2026-12-14-1011-…`) and of
+   the brief-writer (`docs/sessions/2026-12-20-1406-…`), whole.
+
+Disclosed:
+- **Three wide sweeps** with `coldsweep --include-barred`, to learn whether any earlier record
+  had already raised or ruled on a finding here (the set-line comparison, `signfleet` reading by
+  name, the 16-character choice). Their output showed single lines of unrelated verdicts and
+  session files. None had.
+- **Prior verdicts:** none was opened whole. The five other review files that mention the
+  manifest were searched for the prefix (six terms) and gave no hit. One of the five is another
+  pass of this same drain; only that search touched it. `docs/roadmap/990-…` holds nothing on
+  this delta and was not opened.
+- **One provider read**, read-only, of a public repository, with the fields cut to name and
+  conclusion: check runs and workflow runs at the three commits. Each returned none.
+
+## Reconcile against the author's account
+
+- **Claim 8 now holds on all three surfaces.** The CHANGELOG says "a date this run chose, not
+  the principal".
+- **"Each with a test that fails without it"** (the body of `6f7f893f`, and the intent item)
+  is not so for the step: reading at the full id and the commit filter have no such test
+  (mutations M3 and M1). The intent item repeats "two commits cannot share seven characters by
+  chance". Both are WD6.
+- **"Lists and compares a binary's whole SHA-256"** is in the commit body and the CHANGELOG as
+  well as the README and the code comment. Four places say it; set lines do not do it (WD1).
+- **The date and the principal: this has been here before.** `160/990` records the earlier
+  pass on this same file finding (as its GF1) a date that was "the authoring run's choice and
+  was never put to him", and counselling two things: put it to him, and label whose date it
+  is. This delta did the second and not the first. `160/990` also holds his answer when that
+  date was put to him with its reach, on 2026-11-20: *"Move both to blocking from today"*, on a
+  day when no child held such a line. So the ask on WD2 names GF1 and that answer (`REVIEW.md`
+  rule 3: an ask names the earlier word), and says what differs: 535 file lines and 331 set
+  lines are held on 2026-12-27.
+- **The non-parsing parent is in no record.** Neither commit body, the intent item, `160/990`
+  nor the queue run's session record mentions it; the session record's list of what went wrong
+  is otherwise candid. `160/990` records the worker's "493 tests OK" for GF2, which cannot be
+  true of `2a07900f` as it landed. The three commits were written within three seconds
+  (committer times 01:32:34 to 01:32:36 +13:00) though authored 34 minutes apart, which is the
+  mark of a rebase or cherry-pick at landing, and that kind of operation does not normally run
+  the pre-commit hook. No CI run exists at any of the three. So nothing ever ran at `2a07900f`.
+  This is why WD11 is raised to MINOR.
+- **"Ordinary runs never reach the new code"** (the bar's third answer; the brief's "Why it
+  earns a review" says the same). See WD13.
+
+## The seeded questions
+
+1. **The parent did not parse.** Already found (WD11). Its questions: the commit did not pass
+   the hook or CI, because neither ran at it (above); which copy of leakscan the hook runs was
+   not determined and did not bear. Claim 6's "before" can only be the worker's own tree; as
+   landed it is not runnable, and act 1 ran it against `2a07900f^` and says so.
+2. **The grace is a truncated comparison by design.** Answered in lens 1 and WD2. The residual
+   is printed, above the "all accepted" line in the human report (S3), and inside a collapsed
+   group in CI. The label is clear on all three surfaces. Not answered by labelling: nobody was
+   asked.
+3. **`signfleet` reads by name.** Already found (WD5), and shown: its input is the pin as
+   written, seven or eight characters in the fleet, not a full id.
+4. **Refused refs versus a full id.** Already found (WD7): git never prefers a ref over a
+   40-character id (R7), so the refusals guard nothing. The other namespaces asked about were
+   probed: `refs/<pin>`, `refs/remotes/<pin>/HEAD` (act 1) and a top-level `.git/<pin>` (R6, act
+   2) each shadowed the old step and none moves the new one; `refs/notes/<pin>` shadowed
+   neither.
+5. **What `actions/checkout` leaves.** Answered from the action's source in act 1 (A4, WD7's
+   last bullet): `refs/heads/<pin>` is reachable in CI only if `atelier-ref` is that name. A pin
+   on a commit that was not fetched takes the "not a commit" skip: a warning and exit 0 (WD9).
+6. **Workflow-command injection.** Answered in lens 4, and now probed (Q6a, Q6b): text after
+   the pin, an encoded newline, `::error::`, and a pin spelled as a command substitution all
+   reduce to the hex pin; nothing else reaches a command or the output.
+7. **`set -- $COMMITS`.** Answered in lens 4; one probe added (Q7): `IFS` set in the
+   environment does not reach the script. The ids are hex, so no glob character can occur.
+8. **The shim.** Already found (WD6) and done: a real ambiguous prefix was built at seven
+   characters, two commits (P2), a commit and a blob (P4) and, in act 2, a commit and a tree
+   (Q8). Real git prints one id per line and the step parses it. Q8 adds a fact: with a commit
+   and a tree the old step skipped and the new one reads the list, so the commit filter is
+   doing real work, and no test holds it.
+9. **Upper-case digests.** Answered (S3, and the differential load): the entry is lower-cased
+   and `hexdigest()` is lower-case, so an upper-case line compares equal.
+10. **`_digest_index` with mixed lengths.** Probed in act 2 (Q10): a short and a whole entry
+    for the same bytes give the whole one's path; two short ones give the first listed. The
+    hint is wrong only in WD4's sense.
+11. **Two lines for one path.** The loader refuses the second ("already listed at line N"),
+    short or whole, as before (differential load). Nothing can mask.
+12. **The pointer's path list.** Answered under Scope: leaving the README and `test_floor.py`
+    off hid a little, and both were read.
+
+**The brief-writer's re-run results** agree with the reviewer's. Its 492 and 14 tests are 508
+and 15 at this HEAD because later commits added tests; its claim-7 probe matches.
+
+## Findings changed or formed at reconcile
+
+- **WD1** gains two places that make the claim (the commit body, the CHANGELOG). Unchanged
+  otherwise.
+- **WD2**: the ask to the principal names `160/990`'s GF1 and his 2026-11-20 answer (above).
+- **WD6** gains the commit body's and the intent item's claim of a failing test per change, and
+  Q8.
+- **WD7** gains R6.
+- **WD11, now MINOR** (was NOTE), on the grounds above: the record is silent in five places,
+  and nothing ever ran at that commit. Counsel unchanged: say it in `160/990` and the intent
+  item, and check that every commit of a landed series parses.
+- **WD13 — NOTE · formed at reconcile · the bar's third answer misstates reach.** The intent
+  item says both checks "fire only on a digest or a pin shape that no child holds today, so
+  ordinary runs never reach the new code", and the brief's "Why it earns a review" repeats it.
+  For the digest that is not so: the short-entry path runs in the ordinary scan of six local
+  repositories, 535 times, and item 1 of the same record says "children hold some". It is so
+  for the pin. The pass was owed either way, so nothing turns on it but the record; it is also
+  why WD2's size went unseen. Counsel: correct the line.
+
+## Final verdict and what it means for use
+
+**Sound with findings.** No MAJOR, so `REVIEW.md` owes no re-check pass; each fix closes when
+it is exercised (lifecycle step 5).
+
+By `REVIEW.md`'s classes, for the decision:
+- **Issues, shown, to fix before the work is next relied on for the claim they touch:** WD1
+  (also the silent kind), WD3, WD4, WD5, WD6, WD8, WD9's first point, WD11.
+- **Risks:** WD2 (dated: it comes due on 2027-03-15 whatever is decided), WD9's other points
+  (they bite on the day signing blocks), WD12.
+- **Design, his choice:** WD7. **Documentation:** WD10. **Record:** WD13.
+
+**The principal's words are needed on four things:** the end date and the path to it (WD2,
+with GF1 and his earlier answer in front of him); whether the three refusals stay (WD7);
+whether an unresolvable pin is an error (WD9); and the delta's own open question on
+`secretscan` and manifest digests, for which claim 7 gives the count. The orchestrator has said
+it will put the disclosure question (lens 4, *Routing*) to him as well.
+
+- [x] Act 2: barred reading, held sibling, reconcile, final verdict. The sibling is folded
+      below by the orchestrator, and the review log after it.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's held sibling,
+`2026-12-20-1420-leakscan-whole-digest-and-trust-pin-as-commit-cold.deferred.md`, copied
+verbatim. Its brief-writer (`88170952`) saved it outside the repo and every worktree when the
+brief was written; it was never committed. The per-pass orchestrator (headless session 8e113ca2,
+under drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb) held it there unread, released its
+path to the reviewer only after act 1 was committed and landed at `e0082429`, and folds it here
+after act 2 was saved; the reconcile above answers it. The orchestrator formed no finding and
+wrote no severity.
+
+# Deferred — seeded questions for `2026-12-20-1420-leakscan-whole-digest-and-trust-pin-as-commit-cold.md` (`160/2150`)
+
+Held back under REVIEW.md rule 1's split. Open only after your phase-1 findings are committed.
+Written 2026-12-20 UTC by the brief-writer (transcript id `88170952`, Opus 5.5), which formed
+no finding and wrote no severity. These are questions and observations, not findings: reconcile
+each against your own, and say whether your findings already answer it.
+
+## The brief-writer's re-run results (2026-12-20 UTC, HEAD `33f85916`, Python 3.14.6)
+
+- `git merge-base --is-ancestor` for `6f7f893f`, `75fb96a9` → exit 0 each.
+- `(cd tools && nice -n 10 python3 -m unittest test_leakscan)` → `Ran 492 tests in 105.382s`,
+  `OK`, exit 0.
+- `(cd tools && nice -n 10 python3 -m unittest test_templates.TrustListPinResolutionTest)` →
+  `Ran 11 tests in 12.087s`, `OK`, exit 0.
+- `(cd tools && nice -n 10 python3 -m unittest test_floor.FourthRenderStateTest)` → `Ran 14
+  tests in 3.077s`, `OK`, exit 0. (The whole `test_floor` suite was started and stopped after
+  10 minutes under load; not run to completion.)
+- `nice -n 10 python3 tools/leakscan.py --selftest` → `selftest OK`, exit 0.
+- `tools/checklist.py --root . --brief <this brief> --commit 6f7f893f --commit 75fb96a9` → exit
+  0; "7 shared · 0 of 0 local · 4 section(s) from the brief".
+- Claim 7 probe: a scratch tree with one one-byte `a.png` and one 64-character manifest line,
+  through `python3 tools/secretscan.py --root <tree> <tree>` → one
+  `[advisory/entropy] low-variety-entropy → <64 chars, entropy 3.8>` on `.leakscanbinaries:1`,
+  exit 0. Reproduces the delta's stated cost.
+- Load average at the time: about 14 to 16 on 12 cores (several fleet sessions live).
+
+## Observations and seeded questions
+
+1. **The parent did not parse.** `6f7f893f^:tools/leakscan.py` (from `2a07900f`, `160/990`
+   GF2) fails `ast.parse` with `SyntaxError: invalid syntax` at line 1491: the GF2 `elif` had
+   landed inside `_line_reason`, under an `if` with no body. `6f7f893f` moves it into
+   `parse_scope`, unannounced in its subject. So for about 34 minutes of commit time the history
+   carried a `leakscan.py` that cannot be imported (whether that commit was ever pushed alone is
+   not checked). How did that commit pass the pre-commit
+   hook and CI, which run leakscan (does the hook run the repo's copy or an installed one; did
+   CI fail and nobody read it)? And does claim 6's "before and after" refer to this broken
+   parent, or to an older one?
+2. **The grace is a truncated comparison, by design, until 2027-03-15.** *Compare in full*
+   says never compare a truncation. The grace was asked for by the filed item ("keep reading
+   old short entries only with a warning and an end date"). Is the residual printed where the
+   person deciding reads it (the warning names the line and the whole digest, but does a child
+   reading "all accepted" see it), and is a three-month window, chosen by the run, labelled
+   clearly enough as not the principal's?
+3. **`signfleet.py` reads the trust list by name.** `tools/signfleet.py` (around line 165) runs
+   `git -C <atelier> show {pin}:allowed_signers`, the same name-over-commit shape item 2 fixed in
+   the workflow, and prints `info.pin[:7]`. Is that a V3 mirror site the delta missed, or is its
+   input already a full id?
+4. **Refused refs versus a full id.** Once the step reads at the full 40-character id, does git
+   ever prefer a ref of that name? If not, the three ref refusals guard nothing and can only red
+   children (A5). If yes, are other ref namespaces (`refs/remotes/<other>/`, `refs/notes/`, a
+   top-level `.git/<name>`) also preferred and unchecked?
+5. **What `actions/checkout` leaves.** With `fetch-depth: 0`, branches land as
+   `refs/remotes/origin/*` and tags as `refs/tags/*`; only the checked-out branch is a local
+   head. So `refs/heads/<pin>` can exist only if `atelier-ref` names a branch called like the
+   pin. Is the refs/heads check reachable in CI at all, and is a pin on an unfetched commit
+   (deleted branch, force-pushed history) a silent skip?
+6. **Workflow-command injection.** `$PIN` is constrained by `grep -oE
+   'atelier@[0-9a-f]{7,40}'`, so it is hex only; `$COMMITS` and `$REF` come from git. Is there
+   any path where text from a child's `CLAUDE.md` reaches `::error::`/`::warning::` unescaped?
+   (Brief-writer's reading: no, but not probed.)
+7. **`set -- $COMMITS` under `bash -e`.** Word splitting on an empty string gives `$# = 0`; is
+   there any `IFS` or glob character case (globbing is on: a hex id cannot contain `*`, but is
+   that the only guard)?
+8. **The ambiguous test uses a shim.** The shim answers any argument list containing
+   `--disambiguate=`; it proves the step's branch for two ids, not that real `git rev-parse
+   --disambiguate` prints one id per line for a real ambiguous prefix (for example a commit and
+   a tree sharing a short prefix in a large repo). Can a real ambiguous prefix be built, at 4 to
+   6 characters, to check the parsing for real?
+9. **Upper-case digests.** `load_binary_manifest` lowercases the digest (line 1608); is the
+   file's computed digest always lower-case hex, so a 64-character upper-case entry compares
+   equal?
+10. **`_digest_index` with mixed lengths.** Keyed now on the digest as listed: a short and a
+    whole entry for the same bytes, or two short entries of different lengths that are prefixes
+    of one another, map how? `_digest_twin` returns the first short prefix found in dict order;
+    is the hint ever wrong?
+11. **`short_digest_ended` only fires when not accepted.** If two lines exist for the same path
+    (is that refused by the loader?), could a stale short line mask a whole one or the reverse?
+12. **The pointer's path list.** It names four paths but the change to the format's
+    documentation (`tools/README.md`) and the dated-constant register (`tools/test_floor.py`)
+    sit in the same commit. Did leaving them off hide anything (they are in the brief's scope as
+    mirror sites)?
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log, kept outside the repo while the pass ran and appended here
+verbatim by the orchestrator at the fold. The file outside the repo is deleted.
+
+# Review log — atelier 160/2150 cold pass (prefix WD)
+
+Reviewer: fresh session, model as seen in harness: Fable 5.2, exact id `claude-fable-5-2`.
+Worktree: <WORKTREE>. HEAD pinned: 021a6f6c0cbb7adc3d0d603057796d684a0d1f5e.
+Clock readings are from `date -u` and only where shown: 2026-12-27T15:20:13Z at start-up and
+2026-12-27T15:58:58Z after section 14. Sections are in the order the work was done. An earlier
+draft of this log carried estimated clock times in the section headings; they were not
+measured, some ran ahead of the real clock, and they were removed at 15:59Z.
+
+## 0. Start-up (2026-12-27T15:20:13Z, `date -u`)
+
+- `ls <REVIEW_LOG>` before writing: "No such file or directory". Clean start.
+- `uptime`: load averages 7.80 8.44 10.67 (other passes live). Suites run under `nice -n 10`,
+  one at a time.
+- `git -C <WORKTREE> status --short`: clean. HEAD 021a6f6c.
+- `git merge-base --is-ancestor 6f7f893f HEAD` exit=0; `75fb96a9` exit=0. Delta is in tree.
+- Python 3.14.6; git 2.50.1 (Apple Git-155).
+- Read whole: the brief (343 lines); `docs/method/REVIEW.md` (1139 lines, two reads).
+- Session-log step skipped (rule 2). `docs/sessions/` not opened.
+- Scratchpad dir held two files not mine at start (`commit1.log`, `land1.log`, the
+  orchestrator's by timestamp). Not opened. My probes go in `<SCRATCHPAD>/wd/`.
+
+## 1. Delta read, body-free
+
+- `python3 tools/coldsweep.py --root . --commit 6f7f893f --path tools/leakscan.py --path
+  tools/test_leakscan.py --path .github/workflows/floor.yml --path tools/test_templates.py
+  --path tools/test_floor.py --path tools/README.md` → exit 0; 6 files, 462+/73-; message body
+  not printed; 1 board-store file left out (the intent item); 0 rule-2 barred touched. Diff read
+  whole (771 lines) from a scratch copy.
+- Read from the diff: parent's `leakscan.py` had the GF2 `elif tok == "unknown"…` block sitting
+  inside `_line_reason` directly after `if bad is None and stanza is not None:` — an `elif`
+  with no `if` body before it. Candidate: the parent did not parse. To verify by import (§4).
+  Parent's `test_leakscan.py` likewise had three GF2 tests spliced into the middle of
+  `IptcFieldParsing.test_another_photoshop_resource_is_named_by_its_id`.
+- Current code read whole: `leakscan.py` 1170–1730 (G3 comment block, constants, `_ENTRY_RX`,
+  `short_digest_read`, `BinaryEntry`, `_same_digest`, `parse_scope`, `_line_reason`,
+  `load_binary_manifest`), 3140–3265 (`check_binary`, `_digest_index`, `_digest_twin`,
+  `_record_short_digest`), 3474–3636 (`scan_paths`, `binary_entries`), 3990–4255 (`_main`
+  staged and tree planes, JSON).
+
+## 2. Re-run lines, from <WORKTREE>, each under `nice -n 10`, one at a time
+
+- `(cd tools && python3 -m unittest test_leakscan)` → exit=0, "Ran 508 tests in 52.650s OK".
+- `(cd tools && python3 -m unittest test_templates.TrustListPinResolutionTest)` → exit=0,
+  "Ran 11 tests in 8.923s OK".
+- `(cd tools && python3 -m unittest test_floor.FourthRenderStateTest)` → exit=0,
+  "Ran 15 tests in 2.508s OK".
+- `python3 tools/leakscan.py --selftest` → exit=0, "selftest OK".
+- `python3 tools/checklist.py --root . --brief <brief> --commit 6f7f893f --commit 75fb96a9` →
+  exit=0; 7 shared lines (V1–V7), 0 local, 4 brief sections. Worked through below.
+
+## 3. Sweeps
+
+- Brief's sweep, run verbatim from <WORKTREE> with its three `--also-exclude` paths and pattern
+  `SHORT_DIGEST|FULL_DIGEST_HEX|binary-short-digest|disambiguate|allowed_signers` → exit 0,
+  128 hits over 952 files, 1197 excluded as barred. No `--include-barred` used anywhere in this
+  pass.
+- Second sweep, same exclusions, pattern
+  `read_pin|PIN_RE|atelier@\[|atelier@<|rev-parse --short|\{7,40\}|\{7,\}` → 64 hits.
+- Mirror sites met (V3 candidates, each checked below):
+  - `tools/signfleet.py:165` `git -C <atelier> show f"{pin}:allowed_signers"` — the trust list
+    read at the pin BY NAME; docstring lines 19–25 say each child is "resolved the way that
+    child's own CI resolves it".
+  - `.github/workflows/floor.yml:97` comment: "fetch-depth: 0 # so `git show
+    <pin>:allowed_signers` resolves any pin" (old mechanism named).
+  - `docs/method/SIGNING.md:264` and `:287` describe the step as `git show
+    <pin>:allowed_signers`.
+  - `tools/stampscan.py:994` `git show <pin>:<source>`; `tools/pins.py` (pin readers).
+  - Pin regexes: workflow `grep -oE 'atelier@[0-9a-f]{7,40}'` (case-sensitive, no end anchor)
+    vs `tools/pins.py:176` `atelier@([0-9a-f]{7,40})\b` IGNORECASE, lower-cased.
+  - `skills/repo/create.md:155` stamps `git rev-parse --short HEAD`.
+- Read whole, not barred per the brief: the `350` group README; `350/010` (its 2026-12-14 note
+  is the authoring queue run's own pre-build sweep, worker `qr-4817-econ`; disclosed: it is
+  author-side material the brief cleared). It names leakscan `:1362` "(minimum at `:1283`, same
+  test at `:1406`…)". At `6f7f893f^`, line 1406 is `_same_digest` (`a.startswith(b) or
+  b.startswith(a)`), confirmed by `git cat-file -p 6f7f893f^:tools/leakscan.py | sed -n
+  1404,1408p`. The delta leaves `_same_digest` unchanged (HEAD `leakscan.py:1474–1475`).
+- `docs/method/PRINCIPLES.md` 263–282 (*Compare in full*) read.
+- The intent item `350/020` NOT opened (barred beyond items 1–7; the brief quotes 1 and 2).
+
+## 4. Parent and delta import check
+
+- `git rev-parse 6f7f893f^` = 2a07900f (subject: "leakscan: refuse a bare unknown after a
+  field, fix a stale docstring (160/990 GF2, GF4)", committer time one second before 6f7f893f).
+- `git cat-file -p 2a07900f:tools/leakscan.py | python3 -c 'ast.parse(...)'` → SyntaxError
+  line 1491 "invalid syntax". `2a07900f^` (c9b4ab03) parses; `6f7f893f` parses; HEAD parses.
+- Body-free read of 2a07900f (`coldsweep --commit 2a07900f --path tools/leakscan.py --path
+  tools/test_leakscan.py`): its `elif tok == "unknown"` block was added inside `_line_reason`
+  under `if bad is None and stanza is not None:`, and its three tests inside
+  `IptcFieldParsing.test_another_photoshop_resource_is_named_by_its_id` before that method's
+  last two asserts. 6f7f893f moves both to `parse_scope` / `BinaryFieldLevel`.
+- At HEAD the block sits in `parse_scope`'s token loop (1521–1531) where `tok`, `cur` exist,
+  ahead of the `elif tok in METADATA_SETS` branch; the tests sit in `BinaryFieldLevel`, which
+  owns `_refused`. `test_leakscan` 508 OK covers them.
+- Result: the parent of 6f7f893f does NOT import; 6f7f893f does. History holds one commit at
+  which `tools/leakscan.py` cannot run. 6f7f893f's subject does not name the repair.
+
+## 5. Owed re-run, claim 6
+
+- Old tools trees extracted read-only: `git archive <c> tools | tar -x` for 2a07900f^
+  (c9b4ab03), 2a07900f, 6f7f893f into `<SCRATCHPAD>/wd/tools-*`.
+- `(cd <WORKTREE> && python3 <tools>/leakscan.py --root . --json . )`, results by count only:
+  - 2a07900f (= `6f7f893f^`, what the brief names as "before"): exit=1, stderr ends
+    "SyntaxError: invalid syntax". No scan ran.
+  - c9b4ab03 (last version that parses): exit=0, clean True, blocking 0, advisory 3 (one rule,
+    `diagnosis-key`), binaries_by_manifest 2, files_opened 2142.
+  - 6f7f893f: exit=0, same counts, short-digest warnings 0.
+  - HEAD: exit=0, same counts, short-digest warnings 0.
+- Claim 6 holds against the last parsing "before"; it cannot be run against `6f7f893f^`.
+- Limits: atelier held no `.leakscanbinaries` at 6f7f893f (`git cat-file -e
+  6f7f893f:.leakscanbinaries` → not in tree); today's holds two 64-character lines (added by a
+  later commit). So atelier's own scan never exercised a short entry, before or after.
+
+## 6. Owed re-run, claim 7
+
+- Throwaway tree `<SCRATCHPAD>/wd/c7`: one binary, one manifest line.
+- `python3 tools/secretscan.py --root <tree> <tree>` with a 64-character line → exit=0,
+  "✓ secretscan clean", "secretscan advisory: 1 finding(s)", `.leakscanbinaries:2
+  [advisory/entropy] low-variety-entropy → <64 chars, entropy 3.8>`.
+- With a 16-character line → exit=0, advisory 0.
+- By length (JSON counts): 16, 24, 31 → 0 advisories; 32, 33, 40, 48, 63, 64 → 1 advisory
+  each, `counts.blocking` 0, exit 0. So the advisory starts at 32 characters, as the delta's
+  comment says ("every 32+ character run"). Claim 7 holds.
+
+## 7. leakscan probes on throwaway trees
+
+Method: `<SCRATCHPAD>/wd/probe/drive.py` imports HEAD's `tools/leakscan.py`, replaces
+`leakscan.datetime.datetime` with a subclass whose `now(tz)` returns a chosen instant, and
+calls `ls.main(argv)`; so `_utc_today()` itself runs (it is not patched, unlike the delta's
+tests, which patch `_utc_today`). Trees are scratch git repos (`probe/mk.sh`): `a.bin`,
+`b.bin` (opaque), `c.jpg` (a minimal JPEG with one COM segment, so it carries the
+`jpeg-comment` set), all tracked. `--terms /dev/null` so no machine-local term is read.
+
+| # | Manifest and instant | Result |
+|---|---|---|
+| S1 | all whole (64), whole set line; 2027-03-15T00:00Z | rc=0, "3 binary file(s) by .leakscanbinaries" |
+| S2 | a.bin whole with last character altered; 2026-12-27 | rc=1 `binary-changed → listed <64>, now <64> (line 1)` |
+| S3 | a.bin 16; b.bin 63 UPPER-case; c.jpg whole file line + 16-char set line; 2027-03-14T23:59:59Z | rc=0; 2 `binary-short-digest` warnings (lines 1, 2), each with the whole digest; summary "2 manifest line(s) with a short digest warned"; the short SET line (line 4) not warned |
+| S4 | same; 2027-03-15T00:00:00Z | rc=1; a.bin, b.bin `binary-changed → line N lists 16/63 of 64 … stopped being accepted on 2027-03-15 — write the whole digest <64>`; c.jpg still accepted ("1 binary file(s) by .leakscanbinaries"), no finding, "0 … short digest warned" |
+| S5 | same; TZ=Pacific/Auckland, 2027-03-14T12:00Z (local date 03-15) | rc=0, warnings (UTC date 03-14) |
+| S6 | same; TZ=America/Los_Angeles, 2027-03-15T00:30Z (local date 03-14) | rc=1, blocked (UTC date 03-15) |
+| S7 | same; 2028-03-15 | rc=1, as S4; c.jpg's short set line still read, unwarned |
+| S8 | c.jpg whole file line; set line 64 chars, first 16 right, tail wrong; 2027-06-01 | rc=2 (config error, "different digest"), as before the delta |
+| S9 | c.jpg 16-char file line; set line 64 chars, first 16 right, tail WRONG (not these bytes' digest); 2026-12-27 | rc=0; loads, set kept; only the file line warned |
+| S10 | c.jpg whole file line; set line 20 chars; a.bin unlisted; 2027-06-01 | rc=1 only for a.bin (`binary-unlisted → sha256 <64>`); c.jpg accepted with its short set line; JSON `binary_short_digests.warnings` = 0 |
+| S11 | a.bin, c.jpg short; `--binary-entries`; 2026-12-27 | rc=0, no lines, "0 entries to review" |
+| S12 | same; `--binary-entries`; 2027-03-15 | prints whole-digest file and set lines; notes say "a.bin: changed since listed", "c.jpg: changed since listed" (neither file changed) |
+| S13 | same; scan; 2027-03-15 | a.bin, c.jpg `binary-changed` (the expiry wording) plus c.jpg `binary-metadata → jpeg-comment … no line keeps it` (a line does name it) |
+| S14 | function level | `_digest_twin({A[:16]: "old.bin"}, A[:16]+"0"*48)` → "old.bin" (hint "same bytes as the entry for old.bin" would print for other bytes sharing 16 characters; no date test in `_digest_twin`); `BinaryEntry(64).matches(other)` False; `BinaryEntry(16).matches(other, before)` True, `(…, after)` False; `_same_digest(A, A[:16])` True; `_same_digest(A[:16], other64)` True |
+| S15 | 25 short file lines; 2026-12-27 | rc=0; header counts 25; 20 `[warn]` lines listed (walk order, not line order: line 1, 10, 11…), then "…and 5 more, counted but not listed." |
+| S16 | `--staged`, a NEW binary staged with a new 16-char line; 23:59:59Z then 00:00:00Z | before: rc=0 + 1 warning; on: rc=1 `binary-changed` with the whole digest. A short line written today is accepted during the grace like an old one |
+| S17 | `--staged`, `git mv` of a short-listed file; 2026-12-27 | rc=1: `binary-stale-entry` for the old path; `binary-unlisted → sha256 <64> — same bytes as the entry for f2.bin` |
+
+Readings:
+- Claims 1, 2, 3 (control half), 4, 5 hold as driven; A2 holds (boundary exact, UTC, the
+  tool's own clock read driven, both timezone directions).
+- A1/A3 do NOT hold for set lines: `_same_digest` (leakscan.py:1474–1475) still accepts a
+  set line on a prefix in either direction, with no warning and no end date (S4, S7, S9, S10).
+  The pre-build sweep (`350/010`) named this site ("same test at `:1406`").
+- `--binary-entries` offers nothing before the date for a short line (S11) and says "changed
+  since listed" on the date for an unchanged file (S12).
+- The warning list is capped at `PROVENANCE_LIST_CAP` = 20 (leakscan.py:3777); past it a
+  line's whole digest is in `--json` only (S15).
+
+## 8. The floor step: sources checked, not recalled
+
+- `actions/checkout` v5 `src/ref-helper.ts` (raw.githubusercontent.com, read 2026-12-27):
+  `getRefSpecForAllHistory` returns `['+refs/heads/*:refs/remotes/origin/*', tagsRefSpec]`
+  (tags spec `+refs/tags/*:refs/tags/*`); a branch ref is checked out as a local branch of that
+  name from `refs/remotes/origin/<branch>`; a bare SHA is checked out detached.
+  `src/git-source-provider.ts`: `if (settings.fetchDepth <= 0)` fetches that refspec. So in CI
+  the atelier checkout holds: every GitHub branch as `refs/remotes/origin/<b>`, every tag as
+  `refs/tags/<t>`, and ONE local branch (the checked-out `atelier-ref`, `main` by default).
+- GitHub docs, workflow syntax, shell table: unspecified shell on Linux is `bash -e {0}`;
+  explicit `bash` is `bash --noprofile --norc -eo pipefail {0}`. The step sets no `shell:`, so
+  no `pipefail`; the test's `bash --noprofile --norc -e -c` matches on `-e`.
+- git name resolution (gitrevisions, `<refname>`): `$GIT_DIR/<name>`, `refs/<name>`,
+  `refs/tags/<name>`, `refs/heads/<name>`, `refs/remotes/<name>`, `refs/remotes/<name>/HEAD`;
+  a full 40-hex name is always read as the object id. `refs/remotes/origin/<name>` is NOT on
+  that list for the bare name `<name>`. Verified by probe below (R3–R5, R7), not relied on.
+
+## 9. The floor step: probes
+
+Extraction: `<SCRATCHPAD>/wd/probe/extract.py`, the same slicing as
+`TrustListPinResolutionTest.script()`, applied to `6f7f893f^`'s floor.yml (old step, 8 lines)
+and HEAD's (new step, 27 lines). `cmp` shows floor.yml identical at 6f7f893f and HEAD. Run by
+`probe/runstep.sh`: `env -i … bash -e <step file>` in a directory holding `atelier/`, `repo/`,
+`runner/`. Local bash and git (macOS bash 3.2, git 2.50.1) stand in for the runner's.
+
+Clone shaped as CI leaves it (`<SCRATCHPAD>/wd/ci/atelier`): `git init`; fetch from the local
+repository's git dir with `+refs/remotes/origin/*:refs/remotes/origin/*` and
+`+refs/tags/*:refs/tags/*`; `checkout -B main refs/remotes/origin/main`. Refs: `refs/heads/main`,
+`refs/remotes/origin/main`, two annotated tags under `refs/tags/archive/`. 31208 objects, 3706
+commits. Not fetched from GitHub; the local remote-tracking refs stand in (tip 67adedb3).
+
+Claim 12 (owed): tip `67adedb3`, the first commit holding `allowed_signers` (`958b1eac`), and
+its parent (`450b10dd`), each at 7, 12, 40 characters, old step vs new step: all nine SAME
+(same exit, same stdout, same `TRUST`, same sha256 of the list written; the parent warns
+"pin predates signing" in both). Claim 12 holds.
+
+Real collisions: `git cat-file --batch-all-objects --batch-check` over the clone: 0 groups of
+two commits sharing 7 characters; 2 seven-character collisions among non-commit objects. Over
+the full local repository (39320 objects, 5044 commits): one commit shares 7 characters with a
+tree. None at 8+.
+
+Scratch atelier (`<SCRATCHPAD>/wd/sa`): two commits (before signing, signing), plus a pair of
+REAL commits sharing 7 characters (`c1b5c1e…`) and a commit and blob sharing 7 (`6abbd39…`),
+found by a birthday search over 80000 candidate commit objects in 0.51 s and written with
+`git hash-object -t commit -w`.
+
+| # | Case | Old step | New step |
+|---|---|---|---|
+| P1 | 7-char pin of the signing commit | TRUST, list A | same |
+| P2 | REAL ambiguous 7-char prefix, two commits (no shim) | warn "pin predates signing", exit 0 | `::error::… is ambiguous: it starts 2 commits`, exit 1 |
+| P3 | 8 chars of one of the pair | TRUST | TRUST |
+| P4 | prefix shared by a commit and a blob | TRUST | TRUST |
+| P5 | unknown pin | warn "pin predates signing", 0 | warn "not a commit in atelier", 0 |
+| P6 | no pin | warn, 0 | warn, 0 |
+| P7 | pin predates signing | warn, 0 | warn, 0 |
+| R1 | lightweight tag named like the pin, at a commit with ANOTHER list | TRUST, the OTHER list (sha 3640…) | error, exit 1 |
+| R2 | local branch named like the pin | TRUST, the other list | error, exit 1 |
+| R3 | `refs/remotes/origin/<pin>` (a GitHub branch, as CI holds it) | TRUST, the RIGHT list | error, exit 1 |
+| R4 | `refs/<pin>` | TRUST, the other list | TRUST, the right list (no refusal) |
+| R5 | `refs/remotes/<pin>/HEAD` | TRUST, the other list | TRUST, the right list (no refusal) |
+| R5b | `refs/notes/<pin>` | right list | right list |
+| R7 | tag named the full 40-char id; pin is the full id | TRUST, the right list | error, exit 1; the remedy printed is the pin already written |
+| R7b | same tag; pin is 7 chars | right list | right list |
+| R8 | annotated tag named like the pin | other list | error |
+| R9 | pin is an annotated tag OBJECT id | TRUST (git peels it) | warn "not a commit", exit 0 |
+| R12 | tag named like the pin, pointing at the pinned commit itself | right list | error |
+
+`git rev-parse --disambiguate=<prefix>` on real git: two lines for the real pair, exit 0; one
+line for a full 40-char id; nothing and exit 0 for an unknown 40-char id.
+
+Readings:
+- The filed defect is reproduced (R1, R2, R8: old step trusts another list, green) and closed.
+  A real ambiguous prefix now reds instead of skipping (P2). Claims 9 and 10 hold as driven.
+- What closes it is reading at `$FULL`: R4 and R5 are shadows the step does not test for, and
+  the new step still reads the right list. The three refusals add no protection the full-id
+  read lacks; R3, R7 and R12 are reds where the read would have been right.
+- Claim 11's reason ("two real commits cannot share seven characters by chance") is not so:
+  a real pair costs half a second to make, and the test could have used one.
+
+Pin readers on one line (workflow `grep -oE 'atelier@[0-9a-f]{7,40}' | head -1` vs
+`pins.read_pin`):
+| CLAUDE.md text | workflow | `pins.read_pin` | new step |
+|---|---|---|---|
+| upper-case 12-char pin | no pin | the 12 chars, lower-cased | U1: warn "no atelier pin", exit 0 |
+| 7 real chars + upper-case char + 32 hex naming no commit | the 7 chars | all 40, lower-cased | U2: TRUST, green, at a commit the written pin does not name |
+| 42 hex | first 40 | no pin | — |
+| `atelier@feedback` before the real pin | `feedbac` | the real pin | U3: warn "atelier@feedbac is not a commit", exit 0 |
+
+`tools/signfleet.py` `trust_at_pin` (line 165, `git show {pin}:allowed_signers`), function
+level, scratch atelier: with a TAG named like the pin → writes the OTHER list
+(an invented `.invalid` principal, not list A's); with a local BRANCH named like the pin → the other list; with the
+real ambiguous prefix → False, which `evaluate` reports as "predates allowed_signers — its CI
+warns and passes" (CI now errors there, P2).
+
+## 10. Fleet reach, by count only
+
+Local sibling repositories of the main checkout that hold a `CLAUDE.md` (read-only; no name,
+path or content recorded): 25. Pins: 5 of 7 characters, 20 of 8. Workflow grep and
+`pins.read_pin` agree on all 25. Old and new step, run against the CI-shaped clone with each
+pin: 25 of 25 "trust list read", same list both ways. No child is redded by the new step today.
+
+Manifests: 10 repositories hold a `.leakscanbinaries`; 6 hold at least one short digest.
+File lines: 535 short, 84 whole. Set lines: 331 short, 82 whole.
+
+## 11. Fleet scan with HEAD's leakscan, read-only, counts only
+
+`drive.py` with `--terms /dev/null --json`, each of the 10 local repositories holding a
+manifest, at 2027-03-14T23:59:59Z and 2027-03-15T00:00:00Z. Whole working trees were scanned,
+which is wider than those repositories' own floor configuration; only manifest-related counts
+are read from the result.
+
+- Six repositories hold short lines: 314, 99, 60, 43, 12 and 7 short file lines (535), and
+  213, 81, 15, 22, 0 and 0 short set lines (331).
+- Before the date: warnings 314, 99, 60, 43, 12, 7 = 535, one per short file line; exit code
+  0 in five of the six (the sixth already exits 1 on findings unrelated to the manifest).
+- On the date: `binary-changed` 314, 99, 60, 43, 12, 7 = 535, and `binary-metadata` 442, 74,
+  15, 18, 0, 0 = 549; the five that exited 0 exit 1.
+- Four of the six exceed the 20-line list cap: 436 of the 535 lines would not have their
+  whole digest shown in the human report of one run.
+- Whole lines already held: 84 file + 82 set = 166 (each already a `secretscan`
+  `low-variety-entropy` advisory). All lines whole would be 619 + 413 = 1032 such advisories.
+
+## 12. Mutation checks
+
+Pin step: `<SCRATCHPAD>/wd/mut/mutate.py` imports the worktree's `test_templates`, points
+`REUSABLE_FLOOR` at a mutated copy of floor.yml in scratch (bytecode writing off), runs
+`TrustListPinResolutionTest`.
+- M0 no change: 11 run, 0 failed.
+- M1 drop the `cat-file -t … = commit` filter: 0 failed.
+- M2 drop `refs/remotes/origin/$PIN` from the refused refs: 0 failed.
+- M3 read the list at `$PIN` instead of `$FULL`: 0 failed.
+- M4 drop the ambiguity refusal (control): 1 failed (`test_an_ambiguous_prefix_is_refused`).
+- M5 drop all three ref refusals: 2 failed (the tag and branch tests).
+So the tests pin the tag and branch refusals and the ambiguity refusal; they do not pin the
+commit filter, the remote-branch refusal, or the read at the full id.
+
+leakscan: `git archive HEAD tools` into scratch, one mutation at a time, `python3 -m unittest
+-k Binary test_leakscan` (143 tests).
+- L0 control: OK.
+- L1 whole entry compared by a 16-character prefix: 1 failure
+  (`test_a_whole_digest_entry_accepts_only_those_bytes`).
+- L2 boundary `<` → `<=`: 1 failure (`test_a_short_entry_accepts_nothing_on_the_end_date`).
+- L3 `_same_digest` → equality: OK, nothing reds. No test holds set-line matching either way.
+- L4 short entries never expire: 1 failure (same test as L2).
+
+## 13. Smaller checks
+
+- Differential load, `2a07900f^` tools vs HEAD (`probe/diffload.py`), 20 manifests (lengths
+  15, 16, 17, 63, 64, 65; upper and mixed case; `sha256sum` ` *path`; non-hex; a path twice;
+  two paths one digest; set lines short-under-whole, whole-under-short, other digest, no file
+  line; no reason): same load-or-error class in all but one. The one: `exif:Model,unknown`
+  loads in the old and is refused in the new, which is GF2 (not this pass's design). The only
+  other text change is the malformed-line message (`≥16 chars` → `64 chars`). A3 holds for
+  the grammar.
+- `2027-03-15` / `2027, 3, 15` swept (coldsweep, same exclusions): two homes,
+  `tools/leakscan.py:1358` (the constant) and `tools/README.md:444` (a literal). No test
+  ties them.
+- README examples: nine example manifest lines at `tools/README.md:435–439`, `527–528`,
+  `554–556`, all 16-character digests.
+- `skills/repo/create.md:155` stamps `git rev-parse --short HEAD`.
+- Digest slices in `leakscan`, `secretscan`, `publishscan`, `allowmarker`, `report`,
+  `signscan`, `pins`, `stampscan`, `floor` (`grep -n -E 'hexdigest\(\)\[|\[:16\]|\[:12\]|…'`):
+  display only (`sha[:12]`, `pin[:7]`), plus `leakscan.py:4277` (a 12-character label).
+  Not raised.
+- `docs/decisions/2026-10-03-0641-the-exception-register.md:279` designs a token as "`v1:` plus
+  the first 16 hex characters of SHA-256", sized under secretscan's 32-character threshold.
+  A design, not code; noted, not raised as a finding.
+- Later commits on the four delta paths, `git log 75fb96a9..HEAD` (subjects only): 2e8a0b96,
+  15a168f6, 63cf145e, 80de5e3d, 61521073, 7daae2ae, 89954b34, f5455412, aeac3493, 9e4b255d,
+  3e20988f, 392d1b23. `git diff 6f7f893f HEAD` on `leakscan.py`, filtered to the delta's
+  identifiers: no change to the digest comparison, the date or the warning; floor.yml
+  identical; `BinaryWholeDigest` and `TrustListPinResolutionTest` untouched.
+- Prefix `WD`: `git grep -c -E '\bWD[0-9]+\b' -- docs/reviews docs/roadmap docs/sessions
+  CHANGELOG.md` → 0 files, 0 hits (counts only; no barred content printed or read).
+- OWASP Top 10 A08:2021 read from top10.owasp.org on 2026-12-27: prevention bullets 1
+  (signatures to verify source and integrity), 4 (review of code and configuration changes)
+  and 5 (pipeline segregation, configuration and access control) are the ones that bear.
+- `/security-review`: not run. It reads the session's pending diff; the delta landed on
+  2026-12-15 and the worktree is clean, so there is nothing it can be aimed at, and once act 1
+  is written the only pending change is the brief (Markdown, and deferred-adjacent). Discharged
+  with grounds; the code-altitude pass was done by hand (quoting, word splitting, workflow
+  commands, the pin's character class).
+- Worktree after all runs: `git status --short` → 0 lines.
+
+## 14. Candidate findings and the criterion deciding each
+
+- WD1 set lines on a prefix, silent, undated — S4, S7, S9, S10, S14, L3; fleet 331 lines.
+  Criterion: item 1 as filed ("compare all 64 … only with a warning and an end date");
+  PRINCIPLES *Compare in full*; V1 (README and comment say "compared in full"). MODERATE, issue.
+- WD2 relisting path and the warning's reach — S11, S15, fleet counts; registry note in
+  `test_floor.py`. Criterion: the brief's lens 3 question; item 1's "since children hold some".
+  MODERATE, risk (dated, loud on the day).
+- WD3 expiry messages misstate — S12, S13. V1. MINOR, issue.
+- WD4 rename hint "same bytes" on a prefix — S14. V1; *Compare in full* ("names what it
+  compared"). MINOR, issue at function level.
+- WD5 pin-as-commit not swept to `signfleet`, `stampscan`, `pins`, and two texts — probes in
+  §9; V3. MINOR, issue.
+- WD6 tests do not pin the full-id read, the commit filter or the remote refusal; claim 11's
+  reason is wrong — M1–M3, P2. MINOR, issue.
+- WD7 the three refusals add no protection and red where the read is right — R3–R5, R7, R12.
+  Lens 1, A5. MINOR, design.
+- WD8 the step's pin reader differs from `pins.read_pin` and can verify at a commit the written
+  pin does not name — U1–U3. Lens 1/3; *Compare in full*. MINOR, issue.
+- WD9 skip paths: "not a commit" could be an error (25 of 25 pins resolve); flip instructions
+  omit the skips; tag-object pins no longer verify (R9). A6, lens 4. MINOR, risk.
+- WD10 README teaches the short form; date in two homes; two stale comments. V3, V4, V5. MINOR.
+- WD11 the parent of 6f7f893f does not parse; the repair is unnamed in the subject. Lens 2;
+  apex. NOTE (body to be checked at reconcile).
+- WD12 short stamps remain the default. Lens 1; 350/010's "short git SHAs used as identity".
+  MINOR, risk.
+
+Checked and not raised: the date boundary and UTC (A2); case folding and grammar (A3);
+JSON/human/summary/exit (claim 5); claim 6; claim 7; claim 12; workflow-command injection
+(the pin is `[0-9a-f]{7,40}` and nothing else from `CLAUDE.md` reaches a command or an
+`echo`); word splitting under `set --` (ids are hex); `bash -e` without `pipefail` (an empty
+`grep` leaves `PIN` empty and the step warns); the two clock reads in `check_binary` (time
+only moves forward, and `matches` reads first); a new short line being accepted during the
+grace (S16; `--binary-entries` prints whole digests, so only a hand-written line can be
+short); the test file's invented `.invalid` identities carry allow-markers and name no one.
+
+## 15. Two more probes, after section 14 (2026-12-27T16:01Z, `date -u`)
+
+- E1: scratch atelier with its `.git` moved aside (not a repository), 7-char pin: old step →
+  warn "pin predates signing", exit 0; new step → warn "atelier@… is not a commit in atelier —
+  skipping signature verification (re-stamp the pin)", exit 0.
+- E2: a `git` first on PATH that prints "fatal" and exits 128: new step → the same warning,
+  exit 0. Every git failure is folded into the pin-is-wrong skip by `2>/dev/null`. The
+  workflow's own comment (floor.yml 141–143) says an environment error "still exits 2 and fails
+  the step. A broken scan is never a warned one (AR6c)" of the scan step. Joined to WD9, which
+  becomes an issue (shown) for this half.
+- C3 (claim 3): a.bin under a 16-char line, then edited; 2027-03-14 and 2027-03-16 → both
+  `binary-changed → listed <16>, now <64> (line 1)`, the plain wording. Claim 3 holds.
+
+## 16. Act 1 written (2026-12-27T16:04:50Z, `date -u`)
+
+- Act 1 appended to the brief below a `---` divider; Status line updated. Provisional verdict:
+  Sound with findings; 0 MAJOR, 2 MODERATE, 9 MINOR, 1 NOTE (WD1–WD12).
+- Scanners run read-only over the brief file after writing (`python3 tools/<s>.py --root .
+  <brief>`): leakscan, secretscan, conflictscan, spellscan, datescan, linkscan, reviewscan,
+  pathscan — each exit 0.
+- Lines over 100 columns in the file: six, all in the brief-writer's part (title, Board line,
+  three command lines, one HTML comment); none in act 1.
+- Waiting for the orchestrator to commit act 1 and send the release message. Nothing barred
+  has been opened.
+
+## 17. Act 2 released (2026-12-27T16:06:44Z, `date -u`)
+
+- Release message received from the orchestrator (quoted in the verdict's provenance).
+- Checked before opening anything barred: `git cat-file -t e0082429` → commit; subject
+  "reviews: act 1 of the 160/2150 cold pass (findings before the reconcile)"; its stat is this
+  brief only, 741 insertions, 2 deletions; `git merge-base --is-ancestor e0082429 HEAD` exit 0;
+  `git status --short` empty. Act 1 is durably committed. Barred reading starts here.
+
+## 18. Barred items opened, in this order (act 2)
+
+1. Commit message bodies: `git log -1 --format=%B` for `2a07900f`, `6f7f893f`, `75fb96a9`.
+   - `6f7f893f`: "Fixed here, each with a test that fails without it"; leakscan "lists, prints
+     and compares a binary's whole SHA-256"; the date "this run's date, not the principal's";
+     the step: "one commit exactly, no tag or branch of that name, read at the full id". No
+     word on moving the GF2 block or on the parent not parsing.
+   - `2a07900f`: GF2/GF4 described; no word that the block landed in the wrong function.
+   - `75fb96a9`: subject only.
+   - Author and committer times (`%aI`, `%cI`): authored 2026-12-15T00:10:57, 00:44:54 and
+     00:48:50 (+13:00); committed 01:32:34, 01:32:35, 01:32:36 (+13:00). The three were written
+     as commits within three seconds, 34 minutes apart as authored.
+2. The intent item `350/020`, whole. Notes: "Each change has a test that fails without it and
+   a control…"; item 2 "The ambiguous case uses a `git` shim … because two commits cannot share
+   seven characters by chance"; the bar's third answer: "both fire only on a digest or a pin
+   shape that no child holds today, so ordinary runs never reach the new code".
+3. The pointer `160/2150`, whole (refs, the brief line, the drain's claim).
+4. `160/990`, whole. It records the earlier pass's GF1 (a run-chosen date never put to the
+   principal; counsel: put it to him and label whose date it is) and his answer of 2026-11-20,
+   asked with the reach in front of him: "Move both to blocking from today". Its GF2 note
+   records the worker's "493 tests OK" and a byte-identical before-and-after scan.
+5. `CHANGELOG.md` lines 962–975 (the `350/020` entry). Item 1 says "a date this run chose, not
+   the principal"; claim 8's third surface holds. It also says "`leakscan` lists and compares a
+   binary's whole SHA-256".
+6. The held sibling at <HELD_COPY>, read once, whole (12 seeded questions and the
+   brief-writer's re-run results). Not edited, moved or copied.
+7. Session records: `docs/sessions/2026-12-14-1011-…` (the authoring queue run's) and
+   `docs/sessions/2026-12-20-1406-…` (the brief-writer's), whole. The queue run's "What went
+   wrong" list does not mention the non-parsing commit; it does say claims pushed on their own
+   cancelled CI runs, "so some commits were judged only by the run that followed".
+
+Wide sweeps (`coldsweep --include-barred`, disclosed in the verdict), three:
+- `_same_digest|short set line|set line.{0,40}(prefix|short digest)|SHORT_DIGEST_UNTIL|
+  binary-short-digest` → outside `tools/` and this brief: the CHANGELOG entry and the intent
+  item only. No earlier record names the set-line comparison.
+- `trust_at_pin|show <pin>:allowed_signers|…|pins\.py:607|full(-| )length (pin|stamp|id)|
+  rev-parse --short` → no earlier finding on `signfleet` reading by name; hits are the 350/010
+  sweep, a 2026-07-12 session record of the original design, and unrelated lines.
+- `64-bit second preimage|PRINTED_DIGEST_HEX|16 hex…manifest…` → no hit outside `tools/`.
+Prior verdicts: none opened whole. `grep -n -i -E "64 bits|64-bit|hex prefix|digest prefix|
+second preimage|startswith"` over the five other review files that mention the manifest → no
+hit. One of the five is another pass of this drain; only that grep touched it.
+
+Provider read (read-only, public repository, fields allowlisted to name and conclusion):
+`gh api repos/<owner>/<repo>/commits/<sha>/check-runs` and `…/actions/runs?head_sha=<sha>` for
+the three commits → 0 check runs and 0 workflow runs at each. Nothing captured to disk.
+
+## 19. Reconcile probes
+
+- R6: a file `.git/<pin>` holding another commit's id: old step → the other list; new step →
+  the right list, no refusal.
+- Q6a: `atelier@<pin>%0A::error::injected ::set-output name=x::y` → both steps read the 7-char
+  pin and the right list; nothing injected reaches stdout. Q6b: `atelier@$(touch pwned)
+  atelier@\`id\` atelier@<pin>` → same; no file `pwned` made.
+- Q7: `IFS=c` in the step's environment, pin = the real ambiguous prefix → still "it starts 2
+  commits" with both ids whole: bash does not take `IFS` from the environment.
+- Q8: a commit and a TREE sharing seven characters (`0c1e6d0…`), built by the same search:
+  `--disambiguate` prints both, one per line; old step → warn "pin predates signing", exit 0;
+  new step → `TRUST`, the right list. The commit filter is what does this (mutation M1 showed
+  no test holds it). The local repository already holds one commit and tree pair at seven
+  characters (section 9).
+- Q10: `_digest_twin` with mixed lengths: short(a)+whole(b) for the same bytes → b either
+  order; 16(a)+20(b) → the first listed; two whole → the later. Each names a path whose listed
+  characters these bytes carry; nothing beyond WD4.
+
+## 20. Changes at reconcile
+
+- Claim 8 now holds on all three surfaces.
+- WD11 raised from NOTE to MINOR: the record is silent in five places (two commit bodies, the
+  intent item, `160/990`, the queue run's session record), and nothing ever ran at `2a07900f`
+  (committed in a batch of three within three seconds; 0 CI runs at each).
+- WD13 (NOTE) formed at reconcile: the bar's third answer and the brief's "Why it earns a
+  review" say ordinary runs never reach the new code; the short-digest path runs 535 times in
+  six local repositories' ordinary scans, and item 1's own text says "children hold some".
+- Additions to WD1 (the CHANGELOG repeats the claim), WD2 (the GF1 precedent and his
+  2026-11-20 answer, to be named in the ask), WD6 (the commit body and intent item claim a
+  test per change; Q8), WD7 (R6), WD9 (Q5: an unfetched commit takes the warned skip).
+- Final tally: 0 MAJOR, 2 MODERATE, 10 MINOR, 1 NOTE (WD1–WD13). Final verdict: Sound with
+  findings.
+
+## 21. Act 2 written and closed (2026-12-27T16:11:31Z, `date -u`)
+
+- Act 2 appended to the brief below a second `---` divider: provenance continued (the
+  release message whole, path replaced by <HELD_COPY>), what was opened, the reconcile, the
+  twelve seeded questions, the changed and new findings, the final verdict. Act 1's text was
+  not edited; only the Status line above it was.
+- Status line: REVIEWED 2026-12-27 UTC, Sound with findings, 0 MAJOR, 2 MODERATE, 10 MINOR,
+  1 NOTE (WD1–WD13).
+- Scanners over the brief after writing (leakscan, secretscan, conflictscan, spellscan,
+  datescan, linkscan, reviewscan, pathscan): each exit 0. No line of act 1 or act 2 is over
+  100 columns.
+- The sibling was not folded (the orchestrator folds it). Nothing was committed or pushed by
+  the reviewer. No live write was made; the one provider read is in section 18.
+- Scratch: `<SCRATCHPAD>/wd` (probes, clones, shims, extracted tools trees, drafts) deleted.
+  The files in the shared scratchpad that were not the reviewer's (two at start, four at
+  close) were left unopened.
+- NOT RUN, as stated in the verdict: the step on a GitHub runner; `/security-review`.
+- End of log.
