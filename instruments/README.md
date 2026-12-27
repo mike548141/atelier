@@ -667,7 +667,7 @@ that cleanup:
   verify (SECRETS.md's redundancy obligation, applied). Every manifest write
   re-signs — but only after the run has **authenticated** the manifest it loaded:
   a run (or `--restore`) refuses an index whose signature is anything but
-  verified, exit 2, and `--rekey --accept-unverified` is the one deliberate clear,
+  verified, exit 2, and `--rekey --accept-unverified` is the deliberate clear,
   so a run never launders a forged index into a signed one. A **rolled-back**
   index (an older manifest and signature put back, which would otherwise verify)
   is caught by a save number in the signature, checked against a small local
