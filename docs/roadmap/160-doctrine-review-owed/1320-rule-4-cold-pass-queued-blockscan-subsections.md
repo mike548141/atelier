@@ -68,3 +68,7 @@
         probe before the first flip ran on 2026-12-27 and is recorded on `320/810`, with the
         other four flips listed there, each needing its own. The headings under a mapped
         section need no separate owner: a finding names the bullet that owns the heading.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SU4 — the co-change step's
+        name and comment in `.github/workflows/ci.yml` say that sub-section edits block from
+        2027-01-11 and that `--warn` does not soften that. Words only. Re-check owed, in a
+        drain he orders.

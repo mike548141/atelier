@@ -209,9 +209,13 @@ jobs:
       # tools/blockscan.py's module docstring, WIRING RESIDUAL, for the
       # one-push-lag this leaves and the two ways to close it, neither of
       # which this change makes unilaterally.
+      # "Advisory" holds for the direct rule only. From 2027-01-11 (UTC;
+      # SUBSECTION_WARN_UNTIL in tools/blockscan.py) an edit inside a mapped
+      # section's sub-section with its bullet unmoved exits 1 here, and --warn
+      # does not soften it (160/1320 SU4).
       - name: blockscan --check (map integrity — advisory, atelier-only)
         run: python3 tools/blockscan.py --check --warn --root .
-      - name: blockscan --against HEAD^ (co-change — advisory, atelier-only)
+      - name: blockscan --against HEAD^ (co-change — advisory; sub-section edits block from 2027-01-11; atelier-only)
         run: python3 tools/blockscan.py --against HEAD^ --warn --root .
 
       # --- commit-signature verification (SIGNING.md, ADR 0007) --------------
