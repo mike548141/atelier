@@ -68,3 +68,8 @@
         gone. Re-check owed, in a drain he orders.
       - Already fixed, checked 2026-12-27 under 420/060 (approved 2026-12-15): NS7 and NS9, each
         by the entry above; their tests pass.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): NS3 and NS10, the
+        `tools/floor.py` halves — the registry comment says the CI plane holds no term list and
+        sees shapes, not names; the check's declaration cites `PROPAGATION.md` § *The route*,
+        whose rule 2 keeps a private repo's names off branches, titles and bodies. Re-check
+        owed, in a drain he orders.

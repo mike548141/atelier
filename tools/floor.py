@@ -1731,7 +1731,8 @@ SCANNERS: tuple[Scanner, ...] = (
         # warnings at first and then move to blocking action"). The commit-message
         # plane: this commit's title and branch name, in a repo that declares
         # itself public (260/050), with leakscan's term list and engine. CI
-        # reads the pushed range and only reports, so it carries `--warn`; the
+        # reads the pushed range and only reports, so it carries `--warn`; it
+        # holds no term list, so there it sees structural shapes, not names; the
         # hook plane has no template because it runs one hook later, from
         # commit-msg. The warning period is the date in namescan
         # (`NAME_WARN_UNTIL`), so `--warn` stays out of the msg template, and
@@ -1747,8 +1748,7 @@ SCANNERS: tuple[Scanner, ...] = (
         advisory_count=True,
         warn_until="NAME_WARN_UNTIL",
         declares=Declares(
-            rule=Unmet("names board 160/360 finding NP2, no passage of a "
-                       "rule", _OWED),
+            rule=("docs/method/PROPAGATION.md § The route",),
             grounding=Unmet("160/360's head-ref incidents are named; no test "
                             "names one", _OWED),
             purpose_gap=_GAP_UNSTATED,
