@@ -472,9 +472,9 @@ it on the board. Two things follow from the label being there:
   record; when its kind matters, ask, and record the answer as the label,
   with the date it was ruled.
 - **A mandate's date moving later is reported at the commit that does it.**
-  On the hook plane `floor.py` compares the staged `review-by` with HEAD's
-  and prints a line when it moved later on a date that was a mandate or
-  unlabelled. HEAD's label decides, so relabelling in the same edit does not
+  On the hook plane `floor.py` compares the working tree's `review-by`, staged
+  or not, with HEAD's and prints a line when it moved later on a date that was a
+  mandate or unlabelled. HEAD's label decides, so relabelling in the same edit does not
   escape it. It reports and never blocks. What it cannot see is the *house's*
   date, because no tool holds one: a fleet-wide declaration of the house's
   dates, which the board could compare each child against, is not built.

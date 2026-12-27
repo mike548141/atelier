@@ -166,8 +166,10 @@ what it is NOW. Declared private and GitHub says public is a LIVE BREACH and
 the one red here, with a loud alert. Declared public and GitHub says private,
 GitHub unreadable, and nothing declared are all 🟡 and never block, so no repo
 goes red the day the key exists. It detects and alerts; it cannot stop a flip.
-What a public declaration tightens (advisory hatches, licenscan, publishscan)
-is not built yet. The daily external check is `390/020`'s, not built here.
+The line says whether GitHub answered live or the event payload stood in for
+it. A public declaration also switches on the checks that read it (`pdlistscan`,
+`namescan`); tightening the advisory hatches, licenscan and publishscan by it is
+not built. The daily external check is `390/020`'s, not built here.
 
 A repo also states its visibility in `CLAUDE.md`, which a session reads first.
 The CI plane compares that line with the declared `visibility` (`visibility-
@@ -3192,24 +3194,35 @@ def plan(plane: str, cfg: Config, today: datetime.date | None = None,
 REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuses a redirect: urllib would send the token on to its target."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def _github_get(url: str, token: str | None) -> dict:
     """GET one JSON document from api.github.com. The URL is built by the
-    caller from a validated slug, so the token only ever goes to that host."""
+    caller from a validated slug, and a redirect is refused when a token
+    travels, so the token only ever goes to that host."""
     headers = {"Accept": "application/vnd.github+json",
                "User-Agent": "atelier-floor"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=10) as resp:  # https only
+    opener = urllib.request.build_opener(*([_NoRedirect] if token else []))
+    with opener.open(req, timeout=10) as resp:  # https only
         return json.loads(resp.read().decode("utf-8"))
 
 
-def github_visibility(env: dict | None = None, get=_github_get) -> str | None:
-    """"public" or "private" as GitHub says right now, or None when it cannot
-    be learned. The live API answer wins over the event payload, because a
-    re-run of an old workflow replays the payload from when it first ran, and
-    the whole point is the state NOW. The payload is the fallback for an API
-    that cannot be reached. "internal" is a private-side state."""
+def github_visibility(env: dict | None = None,
+                      get=_github_get) -> tuple[str | None, str]:
+    """(answer, source): "public" or "private", or None when it cannot be
+    learned; and "live" for the API or "payload" for the event that started the
+    run. The live answer wins, because a re-run of an old workflow replays the
+    payload from when it first ran, and the whole point is the state NOW. The
+    payload is the fallback for an API that will not say: without a token it
+    answers nothing for a private repo. "internal" is a private-side state."""
     env = os.environ if env is None else env
     slug = env.get("GITHUB_REPOSITORY", "")
     if REPO_SLUG_RE.match(slug):  # a malformed slug never reaches the network
@@ -3217,7 +3230,7 @@ def github_visibility(env: dict | None = None, get=_github_get) -> str | None:
             doc = get(f"https://api.github.com/repos/{slug}",
                       env.get("GITHUB_TOKEN") or None)
             if isinstance(doc.get("private"), bool):
-                return "private" if doc["private"] else "public"
+                return ("private" if doc["private"] else "public"), "live"
         except (OSError, ValueError, AttributeError):
             pass
     try:
@@ -3225,13 +3238,14 @@ def github_visibility(env: dict | None = None, get=_github_get) -> str | None:
             encoding="utf-8"))
         flag = event["repository"]["private"]
         if isinstance(flag, bool):
-            return "private" if flag else "public"
+            return ("private" if flag else "public"), "payload"
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    return None
+    return None, ""
 
 
-def check_visibility(cfg: Config, actual: str | None) -> Result:
+def check_visibility(cfg: Config, actual: str | None,
+                     source: str = "live") -> Result:
     """The CI plane's visibility line (260/050). Declared against GitHub:
 
       declared private, GitHub public   RED. A live breach; the build fails
@@ -3241,6 +3255,9 @@ def check_visibility(cfg: Config, actual: str | None) -> Result:
       cannot read GitHub                🟡: not checked, never red. A network
                                         fault must not fail every build.
       nothing declared                  🟡: say so, never red.
+
+    An answer from the event payload is named as one: it is the state when the
+    run's event fired, not now.
 
     This is a detect-and-alert guard, which GUARDS.md's fourth requirement
     calls making the failure cheap: it cannot stop a flip, and it shortens the
@@ -3257,7 +3274,10 @@ def check_visibility(cfg: Config, actual: str | None) -> Result:
             "not checked this run"))
     if declared == actual:
         return Result("visibility", "enforced", 0,
-                      reason=f"declared {declared}, GitHub agrees")
+                      reason=f"declared {declared}, GitHub agrees" + (
+                          "" if source == "live" else
+                          " (as of the event that started this run: GitHub "
+                          "did not answer a live read)"))
     if declared == "private":
         return Result("visibility", "enforced", 1, reason=(
             "LIVE BREACH: this repo is declared PRIVATE and GitHub says it is "
@@ -4615,7 +4635,7 @@ def main(argv: list[str] | None = None) -> int:
         # Inside Actions only: a local run has no GitHub context to ask, and
         # the hook plane never touches the network.
         vis = check_visibility(
-            cfg, github_visibility() if cfg.visibility else None)
+            cfg, *(github_visibility() if cfg.visibility else (None,)))
         results.append(vis)
         if vis.failed:
             print(f"::error title=live breach::{_wc(vis.reason)}",

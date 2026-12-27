@@ -877,6 +877,32 @@ class AdvisoryAgeingTest(unittest.TestCase):
         self.assertEqual(out.count("date kind not recorded"), 1)
 
 
+class VisibilityIsOnTheBoard(unittest.TestCase):
+    """160/1180 RNV3: twelve of 22 repos declared nothing and no board said so."""
+
+    def _row(self, config):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            if config is not None:
+                (Path(td) / floorfleet.CONFIG_PATH).write_text(
+                    json.dumps(config), encoding="utf-8")
+            return floorfleet._read_declarations(
+                Path(td), floorfleet._read_local, "wired", "d")
+
+    def test_each_answer_is_said_aloud_and_none_is_red(self):
+        for config, value, said in (
+                ({"visibility": "public"}, "public", "declares itself public"),
+                ({"visibility": "private"}, "private", "declares itself private"),
+                ({"visibility": ["x"]}, "invalid", "something other than public or"),
+                ({}, "", "visibility not declared"),
+                (None, "", "visibility not declared")):
+            with self.subTest(config=config):
+                row = self._row(config)
+                self.assertEqual(value, row.visibility)
+                self.assertTrue(row.ok)
+                self.assertIn(said, floorfleet.render([row], remote=False))
+
+
 class ParentWiringTest(unittest.TestCase):
     """TA5 — the parent classifier must read live YAML, not commented-out YAML.
 

@@ -3387,6 +3387,9 @@ complete. Each module's docstring is its full manual.
   `--json`) with a count line. It is **reported, never red**: a child without it
   fails nothing and changes no exit code, and the count line prints with its zeros.
   Under `--from-github` the local `msg-hook` is `n/a`, as `hook` is.
+  Each row also says what the repo declares itself to be, public or private, or
+  that it declares nothing (`visibility` in `--json`; `160/1180` RNV3), and that is
+  never red either.
 
 ### `ci-off` — a child whose CI is off by ruling (`320/1010`)
 

@@ -283,6 +283,12 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    makes a planted personal detail blocked: without a term in it, only the
    email shape is caught.
 
+   **Declare what the repo is**, once step 7 is going to give it a remote: write
+   `.atelier-floor.json` at the repo root with `{"visibility": "<remote.visibility>"}`,
+   the value step 7 passes to `repo create`. The CI floor compares it with what
+   the host says and goes red on a private repo found public. With no remote
+   planned, leave it out, and write it on the day one is made.
+
    If this repo needs to run a check **advisory** while it re-baselines, or needs
    a check **scoped**/**tuned** to its subject matter, declare that in
    `.atelier-floor.json` at the repo root — never by dropping a scanner. A
@@ -306,7 +312,8 @@ git add -A && git commit -m "chore: scaffold to the house standard"
 
 **Then read the two visibility slots against what now exists** and re-fill any that
 a later step made false: a remote created here when step 5 planned none, a different
-name or owner, a repo made public. The same holds on the day any of those happens
+name or owner, a repo made public. `visibility` in `.atelier-floor.json` (step 6) is
+the third place that says it, so correct it with them. The same holds on the day any of those happens
 to an older repo (PROPAGATION.md § *The standard child doctrine block*).
 
 The `--delete-branch-on-merge` edit is part of the standard, not an option:

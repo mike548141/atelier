@@ -376,6 +376,10 @@ class ChildFloor:
     # it off the default: a non-default `docs` silently re-points every
     # docs-scoped check, and a `docs` naming no real tree skips them all.
     docs: str = ""
+    # What the repo declares it is: "public", "private", "" when it declares
+    # nothing, or "invalid" for a value floor.py refuses (160/1180 RNV3).
+    # Reported, never red.
+    visibility: str = ""
     # --status only. Conformance (`state`) and compliance (`run`) are two
     # different questions and this tool used to answer only the first; they are
     # held in separate fields for the same reason they are two questions.
@@ -1318,6 +1322,7 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
     scope: dict[str, list[str]] = {}
     flags: dict[str, list[str]] = {}
     docs = ""
+    visibility = ""
     ci_off: tuple[str, str, str, str, list[str]] = ("", "", "", "", [])
     raw = read(repo, CONFIG_PATH)
     if raw:
@@ -1350,6 +1355,9 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
             flags = _flag_args(cfg.get("flags"))
             raw_docs = cfg.get("docs")
             docs = str(raw_docs) if isinstance(raw_docs, str) else ""
+            seen = cfg.get("visibility")
+            if seen is not None:
+                visibility = seen if seen in floor.VISIBILITIES else "invalid"
             disabled, disabled_review_by = _disabled(cfg.get("disabled", {}) or {})
             # 320/1010. Read here, from the file every plane already fetches,
             # so a child with no workflow at all can still be read.
@@ -1375,6 +1383,7 @@ def _read_declarations(repo: Path, read, state: str, detail: str) -> ChildFloor:
                       disabled=disabled,
                       disabled_review_by=disabled_review_by, local=local,
                       scope=scope, flags=flags, docs=docs,
+                      visibility=visibility,
                       ci_off=ci_off[0], ci_off_detail=ci_off[1],
                       ci_off_ruled=ci_off[2], ci_off_review_by=ci_off[3],
                       ci_off_covers=ci_off[4])
@@ -1887,6 +1896,13 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
         for name, argv in i.flags.items():
             lines.append(f"      🔧 {name} flags {' '.join(argv)} — "
                          "check runs modified")
+        lines.append(
+            f"      🏷️  declares itself {i.visibility}"
+            if i.visibility in floor.VISIBILITIES else
+            "      🟡 visibility not declared — its CI cannot compare it with "
+            "GitHub" if not i.visibility else
+            "      🟡 visibility declared as something other than "
+            + " or ".join(floor.VISIBILITIES))
         if i.docs and i.docs != DEFAULT_DOCS:
             lines.append(f"      📁 records tree is {i.docs}, not "
                          f"{DEFAULT_DOCS} — every docs-scoped check follows it")

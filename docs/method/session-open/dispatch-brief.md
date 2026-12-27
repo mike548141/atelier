@@ -16,8 +16,9 @@ carries bounds only, never a relaxation of standing doctrine.
 - Work only in <absolute worktree path> (branch <branch>), a worktree
   named <repo>-qr-<session id, first four>-<slug>. Absolute paths
   throughout; never edit the shared primary checkout.
-- Scratch: <absolute scratch directory, unique to this worker>. Every
-  temporary file goes there and nowhere else.
+- Scratch: <absolute scratch directory, unique to this worker>, which is
+  <orchestrator scratchpad>/<worker-name>/; create it. Every temporary
+  file goes there and nowhere else.
 - A long check: redirect its output to a file in your scratch directory
   and append an exit-code line that is written whether it passes or fails
   (`<cmd> > <file> 2>&1; echo "exit=$?" >> <file>`), then poll that file

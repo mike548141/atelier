@@ -3289,6 +3289,10 @@ class DateKindTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             res = {x["name"]: x for x in json.loads(r.stdout)["results"]}
             self.assertIn("moved later", res["wrapscan"]["date_note"])
+            # And a person reads it: the printed line, not only the JSON field
+            # (160/1180 RNV9).
+            shown = floor.render([floor.Result(**res["wrapscan"])], "hook")
+            self.assertIn("🟡 " + res["wrapscan"]["date_note"], shown)
 
 
 class VisibilityDeclarationTest(unittest.TestCase):
@@ -3353,9 +3357,9 @@ class VisibilityDeclarationTest(unittest.TestCase):
     def test_github_answer_is_read_live_then_from_the_event(self):
         env = {"GITHUB_REPOSITORY": "o/r"}
         self.assertEqual(floor.github_visibility(
-            env, get=lambda u, tok: {"private": False}), "public")
+            env, get=lambda u, tok: {"private": False}), ("public", "live"))
         self.assertEqual(floor.github_visibility(
-            env, get=lambda u, tok: {"private": True}), "private")
+            env, get=lambda u, tok: {"private": True}), ("private", "live"))
         seen = {}
         def get(url, tok):
             seen["url"], seen["tok"] = url, tok
@@ -3371,16 +3375,59 @@ class VisibilityDeclarationTest(unittest.TestCase):
             ev.write_text(json.dumps({"repository": {"private": False}}),
                           encoding="utf-8")
             self.assertEqual(floor.github_visibility(
-                {**env, "GITHUB_EVENT_PATH": str(ev)}, get=boom), "public")
-        self.assertIsNone(floor.github_visibility(env, get=boom))
+                {**env, "GITHUB_EVENT_PATH": str(ev)}, get=boom), ("public", "payload"))
+        self.assertEqual(floor.github_visibility(env, get=boom), (None, ""))
 
     def test_a_malformed_slug_never_reaches_the_network(self):
         def get(url, tok):
             raise AssertionError("must not be called")
         for slug in ("", "noslash", "a/b/c", "a/b?x=1", "a/ b", "../x/y z"):
             with self.subTest(slug=slug):
-                self.assertIsNone(floor.github_visibility(
+                self.assertEqual((None, ""), floor.github_visibility(
                     {"GITHUB_REPOSITORY": slug}, get=get))
+
+    def test_an_answer_from_the_payload_is_not_called_a_live_one(self):
+        """RNV1 (160/1180): "GitHub agrees" read the same either way."""
+        cfg = self._cfg(visibility="private")
+        live = floor.check_visibility(cfg, "private", "live")
+        stale = floor.check_visibility(cfg, "private", "payload")
+        self.assertNotIn("event", live.reason)
+        self.assertIn("did not answer a live read", stale.reason)
+        self.assertFalse(stale.failed)
+
+    def test_a_token_is_never_sent_on_to_a_redirect(self):
+        import http.server
+        import threading
+        seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("Authorization")))
+                if self.path == "/moved":
+                    body = b'{"private": true}'
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                self.send_response(302)
+                self.send_header("Location", "/moved")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(srv.server_close)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        url = f"http://127.0.0.1:{srv.server_address[1]}/repo"
+        self.assertEqual({"private": True}, floor._github_get(url, None))
+        seen.clear()
+        with self.assertRaises(OSError):
+            floor._github_get(url, "tkn")
+        self.assertEqual([("/repo", "Bearer tkn")], seen)
 
     def test_inside_actions_the_floor_exits_red_on_a_breach(self):
         """End to end, with the event payload standing in for GitHub (no
