@@ -150,10 +150,14 @@ Grounded in the live instance, not invented to fill a heading:
   happened.
 
   **Why the correction was owed rather than optional.** The unenforced half was
-  measured on 2026-08-09 across 6,704 replies in 1,094 transcripts. The rules
-  above were broken in 37% to 67% of replies depending on the rule, and the
-  rate did **not** fall after they were written down — reference-code density
-  rose over the month while the rule against it sat in this file. That is the
+  measured on 2026-08-09 across 6,704 replies of 200 or more characters, in 1,094
+  transcripts. A bracketed aside over 25 characters stood in 67% of them, an
+  acronym never expanded in 56%, a sentence over 35 words in 37% and a bare
+  reference code in 17%. Of each reference code's first use in a session, 86% had
+  no gloss. (Corrected 2026-12-27, `020/300` CMF3: this read "37% to 67%", which
+  left out the lowest figure, and said the rate did not fall once the rules were
+  written down. Only the first two had a rule in this file before the
+  measurement, so it shows a rule broken often, not a trend.) That is the
   same shape `floor.py` opens with: a policy nobody could reach was assumed to
   be working because it was written. Writing a rule is not a control, and a doc
   that claims write-time discipline is the only available one should first
