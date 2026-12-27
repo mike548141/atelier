@@ -177,7 +177,7 @@ bound gives up:
 
 | Tool | Mechanism | Constant | What is counted, what is lost |
 |---|---|---|---|
-| `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed. `leakscan` ends a line wherever `splitlines()` does, lone CR included, so a line-scoped marker stays on its line (`160/640` BP2); `secretscan` and `conflictscan` still split on LF alone |
+| `secretscan`, `leakscan`, `conflictscan` | an over-long line read in overlapping windows; findings held capped | 4 MiB window, 64 KiB overlap; 50,000 findings | nothing dropped: a token in the overlap is listed once; past the cap a finding is counted, not listed (`secretscan` still names the place of a blocking one). `leakscan` ends a line wherever `splitlines()` does, lone CR included, so a line-scoped marker stays on its line (`160/640` BP2); `secretscan` and `conflictscan` still split on LF alone |
 | `linkscan`, `pathscan`, `reviewscan` | the same windows, smaller | 256 KiB window, 4 KiB overlap | a link or path whose syntax straddles one cut, or is longer than the overlap, can be missed; a link inside the overlap is listed once (`160/370` BL3). `linkscan` and `pathscan` end a line wherever `splitlines()` does (lone CR included), so only a 256 KiB stretch with no line end at all is windowed; `linkscan` carries code-span state across windows; both clip a held finding's text to 512 characters (`160/640` BP1 to BP4) |
 | `datescan`, `spellscan`, `wrapscan`, `stampscan`, `sizescan` | an over-long line truncated | 8 KiB per line | the tail past 8 KiB is not read; each counts it as `over-long line(s) scanned truncated` (`sizescan` does not: its patterns sit at line start). `datescan` and `wrapscan` also fail closed: a content line past the cap is a finding (`over-long-line`, or a wrap finding), exempted by a marker in the read part or an ignore glob (`160/370` BL1); `spellscan` and `stampscan` only count it |
 | `licenscan` | a file truncated | 8 MiB per file | the rest of the file is not read, counted as `file(s) over 8 MiB scanned truncated` |
@@ -1059,7 +1059,13 @@ beside `_iter_numbered_lines`/`Tally.take_finding_slot` in the source):
   **counted** (the exit code, the advisory count, and `--json`'s `counts`
   block all read the true total) but not built as an object, so pathological
   content can't make the findings list itself grow without bound. Hitting the
-  cap prints how many more there were; it is never silent.
+  cap prints how many more there were; it is never silent. Blocking and advisory
+  findings have a cap each, and a finding an allow-marker, a vouched value or
+  the same-token rule removes is removed before it is counted, on either side of
+  the cap. Past it, a **blocking** finding is still named by path, line and rule,
+  with no excerpt (`--json`: `suppressed.beyond_finding_cap.blocking_at`); one
+  rule on consecutive lines shares a row. If those rows reach the cap as well,
+  each further file gets one row with its count and line range (320/1210).
 
 `tools/memprobe.py` measures a scanner's real (whole-process) peak RSS from
 outside it; `tools/test_secretscan.py::BoundedMemory` is the regression guard

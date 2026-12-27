@@ -1,4 +1,4 @@
-- [ ] **Hand-up: once a tree passes 50,000 findings, `secretscan` counts lines that carry a valid allow-marker as blocking, and lists none of them.** Filed 2026-12-15 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: once a tree passes 50,000 findings, `secretscan` counts lines that carry a valid allow-marker as blocking, and lists none of them.** Filed 2026-12-15 <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -32,3 +32,19 @@
       line, are reported as one finding. Fixing the first then reveals the
       second. Suggested: dedupe on the position in the line, or on a digest of
       the value.
+
+      ✅ **Done 2026-12-27 UTC (queue run 79165f65).** Reproduced first, at the
+      code of the day. Half was already fixed, by the repair of `160/350` SP1
+      and SP3: the exemptions and the dedupe run before a finding is counted,
+      blocking findings have a cap of their own, and the two late tokens are two
+      findings. What was left, in `tools/secretscan.py`:
+      - a blocking finding past the cap is now named by path, line and rule, in
+        the report and in `--json` (`beyond_finding_cap.blocking_at`), with no
+        excerpt; the rows have the same cap, and past it each file still gets a
+        row of its own, so no file with a blocking finding goes unnamed;
+      - a token seen in two windows of an over-long line was counted twice past
+        the cap, and is counted once;
+      - a line of 130,000 tokens had not finished after two minutes, because
+        each finding was compared with every other; it takes 13 seconds.
+      Tests hold each, and the memory and processor time of a run past the cap.
+      Every child was scanned before and after: no exit code changed.

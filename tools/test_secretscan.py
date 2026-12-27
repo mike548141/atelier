@@ -3981,6 +3981,118 @@ class SeamAndCapThroughMain(unittest.TestCase):
         self.assertEqual(3, len(out["findings"]))
 
 
+class PastTheFindingsCap(unittest.TestCase):
+    """320/1210: a blocking finding past the cap still blocks AND is named; an
+    excused line past it does neither; and neither memory nor time follows the
+    number of findings."""
+
+    TOKEN = SeamAndCapThroughMain.TOKEN
+    setUp = SeamAndCapThroughMain.setUp
+    tearDown = SeamAndCapThroughMain.tearDown
+    scan = SeamAndCapThroughMain.scan
+    GITHUB = "ghp_" + "Zk3" * 12
+
+    def places(self, out):
+        return [(r["path"], r["rule"], r["first_line"], r["last_line"], r["count"])
+                for r in out["suppressed"]["beyond_finding_cap"]["blocking_at"]]
+
+    def human(self, cap):
+        from unittest import mock
+        buf = io.StringIO()
+        with mock.patch.object(ss, "MAX_MATERIALIZED_FINDINGS", cap), \
+                contextlib.redirect_stdout(buf):
+            code = ss.main(["--root", str(self.tmp), str(self.tmp / "f.txt")])
+        return code, buf.getvalue()
+
+    def test_a_real_secret_past_the_cap_blocks_and_is_named(self):
+        lines = ["blob " + self.TOKEN] * 5 + ["plain", "key " + self.GITHUB]
+        code, out = self.scan("\n".join(lines) + "\n", MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual(1, code)
+        self.assertEqual(6, out["counts"]["blocking"])
+        self.assertEqual([("f.txt", "high-entropy", 4, 5, 2),
+                          ("f.txt", "github-token", 7, 7, 1)], self.places(out))
+        code, text = self.human(3)
+        self.assertEqual(1, code)
+        self.assertIn("  f.txt:4-5  high-entropy ×2", text)
+        self.assertIn("  f.txt:7  github-token", text)
+        self.assertNotIn(self.GITHUB, text)
+        self.assertNotIn(self.TOKEN, text)
+
+    def test_an_excused_line_past_the_cap_neither_blocks_nor_is_named(self):
+        # The cap is full of advisories AND of blocking findings.
+        advisory = ["commit 9f3a1c2b4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90"] * 5
+        marked = ["blob " + self.TOKEN + "  # secretscan:allow: fixture"] * 4
+        code, out = self.scan("\n".join(advisory + marked) + "\n",
+                              MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual((0, []), (code, self.places(out)))
+        live = ["blob " + self.TOKEN] * 3
+        code, out = self.scan("\n".join(advisory + live + marked) + "\n",
+                              MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual((1, 3, []),
+                         (code, out["counts"]["blocking"], self.places(out)))
+        self.assertEqual(4, out["suppressed"]["by_allow_marker"])
+
+    def test_a_vouched_value_past_the_cap_is_excused(self):
+        (self.tmp / ss.VALUES_FILE).write_text(
+            _sha(self.TOKEN) + "  f.txt  # invented\n")
+        other = self.TOKEN[::-1]
+        lines = ["blob " + other] * 3 + ["blob " + self.TOKEN] * 3
+        code, out = self.scan("\n".join(lines) + "\n", MAX_MATERIALIZED_FINDINGS=3)
+        self.assertEqual((1, 3, []),
+                         (code, out["counts"]["blocking"], self.places(out)))
+        self.assertEqual(3, out["suppressed"]["by_vouched_value"])
+
+    def test_a_token_in_two_windows_is_counted_once_past_the_cap(self):
+        code, out = self.scan("a " * 125 + self.TOKEN + " " + "b " * 300 + "\n",
+                              READ_CHUNK_BYTES=64, LINE_WINDOW_BYTES=300,
+                              LINE_WINDOW_OVERLAP=80, MAX_MATERIALIZED_FINDINGS=0)
+        self.assertEqual((1, 1), (code, out["counts"]["blocking"]))
+
+    def test_no_file_goes_unnamed_when_the_rows_run_out_too(self):
+        tally = ss.Tally()
+        from unittest import mock
+        with mock.patch.object(ss, "MAX_MATERIALIZED_FINDINGS", 2):
+            for path in ("a", "b", "c"):
+                for line in (1, 3, 5):
+                    ss._record([], tally, ss.Finding(path, line, "high-entropy",
+                                                     "entropy", "medium", "<x>"))
+        self.assertEqual([["a", "high-entropy", 5, 5, 1], ["b", "high-entropy", 1, 1, 1],
+                          ["b", None, 3, 5, 2], ["c", None, 1, 5, 3]],
+                         tally.blocking_over_at)
+        self.assertEqual(tally.blocking_over_cap,
+                         sum(r[4] for r in tally.blocking_over_at))
+        self.assertIn("c:1-5  3 finding(s): scan this file alone",
+                      ss.render_human([], tally))
+
+    def test_memory_and_time_are_bounded_past_the_cap(self):
+        import random
+        import string
+        rng = random.Random(1210)
+        chars = string.ascii_letters + string.digits
+        tokens = ["".join(rng.choices(chars, k=77)) + "aZ9" for _ in range(60_000)]
+        # 60,000 findings on one line longer than a window, read first so they
+        # are held; then 10,000 on alternate lines, so no two share a row.
+        (self.tmp / "a.txt").write_text("\n\n".join(tokens[:10_000]) + "\n")
+        (self.tmp / "b.txt").write_text(" ".join(tokens) + "\n")
+        (self.tmp / "z.txt").write_text("key " + self.GITHUB + "\n")
+        # A limit on CPU seconds, not on the clock, so a loaded machine cannot
+        # fail it. Comparing each finding of the long line with every other took
+        # over 100; this takes under 10.
+        result = memprobe.run_and_measure(
+            ["/bin/sh", "-c", 'ulimit -t 40; exec "$0" "$@"', sys.executable,
+             BoundedMemory.SECRETSCAN, "--json", "--root", str(self.tmp),
+             *(str(self.tmp / n) for n in ("b.txt", "a.txt", "z.txt"))],
+            timeout=600, rss_limit_bytes=900 * 1024 * 1024)
+        self.assertEqual(1, result.returncode, "killed, or it did not block")
+        out = json.loads(result.stdout)
+        self.assertGreater(out["counts"]["blocking"], 69_000)
+        # assertTrue: a failing assertIn would print ten thousand rows.
+        self.assertTrue(("z.txt", "github-token", 1, 1, 1) in self.places(out),
+                        "the real secret past the cap is not named")
+        # Twice the documented 100 MiB for two full budgets of findings.
+        self.assertLess(result.peak_rss_bytes, 200 * 1024 * 1024)
+
+
 class StagedPathControls(unittest.TestCase):
     """160/760 QP9: a staged file name can carry terminal control bytes, and
     the human report printed it raw."""

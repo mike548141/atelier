@@ -109,6 +109,7 @@ import re
 import sys
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
+from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filewalk  # noqa: E402
@@ -225,6 +226,15 @@ class Tally:
     # read these counters, never `len(findings)`).
     blocking_over_cap: int = 0
     advisory_over_cap: int = 0
+    # 320/1210: WHERE the blocking findings past the cap are, so each can be
+    # read down like a listed one. A row is `[path, rule, first line, last
+    # line, count]`; one rule on consecutive lines shares a row. Rows are
+    # capped at the same constant, and past that each file keeps one row of its
+    # own with rule None, so memory is bounded by the cap plus the files, and
+    # no blocking finding's file ever goes unnamed. Never an excerpt or a value.
+    blocking_over_at: list[list] = field(default_factory=list)
+    _over_by_file: dict[str, list] = field(
+        default_factory=dict, repr=False, compare=False)
     # 160/480 AM10: allow-markers whose scope names a rule that does not
     # exist, which are silently inert (the finding they were written for still
     # reports). Counted so a typo is visible on a clean run too.
@@ -300,6 +310,30 @@ class Tally:
         else:
             self.advisory_over_cap += 1
         return False
+
+    def note_over_cap(self, finding: "Finding") -> None:
+        """Keep the place of a blocking finding the cap refused (320/1210)."""
+        rows = self.blocking_over_at
+        # Rows past the cap are per file (rule None), so the newest never matches.
+        last = rows[-1] if rows else None
+        if (last is not None and last[0] == finding.path
+                and last[1] == finding.rule
+                and 0 <= finding.line - last[3] <= 1):
+            last[3] = finding.line
+            last[4] += 1
+            return
+        if len(rows) < MAX_MATERIALIZED_FINDINGS:
+            rows.append([finding.path, finding.rule, finding.line,
+                         finding.line, 1])
+            return
+        row = self._over_by_file.get(finding.path)
+        if row is None:
+            row = [finding.path, None, finding.line, finding.line, 0]
+            self._over_by_file[finding.path] = row
+            rows.append(row)
+        row[2] = min(row[2], finding.line)
+        row[3] = max(row[3], finding.line)
+        row[4] += 1
 
     def note_marker(self, rule: str) -> None:
         self.by_marker[rule] = self.by_marker.get(rule, 0) + 1
@@ -1163,17 +1197,17 @@ def _active_named(disabled: frozenset[str]) -> tuple:
     return got
 
 
-def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> bool:
+def _record(findings: list[Finding], tally: Tally | None, finding: Finding) -> None:
     """Append `finding` unless the run-wide materialization cap (020/370,
     `MAX_MATERIALIZED_FINDINGS`) has been reached — in which case
     `tally.take_finding_slot` has already counted it and there is nothing
-    left for the caller to hold. The single choke point every finding in
-    `scan_lines` passes through, so the cap cannot be forgotten at a new call
-    site. True if the finding was kept."""
+    left for the caller to hold but the place of a blocking one (320/1210).
+    The single choke point every finding in `scan_lines` passes through, so the
+    cap cannot be forgotten at a new call site."""
     if tally is None or tally.take_finding_slot(finding.response):
         findings.append(finding)
-        return True
-    return False
+    elif finding.blocks:
+        tally.note_over_cap(finding)
 
 
 # ---------------------------------------------------------------------------
@@ -1334,7 +1368,7 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                tally: Tally | None = None,
                pem_lines: frozenset[int] | None = None,
                values: ValueAllows | None = None,
-               spans_out: "dict[int, tuple[int, int]] | None" = None,
+               seen_before: "Callable[[str, int, int], bool] | None" = None,
                ) -> list[Finding]:
     """The scanning engine. `numbered_lines` pairs each line of text with its
     REAL line number in the file — which need not be sequential or start at 1.
@@ -1355,10 +1389,11 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     `values` (320/140) is the repo's vouched values. None, the default, vouches
     for nothing: a caller with no path to match (a commit message) passes none.
 
-    `spans_out`, when given, is filled with `id(finding) -> (start, end)`, the
-    matched characters on its line, for every finding returned. `_scan_file`
-    uses it to tell one token seen in two windows of an overlong line from two
-    tokens (160/350 SP1).
+    `seen_before`, when given, is asked `(rule, start, end)`, the matched
+    characters on the line, for each finding about to be charged; True drops it.
+    `_scan_file` uses it to tell one token seen in two windows of an overlong
+    line from two tokens (160/350 SP1). It is asked BEFORE the cap is charged,
+    so a token seen twice is counted once past the cap too (320/1210).
 
     THE CAP IS CHARGED LAST (160/350 SP3). Each line's findings are built,
     deduped and put through the allow-marker and vouched-value subtraction
@@ -1507,8 +1542,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     if tally is not None:
                         tally.by_value += 1
                     continue
-                if _record(kept, tally, f) and spans_out is not None:
-                    spans_out[id(f)] = spans[id(f)]
+                if seen_before is not None and seen_before(f.rule, *spans[id(f)]):
+                    continue
+                _record(kept, tally, f)
             digests.clear()
     return kept
 
@@ -1740,10 +1776,11 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
     token, public-key span) count a span in the overlap once per window it
     sits in. Every one of these errs towards reporting more, never less."""
     findings: list[Finding] = []
-    # rule -> (start, end) offsets in the line of the findings listed so far
-    # from this overlong line's windows; pruned to those that can still reach
-    # the next window, so it stays bounded by one overlap's worth.
-    listed: dict[str, list[tuple[int, int]]] = {}
+    # rule -> (start, end) offsets in the line of the findings counted from this
+    # overlong line's EARLIER windows that reach into the current one, so it
+    # stays bounded by one overlap's worth. One rule's matches in one window
+    # never overlap each other, so only an earlier window's need comparing.
+    carried: dict[str, list[tuple[int, int]]] = {}
     in_overlong = False
     base = 0  # offset of the current window's first character in its line
     if tally is not None:
@@ -1759,28 +1796,27 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
                     rel, [(lineno, text)], disabled, tally,
                     frozenset((lineno,)) if pem else _NO_PEM_LINES, values))
                 continue
-            spans: dict[int, tuple[int, int]] = {}
-            unit = scan_lines(rel, [(lineno, text)], disabled, tally,
-                              frozenset((lineno,)) if pem else _NO_PEM_LINES,
-                              values, spans)
-            for f in unit:
-                start, end = spans[id(f)]
+            # The next window opens with this window's last OVERLAP chars.
+            next_base = base + len(text) - min(LINE_WINDOW_OVERLAP, len(text))
+            reaching: dict[str, list[tuple[int, int]]] = {}
+
+            def seen_before(rule: str, start: int, end: int, base=base,
+                            next_base=next_base, carried=carried,
+                            reaching=reaching) -> bool:
                 start, end = base + start, base + end
-                prior = listed.setdefault(f.rule, [])
-                if any(s < end and start < e for s, e in prior):
-                    continue  # this token is already listed from a window before
-                prior.append((start, end))
-                findings.append(f)
-            if is_final:
-                in_overlong = False
-                listed = {}
-                base = 0
-            else:
-                in_overlong = True
-                # The next window opens with this window's last OVERLAP chars.
-                base += len(text) - min(LINE_WINDOW_OVERLAP, len(text))
-                for rule in listed:
-                    listed[rule] = [(s, e) for s, e in listed[rule] if e > base]
+                if any(s < end and start < e for s, e in carried.get(rule, ())):
+                    return True  # already counted from a window before
+                if end > next_base:
+                    reaching.setdefault(rule, []).append((start, end))
+                return False
+
+            findings.extend(scan_lines(
+                rel, [(lineno, text)], disabled, tally,
+                frozenset((lineno,)) if pem else _NO_PEM_LINES, values,
+                seen_before))
+            in_overlong = not is_final
+            carried = {} if is_final else reaching
+            base = 0 if is_final else next_base
     except OSError as e:
         # A file that VANISHES mid-walk (a race with another process) is not
         # this scanner's failure to report. One that exists but cannot be read
@@ -2319,6 +2355,22 @@ def _render_advisory(advisory: list[Finding], over_cap: int = 0) -> list[str]:
     return lines
 
 
+def _over_cap_places(tally: Tally | None) -> list[str]:
+    """One line for each place a blocking finding past the cap sits, so none is
+    only a number (320/1210). Nothing when none is held."""
+    if tally is None or not tally.blocking_over_at:
+        return []
+    lines = ["  Each of those blocks too. Where they are (no excerpt is kept):"]
+    for path, rule, first, last, n in tally.blocking_over_at:
+        at = f"  {report.safe_text(path)}:{first}" + (f"-{last}" if last != first else "")
+        if rule is None:
+            lines.append(f"{at}  {n} finding(s): scan this file alone to list them")
+        else:
+            lines.append(report.with_id(
+                f"{at}  {rule}" + (f" ×{n}" if n > 1 else ""), "secretscan", rule))
+    return lines
+
+
 def _fingerprint_locations_line(tally: Tally | None) -> list[str]:
     """Where the E3 carve-out acted, so a growing count can be audited (AB3).
     Empty at zero, so a run with no suppression prints no extra line."""
@@ -2369,6 +2421,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     if blocking_over:
         lines.append(report.over_cap_line(blocking_over, MAX_MATERIALIZED_FINDINGS,
                                           noun="blocking finding(s)"))
+        lines.extend(_over_cap_places(tally))
     if tally is not None:
         lines.append("")
         lines.append(tally.summary())
@@ -2549,6 +2602,11 @@ def _main(argv: list[str] | None = None) -> int:
                     "cap": MAX_MATERIALIZED_FINDINGS,
                     "blocking": tally.blocking_over_cap,
                     "advisory": tally.advisory_over_cap,
+                    # `rule` null: a row for a whole file (320/1210)
+                    "blocking_at": [
+                        {"path": p, "rule": r, "first_line": a, "last_line": b,
+                         "count": n}
+                        for p, r, a, b, n in tally.blocking_over_at],
                 },
             },
             "vouched_values": values.as_json(),
