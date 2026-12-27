@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 157 | 0 | 94 | 41 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 156 | 1 | 94 | 41 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 288 | 0 | 122 | 41 |
+| **All sections** | 287 | 1 | 122 | 41 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -322,7 +322,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: sessionguard, the hook that refuses…](roadmap/160-doctrine-review-owed/2160-rule-4-cold-pass-queued-session-guard-first-slice.md)
 - [ ] ⏳ [Rule-4 cold pass queued: .secretscanvalues, the digest that vouches…](roadmap/160-doctrine-review-owed/2170-the-value-allowlist-in-secretscan.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccclose's check for a startup, login or cron…](roadmap/160-doctrine-review-owed/2180-the-close-check-for-startup-and-cron-items.md)
-- [ ] ⏳ [Rule-4 cold pass queued: the one list a reviewer works through, and…](roadmap/160-doctrine-review-owed/2190-one-review-checklist-and-a-repos-own-lines.md)
+- [~] ⏳ [Rule-4 cold pass queued: the one list a reviewer works through, and…](roadmap/160-doctrine-review-owed/2190-one-review-checklist-and-a-repos-own-lines.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccgrab, which reads a public recorded…](roadmap/160-doctrine-review-owed/2200-ccgrab-and-the-shared-file-guard.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the floor's estate bullet now says to look…](roadmap/160-doctrine-review-owed/2210-the-floor-says-look-in-the-root-before-asking.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the design that lets one primary repo hold…](roadmap/160-doctrine-review-owed/2220-rule-4-cold-pass-queued-repo-groups-design.md)
