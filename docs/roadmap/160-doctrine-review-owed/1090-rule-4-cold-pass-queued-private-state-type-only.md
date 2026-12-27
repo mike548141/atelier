@@ -64,3 +64,5 @@
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TY5, the pins command —
         `skills/fleet/pins.md` points its report at the rule, and the closing block does
         already. Re-check owed, in a drain he orders.
+      - Already fixed, checked 2026-12-27 under 420/060 (approved 2026-12-15): TY6 — the ADR's
+        review line names the verdict and its state.

@@ -146,17 +146,17 @@ the worktree rule had existed since this doc was written yet never fired,
 because nothing told a session it was the second one. Good habits (small
 commits, pushed fast) were standing in for a rule with no firing condition.
 
-*Bearing:* a private child, 2026-08-18 (named here from 2026-08-22, PU-2, until
-`320/330` withdrew it) — a session staged two paths explicitly, read
-`git status`, committed, and destroyed a sibling's session-log entry that had been
-sitting in the index before it opened. It diagnosed the cause correctly and then
-reached for this rule **through its floor block's compression of it** — *read
-the staged hunk headers* — and concluded the rule had a gap. It did: the command
-the house then prescribed printed no path (corrected 2026-08-22, PU-1). The
-session wrote a local duplicate marked owed upstream; what it owed was that
-finding, filed by the route in `PROPAGATION.md` § *Pointing up*. The block's
-phrase and its pointer (which named § The channel, where this rule is not) were
-both corrected on that finding.
+*Bearing:* a private child, 2026-08-18 (named here from 2026-08-22, on the
+principal's ruling PU-2, until `320/330` withdrew it) — a session staged two
+paths explicitly, read `git status`, committed, and destroyed a sibling's
+session-log entry that had been sitting in the index before it opened. It
+diagnosed the cause correctly and then reached for this rule **through its floor
+block's compression of it** — *read the staged hunk headers* — and concluded the
+rule had a gap. It did: the command the house then prescribed printed no path
+(corrected 2026-08-22, PU-1). The session wrote a local duplicate marked owed
+upstream; what it owed was that finding, filed by the route in `PROPAGATION.md`
+§ *Pointing up*. The block's phrase and its pointer (which named § The channel,
+where this rule is not) were both corrected on that finding.
 
 ## The solo default — trunk-based, but "solo" is a conclusion, not an assumption
 

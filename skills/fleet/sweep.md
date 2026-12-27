@@ -122,7 +122,8 @@ words the one question to put first (board `210/750`).
    bump, dated gates, advisory, self-check commands, and greps for restatements
    the delta makes stale.
 3. **Own repo inline**: bump the orchestrator's repo yourself (read its delta
-   in full, re-copy the floor, record the bump in its own convention).
+   in full, move any text of the repo's own out of the old block, re-copy the
+   floor, record the bump in its own convention).
 4. **Write the jobs file** (`repo<TAB>label<TAB>prompt<TAB>KEY=VALUE...`):
    red CI and the nearest dated gates first. **Every label is unique in the
    file**: a label names one job's result (`results/<date>/<label>.md`), not

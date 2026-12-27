@@ -1197,7 +1197,8 @@ def cmd_floor(args) -> int:
             print(f"      {why[:240]}")
     print({0: "verbatim: every copy is word for word the floor at its pin.",
            1: "drift: a copy differs from the floor at its own pin. Re-copy it "
-              "from the canonical region; only the placeholder fills may differ.",
+              "from the canonical region; only the placeholder fills may differ. "
+              "Text of the repo's own inside the block moves below it, never deleted.",
            2: "no answer: at least one copy could not be compared. This is not a pass."}[code])
     return code
 

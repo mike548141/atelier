@@ -116,8 +116,11 @@ repo-specific onramp.
 (`320/370`, `320/620`; the house's choice, 2026-11-16). `<visibility check>` is
 the check that answers the question in that repo:
 `gh repo view <owner>/<name> --json visibility` where it has a GitHub remote;
-where it has none, `git remote` printing nothing (nothing of it is published),
-so the copy never names a check that cannot run there. It replaced a fixed
+where it has none, `git remote` printing nothing; where its remote is on another
+host, that host's own check. So the copy names a check that fits the repo. Each
+has a limit: `gh` must be installed and signed in, and fails loudly where it is
+not; an empty `git remote` speaks for this clone's settings, and not for a push
+made by address or a remote since removed. It replaced a fixed
 `gh repo view` command, which a repo with no remote could fill with nothing
 true. A child re-fills either slot in place when its fact changes (published,
 a remote added, renamed); the floor-copy check reads each fill out of the copy,
@@ -510,7 +513,8 @@ falsifies quietly.
 from options offered, so an answer and not a ruling in his words). atelier does
 not model a repo that consumes another's asset, nor repos that group by subject.
 Those relationships, where the estate records them at all, belong in the estate
-root's registry.
+root's registry: a list each estate keeps in its own private root, in its own
+form, which atelier does not define.
 
 ## Pointing up — reporting a doctrine problem to the house
 
@@ -702,9 +706,9 @@ Four steps, none of them large.
 
    **The same precedence reaches this doctrine's own prose** (`320/330`,
    2026-11-09; Mike's pick from options offered, so an answer and not a ruling
-   in his words, and it replaces PU-2's 2026-08-22 choice to name the filing
-   child). A worked example, bearing or instance in a public doctrine file
-   names no private child repo: it says "a private child" and keeps the
+   in his words, and it replaces the principal's ruling of 2026-08-22, PU-2, to
+   name the filing child). A worked example, bearing or instance in a public
+   doctrine file names no private child repo: it says "a private child" and keeps the
    narrative. A public child may be named. Not worked examples, and so outside
    this rule: an act done to a repo (a grant table, an adoption list, a pin
    bump), which `RECORD.md` § *The record is public* still allows, and the
@@ -908,7 +912,7 @@ says the upward one is.
 ### The instance
 
 A private child, 2026-08-18. (This text named the repo from 2026-08-22, on
-PU-2, whose grounds are in the verdict
+the principal's ruling PU-2, whose grounds are in the verdict
 `docs/reviews/2026-08-21-0820-pointing-up-cold.md`; it was withdrawn on
 2026-11-09, `320/330`, by rule 2 above.) A session staged two
 paths explicitly, committed, and destroyed a sibling's session-log entry that

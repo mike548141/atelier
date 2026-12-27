@@ -82,3 +82,23 @@
         Briefed 2026-11-29 by an Opus 5.5 subagent worker of headless brief-writer
         8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the 2026-11-30 drain; Fable-gated, it runs only
         in Mike's drain.
+      - Held 2026-12-27 under 420/060 (approved 2026-12-15): FB5 — *"and nowhere else"* is in
+        the floor block and its stamped copy, text every repo copies, so it waits for the
+        pin-bump batch.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FB6, `create.md`'s half — after
+        the remote step it says to read both visibility slots against what now exists and
+        re-fill any made false; the step 5 order itself was fixed before. Re-check owed, in a
+        drain he orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): FB6, the `AUTONOMY.md` half —
+        a line in the making-public list is a line in the list of what always comes to him
+        first, and FB4, open and his, is about that same text; the two settle together.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FB7 FB8 FB10 — the worker
+        prompt, the sweep page and the drift message of `pins.py` say a repo's own text moves
+        out of the block and is never deleted; `PROPAGATION.md` states the limit of each
+        visibility check and what a remote on another host uses; tests assert drift in the
+        two-line form (a dropped Verify line, an empty fill, a fill past the bound, a reworded
+        literal). Re-check owed, in a drain he orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): FB9 — it reproduces, and it
+        is a choice. Reading a fill past its first full stop means accepting more of a child's
+        text as a fill, which widens the hole FB3 names (a fill that negates the check reads as
+        identical), and FB3 is his. The present failure is loud and names the line.
