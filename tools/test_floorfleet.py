@@ -2217,7 +2217,9 @@ class RuledOffTest(unittest.TestCase):
         self.assertIn("⏸️ run:ruled-off", out)
         self.assertIn("(actions-off)", out)
         self.assertIn("ruled 2026-01-15, review by 2026-06-30", out)
-        self.assertIn("RULED OFF", out)
+        self.assertIn("DECLARED RULED OFF", out)
+        self.assertIn("not checked here", out)       # CO1: the child's word
+        self.assertNotIn("by the principal's dated ruling", out)
         self.assertNotIn("✅ run:", out)
         self.assertNotIn("NOT PROVEN GREEN", out)
 
@@ -2244,16 +2246,49 @@ class RuledOffTest(unittest.TestCase):
         out = self._board(self._row(both, state="absent", run="unregistered"))
         self.assertNotIn("NOT running atelier's floor", out)
         self.assertIn("0 of 1 children call atelier's floor", out)
-        self.assertIn("1 repo(s) RULED OFF", out)
+        self.assertIn("1 repo(s) DECLARED RULED OFF", out)
         self.assertIn("kid: absent, unregistered — ruled 2026-01-15", out)
+
+    def test_a_dead_declaration_on_a_passing_row_is_not_marked_red(self):
+        # CO4 (160/2050): the row is green and exits 0, so the line says so.
+        for raw in ({**self.DECL, "ruled": "soon"},
+                    {**self.DECL, "review-by": "2026-02-27"}):
+            with self.subTest(raw=raw):
+                out = self._board(self._row(raw, run="passing"))
+                self.assertIn("🟡 ci-off", out)
+                self.assertNotIn("🔴", out)
+                self.assertNotIn("red again until", out)
+
+    def test_a_failed_read_is_never_a_state_a_declaration_covers(self):
+        # CO3 (160/2050): both read as a coverable state.
+        self.assertEqual(floorfleet.classify_run(None, "active", None, None, False)[0],
+                         "unknown")
+        self.assertEqual(floorfleet.classify_run(None, "active", None, None, True)[0],
+                         "no-runs")
+        cfg = json.dumps({"ci-off": {**self.DECL, "covers": ["absent"]}})
+        for unread, state in ((True, "unknown"), (False, "absent")):
+            with self.subTest(unread=unread), tempfile.TemporaryDirectory() as td, \
+                    mock.patch.object(floorfleet, "_read_remote",
+                                      side_effect=lambda _c, rel: cfg if rel ==
+                                      floorfleet.CONFIG_PATH else None), \
+                    mock.patch.object(floorfleet, "_floor_unread", return_value=unread):
+                row = floorfleet.evaluate(Path(td), remote=True)
+                self.assertEqual(row.state, state)
+                self.assertEqual(row.ruled_off, not unread)
+
+    def test_a_long_why_is_cut_with_its_length(self):
+        out = self._board(self._row({**self.DECL, "why": "z" * 5000}))
+        self.assertIn("(5000 characters)", out)
+        self.assertNotIn("z" * 400, out)
 
     def test_a_hostile_why_is_neutralised_on_the_way_in(self):
         with tempfile.TemporaryDirectory() as td:
             (Path(td) / floorfleet.CONFIG_PATH).write_text(json.dumps(
-                {"ci-off": {**self.DECL, "why": "off\x1b[2Jby ruling"}}))
+                {"ci-off": {**self.DECL, "why": "off\x1b[2Jby\u2028ruling"}}))
             info = floorfleet._read_declarations(
                 Path(td), floorfleet._read_local, "wired", "d")
         self.assertNotIn("\x1b", info.ci_off_detail)
+        self.assertNotIn("\u2028", info.ci_off_detail)
         self.assertEqual(info.ci_off, "ruled-off")
 
     # -- end to end: the file, the plane, the exit code ---------------------
@@ -2284,6 +2319,7 @@ class RuledOffTest(unittest.TestCase):
             with mock.patch.object(floorfleet, "_read_remote",
                                    side_effect=lambda c, rel: files.get(rel)), \
                  mock.patch.object(floorfleet, "read_run", side_effect=run), \
+                 mock.patch.object(floorfleet, "_floor_unread", return_value=False), \
                  mock.patch.object(floorfleet, "read_boundary",
                                    return_value=("green", "ok")), \
                  contextlib.redirect_stdout(out):

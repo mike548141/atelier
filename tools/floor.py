@@ -406,7 +406,7 @@ DISABLED_BARRED_FROM: dict[str, datetime.date] = {
 # C1 included per FR3 (ruled 2026-08-23): U+009B is a one-character CSI alias
 # xterm-lineage terminals honour even in UTF-8 mode, so a C0-only strip left
 # the exact repaint C1F3 closed reachable through one byte.
-CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 # The bidi override and isolate set (U+202A-202E, U+2066-2069), which can
 # visually reorder a printed line. ESCAPED to a visible `<U+XXXX>`, not dropped
 # (Mike's pick, 2026-11-09, from options offered, board item 020/350): unlike a
@@ -2057,7 +2057,8 @@ def _days_over(review_by: str, today: str) -> str:
 
 
 def strip_controls(value: object) -> object:
-    """Remove control characters (C0, DEL and C1) from every string in a parsed
+    """Remove control characters (C0, DEL, C1 and the two Unicode line and
+    paragraph separators) from every string in a parsed
     config document — keys and values, at any depth. Bidi override and isolate
     characters are not removed but ESCAPED to a visible `<U+XXXX>` (see
     `BIDI_CHARS_RE`; 020/350).

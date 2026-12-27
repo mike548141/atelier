@@ -74,3 +74,27 @@
       `CO1` and `CO2` first (they decide whether a child-written declaration is an acceptable
       carrier at all); fixes, once ruled, go to a build session that is not an author
       (3649656e and what it started).
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CO1 — the wording half: the
+        board says DECLARED RULED OFF, that each repo's own file says so and that it is not
+        checked, and quotes the `why` as what the child cites. Checking a declaration
+        against a list the principal holds is left as his choice. Re-check owed, in a drain
+        he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CO3 — a run listing or a
+        `floor.yml` that could not be read is `unknown`, which no declaration covers, where
+        it read `no-runs` or `absent`. Both were red before and are red now; only a row
+        already holding a declaration for that state changes, and at the 2026-12-06 review
+        no child held one. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CO4 CO6 CO7 CO8 CO9 CO10
+        CO11 — a dead declaration on a passing row is marked 🟡, since nothing there is red,
+        and the parent's ignored one likewise; the docs give the UTC date rule, what the
+        local plane reads, that a public repo or log cites a ruling and does not quote it,
+        and the command that checks a declaration as it is written; U+2028 and U+2029 are
+        dropped from a child's config and a long `why` is cut with its length; the fleet
+        sweep counts a ruled-off repo apart. Re-check owed, in a drain he orders.
+      - Held 2026-12-27 under 420/060 (approved 2026-12-15): CO5, and the template halves of
+        CO6 and CO8 — the text is in the adopter's CONTRIBUTING template, which children
+        copy, so it waits for the pin-bump batch.
+      - No change 2026-12-27 under 420/060 (approved 2026-12-15): CO12 — the pass has run
+        and its brief-writer kept the questions from the reviewer, so the line in this
+        pointer stays as the record of what was queued; the rule it missed (`REVIEW.md` rule
+        4) already says refs only.

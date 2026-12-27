@@ -3439,7 +3439,7 @@ the ruling in its own `.atelier-floor.json`:
 ```json
 {
   "ci-off": {
-    "why": "Actions off on the principal's ruling of YYYY-MM-DD: \"<his words>\"",
+    "why": "Actions off on the principal's ruling of YYYY-MM-DD, recorded at <where>",
     "ruled": "YYYY-MM-DD",
     "review-by": "YYYY-MM-DD",
     "covers": ["actions-off", "no-runs"]
@@ -3447,15 +3447,18 @@ the ruling in its own `.atelier-floor.json`:
 }
 ```
 
-- **All four keys are required, and no others are allowed.** `why` quotes or
-  cites the ruling. `ruled` is the ruling's date and may not be in the future;
+- **All four keys are required, and no others are allowed.** `why` cites the
+  ruling, or quotes it where neither the repo nor the log of the job that prints
+  this board is public. `ruled` is the ruling's UTC date and may not be in the
+  future by that clock;
   `review-by` is a real date on or after it.
 - **`covers` names states, and only the not-running ones**: `absent`,
   `actions-off`, `no-runs`, `unregistered`. Name every state the repo reads: a
   repo with no workflow at all reads `absent` and `unregistered`, and without
   the Administration permission a repo-level Actions switch reads as `no-runs`.
 - **On the board** the row reads `⏸️ run:ruled-off (actions-off)` with both
-  dates and is listed under *RULED OFF*; `--check` does not red on it and
+  dates and is listed under *DECLARED RULED OFF*, because the tool reads the
+  child's own word and cannot check that a ruling exists; `--check` does not red on it and
   `--json` carries `ruled_off: true` and the `ci_off_*` fields. It is never ✅.
 - **It fails closed.** No declaration, a malformed one, or a passed
   `review-by` (🔴, with the days over) leaves the row exactly as red as it was.
@@ -3464,7 +3467,12 @@ the ruling in its own `.atelier-floor.json`:
   covered. The parent cannot rule itself off its own board.
 - **How it is read.** From the same file and the same plane as the rest of the
   row, so under `--from-github` it comes through the contents API and needs no
-  workflow. `floor.py` ignores the key: no check runs differently. Tests:
+  workflow. A bare local run reads the working tree, committed or not, while
+  `--status` reads the default branch, so use `--remote` to read both from there.
+  A `floor.yml` or a run listing that could not be read is `unknown`, which no
+  declaration covers. `floor.py` ignores the key: no check runs differently, and
+  a mistake in it shows only on the board, so check one as you write it with
+  `python3 <atelier>/tools/floorfleet.py --child .`. Tests:
   `tools/test_floorfleet.py` `RuledOffTest`.
 
 ## `flipcheck.py` — a read-only report of the pre-flip platform settings (`260/130`)

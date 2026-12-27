@@ -73,9 +73,11 @@ RULED OFF — a child whose CI is off by the principal's ruling (320/1010)
   ruled-off  ⏸️  a valid, in-date declaration covers every red on the row: the
              board shows the ruling's date and the review date, and `--check`
              does not red on it. Never ✅: the floor is still not running.
+             The board says DECLARED: this tool reads the child's own word and
+             has no way to check that the principal ruled it.
   It fails closed. No declaration, a malformed one (an unknown key, no `why`,
   a `ruled` or `review-by` that is not a real date, a ruling dated in the
-  future, a review date before the ruling, an empty `covers`), or one whose
+  future (by the UTC date, as every date at rest is), a review date before the ruling, an empty `covers`), or one whose
   `review-by` has passed (🔴, with how long) leaves the row exactly as red as
   it was. `covers` takes only the four not-running states above, and a state
   the row reads that `covers` does not name stays red. `failing`, `behind`,
@@ -84,6 +86,11 @@ RULED OFF — a child whose CI is off by the principal's ruling (320/1010)
   `vendored` is a stale copy that does run. Without the Administration
   permission a repo-level switch reads as `no-runs`, so a ruling that turned
   Actions off names both. The parent can never be ruled off its own board.
+  A run listing or a `floor.yml` this tool could not read is `unknown`, never
+  `no-runs` or `absent`, so a failed read cannot be excused. On the local plane
+  the declaration is the working tree's, committed or not, while `--status`
+  still reads GitHub's default branch; `--remote` and `--from-github` read both
+  from there.
 
 PARENT BOUNDARY — atelier's OWN main-branch protection, not a child's (AP1;
 board item 115/180; the boundary as ADR 0008's 2026-10-16 and 2026-12-20
@@ -695,6 +702,9 @@ def classify_run(enabled: bool | None, wf_state: str | None,
         why = ("switched off by hand" if wf_state == "disabled_manually"
                else "auto-disabled by GitHub for repository inactivity")
         return ("actions-off", f"the floor workflow is disabled — {why}")
+    if latest is None and not runs_readable:
+        # Not "never ran": nobody read whether it did (160/2050 CO3).
+        return ("unknown", "could not read this workflow's runs")
     if latest is None:
         # The inferential half of the Actions-off signal, and the reason this
         # tool does not need the Administration permission to close B3: a floor
@@ -1684,11 +1694,21 @@ def unreadable_row(slug: str, status: bool = False) -> ChildFloor:
     return row
 
 
+def _floor_unread(child: Path) -> bool:
+    """Did the default branch's `floor.yml` fail to read, rather than not exist?"""
+    slug = _slug(child)
+    return slug is None or _read_remote_slug_result(slug, FLOOR_PATH)[0] == READ_FAILED
+
+
 def evaluate(child: Path, remote: bool, status: bool = False) -> ChildFloor:
     read = _read_remote if remote else _read_local
     state, detail = classify(read(child, FLOOR_PATH))
     info = _read_declarations(child, read, state, detail)
     info.workflow = "floor.yml"
+    if remote and state == "absent" and info.ci_off == "ruled-off" and _floor_unread(child):
+        # The one row where "absent" can be excused, so a read that failed must
+        # not pass for it (160/2050 CO3). Every other row is red either way.
+        info.state, info.detail = "unknown", "could not read this repo's floor.yml"
     if status:
         info.run, info.run_detail, info.run_authority = \
             read_run(child, info.workflow)
@@ -1726,6 +1746,11 @@ BOUNDARY_ICON = {"green": "✅", "red": "🛑", "unknown": "⚠️"}
 RULED_OFF_ICON = "⏸️"
 
 
+def _cut(text: str, limit: int = 300) -> str:
+    """Child-written text for one board line, cut with its length named."""
+    return text if len(text) <= limit else f"{text[:limit]}… ({len(text)} characters)"
+
+
 def _ci_off_line(i: ChildFloor, today: str) -> str:
     """The board line for a row's `ci-off` declaration (320/1010), or "" when
     it declares none. Says, every time, whether the declaration is covering
@@ -1734,27 +1759,32 @@ def _ci_off_line(i: ChildFloor, today: str) -> str:
         return ""
     dates = f"ruled {i.ci_off_ruled}, review by {i.ci_off_review_by}"
     if i.is_parent:
-        return ("🔴 ci-off on the parent is ignored — the repo that ships the "
+        return ("🟡 ci-off on the parent is ignored — the repo that ships the "
                 "floor is never ruled off its own board")
+    # A declaration that counts for nothing is red only where the row is, so the
+    # mark and the exit status agree (160/2050 CO4).
+    mark = "🔴" if i.red_states else "🟡"
+    why = _cut(i.ci_off_detail)
     if i.ci_off == "invalid":
-        return (f"🔴 ci-off declaration INVALID — {i.ci_off_detail}; it "
+        return (f"{mark} ci-off declaration INVALID — {why}; it "
                 "covers nothing, so this row reads as it would without one")
     if i.ci_off == "expired":
-        return (f"🔴 ci-off EXPIRED {i.ci_off_review_by} "
+        then = ("red again until it is re-ruled" if i.red_states else
+                "nothing on this row is red, so remove it or have it re-ruled")
+        return (f"{mark} ci-off EXPIRED {i.ci_off_review_by} "
                 f"({_days_over(i.ci_off_review_by, today)}) — the ruling of "
-                f"{i.ci_off_ruled} is due for review; red again until it is "
-                f"re-ruled — {i.ci_off_detail}")
+                f"{i.ci_off_ruled} is due for review; {then} — {why}")
     covers = ", ".join(i.ci_off_covers)
     uncovered = [s for s in i.red_states if s not in i.ci_off_covers]
     if uncovered:
-        why = ("a declaration covers only " + ", ".join(CI_OFF_COVERABLE)
-               if any(s not in CI_OFF_COVERABLE for s in uncovered) else
-               "add it to `covers` only if the ruling says so")
+        then = ("a declaration covers only " + ", ".join(CI_OFF_COVERABLE)
+                if any(s not in CI_OFF_COVERABLE for s in uncovered) else
+                "add it to `covers` only if the ruling says so")
         return (f"🔴 ci-off ({dates}) covers {covers}, not "
-                f"{', '.join(uncovered)} — {why}")
+                f"{', '.join(uncovered)} — {then}")
     if i.ruled_off:
-        return (f"{RULED_OFF_ICON} ci-off: RULED OFF ({dates}), covers "
-                f"{covers} — {i.ci_off_detail}")
+        return (f"{RULED_OFF_ICON} ci-off: DECLARED RULED OFF ({dates}), covers "
+                f"{covers} — it cites: {why}")
     if i.run == "passing":
         return (f"🟡 ci-off declared ({dates}) but the floor ran and passed — "
                 "nothing is off; remove the declaration")
@@ -1993,9 +2023,10 @@ def render(infos: list[ChildFloor], remote: bool, status: bool = False,
     ruled = [i for i in infos if i.ruled_off]
     if ruled:
         lines.append("")
-        lines.append(f"  {RULED_OFF_ICON}  {len(ruled)} repo(s) RULED OFF — CI "
-                     "is not running, by the principal's dated ruling; not red")
-        lines.append("     until the review date, then red again:")
+        lines.append(f"  {RULED_OFF_ICON}  {len(ruled)} repo(s) DECLARED RULED OFF — "
+                     "CI is not running, and each repo's own file says the")
+        lines.append("     principal ruled it (not checked here); not red until "
+                     "the review date, then red again:")
         for i in ruled:
             lines.append(f"    - {i.name}: {', '.join(i.red_states)} — ruled "
                          f"{i.ci_off_ruled}, review by {i.ci_off_review_by}")

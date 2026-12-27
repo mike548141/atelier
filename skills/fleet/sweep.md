@@ -20,7 +20,8 @@ list in the rulings file; that file wins.
 1. **Pin current**: the atelier pin is origin/main's, and the floor copy is
    identical (`tools/pins.py` says `current` and `identical`).
 2. **CI green at the pushed head**, read from the CI runs, never from a
-   worker's account.
+   worker's account. A repo whose own `ci-off` declaration `floorfleet` shows as
+   ruled off, in date, is counted apart: neither green nor work for the sweep.
 3. **Conformance**: every mandatory item and dated obligation in the doctrine
    delta since the repo's old pin is applied.
    The board's state lines are counted per child by rule (step 6e), and what
