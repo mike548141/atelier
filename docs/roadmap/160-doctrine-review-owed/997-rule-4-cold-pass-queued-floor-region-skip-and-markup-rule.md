@@ -49,3 +49,10 @@
       surfaces; FK2 with a printed `TOOL_MARKUP_BLOCKS_FROM` date; FK7–FK9
       record only). Routing: a fix session in atelier once ruled; any re-pass
       only if he asks.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FK4 FK5 FK6 FK8 — the stamp
+        pattern reads a long run of spaces in linear time in `stampscan` and `pathscan`,
+        capturing what it captured before; `conflictscan` says its two opening shapes are a
+        precaution with no incident on record, and the nearest closing tags it does not flag are
+        pinned; a test holds what the floor skip hides to the one known path; the skip's
+        docstring names the file-name convention it rests on. Re-check owed, in a drain he
+        orders.

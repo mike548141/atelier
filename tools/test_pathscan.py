@@ -1453,6 +1453,18 @@ class FloorRegionSkipped(unittest.TestCase):
         self.assertEqual(stampscan.FLOOR_SOURCE, ps.FLOOR_SOURCE)
         self.assertEqual(stampscan.FLOOR_REGION, ps.FLOOR_REGION)
 
+    def test_what_the_skip_hides_in_the_real_floor_is_the_one_known_path(self):
+        """FK6 (160/997): the skip covers the whole region, so the next path the
+        floor names is hidden in every child too. This fails until somebody has
+        looked at it: a path a child should hold must not be hidden."""
+        import stampscan
+        source = Path(__file__).resolve().parent.parent / ps.FLOOR_SOURCE
+        region = stampscan.extract_region(source.read_text(encoding="utf-8"),
+                                          ps.FLOOR_REGION)
+        hidden = ps.scan_text(self.tmp / "CLAUDE.md", self.tmp,
+                              "\n".join(region), skip_floor=False)
+        self.assertEqual({"method/TOOLBOX.md"}, {f.target for f in hidden})
+
     def test_whole_tree_scan_applies_it_end_to_end(self):
         (self.tmp / "CLAUDE.md").write_text(self._child())
         (self.tmp / "NOTES.md").write_text("see `method/TOOLBOX.md`\n")
