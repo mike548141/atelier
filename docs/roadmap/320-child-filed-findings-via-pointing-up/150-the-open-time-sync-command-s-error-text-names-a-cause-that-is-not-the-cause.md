@@ -1,4 +1,4 @@
-- [~] 🤔 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **CANDIDATE HOUSE RULE — the prescribed open-time sync command can fail
+- [x] 🤔 **CANDIDATE HOUSE RULE — the prescribed open-time sync command can fail
       spuriously under concurrency, and its error text names a cause that is
       not the cause** — handed up over the cross-session channel, 2026-09-12
       (`PROPAGATION.md` § *Pointing up*, filing shape 2 — the sending session
@@ -58,3 +58,29 @@
         shape 2's own caveat) — this item is that landing. Owed next: a
         `FETCH_HEAD` capture at the moment of a live failure, from whichever
         session hits this again, before the hypothesis can move past 🤔.
+  - ✅ **Proven and closed 2026-12-27** (queue run 79165f65). Reproduced on demand, git
+        2.50.1, in throwaway repos. **The reproduction:** a bare origin with `main` and 20
+        other branches, one clone on `main` with the default configuration; start
+        `git pull --rebase --autostash` and a second fetch in that clone together, wait for
+        both, read `.git/FETCH_HEAD`. Rounds that failed with exactly `fatal: Cannot rebase
+        onto multiple branches`:
+
+        | Second command, same clone | Rounds | Failed |
+        |---|---|---|
+        | none (control) | 5 | 0 |
+        | the same pull | 30 | 30 |
+        | plain `git fetch` | 35 | 35 |
+        | `git fetch origin <another branch>` | 10 | 10 |
+        | the same pull, in a linked worktree of the clone | 10 | 0 |
+
+        Each fetch empties `FETCH_HEAD` when it starts and appends its line when it ends, so
+        two that overlap leave two lines without `not-for-merge`, and the rebase refuses
+        both. Some rounds slowed the server by 0.3 s to widen the overlap; the ones with no
+        delay failed as often. **The retry question:** one more pull cleared it in all 75
+        failed rounds; the five of them run with an uncommitted edit left the edit in place
+        and no stash behind. **One correction:** the exposure is not every sibling session. A
+        linked worktree has its own `FETCH_HEAD`, so only sessions or tools fetching in the
+        *same* checkout meet it. `CONCURRENCY.md` § *The trigger* now carries it as a third
+        shared surface, with one retry as the remedy. The open boxes above are the hand-up as
+        it was filed; this note answers them. review: not warranted — a failed pull
+        changes nothing, and the text sends a reader to look before retrying.

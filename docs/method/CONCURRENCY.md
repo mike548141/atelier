@@ -132,6 +132,14 @@ clean tree) is the first; these two come on top of it. Neither shows in
   Before touching anything in that state, verify each peer commit is already
   reachable from the integration branch, and back any autostash out to a file
   before aborting.
+- **So is `FETCH_HEAD`, and its error names the wrong cause.** When a pull stops
+  with `fatal: Cannot rebase onto multiple branches`, another fetch ran in the
+  same checkout at the same moment: each adds its line to one file, and the pull
+  finds two. The repo's remote and branch settings are right, so leave them
+  alone. Read `.git/FETCH_HEAD`: more than one line without `not-for-merge`
+  confirms it. Then pull once more; a second failure has another cause. A linked
+  worktree has its own `FETCH_HEAD` and does not meet this. (Reproduced
+  2026-12-27, git 2.50.1, `320/150`.)
 
 And **a clean status seconds ago is not a clean status now.** With several
 sessions live the window is minutes, so the check belongs in the same breath as
