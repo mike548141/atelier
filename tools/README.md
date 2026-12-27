@@ -3895,7 +3895,10 @@ value that is not an absolute directory is reported on stderr and ignored.
 
 **What it does not do**, named: it resolves references for the tools. The
 floor's drift check is not keyed to it: that command finds the parent through
-the hooks' tools setting instead, which names atelier itself (`320/180`). And it
+the hooks' tools setting instead (`320/180`). That setting names atelier's own
+checkout where the scaffold wrote it. Where `/atelier:repo hook` wrote it, it
+names the installed plugin's copy, which need not be in a git repository; the
+drift check then fails and gives no result, while the hook still works. And it
 cannot land anything on a host with no parent checkout at all (`320/660`'s
 addendum).
 
