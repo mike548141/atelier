@@ -83,10 +83,10 @@
       | a commit in this clone that is not on `origin/main` (dead) | 63 |
       | a session id | 222 |
       | a commit in another repo | 52 |
-      | found nowhere here: test strings, agent ids, other projects' pins, and about six that look like lost commits | 35 |
+      | found nowhere here: test strings, agent ids, other projects' pins, commits in throwaway repos, and three lost commits | 35 |
       | a checksum, a pin or a blob | 8 |
 
-      So 63 of 1,980 commit citations are dead, **3.2%**, or about 3.5% with the six.
+      So 63 of 1,980 commit citations are dead, **3.2%**, or 3.3% with the three lost ones.
       **Where.** 59 of the 63 are in review records, the rest in session records; none is in
       a decision record or in `docs/method/`. 26 say in the text that the hash is local or
       what it landed as. 32 are one habit: a reviewer naming the local commit of its first
@@ -94,8 +94,8 @@
       subject on `main`, so a reader can still find the work.
       **Since the rule landed (2026-12-14): 166 commits cited for the first time, none dead**,
       a full review drain among them.
-      **Why no check.** The rule is holding, a dead hash has cost a reader a search and
-      nothing more, and a check could not tell a careless citation from one that names a
+      **Why no check.** The rule is holding, the cost of a dead hash is a reader's
+      search for the same subject on `main`, and a check could not tell a careless citation from one that names a
       lost commit on purpose. Reopen this if a dead hash turns up in a decision record or in
       doctrine, or if one written after 2026-12-14 misleads a reader. The old ones stay as
       written: they are records.
