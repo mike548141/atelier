@@ -385,7 +385,7 @@ paying.*
   fleet's shared library for knowledge, as that module is within its tool. The
   grounding is uneven and stated: the up and down flows are practised, atelier
   itself being extracted mostly from one child; the lateral route is the
-  youngest, written 2026-11-09.
+  youngest, written 2026-11-08.
 
 **The discipline — not a licence to gold-plate.** The payback comes from *real*
 recurrence or a *real* avoided class of work, never an imagined future need. The

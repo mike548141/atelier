@@ -1054,7 +1054,9 @@ working directory either: a store the reviewer is not given still reaches it as
 the harness's inherited cwd (observed, `160/380` reconcile). The 2026-09-25
 batch held twenty siblings in the scratchpad and moved them out on reading this
 finding. The arrangement is still not a partition on a same-user machine;
-`REVIEW.md` rule 1 says what it is.
+`REVIEW.md` rule 1 says what it is. Reviewers who share one worktree also meet
+each other's uncommitted work through a pending-changes scanner; lens 4 there
+says when to run one.
 
 It is a prompt obligation rather than a mechanism because the scratch path is
 the harness's to allocate, not this repo's. **The rule is spent when the

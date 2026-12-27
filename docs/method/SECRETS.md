@@ -82,10 +82,14 @@ tracked debt is not the only honest answer. In Mike's words, captured
 2026-08-03: *"delete the credential entirely and make its rebuild cheap,
 automated and tested"*. The credential is minted for the run and deleted after,
 so between uses it does not exist. What stays durable is the procedure to mint,
-which is the enabling property above taken to its end. The rung sits below the
-triad, because a platform's JIT or short-lived grant is better where one is
-offered, and above a standing credential, because the holder then achieves what
-the vendor does not grant.
+which is the enabling property above taken to its end. The rung stands in for
+the triad's just-in-time and short-lived members and sits below them (least
+privilege still applies to what is minted), because a platform's JIT or
+short-lived grant is better where one is offered, and above a standing
+credential, because the holder then achieves what the vendor does not grant. The
+tested path mints under the one-off approval that `PRINCIPLES.md` §5 puts on a
+regenerating path, not under a fresh one each run; minting by hand is still a
+secrets stop (`AUTONOMY.md` § *Always confirm*).
 
 **This is a one-case claim.** One child repo's backup tool, on a platform whose
 delegation grant is standing-only, deletes the credential after each run and
@@ -94,8 +98,8 @@ that follow are reasoned from it. An untested rebuild trades a
 standing-credential risk for an outage risk, so *tested* is a condition of the
 rung. The rebuild path itself authenticates with something: deleting the leaf
 is progress, the minting credential still stands and stays a tracked debt, and
-the rotation cadence below then bounds that credential, since a deleted one has
-no exposure window left to bound. How often an idle rebuild must be rehearsed,
+the rotation cadence below then bounds that credential, since the minted one is
+exposed for one run at most. How often an idle rebuild must be rehearsed,
 and how rare is rare enough before mint-per-use is simply JIT, are open until a
 second instance.
 

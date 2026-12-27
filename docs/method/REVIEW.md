@@ -401,9 +401,10 @@ Not just "are there bugs". A real review runs all four:
    orchestrated batch of reviewers sharing one worktree. `/security-review`
    reads the session's pending diff, not a path it is aimed at, and in a
    worktree shared by concurrent sessions "pending" means every session's
-   uncommitted work. Three reviewers in one batch (2026-08-15, the SL2 channel
+   uncommitted work. Two reviewers in one batch (2026-08-15, the SL2 channel
    class), each told to aim it at its own scratch clone, each scanned the
-   shared tree and were shown another pass's brief and deferred sibling. So in
+   shared tree and were shown another pass's brief and deferred sibling; a third
+   met another pass's material there and ran nothing. So in
    that shape the path argument aims at nothing: run the scanner only where
    the worktree is verifiably clean at the moment of aiming, else discharge it
    in one line with grounds, and disclose any exposure in the verdict. Where
