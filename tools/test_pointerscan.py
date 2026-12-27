@@ -598,6 +598,27 @@ class QueueStateTest(unittest.TestCase):
                 "      - the cycle CLOSES on this pass (no MAJOR)\n")
         self.assertEqual(dets(text), ["state"])
 
+    def test_landing_stamps_in_the_houses_other_spellings(self):
+        """160/690 PO5: each of these was silent beside a queued glyph."""
+        head = (f"- {Q} **Rule-4 cold pass queued: x.** Delta: y, the commit "
+                "that closes `999/001`.\n      - ")
+        for said in ("The pass RAN on 2026-09-26.", "The review ran 2026-09-26.",
+                     "the cycle stays open", "the cycle closes on this pass",
+                     "the cycle is OPEN"):
+            with self.subTest(said=said):
+                self.assertEqual(["state"], dets(head + said + "\n"))
+        self.assertEqual([], dets(head + "one pass per review cycle.\n"))
+
+    def test_the_older_landing_words_count_for_an_unglyphed_item(self):
+        """160/690 PO7: detector 2 read these as a review that had run and
+        the unglyphed detector did not."""
+        for said in ("REVIEWED 2026-09-26, findings below.",
+                     "Taken; the verdict is below."):
+            text = ("- [ ] 🎯 **Rule-4 cold pass queued: x.** Delta: y, the "
+                    f"commit that closes `999/001`.\n      - {said}\n")
+            with self.subTest(said=said):
+                self.assertEqual([], [r for r in reasons(text, "state")])
+
     def test_a_claimed_pass_still_running_is_not_landed(self):
         """A taken pointer keeps its glyph while the pass runs; a claim stamp
         is not a verdict."""

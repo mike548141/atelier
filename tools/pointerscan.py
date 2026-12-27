@@ -29,7 +29,9 @@ Four things go wrong with a pointer, and one parse answers all of them:
      wearing the glyph (27 items on 2026-10-03, a session reported "20 queued"
      when none were), and a queued review written as an ordinary open item
      (a re-review on 2026-10-05), which a glyph count misses. Measured over
-     every item version the split board has held (768): the first fires on
+     every item version the split board has held (768; the script and the unit
+     were not kept, and a cold pass on 2026-10-17 re-drove it over the 809
+     distinct item-file versions and got the same items): the first fires on
      exactly the 27 items one commit later proved against their verdicts — on
      no other item — including earlier versions of four of them that were
      either already stale or carried a further pass queued inside the landed
@@ -425,13 +427,16 @@ _RESOLVED = re.compile(r"\*\*taken\*\*"
 # ran 2026-08-05"). Deliberately NOT `_REVIEWED`: a pointer queuing a further
 # pass links the verdicts before it, so a verdict link is provenance, not
 # landing. A dated RAN stamp or a stated cycle outcome is the item speaking
-# about its own pass. The date ends on a not-a-digit lookahead, never `\b`: an
+# about its own pass; a stamp in lower case, or with "on", is the same stamp
+# (160/690 PO5). The date ends on a not-a-digit lookahead, never `\b`: an
 # ISO 8601 stamp with a time ("RAN 2026-11-15T20:40Z") has no word boundary
 # between the day and the `T` (board 115/400).
 _LANDED = re.compile(
-    r"\bRAN\s+\d{4}-\d{2}-\d{2}(?!\d)"
-    r"|(?i:\bpass(?:es)?\s+ran\s+\d{4}-\d{2}-\d{2}(?!\d))"
-    r"|\bcycle\s+(?:CLOSED|CLOSES|stays\s+OPEN)\b")
+    r"\bRAN\s+(?:on\s+)?\d{4}-\d{2}-\d{2}(?!\d)"
+    r"|(?i:\b(?:pass(?:es)?|review)\s+ran\s+(?:on\s+)?\d{4}-\d{2}-\d{2}(?!\d))"
+    r"|(?i:\bcycle\s+(?:closed|closes|(?:stays|is)\s+open)\b)")
+# A review recorded as done in the words the older closes used.
+_REVIEWED_STAMP = re.compile(r"\bREVIEWED\s+\d{4}-\d{2}-\d{2}(?!\d)")
 # The state line's own title claiming a queued or owed pass — the words a
 # pointer's title carries ("Rule-4 cold pass queued: …", "Rule-4 review
 # queued (tier: …)", "Rule-4 cold pass owed on …").
@@ -953,8 +958,11 @@ def landed_findings(marker: str, body: str) -> list[str]:
     line, so a landed pointer always presents its glyph first and its verdict
     after, the exact layout the order rule reads as healthy (130/010, probed
     2026-08-18). What makes this precise instead is the evidence: a dated RAN
-    stamp or a stated cycle outcome, which a pointer queuing a further pass
-    has no reason to carry."""
+    stamp or a stated cycle outcome. THE RESIDUAL (160/690 PO6): a pointer
+    queuing a further pass that quotes the stamp of the one before it ("the
+    first pass RAN <date> and the cycle stays OPEN") is flagged while truly
+    queued. None had been written when this was measured; the allow-marker is
+    the way out."""
     if not queued_state(marker, body):
         return []
     if not _LANDED.search(strip_code(body)):
@@ -994,8 +1002,9 @@ def unmarked_findings(marker: str, body: str) -> list[str]:
     runs = _EMPH.findall(text)
     if not runs or not _TITLE_QUEUED.search(runs[0]):
         return []
-    if _LANDED.search(strip_code(body)):
-        return []
+    if (_LANDED.search(text) or _RESOLVED.search(text)
+            or _REVIEWED_STAMP.search(text)):
+        return []                      # run, in either vocabulary (PO7)
     return [_R_UNGLYPHED]
 
 

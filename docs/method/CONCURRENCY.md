@@ -420,7 +420,9 @@ and pushing the claim **before it does any work**:
 ```
 
 *(Once work is under way the claim line can also carry a resume breadcrumb —
-§ Surviving an interrupted session; here it is born as the bare claim.)*
+§ Surviving an interrupted session; here it is born as the bare claim. A claimed
+review pass keeps its `⏳`, as `- [~] ⏳ (claimed …) **title**`, so the review
+count still sees it: the board's legend.)*
 
 **What a claim does not say is which files, and that is the gap it leaves.**
 **File-disjointness is the unit of parallel safety, not item-disjointness:** two
