@@ -124,9 +124,9 @@ wording was the author's derivation rather than a recorded ruling, and that
 under it the pause-and-re-brief and act-now readings diverged at exactly this
 point — the one case where the difference is unrecoverable.)
 
-But once the account has been offered — unprompted,
-plain, complete — the principal may **waive** it and decide on less: that waiver
-is his to give, and the agent's job is to *provide* the briefing, never to
+The duty is to offer the account, not to see it read. Once it has been offered —
+unprompted, plain, complete — the principal may **waive** it and decide on less:
+that waiver is his to give, and the agent's job is to *provide* the briefing, never to
 *refuse* the decision. The agent informs; it does not police the principal's
 diligence.
 

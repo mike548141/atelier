@@ -737,11 +737,12 @@ not govern anything, however firmly it was stated** (the principal's ruling,
 The shape is specific and it looks like diligence, which is why it survives. A
 session hits a real failure, reasons well about it, and states the rule it
 earned — in a commit message, in a session record, in a board item. All three
-are records. **Rule 2 bars a cold reviewer from reading records**, and no
-onramp loads them, so the rule reaches exactly the readers who already knew it
-and none of the sessions it was written to govern. It is not lost, and it is
-not live either. Two of the three recorded instances were found by a reviewer
-looking for something else.
+are records. **No record is read by every session it might govern:** an onramp
+loads the newest few session logs and the board's index, a board item is read by
+whoever takes it, and a cold reviewer is kept from the records of the work it is
+reading until its findings are written (`REVIEW.md` rule 2). So the rule reaches
+mostly the readers who already knew it, and not the sessions it was written to
+govern. It is not lost, and it is not live either.
 
 The test, applied when a session says *this is a rule we've now earned*: **name
 the surface a future session reads it on.** Doctrine, a tool's docstring, a

@@ -286,7 +286,10 @@ governing who may spawn it:
    **forms no finding and writes no severity**, and the arrangement is
    **disclosed in the claim, in the queue pointer and in the verdict's
    provenance** — before the findings, where a reader meets it rather than
-   discovers it. Absent either, the stop clause above applies unchanged.
+   discovers it. Absent either, the stop clause above applies unchanged. This
+   orchestrator is a review pass's. The seat of the same name in a queue run
+   judges work at merge and keeps its own tier rule (`ECONOMICS.md` § *The
+   orchestrated-run tier split*); a session that holds both meets both.
    The first condition is checkable only if what the orchestrator told the
    reviewer is in the record, so the **reviewer** puts it in the verdict's
    provenance: the spawn prompt, the barred-set choice and the release message,

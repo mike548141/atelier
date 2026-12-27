@@ -41,7 +41,9 @@ ruling set. Commit messages are the same rule at the change level: a why-dense
 body, so the history reads as reasoning, not a diff narration. (This scales up
 the same way: an ADR is a why that outgrew a comment; a doctrine doc is a why
 that generalised. Which register it belongs in is decided by who must find it —
-the reader at the site gets the comment, the re-litigator gets the ADR.)
+the reader at the site gets the comment, the re-litigator gets the ADR.) A
+commit message is not where a *rule* goes: one stated only there governs nobody
+(`GUARDS.md` § *A rule with no home is not a rule*).
 
 *(Added 2026-07-10, review B10 — `build/REPO-STANDARD.md` pointed here for this
 rule before it was written down; the practice long predates the paragraph.)*
@@ -340,19 +342,18 @@ into the record beside the approval, and each one becomes a check the build has
 to answer** (the principal's ruling, 2026-08-17; the rule was earned on
 2026-08-15 and had reached no doctrine surface until this).
 
-The grounding is a build that shipped and failed. A guard was recommended, the
-principal approved it **and raised several reservations**, and the record
-captured four words of approval and none of the objections. So the objections
-that would have predicted the failure were never written down, never tested
-against the build, and the guard was live for six days before the failure they
-described arrived. The reservations were not reconstructed afterwards either —
-reconstructing them from memory is the same error one level down, and the
-record says so instead.
+The grounding is a guard approved with several reservations, of which the record
+kept four words of approval and no objection; it was live for six days before the
+failure they described arrived (`COMMUNICATION.md` § *The meta-rules that make it
+work* keeps the instance). The reservations were not reconstructed afterwards
+either — reconstructing them from memory is the same error one level down, and
+the record says so instead.
 
 Two things follow, and the second is the one that bites:
 
 - **Capture is the approver's word, not the recorder's summary.** The
-  reservation goes down as it was said (the verbatim rule above), because a
+  reservation goes down as it was said, quoted, the way `COMMUNICATION.md`
+  § *Asking for a ruling* has his rulings and answers recorded, because a
   paraphrase of an objection is an objection you have already started to
   answer.
 - **A reservation is a *check*, not a caveat.** It is not enough to have
@@ -360,7 +361,8 @@ Two things follow, and the second is the one that bites:
   work is called done, and the answer belongs beside it. An unanswered
   reservation is an open finding wearing a softer word.
 
-This is why an approval alone never closes a recommendation: the approval says
+This is why, where there are reservations, the approval alone never closes the
+recommendation: the approval says
 *proceed*, and the reservations say *proceed how*, and only the pair is the
 ruling. See `GUARDS.md` § *A rule with no home is not a rule* for the class
 this instance belongs to.

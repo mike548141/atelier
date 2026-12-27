@@ -45,3 +45,15 @@
       Fable cold session (its two disclosures stand in the verdict); sibling
       folded in and deleted; wt: cold-run-0817-1321.
       ✅ RR1, RR8, RR12 applied 2026-11-09 by queue run 722ac2e2; the rest remain.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RR3 RR4 RR6 RR7 RR9,
+        and the first half of RR5 — text only. `RECORD.md`: the reservation's capture
+        rule points at `COMMUNICATION.md` § *Asking for a ruling*, where quoting his
+        words now has its home; the retold instance is one sentence and a pointer; "an
+        approval alone never closes" is limited to approvals with reservations; the
+        commit-message paragraph points at `GUARDS.md` § *A rule with no home is not a
+        rule*. `GUARDS.md` says what an onramp and rule 2 really keep a reader from,
+        and drops the unsourced count of three. `00-APEX.md`: the waiver paragraph
+        opens on the duty it follows, not on the floor exception. `REVIEW.md` rule 4
+        says which orchestrator it means. Re-check owed, in a drain he orders.
+      - Not landed: RR5's second half, the brief-writer's tier. No rule names one, so
+        writing one would set who may write a brief: his call.
