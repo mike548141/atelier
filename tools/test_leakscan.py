@@ -696,6 +696,8 @@ class RequireTerms(unittest.TestCase):
                     ["--require-terms", "--terms", str(f)])
                 self.assertEqual(2, rc, repr(body))
                 self.assertIn("holds no terms", err)
+                # A new adopter's list was never lost (160/1220 TL10).
+                self.assertIn("Add your terms to it", err)
                 self.assertNotIn("clean", out)
 
     def test_an_empty_term_list_without_require_terms_is_structural_only(self):

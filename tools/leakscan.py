@@ -3740,8 +3740,9 @@ def resolve_terms_path(cli: str | None, require: bool = False) -> Path | None:
     # explicit setting (AR3), and under `require` (--require-terms, the hook
     # plane) falling through to the default list is a quieter scan than the one
     # the operator named, so it is refused. Without `require` it keeps its old
-    # meaning, "not set": a CI step that routes an unset secret into the env var
-    # sets it to the empty string, and CI deliberately holds no list.
+    # meaning, "not set". The workflows atelier ships do not set the variable,
+    # and CI deliberately holds no list; a caller's own CI step that routes an
+    # unset secret into it would set it to the empty string (160/1220 TL9).
     for candidate, source in ((cli, "--terms"),
                               (os.environ.get("ATELIER_LEAKSCAN_TERMS"),
                                "$ATELIER_LEAKSCAN_TERMS")):
@@ -4044,7 +4045,8 @@ def _main(argv: list[str] | None = None) -> int:
                 f"--require-terms set but the local term list {terms_path} "
                 "holds no terms (empty, or comments only). A structural-only "
                 "scan is partial cover — refusing to report it as a pass. "
-                "Restore the list.")
+                "Add your terms to it, one per line; if it held terms before, "
+                "restore them.")
         warning = (f"the local term list {terms_path} holds no terms — scanned "
                    "STRUCTURAL patterns only.")
     scanned_local = bool(local_terms)

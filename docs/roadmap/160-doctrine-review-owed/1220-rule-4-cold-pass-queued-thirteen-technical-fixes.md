@@ -62,3 +62,9 @@
       - Held 2026-12-27 under 420/060 (approved 2026-12-15): TL6 — the bullet it corrects is
         stamped into every child, so it waits for the pin-bump batch, with the matching line
         in § *The duty*.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL9 TL10 — a comment in
+        `tools/leakscan.py` no longer says the shipped workflows set the term-list variable; the
+        refusal of an empty list says to add your terms, and to restore them if there were
+        some. The verdict's other half, "or unset the list", is left out: under
+        `--require-terms` an absent list is refused too. No result moved. Re-check owed, in a
+        drain he orders.
