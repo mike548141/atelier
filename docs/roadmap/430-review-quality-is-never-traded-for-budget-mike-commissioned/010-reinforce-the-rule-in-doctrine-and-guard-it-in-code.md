@@ -1,4 +1,4 @@
-- [~] **Reinforce in doctrine that a review is never cut down to fit a
+- [ ] 🎯 **Reinforce in doctrine that a review is never cut down to fit a
       budget, and guard it in code where a guard can reach**
       `[M][doctrine][code]`. Mike commissioned this, 2026-10-04. Verbatim:
 
@@ -168,7 +168,7 @@
       Queued, waiting on the principal's approval of the review tier. The pass the 2026-12-14
       line names as still owed already ran: `160/1630` was folded into `160/1490`, whose pass ran
       2026-12-13 and whose findings `PT1`–`PT16` wait on his rulings there.
-      - [~] **Claimed 2026-12-27T13:43Z** for the cold pass on (d), brief
+      - **Claimed 2026-12-27T13:43Z** for the cold pass on (d), brief
         `2026-12-20-1638-paused-pass-recorded-not-failed-cold.md`, in the weekly drain for the
         budget ending 2026-12-27 23:00 UTC, approved by the principal for this drain: Mon
         2026-12-28 ~00:10 NZDT, typing the review run command with no further words, his standing
@@ -182,3 +182,29 @@
         1 rests on). Reviewer: one fresh Fable subagent (the newest version; its exact model id
         goes in the verdict as it reports it). The held sibling is outside the repo (it was
         never committed) and is released only after act 1 is committed.
+      - ✅ **PASS RAN 2026-12-27 UTC — Not ready to use, 1 MAJOR · 6 MINOR · 5 NOTE (`RPA1`–`RPA12`).**
+        Reviewer: one fresh Fable subagent (`claude-fable-5-2`), both acts; act 1 committed
+        `f6b99c53` before the held sibling was released; sibling and review log folded below
+        the verdict in the [brief](../../reviews/2026-12-20-1638-paused-pass-recorded-not-failed-cold.md).
+        The verdict is narrow: the pause rules that protect a review hold; one sentence, the
+        closing "already does" claim and the two edited status lines are not to be relied on.
+        **Standing MAJOR:** `RPA1`, the item's dated "paused" line the paragraph promises is
+        written by nothing (three of three traced cut-offs left none). MINOR: `RPA2` (nothing
+        stops a part-run pass's findings being reported), `RPA3` ("each is done at the time"
+        untrue of two bullets), `RPA4` (the unreachable reviewer unsaid), `RPA5` (the resume
+        gate worded wider than Mode 2's), `RPA6` (two homes for one rule, already differing),
+        `RPA10` (the 2026-12-14 "not warranted" line rests on "adds no requirement", untrue).
+        NOTE: `RPA7`, `RPA8`, `RPA9`, `RPA11`, `RPA12`. Nothing applied (rule 3).
+      - 🎯 **Owed ask (principal's, rule 3: house doctrine on review):** rule on `RPA1`–`RPA12`,
+        each fix or decline, from the verdict's *Final findings* and *Follow-up checklist*.
+        `RPA1` has two routes, his choice: build the pause record (the claim line extended in
+        place, `· at: paused <date>, act N, reviewer <agent id>`, written by the drain session
+        or the orchestrator, and the review plan listing held passes), or strike the sentence
+        and say what is true (the kept claim and the pass's `BUDGET EXHAUSTED` result are the
+        record). Recommendation, the reviewer's reading of class: fix the three issues
+        (`RPA1`, `RPA2`, `RPA10`) before the paragraph is next relied on; the risks wait on
+        evidence or ride the same small edit. Until `RPA1` is settled, the pause goes back
+        among what is owed on the two edited lines. Routing: the fix is a doctrine edit for a
+        session that is none of the delta's authors; because `RPA1` is a MAJOR fixed before
+        use, one re-check of the fixes is owed on this item, in a drain he orders. `RPA11`
+        adds a mark owed on `160/1490` (`PT11`, `PT14`), to rule with these.
