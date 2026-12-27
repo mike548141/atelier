@@ -1,4 +1,4 @@
-- [ ] 🔎 **Nothing measures how far the checkout that every child's hook runs from sits behind `origin/main`**
+- [~] 🔎 (claimed 2026-12-27-2210, session 79165f65, wt: atelier-qr-7916-lag) **Nothing measures how far the checkout that every child's hook runs from sits behind `origin/main`**
 
       From `160/1540` FS9, taken out as its own item on 2026-12-27 (queue run
       79165f65). A child's pre-commit hook runs atelier's scanners from the
