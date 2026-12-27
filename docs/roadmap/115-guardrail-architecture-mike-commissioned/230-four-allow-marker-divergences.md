@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Single-sourcing the allow-marker grammar surfaced four
+- [ ] 🔎 **Single-sourcing the allow-marker grammar surfaced four
       divergences, and one of them widens an exemption** `[S][tools]`. Found
       2026-10-03 by `080` part 2, which preserved every one of them on
       purpose, because unifying is a behaviour change and needs a decision.
@@ -52,3 +52,15 @@
       that repo red on its next CI run and needs a ruling and a migration first.
       🔒 CLAIMED 2026-11-16T11:22Z (claimed 2026-11-16-1122, wt: qr-78ca-allow) by queue-run
       session 78ca9153 (Opus 5.5, principal-opened).
+      **2026-12-27, item 2 done** (queue run 79165f65). `conflictscan` and `wrapscan`
+      no longer read a scoped spelling as a reason: `conflictscan:allow:foo: why`
+      exempts nothing, and the note says to write `conflictscan:allow: <reason>`.
+      One more value of `allowmarker.marker_rx`'s `scope` parameter, `"refuse"`; the
+      five other scanners that take no scope read as they did. Census run again
+      first, over every local and remote-tracking branch of every repo here: no such
+      marker anywhere, only this repo's own prose about the shape.
+      **Left, both one question, and not a session's to settle by building:** a
+      reasoned marker whose scope names no kind still exempts every kind in five
+      scanners (`allowmarker.covers`), and `m:allow:kind why` (no colon) reads as
+      unscoped. The second was live in one sibling repo on 2026-11-16, so narrowing
+      it turns that repo red until its markers move.

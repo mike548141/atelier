@@ -3934,7 +3934,7 @@ the deliberate whole-line case (`method/GUARDS.md`, *Granularity*).
 | `pointerscan` | a pointer or its file | a kind (`grammar`, `cycle`, `state`) |
 | `reviewscan` | a record (unscoped) or a brief (`deferral`) | `deferral` for check 2; unscoped for check 1 |
 | `indexscan` | one index entry (`date-mismatch` form) | `date-mismatch`; the bare form names the entry |
-| `conflictscan`, `wrapscan` | a line | none: text after the colon is the reason |
+| `conflictscan`, `wrapscan` | a line | none: a marker written with a scope exempts nothing |
 | `blockscan`, `stampscan` | a block | none; the reason may start on the next line |
 | `attribscan` | a list block | none; the reason may start on the next line |
 | `namescan`, `quotescan` | a commit message | none; the reason may start on the next line |
@@ -3942,8 +3942,9 @@ the deliberate whole-line case (`method/GUARDS.md`, *Granularity*).
 A scope that names none of a scanner's kinds keeps the old whole-unit reach in
 `licenscan`, `sizescan`, `pointerscan`, `pathscan` and `reviewscan`, and
 exempts nothing in the rule-matching scanners (`leakscan`, `secretscan`,
-`datescan`, `linkscan`, `spellscan`). `conflictscan` and `wrapscan` read a scope as part of
-the reason, so `conflictscan:allow:foo: why` exempts the line.
+`datescan`, `linkscan`, `spellscan`). `conflictscan` and `wrapscan` take no scope, so
+`conflictscan:allow:foo: why` exempts nothing and is noted as unparseable (`115/230`
+item 2; until 2026-12-27 it exempted the line).
 
 **Fails closed** (`160/480`, Mike 2026-11-09: *"Strict, with a warning
 period"*):
