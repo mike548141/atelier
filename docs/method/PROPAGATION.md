@@ -641,9 +641,9 @@ its first sentence.
 Four steps, none of them large.
 
 1. **File it in the parent's board, not the child's onramp.** A board item under
-   atelier's `docs/roadmap/` (its format, numbering and rebuild step are in
-   `docs/roadmap/README.md`), carrying the incident, the class it belongs to,
-   and the doctrine file it would land in. This is not delivering a fix from
+   atelier's `docs/roadmap/` (its format and rebuild step are in
+   `docs/roadmap/README.md`), carrying the incident told as its class (rule 2
+   below), and the doctrine file it would land in. This is not delivering a fix from
    another session (`CONCURRENCY.md` § Stay in your lane) — filing a finding in
    the repo that owns the subject *is* the lane. Writing the doctrine is an
    atelier session's work; the child's session stops at the finding.
@@ -687,11 +687,12 @@ Four steps, none of them large.
    **This rule governs every surface the filing creates, not just the item's
    prose, and it outranks any rule about how to name one** (the principal's
    ruling, 2026-09-19, on the contradiction filed as `320/190`). **Branch
-   names, PR titles, commit subjects and PR bodies are all published the
-   moment the filing is pushed**, and a branch form of
+   names, PR titles and bodies, and commit messages, subject and body alike,
+   are all published the moment the filing is pushed**, and a branch form of
    `report-<reporting-repo>-<subject>` — which this section's own reporting
    rules used to prescribe — publishes exactly what this rule forbids. So a
-   private child's filing carries **no repo token on any of them**; where two
+   private child's filing carries **no repo, host, client or secret on any of
+   them**, the branch's subject slug and the item's file name included; where two
    rules disagree about a name, this one wins and the other yields. The
    contradiction was live, not theoretical: it was found because a public
    pull-request list already carried a private child's name in a head ref and
@@ -776,7 +777,9 @@ What it cost:
 So four rules, each answering one of those:
 
 - **Name the branch for the report, not for the parent's work** — and name it
-  `report-<subject>-<HHMM>`, with **no repo token**. The `report-` prefix is
+  `report-<subject>-<HHMM>`, with **no repo token**, and no host or client name
+  in the subject either; `HHMM` is the UTC time of filing (`date -u`). The
+  `report-` prefix is
   what reads as a hand-up in a branch list; a name shaped like the parent's own
   worktree branches reads as competition. Use that spelling and no other: a
   filing on `handup-…` was missed by the open-time read (`210/680`), which now
@@ -793,10 +796,12 @@ So four rules, each answering one of those:
 - **Say what it is in the first line of the commit and in the PR body:** that
   this is a filed finding rather than parent work, and — **only if the
   reporting repo is one whose name may be published** — which repo it is. A
-  private child says *"a private child"* and nothing more; commit subjects, PR
+  private child says *"a private child"* and nothing more; commit messages, PR
   titles and PR bodies are all public on a public parent, so rule 2 reaches all
-  three. The parent should never have to infer the *kind* of change from the
-  diff; it does not need the reporter's identity to triage it.
+  three, the body of the commit message included. The parent should never have to
+  infer the *kind* of change from the diff; it does not need the reporter's
+  identity to triage it. What shows that a finding has come up before is the
+  number of the item it repeats, which names nobody.
 - **Open the PR before you stop.** A finding on an unmerged branch is a message
   left in a drawer — it has none of the properties filing was for. If the
   session cannot open one, that is the hold-and-flag shape above, and the

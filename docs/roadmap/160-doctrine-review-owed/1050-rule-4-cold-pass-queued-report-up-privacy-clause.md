@@ -63,3 +63,15 @@
       Routing: all atelier doctrine and records (`docs/method/PROPAGATION.md` floor region and
       § *The route*, `docs/build/templates/CLAUDE.md`, `CLAUDE.md`, `CHANGELOG.md`,
       `docs/roadmap/README.md`, section `320`'s README); children take HU1 at their next pin bump.
+      - Held 2026-12-27 under 420/060 (approved 2026-12-15): HU1, the floor block's list and its
+        stamped copy in the child template, text every repo copies, so it waits for the pin-bump
+        batch.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): HU1 (the rest) HU3 HU5 HU7 — §
+        *The route* and § *Report without harming the parent* name the whole commit message,
+        body included; atelier's `CLAUDE.md` binds the session here that files or lands a
+        private repo's report; step 1 promises a format and rebuild step, not a numbering rule,
+        and says the incident is told as its class. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): HU2 — the 2026-11-08 changelog
+        sentence is corrected by a new entry, the old text left as written: `tools/pins.py`, not
+        `stampscan`, compares a child's copy, from atelier, and nothing reds in the child.
+        Re-check owed, in a drain he orders.

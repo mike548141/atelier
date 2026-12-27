@@ -48,3 +48,10 @@
         the pushed range only. The counsel's pre-push shape was not built: the
         commit-msg hook reads the branch at commit time, so a branch renamed
         afterwards is seen only by CI's pushed-range report.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): NP1 NP3 NP4 — `PROPAGATION.md`
+        § *The route* rule 2 and § *Report without harming the parent* carry the rule's full
+        list (repo, host, client, secret) where they said only "no repo token", and name the
+        subject slug and the item's file name as surfaces; `HHMM` is the UTC time of filing; a
+        repeat finding is shown by the number of the item it repeats. The branch form is
+        unchanged, with no date added: a new form would change what is asked of every child.
+        Re-check owed, in a drain he orders.
