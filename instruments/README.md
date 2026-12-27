@@ -467,9 +467,11 @@ notification that arrived as an attachment record reads as harness too but
 takes no number, so no existing ref moves), then **agents started ·
 finished**, then the context peak, then the clock span. It is designed to be read by **comparing two sessions side by side**,
 which fixes one rule: the *field set* never varies between runs. Every field
-prints even when it is zero, the **mid-turn** and **harness** chips included
-(until 2026-11-09 those two printed only when the session held at least one;
-`160/880` HC11 ended the exception). The one field that can still be absent is
+prints even when it is zero, the **mid-turn**, **harness** and **queued not
+shown** chips included. The last counts queued-message records that became no
+turn, so a change in their shape shows as a number. (Until 2026-11-09 the first
+two printed only when the session held at least one; `160/880` HC11 ended the
+exception.) The one field that can still be absent is
 the context size, because a log with no usage records leaves it *unknown*, and
 `0` would misreport that.
 

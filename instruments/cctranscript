@@ -482,8 +482,8 @@ function renderCommand(text) {
 // 2026-08-21 census used):
 //   commandMode: "task-notification"        → never human. The harness's own
 //                                              <task-notification> on a
-//                                              background job; carries no
-//                                              origin field at all.
+//                                              background job. Its shape is
+//                                              isNotificationQueuedCommand's.
 //   commandMode: "prompt", origin.kind:
 //     "peer"                                → a <cross-session-message> from
 //                                              another agent's session
@@ -513,10 +513,12 @@ function isHumanQueuedCommand(att) {
 // The harness's own task notification, as it reaches the log in the
 // attachment channel: type:"attachment" · attachment.type:"queued_command" with
 // commandMode:"task-notification" and the <task-notification> text in
-// attachment.prompt. Census of ~980 such records in the live store (2026-11-03):
-// every one has commandMode "task-notification", the origin is either absent or
-// {kind:"task-notification"}, and the prompt is always a string opening with the
-// tag. It is the same event a user-type record carries (classifyUserRecord reads
+// attachment.prompt. Census of all 4,138 such records in the live store's
+// top-level logs on 2026-11-29 (subagent logs not counted): every one has
+// commandMode "task-notification" and a string prompt opening with the tag. The
+// origin was absent until 2026-10-01, either way until 2026-10-18, and
+// {kind:"task-notification"} on every record since. This comment is the one home
+// of that shape. It is the same event a user-type record carries (classifyUserRecord reads
 // that shape as harness), so it is read as harness too. Deliberately NOT
 // included: a peer's <cross-session-message> (origin.kind "peer"; a message from
 // another agent, not a harness event), any other attachment type, and an
@@ -664,6 +666,11 @@ function readTurns(file, opts = {}) {
   const turns = [];
   const context = { peak: 0, final: 0 };
   const agents = { started: 0, finished: null, byType: {} };
+  // The queued_command records that became no turn, by shape: one neither
+  // predicate claims (a peer's message, a mode or origin this build does not
+  // know) or a claimed one with no text in it. Counted so that the record's next
+  // change of shape shows as a number, never as "there were none".
+  const queuedNotShown = { total: 0, byShape: {} };
   const lines = (opts.text !== undefined ? opts.text : readLogText(file)).split('\n');
   for (const ln of lines) {
     if (!ln.trim()) continue;
@@ -691,21 +698,25 @@ function readTurns(file, opts = {}) {
       // records. What changes is only whose it is — role 'harness', not 'you'.
       const c = classifyUserRecord(o);
       if (c) turns.push({ role: c.kind === 'harness' ? 'harness' : 'you', ts, text: c.kind === 'harness' ? c.text : renderCommand(c.text) });
-    } else if (o.type === 'attachment' && isNotificationQueuedCommand(o.attachment)) {
+    } else if (o.type === 'attachment' && o.attachment && o.attachment.type === 'queued_command') {
+      const att = o.attachment;
+      const text = extractText(att.prompt).trim();
       // The same harness event as a user-type notification, arriving by the
       // attachment channel. Read as harness, but flagged `inline`: it does NOT
       // open an exchange (numberTurns), because this channel was never read
       // before and an existing session's N/N.M refs must not shift for it.
-      const text = extractText(o.attachment.prompt).trim();
-      if (text) turns.push({ role: 'harness', inline: true, ts, text });
-    } else if (o.type === 'attachment' && isHumanQueuedCommand(o.attachment)) {
+      if (text && isNotificationQueuedCommand(att)) turns.push({ role: 'harness', inline: true, ts, text });
       // Typed while a turn was already in flight: genuine fresh principal
       // text, but it does NOT open a new exchange (numberTurns gives it its
       // own N+K ref instead of bumping N) — an existing session's you/claude
       // refs must not shift just because this channel is now read. Never
       // gated by --tools/--think, same as 'you'.
-      const text = extractText(o.attachment.prompt).trim();
-      if (text) turns.push({ role: 'you-mid', ts, text });
+      else if (text && isHumanQueuedCommand(att)) turns.push({ role: 'you-mid', ts, text });
+      else {
+        const shape = `${att.commandMode || 'no mode'}/${att.origin ? att.origin.kind || 'no kind' : 'no origin'}`;
+        queuedNotShown.total++;
+        queuedNotShown.byShape[shape] = (queuedNotShown.byShape[shape] || 0) + 1;
+      }
     } else if (o.type === 'user' && o.toolUseResult && wantTools) {
       let r = o.toolUseResult;
       if (typeof r !== 'string') { try { r = JSON.stringify(r); } catch { r = String(r); } }
@@ -733,7 +744,7 @@ function readTurns(file, opts = {}) {
   // session ran is a fact about the session, never about which turns you asked
   // to see. --tools/--think change the transcript below, never this line.
   agents.finished = finishedAgents(file, agents.started);
-  return { turns, context, agents };
+  return { turns, context, agents, queuedNotShown };
 }
 
 // Number the citable turns in place: each prompt is exchange N (the ▸ N rule),
@@ -815,8 +826,8 @@ const ROLE = {
   // same principal), a hollow icon and a distinct label are the whole of what
   // marks it apart from a turn-opening prompt.
   'you-mid': { icon: '▹', label: 'Mid-turn', color: ESC.cyan },
-  // Text the harness wrote into a user-type record — a task notification, a
-  // meta record. Left side and grey: it is not the principal's, so it must not
+  // Text the harness wrote: a task notification (as a user record or as an
+  // attachment, see isNotificationQueuedCommand), a meta record. Left side and grey: it is not the principal's, so it must not
   // mirror right like a prompt.
   harness:  { icon: '◦', label: 'Harness',  color: ESC.grey },
   claude:   { icon: '◂', label: 'Claude',   color: ESC.green },
@@ -1469,7 +1480,7 @@ function runTranscript() {
     console.error(`Cannot read ${chosen.file}: ${e.message}`);
     process.exit(1);
   }
-  const { turns: read, context, agents } = got;
+  const { turns: read, context, agents, queuedNotShown } = got;
   const turns = numberTurns(read);
 
   if (asJson) {
@@ -1483,6 +1494,7 @@ function runTranscript() {
       // through by accident: `agents.finished || 0` would quietly turn "we don't
       // know" into "none ran", which is the one reading the evidence forbids.
       agents: { ...agents, finishedKnown: agents.finished !== null },
+      queuedNotShown,
       turns: turns.map((t) => ({ ref: t.ref || null, role: t.role, model: t.model || null, timestamp: t.ts, text: t.text })),
     }, null, 2));
     return;
@@ -1513,6 +1525,9 @@ function runTranscript() {
   // Likewise harness text: counted apart from 'you' so the chip never says you
   // typed what the harness wrote. Always printed, like mid-turn.
   parts.push(`${count('harness')} harness`);
+  // And what the queued-message channel held that is no turn below. Always
+  // printed too: on the day the record changes shape, this is what moves.
+  parts.push(`${queuedNotShown.total} queued not shown`);
   if (showThink && count('think')) parts.push(`${count('think')} thinking`);
   if (showTools && count('tool')) parts.push(`${count('tool')} tool`);
   // How wide the session ran — always two chips, in this order, on every run.
