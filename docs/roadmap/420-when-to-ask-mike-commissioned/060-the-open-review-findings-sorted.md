@@ -321,7 +321,7 @@
         half of group 7 (`340`, `410`, `420`, `750`, `860`, `997`, `1130`, `1180`, `1190`).
         Every repair's re-check is owed, in a drain he orders.
         - 🚩 **Written and not yet on `main`: every repair that edits
-          `docs/method/REVIEW.md`** (group 5, and one each from groups 12 and 2). The
+          `docs/method/REVIEW.md`** (`230`, `710`, `780`, `999`, `1210`, `1280`, `1460`, `1490`, `2030`). The
           items say *Repaired*; the text waits on the pushed branch `qr-7916-review-md`,
           because a review drain was working from that file. Land it once the drain ends.
         - Left for a later run: the ids each item calls deferred (`skills/review/`,
