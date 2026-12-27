@@ -1,4 +1,4 @@
-- [ ] **(a) The census nobody has run: which rules have a forcing function,
+- [~] (claimed 2026-12-27-1558, session 79165f65, wt: atelier-qr-7916-census) **(a) The census nobody has run: which rules have a forcing function,
       and which do not.** ADR 0008 made enforcement *propagate*; it never
       established what proportion of doctrine is enforced at all. No one has
       enumerated the rules and asked of each: what happens if this is broken,

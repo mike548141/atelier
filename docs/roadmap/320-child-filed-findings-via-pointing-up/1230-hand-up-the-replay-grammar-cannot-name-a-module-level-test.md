@@ -1,4 +1,4 @@
-- [ ] **Hand-up: a check declaration's replay grammar (`path::Class.test_name`) cannot name a module-level pytest function, so a child's replays that are plain functions read as unmet unless the tests are restructured.** Reported 2026-12-20 by a private child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-27-1535, session 79165f65, wt: atelier-qr-7916-mach) **Hand-up: a check declaration's replay grammar (`path::Class.test_name`) cannot name a module-level pytest function, so a child's replays that are plain functions read as unmet unless the tests are restructured.** Reported 2026-12-20 by a private child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       It is a finding about a tool, with evidence; nothing in it is the

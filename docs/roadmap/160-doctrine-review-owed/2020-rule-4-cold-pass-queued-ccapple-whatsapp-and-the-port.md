@@ -1,4 +1,4 @@
-- [ ] ⏳ **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
+- [~] ⏳ **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
       brought `ccapple` level with the reader it came from (`210/780`).** The
       new subcommand reads another app's store of other people's messages,
       and the port changed how every subcommand's results, missing stores and
@@ -76,3 +76,16 @@
       fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
       of the subject, and both are barred from running the pass. No pass
       run: queued, waiting on the principal's approval of the review tier.
+      - [~] **Claimed 2026-12-27T17:53Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+        approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
+        run command with no further words, his standing form for ordering the weekly drain. That
+        order is the approval of the review tier this item and its brief wait on. Orchestrator:
+        headless Opus 5.5 session 304587b2, started for this pass by drain session
+        6c31d9bd-5900-4cce-9a86-bbf09fc0defb; it is a rule-4 off-tier orchestrator, holds the
+        context partition, commits the records, forms no finding and writes no severity. Neither
+        it nor the drain session wrote the brief or the delta, and neither was started by a
+        barred session (authors `8cb0e068` and the run that started it, queue run `3649656e`
+        with its workers, brief-writer `1c299a20` and its starter `5ceec9c9`). Reviewer: one
+        fresh Fable subagent (the newest version; its exact model id goes in the verdict as it
+        reports it). The held sibling is user-local, outside the repo (never committed), and is
+        released only after act 1 is committed.
