@@ -400,12 +400,14 @@ def board_values(lines) -> list[str]:
 def _board_values(block: list[str]) -> list[str]:
     out = []
     for line, after in zip(block, [*block[1:], ""]):
+        # The bare form first: BOARD_LINE reads `**Board:**` as the value `**`.
+        if _BOARD_BARE.match(line):
+            if after.strip() and not _NEXT_FIELD.match(after):
+                out.append(after.strip())
+            continue
         m = BOARD_LINE.match(line)
         if m:
             out.append(m.group(1))
-        elif (_BOARD_BARE.match(line) and after.strip()
-              and not _NEXT_FIELD.match(after)):
-            out.append(after.strip())
     return out
 
 

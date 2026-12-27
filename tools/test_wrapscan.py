@@ -743,7 +743,7 @@ class CoverageLine(unittest.TestCase):
         (self.tmp / "docs" / "a.md").write_text("short\n")
         rc, out = self._run("--json")
         self.assertEqual({"files_opened": 1, "lines_read": 1,
-                          "scanned_nothing": False},
+                          "scanned_nothing": False, "in_scope": True},
                          json.loads(out)["coverage"])
 
 

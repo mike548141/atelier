@@ -657,7 +657,7 @@ class ExitContract(_TreeTest):
         self.write_text("docs/ROADMAP.md", "- [ ] open\n")
         code, out = self._run("--json")
         self.assertEqual({"files_opened": 1, "lines_read": 1,
-                          "scanned_nothing": False},
+                          "scanned_nothing": False, "in_scope": True},
                          json.loads(out)["coverage"])
 
     def test_default_exit_zero_even_with_cold_content(self):
