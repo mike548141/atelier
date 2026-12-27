@@ -41,3 +41,9 @@
             unstamped and unpinned, reversing ADR 0100 decision 3 unrecorded;
             TG9 (note) formed at reconcile. Findings are the principal's to
             decide (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TG5, the changelog half — the
+        two 2026-10-03 template changes get their missing entry, back-dated. Not landed: TG5's
+        addendum to ADR 2026-07-19-0100, which has nothing to say until TG1 is ruled. Held for
+        the pin-bump batch, because `docs/build/templates/docs/reviews/README.md` is copied
+        into every child: TG2 TG3 TG4 TG8 TG9. TG2's same words in `skills/review/brief.md` go
+        with them. Re-check owed, in a drain he orders.

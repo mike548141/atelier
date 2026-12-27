@@ -47,3 +47,14 @@
             formed at reconcile; EC4 re-graded MODERATE → minor at reconcile,
             phase-1 text left standing. Findings are the principal's to decide
             (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): EC4 EC5 EC6 EC7 —
+        `EVIDENCE.md` §13's grounding note points at `200/090` for the rung, which now records
+        the test after the third instance (EC4); drops the two closing sentences on a rule
+        that is not promoted, a decision `200/090` already holds (EC6); and says one child was
+        meant and where the exchange is kept (EC7). The 2026-10-16 minting gets its missing
+        changelog entry, back-dated (EC5). The paragraph's rule is untouched: EC1 to EC3 are
+        his choices. Re-check owed, in a drain he orders.
+      - Not landed: EC9 — it belongs in the brief-writer's text, `skills/review/brief.md`,
+        which was in use by a running drain. The repair: confirm that nothing touched a file
+        since the landing by comparing content (`git diff --stat <sha> HEAD -- <path>`), which
+        holds in a shallow clone where `git log` does not.

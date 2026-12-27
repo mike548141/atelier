@@ -57,3 +57,24 @@
       `PH17` formed at reconcile) are in the verdict's follow-up checklist. Routing: bring the
       findings to him as one grouped ask; fixes, once ruled, go to a build session that is not
       the author (78ca9153).
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PH1 PH2 PH3 PH4 PH5
+        PH6 (a and b) PH7 PH11 PH12 PH13 PH15 PH16 PH18 — text only, `PRINCIPLES.md`.
+        §1: one line a reader can test at the start replaces three that disagreed, in
+        the shape the verdict offers (PH1; the re-check should judge whether it still
+        means what the examples meant); it is marked as the house's reading (PH2);
+        pointers to where the agent-loop case lives (PH3). §5: a download is checked
+        against the strongest digest its source offers (PH4); a cut digest, a bare
+        hash and a password are named (PH5); the exemptions are one test with
+        examples, protocols and our own earlier output included (PH6); where stated
+        preferences live (PH7); the scanner question is answered with `330/010`'s
+        measurement (PH16). §11: neither §10 nor §11 is a rung (PH12); a `Forbidden`
+        row is registered, not watched (PH11), and is a prevention chosen on purpose
+        (PH18); the teaching case is a paraphrase (PH15); the promise about the
+        child's record is gone (PH13). Re-check owed, in a drain he orders.
+      - Choices found while building, not built: PH6 (d), the bullet's heading bars
+        MD5 and SHA-1 outright while its body bars them "by default", and either way
+        of matching them changes what is asked; PH6 (c), whether a non-cryptographic
+        checksum may be picked for speed; PH7's second half, that an unstated
+        preference is chosen and declared and not asked about.
+      - Not landed: PH17, `tools/secretguard.py` letting a secret through to a bare
+        `shasum`, which computes SHA-1. That is tool code, not wording.

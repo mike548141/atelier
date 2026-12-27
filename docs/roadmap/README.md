@@ -26,11 +26,13 @@ has inherited the costume, not the doctrine.
 section, counting open `[ ]`, claimed `[~]`, `🎯` (waiting on the principal)
 and `⏳` (review queued) items; `🎯` and `⏳` are read off the state line, so
 an item they count may also be counted under open or claimed, or under neither
-(an item whose marker is the bare `⏳`, or a `[x]` listed for its `⏳`). A glyph counts only in the state position, before
-the title's first word (after any claim), never in title prose or a code span.
-Below it, each section that still owes work lists only its unfinished items: a
-marker other than `[x]`, or a `⏳` on the state line. A section with nothing owed keeps its table row, marked `✅`, and nothing
-else. A finished item stays in its own file, in its section's folder.
+(an item whose marker is the bare `⏳`, or a `[x]` listed for its `⏳`). A glyph
+counts only in the state position, before the title's first word (after any
+claim), never in title prose or a code span. Below it, each section that still
+owes work lists only its unfinished items: a marker other than `[x]`, or a `⏳`
+on the state line. A section with nothing owed keeps its table row, marked `✅`,
+and nothing else. A finished item stays in its own file, in its section's
+folder.
 
 Checkbox states — a **work-owed tri-state**, never a disposition (Mike's
 ruling, 2026-07-**23**; the 2026-07-22 date this legend carried until
@@ -57,24 +59,24 @@ bar stops rather than takes**; the taker writes the brief
 **`⏳` means one thing, and the verdict takes it off** (`130/020`, 2026-10-05;
 no new state — the tri-state and `⏳` above, read strictly). `⏳` on a state
 line means a review is queued and its pass has not returned a verdict; a pass
-running under a claim keeps it. So the review queue is the count of `⏳` state
-lines — the index's `⏳ Review` total — never of titles that say "queued", which
-keep their words as record. The commit that lands a verdict takes the `⏳` off
-that pointer's state line, in the item's own file, and the tri-state takes
-over: `[ ]` while work is still owed, with the owed work named in the item —
-led by 🎯 when what is owed is the principal's ruling (rule 3; 🎯 is the
-house mark for a decision that is the reader's to make,
-`method/COMMUNICATION.md`) — and `[x]` once nothing is owed, which for a review is once its findings are
-decided and their fixes consolidated onto a follow-ups item (`REVIEW.md` § *The
-lifecycle*, step 4). A further pass the cycle earns is queued as its own `⏳`
-item, in the commit that lands the application (rule 4's landing = queuing),
-never by re-queuing the landed item: one state line cannot say both. Eye-flags
-are never state — the marker alone is — so an `[x]` line still carrying 🎯
-reads as done. `pointerscan` warns on three miscounts (a `⏳` item recording its
-own pass as RAN, a `[ ]` item whose title queues a review with no `⏳`, and a
-`[x]` item still wearing `⏳`, which the index keeps counting until it comes
-off), and the index lifts no glyph from a code span or title prose.
-**The pointer is refs only** — name the delta and the intent record, no
+running under a claim keeps it, written `- [~] ⏳ (claimed …) **title**`. So the
+review queue is the count of `⏳` state lines — the index's `⏳ Review` total —
+never of titles that say "queued", which keep their words as record. The commit
+that lands a verdict takes the `⏳` off that pointer's state line, in the item's
+own file, and the tri-state takes over: `[ ]` while work is still owed, with the
+owed work named in the item — led by 🎯 when what is owed is the principal's
+ruling (rule 3; 🎯 is the house mark for a decision that is the reader's to make,
+`method/COMMUNICATION.md`) — and `[x]` once nothing is owed, which for a review
+is once its findings are decided and their fixes consolidated onto a follow-ups
+item (`REVIEW.md` § *The lifecycle*, step 4). A further pass the cycle earns is
+queued as its own `⏳` item, in the commit that lands the application (rule 4's
+landing = queuing), never by re-queuing the landed item: one state line cannot
+say both. Eye-flags are never state — the marker alone is — so an `[x]` line
+still carrying 🎯 reads as done. `pointerscan` warns on three miscounts (a `⏳`
+item recording its own pass as RAN, a `[ ]` item whose title queues a review
+with no `⏳`, and a `[x]` item still wearing `⏳`, which the index keeps counting
+until it comes off), and the index lifts no glyph from a code span or title
+prose. **The pointer is refs only** — name the delta and the intent record, no
 evaluative account; the account lives in the session record, so a taker meets
 the work cold (REVIEW.md rule 4's ceiling, stated here at the point of use).
 And the delta list stays *complete*: a later commit that touches a queued

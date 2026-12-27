@@ -53,3 +53,12 @@
         Recommend: fix in passing with the rest.
       *Routing:* one atelier doctrine session takes the approved fixes; no child is affected
       (no child config carries the escaped set; the fleet report is byte-identical).
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): GEB1 GEB3 GEB4 GEB5
+        GEB7 GEB8 — text only. `GUARDS.md` § *Declare the threat model* dates its
+        worktree example to the filing, names `320/600` as the fix and says what still
+        reads the disk (GEB1), and says six instances in four shapes (GEB4).
+        `MECHANISMS.md` points at the page that holds the programme's aim (GEB3) and
+        says how an MCP server differs from an instrument (GEB8). `DATA-PROTECTION.md`
+        is named as the write-then-rename convention's home (GEB5). `strip_controls`'
+        docstring in `tools/floor.py` says it drops C1 too (GEB7; no code changed).
+        Re-check owed, in a drain he orders.

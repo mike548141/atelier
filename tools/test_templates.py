@@ -713,8 +713,31 @@ class ReviewBriefSkillTest(unittest.TestCase):
         self.assertIn("neither started nor instructed", flat)
         self.assertNotIn("never from the author's own session", flat)
 
+    def test_rule3_applies_nothing_phrase(self):
+        """160/580 RB9: stampscan does not compare this copy, so rule 3's
+        carve-out from "the author applies the finding" is pinned here."""
+        flat = " ".join(self.text.split())
+        self.assertIn("the author applies nothing on its own", flat)
+        self.assertIn("The findings are the principal's to decide", flat)
+
 
 REVIEW_DOCTRINE = ROOT / "docs" / "method" / "REVIEW.md"
+
+
+class ChecklistRosterParityTest(unittest.TestCase):
+    """160/710 CK5: the skill compresses the standing checklist, and nothing
+    watched that copy, so a line added to REVIEW.md could miss it as the
+    fourth lens once did (SL1)."""
+
+    def test_skill_names_every_shared_line(self):
+        section = REVIEW_DOCTRINE.read_text().split(
+            "## The standing checklist", 1)[1].split("\n## ", 1)[0]
+        lines = re.findall(r"^- \*\*(V\d+) — ", section, re.M)
+        self.assertGreaterEqual(len(lines), 7)
+        skill = REVIEW_SKILL.read_text()
+        for name in lines:
+            with self.subTest(line=name):
+                self.assertRegex(skill, rf"\b{name}\b")
 
 
 def canonical_lenses() -> list:

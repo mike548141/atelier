@@ -43,3 +43,16 @@
             words miscounts the queue; PO13 (minor) formed at reconcile.
             Findings are the principal's to decide (rule 3); nothing was
             applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PO2 PO5 PO6 PO7 PO11 PO12 —
+        the board's legend and `CONCURRENCY.md` § *Claiming work* write out the claimed shape,
+        `- [~] ⏳ (claimed …) **title**` (PO2). In `tools/pointerscan.py` (warn-only): the
+        landing evidence reads the lower-case and "ran on" forms, and an item with no glyph
+        also counts as landed on the older words (PO5, PO7), with a test for each; the
+        docstrings name the case of a further pass that quotes the stamp of the one before
+        (PO6), and say the 768 count's unit was not kept and what the re-drive gave (PO12).
+        The legend's over-long lines are rewrapped (PO11; its date was already right). On
+        atelier's own board one false warning goes and no new one appears; no child repo was
+        probed. Re-check owed, in a drain he orders.
+      - Already fixed: PO9 — since `130/040` the index reads a glyph only in the state
+        position, so a doubled backtick, an odd one and link text no longer lift one; each of
+        the verdict's three cases was run on 2026-12-27.

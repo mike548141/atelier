@@ -376,6 +376,9 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         self.assertIn("(d) the work clearly fails the bar", prompt)
         self.assertIn("never for a pass the principal ordered", prompt)
         self.assertIn("A borderline result is owed: write the brief.", prompt)
+        # The rule's own home: the copies must not outlive it (160/2030 BO5).
+        self.assertIn("**A borderline result counts as owed.**",
+                      self.flat("docs/method/REVIEW.md"))
         plan = self.flat("skills/review/plan.md")
         self.assertIn("is **sent back**: listed in step 5, never briefed or ranked", plan)
         self.assertIn("SKIPPED (<a|b|c|d>:", prompt)

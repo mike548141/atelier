@@ -110,3 +110,18 @@
       - [x] ✅ **Review:** brief [`2026-11-29-1924-verdict-records-its-method-cold.md`](../../reviews/2026-11-29-1924-verdict-records-its-method-cold.md) — PASS RAN 2026-11-29, PASS-WITH-FINDINGS; findings owed above.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VM6 VM7 VM8 VM9 VM10 VM11
+        VM12 VM14 — text only. The two rules get their missing changelog entries, back-dated
+        (VM6). `REVIEW.md` and `AUTONOMY.md` say which lines are his pasted example and which
+        are the repo's working-out (VM7). The limits section's grounding cites the session
+        record and the prompt file, says the resume came on the principal's word, and says
+        which bullets the two cases carry (VM8); says a session a cap has ended leaves the
+        naming to whoever resumes it (VM9); and points at the lane rule, the
+        interrupted-session section and the decision device (VM10). The method-record
+        paragraph has back "written as the reviewer goes: checks and evidence, not a
+        transcript of thought", without the vendor limit he had taken out (VM11); says that it
+        is the definition and a prompt compresses it (VM12); and points at `EVIDENCE.md` §5
+        and §18 (VM14). Re-check owed, in a drain he orders.
+      - Not landed: VM12's other half, a line in `skills/review/orchestrator-prompt.md`
+        pointing at the paragraph, because that file was in use by a running drain. Held for
+        the pin-bump batch: VM6's clause in the child's reviews README.

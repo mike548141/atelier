@@ -4133,8 +4133,10 @@ and `docs//sessions` all bar the same files, and `docs/sessions-archive/` is not
 swept up by any of them. Both directions are pinned by tests.
 
 Every run prints the exclusion set it used, in a form that pastes straight into
-a verdict's provenance. `--include-barred` is the exception and prints a banner:
-under rule 2 a wide sweep is not forbidden, an **undisclosed** one is.
+a verdict's provenance. A sweep prints that line on stderr, so stdout holds hits
+and nothing else. `--include-barred` is the exception and prints a banner before
+the hits: under rule 2 a wide sweep is not forbidden, an **undisclosed** one is.
+It lifts the default bar only, so an `--also-exclude` beside it still holds.
 
 **Where the records are (160/240).** The barred and board paths are read under
 the records tree the repo's `.atelier-floor.json` declares (`"docs"`, default
@@ -4155,10 +4157,12 @@ python3 tools/coldsweep.py --include-barred 'PAT'        # the exception, loudly
 python3 tools/coldsweep.py --commit SHA                  # a landing commit, body-free
 python3 tools/coldsweep.py --commit SHA --path tools/x.py   # scoped to a path
 python3 tools/coldsweep.py --selftest
+python3 <atelier>/tools/coldsweep.py --root . 'PATTERN'  # from a child repo's top
 ```
 
 Exit codes follow `grep` so it drops into a pipeline: **0** matched, **1** no
-match, **2** the search itself failed. A broken sweep is not a clean one.
+match, **2** the search itself failed, which includes a file it could not read
+(named on stderr). A broken sweep is not a clean one.
 
 **`--commit SHA` reads a landing commit without its message body** (160/930).
 It prints `<short sha> <subject>`, then `git diff --stat` and `git diff` against

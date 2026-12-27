@@ -82,10 +82,14 @@ tracked debt is not the only honest answer. In Mike's words, captured
 2026-08-03: *"delete the credential entirely and make its rebuild cheap,
 automated and tested"*. The credential is minted for the run and deleted after,
 so between uses it does not exist. What stays durable is the procedure to mint,
-which is the enabling property above taken to its end. The rung sits below the
-triad, because a platform's JIT or short-lived grant is better where one is
-offered, and above a standing credential, because the holder then achieves what
-the vendor does not grant.
+which is the enabling property above taken to its end. The rung stands in for
+the triad's just-in-time and short-lived members and sits below them (least
+privilege still applies to what is minted), because a platform's JIT or
+short-lived grant is better where one is offered, and above a standing
+credential, because the holder then achieves what the vendor does not grant. The
+tested path mints under the one-off approval that `PRINCIPLES.md` §5 puts on a
+regenerating path, not under a fresh one each run; minting by hand is still a
+secrets stop (`AUTONOMY.md` § *Always confirm*).
 
 **This is a one-case claim.** One child repo's backup tool, on a platform whose
 delegation grant is standing-only, deletes the credential after each run and
@@ -94,8 +98,8 @@ that follow are reasoned from it. An untested rebuild trades a
 standing-credential risk for an outage risk, so *tested* is a condition of the
 rung. The rebuild path itself authenticates with something: deleting the leaf
 is progress, the minting credential still stands and stays a tracked debt, and
-the rotation cadence below then bounds that credential, since a deleted one has
-no exposure window left to bound. How often an idle rebuild must be rehearsed,
+the rotation cadence below then bounds that credential, since the minted one is
+exposed for one run at most. How often an idle rebuild must be rehearsed,
 and how rare is rare enough before mint-per-use is simply JIT, are open until a
 second instance.
 
@@ -369,11 +373,13 @@ types.** A session reading a provider API that allowlists the fields it keeps
 before printing treats any non-scalar value under a kept field as
 un-allowlisted: drop it, or recurse the allowlist into it, and never print it
 whole. A kept field holding an object is an unfiltered surface wearing an
-allowlisted name. Grounding: a child's read of a certificate listing kept a
-field whose value had always been a scalar label; for objects signed by the
-provider's own internal CA, that field carried the whole issuing-CA object,
-private key included, and the allowlist passed it into the session transcript
-(handed up 2026-08-22, `320/090`).
+allowlisted name. The type check is necessary and not sufficient: a kept scalar
+can itself be the secret (a key pasted into a description field), which only a
+pattern check such as `tools/secretscan.py` sees. Grounding: a child's read of a
+certificate listing kept a field whose value had always been a scalar label;
+for objects signed by the provider's own internal CA, that field carried the
+whole issuing-CA object, private key included, and the allowlist passed it into
+the session transcript (handed up 2026-08-22, `320/090`).
 
 ## Grounding in public practice
 

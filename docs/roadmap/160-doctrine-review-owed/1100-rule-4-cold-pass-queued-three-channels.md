@@ -57,3 +57,14 @@
       application session in this repo after his word; its diff earns its
       own cold pass. Verdict, folded sibling and review log:
       `docs/reviews/2026-11-09-0126-three-channels-cold.md`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CN1 CN2 CN3 CN6 —
+        text only, `RECORD.md` § *What the principal said arrives three ways*. The
+        three channels are two record types, and the text names the read that loses
+        two of them (CN1); the measurement says which channels it counted, on what,
+        and what its record does not say (CN2); the 43.3% is dated, set beside the
+        2026-11-22 figure, and no longer names system reminders (CN3); "three" is said
+        of the transcript, and his words relayed by another session or typed after a
+        slash command are named (CN6). The two rules are unchanged. Re-check owed, in
+        a drain he orders.
+      - CN4 is one date in a `CHANGELOG.md` heading (2026-11-09 to 2026-11-08, the
+        commit's UTC day). Handed to the landing, which holds that file.

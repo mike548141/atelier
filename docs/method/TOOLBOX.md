@@ -6,29 +6,25 @@ authenticated?" spends attention on something already known. The fix is a
 approved, so the agent starts each session knowing its toolbox instead of
 probing for it.
 
-## Two things, kept separate
+## The practice and the list are published here; the machine's detail is not
 
-- **The practice (this doc).** *Keep a list. Record the approved tools, how to
+- **The practice.** *Keep a list. Record the approved tools, how to
   find them and how to install them. A listed tool that is missing may be
   installed. Upgrading a listed tool is a routine ask. A tool not on the list
-  is confirmed first. Keep the list current.*
-- **The expected toolbox (this doc too, public).** In Mike's own words
+  is confirmed first. Keep the list current.* **Approved** and **listed** are one
+  set: where `AUTONOMY.md` or the floor says "unapproved tool", it means a tool
+  that is not on the list below.
+- **The expected toolbox.** In Mike's own words
   (2026-10-03), the list of tools every session should expect lives **here in
   atelier**, with a method to find each one: *"I want you to include a list
   of tools to expect to be installed locally and how (a method) to find
   them, that does not necessarily mean paths need to be published
-  publicly."* So the list
-  carries **names, purposes, finding methods and install routes**, and never a
-  machine's paths, hostnames, accounts or token scopes. Those last stay in the
-  operator's person-level context (today `~/.claude/`).
-  *Correction, recorded because the error repeated:* this section used to say
-  the list "lives in the operator's person-level private context… never in a
-  shareable repo". A child session's record (`roadmap/320-…/500`) also
-  credited Mike with putting it in a private estate-root repo. **Neither was
-  his.** Both were written by sessions. In his words: *"I've said Atelier many
-  times it is claude session that keep saying a private repo not me"*
-  (`320/510`). Which groups of tools are on the list was Mike's **answer** to
-  options a session offered, which is not a ruling (`420/020`).
+  publicly."* The session that wrote the list went further than those words in
+  two places: it added the install routes, and it keeps out every machine's
+  paths, hostnames, accounts and token scopes. So the list carries **names,
+  purposes, finding methods and install routes**.
+- **The machine's detail (not here).** Exact paths, hostnames, accounts and token
+  scopes stay in the operator's person-level context (today `~/.claude/`).
 
 ## The expected toolbox
 
@@ -69,6 +65,12 @@ how to install it when it is missing.
 | `atelier-menu` | the bare `/atelier` command's menu | `~/.claude/skills/atelier` | `./instruments/install` |
 | `browser-fetch` | a browser when `WebFetch` and `curl` are blocked (MCP server) | its venv under `~/.cache` | `instruments/browser-fetch/setup`, which prints the MCP registration |
 
+**More rows than `brew`'s can need an admin password or a system dialog:** the
+python.org and nodejs.org `.pkg` installers, Docker Desktop, the Xcode
+command-line tools, and AWS's installer unless it is installed for the current
+user only. The install rule below hands those to Mike too. On a machine without
+Homebrew, every route that names it starts with the `brew` row.
+
 **Known quirks, generic to macOS rather than to any one machine:**
 - macOS `openssl` is LibreSSL.
 - macOS ships no `timeout`. Use `gtimeout` from coreutils, or let the tool
@@ -87,6 +89,10 @@ finds it:
      version has its own, so try each `python3`.
    - npm globals: `$(npm prefix -g)/bin`.
    - Homebrew: `$(brew --prefix)/bin`.
+   - Where the installer is itself off `PATH`, it cannot be asked, and the empty
+     answer turns `$(…)/bin` into `/bin`, which exists and proves nothing. Look
+     in its standard place instead: `/opt/homebrew/bin` or `/usr/local/bin` for
+     Homebrew, `/usr/local/bin` for npm from the nodejs.org installer.
    - Google Cloud SDK: its `bin` under the install folder.
    - venv-installed CLIs: a `*venv*/bin` under `~/.local`.
    - App-bundled CLIs: inside the `.app`, e.g. Wireshark's `tshark`.
@@ -108,7 +114,8 @@ finds it:
 - **Listed but out of date → ask, as a routine step.** Mike, 2026-10-03:
   *"You should still ask for apprval from the principal before upgrading but
   it should be considered a normal action for you to undertake."* So upgrading
-  is not a floor stop. Batch upgrade asks with the session's other questions.
+  is not a floor stop. Batch upgrade asks with the session's other questions
+  (the batching is this doc's advice, not his words).
 - **Not on the list → confirm first.** New tooling is a new capability and a
   new trust surface, and that is the owner's call (`AUTONOMY.md`'s floor).
 - **When a session finds a tool the list lacks, or a better finding method,
@@ -171,7 +178,16 @@ discloses one further default (`acceptEdits` — edits apply without per-edit
 approval). What the untracking hides is each repo's divergence from those
 defaults, not the defaults themselves.
 
-*Bearing: the expected toolbox above is this estate's list, published by
-ruling. What stays machine-local is the per-machine detail: accounts, token
+*Bearing: the expected toolbox above is this estate's list. That it is published
+here rests on Mike's words of 2026-10-03, quoted at the top; which groups of tools
+are on it was his answer to options a session offered, which is not a ruling
+(`420/020`). What stays machine-local is the per-machine detail: accounts, token
 scopes, the per-repo command allowlists and exact paths. A peer adopting
 atelier replaces the table with their own.*
+
+*Correction, recorded because the error repeated:* this doc used to say the list
+"lives in the operator's person-level private context… never in a shareable
+repo". A child session's record (`roadmap/320-…/500`) also credited Mike with
+putting it in a private estate-root repo. **Neither was his.** Both were written
+by sessions. In his words: *"I've said Atelier many times it is claude session
+that keep saying a private repo not me"* (`320/510`).

@@ -210,16 +210,15 @@ opened something the first party did not. Repetition is the cheapest agreement
 there is and the least informative, and it is how a claim gains authority
 without anyone re-reading where it came from. (Grounded three times, and
 minted at the third under the >2 promotion rule in `PROPAGATION.md`
-§ *When a rule keeps breaking*. First, a child's sessions agreed that a child
-had mistranslated a doctrine clause, until a third read the doctrine and found
-both wrong: `200/090`, and the kept exchange in `CONCURRENCY.md` § *Re-run,
-don't reason*. Second, a coined paraphrase in quotation marks became a cited
-source for a second board item: `115/060`. Third, on 2026-09-20, two sessions
-agreed on which worker had written some escaped scratch files, and a transcript
-neither had opened falsified it within the hour: `CONCURRENCY.md`
-§ *Orchestrated queue runs*. The sibling rule from the first episode, that a
-symptom count locates a fault's existence and never its site, has one recorded
-instance. It stays in `CONCURRENCY.md` and is not promoted here.)
+§ *When a rule keeps breaking*; `200/090` holds which rung it sits on and why.
+First, two sessions agreed that a child repo had mistranslated a doctrine
+clause, until a third read the doctrine and found both wrong: `200/090`;
+`CONCURRENCY.md` § *Re-run, don't reason* draws the lesson and links the kept
+exchange. Second, a coined paraphrase in quotation marks became a cited source
+for a second board item: `115/060`. Third, on 2026-09-20, two sessions agreed on
+which worker had written some escaped scratch files, and a transcript neither
+had opened falsified it within the hour: `CONCURRENCY.md` § *Orchestrated queue
+runs*.)
 
 **Handing the question to the principal is not a rung on this ladder.** It sits
 *beside* the ladder, and it is reached only when the climb is genuinely blocked —
@@ -299,11 +298,15 @@ breaking the code on purpose to check the test notices — proves the test is
 *wired to* the code; it never proves either is *right*. Where the belief is
 about an **external** system — a library's semantics, a device's wire
 protocol, a platform's defaults — it is the author's `ai-inference` about
-someone else's primary (§2), and the test inherits that tier however green
-it runs.
+someone else's primary (§2) until it is grounded, and the test inherits that
+tier however green it runs. A belief about your own code has no outside source
+to ask; the review is what tests that one.
 
 So before such a test counts as evidence, an authority outside your own code
-enters the loop: read the library's source, or capture the wire. Quote
+enters the loop, at the rung of §13's ladder the stakes set: the vendor's
+documentation, the library's source, a capture of the wire. A capture is itself
+an instrument (§14): drive it through a case with a known answer before its zero
+means anything. Quote
 "mutation-verified" as evidence of wiring only, never of correctness. The
 highest-risk sites, where a wrong belief looks most like a right one:
 
@@ -316,15 +319,15 @@ highest-risk sites, where a wrong belief looks most like a right one:
 
 (Grounded: three instances in a private child; minted at the third, on the
 principal's ruling of 2026-08-03, per the >2 promotion rule in `PROPAGATION.md`
-§ *When a rule keeps breaking*. 2026-07-25: a "hermetic SSH connections" test
-recorded as mutation-verified had encoded a wrong reading of asyncssh *as* the
-invariant — that `client_keys=[]` offers no keys, when it loads the default
-ones. Test and code shared the belief, so every mutation passed (fixed in that
-child). The same day, a capture harness wrapped the wrong asyncssh hook and
-reported `refusals_received: 0` everywhere, caught only because a *successful*
-login also read zero. 2026-08-03: a dual-supply power test asserted the very
-rail label a review had just proven to be a mislabel, because it was written
-from the code's own belief.)
+§ *When a rule keeps breaking*. All three are from one repo, two of them on one
+day, so an instance elsewhere is worth looking for. 2026-07-25: a test recorded
+as mutation-verified had encoded a wrong reading of an SSH library's key-loading
+default *as* the invariant — that an empty key list offers no keys, when it
+loads the default ones. Test and code shared the belief, so every mutation
+passed. The same day, a capture harness on the wrong hook reported zero refusals
+everywhere, caught only because a *successful* login also read zero. 2026-08-03:
+a hardware test asserted the very label a review had just proven to be wrong,
+because it was written from the code's own belief.)
 
 ## 16. Capture, do not compose: a fixture of another program's output
 
@@ -400,15 +403,15 @@ command for one fixed pattern. Neither looks for a check chained to the act it
 guards, and nothing else does, so this rule still has no forcing function and
 is still counted as the kind `020/220` exists to count.
 
-What is open is whether a warn-only hook should read for `<check> && <act>`,
-`;` and pipes. The costs are real: it would fire on many harmless compound
-commands; both hooks above let a payload they cannot read through, so a hook
-fails open; a hook runs only where it is wired, and a session on another
-machine or in the cloud has none (`020/460`); and a script that chains the two
-inside itself is invisible to it, as `modelguard`'s own docstring says of a
-script that launches `claude`. Whether it earns its cost is the question of
-the value ranking in `PROPAGATION.md` § *When a rule keeps breaking*, not a
-reason found in this section.
+What is open is whether a warn-only hook should read for `<check> && <act>`, `;`
+and pipes (listed for ranking on `020/460`). The costs are real: it would fire
+on many harmless compound commands; both hooks above let a payload they cannot
+read through, so a hook fails open; a hook runs only where it is wired, and a
+session on another machine or in the cloud has none (`020/460`); and a script
+that chains the two inside itself is invisible to it, as `modelguard`'s own
+docstring says of a script that launches `claude`. Whether it earns its cost is
+the question of the value ranking in `PROPAGATION.md` § *When a rule keeps
+breaking*, not a reason found in this section.
 
 ## 18. A negative needs a positive control first
 

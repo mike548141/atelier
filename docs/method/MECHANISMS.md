@@ -29,22 +29,23 @@ needs to fire, say it once, in its home, and point at it.
 ## Four axes, in the order to ask them
 
 1. **Must a violation be blocked, or is it a judgement a session applies?**
-   The programme's premise is directive first, enforced second
-   (`GUARDS.md`). If a machine can decide it and the cost of a miss is real,
-   build a guard. If it is judgement, it is doctrine text, or a skill if it
-   is a procedure worth a checklist. Check first that the enforcement point
-   can deliver the *remedy*, not only detect the fault: a `Stop` hook fires
-   after the reply has streamed, so it can detect a bad reply and cannot retract
-   it (`COMMUNICATION.md`, the reply plane that was unwired).
+   The programme's premise is directive first, enforced second (Mike's aim,
+   2026-08-09, in the README of board section `020`). If a machine can decide it
+   and the cost of a miss is real, build a guard. If it is judgement, it is
+   doctrine text, or a skill if it is a procedure worth a checklist. Check first
+   that the enforcement point can deliver the *remedy*, not only detect the
+   fault: a `Stop` hook fires after the reply has streamed, so it can detect a
+   bad reply and cannot retract it (`COMMUNICATION.md`, the reply plane that was
+   unwired).
 2. **Does it intercept automatically, or get invoked deliberately?**
    A hook fires unasked, which is its value and its risk (wrong moment, as
    above). A command and most skills wait to be reached for, but "reached
    for" includes a model's own reach: atelier's actions sit behind subject
    skills whose descriptions name trigger phrases, so a model can start one
    on a casual phrase ("wrap up" can reach the session close) without anyone
-   typing the command. An MCP server sits
-   available to be queried repeatedly mid-reasoning, which none of the others
-   do. Pick the weakest trigger that still catches the failure.
+   typing the command. An MCP server also waits to be called, and offers its
+   functions as tools of their own, where an instrument is run through the
+   shell. Pick the weakest trigger that still catches the failure.
 3. **Who needs it: one repo, or the estate?** A scanner is wired per repo by
    the floor. A skill ships once in the plugin and installs everywhere, *when
    installed at all* (`180/010`: the plugin nobody had installed). An instrument

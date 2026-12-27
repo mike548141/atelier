@@ -2046,7 +2046,7 @@ def _days_over(review_by: str, today: str) -> str:
 
 
 def strip_controls(value: object) -> object:
-    """Remove C0 control characters (and DEL) from every string in a parsed
+    """Remove control characters (C0, DEL and C1) from every string in a parsed
     config document — keys and values, at any depth. Bidi override and isolate
     characters are not removed but ESCAPED to a visible `<U+XXXX>` (see
     `BIDI_CHARS_RE`; 020/350).

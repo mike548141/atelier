@@ -46,3 +46,12 @@
       don't reason*, not promoted. Its second instance is the trigger to
       re-open it. Review queued at `160/780`. Session record:
       [`../../sessions/2026-10-16-0703-queue-run-after-the-sizescan-ruling.md`](../../sessions/2026-10-16-0703-queue-run-after-the-sizescan-ruling.md).
+
+      **2026-12-27, the rung test after the third instance** (`160/780` EC4,
+      owed at minting and not recorded). Rung 1 would have met the third
+      instance: on 2026-09-20 the rule stood only in `CONCURRENCY.md`'s channel
+      section, not in `EVIDENCE.md` §13, where a session weighs whether an
+      agreement counts. Rung 2 still does not fit: no scanner sees whether a
+      party opened a source. A record field naming the artefact opened could be
+      checked for being there, and nobody has proposed one. Rung 3 was not
+      considered at minting, and nothing here says it would fail.

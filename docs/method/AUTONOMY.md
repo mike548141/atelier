@@ -8,9 +8,9 @@ cost — it spends attention on a decision no one needs to make.
 ## The one rule
 
 > **Proceed on anything recoverable. Stop and confirm only for the genuinely
-> hard-to-undo: destroying what you didn't create, making private things
-> public, secrets, spend, anything touching people or safety, installing
-> unapproved tools, and widening your own authority.**
+> hard-to-undo: every class listed under *Always confirm* below, among them
+> destroying what you didn't create, making private things public, secrets and
+> spend.**
 
 Git is recoverable (revert/reset/restore a branch), so committing, pushing, and
 managing pull requests are *inside* the recoverable line — the owner granted this
@@ -232,28 +232,35 @@ harness) and they dont need us to reinforce that. However the doctrine should
 help sessions how to navigate when it hits limits imposed by the harness or
 model etc. So that they are managed exceptions and not a fatal condition to the
 work in the session"*; the same reason as `DOCUMENTATION.md` § *The vendor-docs
-seam*). What the doctrine owns is what a session does when it meets one:
+seam*). What the doctrine owns is what a session does when it meets one (the
+bullets are the repo's working-out of his last two sentences, not his words):
 
 - **Name it.** Say which limit stopped what, in the record and to the principal,
-  in plain words. A limit met in silence becomes a stall nobody can see.
-- **Keep the work resumable.** Close per item so a cut costs at most the item in
-  flight (`CONCURRENCY.md`, *session cap*), and keep what a resume needs: the
-  item, the agent, how far it got.
-- **Carry on with what does not depend on it.** Other items, other repos, the
-  half that is not blocked.
+  in plain words. A limit met in silence becomes a stall nobody can see. A
+  session that a cap has ended cannot say it, so whoever resumes it does.
+- **Keep the work resumable,** before any limit is met. Close per item so a cut
+  costs at most the item in flight, and keep what a resume needs: the item, the
+  agent, how far it got (`CONCURRENCY.md` § *Surviving an interrupted session*).
+- **Carry on with what does not depend on it.** Other items, the half that is
+  not blocked, and other repos where the work is this session's to do
+  (`CONCURRENCY.md` § *Stay in your lane*).
 - **Change the request, never smuggle it.** Where a request itself was declined,
   narrow it to what the work needs and try again; never reach the declined
   effect by another route (*A refused call is an ask, never an obstacle*,
   above). Where the narrowing would cost the work its quality, stop and ask.
 - **Hand it up when the session cannot manage it,** with what was hit and what a
-  yes would unblock.
+  yes would unblock. Both asks go through the decision device
+  (`COMMUNICATION.md` § *Asking for a ruling*).
 
-(Grounded twice. 2026-10-17: a weekly usage cap cut three review agents within a
-minute of spawning; once it lifted, each was resumed by its saved agent id and
-disclosed the interruption. 2026-11-15 UTC: a model safeguard declined two drain
-orchestrators at their first message; narrowing the reviewer-log wording to
-checks and evidence let both run, and the drain's own instructions record the
-narrowing and why.)
+(Grounded twice, for naming, resuming and narrowing; the other bullets rest on
+the sections they cite. 2026-10-17: a weekly usage cap cut three review agents
+within a minute of spawning; on the principal's word that the budget was back,
+each was resumed from its own transcript and disclosed the interruption
+(`docs/sessions/2026-10-17-0900-review-batch-twenty-one-cold-passes.md`).
+2026-11-15 UTC: a model safeguard declined two drain orchestrators at their
+first message; narrowing the reviewer-log wording to checks and evidence let
+both run. `skills/review/orchestrator-prompt.md` records the narrowing and why;
+that day the instructions were still outside this repo.)
 
 ## Who acts — capability earns authority over live systems
 

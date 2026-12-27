@@ -41,3 +41,16 @@
             it, contradicting AUTONOMY's never-originate-a-grant floor; TB14
             (note) formed at reconcile. Findings are the principal's to decide
             (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TB3 TB5 TB6 TB8 TB9
+        TB10 TB13 TB14 — text only. `TOOLBOX.md`: names the other install routes that
+        need an admin password or a system dialog, and says a Homebrew route starts
+        with the `brew` row where Homebrew is absent (TB3); says approved and listed
+        are one set (TB6); marks what the session added to his words, and says his
+        words cover the home and his answer the contents (TB8); the first heading says
+        what the split now is, and the correction sits beside the Bearing (TB9); the
+        finding method has a fallback for an installer that is itself off `PATH`
+        (TB10). `method/README.md`'s line no longer states the reversed rule (TB5).
+        `COMMUNICATION.md` states its own split instead of citing one `TOOLBOX.md` no
+        longer has (TB14). The 2026-10-03 change has its changelog entry, back-dated
+        (TB13). TB3's other counsel, a release-binary route, was not taken: it would
+        widen what is installed without asking. Re-check owed, in a drain he orders.

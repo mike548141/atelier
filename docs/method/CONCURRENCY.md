@@ -221,9 +221,9 @@ session offered: "Every session at open (Recommended)"; an answer, not a
 ruling). Where it is not, the session says so in one line and reads what it
 can instead: `git status`, `git worktree list` and the board's claims;
 `instruments/install cclive` installs it (`160/1440` AN7). Two cheap rules
-cover most of the rest. (Approved 2026-11-09, `360/010`, as Mike's pick from options
-offered, not a ruling in his words; the evidence is the 2026-08-23 incident
-the item records.)
+cover most of the rest. (Approved 2026-11-09 his date, `360/010`, as Mike's pick
+from options offered, not a ruling in his words; the evidence is the 2026-08-23
+incident the item records.)
 
 1. **Name what you launch on a shared host, and let the name say whose it is.**
    A container, background process or scheduled job started where a peer can
@@ -248,11 +248,12 @@ the item records.)
    window.
 
 **A rate-limited API fails in disguise.** Two sessions probing one login
-inside the same window produce `Invalid credentials` and a lockout, which reads
-as a credential fault and sends whoever hits it hunting in the wrong place.
-Before treating such a failure as a credential problem, ask whether a peer is
-using the same login, and name that login in the announcement when you rely on
-it.
+inside the same window produce `Invalid credentials` and a lockout (`360/010`
+records it), which reads as a credential fault and sends whoever hits it hunting
+in the wrong place. Before treating such a failure as a credential problem, ask
+whether a peer is using the same login. When you rely on one, name it in the
+announcement by its role and host, never by its value (§ *The channel crosses
+publication boundaries too*).
 
 **Not decided, and not built.** A long job's claim outliving its session (a
 marker file beside the work) is deferred: its failure mode is the stale marker,
@@ -419,7 +420,9 @@ and pushing the claim **before it does any work**:
 ```
 
 *(Once work is under way the claim line can also carry a resume breadcrumb —
-§ Surviving an interrupted session; here it is born as the bare claim.)*
+§ Surviving an interrupted session; here it is born as the bare claim. A claimed
+review pass keeps its `⏳`, as `- [~] ⏳ (claimed …) **title**`, so the review
+count still sees it: the board's legend.)*
 
 **What a claim does not say is which files, and that is the gap it leaves.**
 **File-disjointness is the unit of parallel safety, not item-disjointness:** two
@@ -654,8 +657,8 @@ The reconciliation with law 1 is **talk to decide, write to hold**. The
 conversation reaches the agreement; the artefact (a claim edit, a commit, a
 record) is what makes it survive either session's death. A handover agreed in
 words is not a handover until the holder has written it, and a message alone
-never lets you take a claim. (Approved 2026-11-09, `280/050`, as Mike's pick
-from options offered, not a ruling in his words; the reconciliation is the
+never lets you take a claim. (Approved 2026-11-09 his date, `280/050`, as Mike's
+pick from options offered, not a ruling in his words; the reconciliation is the
 item's reading.)
 
 - **The cost clause still applies.** A negotiation is peer contact, so claims
@@ -1053,7 +1056,9 @@ working directory either: a store the reviewer is not given still reaches it as
 the harness's inherited cwd (observed, `160/380` reconcile). The 2026-09-25
 batch held twenty siblings in the scratchpad and moved them out on reading this
 finding. The arrangement is still not a partition on a same-user machine;
-`REVIEW.md` rule 1 says what it is.
+`REVIEW.md` rule 1 says what it is. Reviewers who share one worktree also meet
+each other's uncommitted work through a pending-changes scanner; lens 4 there
+says when to run one.
 
 It is a prompt obligation rather than a mechanism because the scratch path is
 the harness's to allocate, not this repo's. **The rule is spent when the
@@ -1211,7 +1216,8 @@ the same hour, and the fourth was given another pre-rebase hash, which went
 unnoticed for six days.) Before it writes one, the orchestrator asks
 `REVIEW.md`'s bar of the landed work from the worker's report: the three
 answers go in the intent record the pointer names; with no answer to the third
-it writes `review: not warranted — <grounds>` there instead; and where the
+it writes `review: not warranted — <grounds>` there instead; a result it cannot
+settle counts as owed; and where the
 subject already has an open pass with no brief, it widens that pointer rather
 than opening a second (`REVIEW.md` § *Whether work earns a review at all*,
 `460/020`).
@@ -1229,7 +1235,8 @@ work that **outruns the model actually doing it** (hand up, noisily —
 `ECONOMICS.md`), and a review pass whose **named tier** the session cannot
 honour (`REVIEW.md` rule 4 — cold passes run on the tier the principal names,
 currently Fable, and an off-tier session leaves the `⏳` for one that
-qualifies).
+qualifies, or runs it in rule 4's reviewer-plus-orchestrator shape with the
+reviewer on the named tier, disclosed).
 
 **Where the doctrine is read from, and outside a floor repo.** A run reads the
 repo's `CLAUDE.md` first. Where that carries the floor block, or the run is in
@@ -1422,7 +1429,8 @@ doctrine items: a later session in the chain often authored none of a queued
 delta. But eligibility is **per delta, not per run** — a run takes a `⏳` item
 only where *that session* passes rule 4's criterion for that delta (`REVIEW.md`
 rule 4: the review comes from a session the author neither started nor
-instructed). **A run that authored a delta never takes its own review**, however
+instructed), and rule 4's tier check is made at the same moment (*Tier at open*
+above). **A run that authored a delta never takes its own review**, however
 many items later it reaches it; it leaves the `⏳` for a session that did not.
 Authorship counts the run's workers: **a delta built by a worker the run
 dispatched is the run's own authorship for rule 4** — the dispatch prompt is

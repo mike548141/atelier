@@ -72,3 +72,23 @@
       verdict's follow-up checklist. Routing: bring them to him as one grouped ask, `PT15` and
       `PT3` together first; fixes, once ruled, go to a build session that is not an author
       (78ca9153, 08cd3b95); the issues (`PT3`, `PT7`, `PT9`, `PT15`) are fixed before next use.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PT2 PT3 PT5 PT6 PT8 PT10 PT13
+        PT14 PT15 — text only. `REVIEW.md`'s degraded-pass paragraph opens with the full
+        re-run he generally chooses, quotes his 2026-10-28 words whole and labels only the
+        rest as the repo's reading (PT3, PT15), and bars the harness-builder "by the same
+        reasoning" as rule 4's criterion, not by it (PT5). How a decision record shows
+        "accepted in part" moves to `RECORD.md` beside the ADR lifecycle, and
+        `docs/decisions/README.md` lists the state (PT2); in a public repo his words on a
+        deferral go in only where fit to publish (PT14). The whole-process list says it is an
+        index and not a bound, and names depth (PT8); it says what may be discharged in one
+        line, and whose hand decides ordinary findings (PT13 b, c). "Short in ceremony" is now
+        "short in what is handed over, never in scope or process", there and in `ECONOMICS.md`
+        (PT10). The fleet brief-writer's skip rule spares a pass he ordered and the repair of
+        a degraded one (PT6). Re-check owed, in a drain he orders.
+      - Already fixed: PT11 (`REVIEW.md` now holds the pause's record and points at the run
+        skill's Mode 2), and PT14's other half (that record names only the act reached and the
+        reviewer). Held for the pin-bump batch: PT2's line in the child's decisions README and
+        template.
+      - Not landed: PT13 (a). Making the macro list's tier line conditional would say that
+        some reviews need not run on the named tier, which is the question TR5 on `160/330`
+        puts to him: a choice.

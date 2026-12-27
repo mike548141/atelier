@@ -41,7 +41,9 @@ ruling set. Commit messages are the same rule at the change level: a why-dense
 body, so the history reads as reasoning, not a diff narration. (This scales up
 the same way: an ADR is a why that outgrew a comment; a doctrine doc is a why
 that generalised. Which register it belongs in is decided by who must find it —
-the reader at the site gets the comment, the re-litigator gets the ADR.)
+the reader at the site gets the comment, the re-litigator gets the ADR.) A
+commit message is not where a *rule* goes: one stated only there governs nobody
+(`GUARDS.md` § *A rule with no home is not a rule*).
 
 *(Added 2026-07-10, review B10 — `build/REPO-STANDARD.md` pointed here for this
 rule before it was written down; the practice long predates the paragraph.)*
@@ -266,8 +268,9 @@ stopped instead of re-deriving it:
 Every onramp and close-out above assumes a tree: a repo's `CLAUDE.md`, a
 session log, a board, a commit. A session opened outside any repo (a small job,
 an idea being shaped) has only the person-level instructions, and the record
-rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09,
-`410/010`, as Mike's pick from options offered, not a ruling in his words.)
+rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09
+his date, `410/010`, as Mike's pick from options offered, not a ruling in his
+words.)
 
 - **Onramp: a thin person-level one.** A short file in the person's own
   configuration, not in any repo, that points at the house doctrine and says
@@ -288,7 +291,9 @@ rules have nowhere to land. Three gaps, one answer each. (Approved 2026-11-09,
   no future session of the repo will read.
 - **Hand-on: the output reaches the repo it belongs to by a route, not by
   luck.** The routes are the principal carrying it across, or a message to a
-  live session in that repo (`CONCURRENCY.md` § *Talk first*). Handing it on as
+  live session in that repo. The message says what the output is and where it
+  rests, and never carries the output itself, so the receiver queues it as its
+  own item (`CONCURRENCY.md` § *What the channel is not*). Handing it on as
   a pull request is a further route that is not settled here.
 
 **The privacy line travels with the output.** A session with no repo is where
@@ -333,6 +338,14 @@ happens by *appending*, in one of three verbs:
 - **Superseded** — a new ADR replaces it: the status line gains
   `superseded by <file>`, and the new ADR points back. Never an edit.
 
+**An ADR accepted in part** has some of its questions ruled and others
+deliberately deferred. Its status line says *accepted in part*, and its
+`review:` line points at the pointer that carries the deferred half, so no
+reader mistakes a half-ruled record for a settled one. The ruled half is
+accepted text, frozen like any other; his answer on the rest is appended when it
+comes. (`REVIEW.md` § *The lifecycle* has the review side; `160/190`, the repo's
+reading and not a ruling.)
+
 ## An approval is not the whole ruling — the reservations go in beside it
 
 **When a recommendation is approved *with reservations*, the reservations go
@@ -340,19 +353,18 @@ into the record beside the approval, and each one becomes a check the build has
 to answer** (the principal's ruling, 2026-08-17; the rule was earned on
 2026-08-15 and had reached no doctrine surface until this).
 
-The grounding is a build that shipped and failed. A guard was recommended, the
-principal approved it **and raised several reservations**, and the record
-captured four words of approval and none of the objections. So the objections
-that would have predicted the failure were never written down, never tested
-against the build, and the guard was live for six days before the failure they
-described arrived. The reservations were not reconstructed afterwards either —
-reconstructing them from memory is the same error one level down, and the
-record says so instead.
+The grounding is a guard approved with several reservations, of which the record
+kept four words of approval and no objection; it was live for six days before the
+failure they described arrived (`COMMUNICATION.md` § *The meta-rules that make it
+work* keeps the instance). The reservations were not reconstructed afterwards
+either — reconstructing them from memory is the same error one level down, and
+the record says so instead.
 
 Two things follow, and the second is the one that bites:
 
 - **Capture is the approver's word, not the recorder's summary.** The
-  reservation goes down as it was said (the verbatim rule above), because a
+  reservation goes down as it was said, quoted, the way `COMMUNICATION.md`
+  § *Asking for a ruling* has his rulings and answers recorded, because a
   paraphrase of an objection is an objection you have already started to
   answer.
 - **A reservation is a *check*, not a caveat.** It is not enough to have
@@ -360,24 +372,30 @@ Two things follow, and the second is the one that bites:
   work is called done, and the answer belongs beside it. An unanswered
   reservation is an open finding wearing a softer word.
 
-This is why an approval alone never closes a recommendation: the approval says
+This is why, where there are reservations, the approval alone never closes the
+recommendation: the approval says
 *proceed*, and the reservations say *proceed how*, and only the pair is the
 ruling. See `GUARDS.md` § *A rule with no home is not a rule* for the class
 this instance belongs to.
 
 ## What the principal said arrives three ways — read and honour all of them
 
-The principal speaks to a session through **three channels**, and a record or an
-audit of "what did he ask for" that names only one is a confident negative:
+In a session's transcript the principal speaks through **three channels**, and a
+record or an audit of "what did he ask for" that names only one is a confident
+negative:
 
 1. **The opening prompt** — the message that starts the session.
 2. **Mid-turn messages** — typed while the session works. They arrive as
    steering, not as a brief, so they feel lighter than they are.
 3. **Question-box picks** — a selection in the structured decision device
-   (`COMMUNICATION.md` § *Asking for a ruling*). In a Claude Code transcript
-   these are stored as three different record types, and a read that filters
-   on the first (`type == "user"`) drops the other two **silently**. A pick is
+   (`COMMUNICATION.md` § *Asking for a ruling*). A pick is
    an answer and not a ruling; that section holds the difference and the marks.
+
+A Claude Code transcript stores the three in two record types. The first and
+third are both `type == "user"`, but a pick sits inside the tool result that
+answers `AskUserQuestion`; a mid-turn message is a `queued_command` attachment.
+So a read that takes user records and skips tool results sees the first channel
+only, and drops the other two **silently**.
 
 Two rules follow. Mike chose both from options put to him on 2026-11-08 ("Adopt
 both rules"; an answer to a question asked, not a ruling in his own words —
@@ -397,26 +415,31 @@ both rules"; an answer to a question asked, not a ruling in his own words —
   asked for that" is a claim about the corpus the audit read, and it states
   that corpus.
 
-**Why it earned doctrine.** The loss is scope, not sampling noise. Measured
-across the estate's transcripts (2026-08-21, classified identically on both
-channels), **24.3%** of what the principal typed arrived mid-turn (3,013
-opening against 965 mid-turn), and in one child repo all nineteen of its most
-consequential instructions did. Four of the five deliverables that repo exists
-to produce were commissioned in messages an opening-prompt read cannot see.
-A second repo then rebuilt a requirements list and its extractor dropped his
-founding message the same way, returning 3,020 plausible messages that looked
-correct. This house's own `cctranscript` read only the first channel and
-printed `searched prompts+replies` anyway (`210/100`).
+**Why it earned doctrine.** The loss is scope, not sampling noise. Measured on
+2026-08-21 across every transcript then on the author's machine, on the first
+two channels only (picks were not counted; the method is in `320/070`, which
+gives no date range and does not say how it told his opening prompts from
+machine-written ones), **24.3%** of what the principal typed arrived mid-turn
+(3,013 opening against 965 mid-turn), and in one child repo all nineteen of its
+most consequential instructions did. Four of the five deliverables that repo
+exists to produce were commissioned in messages an opening-prompt read cannot
+see. A second repo then rebuilt a requirements list and its extractor dropped
+his founding message the same way, returning 3,020 plausible messages that
+looked correct (`320/100`). This house's own `cctranscript` read only the first
+channel and printed `searched prompts+replies` anyway (`210/100`).
 
 **Both halves, or the rule trades one wrong count for another.** A channel's
-*record type* is not its *authorship*. Only **43.3%** of mid-turn records are
-typed by the principal; the rest are task notifications, messages from other
-sessions and system reminders, which arrive in both records. Widening a read to
-the mid-turn channel without also filtering for who wrote each record counts
-system text as his words. So an audit, a corpus or a scanner built on this
-section names **both**: which channels it read, and how it told his typing from
-injected text. Records that predate the field that marks the origin of a
-message need their own rule, not a silent drop (one child lost 1,305 that way).
+*record type* is not its *authorship*. In the same measurement only **43.3%** of
+mid-turn records were typed by the principal (35.5% on 2026-11-22); the rest
+were task notifications and messages from other sessions. Widening a read to the
+mid-turn channel without also filtering for who wrote each record counts system
+text as his words. So an audit, a corpus or a scanner built on this section
+names **both**: which channels it read, and how it told his typing from injected
+text. Two shapes sit between those and are easily lost: his words quoted inside
+another session's message, and the arguments he types after a slash command,
+which arrive in a command wrapper. Records that predate the field that marks the
+origin of a message need their own rule, not a silent drop (one child lost 1,305
+that way).
 
 ## The roadmap — one file per item, a generated index
 

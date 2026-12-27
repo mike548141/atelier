@@ -20,8 +20,9 @@ for the instance in front of them. Three occurrences of one failure is not bad
 discipline — it is a missing check with a very loud signal nobody was reading.
 
 **The principle this rests on.** A rule that keeps breaking needs *mechanising,
-not restating*. Recurrence — not severity — is the trigger for promotion to an
-always-on check: a severe-but-once failure is a judgement call, while a
+not restating*. Recurrence — not severity — is the usual trigger for promotion to
+an always-on check (`PROPAGATION.md` § *When a rule keeps breaking* has the full
+test): a severe-but-once failure is a judgement call, while a
 trivial-but-thrice failure is a defect in the system that keeps producing it.
 Pairs with the existing rule that a rule breaking repeatedly should first be
 checked for bad *framing* before being restated louder.

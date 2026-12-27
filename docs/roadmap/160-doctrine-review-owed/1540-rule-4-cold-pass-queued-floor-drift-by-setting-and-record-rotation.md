@@ -75,3 +75,25 @@
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded `160/1650`
         part too.
+        - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FS1 FS2 FS3 FS7 FS8
+          FS9 FS10 FS11 FS14, in the doctrine text; FS6 in part. `PROPAGATION.md`
+          point 4 says what value the drift check needs, that a relative value, the
+          plugin copy and an unwired clone all give no result (FS1 FS2 FS7), and that
+          the fetch trusts the setting (FS11); the block's spec says `../atelier` is
+          for reading, not for the check (FS6). The called gate holds the last state
+          pulled, which can be old, with the measurement (FS3), and points here for
+          its open residual (FS9). The parent-only paragraph claims no more than the
+          workflows do (FS8). The missing changelog entry goes in at the landing
+          (FS10). §17's open question is listed on `020/460` (FS14). Re-check owed, in
+          a drain he orders.
+        - Held for the pin-bump batch, as text every child copies: FS2's rewire line
+          in the CONTRIBUTING template, FS6 and FS7 in the floor bullet, FS11 in the
+          trust note of `tools/pre-commit.sample`.
+        - Not landed, tool or skill work: FS4 and FS5 (`tools/test_estate.py`), FS1 in
+          `tools/README.md` and `skills/repo/hook.md`, FS6's stale reason in
+          `skills/repo/create.md`.
+        - Left as they are: FS12 and FS13, notes with no counsel. FS13's census rows
+          are dated records.
+        - 🔎 FS9 stays open here until it has its own item: nothing measures how far
+          the checkout a hook calls sits behind its `origin/main`, and resolving the
+          scanners from a ref instead of a path is undecided.

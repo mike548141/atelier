@@ -46,3 +46,18 @@
       the floor change reaches each child at its next pin and earns its own
       cold pass. Verdict, reconcile and folded sibling:
       `docs/reviews/2026-11-14-0157-record-store-floor-three-rules-cold.md`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RC5 RC7 RC8 RC9, and
+        one part of RC3 — text only. `SECRETS.md`, the no-credential-at-rest rung: a
+        minted credential is exposed for one run, not none; the rung sits below two
+        members of the triad and least privilege still applies (RC9); the tested path
+        mints under the approval `PRINCIPLES.md` §5 already asks for, and a mint by
+        hand is still a stop (RC7). `REVIEW.md` lens 4: two reviewers scanned the
+        shared tree, a third met another pass's material and ran nothing (RC8).
+        `PRINCIPLES.md`: the lateral route's date is 2026-11-08, its UTC day (RC5).
+        `CONCURRENCY.md` § *Orchestrated queue runs* points at lens 4 (RC3, part).
+        Re-check owed, in a drain he orders.
+      - Held: RC3's line in the reviews README template waits for the pin-bump batch,
+        as text every child copies.
+      - Not landed: RC3's line in `skills/review/`, off limits while review passes
+        read it, and RC4, which is a change to `tools/blockscan_map.json` and so to
+        what a check reports: tool work, not wording.

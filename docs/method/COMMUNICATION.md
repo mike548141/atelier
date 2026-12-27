@@ -13,7 +13,7 @@ will ever write to that person.
 
 ## Two things, kept separate
 
-The same split as `TOOLBOX.md`, applied to communication:
+The practice is published and the instance is not:
 
 - **The practice (shareable — this doc).** *Keep a calibration. Cover the axes
   below. Maintain it from observed evidence. Keep it person-local and point to
@@ -66,11 +66,11 @@ Grounded in the live instance, not invented to fill a heading:
   structure and consistency around it had landed well.)
   One check belongs to the moment of writing: **before sending, go through every
   term a reader could not have met, and introduce it once.** No scanner holds
-  this. One was built on 2026-08-09 and deleted the same day: it fired on 90.6%
-  of 6,764 replies, because a reader's knowledge spans years of working together
-  and nothing inside one text tells a term he owns from one he has never met.
-  That is one attempt on one corpus, and it is why this stays wording
-  (`020/270`).
+  this. A rule for it was tried inside the prose scanner of the day on
+  2026-08-09 and deleted the same day: it fired on 90.6% of 6,764 replies,
+  because a reader's knowledge spans years of working together and nothing
+  inside one text tells a term he owns from one he has never met. That is one
+  attempt on one corpus, and it is why this stays wording (`020/270`).
 - **Cognitive-load stance** — solutions, drafts, and summaries versus option
   surveys; whether stating the obvious helps or grates.
 - **Tone** — register, humour, and *how much*. Dosage is part of the
@@ -234,10 +234,10 @@ well-formed question about nothing. So before the device, sort what you hold:
 When he answers the **frame** instead of the question ("is this the wrong way
 to ask me?"), that is evidence against the form, not new input to it: stop
 asking in that shape and re-examine the form before the next ask.
-(Approved 2026-11-09, `320/110`, as Mike's pick from options offered, not a
-ruling in his words. Grounded in one incident in one child repository, filed
-through § *Pointing up* of `PROPAGATION.md`: seven structured asks, three of
-them about items already measured clean, before he stopped the run and asked
+(Approved 2026-11-09 his date, `320/110`, as Mike's pick from options offered,
+not a ruling in his words. Grounded in one incident in one child repository,
+filed through § *Pointing up* of `PROPAGATION.md`: seven structured asks, three
+of them about items already measured clean, before he stopped the run and asked
 for a paragraph per item instead. One principal, one repo: a suspicion with an
 incident behind it, not a counted class.)
 
@@ -261,28 +261,28 @@ carry: short labels, a line of description each, a few questions per ask. The
 live instance's ceiling is four questions, with two to four options apiece.
 That is what the tool permits; the practice is one question at a time, in his
 words below. The apex account routinely outgrows the device, and a session
-cannot see which display mode the principal's harness is in. So the rule has
-no branch: **the account is always written out as text first, then the device
-carries the choice alone, in the same turn.** The session does not end its turn
-between them and wait to be prompted: Mike, 2026-11-12, verbatim, to a session
-that did, *"You keep stopping - user AskUserQuestion as I've ruled in the
-doctrine you hold"* (`420/040`). The account is never trimmed to fit the widget:
-that is an approval extracted by withholding, which the apex already forbids.
-(Reworded three times. First from "on screen while the principal decides", on
-the principal's ruling, 2026-08-23, when the cold pass showed that spelling
-false in a live display mode. Then from "same reply in the plain case, finished
-message where the display mode hides mid-turn text", on Mike's pick from options
-offered, 2026-11-09, `160/270`: *"Always, as two steps"*, an answer and not a
-ruling in his words. The cold pass found that no session can observe the display
-mode, so the plain case was the printed default and reproduced the shape it was
-meant to cure. Then on his 2026-11-12 words above, a typed instruction, not a
-reply to an ask: the session's reading of them (`420/040`) is that the two steps
-are text then device, not two turns, since stopping between them is what he
-objected to. That reading does not answer the 2026-08-23 finding: whether text
-written before the device shows in every display mode is unevidenced
-(`320/820`), and the check that would settle it is a hook on the device that
-reads whether the turn wrote text first (census COM11). Nothing records that
-the display-mode cost was put to him; `160/1440` AN1, AN2.)
+has no known way to see which display mode the principal's harness is in. So the
+rule has no branch: **the account is always written out as text first, then the
+device carries the choice alone, in the same turn.** The session does not end
+its turn between them and wait to be prompted: Mike, 2026-11-12, verbatim, to a
+session that did, *"You keep stopping - user AskUserQuestion as I've ruled in
+the doctrine you hold"* (`420/040`). The account is never trimmed to fit the
+widget: that is an approval extracted by withholding, which the apex already
+forbids. (Reworded three times. First from "on screen while the principal
+decides", on the principal's ruling, 2026-08-23, when the cold pass showed that
+spelling false in a live display mode. Then from "same reply in the plain case,
+finished message where the display mode hides mid-turn text", on Mike's pick
+from options offered, 2026-11-09, `160/270`: *"Always, as two steps"*, an answer
+and not a ruling in his words. The cold pass found that no session can observe
+the display mode, so the plain case was the printed default and reproduced the
+shape it was meant to cure. Then on his 2026-11-12 words above, a typed
+instruction, not a reply to an ask: the session's reading of them (`420/040`) is
+that the two steps are text then device, not two turns, since stopping between
+them is what he objected to. That reading does not answer the 2026-08-23
+finding: whether text written before the device shows in every display mode is
+unevidenced (`320/820`), and the check that would settle it is a hook on the
+device that reads whether the turn wrote text first (census COM11). Nothing
+records that the display-mode cost was put to him; `160/1440` AN1, AN2.)
 
 **Where no device exists** — a non-interactive run, a scheduled batch, a
 harness without one — the ask is prose and carries exactly the same content.
@@ -308,8 +308,11 @@ is the principal's alone — taste, his own appetite for risk — the
 recommendation says so rather than dressing itself as analysis.
 
 **His method, as he wrote it.** Mike pasted this to sessions three times on
-2026-11-05, as the method they were to use:
+2026-11-05. He took it to be in the doctrine already; the filing found it was not
+(`320/820`), and this section is where it now lives:
 
+> ask me the questions or decisions you need to finish this work. But when you
+> ask me a question use the method I described in the atelier doctrine i.e.
 > * ask one question at a time
 > * Put the context in the session transcript where I can read the longer
 >   detail. This can include things like what to consider, impacts, risks etc
@@ -319,11 +322,12 @@ recommendation says so rather than dressing itself as analysis.
 >   exmaple you often use reference ID's that I have no idea what they are.
 
 The same day: *"The long form detail goes into the session not into
-askuserquestion"*. In practice:
+askuserquestion"*. The next day: *"detailed context with impacts, risks, benefits
+etc in the session transcript and using askuserquestion"*. In practice:
 
 - **One question at a time.** The ceiling above is the tool's and never a
-  target. Several waiting decisions go one after another. The ruling round of
-  2026-11-09 still asked up to four per box.
+  target. Several waiting decisions go one after another. The round of asks on
+  2026-11-09, after the filing, still put up to four per box (`420/030`).
 - **The long form in the session, the box short.** What to consider, the impacts
   and the risks go in text he can read; the box holds the question, the options
   and the recommendation. Option previews are one way to break this: he accepted
@@ -354,10 +358,10 @@ askuserquestion"*. In practice:
 
 The four-line list is his written method. The last three bullets are his
 reactions to asks that failed, and the examples under the others are single
-cases. All of it was gathered from transcripts in several repositories,
-2026-10-30 to 11-08, and handed up through § *Pointing up* of `PROPAGATION.md`
-(`320/820`). Whether a session should stop to ask at all while he is away is
-§ *When to ask* below.
+cases. Except where a line cites another item, it was gathered from transcripts
+in several repositories, 2026-10-30 to 11-08, and handed up through § *Pointing
+up* of `PROPAGATION.md` (`320/820`). Whether a session should stop to ask at all
+while he is away is § *When to ask* below.
 
 **What comes back is an answer or a ruling, and the record says which.** Mike,
 2026-10-03, verbatim: *"My answer to questions are not rulings unless I say
@@ -374,7 +378,7 @@ which is quite different from a ruling and should not carry the same weight"*.
   it is one.
 
 A pick recorded as "Mike ruled X" makes a session's framing binding doctrine,
-the self-affirming loop he named the same day. Two records had already credited
+the loop `420/020` records as self-affirming. Two records had already credited
 him with what a session proposed (`310/080`, `320/510`).
 
 **The record marks.** A line recording his decision carries one of the two
@@ -389,22 +393,22 @@ reply to a session's question are an **answer** unless he says they are a
 ruling: quote them, mark them 💬, and say they answered a question. (Mike's
 pick, 2026-11-12 UTC, from options a session offered: "Answer unless I say
 ruling (Recommended)". An answer, not a ruling, and it matches his 2026-10-03
-words above.) One older reply stands marked ⚖️ (`115/270`); the sweep of old
-records and any guard are the open parts of `420/020`.
+words above.) Several older replies stand marked ⚖️, `115/270` for one; the
+sweep of old records and any guard are the open parts of `420/020`.
 
 ## When to ask — an ask stops the run, so say what the rest does meanwhile
 
 The sections above settle **whether** a question is owed and **how** it reaches
-him. This one settles **when**, because in a harness an ask is a stop: the turn
-ends and everything behind the question waits, whether it depended on the
-answer or not. Both costs are real. Asking early and often halts the run on the
-first question, he may not know it is waiting, and by the time he answers the
-prompt cache has expired and the resume re-pays context. Not asking costs
-wasted work, wrong work, and, past the `AUTONOMY.md` floor, unapproved action.
-His message "don't stop to ask" does not lift that floor. (Approved 2026-11-09,
-`420/010`, as Mike's pick from options offered, not a ruling in his words. His
-own words that commissioned it, 2026-10-01, are on the item: *"Its about when to
-ask rather than if you should ask I think"*.)
+him. This one settles **when**, because in a harness an ask is a stop: the
+device waits for him and everything behind it waits too, whether it depended on
+the answer or not. Both costs are real. Asking early and often halts the run on
+the first question, he may not know it is waiting, and by the time he answers
+the prompt cache has expired and the resume re-pays context. Not asking costs
+wasted work, wrong work, and, past the `AUTONOMY.md` floor, unapproved action. A
+message from him not to stop and ask does not lift that floor. (Approved
+2026-11-09 his date, `420/010`, as Mike's pick from options offered, not a
+ruling in his words. His own words that commissioned it, 2026-10-01, are on the
+item: *"Its about when to ask rather than if you should ask I think"*.)
 
 **Sort each question by what it blocks**, then act on the sort:
 
@@ -423,17 +427,17 @@ ask rather than if you should ask I think"*.)
   device, account first, and only those where a decision exists (above).
 
 **Away is a mode he declares, and it binds the timing.** When he says he will
-be away ("I won't be here for several hours"), the parked-asks cadence above is
-the rule for the whole run: park what needs him, finish what does not, ask
-together at the end. Absent such a word the default stays the ask-through-the-
-device cadence of the sections above, since that is correct when he is watching.
-His session-open prompt declares it in *Working with me*: ask at the start of
-the session or once all the work is done, not in the middle, and record what
-blocks only part of the work and carry on (`180/220`, 2026-11-24). So a run
-started by `/atelier:work run` takes the parked-asks cadence, with its
-run-gating asks put first (the orchestrated-run section of `CONCURRENCY.md`
-says so), and a session reads a declaration the same way wherever it appears,
-by his words and no other cue.
+be away, in whatever words, the parked-asks cadence above is the rule for the
+whole run: park what needs him, finish what does not, ask together at the end.
+Absent such a word the default stays the ask-through-the-device cadence of the
+sections above, since that is correct when he is watching. His session-open
+prompt declares it in *Working with me*: ask at the start of the session or once
+all the work is done, not in the middle, and record what blocks only part of the
+work and carry on (`180/220`, 2026-11-24). So a run started by
+`/atelier:work run` takes the parked-asks cadence, with its run-gating asks put
+first (the orchestrated-run section of `CONCURRENCY.md` says so), and a session
+reads a declaration the same way wherever it appears, by his words and no other
+cue.
 
 **Parking is his decision, never a session's reading.** He may decide that a
 piece of work is parked, and say so in a session; that session then writes a

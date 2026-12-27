@@ -178,3 +178,8 @@
       **Provenance.** Principal's session `43810980`, 2026-11-08 to 2026-11-09.
       Per `PROPAGATION.md` § *Pointing up*, the mechanism claims here are
       testimony: re-drive them before they become house text.
+
+      - 🔎 Also to rank here (2026-12-27, from `160/1540` FS14): whether a
+        warn-only hook should read for a check chained to the act it guards
+        (`<check> && <act>`, `;`, pipes). `EVIDENCE.md` §17 leaves it open, with
+        its costs, and the item that held it (`115/410`) is closed.

@@ -50,13 +50,19 @@ Five moving parts, no engine, no new machinery:
    two git steps are joined with `&&` because a failed fetch must not reach the
    `log`: its empty output would read as "current" when a fetch error is *no
    result*, not *no drift*. The parent is found through the tools setting the
-   hooks already read, which is absolute and shared by every worktree of the
-   child; a `../atelier` path resolves only from the main checkout, so from a
-   worktree it failed with empty stdout (`320/180`). With the setting unset the
-   path is `/`, and git says so on stderr and exits non-zero rather than
-   printing nothing. Empty output after a good fetch ⇒ current. Any output ⇒
-   the house doctrine has moved since the pin: read the changes, decide if they
-   bear on this repo, and bump the pin **deliberately**.
+   hooks already read, which every worktree of the child shares; a `../atelier`
+   path resolves only from the main checkout, so from a worktree it failed with
+   empty stdout (`320/180`). The check needs that setting to be an absolute path
+   into atelier's own checkout, which is what the scaffold writes. A relative
+   value fails from a worktree, and the value `/atelier:repo hook` writes is the
+   installed plugin's copy, which need not be in any git repository. Git does
+   not carry the setting to a new clone either, so there the check cannot run
+   until the hooks are wired. In each case git prints an error and exits
+   non-zero; that is *no result*, never *current*. The `fetch` runs in whatever
+   repository the setting names, at every session start, so the setting is
+   trusted for this as it is for the hooks. Empty output after a good fetch ⇒
+   current. Any output ⇒ the house doctrine has moved since the pin: read the
+   changes, decide if they bear on this repo, and bump the pin **deliberately**.
    Bump even when the delta turns out not to bear on this repo (tool commits,
    session logs) — the pin means "inspected up to here", and a check that keeps
    re-surfacing old noise trains sessions to skim it (alarm fatigue kills the
@@ -86,31 +92,30 @@ still holds in full.
 Copy this to the **top** of a child repo's `CLAUDE.md`, fill the four
 placeholders (`<atelier-path>`, `<SHA>`, `<visibility fact>`,
 `<visibility check>` — quote the path if it contains spaces; the
-sibling-relative `../atelier` is the house shape), and keep it **deliberately
-lean**: the block is the hottest read path in the fleet — every child session
-pays its length at every open — so a line earns its place or moves behind a
-pointer. **Structural rule (SR2, 2026-07-20; the number dropped after review,
-2026-07-21):** one bullet per irreducible floor concern — **nine** today (the
-apex, the always-stop floor,
-asking, concurrency, session rhythm, doctrine problems point up, source & drift,
-estate resources, this repo's visibility), each as tight as it can be while
-stating its concern in full and pointing up for the rest. *(The count read
-"seven" until 2026-08-23 and was wrong by one before this change: the **asking**
-bullet landed 2026-08-22 without it. Corrected by counting the block rather than
-incrementing the sentence — which is the only way this line can be trusted, and
-the reason it is worth keeping a count at all.)* That structure *is* the spec —
-there is deliberately
-**no line figure**: a number picked to sit just above what the block weighs
-today is circular (it can't be exceeded the moment it's written), and nothing
-gates on length here anyway, so a figure would be decoration with a circularity
-liability. A block that has grown means a concern has accreted narratable detail
-that belongs behind its pointer, not that it "broke a budget"; a concern can
-only *leave* the block by being genuinely redundant with another, never by
-trimming a live safety statement. (The earlier "~15 lines" and "~50 lines"
-figures are both retired — the first was dead on arrival, the second tracked the
-measurement it claimed to be independent of.) `/atelier:repo create` stamps it on new
-repos; existing repos are retrofitted once. Everything below the block is
-repo-specific onramp.
+sibling-relative `../atelier` is the house shape, for reading the doctrine; the
+drift check finds atelier by the hooks' setting instead), and keep it
+**deliberately lean**: the block is the hottest read path in the fleet — every
+child session pays its length at every open — so a line earns its place or moves
+behind a pointer. **Structural rule (SR2, 2026-07-20; the number dropped after
+review, 2026-07-21):** one bullet per irreducible floor concern — **nine** today
+(the apex, the always-stop floor, asking, concurrency, session rhythm, doctrine
+problems point up, source & drift, estate resources, this repo's visibility),
+each as tight as it can be while stating its concern in full and pointing up for
+the rest. *(The count read "seven" until 2026-08-23 and was wrong by one before
+this change: the **asking** bullet landed 2026-08-22 without it. Corrected by
+counting the block rather than incrementing the sentence — which is the only way
+this line can be trusted, and the reason it is worth keeping a count at all.)*
+That structure *is* the spec — there is deliberately **no line figure**: a
+number picked to sit just above what the block weighs today is circular (it
+can't be exceeded the moment it's written), and nothing gates on length here
+anyway, so a figure would be decoration with a circularity liability. A block
+that has grown means a concern has accreted narratable detail that belongs
+behind its pointer, not that it "broke a budget"; a concern can only *leave* the
+block by being genuinely redundant with another, never by trimming a live safety
+statement. (The earlier "~15 lines" and "~50 lines" figures are both retired —
+the first was dead on arrival, the second tracked the measurement it claimed to
+be independent of.) `/atelier:repo create` stamps it on new repos; existing
+repos are retrofitted once. Everything below the block is repo-specific onramp.
 
 **The two visibility slots are the child's facts, not the house's text**
 (`320/370`, `320/620`; the house's choice, 2026-11-16). `<visibility check>` is
@@ -614,9 +619,12 @@ So the check that comes first, before any of the route below:
 **The check covers both shapes of deciding a house question locally.** One is
 inventing the rule; the other is closing an open house question as settled,
 and the check binds it identically: a house question is closed by the house,
-and a ruling that looks adjacent is not a ruling on your question. The second
-shape is the worse one. An invented rule is visible text a reviewer can find
-and challenge; a wrong closure leaves a citable artefact wearing the
+and a ruling that looks adjacent is not a ruling on your question. So open the
+record that holds the question and read its state; if it is still open, file
+your evidence to it, never a closure. (`tools/attribscan.py` is the mechanical
+half: it warns on a ruling credited to the principal with none of his words.)
+The second shape is the worse one. An invented rule is visible text a reviewer
+can find and challenge; a wrong closure leaves a citable artefact wearing the
 principal's authority, so the next session reads a ruling instead of an open
 question and cites it. Grounding: a child that tried both (`310/090`,
 2026-08-19); a capture recording an assistant's proposal as the
@@ -1009,12 +1017,14 @@ answers a different threat, *whose code does the hook run*, and tells whoever
 sets the hook up to point it only at a tools directory they own. A directory
 you own can still be mid-edit. What narrows the exposure is already doctrine:
 write-heavy or multi-commit work on the parent happens in a worktree
-(`CONCURRENCY.md` § *The trigger*), so the checkout that children call stays at
-the last landed state. What stays open is a light write made straight on that
-checkout, and a session that skipped the worktree. Closing it fully would mean
-resolving the scanners from a ref instead of a path, a change to the call
-mechanism that is not made here and belongs with the open question of
-single-sourcing the scanner harness.
+(`CONCURRENCY.md` § *The trigger*), so the checkout that children call holds the
+last state pulled there. That state can be old, which is the stale gate again:
+on 2026-11-29 it was 66 commits behind `origin/main`, with six files under
+`tools/` differing, so any hook run then used the older scanners. CI takes its
+scanners from a ref and is the backstop. What stays open is that lag, a light
+write made straight on that checkout, and a session that skipped the worktree.
+Closing it fully would mean resolving the scanners from a ref instead of a path,
+a change to the call mechanism that is not made here (`160/1540` FS9 holds it).
 
 The parent is not exempt. atelier runs the floor it ships, scoped by the same
 config a child uses. A parent enforcing something its children don't — or missing
@@ -1039,15 +1049,16 @@ whether the check's subject exists in a child at all:
   check reached the registry (`020/110`): a warn-only line on the CI plane,
   reading a child's source from atelier at the child's own pin. Blocking is a
   later ruling.
-- **Not parent-only at all.** Commit-signature verification runs in every
-  child too, through `floor.yml`. The two differ in the trust root only:
+- **Not parent-only at all.** Commit-signature verification also runs in each
+  child whose CI calls `floor.yml`, and is skipped with a warning where the child
+  has no pin or one older than the trust list. The two differ in the trust root:
   atelier verifies against its own `allowed_signers` because it is the root, a
   child against the copy at its pin.
 
 The test for a check that only the parent runs: *does what it checks exist
-anywhere but the parent?* If not, it is parent-only by nature, and the
-workflow step beside it says so. If yes, the parent is enforcing what its
-children do not, and the paragraph above applies in full.
+anywhere but the parent?* If not, it is parent-only by nature (in atelier's
+workflow only the two `blockscan` steps say so beside them). If yes, the parent
+is enforcing what its children do not, and the paragraph above applies in full.
 
 **A parent's local narrowing is written where its children can read it**
 (`310/130`, option a). A scope declaration, an exemption or any other
@@ -1116,11 +1127,11 @@ feels like progress and reliably is not.
    breaks? Then build it, and aim it at the **trigger**, not at the rule text:
    all three occurrences of the private-repo × posture join happened at one
    identical moment, and a check aimed at that moment would have caught all
-   three. Recurrence, not severity, is what earns a check — a severe-but-once
-   failure is a judgement call; a trivial-but-thrice failure is a defect in the
-   system that keeps producing it. `reviewscan`'s review-line lint is the
-   worked example: a rule that had been written three times became a check
-   once, and stopped recurring.
+   three. Recurrence, not severity, is what usually earns a check (the floor
+   below gives the full test) — a severe-but-once failure is a judgement call; a
+   trivial-but-thrice failure is a defect in the system that keeps producing it.
+   `reviewscan`'s review-line lint is the worked example: a rule that had been
+   written three times became a check once, and stopped recurring.
 
 3. **Remove the situation.** Where no check can see the failure, ask whether
    the *arrangement that produces it* can be deleted. This rung is the newest
@@ -1146,14 +1157,18 @@ framing and a check from the day it is written? The answer has two parts.
   where it is worth building, ranked against every other piece of work on the
   board like any other item; no rule is owed one by existing. Recurrence is the
   cheapest evidence of value, so rung 2's *recurrence earns a check* stands as
-  the usual way a rule qualifies, not the only one.
+  the usual way a rule qualifies, not the only one. Whether a check *can*
+  enforce the rule is asked first (`GUARDS.md` § *Before building a check: the
+  evidence window*).
 
 So the ladder is unchanged in how it is climbed (stop at the first rung that
 would have prevented the recorded occurrences), and gains a floor under it:
 rung 1 is never skipped, and a check not built is a decision with its reason
-recorded, not silence. Mike, 2026-11-09, `020/240`: *"Written always, checker
-by value"*, his pick from options the queue run offered, so an answer and not
-a ruling in his own words. It rests on his words of 2026-11-08
+recorded, not silence. The census (`docs/method/census/`) is where that is
+recorded for the rules it covers; a rule written since has no set place for it
+yet. Mike, 2026-11-09 (his local day, 2026-11-08 UTC), `020/240`: *"Written
+always, checker by value"*, his pick from options the queue run offered, so an
+answer and not a ruling in his own words. It rests on his words of 2026-11-08
 on `115/170` (the proportionality question), asked whether to cap guard work:
 *"This sounds like yet another artifical limit that is not helpful. It is about
 balancing importance and priority to do the work that is most valuable"*. No

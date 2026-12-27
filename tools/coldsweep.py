@@ -40,7 +40,9 @@ USAGE
     python3 tools/coldsweep.py --commit SHA --path tools/x.py   # scoped diff
 
 Exit codes follow grep so it drops into a pipeline: 0 matched, 1 no match,
-2 the search itself failed. A broken sweep is not a clean one. `--commit` exits
+2 the search itself failed, which includes any file it could not read (each is
+named on stderr). A broken sweep is not a clean one. A sweep prints its hits, and
+only its hits, on stdout. `--commit` exits
 0 when it printed something in scope, 1 when nothing was in scope (a `--path`
 typo is the usual cause) and 2 when it could not (unknown sha, not a repo,
 shallow boundary, a root below the repository top).
@@ -99,9 +101,11 @@ In a shallow clone the boundary commit has no parent to diff against and the run
 exits 2 rather than printing the whole tree as that commit's delta.
 
 DISCLOSURE. Every run prints the exclusion set it used, in a form that can be
-pasted into a verdict's provenance. `--include-barred` prints a banner saying
-the reviewer must disclose the exposure, because under rule 2 a wide sweep is
-not forbidden — an *undisclosed* one is.
+pasted into a verdict's provenance: on stderr for a sweep, so it is never
+counted as a hit, and on stdout for `--commit`. `--include-barred` prints a
+banner, before the hits, saying the reviewer must disclose the exposure, because
+under rule 2 a wide sweep is not forbidden — an *undisclosed* one is. It lifts
+the default bar only: every `--also-exclude` still holds, and is named.
 """
 
 from __future__ import annotations
@@ -261,8 +265,10 @@ def walk(root: Path, barred: tuple[str, ...], nested: bool = True
     return kept, skipped
 
 
-def search(root: Path, pattern: str, files: list[Path],
-           ignore_case: bool) -> list[tuple[Path, int, str]]:
+def search(root: Path, pattern: str, files: list[Path], ignore_case: bool,
+           unread: list[Path] | None = None) -> list[tuple[Path, int, str]]:
+    """Every hit in `files`. A file that cannot be read is added to `unread`,
+    for the caller to report: skipped in silence it counts as swept (SW6)."""
     flags = re.IGNORECASE if ignore_case else 0
     rx = re.compile(pattern, flags)
     hits: list[tuple[Path, int, str]] = []
@@ -270,6 +276,8 @@ def search(root: Path, pattern: str, files: list[Path],
         try:
             raw = (root / rel).read_bytes()
         except OSError:
+            if unread is not None:
+                unread.append(rel)
             continue
         if BINARY_HINT in raw[:8192]:
             continue
@@ -335,8 +343,11 @@ def anchor(entry: str, root: Path) -> str | None:
 
 def show_commit(root: Path, rev: str, paths: list[str],
                 barred: tuple[str, ...],
-                board: tuple[str, ...] = BOARD) -> int:
-    """Print a commit's subject, stat and diff — never its message body."""
+                board: tuple[str, ...] = BOARD,
+                include_barred: bool = False) -> int:
+    """Print a commit's subject, stat and diff — never its message body.
+
+    With `include_barred`, `barred` holds the `--also-exclude` paths alone."""
     top = _git(root, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
         print(f"coldsweep: --root is not inside a git repository: {root}",
@@ -368,7 +379,7 @@ def show_commit(root: Path, rev: str, paths: list[str],
 
     # No `--path`: the board store is left out as well (BF1). With one, the
     # reviewer has chosen what to read and the board is shown only if named.
-    board_default = bool(barred) and not paths
+    board_default = not include_barred and not paths
     cut = barred + (board if board_default else ())
 
     # The message is read to take its first line and no more. `%s` would print
@@ -411,9 +422,11 @@ def show_commit(root: Path, rev: str, paths: list[str],
                      and not is_barred(Path(n), barred)]
     board_shown = [n for n in sorted(shown) if is_barred(Path(n), board)]
     print()
-    if not barred:
+    if include_barred:
         print("⚠️  coldsweep: --include-barred — the rule-2 barred paths were "
               "NOT left out of this diff, nor the board store.")
+        if barred:
+            print(f"    Still left out by --also-exclude: {', '.join(barred)}.")
         print("    Disclose this exposure in your verdict.")
     else:
         print(f"✓ coldsweep: commit {sha[:12]} read against its {basis}; "
@@ -455,7 +468,8 @@ def _main(argv: list[str] | None = None) -> int:
                          "a sibling brief; repeatable")
     ap.add_argument("--include-barred", action="store_true",
                     help="THE EXCEPTION: search the barred paths as well. "
-                         "Prints a disclosure banner; the verdict must say so")
+                         "Prints a disclosure banner; the verdict must say so. "
+                         "--also-exclude still holds")
     ap.add_argument("--list-barred", action="store_true",
                     help="print the exclusion set and the files it covers, "
                          "then exit")
@@ -512,7 +526,8 @@ def _main(argv: list[str] | None = None) -> int:
               "cannot be placed", file=sys.stderr)
         return 2
     default = under_docs(BARRED, docs)
-    barred = () if args.include_barred else default + tuple(args.also_exclude)
+    # --include-barred lifts the default bar only (SW11).
+    barred = (() if args.include_barred else default) + tuple(args.also_exclude)
 
     if args.commit is not None:
         if args.pattern or args.list_barred:
@@ -520,7 +535,7 @@ def _main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
         return show_commit(root, args.commit, args.path, barred,
-                           under_docs(BOARD, docs))
+                           under_docs(BOARD, docs), args.include_barred)
     if args.path:
         print("coldsweep: --path only applies with --commit", file=sys.stderr)
         return 2
@@ -549,15 +564,14 @@ def _main(argv: list[str] | None = None) -> int:
     # nothing while the prose declared it. Said on stderr, every run, and never
     # a change to the exit code: the sweep still ran, the reader just learns the
     # extra bar was empty.
-    if not args.include_barred:
-        for entry in args.also_exclude:
-            if not any(is_barred(rel, (entry,)) for rel in skipped):
-                print(f"coldsweep: warning: --also-exclude {entry} matches no "
-                      "file, so it excludes nothing (a typo, or a path that "
-                      "does not exist in this tree)", file=sys.stderr)
+    for entry in args.also_exclude:
+        if not any(is_barred(rel, (entry,)) for rel in skipped):
+            print(f"coldsweep: warning: --also-exclude {entry} matches no "
+                  "file, so it excludes nothing (a typo, or a path that "
+                  "does not exist in this tree)", file=sys.stderr)
 
     if args.list_barred:
-        if args.include_barred:
+        if args.include_barred and not barred:
             print("coldsweep: --include-barred — nothing is excluded.")
             return 0
         print(f"coldsweep: {len(barred)} barred path(s), "
@@ -578,34 +592,48 @@ def _main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        hits = search(root, args.pattern, kept, args.ignore_case)
+        unread: list[Path] = []
+        hits = search(root, args.pattern, kept, args.ignore_case, unread)
     except re.error as e:
         print(f"coldsweep: bad pattern: {e}", file=sys.stderr)
         return 2
+
+    # Everything but the hits goes to stderr, so `| wc -l` and `| head` see hits
+    # alone, and the banner comes before them, where it cannot be lost (SW5).
+    if args.include_barred:
+        print("⚠️  coldsweep: --include-barred — the rule-2 barred paths WERE "
+              "searched.", file=sys.stderr)
+        if barred:
+            print(f"    Still excluded by --also-exclude: {', '.join(barred)}.",
+                  file=sys.stderr)
+        print("    Disclose this exposure in your verdict. Under rule 2 a wide "
+              "sweep is not\n    forbidden; an undisclosed one is.",
+              file=sys.stderr)
 
     for rel, n, line in hits:
         print(f"{rel}:{n}:{line}")
 
     # The provenance line, printed on every run so it can be pasted into a
     # verdict without the reviewer reconstructing what it actually excluded.
-    print()
-    if args.include_barred:
-        print("⚠️  coldsweep: --include-barred — the rule-2 barred paths WERE "
-              "searched.")
-        print("    Disclose this exposure in your verdict. Under rule 2 a wide "
-              "sweep is not")
-        print("    forbidden; an undisclosed one is.")
-    else:
+    if not args.include_barred:
         inside = (f", and the same inside {nested} nested repositor(ies)"
                   if nested else "")
-        print(f"✓ coldsweep: {len(hits)} hit(s) over {len(kept)} file(s); "
+        print(f"✓ coldsweep: {len(hits)} hit(s) over "
+              f"{len(kept) - len(unread)} file(s); "
               f"{len(skipped)} file(s) excluded as rule-2 barred "
-              f"({', '.join(barred)}{inside}).")
+              f"({', '.join(barred)}{inside}).", file=sys.stderr)
+    if unread:
+        for rel in unread:
+            print(f"coldsweep: could not read {rel}, so it was NOT searched",
+                  file=sys.stderr)
+        return 2
     return 0 if hits else 1
 
 
 def selftest() -> int:
     """The regression corpus is the three real instances, reduced to shapes."""
+    import contextlib
+    import io
     import shutil
     import tempfile
 
@@ -660,14 +688,17 @@ def selftest() -> int:
               is_barred(Path("docs/method/DOC.md"), BARRED + ("docs/method",))
               is not None)
 
-        check("exit 1 when nothing matched",
-              _main(["--root", str(tmp), "NO-SUCH-TOKEN"]) == 1)
-        check("exit 0 when something matched",
-              _main(["--root", str(tmp), "TOKEN"]) == 0)
-        check("exit 2 on a bad pattern",
-              _main(["--root", str(tmp), "("]) == 2)
-        check("exit 2 with no pattern and no --list-barred",
-              _main(["--root", str(tmp)]) == 2)
+        # The sub-runs' own output is held back: a passing selftest that prints
+        # error lines reads as a failing one (SW7).
+        def run(*argv: str) -> int:
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                return _main(["--root", str(tmp), *argv])
+
+        check("exit 1 when nothing matched", run("NO-SUCH-TOKEN") == 1)
+        check("exit 0 when something matched", run("TOKEN") == 0)
+        check("exit 2 on a bad pattern", run("(") == 2)
+        check("exit 2 with no pattern and no --list-barred", run() == 2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

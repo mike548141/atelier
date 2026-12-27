@@ -70,7 +70,8 @@ Two refinements the states force:
   the building model is stuck on belong to the capable tier**, whatever billing
   state the plan currently serves it in. Reviews are **scoped and short** (hand
   the reviewer the diff / commit range / named files, not the repo; ask for
-  findings, not rewrites — apply fixes back on the building model); builds are
+  findings, not rewrites — apply ordinary-code fixes back on the building model;
+  findings on doctrine wait for the principal, `REVIEW.md` rule 3); builds are
   the bulk.
 
 **The rule, in the principal's own words (2026-09-19): "the cheapest model that
@@ -91,8 +92,8 @@ shorthand for *the cheapest that does this job well at this job's stakes*.
 and any sub-agents' tiers from the rule above — cheapest-drawing tier that
 genuinely does the building, the named tier for review, capability for the
 stuck problem — without putting it to the principal first. State which tier
-you're on; don't ask which to use. The only things that override the default are the guard
-below (a cap-crossing or usage-billed bulk-work flag) and a **per-run
+you're on; don't ask which to use. The only things that override the default are
+the guard below (a cap-crossing or usage-billed bulk-work flag) and a **per-run
 override** a run's own brief sets (`CONCURRENCY.md` § Orchestrated queue
 runs) — absent one, apply the default. (Mike, 2026-09-16: this question has
 reached him from well over a hundred sessions across every repo; the answer
@@ -340,22 +341,21 @@ the structural judgement calls at merge are exactly the judgement-heavy,
 silent-failure-prone work this section says to pay capability for. **The
 workhorse tier executes** — most items' builds are pattern-following work under
 a mechanical floor (the scanners, the test suite), which is where a cheaper
-model is safe because failure is *catchable*. So the run spends the expensive
-tier where its marginal value is highest and lets the cheap tier carry the bulk
-— the "cheapest model that genuinely does the work" rule reaching its natural
-shape across a chain of items. **Flex on judgement is allowed:** an
+model is safe because failure is *catchable*. So the run spends the dearer of
+its two seats where its marginal value is highest and lets the other carry the
+bulk — the "cheapest model that genuinely does the work" rule reaching its
+natural shape across a chain of items. **Flex on judgement is allowed:** an
 orchestrator may execute a small item inline rather than dispatch it, and a
 first-of-kind, structural, **or doctrine-text** item escalates to the capable
 tier per the rework rule above (a hand-up that looks likely is taken up front;
 doctrine text because no scanner catches a wrong rule — this section's own
 "pay for capability" example, and the modal atelier queue item; 2026-07-23,
-QR5). The split is the default, not a
-fence. The marginal-cost self-check still runs at whatever
-seat a session takes — the **role check** `CONCURRENCY.md` describes at
-run-open *is* that self-check applied to orchestration, and since 2026-09-19
-it **states and proceeds**: the session names the tier it is on and gets on
-with the run. It stops only where the work itself outruns the model — the
-hand-up rule above — never because a more capable model exists.
+QR5). The split is the default, not a fence. The marginal-cost self-check still
+runs at whatever seat a session takes — *Tier at open* in `CONCURRENCY.md` *is*
+that self-check applied to orchestration, and since 2026-09-19 it **states and
+proceeds**: the session names the tier it is on and gets on with the run. It
+stops only where the work itself outruns the model — the hand-up rule above —
+never because a more capable model exists.
 
 The two seats are not the whole ladder (adopted 2026-07-23, Mike). **Fan-out
 delegates below the workhorse**: the mechanical reads, searches and scans a
@@ -393,9 +393,9 @@ batch** to run together later. Both are sanctioned for routine work; pick per
 cost and how blocking the result is. The exception is self-authored doctrine:
 there the spawn must be a non-author's, whichever path the economics favour
 (REVIEW rule 4). Either way a review stays *scoped and short*, short in
-ceremony and never in scope, and it is still spend, so it stays inside the
-marginal-cost self-check above, which never thins an owed review to fit the
-allowance.
+what is handed over and never in scope or process, and it is still spend, so it
+stays inside the marginal-cost self-check above, which never thins an owed
+review to fit the allowance.
 
 ## Match the ceremony to the risk
 
@@ -423,8 +423,9 @@ proportionality test the same way built work does.)
 
 Which side a change falls on is `REVIEW.md`'s bar, asked before a pass is
 queued: what will rest on it, its worst failure, and why the tests, the floor
-and normal use would not surface that failure. No answer to the last, no pass
-(`REVIEW.md` § *Whether work earns a review at all*).
+and normal use would not surface that failure. No answer to the last, no pass; a
+result the answers cannot settle counts as owed (`REVIEW.md` § *Whether work
+earns a review at all*).
 
 **Risk sets whether a review is owed and of what kind; budget never shrinks one
 that is owed.** The proportion above is a judgement about the cost of being
