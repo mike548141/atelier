@@ -39,8 +39,10 @@ quote has no partner, only the plain split is used.
 What it lets through, deliberately:
   - a read inside command substitution, `$(cat /run/secrets/x)`, which feeds a
     value to a program and does not print it;
-  - output piped into a digest or a count (sha256sum, sha512sum, shasum, wc),
-    which is how a secret is compared without being shown;
+  - output piped into a digest or a count (sha256sum, sha512sum, wc, or shasum
+    with `-a 224` or higher), which is how a secret is compared without being
+    shown. A bare `shasum` computes SHA-1, which the house does not use
+    (`docs/method/PRINCIPLES.md` §5), so it is not one of them;
   - `grep`/`rg` with -c, -l or -q, and `sed -i`, which print no contents;
   - `ls`, `stat` and the like, which show names and modes, never contents;
   - heredoc bodies that are data (a commit message, a file). One a shell reads
@@ -130,7 +132,9 @@ REPO_FILE = os.path.join(".atelier", "secret-paths")
 PRINT_VERB = re.compile(
     r"(?:^|[\s;&|('\"`])(cat|head|tail|less|more|strings|xxd|od|hexdump|awk|sed|"
     r"grep|egrep|rg|tac|nl|bat|base64|jq|yq)\b([^;&|]*)")
-SAFE_SINKS = re.compile(r"\|\s*(sha256sum|sha512sum|shasum|wc)\b")
+# `shasum` computes SHA-1 unless `-a` names a SHA-2 size.
+SAFE_SINKS = re.compile(r"\|\s*(?:(?:sha256sum|sha512sum|wc)\b|shasum(?=\s)(?=[^|;&\n]*\s"
+                        r"(?:-[a-zA-Z]*a|--algorithm)[\s=]*(?:224|256|384|512(?:224|256)?)\b))")
 SUBST = re.compile(r"\$\([^()]*\)")
 # Splits a command into pipeline stages and command-list members. `|&` and a
 # newline count; `||` is one separator, not two pipes.

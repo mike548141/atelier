@@ -97,9 +97,58 @@ DEFAULTS = [
     (False, "sed --in-place 's/old/new/' .env"),
     (False, "sha256sum .env"),
     (False, "cat .env | wc -l"),
+    # a bare `shasum` is SHA-1, so only one told to compute SHA-2 is a digest here
+    (True, "cat .env | shasum"),
+    (True, "cat .env | shasum -a 1"),
+    (True, "cat .env | shasum -b | cut -c1-8"),
+    (True, "cat .env | shasum; shasum -a 256 notes.md"),
+    (False, "cat .env | shasum -a 256"),
+    (False, "cat .env | shasum -a256 | cut -c1-8"),
+    (False, "cat .env | shasum -ba 512"),
+    (False, "cat .env | shasum --algorithm=384"),
+    (False, "shasum .env"),
     (False, "ls -la .env"),
     (False, "git commit -F - <<EOF\ndocs: never cat .env\n\ncat .env printed it once\nEOF"),
     (False, "cat > notes.md <<'EOF'\nrun: grep KEY .env\nEOF"),
+]
+
+# Everyday commands on files that are not secret, a bare `shasum` among them:
+# the hook stands in front of every one a session runs.
+ORDINARY = [
+    "git status --short && git log --oneline -5 | cat",
+    "git diff HEAD~1 -- tools/floor.py | head -50",
+    "git show HEAD:README.md | sed -n 1,40p",
+    "git commit -m 'env: say what .env is for' -- docs/setup.md",
+    "git ls-files | grep -v node_modules | wc -l",
+    "git archive HEAD | shasum",
+    "git log --format='%h %s' | grep -i secret | head",
+    "ssh host.example.com 'uptime; df -h | tail -3'",
+    "ssh -p 2222 host.example.com 'cat /etc/os-release'",
+    "docker ps --format '{{.Names}}' | grep web",
+    "docker logs --tail 50 web 2>&1 | grep -i error",
+    "docker compose --env-file .env up -d",
+    "docker inspect web | jq '.[0].State'",
+    "python3 -m unittest tools.test_floor 2>&1 | tail -5",
+    "python3 -c 'import json; print(json.load(open(\"package.json\")))'",
+    "nice -n 15 python3 tools/floor.py --plane hook --root . | tail -20",
+    "gh pr list --state open --json number,title | jq '.[].title'",
+    "gh run view 1 --log | grep -n 'exit code' | head",
+    "ls -la ~/.ssh /run/secrets",
+    "ls *.env | head",
+    "grep -rn 'TODO' src | head -20",
+    "grep -n shasum tools/README.md",
+    "rg -n 'sha256sum|shasum' docs | cat",
+    "cat README.md | shasum",
+    "cat a.txt b.txt | shasum | cut -d' ' -f1",
+    "find . -name '*.md' -print0 | xargs -0 cat | shasum",
+    "shasum -a 256 dist/*.tar.gz | tee checksums.txt",
+    "tar cf - src | shasum > /tmp/a.sum && cat /tmp/a.sum",
+    "for f in *.md; do cat \"$f\" | shasum; done",
+    "sed -n '1,20p' docs/notes.md; awk '{print $1}' data.csv | sort | uniq -c",
+    "curl -s https://example.com/x.json | jq .name",
+    "npm test 2>&1 | tail -30",
+    "cp .env.example .env && chmod 600 .env",
+    "node --test instruments/a.test.js | grep -E '^# (pass|fail)'",
 ]
 
 
@@ -316,6 +365,9 @@ class EstateConfig(Base):
 class BuiltInDefaults(Base):
     def test_defaults_alone(self):
         self.assert_cases(DEFAULTS)
+
+    def test_ordinary_commands_pass(self):
+        self.assert_cases([(False, cmd) for cmd in ORDINARY])
 
     def test_defaults_off(self):
         self.write("repo/.atelier/secret-paths", "defaults: off\n/run/secrets/\n")

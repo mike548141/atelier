@@ -3052,7 +3052,8 @@ built in an estate child repo, homed here). It denies a Bash command whose stage
 runs a printing verb (`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq`
 and kin) and names a secret path, because reading a whole config file for one
 value puts every credential in it into the transcript. It lets through a read
-inside `$( )` (a value fed to a program), output piped into `sha256sum` or `wc`,
+inside `$( )` (a value fed to a program), output piped into `sha256sum`, `wc` or
+`shasum -a 256` (a bare `shasum` is SHA-1, so it does not count),
 `grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, a heredoc body that is
 data (one a shell reads, `bash <<EOF`, is judged as commands), and a stage that
 runs a configured masked reader. It is a pattern match on command
