@@ -62,3 +62,7 @@
       - Held 2026-12-27 under 420/060 (approved 2026-12-15): TL6 — the bullet it corrects is
         stamped into every child, so it waits for the pin-bump batch, with the matching line
         in § *The duty*.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL11 — where two public-key
+        fingerprints sit on one line, `secretscan`'s line of places now says how many
+        fingerprints are on how many lines, so the count no longer exceeds the list without
+        a word. What is flagged is unchanged. Re-check owed, in a drain he orders.

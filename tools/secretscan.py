@@ -2377,11 +2377,15 @@ def _fingerprint_locations_line(tally: Tally | None) -> list[str]:
     if tally is None or not tally.fingerprint_at:
         return []
     shown = ", ".join(f"{p}:{n}" for p, n in tally.fingerprint_at)
-    more = tally.fingerprints - len(tally.fingerprint_at)
-    return [f"  public-key fingerprint(s) suppressed at: {shown}"
-            + (f" (and others, past the first {len(tally.fingerprint_at)} "
-               "listed; the count above is exact)" if more > 0 and
-               len(tally.fingerprint_at) >= FINGERPRINT_LOCATIONS_CAP else "")]
+    listed = len(tally.fingerprint_at)
+    why = ""
+    if tally.fingerprints > listed:
+        why = (f" (and others, past the first {listed} listed; the count above is exact)"
+               if listed >= FINGERPRINT_LOCATIONS_CAP else
+               # 160/1220 TL11: the count is spans, the list is lines.
+               f" ({tally.fingerprints} on {listed} line(s): a line with more than one "
+               "is listed once)")
+    return [f"  public-key fingerprint(s) suppressed at: {shown}{why}"]
 
 
 def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
