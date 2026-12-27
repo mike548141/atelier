@@ -159,6 +159,12 @@ boundary is simply its first signed commit; verification gates from there
 forward. Pre-boundary unsigned history is stated plainly and left alone —
 retro-signing would trade the whole propagation mechanism for a badge.
 
+**The value you write in `SIGN_BOUNDARY` is one commit earlier**: the last
+unsigned commit, the parent of the boundary. `signscan` reads the range
+`<value>..HEAD`, which leaves the named commit out, so naming the first signed
+commit itself would leave that commit unchecked. In atelier the boundary is
+`958b1ea` and `ci.yml` holds its parent, `450b10d`.
+
 ## Commits made by hosted sessions — accepted once, handed back from now on
 
 A hosted (cloud) agent session commits under the vendor's own committer

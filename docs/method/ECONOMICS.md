@@ -68,7 +68,7 @@ Two refinements the states force:
   genuinely does it**, because burning allowance on exploration is fine where
   burning real dollars (or premium draw) is not; **review and the hard problem
   the building model is stuck on belong to the capable tier**, whatever billing
-  state the plan currently serves it in. Reviews are **scoped and short** (hand
+  state the plan serves it in. Reviews are **scoped and short** (hand
   the reviewer the diff / commit range / named files, not the repo; ask for
   findings, not rewrites — apply ordinary-code fixes back on the building model;
   findings on doctrine wait for the principal, `REVIEW.md` rule 3); builds are
@@ -80,8 +80,8 @@ orchestration."** *Every* job — building, orchestrating a queue run, fan-out,
 and the judgement calls in between. No seat is reserved for the top model by
 its name; a seat is filled by the cheapest model that does *that seat's work
 well*, which is why review still lands where it does — a cold review pass runs
-on the tier the principal names, currently Fable (`REVIEW.md`; confirmed
-2026-09-19: "fable reviews remain fable reviews"), because that is his
+on the tier the principal names, Fable as of 2026-09-19 (`REVIEW.md`; confirmed
+that day: "fable reviews remain fable reviews"), because that is his
 judgement of what doing that job well takes, not because capability is owed the
 seat. It is the same rule as the two questions above (the repo's reading): "can
 do a good job" is the first, and "cheapest" is the second, for the whole job
@@ -370,7 +370,7 @@ genuinely does that class of work; extraction-from-practice applies to tier
 claims as much as to doctrine.
 
 That trial has paid out for two classes. **The mid tier — Sonnet, as this
-estate currently fills it — is the standing executor for well-floored builds of
+estate filled it on 2026-07-23 — is the standing executor for well-floored builds of
 *known* patterns and for prescriptively-reviewed fixes** (four recorded runs,
 nine dispatched items, one failure: [*Third-seat executor
 trial*][third-seat-trial] in the board's archive section, runs of
@@ -512,8 +512,9 @@ or unsafe result saved nothing.
 
 ---
 
-*Person-local (kept in the operator's repo / machine, not here): the exact model
-roster and their pools, current per-token prices and cache multipliers, the
+*Person-local (kept in the operator's repo / machine, not here): the full model
+roster and its pools (the text above names a model only where a dated ruling or a
+measured run does), current per-token prices and cache multipliers, the
 CI-minutes allowance and per-minute overage price, the rules-of-thumb constants
 (chars-per-token), and the measured fixed per-session overhead. Those are plan
 details and change with pricing; this doctrine does not.*

@@ -76,8 +76,16 @@ full in this file.
   ([`PROPAGATION.md`](PROPAGATION.md)).
 - **Stated bridge** — a gap, hand-action or standing exception carried openly,
   with its reason, as tracked debt to shorten and never as a resting state.
-  Defined once, in [`PRINCIPLES.md`](PRINCIPLES.md) §7 (*codify before you
-  converge*); the credential and *name the gap* applications are in §5.
+  Each sense has its own home: the hand-action in
+  [`PRINCIPLES.md`](PRINCIPLES.md) §7 (*codify before you converge*), which the
+  name comes from; the gap in §5 (*name the gap*, and the credential rule's
+  *honest pattern*); the standing exception a platform imposes in
+  [`SECRETS.md`](SECRETS.md) (*What these permanent bridges rest on*).
+- **Posture** — three uses. How strong a design or an estate is, measured by
+  what that strength leaves you free to do ([`PRINCIPLES.md`](PRINCIPLES.md) §10);
+  one guard's declared kind, *cheap-failure* or *forbids-the-act*
+  ([`GUARDS.md`](GUARDS.md)); and which way a scan errs when unsure,
+  over-flagging ([`SECRETS.md`](SECRETS.md) § *The boundary's posture*).
 
 ## Process
 

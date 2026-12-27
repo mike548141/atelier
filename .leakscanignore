@@ -5,6 +5,11 @@
 # The scanner's own unit tests are, by definition, a wall of leak-SHAPED
 # fixtures (emails, MACs, addresses) whose whole job is to prove detection.
 # They are kept deliberately fictional; scanning them only yields noise.
+#
+# WHAT THIS GIVES UP (board 115/050), for each fixture and example file here:
+# nothing checks that a value in one IS fictional. A real name, address or
+# number pasted into one passes this scan unseen, on both planes. Only the
+# person writing the value knows. Invent every value; never adapt a real one.
 tools/test_leakscan.py
 # signscan's tests carry example committer addresses (an example.test author and
 # GitHub's web-flow no-reply) in throwaway repos — fixtures, not real addresses.

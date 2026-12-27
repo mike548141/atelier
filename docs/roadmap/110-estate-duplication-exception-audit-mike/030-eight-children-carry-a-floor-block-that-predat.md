@@ -1,4 +1,4 @@
-- [ ] **Eight children carry a floor block that predates four doctrine
+- [x] **Eight children carry a floor block that predates four doctrine
       changes, and nothing mechanical can see it.** Measured 2026-08-09 against
       the canonical region: `Baby Brain`, `FoodTracker`, `docker-heap`,
       `ec2_builder`, `hitchbots_guide`, `homenetwork`, `nova` and `numen` are
@@ -50,3 +50,10 @@
       > be stamped safely today, and `shed` needs its `narrow=` in the same
       > commit — four child commits for a check nothing runs yet, which is why
       > even that subset is worth deferring rather than doing.
+      ✅ **Closed 2026-12-27** (queue run 79165f65). Done in each child's own
+      session, as the ruling above asked. Read 2026-12-27, seven of the eight carry
+      a stamped floor block with the Concurrency, Session rhythm and Estate
+      resources bullets, the adaptation clause and the informed-confirmation
+      sentence; the eighth is archived. The same holds for every other repo that
+      pins atelier, 24 of 25 in all. How a child's copy is checked against its pin
+      is `020/110`'s story, not this one.

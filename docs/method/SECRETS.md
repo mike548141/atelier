@@ -240,7 +240,10 @@ two had drifted into opposite tunings with nothing recording the difference —
 the personal-data scan tuned to over-flag, the credential scan tuned for
 precision with no posture stated at all. That is backwards on risk, and nobody
 chose it; it accumulated. It is written here as found-and-decided so the next
-hand inherits a posture rather than a docstring.
+hand inherits a posture rather than a docstring. *Posture* in this section means
+which way a scan errs when it is unsure. The **Posture** field of a guard's
+declaration (`GUARDS.md`) asks something else, whether the guard forbids an act
+or makes the failure cheap, and neither answers the other.
 
 **Rotation presupposes detection.** Every duty below — watch, roll on
 confidence, rotate on cadence — is dischargeable only against what the boundary

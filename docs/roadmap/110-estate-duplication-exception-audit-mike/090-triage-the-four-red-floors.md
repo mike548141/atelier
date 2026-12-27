@@ -1,4 +1,4 @@
-- [ ] **Triage the four red floors.** Each belongs to a session in that repo
+- [x] **Triage the four red floors.** Each belongs to a session in that repo
       (work-locality), and each needs its own answer — `numen` is archived, so
       its red may be correct-and-closeable rather than fixable; `kainga` is
       actively built; `docker-heap` and `homenetwork` hold large frozen
@@ -58,3 +58,9 @@
       instance in one day of the join being the natural thing to write, and the
       third caught before landing rather than after.
       Still open: both repos of the `C3` pair.
+      ✅ **Closed 2026-12-27** (queue run 79165f65). All four are answered. One is
+      archived (above). In the estate's daily conformance run (`floorfleet
+      --from-github --status --check`), read 2026-12-27 from the run of 2026-12-26,
+      the other three are green on their default branch, the two with large frozen
+      captures among them, and the tracked allowlist the sweep found is no longer a
+      finding.
