@@ -86,6 +86,7 @@ ccapple \- read\-only search of the Apple apps' local stores on a Mac
 .RI [ \-\-include\-deleted ]
 .RI [ \-\-library
 .IR path ]
+.RI [ \-\-gps ]
 .br
 .B ccapple home
 .RB ( \-\-homes " | " \-\-rooms " | " \-\-zones " | " \-\-accessories " | " \-\-scenes " | " \-\-automations )
@@ -154,7 +155,8 @@ and nothing copies a store unless
 asks for it.
 .TP
 .B Search, never dump
-Every search subcommand refuses to run without at least one filter (exit
+Every search subcommand refuses to run without at least one filter, or with a
+blank one (exit
 status 2, checked before any store is looked for, so it is 2 even on a Mac that
 has no such store), and every search is capped by
 .B \-\-limit
@@ -172,8 +174,8 @@ holds the line against an accidental dump; it does not stop a caller who asks
 for one.
 .TP
 .B Locked notes stay locked
-A password\-protected note's body is encrypted. The tool never reads it and
-never tries to decrypt it. Such a note is listed, flagged
+A password\-protected note's body is encrypted. The tool does not select it
+from the store and never tries to decrypt it. Such a note is listed, flagged
 .IR locked ,
 with no text, and a
 .B \-\-text
@@ -186,10 +188,20 @@ name), and the WhatsApp media table holds key material. Every
 query names the columns it wants and none of those is among them; there is no
 .IR "SELECT *" ,
 so a column a future macOS adds is not exposed by accident. A test fails if any
-of the known credential columns appears in the Home code, and another plants
+of the known credential columns is named anywhere in the code, and another
+plants
 sentinel values in them and checks that no output carries one. The WhatsApp
 media
 table is never joined.
+.TP
+.B Printed text cannot act on the terminal
+The stores hold text other people wrote. The text output puts each value on one
+line and drops control characters and bidirectional overrides, so a message
+cannot move the cursor or pass for a second result; a
+.B \-\-full
+note keeps its own line breaks.
+.B \-\-json
+carries each value as the store has it.
 .TP
 .B A stale view, said plainly
 Because
@@ -233,8 +245,12 @@ Per store: its path, whether it opens read\-only, and row counts only \(em never
 content. The first thing to run on a new machine: a store that cannot be opened
 is reported as
 .I CANNOT OPEN
-with the reason (usually that the terminal lacks Full Disk Access), and the exit
-status is 1 if any store cannot be.
+with the reason, and the exit
+status is 1 if any store cannot be. A folder macOS will not let the terminal
+list (usually no Full Disk Access) is named as that;
+.I store not found
+means the folders could be listed and the file is not there. The difference was
+tested with a folder made unlistable, not with the permission itself taken away.
 .SS contacts
 Finds people by
 .BR \-\-name ,
@@ -391,6 +407,15 @@ storage
 most are only in iCloud) and gives the best viewable file: the original if
 present,
 otherwise the largest cached image derivative, otherwise none.
+Where a photo was taken is shown only for a
+.B \-\-near
+search or with
+.BR \-\-gps ;
+otherwise
+.B \-\-json
+says only, in
+.IR has_gps ,
+whether the photo has a place.
 .PP
 The files are looked for in the
 .I .photoslibrary
@@ -535,6 +560,9 @@ Name filters: case\- and accent\-insensitive \(lqcontains\(rq.
 .B \-\-uuid \fIuuid\fR, \-\-near \fILAT,LON[,KM]\fR
 (photos) See above.
 .TP
+.B \-\-gps
+(photos) Show the coordinates of each photo found.
+.TP
 .B \-\-homes, \-\-rooms, \-\-zones, \-\-accessories, \-\-scenes, \-\-automations
 (home) Which kind of thing to list; exactly one.
 .TP
@@ -659,7 +687,8 @@ and Reminders included: a missing or wrong store is never answered as
 at least one store cannot be opened.
 .TP
 .B 2
-Usage: no filter given, a bad date or coordinate, an unknown or ambiguous
+Usage: no filter given, a blank filter, a bad date or coordinate, an unknown or
+ambiguous
 person or chat, a
 .B \-\-full
 that did not match exactly one note, or a
@@ -673,9 +702,11 @@ its value is wholly the working relationship with Claude. The operator can
 open the
 Apple apps themselves; it exists so that the teammate can look up what the
 operator is already able to see, with the narrowest reach that works. It is the
-layer's first Python instrument, and needs only a Python 3.8 or later on
+layer's first command written in standard\-library Python, and needs only a
+Python 3.8 or later on
 .B PATH
-(it has been exercised on 3.9 and 3.14).
+(it has been exercised on 3.9 and 3.14; 3.8 is from reading the syntax, not from
+a run) and the atelier checkout it is linked from.
 .PP
 Full Disk Access is granted to the application that runs the command (the
 terminal, or the editor hosting it), in System Settings under Privacy &

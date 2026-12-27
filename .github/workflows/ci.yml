@@ -7,7 +7,8 @@ name: floor
 # are zero-dep stdlib Python, so a runner needs nothing but Python to run them.
 # The instruments/ layer (ADR 0006) adds a zero-dep Node surface — its tests use
 # node:test/node:assert, so a runner needs only Node, nothing from npm.
-# One instrument (ccapple) is stdlib Python, so its tests run under unittest.
+# The Python instruments (ccapple, ccci, ccfleet, ...) are stdlib only, so their
+# tests run under unittest.
 #
 # HONEST SCOPE. This gate proves what it can prove in CI, not everything the
 # local hooks prove:
@@ -114,8 +115,8 @@ jobs:
       - name: instrument test suite
         run: node --test instruments/*.test.js
 
-      # ccapple is the layer's one Python instrument (ADR 0006, 2026-11-01
-      # addendum), so its tests are unittest, not node:test. Discovery scoped to
+      # The Python instruments' tests are unittest, not node:test (ccapple was the
+      # first of them, ADR 0006, 2026-11-01 addendum). Discovery scoped to
       # instruments/ and test_*.py picks up a future Python instrument's tests
       # without an edit here, and cannot collide with the tools/ suite above.
       - name: instrument test suite (python)
@@ -209,9 +210,13 @@ jobs:
       # tools/blockscan.py's module docstring, WIRING RESIDUAL, for the
       # one-push-lag this leaves and the two ways to close it, neither of
       # which this change makes unilaterally.
+      # "Advisory" holds for the direct rule only. From 2027-01-11 (UTC;
+      # SUBSECTION_WARN_UNTIL in tools/blockscan.py) an edit inside a mapped
+      # section's sub-section with its bullet unmoved exits 1 here, and --warn
+      # does not soften it (160/1320 SU4).
       - name: blockscan --check (map integrity — advisory, atelier-only)
         run: python3 tools/blockscan.py --check --warn --root .
-      - name: blockscan --against HEAD^ (co-change — advisory, atelier-only)
+      - name: blockscan --against HEAD^ (co-change — advisory; sub-section edits block from 2027-01-11; atelier-only)
         run: python3 tools/blockscan.py --against HEAD^ --warn --root .
 
       # --- commit-signature verification (SIGNING.md, ADR 0007) --------------

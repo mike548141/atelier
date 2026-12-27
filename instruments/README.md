@@ -37,13 +37,13 @@ standard-library Python); each documents its own runtime.
 | `ccrepo`        | observe   | Claude Code token & cost totals, grouped/filtered any way (`-g repo,model`, `--branch`, message-grain cost reconciled against ccusage), plus how large sessions' context windows got. Reads the live logs, or ccarchive's mirror (`--from-archive`). |
 | `cctranscript`  | observe   | Timestamped transcript of a session — the timestamps the chat UI hides, plus how big its context grew and how many subagents it started vs finished. `--search <term>` asks the other question: which turns, across every session in scope, match a term or a `--regex`. Reads the live logs, or ccarchive's mirror (`--from-archive`). Its output is private transcript content: a shared record reports counts and shapes, never an excerpt, a session id or a path (`man cctranscript`, PRIVACY). |
 | `ccclose`       | observe   | The close-out checker. From a fresh read of the repo, GitHub and the session's own transcript, says whether a close left anything owing (worktrees, branches, pushes, PRs, the session record, the board, live claims, the floor at the pushed head, review pointers, workaround-shaped commands, subagents and anything else the session launched still running) and lists every ask, the questions put to the principal, the other repos touched and the other live sessions for the session to answer. Read-only. |
-| `cclive`        | observe   | One view of live work across every repo on the machine, for a session to read at open: each repo's `[~]` claims at its newest integration ref, its worktrees and last-commit ages, Claude Code's own registry of running sessions (a session waiting on its person shows as quiet, with how long), the sessions and agents whose transcripts were written recently, keyed to the repo by their own working directory, and the load average. If the registry cannot be read it says so and uses transcript times alone. Says which roots it scanned and what it skipped, and prints its limits every run. Read-only; no network. |
+| `cclive`        | observe   | One view of live work across every repo on the machine, for a session to read at open: each repo's `[~]` claims at its newest integration ref, its worktrees and last-commit ages, Claude Code's own registry of running sessions (a session waiting on its person shows as quiet, with how long), the sessions and agents whose transcripts were written recently, keyed to the repo by their own working directory, and the load average. If the registry cannot be read it says so and uses transcript times alone. Says which roots it scanned and what it skipped, and prints its limits every run. `--search <text>` lists instead the board items, in every repo, that hold a text, and says how much it searched and what it could not. Read-only; no network. |
 | `ccopen`        | observe   | The session-open twin of `ccclose`, run by the session-open prompt and never by a hook. From a fresh read of the repo, GitHub and `cclive`, says what a session is opening onto and whether anything is owing: the kind of session (atelier, a child with its pin, or a repo without doctrine), sync (dirty files, ahead/behind, after one `git fetch`), live work, an interrupted predecessor's leavings (claims, worktrees, branches, stashes no live session explains), open hand-up PRs, whether the default branch's last finished CI was green, pin currency, the newest session files and the machine (load, memory, swap, heat and disk, read by `ccfleet status --machine`, falling back to its own load reading and saying why if that cannot answer). Ends with one verdict: ready to start, look first, or recover first. Read-only apart from the fetch (`--no-fetch` skips it). |
 | `ccarchive`     | preserve  | Durably mirror every raw `.jsonl` transcript into a compressed, append-only archive that outlives Claude Code's cleanup. |
 | `ccmail`        | extend    | Open the Gmail attachments the mailbox connector can only *name* — it lists filenames and attachment ids but has no call that returns bytes. Fetches them to disk with its own read-only grant so the ordinary Read tool can open them. `--headers` writes a message's transport headers alone (no body, no subject), to measure a mail route without reading the mail. |
 | `ccgrab`        | extend    | Make a public recorded webinar readable. A session cannot watch a video, so it reads the page that plays one, says what it found and what it could not identify, and saves the transcript, chapters and slides. The video only with `--video`. One platform by name (Goldcast on-demand), a generic read for the rest. Public, ungated pages only: a gated page ends the run. |
 | `ccpdf`         | extend    | A PDF page renderer built on macOS's own PDFKit, installed as `pdftoppm` — the binary Claude Code's file reader shells out to. Without it, a PDF on disk is still unreadable. |
-| `ccapple`       | extend    | Read-only search of the Apple apps' local stores on a Mac — Contacts, Messages, Calendar, Reminders, Notes, Photos and the Home layout, and the WhatsApp desktop app's messages (`ccapple whatsapp`, chat first, with the store's newest message time because the app syncs only while it runs) — which a session otherwise cannot reach, because the apps are GUI-only. Opens each SQLite store read-only and immutable, refuses to run without a filter, caps every search and says when it cut one, reports a pending write-ahead log on every store it opens (`--wal` reads it, from a temporary copy that goes when the search ends), never decrypts a locked note and never selects a credential or key column. Standard-library Python. |
+| `ccapple`       | extend    | Read-only search of the Apple apps' local stores on a Mac — Contacts, Messages, Calendar, Reminders, Notes, Photos and the Home layout, and the WhatsApp desktop app's messages (`ccapple whatsapp`, chat first, with the store's newest message time because the app syncs only while it runs) — which a session otherwise cannot reach, because the apps are GUI-only. Opens each SQLite store read-only and immutable, refuses to run without a filter or with a blank one, caps every search (the cap is the caller's to raise) and says when it cut one, shows where a photo was taken only when asked, strips control characters from what it prints, reports a pending write-ahead log on every store it opens (`--wal` reads it, from a temporary copy that goes when the search ends), never decrypts a locked note and never selects a credential or key column. Standard-library Python. |
 | `ccstatusline`  | observe   | A Claude Code status line that shows a bright badge whenever the session is not on the build model (red when it is on the review model), then hands the same payload to ccusage's own status line. Build and review model are set by `ATELIER_BUILD_MODEL` / `ATELIER_REVIEW_MODEL` (default `opus` / `fable`). Wire it as `statusLine.command` in `settings.json`. POSIX shell and `jq`. |
 | `atelier-menu`  | extend    | The bare `/atelier` command: a user-level skill that prints every `/atelier:` command the plugin ships, read from the plugin's own front matter at run time so it never goes stale. A plugin's skills are always `/atelier:<name>`, so this one has to live outside the plugin; the installer links it into `~/.claude/skills/atelier`. Standard-library Python. |
 | `ccfleet`       | extend    | Runs headless Claude Code sessions across a fleet of repos, each one started inside a worktree whose basename is its repo, so per-repo cost tools bill the repo it was for (an Agent subagent bills its parent's). A load-, memory- and disk-gated driver starts jobs one at a time (`drive`, optionally one per repo at a time), or keeps review passes running from the adopter's own queue (`drain`, which starts nothing until the queue's `ranked` command says the whole queue is ranked and routed; `resume`), with a live ceiling (`<kit_dir>/max`) that a governor moves by itself, between 1 and that maximum (down by one when the machine is strained, up by one when it is calm and the ceiling is what holds a start back, at most once every five minutes; it only withholds starts; `"governor": false` turns it off), a gate that also holds a start while the CPU speed limit is under `min_cpu_speed_pct` (default 70), a stop file that counts only when newer than the driver, one driver per `kit_dir`, and passes detached from the driver's terminal. A drain can also be held to a spend limit: a share of the weekly budget, a reading of the weekly meter, or dollars (`--limit weekly=20%`, `weekly-to=85%`, `usd=50`), kept within or met and then finished (`--at-limit`), never by stopping a running pass, and optionally tapered to a time (`--finish-by`, which works out how many passes must run at once for the meter to reach the limit then); `meter` prints the weekly budget used, from the CLI's own `/usage`. A jobs file's labels must not repeat. Every session is given its id up front, runs with the background-subagent wait ceiling off and under a time limit; an end is clean only on exit 0 with no error flag, a verdict missing from the last turn is read from the session's transcript only on a clean end, a worktree is removed only after a clean verdict and never while it holds unlanded work, and a clean verdict that leaves unlanded work reads as `UNLANDED`, keeping its claim for a resume. The config is the whole grant: no user-level settings load, and a session gets the user-level settings less their allow rules, default mode, extra directories and approving hooks (guards, deny rules and plugins kept), with the user-level `CLAUDE.md` appended to its system prompt. Exit codes: 0 ran, 1 setup failed or not ranked, 2 claim or release refused, 3 reset reached, 4 queue empty, 5 private name or unfilled placeholder, 6 no room under a spend limit, 64 usage. Every estate value (repo list, notes, tiers, the principal's words, reset time) comes from a private JSON config; `ccfleet.example.json` is a fictional one. `plan` reads the review queue and the cost history and starts nothing. `status` is one short reading of a long run for any session, with a config or without: the run, the weekly meter, the computer (CPU speed limit first, with its last hour; GPU use as a figure only) and, where the governor holds the ceiling under the maximum, why and any live process that has gone quiet; a session `ccfleet` did not start passes its own run file. `status --machine` reads only the computer, with the one reading the start gate also takes; `ccopen` takes its machine line from it. `PARTIAL` and `BLOCKED` ends are settled: no claim is released and the next `drive` does not run them again. The user-level `CLAUDE.md` a launch appends is read by the same private-name guard as the prompt (`instructions_guard`, refuse by default); a public repo's session gets the shared part only, with its import lines withheld and the imported files denied for reading. Refuses a public repo's prompt that names a configured private name, even joined by `-` or `_`; `check` names unset placeholders, any permission mode set, and each user-level grant left out and hook kept (`man ccfleet`, THREATS). `/atelier:fleet sweep` and `/atelier:review run` drive it. `--help` is a one-screen digest; `man ccfleet` is the full reference. Standard-library Python. |
@@ -55,8 +55,8 @@ The Node CLIs are converging on a concise `-h`/`--help` digest plus a fuller
 `man <tool>` page — the two-register convention in
 [`build/REPO-STANDARD.md`](../docs/build/REPO-STANDARD.md) (`--help` = one-screen
 reminder; `man` = plain-language reference with `FILES`/`EXAMPLES`/`NOTES`).
-`ccarchive` is the worked example (`man/ccarchive.1`); `cctranscript` and `ccrepo`
-follow (ROADMAP; ccrepo after its v2 rewrite). `browser-fetch` is an MCP server
+`ccarchive` is the worked example (`man/ccarchive.1`); every other command has its page
+in `man/` too, except `ccstatusline` and the `pdftoppm` that `ccpdf` installs. `browser-fetch` is an MCP server
 with its own `instruments/browser-fetch/README.md`.
 
 ## Flag vocabulary across the cc-tools
@@ -71,7 +71,8 @@ three of the rows below. `ccclose` took a column on 2026-10-16. It shares only
 `--since`/`--until` (and takes the compact `YYYYMMDD` spelling so the word means one
 thing), `--json` and `-h`; its result cap is `--limit`, as in `ccmail --search`.
 `cclive` took a column on 2026-11-09. It shares only `--json` and `-h`; its `--root` is a
-repeatable search root, the word `tools/pins.py` uses for it.
+repeatable search root, the word `tools/pins.py` uses for it. Its `--search <text>` (2026-12-27)
+is the word `cctranscript` and `ccmail` use, over every repo's board.
 `ccopen` took a column on 2026-11-22. It shares `--json` and `-h`, and takes `--root <dir>` as
 `ccclose` does; `--no-fetch` is its own, naming the one write it makes.
 `ccci` (2026-12-06) shares only `--json`, `-h` and `-R`/`-C` (`-R` is `gh`'s own word for the
@@ -524,12 +525,14 @@ the transcript's window on this repo, so sessions that overlapped can be
 credited with each other's work. **The asks are a keyword match:** it lists, it
 does not judge. Repo conventions (session log, board, review paths) are
 detected, so it runs in any repo and a check whose input is absent says "not
-applicable" rather than pass. It is read-only: no fetch, no commit, no clean-up.
-Its launched-work check (15, `210/460`) fails closed: a live process carrying the
+applicable" rather than pass. It is read-only: no commit, no clean-up, and no fetch in
+the repo it checks (its pin check fetches in the atelier checkout).
+Its launched-work check (15, `210/460`) fails closed on what it can read: a live process carrying the
 session's id, a background command no notification ended, a detached launch
 (`nohup`, `&`, `setsid`, `tmux`, `launchctl`, ...) nothing shows finished, and
 harness-started work (`Workflow`, `Monitor`, `RemoteTrigger`) are blockers, and a
-schedule only warns. It reads the process table (`$CCCLOSE_PS` is the test seam).
+schedule only warns. It reads the process table (`$CCCLOSE_PS` is the test seam); a
+table it cannot read is a warning that says so, and the close can still exit 0.
 Its startup-item check (17, `210/670`) names each login, startup, background or cron
 item the session or its subagents installed (`launchctl`, a plist in `LaunchAgents`,
 `crontab`, `systemctl enable`, `at`, a login item) and did not remove: that fails until
@@ -630,7 +633,8 @@ that cleanup:
   and add **sessions** (only a top-level `<project>/<uuid>.jsonl` is a session),
   **subagent transcripts** (any `.jsonl` nested below one) and a per-kind
   breakdown, plus what the archive holds including sources since pruned. The field
-  set is the same on every run, known zeros included.
+  set is the same on every run that writes, known zeros included; a `--dry-run`
+  leaves out `manifestEntries`, `signed` and `keyId`, since it writes no manifest.
 - **Integrity — sha256 manifest + `--verify`.** gzip's CRC-32 catches a corrupted
   `.gz` on decompression, but it's weak and only proves the file is
   self-consistent. So ccarchive records a **sha256 of each transcript's raw bytes**
@@ -954,7 +958,7 @@ is the *same* gap `ccmail` was built to close, one step further along — which 
 why the fix belongs here rather than being left as a note.
 
 - **macOS already has the renderer.** PDFKit ships with the OS, so `ccpdf` is
-  ~120 lines of Swift and adds no dependency at all. `swiftc` is needed to build
+  one small Swift file and adds no dependency at all. `swiftc` is needed to build
   it, never to run it.
 - **It installs as `pdftoppm`, deliberately.** The reader looks up that exact
   name. `setup` **refuses to shadow a real poppler** where one exists — that is
@@ -984,7 +988,8 @@ why the fix belongs here rather than being left as a note.
 
 ## Schema caveat
 
-The observers (`ccrepo`, `cctranscript`) read Claude Code's session `.jsonl` logs,
-whose format is internal to the tool and can shift between releases. A clean run
-today can need a small nudge after an update; each instrument isolates the parsing
-so the fix is local. `ccarchive` is exempt — it copies bytes, it doesn't parse.
+Seven tools read what is inside Claude Code's session `.jsonl` logs (`ccrepo`,
+`cctranscript`, `ccclose`, `cclive`, `ccopen`, `ccfleet`, `cclimitwatch`). The format is
+internal to Claude Code and can shift between releases, so a clean run today can need a
+small nudge after an update. What they share of the reading is in `ccstore.js` and
+`ccstore.py`, so look there first. `ccarchive` is exempt — it copies bytes, it doesn't parse.

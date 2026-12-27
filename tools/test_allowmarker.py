@@ -57,9 +57,33 @@ class TestMarkerGrammar(unittest.TestCase):
             self.assertFalse(am.present(rx, bad), bad)
 
     def test_unscoped_form_reads_a_scope_as_the_reason(self):
-        # Existing behaviour, pinned not endorsed: with no scope group the text
-        # after the colon is simply the reason, so a scoped spelling is accepted.
+        # With `scope=None` the text after the colon is simply the reason, so a
+        # scoped spelling is accepted: `stampscan`, `blockscan`, `attribscan`,
+        # `namescan` and `quotescan` read it so.
         self.assertTrue(am.present(am.marker_rx(M), f"{M}:rule: why"))
+
+    def test_refuse_reads_no_scope_as_a_reason(self):
+        # 115/230 item 2: a scoped spelling used to be the reason and exempt.
+        rx = am.marker_rx(M, scope="refuse")
+        with quiet():
+            for bad in (f"{M}:rule: why", f"{M}:a,b: why", f"{M}:rule:",
+                        f"x <!-- {M}:some-kind: why -->"):
+                self.assertFalse(am.present(rx, bad), bad)
+            for good in (f"{M}: why", f"{M}: rule: why", f"{M}:why", f"{M}:why not: x",
+                         f"{M}:rule: no, then {M}: a real one"):
+                self.assertTrue(am.present(rx, good), good)
+
+    def test_conflictscan_and_wrapscan_refuse_a_scoped_marker_and_say_the_form(self):
+        import conflictscan
+        import wrapscan
+        for mod in (conflictscan, wrapscan):
+            name = mod.ALLOW_MARKER
+            with self.subTest(marker=name), quiet():
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    self.assertFalse(mod.parse_allow(f"{name}:foo: why"))
+                self.assertIn(f"Spell it `{name}: <reason>`", err.getvalue())
+                self.assertTrue(mod.parse_allow(f"{name}: why"))
 
     def test_scope_without_reason_exempts_nothing(self):
         # 115/230 item 1, endorsed: `m:allow:kind` with no reason used to back
@@ -174,10 +198,10 @@ _LOADER_ONLY = {"publishscan", "signscan"}
 _READS_ANOTHERS = {"pdlistscan"}
 
 _PIN = {
-    "conflictscan": {"ALLOW_RX": r"\bconflictscan:allow:[ \t]*(?P<reason>" + _REASON + ")"},
+    "conflictscan": {"ALLOW_RX": r"\bconflictscan:allow(?!:[A-Za-z0-9_-]+(?:,[A-Za-z0-9_-]+)*:):[ \t]*(?P<reason>" + _REASON + ")"},
     # Scoped since 320/430: `:date-mismatch:` is the line-bound form.
     "indexscan": {"ALLOW_RX": r"\bindexscan:allow(?::(?P<kind>[A-Za-z0-9_-]+))?:[ \t]*(?P<reason>" + _REASON + ")"},
-    "wrapscan": {"ALLOW_RX": r"\bwrapscan:allow:[ \t]*(?P<reason>" + _REASON + ")"},
+    "wrapscan": {"ALLOW_RX": r"\bwrapscan:allow(?!:[A-Za-z0-9_-]+(?:,[A-Za-z0-9_-]+)*:):[ \t]*(?P<reason>" + _REASON + ")"},
     "datescan": {
         "ALLOW_SCOPE_RX": r"\bdatescan:allow(?::(?P<kind>[A-Za-z0-9_-]+))?:[ \t]*(?P<reason>" + _REASON + ")"},
     "pathscan": {
@@ -561,7 +585,7 @@ class TestMalformedMarkers(unittest.TestCase):
                 f"{M}:ipv4: <", f"{M}:ipv4:; <")))   # first is broken, second counts
 
     def test_an_unscoped_pattern_has_no_malformed_notion(self):
-        # conflictscan / wrapscan read the text after the colon as the reason.
+        # Such a pattern reads the text after the colon as the reason.
         rx = am.marker_rx(M)
         with quiet():
             self.assertTrue(am.present(rx, f"{M}:ipv4:"[:-1] + ": why"))

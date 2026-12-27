@@ -37,13 +37,18 @@
  * FRESH_MS and the board adapter are ccclose's, required rather than copied, so
  * the two tools cannot disagree about what "still running" means or where a
  * repo's board is.
+ *
+ * --search <text> is a second question over the same walk (320/640): which board
+ * item, in any repo, says this? It prints no live work. Its answer always names
+ * how much was searched and what was not, because the failure it exists for is
+ * "it is recorded nowhere", said after looking in one repo.
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 
-const { FRESH_MS, board, CLAIM_LINE } = require(path.join(__dirname, 'ccclose'));
+const { FRESH_MS, board, CLAIM_LINE, catBlobs, boardOrder } = require(path.join(__dirname, 'ccclose'));
 const store = require(path.join(__dirname, 'ccstore.js'));
 
 // Reads per fresh transcript. Over 20 MB exists in the store; the fields wanted
@@ -62,11 +67,15 @@ const POOL = 4;
 const CAP = 5;
 const CLIP = 60;
 const NAMES_SHOWN = 8;
+// --search: matches listed per repo, and the width of a title.
+const FOUND_SHOWN = 10;
+const FOUND_CLIP = 100;
 
 const HELP = `cclive — what any session on this machine is doing, holding or claimed on
 
 USAGE
   cclive [--root <dir>]... [--fresh <minutes>] [--all] [--json]
+  cclive --search <text> [--root <dir>]... [--all] [--json]
 
 OPTIONS
   --root <dir>      A directory whose children are the repos (repeatable).
@@ -76,7 +85,11 @@ OPTIONS
                     (default ${FRESH_MS / 60000}, ccclose's bound). A session in
                     Claude Code's registry with a live process is listed as
                     quiet however old its transcript.
-  --all             Lift the caps: every claim and worktree, undated claims too.
+  --search <text>   List the board items in every repo that hold this text,
+                    instead of the live view: repo, item, state, title. Literal,
+                    case ignored. Says how much it searched, and what it did not.
+  --all             Lift the caps: every claim and worktree, undated claims too;
+                    with --search, every match.
   --json            Machine-readable output, always the full lists.
   -h, --help        This help.
 
@@ -87,21 +100,25 @@ one level down when ATELIER_ESTATE_ROOT or hooks.atelierEstateRoot is set.
 Writes nothing, fetches nothing. Reports which roots it scanned, what it
 skipped and whether the registry could be read (if not, it says so and uses
 transcript times alone). A claim is a commit, so a stale claim looks live;
-another machine's sessions are invisible. Exit: 0 the view printed, 2 bad usage or nothing could
-be read. See man cclive.`;
+another machine's sessions are invisible. Exit: 0 the view printed or the
+search ran, whether or not it found anything; 2 bad usage or nothing could be
+read. See man cclive.`;
 
 function parseArgs(argv) {
-  const opts = { roots: [], fresh: null, all: false, json: false, help: false };
+  const opts = { roots: [], fresh: null, search: null, all: false, json: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') opts.help = true;
     else if (a === '--json') opts.json = true;
     else if (a === '--all') opts.all = true;
-    else if (a === '--root' || a === '--fresh') {
+    else if (a === '--root' || a === '--fresh' || a === '--search') {
       const v = argv[i + 1];
       if (v === undefined || v.startsWith('--')) return { error: `${a} needs a value` };
       if (a === '--root') opts.roots.push(v);
-      else {
+      else if (a === '--search') {
+        if (!foldText(v).trim()) return { error: '--search needs some text to look for' };
+        opts.search = v;
+      } else {
         const n = Number(v);
         if (!Number.isFinite(n) || n <= 0) return { error: `--fresh needs a number of minutes above zero, got '${v}'` };
         opts.fresh = n;
@@ -109,6 +126,7 @@ function parseArgs(argv) {
       i++;
     } else return { error: `unknown argument '${a}'` };
   }
+  if (opts.search !== null && opts.fresh !== null) return { error: '--fresh sets what counts as live, and --search reads no live work: use one' };
   return opts;
 }
 
@@ -293,7 +311,7 @@ const SESSION_NAMED = /\bsession\s+`?((?=[0-9]*[a-f])[0-9a-f]{8})\b/i;
 const CLAIM_WT = /\bwt:\s*`?([^\s,;)`]+)/;
 // tools/board.py's _BLOCK_START_RE: what ends an item's first paragraph.
 const BLOCK_START = /^(?:[-*+]|\d+[.)])(?:\s|$)|^>|^<!--|^```|^~~~|^#|^\|/;
-const STATE_MARK = /^\s*[-*]\s+\[~\]\s*/;
+const STATE_MARK = /^\s*[-*]\s+\[[ x~]\]\s*/;
 
 // The title is the item's first paragraph, with its claim stamp removed: board
 // items wrap, so the stamp usually sits on the second physical line.
@@ -500,6 +518,112 @@ async function readRepo(repo, now) {
   report._primary = primary;
   report._linked = linked;
   return report;
+}
+
+// --- searching the boards (--search) -------------------------------------
+
+// What two texts are compared by: case ignored, and any run of white space is
+// one space, because board text wraps and a phrase broken over two lines would
+// otherwise read as absent.
+const foldText = (t) => t.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+// As written, or with the bold and code marks taken out: "the **shared** file"
+// holds "the shared file".
+const holds = (text, want) => foldText(text).includes(want) || foldText(text.replace(/[*`]/g, '')).includes(want);
+
+const STATE_WORD = { ' ': 'open', '~': 'claimed', x: 'done' };
+const STATE_ORDER = ['open', 'claimed', 'done', 'note'];
+const ITEM_HEAD = /^[-*]\s+\[([ x~])\]/;
+
+// One entry: its state, and the title from its first paragraph (the paragraph
+// rule claimHeads follows). `note` is board text that is no item.
+function entryAt(lines, i, line) {
+  const m = lines[i].match(ITEM_HEAD);
+  if (!m) return { state: 'note', line, title: printable(lines[i].replace(/^#+\s*/, '').replace(/[*`]/g, '')) || null };
+  const para = [lines[i]];
+  for (let j = i + 1; j < lines.length && /^\s+\S/.test(lines[j]) && !BLOCK_START.test(lines[j].trim()); j++) para.push(lines[j]);
+  return { state: STATE_WORD[m[1]], line, title: claimTitle(para) };
+}
+
+// The entries of one board file that hold the text. An item file is one entry
+// however long it is. Any other file (a hand-kept board, a section's README) is
+// cut at each left-margin state line and each heading.
+function searchFile(rel, text, want, items) {
+  const lines = text.split('\n');
+  const m = items && rel.startsWith(`${items}/`) ? rel.slice(items.length + 1).match(/^(\d+)[^/]*\/(?:(\d+[a-z]*)-[^/]*|(README))\.md$/) : null;
+  if (m && m[2]) {
+    if (!holds(text, want)) return [];
+    const at = Math.max(0, lines.findIndex((l) => ITEM_HEAD.test(l)));
+    return [{ id: `${m[1]}/${m[2]}`, path: rel, ...entryAt(lines, at, at + 1) }];
+  }
+  const starts = lines.flatMap((l, i) => (i === 0 || ITEM_HEAD.test(l) || /^#{1,6}\s/.test(l) ? [i] : []));
+  return starts.flatMap((from, k) => {
+    if (!holds(lines.slice(from, starts[k + 1]).join('\n'), want)) return [];
+    return [{ id: `${m ? `${m[1]}/README` : rel}:${from + 1}`, path: rel, ...entryAt(lines, from, from + 1) }];
+  });
+}
+
+// One repo's board, read at the ref its claims are read at. `searched` false
+// carries the reason: a board that was not read is never "no match".
+async function searchRepo(repo, want) {
+  const out = { name: repo.name, path: repo.root, ref: null, board: null, searched: false, why: null, files: 0, unreadFiles: 0, matches: [] };
+  const b = board({ root: repo.root });
+  if (!b) { out.why = 'no board'; return out; }
+  out.board = b.items || b.index;
+  let { ref, all } = await newestRef(repo.root);
+  if (!ref) ref = pickRef(all, [headBranch(repo.root)]).ref;
+  if (!ref) { out.why = 'no default-branch ref'; return out; }
+  out.ref = ref;
+  const ls = await gitRun(repo.root, ['ls-tree', '-r', '-z', '--name-only', ref, '--', out.board]);
+  if (!ls.ok) { out.why = `git ls-tree failed: ${clip(ls.err, 80)}`; return out; }
+  const files = ls.out.split('\0').filter((f) => f.endsWith('.md'));
+  if (!files.length) { out.why = `${out.board} is not in ${ref}`; return out; }
+  const texts = catBlobs(repo, ref, files);
+  if (texts === null) { out.why = 'git cat-file failed'; return out; }
+  out.searched = true;
+  out.files = texts.size;
+  out.unreadFiles = files.length - texts.size;
+  for (const [rel, text] of texts) out.matches.push(...searchFile(rel, text, want, b.items));
+  out.matches.sort((x, y) => STATE_ORDER.indexOf(x.state) - STATE_ORDER.indexOf(y.state) || boardOrder(x.id, y.id));
+  return out;
+}
+
+const SEARCH_LIMITS = [
+  'only boards were read, each at its newest default-branch ref on this machine: not session files, other docs, open branches or uncommitted work, and nothing was fetched',
+  'transcripts are a separate search: cctranscript --all --search <text>',
+];
+
+async function runSearch(text, found, reports, now) {
+  const repos = await mapLimit(found, POOL, (r) => searchRepo(r, foldText(text).trim()));
+  repos.sort((a, b) => a.name.localeCompare(b.name));
+  const read = repos.filter((r) => r.searched);
+  const matches = read.flatMap((r) => r.matches);
+  const totals = {
+    matches: matches.length, ...Object.fromEntries(STATE_ORDER.map((k) => [k, matches.filter((m) => m.state === k).length])),
+    reposFound: repos.length, reposSearched: read.length, reposMatched: read.filter((r) => r.matches.length).length,
+    filesSearched: read.reduce((n, r) => n + r.files, 0), filesUnread: read.reduce((n, r) => n + r.unreadFiles, 0),
+  };
+  return { generatedAt: iso(now), search: text, roots: reports, totals, repos, limits: SEARCH_LIMITS };
+}
+
+function renderSearch(v, all) {
+  const t = v.totals;
+  const scope = `${t.filesSearched} board files in ${t.reposSearched} of ${t.reposFound} repos`;
+  const out = [`cclive --search  "${printable(v.search)}"  (literal, case ignored)`, ...rootLines(v.roots, all), ''];
+  out.push(t.matches
+    ? `FOUND  ${t.matches} in ${t.reposMatched} repos (${STATE_ORDER.map((k) => `${t[k]} ${k}`).join(', ')}) · searched ${scope}`
+    : `NO MATCH in the ${scope}`);
+  for (const r of v.repos.filter((x) => x.matches.length)) {
+    out.push('', `${printable(r.name)}  ${r.matches.length} at ${r.ref}`);
+    const shown = all ? r.matches : r.matches.slice(0, FOUND_SHOWN);
+    for (const m of shown) out.push(`  ${m.state.padEnd(7)}  ${printable(m.id)}  ${clip(m.title || '(no title)', FOUND_CLIP)}`);
+    if (shown.length < r.matches.length) out.push(`  +${r.matches.length - shown.length} more (--all)`);
+  }
+  out.push('');
+  const missed = v.repos.filter((r) => !r.searched).map((r) => `${printable(r.name)} (${r.why})`);
+  const partly = v.repos.filter((r) => r.unreadFiles).map((r) => `${printable(r.name)} (${r.unreadFiles} board files could not be read)`);
+  out.push(`not searched  ${missed.length} repos${missed.length ? `: ${missed.join(', ')}` : ''}${partly.length ? ` · in part: ${partly.join(', ')}` : ''}`);
+  out.push(`limits  ${v.limits.join('\n        ')}`);
+  return out.join('\n');
 }
 
 // --- transcripts ---------------------------------------------------------
@@ -878,19 +1002,26 @@ function registryLine(rg) {
   return `registry  ${tilde(rg.dir)}: ${rg.records} record(s), ${bits.join(', ')}`;
 }
 
-function render(v, all) {
+// Each root, what it held and what was skipped in it.
+function rootLines(roots, all) {
   const out = [];
-  const utc = v.generatedAt.slice(0, 16).replace('T', ' ');
-  out.push(`cclive  ${utc} UTC  ·  load ${n1(v.load.one)} ${n1(v.load.five)} ${n1(v.load.fifteen)} on ${v.load.cores} cores (1, 5, 15 min)`);
-  const rg = v.transcripts.registry;
-  out.push(`live = transcript written in the last ${v.freshMinutes} min${rg && rg.ok ? '; quiet = in the registry with a live process, nothing written lately' : ''}`);
-  for (const r of v.roots) {
+  for (const r of roots) {
     if (!r.readable) { out.push(`root  ${tilde(r.path)} (${r.source}): UNREADABLE (${r.error}), so nothing under it was scanned`); continue; }
     const names = r.skipped.slice(0, all ? r.skipped.length : NAMES_SHOWN).map((x) => `${printable(x.name)} (${x.why})`).join(', ');
     const more = all ? 0 : Math.max(0, r.skipped.length - NAMES_SHOWN);
     const groups = r.grouped ? ` · grouped layout, walked ${r.groups.length ? r.groups.map((g) => `${printable(g.name)} (${g.repos})`).join(', ') : 'no group folder'}` : '';
     out.push(`root  ${tilde(r.path)} (${r.source}): ${r.repos} repos${groups} · skipped ${r.skipped.length}${names ? `: ${names}${more ? `, +${more} more (--all)` : ''}` : ''}`);
   }
+  return out;
+}
+
+function render(v, all) {
+  const out = [];
+  const utc = v.generatedAt.slice(0, 16).replace('T', ' ');
+  out.push(`cclive  ${utc} UTC  ·  load ${n1(v.load.one)} ${n1(v.load.five)} ${n1(v.load.fifteen)} on ${v.load.cores} cores (1, 5, 15 min)`);
+  const rg = v.transcripts.registry;
+  out.push(`live = transcript written in the last ${v.freshMinutes} min${rg && rg.ok ? '; quiet = in the registry with a live process, nothing written lately' : ''}`);
+  out.push(...rootLines(v.roots, all));
   const t = v.transcripts;
   if (t.readable) {
     const unread = t.unreadableDirs ? `, ${t.unreadableDirs} directories unreadable` : '';
@@ -952,6 +1083,15 @@ async function main() {
   const setting = estateSetting();
   if (setting.ignored) console.error(`cclive: warning — ${setting.ignored}; ignoring it and treating repos as direct siblings`);
   const { repos: found, reports } = discover(resolveRoots(opts), setting.path !== null);
+  if (opts.search !== null) {
+    const v = await runSearch(opts.search, found, reports, now);
+    if (!v.totals.reposSearched) {
+      console.error(`cclive: no board could be read, so nothing was searched: ${found.length} repo(s) under ${reports.map((r) => `${tilde(r.path)}${r.readable ? '' : ` (UNREADABLE, ${r.error})`}`).join(', ')}`);
+      process.exit(2);
+    }
+    console.log(opts.json ? JSON.stringify(v, null, 2) : renderSearch(v, opts.all));
+    return;
+  }
   const projects = store.projectsDir();
   const repos = await mapLimit(found, POOL, (r) => readRepo(r, now));
   const index = buildIndex(repos);
@@ -973,4 +1113,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { estateSetting, pidAlive, processStarts, readRegistry, collectLive, registryLine, readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };
+module.exports = { searchFile, foldText, estateSetting, pidAlive, processStarts, readRegistry, collectLive, registryLine, readRepo, parseArgs, resolveRoots, discover, parseWorktrees, claimHeads, parseClaims, claimId, claimTitle, tailInfo, collectTranscripts, buildIndex, locate, buildSessions, markLive, assemble, render, ago, printable, LIMITS };

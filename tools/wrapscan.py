@@ -214,7 +214,9 @@ import report  # noqa: E402
 # self-documenting and greppable, same contract as the sibling scanners.
 ALLOW_MARKER = "wrapscan:allow"
 
-ALLOW_RX = allowmarker.marker_rx(ALLOW_MARKER)
+# "refuse": there is no sub-kind to name, so a scoped spelling is a mistake and
+# not a reason (115/230 item 2).
+ALLOW_RX = allowmarker.marker_rx(ALLOW_MARKER, scope="refuse")
 
 
 def parse_allow(line: str) -> bool:

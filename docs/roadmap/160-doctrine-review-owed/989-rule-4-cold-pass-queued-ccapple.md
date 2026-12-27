@@ -70,3 +70,22 @@
       that change, and `160/2020` checks the fixes rather than re-deriving the faults. Every
       other finding here still waits on his ruling. Recorded by a session in a private child
       that put the question; it wrote none of the code.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15), in `instruments/ccapple`, its
+        test, manual and README row: AX3 (text output puts each value on one line and drops
+        control characters and bidirectional overrides; so do names on standard error), AX4 (a
+        blank filter is refused on every subcommand, beside a real one too; the pages say the
+        cap is the caller's, and no ceiling was set, since that is his to choose), AX8
+        (`--calendar` and `--list` ignore accents, as the manual says), AX11 (tests: one door
+        to every store, no credential column named anywhere in the code, the fixed shape of
+        `status`), AX12 (a folder that cannot be listed is named as that, not as "store not
+        found"; tried on a folder made unlistable, not on a real refusal by macOS), AX13 (a
+        locked note's body is not selected), AX14 (the manual, ADR 0006 and `ci.yml`; the
+        changelog entry stays as written), AX15 (the test sets its own zone), AX16 (the pages
+        say 3.8 is from reading the syntax), AX18 (coordinates only with `--near` or the new
+        `--gps`; `--json` gains `has_gps`). Re-check owed, in a drain he orders.
+      - Not landed 2026-12-27 under 420/060: AX19 — the two records still name different
+        builders. The commit's trailer says Opus 5.5 and the session file says Sonnet 5.5; a
+        commit cannot be edited and nothing in the repo settles which is right.
+      - Also changed 2026-12-27, because the test file said it already held: the tests load the
+        module with an empty home folder. Two of them had been opening this Mac's real stores
+        for row counts (also found by `160/2020`, `WZ17`).

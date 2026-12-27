@@ -431,6 +431,31 @@ class StubExemption(unittest.TestCase):
         self.assertEqual("docs/future/plan.md", findings[0].target)
 
 
+class PrivateRepoLabel(unittest.TestCase):
+    """320/170: the line says the path is in a private repo, so it is not ours."""
+
+    def _targets(self, text):
+        root = ps.Path("/nonexistent-root-xyz")
+        return [f.target for f in ps.scan_text(root / "t.md", root, text)]
+
+    def test_a_path_labelled_private_repo_is_skipped(self):
+        for text in ("see `docs/nosuch/x.md` (private repo).\n",
+                     "see docs/nosuch/x.md (private repo)\n",
+                     "see `docs/nosuch/x.md` (Private Repo)\n"):
+            with self.subTest(text=text):
+                self.assertEqual([], self._targets(text))
+
+    def test_only_the_labelled_path_and_only_those_words(self):
+        self.assertEqual(["docs/nosuch/a.md"], self._targets(
+            "`docs/nosuch/a.md` and `docs/nosuch/b.md` (private repo)\n"))
+        for text in ("`docs/nosuch/x.md` (a private repo)\n",
+                     "`docs/nosuch/x.md`\n(private repo)\n",
+                     "`docs/nosuch/x.md` is in a private repo\n",
+                     "(private repo) `docs/nosuch/x.md`\n"):
+            with self.subTest(text=text):
+                self.assertEqual(["docs/nosuch/x.md"], self._targets(text))
+
+
 class AllowMarker(unittest.TestCase):
     def test_allow_marker_with_reason_exempts_line(self):
         text = "`tools/ghost.py` is fine <!-- pathscan:allow: intentional example -->\n"

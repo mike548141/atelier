@@ -1,4 +1,4 @@
-- [~] 🔎 (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **Defects the enforcement census found in slice 9, in the instruments'
+- [ ] 🔎 **Defects the enforcement census found in slice 9, in the instruments'
       page and the `ccfleet` manual.** Found 2026-12-27 UTC by `020/220` slice 9
       (`docs/method/census/2026-12-27-1600-instruments-page-ccfleet-manual-resweep.md`);
       reported, not fixed in passing. Line numbers are of that day's tree.
@@ -64,3 +64,16 @@
 
       Not defects, and listed in the census as guard candidates: twelve promises
       in the two files that hold in the code and that no test asserts.
+
+      **2026-12-27: 2, 3, 4, 5, 7, 8 and 10 done** (queue run 79165f65).
+      In `instruments/README.md`: the pin check's fetch is named (2); the page says which
+      commands have no man page (4); the *Schema caveat* names the seven log readers and
+      the shared modules (5); an unreadable process table is said to warn and not block
+      (7); a `--dry-run` is said to leave three fields out (8, the page and not the tool);
+      the renderer's line count is gone (10). In `ccfleet.1`: exit code 6, and Python 3.9
+      or later, tested on 3.9, 3.12 and 3.14 (3, 10). In `test_ccfleet.py`: the page's and
+      `--help`'s exit codes are compared with the code's, and the command list is read
+      from `--help`.
+      **Left:** 6, and `instruments/ccfleet`'s own two lines that still say Python 3.8 (its
+      `--help` and `--doc`), both waiting for that file to be free; 1 and 9, which are the
+      principal's.

@@ -23,7 +23,7 @@ operator's private material, so:
     here writes to a store or drives a GUI app (no osascript, no `open`), and
     nothing copies one unless the caller asks with --wal.
   * SEARCH, NOT DUMP. Every search subcommand refuses to run with no filter,
-    and every search stops at --limit (default 20) and SAYS SO when it did
+    or with a blank one, and every search stops at --limit (default 20) and SAYS SO when it did
     (stderr line, and `truncated` in --json). What the code cannot do is tell
     a vacuous filter from a narrow one: any one filter satisfies the check
     (`--since 2001-01-01`, a bare `--open-only`) and --limit has no ceiling,
@@ -63,6 +63,10 @@ operator's private material, so:
     name (more than one matching contact is refused without --all-matches).
   * Sending a message, or writing to any Apple app, is not here. It would need
     the operator's explicit approval first, on a briefing of what would change.
+  * PRINTED TEXT IS MADE SAFE. The stores hold text other people wrote, so the
+    text output puts each value on one line and drops control characters and
+    bidi overrides (a --full note keeps its own line breaks): a message cannot
+    move the cursor or forge a second result. --json carries values as stored.
   * What a search prints goes wherever the caller's output goes -- into a
     session transcript, for a Claude Code session. Filter narrowly, and keep
     the output out of any repo, document or message shared with other people.
@@ -76,7 +80,7 @@ Usage:
   ccapple notes     [--title T] [--text T] [--folder F] [--since D] [--until D] [--id N]
                     [--include-deleted] [--full]
   ccapple photos    [--text T] [--since D] [--until D] [--near LAT,LON[,KM]] [--album A]
-                    [--uuid U] [--include-deleted] [--library PATH]
+                    [--uuid U] [--include-deleted] [--library PATH] [--gps]
   ccapple home      (--homes | --rooms | --zones | --accessories | --scenes | --automations)
                     [--home H] [--room R] [--text T]
   ccapple whatsapp  [--chat NAME|NUMBER|JID [--all-matches]] [--since D] [--until D] [--text T]
@@ -89,7 +93,8 @@ Usage:
   Dates are YYYY-MM-DD (or YYYYMMDD) in local time; --until is inclusive of that day.
   --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB},
   "wal_read_kb": {store: KB}} (the second: what --wal read) for every search (status prints a list of per-store dicts).
-  Runtime: Python 3.8 or later (exercised on 3.9 and 3.14), standard library only.
+  Runtime: Python 3.8 or later, standard library only (exercised on 3.9 and 3.14;
+  3.8 is from reading the syntax, never a run). It loads tools/report.py beside it.
   Full manual: man ccapple.
 
 HOW EACH STORE IS READ (observed on macOS 26, not assumed; the layouts are
@@ -167,7 +172,7 @@ guess -- every decoder below returns None or raises rather than invent a value)
              The gunzip is size-capped (MAX_NOTE_BYTES) against a decompression
              bomb. No third-party protobuf library is used or wanted.
              LOCKED NOTES (ZISPASSWORDPROTECTED=1): their ZDATA is encrypted.
-             This tool never reads it and never attempts to decrypt: a locked
+             This tool does not select it and never attempts to decrypt: a locked
              note is listed (title, folder, date) flagged `locked`, with no
              text, and a --text search cannot see inside it.
              Search is by title, text, folder, modified date or --id. Each needs
@@ -232,6 +237,8 @@ guess -- every decoder below returns None or raises rather than invent a value)
              TRASHED assets are skipped unless --include-deleted. Edits made in
              Photos (adjusted renders) are not followed: the original or the
              stock derivative is what is returned.
+             WHERE A PHOTO WAS TAKEN is shown only when asked: `gps` is filled
+             under --near or --gps, and `has_gps` says whether there is one.
              --near LAT,LON[,KM] (KM defaults to 1) takes a bounding box in SQL
              and an exact great-circle distance in Python.
 
@@ -364,6 +371,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence
 from urllib.parse import quote
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "tools"))
+from report import strip_controls  # noqa: E402  (the one list of characters that can lie to a terminal)
+
 HOME = os.path.expanduser("~")
 DEFAULT_PHOTOS_LIBRARY = os.path.join(HOME, "Pictures/Photos Library.photoslibrary")  # the live one
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
@@ -395,14 +405,40 @@ class UsageError(Exception):
     """A bad invocation (exit 2): no filter given, bad date, unknown person."""
 
 
-def require_filter(app: str, *flags) -> None:
+# What each search accepts as its filter: (flag, name). The name is both the
+# parsed argument's and the search function's parameter, so `check_filters` and
+# the function read the same row and neither can drift from the other.
+_DATES = (("--since", "since"), ("--until", "until"))
+FILTERS = {
+    "contacts": (("--name", "name"), ("--phone", "phone"), ("--email", "email"), ("--org", "org")),
+    "messages": (("--person", "person"),) + _DATES + (("--text", "text"),),
+    "whatsapp": (("--chat", "chat"),) + _DATES + (("--text", "text"),),
+    "calendar": _DATES + (("--calendar", "calendar"), ("--text", "text")),
+    "reminders": (("--list", "list_name"), ("--text", "text"), ("--open-only", "open_only")),
+    "notes": (("--title", "title"), ("--text", "text"), ("--folder", "folder")) + _DATES + (("--id", "note_id"),),
+    "photos": (("--text", "text"),) + _DATES + (("--near", "near"), ("--album", "album"), ("--uuid", "uuid")),
+}
+
+
+def refuse_blank(app: str, flags, values) -> None:
+    """A filter given as nothing but spaces (or marks that fold away) matches
+    everything, so it is a mistake and never a filter."""
+    for flag, name in flags:
+        if isinstance(values[name], str) and not fold(values[name]).strip():
+            raise UsageError("%s: %s is blank" % (app, flag))
+
+
+def require_filter(app: str, values) -> None:
     """The "search, never dump" gate, in one place: raise UsageError unless at
-    least one of the (flag, value) pairs holds a value. `main()` calls it before
-    any store is resolved, so a missing filter is always exit 2 and the message
-    names the filter, never a store; each search function calls it again as its
-    own guard, so the gate holds when the function is used without `main()`."""
-    if not any(value for _, value in flags):
+    least one of the app's FILTERS holds a value in `values`, and none given is
+    blank. `main()` calls it before any store is resolved, so a missing filter is
+    always exit 2 and the message names the filter, never a store; each search
+    function calls it again with its own arguments, so the gate holds when the
+    function is used without `main()`."""
+    flags = FILTERS[app]
+    if not any(values[name] for _, name in flags):
         raise UsageError("%s needs at least one of %s" % (app, ", ".join(flag for flag, _ in flags)))
+    refuse_blank(app, flags, values)
 
 
 def require_home_mode(modes) -> None:
@@ -526,6 +562,26 @@ def resolve_paths(app: str, override: Optional[Sequence[str]] = None) -> List[st
     for pattern in DEFAULT_PATTERNS[app]:
         found.extend(sorted(glob.glob(pattern)))
     return found
+
+
+def why_no_store(app: str) -> str:
+    """Why no file was found at an app's default places. A folder this process
+    may not list (no Full Disk Access) looks empty to a search for files, so it
+    is asked here and named: "refused" and "no such store" are different answers."""
+    for pattern in DEFAULT_PATTERNS[app]:
+        folder = os.path.dirname(pattern)
+        while folder != os.path.dirname(folder):
+            try:
+                if not glob.has_magic(folder):
+                    os.listdir(folder)
+                    break  # this one can be listed, so the file is simply not there
+            except PermissionError:
+                return ("store folder %s cannot be listed (permission refused: usually the terminal lacks Full Disk Access)"
+                        % folder)
+            except OSError:
+                pass  # not there: ask the folder above
+            folder = os.path.dirname(folder)
+    return "store not found"
 
 
 def _tables(con: sqlite3.Connection) -> set:
@@ -746,7 +802,7 @@ def _name_matches(person: dict, query: str) -> bool:
 
 
 def search_contacts(paths, name=None, phone=None, email=None, org=None, limit=DEFAULT_LIMIT) -> List[dict]:
-    require_filter("contacts", ("--name", name), ("--phone", phone), ("--email", email), ("--org", org))
+    require_filter("contacts", locals())
     out: List[dict] = []
     want_phone = digits(phone)
     if phone and not want_phone:
@@ -819,7 +875,7 @@ def resolve_person(person: str, contact_paths: Sequence[str], all_matches: bool 
 
 def search_messages(path, contact_paths=(), person=None, since=None, until=None, text=None,
                     limit=DEFAULT_LIMIT, all_matches=False, on_resolved=None) -> List[dict]:
-    require_filter("messages", ("--person", person), ("--since", since), ("--until", until), ("--text", text))
+    require_filter("messages", locals())
     lo = datetime_to_apple(parse_day(since)) if since else None
     hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
     keys = None
@@ -944,7 +1000,7 @@ def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=D
     personal and the business app keep one each). Chat first, then dates and
     words, like `messages`. Newest `limit` rows, oldest first. Every column is
     named; no media key or message-info blob is selected."""
-    require_filter("whatsapp", ("--chat", chat), ("--since", since), ("--until", until), ("--text", text))
+    require_filter("whatsapp", locals())
     lo = datetime_to_apple(parse_day(since)) if since else None
     hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
     needle = fold(text) if text else None
@@ -1052,7 +1108,7 @@ def whatsapp_notes() -> List[str]:
 # ---------------------------------------------------------------- calendar ----
 
 def search_calendar(path, since=None, until=None, calendar=None, text=None, limit=DEFAULT_LIMIT) -> List[dict]:
-    require_filter("calendar", ("--since", since), ("--until", until), ("--calendar", calendar), ("--text", text))
+    require_filter("calendar", locals())
     lo = datetime_to_apple(parse_day(since)) if since else None
     hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
     base = ("SELECT ci.ROWID AS id, ci.summary, ci.description, ci.start_date, ci.end_date, ci.all_day, "
@@ -1060,11 +1116,13 @@ def search_calendar(path, since=None, until=None, calendar=None, text=None, limi
             "FROM CalendarItem ci LEFT JOIN Calendar c ON c.ROWID=ci.calendar_id "
             "LEFT JOIN Location l ON l.ROWID=ci.location_id WHERE ci.entity_type=2")
     plain, args = [base], []
-    if calendar:
-        plain.append("AND c.title LIKE ? ESCAPE '\\'")
-        args.append("%" + calendar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
     con = open_ro(path)
     try:
+        in_calendar = None
+        if calendar:  # folded here, not by LIKE, which folds ASCII case alone
+            args = [r[0] for r in con.execute("SELECT ROWID, title FROM Calendar") if fold(calendar) in fold(r[1])]
+            in_calendar = "AND ci.calendar_id IN (%s)" % ",".join("?" * len(args))
+            plain.append(in_calendar)
         events: List[dict] = []
         # one-off events: overlap the window directly
         q, a = list(plain), list(args)
@@ -1086,10 +1144,9 @@ def search_calendar(path, since=None, until=None, calendar=None, text=None, limi
                               "oc.occurrence_end_date AS end_date")
                  .replace("FROM CalendarItem ci", "FROM OccurrenceCache oc JOIN CalendarItem ci ON ci.ROWID=oc.event_id"),
                  "AND ci.has_recurrences=1"]
-            a = []
-            if calendar:
-                q.append("AND c.title LIKE ? ESCAPE '\\'")
-                a.append(args[0])
+            a = list(args)
+            if in_calendar:
+                q.append(in_calendar)
             if lo is not None or hi is not None:
                 clause, extra = _overlap("oc.occurrence_start_date", "oc.occurrence_end_date", lo, hi)
                 q.append(clause)
@@ -1183,24 +1240,22 @@ def _event(r, start, end, repeats: bool) -> dict:
 # --------------------------------------------------------------- reminders ----
 
 def search_reminders(paths, list_name=None, text=None, open_only=False, limit=DEFAULT_LIMIT) -> List[dict]:
-    require_filter("reminders", ("--list", list_name), ("--text", text), ("--open-only", open_only))
+    require_filter("reminders", locals())
     sql = ("SELECT r.Z_PK AS id, r.ZTITLE, r.ZNOTES, r.ZCOMPLETED, r.ZCOMPLETIONDATE, r.ZDUEDATE, r.ZALLDAY, "
            "r.ZPRIORITY, r.ZFLAGGED, l.ZNAME AS list_name "
            "FROM ZREMCDREMINDER r LEFT JOIN ZREMCDBASELIST l ON l.Z_PK=r.ZLIST "
            "WHERE COALESCE(r.ZMARKEDFORDELETION,0)=0")
-    args: list = []
     if open_only:
         sql += " AND COALESCE(r.ZCOMPLETED,0)=0"
-    if list_name:
-        sql += " AND l.ZNAME LIKE ? ESCAPE '\\'"
-        args.append("%" + list_name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
     rows: List[dict] = []
     for path in paths:
         con = open_ro(path)
         try:
             if "ZREMCDREMINDER" not in _tables(con):
                 continue
-            for r in con.execute(sql, args):
+            for r in con.execute(sql):
+                if list_name and fold(list_name) not in fold(r["list_name"]):
+                    continue  # folded here, not by LIKE, which folds ASCII case alone
                 rows.append({
                     "id": r["id"],
                     "title": r["ZTITLE"],
@@ -1378,8 +1433,7 @@ def search_notes(path, title=None, text=None, folder=None, since=None, until=Non
     when their title/folder/date match, but a --text search leaves them out
     (they cannot be searched; `locked_count` lets the caller say so).
     --full needs exactly one match; it fills `text` with the whole note."""
-    require_filter("notes", ("--title", title), ("--text", text), ("--folder", folder), ("--since", since),
-                   ("--until", until), ("--id", note_id))
+    require_filter("notes", locals())
     lo = datetime_to_apple(parse_day(since)) if since else None
     hi = datetime_to_apple(parse_day(until, end_of_day=True)) if until else None
     n_title, n_text, n_folder = (fold(x) if x else None for x in (title, text, folder))
@@ -1388,7 +1442,8 @@ def search_notes(path, title=None, text=None, folder=None, since=None, until=Non
         ents = _note_tables(con)
         folders = _folder_paths(con, ents["ICFolder"])
         sql = ("SELECT n.Z_PK AS id, n.ZTITLE1 AS title, n.ZMODIFICATIONDATE1 AS modified, n.ZFOLDER AS folder, "
-               "n.ZISPASSWORDPROTECTED AS locked, n.ZMARKEDFORDELETION AS marked, d.ZDATA AS data "
+               "n.ZISPASSWORDPROTECTED AS locked, n.ZMARKEDFORDELETION AS marked, "
+               "CASE WHEN COALESCE(n.ZISPASSWORDPROTECTED,0)=0 THEN d.ZDATA END AS data "  # a locked body is not fetched
                "FROM ZICCLOUDSYNCINGOBJECT n LEFT JOIN ZICNOTEDATA d ON d.Z_PK=n.ZNOTEDATA WHERE n.Z_ENT=?")
         args: list = [ents["ICNote"]]
         if note_id is not None:
@@ -1414,7 +1469,7 @@ def search_notes(path, title=None, text=None, folder=None, since=None, until=Non
             locked = bool(r["locked"])
             if locked and n_text:
                 continue  # cannot be searched, so it cannot be a hit; main() says how many were skipped
-            body = None if locked else decode_note_body(r["data"])  # a locked ZDATA is never touched
+            body = None if locked else decode_note_body(r["data"])
             if n_text and (body is None or _find_folded(body, n_text) is None):
                 continue
             row = {
@@ -1531,15 +1586,15 @@ def best_viewable(library: str, uuid: str) -> Optional[str]:
 
 
 def search_photos(path, text=None, since=None, until=None, near=None, album=None, uuid=None,
-                  include_deleted=False, limit=DEFAULT_LIMIT, psi_path=None, library=None) -> List[dict]:
-    """Photos assets matching ALL the filters given, newest first.
+                  include_deleted=False, limit=DEFAULT_LIMIT, psi_path=None, library=None, show_gps=False) -> List[dict]:
+    """Photos assets matching ALL the filters given, newest first. Coordinates
+    are filled in only for a search by place, or with `show_gps`.
 
     `path` is Photos.sqlite; the search index and the files are found beside it
     (<library>/database/search/psi.sqlite, <library>/originals, <library>/resources)
     unless `psi_path` / `library` say otherwise. Paths come back as plain strings:
     nothing is converted, copied or opened here."""
-    require_filter("photos", ("--text", text), ("--since", since), ("--until", until), ("--near", near),
-                   ("--album", album), ("--uuid", uuid))
+    require_filter("photos", locals())
     library = library or os.path.dirname(os.path.dirname(os.path.abspath(path)))
     psi_path = psi_path or os.path.join(os.path.dirname(os.path.abspath(path)), "search", "psi.sqlite")
     lo = datetime_to_apple(parse_day(since)) if since else None
@@ -1606,7 +1661,8 @@ def search_photos(path, text=None, since=None, until=None, near=None, album=None
                 "original_on_disk": on_disk,
                 "viewable_path": viewable,
                 "viewable_kind": kind if viewable else None,
-                "gps": {"lat": round(r["lat"], 6), "lon": round(r["lon"], 6)} if gps else None,
+                "has_gps": gps,
+                "gps": {"lat": round(r["lat"], 6), "lon": round(r["lon"], 6)} if gps and (centre or show_gps) else None,
                 "deleted": bool(r["trashed"]),
             }
             if dist is not None:
@@ -1928,7 +1984,7 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None, photos_library_
         paths = resolve_paths(app, overrides.get(app))
         notes = whatsapp_notes() if app == "whatsapp" and not overrides.get(app) else []
         if not paths:
-            entry = {"app": app, "path": None, "opens_read_only": False, "error": "store not found", "counts": {}}
+            entry = {"app": app, "path": None, "opens_read_only": False, "error": why_no_store(app), "counts": {}}
             if notes:
                 entry["notes"] = notes
             report.append(entry)
@@ -1957,11 +2013,31 @@ def status(overrides: Optional[Dict[str, Sequence[str]]] = None, photos_library_
 
 # ------------------------------------------------------------------ output ----
 
+_LINE_BREAKS = re.compile("[\t-\r\x1c-\x1e\x85\u2028\u2029]+")  # tab, and every end of line a viewer may honour
+
+
+def printable(value, keep_lines: bool = False):
+    """A value as text output may show it: strings on one line, with control
+    characters and bidi overrides dropped, inside dicts and lists too. The
+    stores hold text other people wrote. Spaces are left as they are, because a
+    file path is a value too. `keep_lines` is for a whole note."""
+    if isinstance(value, str):
+        return strip_controls(value.expandtabs(4) if keep_lines else _LINE_BREAKS.sub(" ", value))
+    if isinstance(value, dict):
+        return {k: printable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [printable(v) for v in value]
+    return value
+
+
 def render_text(app: str, rows: List[dict]) -> str:
     if not rows:
         return "(no matches)"
     lines: List[str] = []
-    for r in rows:
+    for raw in rows:
+        r = printable(raw)
+        if app == "notes" and "text" in raw:
+            r["text"] = printable(raw["text"], keep_lines=True)
         if app == "contacts":
             head = r["name"] + (" (%s)" % r["organisation"] if r["organisation"] and r["organisation"] != r["name"] else "")
             lines.append(head)
@@ -2133,6 +2209,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--album", help="album name contains")
     sp.add_argument("--uuid", help="an asset UUID from an earlier search")
     sp.add_argument("--include-deleted", action="store_true", help="also match Recently Deleted")
+    sp.add_argument("--gps", action="store_true", help="show where each photo was taken (--near shows it too)")
     sp.add_argument("--library", metavar="PATH",
                     help="the .photoslibrary holding the files, when --db is a copy kept outside it "
                          "(default: the live library, said on stderr)")
@@ -2149,35 +2226,19 @@ def build_parser() -> argparse.ArgumentParser:
 def _one(app, override):
     paths = resolve_paths(app, [override] if override else None)
     if not paths:
-        raise sqlite3.OperationalError("%s store not found" % app)
+        raise sqlite3.OperationalError("%s %s" % (app, why_no_store(app)))
     return paths[0]
 
 
 def check_filters(args) -> None:
     """Refuse a search that names no filter, before any store is looked for."""
-    if args.cmd == "contacts":
-        require_filter("contacts", ("--name", args.name), ("--phone", args.phone), ("--email", args.email),
-                       ("--org", args.org))
-    elif args.cmd == "messages":
-        require_filter("messages", ("--person", args.person), ("--since", args.since), ("--until", args.until),
-                       ("--text", args.text))
-    elif args.cmd == "whatsapp":
-        require_filter("whatsapp", ("--chat", args.chat), ("--since", args.since), ("--until", args.until),
-                       ("--text", args.text))
-    elif args.cmd == "calendar":
-        require_filter("calendar", ("--since", args.since), ("--until", args.until), ("--calendar", args.calendar),
-                       ("--text", args.text))
-    elif args.cmd == "reminders":
-        require_filter("reminders", ("--list", args.list_name), ("--text", args.text),
-                       ("--open-only", args.open_only))
-    elif args.cmd == "notes":
-        require_filter("notes", ("--title", args.title), ("--text", args.text), ("--folder", args.folder),
-                       ("--since", args.since), ("--until", args.until), ("--id", args.note_id))
-    elif args.cmd == "photos":
-        require_filter("photos", ("--text", args.text), ("--since", args.since), ("--until", args.until),
-                       ("--near", args.near), ("--album", args.album), ("--uuid", args.uuid))
-    elif args.cmd == "home":
+    if args.cmd == "home":
         require_home_mode(args.home_mode)
+        refuse_blank("home", (("--home", "home"), ("--room", "room"), ("--text", "text")), vars(args))
+    elif args.cmd in FILTERS:
+        require_filter(args.cmd, vars(args))
+    else:  # a subcommand added to the parser and not to FILTERS
+        raise UsageError("%s has no filter rule, so it is refused" % args.cmd)
 
 
 def _glue_negative_near(argv: Sequence[str]) -> List[str]:
@@ -2197,7 +2258,7 @@ def require_store(paths: Sequence[str], table: str, label: str) -> None:
     is empty): at least one file given must really be that store, or it is a
     store error (exit 1), never '(no matches)'."""
     if not paths:
-        raise sqlite3.OperationalError("%s store not found" % label)
+        raise sqlite3.OperationalError("%s %s" % (label, why_no_store(label.lower())))
     for path in paths:
         con = open_ro(path)
         try:
@@ -2250,13 +2311,13 @@ def run(args, out) -> int:
             opened = [store] + contact_paths
             rows = search_messages(
                 store, contact_paths, args.person, args.since, args.until, args.text, want, args.all_matches,
-                on_resolved=lambda who: print("ccapple: --person %r resolved to: %s" % (args.person, ", ".join(who)), file=sys.stderr))
+                on_resolved=lambda who: print("ccapple: --person %r resolved to: %s" % (args.person, printable(", ".join(who))), file=sys.stderr))
         elif args.cmd == "whatsapp":
             opened = resolve_paths("whatsapp", args.db)
             require_store(opened, "ZWAMESSAGE", "WhatsApp")
             rows = search_whatsapp(
                 opened, args.chat, args.since, args.until, args.text, want, args.all_matches,
-                on_resolved=lambda who: print("ccapple: --chat %r resolved to: %s" % (args.chat, ", ".join(who)), file=sys.stderr))
+                on_resolved=lambda who: print("ccapple: --chat %r resolved to: %s" % (args.chat, printable(", ".join(who))), file=sys.stderr))
         elif args.cmd == "calendar":
             opened = [_one("calendar", args.db)]
             rows = search_calendar(opened[0], args.since, args.until, args.calendar, args.text, want)
@@ -2277,16 +2338,18 @@ def run(args, out) -> int:
                 print("ccapple: %s" % library_note, file=sys.stderr)
             opened = [store] + ([os.path.join(os.path.dirname(os.path.abspath(store)), "search", "psi.sqlite")] if args.text else [])
             rows = search_photos(store, args.text, args.since, args.until, args.near,
-                                 args.album, args.uuid, args.include_deleted, want, library=library)
-        else:
+                                 args.album, args.uuid, args.include_deleted, want, library=library, show_gps=args.gps)
+        elif args.cmd == "reminders":
             opened = resolve_paths("reminders", args.db)
             require_store(opened, "ZREMCDREMINDER", "Reminders")
             rows = search_reminders(opened, args.list_name, args.text, args.open_only, want)
+        else:
+            raise UsageError("%s is not wired to a search" % args.cmd)
     except UsageError as exc:
-        print("ccapple: %s" % exc, file=sys.stderr)
+        print("ccapple: %s" % printable(str(exc)), file=sys.stderr)
         return 2
     except (sqlite3.Error, sqlite3.Warning) as exc:  # Warning is not an Error subclass: a crafted store can raise it
-        print("ccapple: cannot read store: %s" % exc, file=sys.stderr)
+        print("ccapple: cannot read store: %s" % printable(str(exc)), file=sys.stderr)
         return 1
     rows, truncated = _cap(args.cmd, rows, args.limit)
     wal_read = dict(_WAL.read_kb) if _WAL is not None else {}

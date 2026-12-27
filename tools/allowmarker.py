@@ -18,7 +18,9 @@ acceptance rules differ on purpose or by history, and every difference is a
 PARAMETER here, never a default someone can drift into:
 
   * `scope`   — None (the marker takes no sub-scope), "one" (one optional
-                `:<name>` scope) or "list" (comma-joined names; `leakscan`).
+                `:<name>` scope), "list" (comma-joined names; `leakscan`) or
+                "refuse" (no sub-scope, and a scoped spelling exempts nothing;
+                `conflictscan` and `wrapscan`, `115/230` item 2).
   * `group`   — the regex group name (`rule` or `kind`); cosmetic to callers
                 but kept so each scanner's compiled pattern is byte-identical
                 to what it carried before.
@@ -106,9 +108,14 @@ def marker_rx(marker: str, *, scope: str | None = None, group: str = "kind",
     (e.g. `"datescan:allow"`), word-boundary anchored, colon then a
     non-empty reason. A scoped pattern is remembered with its marker word and
     group name, so `scope_of` / `scopes_of` need no group argument (AM8) and
-    can recognise a malformed scope (AM2)."""
+    can recognise a malformed scope (AM2). `scope="refuse"` is an unscoped
+    pattern that does not read `<scope>: why` as its reason (115/230 item 2):
+    names glued to the first colon that reach a second one are a scope the
+    scanner has no use for, not a reason."""
     if scope is None:
         scope_part = ""
+    elif scope == "refuse":
+        scope_part = r"(?!:" + _SCOPE_LIST + r":)"
     elif scope == "one":
         scope_part = r"(?::(?P<" + group + r">" + _SCOPE_ONE + r"))?"
     elif scope == "list":
@@ -118,7 +125,7 @@ def marker_rx(marker: str, *, scope: str | None = None, group: str = "kind",
     reason = (r"(?P<reason>" + REASON_START + r")") if named_reason else REASON_START
     rx = re.compile(r"\b" + re.escape(marker) + scope_part + r":" + sep + reason)
     _MARKER_OF[rx] = marker
-    if scope is not None:
+    if scope in ("one", "list"):
         _SCOPED[rx] = (marker, group)
     return rx
 
@@ -226,8 +233,9 @@ def _note_unparseable(rx: "re.Pattern[str]", blanked: str) -> None:
     if shown in _NOTED:
         return
     _NOTED.add(shown)
+    form = f"{marker}[:<scope>]: <reason>" if rx in _SCOPED else f"{marker}: <reason>"
     print(f"allowmarker: note: allow-marker present but unparseable, so it "
-          f"allows nothing: `{shown}`. Spell it `{marker}[:<scope>]: <reason>` "
+          f"allows nothing: `{shown}`. Spell it `{form}` "
           f"(tools/README.md, 'Allow markers and ignore files').", file=sys.stderr)
 
 
