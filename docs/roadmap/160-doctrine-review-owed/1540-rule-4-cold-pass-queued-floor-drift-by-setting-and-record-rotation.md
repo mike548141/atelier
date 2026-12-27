@@ -94,6 +94,6 @@
           `skills/repo/create.md`.
         - Left as they are: FS12 and FS13, notes with no counsel. FS13's census rows
           are dated records.
-        - 🔎 FS9 stays open here until it has its own item: nothing measures how far
+        - 🔎 FS9 is its own item, `030/150`: nothing measures how far
           the checkout a hook calls sits behind its `origin/main`, and resolving the
           scanners from a ref instead of a path is undecided.

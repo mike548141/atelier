@@ -5,6 +5,52 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — the review rules say whose words they hold, `coldsweep` prints only hits, `160/240` `330` `580` `610` `690` `710` `780` `999` `1210` `1460` `1490` `2030`)
+- **The defects, rules.** The degraded-pass paragraph in `REVIEW.md` led with the cheaper top-up and called
+  itself "not yet a ruling", though the principal's words of 2026-10-28 were already in this repo. The
+  borderline rule named one of the section's own four grounds for a clear fail, and two restatements of the bar
+  left the rule out. The method-record and limits rules quoted him with no line where his words stop. The whole-process list read
+  as the bound of what a review owes. `EVIDENCE.md` §15 allowed two groundings where §13 has a ladder.
+- **The defects, tools.** `coldsweep` printed its provenance line and banner on stdout after the hits, so a
+  count or a `head` misread them; it counted an unreadable file as swept; `--include-barred` dropped every
+  `--also-exclude` unsaid. `pointerscan` missed a landed pass written in lower case or in the older words.
+- **The repairs.** The degraded-pass paragraph quotes his words whole and opens with the full re-run he
+  generally chooses. *Accepted in part* is described in `RECORD.md` beside the ADR lifecycle. `CONCURRENCY.md`
+  and the board's legend write out the claimed review shape, `- [~] ⏳ (claimed …) **title**`. `coldsweep` puts
+  hits alone on stdout, names an unread file and exits 2, and keeps every `--also-exclude`. `pointerscan`
+  (warn-only) reads the other spellings. Tests pin each tool repair, the skill's checklist lines, rule 3's
+  sentence and the borderline rule's own home. The rest is corrected citations, dates and counts, listed on
+  each item.
+- **Not built.** What needs `skills/review/` (a drain was running from it), text every child copies (the next
+  pin-bump batch), and what would move a rule (his choices): each is named on its item.
+- **Adopter action.** A script that read `coldsweep`'s closing line from stdout reads stderr now. A sweep that
+  cannot read a file exits 2 where it exited 0 or 1. `--commit` still prints on
+  stdout.
+
+### Changed (2026-12-27 — the wording of the rules, `160/230`, `500`, `620`, `1100`, `1110`, `1140`, `1150`, `1250`, `1280`, `1500`, `1540`)
+- **The defects.** Rules leaned on text that was not there, or said more than their evidence: a verbatim rule
+  `RECORD.md` never held; `AUTONOMY.md`'s one rule naming seven classes as if they were the whole list; a
+  toolbox described by its old split; his pasted asking method quoted without its first line; three
+  thresholds for the interruption rule that no reader could apply at the start; a hash rule that called a weak
+  vendor digest right where a stronger one is offered; a drift check said to need less than it does; and a
+  called gate said to hold the last landed state when it holds the last state pulled.
+- **The repairs.** Text only, in sixteen files of `docs/method/`, two board files besides the items, and one
+  docstring in `tools/floor.py`. Each id's outcome is on its item. Three to know: an interruption plan is owed
+  where the session, connection or operator could leave before the work finishes and half of it would pass for
+  finished or cost real work to redo (`PRINCIPLES.md` §1); a download is checked against the strongest digest or
+  signature its source offers (§5); a hand-on message to another repo's session says where the output rests and
+  never carries it (`RECORD.md`).
+- **Not built.** The halves in text every child copies wait for the pin-bump batch; the halves that are tool or
+  skill work, and those that proved to be his choices, are named on their items.
+- **The missing entry (`160/500` TB13).** On 2026-10-03 `TOOLBOX.md` began to hold the list of tools every
+  session should expect, published in atelier on Mike's words of that day (`320/500`, `320/510`). Until then it
+  said the list lived only in the operator's private context. A listed tool that is missing may be installed
+  without asking; upgrading one is a routine ask. No entry recorded it.
+- **The missing entry (`160/1540` FS10).** On 2026-11-20 (`a614678f`) `PROPAGATION.md` gained two passages, how
+  fresh a called gate is (`320/040`) and which checks the parent may run alone (`115/440`), and `EVIDENCE.md`
+  §17 stopped saying nothing inspects a session's shell commands (`115/410`). No entry recorded them.
+- **Adopter action.** None. The stamped floor block and the templates are unchanged.
+
 ### Changed (2026-12-20 — the asking rule says whose reading "same turn" is, and the 2026-11-12 doctrine edits get the entry they missed, `160/1440` AN1 AN2 AN5 AN7 AN8 AN9)
 - **The missing entry (AN5).** On 2026-11-12 `COMMUNICATION.md` § *Asking for a ruling* changed from "the
   account ends its turn, the device opens the next" to "text first, then the device, in the same turn", on
@@ -2332,6 +2378,12 @@ been applied. Review: `docs/reviews/2026-11-09-0153-ccmail-cache-and-recorded-re
   context; a question is never offered for approval), and the report searches
   every repo for the principal's earlier answer before asking again.
 
+### Changed (2026-11-15 and 2026-11-16 — a verdict records its method, and a tooling limit is managed, `160/1460`; entry written 2026-12-27)
+- `REVIEW.md` § *The lifecycle*: every verdict carries its method, every check with what it returned, and the
+  evidence and criterion for each finding and non-finding, on the principal's ruling of 2026-11-15 UTC.
+  `AUTONOMY.md` gains § *A limit the tooling imposes is managed, never fatal*, on his ruling of 2026-11-16 UTC.
+- **Adopter action.** A review run from now carries that record in its verdict or an appended log.
+
 ### Changed (2026-11-16 — the floor's estate and visibility bullets, `320/370`, `320/410`, `320/620`, `320/650`)
 - **The canonical floor's visibility bullet** reads `Verify: <visibility
   check>`: the check is now a slot the child fills (`gh repo view … --json
@@ -2964,6 +3016,7 @@ answer left it standing.
   § *Make the ask valuable*, and that section's quote is no longer called the
   whole calibration. Not done here: DR2 (the floor's confirm bullet), which goes
   with the rule-copies work.
+  (Reversed on 2026-11-12: text, then the device, in the same turn; `420/040`.)
 
 ### Changed (2026-11-09 — four cold-pass applications: 160/050, 090, 100, 470)
 Mike answered options a session offered on each; those are answers, not rulings
@@ -3731,7 +3784,7 @@ made firm for every child**.
   the name x posture scanner item can now be re-specified against this line as
   an advisory aid.
 
-### Added (2026-11-09 — doctrine: the principal speaks through three channels, `320/070`)
+### Added (2026-11-08 — doctrine: the principal speaks through three channels, `320/070`)
 - **`RECORD.md` gains § *What the principal said arrives three ways*, with two
   rules.** The principal reaches a session by the opening prompt, by mid-turn
   messages and by question-box picks. (1) A mid-turn instruction counts exactly
@@ -4430,6 +4483,10 @@ made firm for every child**.
 - The README says how to install from a local clone so the doctrine stays
   current: a local-path marketplace loads the plugin in place.
 
+### Changed (2026-10-16 — agreement is not corroboration, `200/090`; entry written 2026-12-27)
+- `EVIDENCE.md` §13 gains the rule that agreement is not corroboration: ask which artefact the agreeing party opened.
+- **Adopter action.** None.
+
 ### Changed (2026-10-16 — `main`'s admin bypass removed, `140/020`)
 - On the principal's answer at the close of the 2026-10-16 queue run, the one bypass actor on the `main`
   ruleset (the repository admin role, `bypass_mode: always`) was removed, so `bypass_actors` reads `[]` and
@@ -4676,6 +4733,16 @@ cold reviews' findings (`210/210`), in plain terms:
   ONE BAD FILE; new tests pin the regression shape (`HL11`), a checkpoint test the
   checkpoint can fail (`MC3`), and a drift guard for the environment variables.
   `ccrepo --from-archive` also skips the new `_anomalies/` and `_versions/` areas.
+
+### Changed (2026-10-03 — who applies a review finding depends on what was reviewed, `200/100` C10; entry written 2026-12-27)
+- The review-brief skill (now `skills/review/brief.md`) no longer has the author apply findings on
+  self-authored doctrine: they are the principal's to decide. Ordinary code is unchanged.
+- **Adopter action.** None. The skill ships with the plugin.
+
+### Changed (2026-10-03 — the child's reviews README names tiers and carries the trigger classes, `200/100` C8 C9; entry written 2026-12-27)
+- `docs/build/templates/docs/reviews/README.md` names the review tier, not a model, and lists the classes of
+  work that earn a review.
+- **Adopter action.** A child created earlier keeps its old copy until someone re-copies the file.
 
 ### Changed (2026-09-20 — queue run: the morning rulings, and the guard layer made bounded)
 - **Every guard now runs in bounded memory and linear time** (Mike's ruling,

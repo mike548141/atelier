@@ -1024,7 +1024,7 @@ on 2026-11-29 it was 66 commits behind `origin/main`, with six files under
 scanners from a ref and is the backstop. What stays open is that lag, a light
 write made straight on that checkout, and a session that skipped the worktree.
 Closing it fully would mean resolving the scanners from a ref instead of a path,
-a change to the call mechanism that is not made here (`160/1540` FS9 holds it).
+a change to the call mechanism that is not made here (`030/150` holds it).
 
 The parent is not exempt. atelier runs the floor it ships, scoped by the same
 config a child uses. A parent enforcing something its children don't — or missing
