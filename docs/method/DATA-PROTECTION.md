@@ -54,11 +54,11 @@ rename is atomic; an in-place write is not.
 
 Mike adopted both on 2026-11-09 as data-integrity doctrine (board item
 `370/010`; his pick from options offered, an answer, not a ruling in his
-words). **No scanner:** there is no grep for "this output came from a
-corrupted process". The write-then-rename convention belongs in whatever
-governs how a tool is written, and a tool that rewrites itself or a sibling
-script should follow it. See also `EVIDENCE.md` §18 (a negative needs a
-positive control), which covers the opposite failure, a report that is empty.
+words). **No scanner:** there is no grep for "this output came from a corrupted
+process". This section is the write-then-rename convention's home, and a tool
+that rewrites itself or a sibling script should follow it. See also
+`EVIDENCE.md` §18 (a negative needs a positive control), which covers the
+opposite failure, a report that is empty.
 
 ## The data plane is the slow lane
 

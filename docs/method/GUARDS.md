@@ -113,15 +113,17 @@ A guard also declares **who it protects, and from whom.** Almost every guard
 answers one question: *a reader, from a bad artefact* (a stale index, a
 duplicate key, an incomplete prior artefact, a leak). Few know that another
 **writer** exists, and nobody notices, because a single session never meets the
-other case. Six instances in one evening across three parallel sessions, which
-the filer called a rate rather than a level, so a design finding rather than a
-discipline one:
+other case. Six instances, in four shapes, in one evening across three parallel
+sessions, which the filer called a rate rather than a level, so a design finding
+rather than a discipline one:
 
 - a peer's staged path lands under your commit message (`CONCURRENCY.md`
   § *The trigger* owns this one);
 - a check that reads the **worktree** fails your unrelated commit on a peer's
-  uncommitted edit (reproduced here by reading `tools/floor.py`'s registry:
-  most hook-plane checks render absolute worktree paths);
+  uncommitted edit (true of most hook-plane checks when this was filed,
+  2026-08-19; `320/600` moved the blocking content checks to the staged copy on
+  2026-11-03, and the link and licence checks and some warn-only ones still read
+  the disk);
 - a guard reading only the staged column of `git status --porcelain` misses
   the unstaged twin, so `reset --hard` silently reverts a change nobody
   staged (reproduced in a scratch repo: a symlink a tool repoints stages
