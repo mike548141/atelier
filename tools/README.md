@@ -3291,6 +3291,9 @@ python3 tools/blockscan.py --check --root .         # map-integrity only, no git
 python3 tools/blockscan.py --selftest
 ```
 
+CI runs `--against HEAD^`, so it reads **one commit per push**: a merge whole, but
+only the last commit of a push of several unmerged ones.
+
 `--check` (also the default with none of the three given) verifies ONLY that
 the map still resolves — every mapped heading to exactly one line, every bullet
 anchor to exactly one bullet in both files — and is what a renamed or duplicated
@@ -3299,11 +3302,12 @@ error**, never suppressible by the allow marker, because a map that cannot find
 what it claims to map must fail loudly, not quietly pass on a wrong assumption.
 
 **Unmapped headings (board `320/340`, advisory).** Sections are extracted
-non-recursively, so an edit to a *subsection* of a mapped section is invisible
-to the co-change rule. `--check` therefore also lists every `##`-or-deeper
+non-recursively, so the co-change rule's own slice leaves out every *subsection*
+of a mapped section; the sub-section check below reads those that sit under a
+mapped heading, and nothing reads the rest. `--check` therefore also lists every `##`-or-deeper
 heading, code fences excluded, in a doc the map names as a source that no map
 entry accounts for, labelled `under mapped <heading>` when it sits beneath a
-mapped section (the sharp case). Human output lists only those in full and
+mapped section (the ones the sub-section check reads). Human output lists only those in full and
 collapses the rest to one count line (`+ N other heading(s) no bullet cites
 (--json lists them)`; it counts every other unmapped heading, including a `###`
 under an unmapped `##`); `--json` keeps every finding. It is a report
@@ -3329,7 +3333,8 @@ see. Now `--staged` and `--against` also compare every unmapped `##`-or-deeper
 subsection whose nearest mapped ancestor is the mapped heading: a change there
 with its bullet unmoved is a `subsection` finding, with the same remedies as a
 `violation` (move the bullet in both files, or a reasoned `blockscan:allow`
-marker in the changed subsection or the bullet). A subsection mapped to another
+marker in the changed subsection or the bullet; for a removed subsection only the
+bullet can hold one). A subsection mapped to another
 bullet answers to that bullet alone, so the apex case still holds, and a
 subsection added or removed in the commit counts as changed. Until
 `SUBSECTION_WARN_UNTIL` (**2027-01-11**, UTC, a constant no flag moves; the

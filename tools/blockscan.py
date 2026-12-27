@@ -80,6 +80,10 @@ compare and the integrity checks do not:
     harvestscan's own `--against HEAD^` convention: the CI plane asks "did
     the commit that just landed move both copies" in place of the hook
     plane's "is this staged commit about to move both copies".
+    CI READS ONE COMMIT PER PUSH: `HEAD^` is the pushed tip's first parent, so
+    a merge is read whole, but a push of several unmerged commits is checked
+    for its last one only, and an edit in an earlier one lands unreported
+    (160/1320, SU1).
 
   --check (whole tree, no git needed — the default with none of the three
     flags given). Verifies the map's own integrity, against
@@ -135,7 +139,8 @@ exits 0, `--warn` or not. On and after it the finding exits 1, and `--warn` does
 not soften it: `--warn` keeps the MEANING it has always had for the direct rule
 (whose flip stays a separate ruling), and this check was ordered blocking by
 the principal, on a date, in `.github/workflows/ci.yml`'s `--against HEAD^ --warn`
-step just as anywhere else. The constant is compared with the UTC clock; no flag,
+step just as anywhere else (for the one commit per push that step reads, see
+--against above). The constant is compared with the UTC clock; no flag,
 environment variable or map key moves it. The date itself is the run's choice,
 not his (four weeks apart from the next, `320/810`).
 
@@ -616,11 +621,12 @@ def _headings(text: str) -> list[tuple[int, int, str]]:
 
 def check_unmapped(cfg: dict, read_text) -> list[Finding]:
     """Advisory (320/340): every heading, subsection included, in a doc the
-    map names as a source but that no map entry accounts for. Sections are
-    extracted non-recursively, so an edit under an unmapped subsection is
-    invisible to the co-change rule; this makes that blind spot visible
-    rather than leaving it to be rediscovered. A heading that sits beneath a
-    MAPPED heading is the sharp case and is labelled as such. Never a config
+    map names as a source but that no map entry accounts for. A heading that
+    sits beneath a MAPPED heading is labelled as such: `--staged` and
+    `--against` check an edit under it against the bullet of its nearest
+    mapped ancestor (the sub-section check). An edit under any other heading
+    listed here is invisible to both, and this makes that blind spot visible
+    rather than leaving it to be rediscovered. Never a config
     error and never blocking: an unmapped heading may be deliberately out of
     scope, so this reports and does not judge. A source that does not
     resolve is `check_integrity`'s job, so it is skipped here."""
@@ -707,10 +713,20 @@ def _subsection_findings(bullet_id: str, decl: dict, path: str, heading: str,
         if old_body is not None and new_body is not None and old_body[1] == new_body[1]:
             continue
         line = (new_body[0] if new_body is not None else old_body[0]) + 1
+        # SU8 (160/1320): a heading on one side only was added or removed (a
+        # rename is one of each). A removed one has no new text to hold a
+        # marker, and its line is the old file's.
+        if old_body is None:
+            verb, sites = "was added", "the added subsection or the bullet"
+        elif new_body is None:
+            verb = "was removed (line number from the old file)"
+            sites = "the bullet"
+        else:
+            verb, sites = "changed", "the changed subsection or the bullet"
         if region_changed and template_changed:
             findings.append(Finding(
                 "moved", bullet_id, path, sub_heading, line,
-                f"subsection of {heading.strip()!r} changed; both the region "
+                f"subsection of {heading.strip()!r} {verb}; both the region "
                 "bullet and the template bullet changed with it"))
             continue
         body_text = "\n".join(new_body[1]) if new_body is not None else ""
@@ -732,11 +748,10 @@ def _subsection_findings(bullet_id: str, decl: dict, path: str, heading: str,
         findings.append(Finding(
             "subsection", bullet_id, path, sub_heading, line,
             f"{path} § {sub_heading!r} (a subsection of mapped "
-            f"{heading.strip()!r}) changed but bullet {decl['anchor']!r} did "
+            f"{heading.strip()!r}) {verb} but bullet {decl['anchor']!r} did "
             "not change in: " + ", ".join(missing)
             + f". Either move the bullet in both files, or add '<!-- "
-              f"{ALLOW_MARKER}: <reason> -->' to the changed subsection or "
-              "the bullet."))
+              f"{ALLOW_MARKER}: <reason> -->' to {sites}."))
     return findings
 
 
@@ -964,7 +979,8 @@ def _safe(text: str | None) -> str:
         else f"\\u{ord(m.group()):04x}", text or "")
 
 
-def _render_unmapped(unmapped: list[Finding]) -> str:
+def _render_unmapped(unmapped: list[Finding],
+                     today: datetime.date | None = None) -> str:
     under = [f for f in unmapped if f.detail.startswith("under mapped")]
     rest = len(unmapped) - len(under)
     lines = [f"  unmapped: {len(unmapped)} heading(s) in mapped docs that no "
@@ -975,9 +991,15 @@ def _render_unmapped(unmapped: list[Finding]) -> str:
     if rest:
         lines.append(f"  + {rest} other heading(s) no bullet cites "
                      "(--json lists them)")
-    lines.append("    An edit under one of these is invisible to the co-change "
-                 "rule. Map it in tools/blockscan_map.json if a block bullet "
-                 "summarises it; otherwise it is deliberately out of scope.")
+    if under:
+        lines.append("    An edit under one marked `under mapped` is checked "
+                     "against that section's bullet by --staged and --against "
+                     f"({'a warning until' if subsection_warn_only(today) else 'blocking since'} "
+                     f"{SUBSECTION_WARN_UNTIL.isoformat()}).")
+    if rest:
+        lines.append("    An edit under any other is invisible to the co-change "
+                     "rule. Map it in tools/blockscan_map.json if a block bullet "
+                     "summarises it; otherwise it is deliberately out of scope.")
     return "\n".join(lines)
 
 
@@ -1006,7 +1028,7 @@ def render_human(findings: list[Finding], *, today: datetime.date | None = None)
     if subs:
         parts.append(_render_subsections(subs, not subsection_warn_only(today)))
     if unmapped:
-        parts.append(_render_unmapped(unmapped))
+        parts.append(_render_unmapped(unmapped, today))
     return "\n".join(parts)
 
 
@@ -1205,7 +1227,8 @@ def _main(argv: list[str] | None = None) -> int:
         # 110/060 part 4: no ignore file, so only a dated marker prints this.
         for ln in allowmarker.marker_deferment_lines(marker_deferments):
             print(ln)
-        if violations and args.warn and not errors:
+        # SU3 (160/1320): never the last word on a run a dated finding fails.
+        if violations and args.warn and not errors and not subsection_blocks:
             print("\n  (--warn: advisory only — not blocking this build.)")
 
     if errors:

@@ -20,7 +20,9 @@
         reason that scanner's docstring gives: it reads atelier's own doctrine
         docs. Probe by exit code: 21 of 21 child checkouts exit 2 before and
         after (no map, never wired there), atelier exits 0; replayed over 124
-        doctrine commits, 14 would have warned, all real subsection edits. Tests:
+        doctrine commits, 14 would have warned, all real subsection edits. (Noted
+        2026-12-27, `160/1320` SU9: the 14 reproduce, the 124 names no commit set
+        and cannot be rebuilt.) Tests:
         18 new in `tools/test_blockscan.py`, 53 total.
   - [x] ✅ **Slice 2 LANDED 2026-11-09: "ruled" with no quote (`320/100`)**, a
         new scanner, `tools/attribscan.py`, registered in `tools/floor.py` with an

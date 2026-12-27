@@ -717,14 +717,88 @@ class SubsectionCheck(BlockscanFixture):
 
     def test_a_fenced_heading_does_not_cut_a_subsection_short(self):
         self.write_source("Original honesty text.\n\n### A subsection\n\n"
-                          "```\n# not a heading\n```\n\nFirst.\n\n")
+                          "```\n## not a heading\n```\n\nFirst.\n\n")
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "fenced")
         self.write_source("Original honesty text.\n\n### A subsection\n\n"
-                          "```\n# not a heading\n```\n\nSecond.\n\n")
+                          "```\n## not a heading\n```\n\nSecond.\n\n")
         self.stage_all()
         code, out = self.run_main(on=bs.SUBSECTION_WARN_UNTIL)
         self.assertEqual(code, 1, out)
+        # Read as a heading, the fenced line would own the edit itself (SU6).
+        self.assertIn("'### A subsection'", out)
+        self.assertNotIn("'## not a heading'", out)
+
+    def base(self, body):
+        self.write_source("Original honesty text.\n\n" + body)
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "base")
+
+    def test_a_deep_heading_under_an_unmapped_one_answers_to_the_mapped(self):
+        # SU7 (M7): the nearest MAPPED ancestor, not the nearest ancestor.
+        self.base("### A subsection\n\nSub.\n\n#### Deep\n\nOne.\n\n")
+        self.write_source("Original honesty text.\n\n### A subsection\n\n"
+                          "Sub.\n\n#### Deep\n\nTwo.\n\n")
+        self.stage_all()
+        code, out = self.run_main(on=bs.SUBSECTION_WARN_UNTIL)
+        self.assertEqual(code, 1, out)
+        self.assertIn("'#### Deep'", out)
+        self.assertIn("bullet=apex", out)
+
+    def test_two_subsections_of_one_name_are_read_apart(self):
+        # SU7 (M2): an edit to the first is not hidden by the second.
+        self.base("### Same\n\nOne.\n\n### Same\n\nTwo.\n\n")
+        self.write_source("Original honesty text.\n\n### Same\n\nEdited.\n\n"
+                          "### Same\n\nTwo.\n\n")
+        self.stage_all()
+        code, out = self.run_main(on=bs.SUBSECTION_WARN_UNTIL)
+        self.assertEqual(code, 1, out)
+        self.assertIn("1 subsection edit(s)", out)
+
+    def test_a_marker_in_a_bullet_clears_a_subsection_edit(self):
+        # SU7 (M3): one bullet marked and moved, the other file unmoved.
+        self.edit_subsection()
+        self.write_template("- **The apex:** Original block wording. "
+                            "<!-- blockscan:allow: deliberate -->\n")
+        self.stage_all()
+        code, out = self.run_main(on=bs.SUBSECTION_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+        self.assertIn("[skipped]", out)
+
+    def test_the_reported_line_and_the_json_date(self):
+        # SU7 (M5, M6).
+        self.edit_subsection()
+        _, out = self.run_main("--json")
+        data = json.loads(out)
+        [sub] = [f for f in data["findings"] if f["kind"] == "subsection"]
+        text = (self.root / "docs/method/APEX.md").read_text().splitlines()
+        self.assertEqual(text[sub["line"] - 1], "### A subsection")
+        self.assertEqual(data["subsection"]["until"],
+                         bs.SUBSECTION_WARN_UNTIL.isoformat())
+
+    def test_a_rename_reads_as_one_added_and_one_removed(self):
+        # SU8: neither is worded "changed", and a removed one cannot hold a marker.
+        self.write_source("Original honesty text.\n\n### Renamed\n\n"
+                          + self.SUB_BODY)
+        self.stage_all()
+        _, out = self.run_main()
+        added = next(ln for ln in out.splitlines() if "'### Renamed'" in ln)
+        removed = next(ln for ln in out.splitlines() if "'### A subsection'" in ln)
+        self.assertIn("was added but", added)
+        self.assertIn("was removed", removed)
+        self.assertTrue(removed.endswith("to the bullet."), removed)
+
+    def test_warn_does_not_say_not_blocking_on_a_run_that_blocks(self):
+        # SU3: a violation and a blocking subsection finding under --warn.
+        self.write_source("Reworded honesty text.\n\n### A subsection\n\n"
+                          "Reworded sub body.\n\n")
+        self.stage_all()
+        code, out = self.run_main("--warn", on=bs.SUBSECTION_WARN_UNTIL)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("not blocking this build", out)
+        code, out = self.run_main("--warn")
+        self.assertEqual(code, 0, out)
+        self.assertIn("not blocking this build", out)
 
     def test_the_date_is_read_strictly_before(self):
         self.assertTrue(bs.subsection_warn_only(
