@@ -12,7 +12,7 @@ per token.
 Seats are **roles assigned by risk**; billing facts are **read off the current
 plan at session open, never off this file** — a hard-coded model↔billing
 mapping here went stale once already when the provider moved the plan
-(atelier `docs/method/ECONOMICS.md`, billing states of the marginal token).
+(atelier's own `ECONOMICS.md`, billing states of the marginal token).
 Which model fills each seat, and each one's billing state, are plan details
 held person-local, not in this repo.
 
@@ -34,7 +34,7 @@ held person-local, not in this repo.
   buy context *isolation*, not token savings — and they run on the cheapest
   tier that genuinely does the read. The full economics — when, when-not,
   lossiness — live in the parent's *Sub-agents — isolation, not
-  savings* (atelier `docs/method/ECONOMICS.md`).
+  savings* (atelier's own `ECONOMICS.md`).
 - **Past your depth? Fail noisily and hand up** — stop improvising, say what
   exceeded you, record it, route up: workhorse → capable tier → principal.
   A silent stall or a quietly degraded attempt blocks the hand-up.
@@ -51,11 +51,12 @@ held person-local, not in this repo.
 - **Match the ceremony to the risk** — reviews, sweeps, session breaks are
   *spend*; apply them in proportion to the cost of being wrong, not uniformly.
   Risk decides whether a review is owed and of what kind; once owed, no budget
-  thins it (atelier's `docs/method/REVIEW.md`, *Budget decides how many
+  thins it (atelier's `REVIEW.md`, *Budget decides how many
   reviews run and when, never how a review is run*).
 - **Never switch model mid-session** — the prompt cache is per-model.
 - **Point, don't paste** — give paths/line ranges; let the model read.
 
-The canonical, fuller version is atelier's `docs/method/ECONOMICS.md`
+The canonical, fuller version is atelier's own `ECONOMICS.md`, in the doctrine
+folder this repo's `CLAUDE.md` names
 (match-model-to-job, tiered authority, cache economics, ceremony-to-risk, review
 triggering). This file carries only what's repo-local, or points up entirely.

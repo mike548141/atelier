@@ -280,7 +280,9 @@ class TrackedShimTest(unittest.TestCase):
             p.write_text(shim)
         return repo
 
-    SAMPLE = (TOOLS_DIR / "pre-commit.sample").read_text()
+    # The sample the tool itself compares with: the main checkout's HEAD. Read from
+    # disk, a worktree that changes the sample was red until that checkout moved.
+    SAMPLE = floorfleet._sample_at(None)
 
     def _shim(self, text: str, claude: str | None = None) -> str:
         with tempfile.TemporaryDirectory() as td:
@@ -399,8 +401,9 @@ class CommitMsgHookTest(unittest.TestCase):
     pre-commit one, handed its own path and sample, and it is reported, never
     red. A child without it fails nothing."""
 
-    MSG_SAMPLE = (TOOLS_DIR / "commit-msg.sample").read_text()
-    PRE_SAMPLE = (TOOLS_DIR / "pre-commit.sample").read_text()
+    # As the tool reads them (see TrackedShimTest.SAMPLE).
+    MSG_SAMPLE = floorfleet._sample_at(None, floorfleet.MSG_HOOK_SAMPLE)
+    PRE_SAMPLE = floorfleet._sample_at(None)
 
     def _repo(self, tmp: str, msg: str | None, pre: str | None = None) -> Path:
         repo = Path(tmp) / "child"

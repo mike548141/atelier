@@ -284,6 +284,10 @@ class PreCommitHookTest(unittest.TestCase):
         r = self._commit(env={"ATELIER_TOOLS": ""})
         self.assertNotEqual(r.returncode, 0, "hook must fail closed, not skip")
         self.assertIn("fail closed", r.stderr.lower())
+        # 260/030 (d): a plugin adopter has no checkout to name, so the remedy
+        # names the action that re-points the hook as well as the path.
+        self.assertIn("/atelier:repo hook", r.stderr)
+        self.assertIn("git config hooks.atelierTools", r.stderr)
         self.assertEqual(self._commit_count(), 0, "nothing may enter history unscanned")
 
     # -- 2. resolution via baked git config (the `/atelier:repo create` path) ------------
