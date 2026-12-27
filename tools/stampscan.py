@@ -966,7 +966,12 @@ def resolve_source(root: Path, source: str) -> tuple[Path | None, str | None]:
     `extract_region_from_file` instead, so peak memory for a canonical
     source is bounded by its REGION's size, not the whole document's."""
     root = root.resolve()
-    candidate = (root / source).resolve()
+    try:
+        candidate = (root / source).resolve()
+    except ValueError:
+        # FV9 (160/340): a NUL byte in `source=` is a name no filesystem can
+        # hold, so it names no file. A config error, not a traceback.
+        return None, "missing-source"
     try:
         candidate.relative_to(root)
     except ValueError:

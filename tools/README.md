@@ -2754,6 +2754,8 @@ so stamping changes nothing visible. The convention itself is doctrine and lives
 in [`docs/method/PROPAGATION.md`](../docs/method/PROPAGATION.md), beside the one
 region it declares — including who may declare a `narrow=` (the child, with a
 written reason) and the rule that **narrowing to nothing is drift**, not a narrow.
+The safety floor is the exception: a copy of the `floor` region is word for word,
+never narrowed.
 
 **Markers are recognised only outside fenced code and inline code spans**, like
 every sibling scanner. That is not a nicety: a stray marker is a config error,

@@ -195,7 +195,8 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
      finds this copy and checks it against the floor at this repo's pin, with
      the placeholder fills above put back. Strip them and the copy is never
      checked; leave the `source=` path as written, since it names atelier's
-     file, read at the pin, not one in this repo.
+     file, read at the pin, not one in this repo. Never add `narrow=` to it: the
+     floor is copied word for word.
    Also fill `<atelier-path>` in **every other stamped file that carries it**
    (same value): CONTRIBUTING's once-per-clone hook lines and
    `docs/reviews/README.md`'s pointer lines today — but grep for the placeholder

@@ -580,6 +580,13 @@ class ScanPaths(unittest.TestCase):
         findings = ss.scan_paths([self.tmp / "docs" / "child.md"], self.tmp)
         self.assertEqual(["missing-source"], [f.kind for f in findings])
 
+    def test_a_nul_in_the_source_is_a_config_error_not_a_traceback(self):
+        """FV9 (160/340)."""
+        _write(self.tmp, "docs/child.md",
+               _child_text(["a"], source="docs/NO\0PE.md"))
+        findings = ss.scan_paths([self.tmp / "docs" / "child.md"], self.tmp)
+        self.assertEqual(["missing-source"], [f.kind for f in findings])
+
     def test_missing_region_is_config_error(self):
         _write(self.tmp, "docs/PARENT.md", _parent_text(["a"], region="floor"))
         _write(self.tmp, "docs/child.md",
