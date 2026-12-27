@@ -16,7 +16,7 @@ line, so they overlap Open and Claimed.
 | :-- | --: | --: | --: | --: |
 | [Board store migration — per-item files (Mike ruled 2026-08-15)](roadmap/010-board-store-migration-per-item-files-mik/README.md) | 3 | 0 | 1 | 0 |
 | [Policy-as-code programme — five tracks (Mike approved 2026-07-27)](roadmap/020-policy-as-code-programme-five-tracks-mik/README.md) | 7 | 1 | 2 | 0 |
-| [Enforcement propagation — the estate rollout (ADR 0008, 2026-07-25)](roadmap/030-enforcement-propagation-the-estate-rollo/README.md) | 5 | 0 | 0 | 0 |
+| [Enforcement propagation — the estate rollout (ADR 0008, 2026-07-25)](roadmap/030-enforcement-propagation-the-estate-rollo/README.md) | 4 | 1 | 0 | 0 |
 | ✅ [Principal-set dates: mandate vs default (Mike, 2026-08-09)](roadmap/040-principal-set-dates-mandate-vs-default-m/README.md) | 0 | 0 | 0 | 0 |
 | [🤔 Trust-failure handling as a skill — idea to consider (Mike, 2026-08-02)](roadmap/050-trust-failure-handling-as-a-skill-idea-t/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [🤔 A fourth rung for the credential ladder — no credential at rest (Mike, 2026-08-03)](roadmap/060-a-fourth-rung-for-the-credential-ladder/README.md) | 0 | 0 | 0 | 0 |
@@ -25,7 +25,7 @@ line, so they overlap Open and Claimed.
 | ✅ [The floor-at-head all-clear has a cancelled-run hole (found 2026-08-09)](roadmap/090-the-floor-at-head-all-clear-has-a-cancel/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [spellscan's reason class silently voided live allow-markers — CLOSED 2026-08-09](roadmap/100-spellscan-s-reason-class-silently-voided/README.md) | 0 | 0 | 0 | 0 |
 | [Estate duplication + exception audit (Mike commissioned 2026-08-09)](roadmap/110-estate-duplication-exception-audit-mike/README.md) | 3 | 0 | 1 | 0 |
-| [Guardrails for atelier and its children (Mike commissioned 2026-08-15)](roadmap/115-guardrail-architecture-mike-commissioned/README.md) | 18 | 0 | 3 | 0 |
+| [Guardrails for atelier and its children (Mike commissioned 2026-08-15)](roadmap/115-guardrail-architecture-mike-commissioned/README.md) | 17 | 1 | 3 | 0 |
 | ✅ [test_plainscan.StopHook is FLAKY, and CI cannot see it (found 2026-08-09)](roadmap/120-test-plainscan-stophook-is-flaky-and-ci/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 259 | 7 | 137 | 29 |
+| **All sections** | 257 | 9 | 137 | 29 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -96,7 +96,7 @@ line, so they overlap Open and Claimed.
 - [ ] [Mechanise the private-repo × posture join](roadmap/030-enforcement-propagation-the-estate-rollo/070-mechanise-the-private-repo-posture-join.md)
 - [ ] [2 repos still owe the declaration — blocked by their own reds.](roadmap/030-enforcement-propagation-the-estate-rollo/080-2-repos-still-owe-the-declaration-blocked-by-t.md)
 - [ ] 🔎 [The dirty-checkout claiming rule yields to a file, then tells you to…](roadmap/030-enforcement-propagation-the-estate-rollo/140-cf3-s-claiming-rule-collapses-on-a-monolithic.md)
-- [ ] 🔎 [Nothing measures how far the checkout that every child's hook runs…](roadmap/030-enforcement-propagation-the-estate-rollo/150-nothing-measures-how-far-the-hooks-checkout-lags.md)
+- [~] 🔎 (claimed 2026-12-27-2210, session 79165f65, wt: atelier-qr-7916-lag) [Nothing…](roadmap/030-enforcement-propagation-the-estate-rollo/150-nothing-measures-how-far-the-hooks-checkout-lags.md)
 
 ## 🤔 Trust-failure handling as a skill — idea to consider (Mike, 2026-08-02)
 
@@ -128,7 +128,7 @@ line, so they overlap Open and Claimed.
 
 *[Narrative](roadmap/115-guardrail-architecture-mike-commissioned/README.md)*
 
-- [ ] [PRINCIPLES.md §9 has no guard, and the only safe candidate is scoped…](roadmap/115-guardrail-architecture-mike-commissioned/070-principles-9-has-no-guard-and-the-only-safe-ca.md)
+- [~] (claimed 2026-12-27-2210, session 79165f65, wt: atelier-qr-7916-lag) [PRINCIPLES.md…](roadmap/115-guardrail-architecture-mike-commissioned/070-principles-9-has-no-guard-and-the-only-safe-ca.md)
 - [ ] [Give every guard a second dial — the standing consequence of Mike's…](roadmap/115-guardrail-architecture-mike-commissioned/090-give-every-guard-a-second-dial-mike-s-2026-07.md)
 - [ ] 🎯 [Build a before-plane — the guardrail class that acts at the moment of…](roadmap/115-guardrail-architecture-mike-commissioned/100-the-before-plane-is-empty-and-it-is-the-only.md)
 - [ ] 🔥 [The apex and the always-confirm floor have no mechanical backing at…](roadmap/115-guardrail-architecture-mike-commissioned/110-the-apex-and-the-autonomy-floor-have-no-mecha.md)
