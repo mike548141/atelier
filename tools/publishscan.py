@@ -422,7 +422,8 @@ def _coverage_line(n_paths: int, noun: str) -> str:
     count is of paths, and a hook run over a commit that adds nothing says so
     rather than printing the same tick as a run over the whole tree."""
     return report.coverage_line(n_paths, len(NEVER_PUBLISH),
-                                unit="never-publish rule(s) applied", noun=noun)
+                                unit="never-publish rule(s) applied", noun=noun,
+                                files_what="paths")
 
 
 def _accepted_parts(exempted: list[tuple[str, str]]) -> list[tuple[int, str]]:
@@ -557,6 +558,7 @@ def run(root: Path, staged: bool, warn: bool, as_json: bool) -> int:
         for p, why in findings:
             print(f"✗ {p} — tracked, but must not be published: {why}")
         print("\n".join(_suppressed_lines(exempted)))
+        print(_coverage_line(len(paths), "path(s) checked"))
         print()
         print("These files are machine-local by nature. Untrack, keep the")
         print("file, and ignore it so it stays out of future commits:")
@@ -755,6 +757,7 @@ def run_history(root: Path, warn: bool, as_json: bool) -> int:
             print(f"✗ {p} — first added {sha[:12]} ({_utc_day(when)}), "
                   f"{where}: {why}")
         print("\n".join(_suppressed_lines(exempted)))
+        print(_coverage_line(additions, "path addition(s) checked"))
         print()
         print("A flip publishes every path ever pushed, not only the tip.")
         print("'tracked in this checkout' paths: untrack them as the "

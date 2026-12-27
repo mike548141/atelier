@@ -570,14 +570,14 @@ a feeling:
 | floor `advisory` (a check reports, does not block) | required (`why`) | required (`review-by`), goes red when it passes | yes: dated, and red when expired |
 | floor `disabled` (a check is off) | required | `review-by`, optional for now: missing or passed warns, never blocks (320/800); the bare string still parses | yes: dated, 🟡 when undated, 🔴 when passed |
 | floor `ci-off` (a repo's CI is off by the principal's ruling, so the fleet job does not red on it) | required (`why`, citing the ruling, and its `ruled` date) | required (`review-by`), red again when it passes | yes: ⏸️ `ruled-off` with both dates, 🔴 when expired or malformed (`320/1010`) |
-| floor `scope` / `flags` (a check looks at less, or is tuned) | required (`why`) | none: ruled a permanent fact about the repo (2026-07-28) | not as a lowering |
+| floor `scope` / `flags` (a check looks at less, or is tuned) | required (`why`) on a check with no `advisory` form, asked for on the rest | none: ruled a permanent fact about the repo (2026-07-28) | not as a lowering |
 | repo in adopt mode (checks report while old content is brought up to them) | as floor `advisory` above, one entry per check | as `advisory` | as `advisory` |
 | repo does not call the floor (nothing runs) | none asked for, unless `ci-off` states one | none | yes: `absent`, red |
 | hook bypassed (`git commit --no-verify`) | none asked for | none | no: CI reads the pushed tree, and nothing records the bypass (`C4`, open) |
 | line marker, vouched value, ignore-file glob (acceptance) | required | none, by design | counted in the scan's suppressed line |
 
 **One check is barred from the `advisory` row** (160/790 HX1, the principal,
-2026-11-09: *"Bar it; nova converts"*). `sizescan` enforces the board's design:
+2026-11-09: *"Bar it"*, and one child to convert). `sizescan` enforces the board's design:
 the main board is a short list of work and its state, and the detail of each
 item sits in a file of its own, never in a flat running log. His ruling on that
 was *"Never allow it"*, and a report-only form is a way to allow it with the

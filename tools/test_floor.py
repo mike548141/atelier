@@ -2943,7 +2943,9 @@ class DisabledEndDateTest(unittest.TestCase):
     def test_the_legacy_string_warns_and_exits_zero(self):
         r = self._run({"disabled": {"spellscan": "no prose here"}})
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("🟡", self._line(r))   # the fleet board's mark (DE10)
         self.assertIn("no end date", self._line(r))
+        self.assertNotIn("020/170", self._line(r))   # no child can resolve it
 
     def test_a_future_date_shows_and_does_not_warn(self):
         r = self._run({"disabled": {"spellscan": {
@@ -2996,7 +2998,7 @@ class DisabledEndDateTest(unittest.TestCase):
 
 
 class BarredAdvisoryTest(unittest.TestCase):
-    """160/790 HX1 (the principal, 2026-11-09: "Bar it; nova converts"): the
+    """160/790 HX1 (the principal, 2026-11-09: "Bar it"): the
     floor's report-only form may not be used on sizescan, the check that
     enforces the board's design. Until the date the declaration works and says
     when it stops; from the date it is a config error. Every date is passed
@@ -3038,7 +3040,7 @@ class BarredAdvisoryTest(unittest.TestCase):
         self.assertIn("board", msg)
 
     def test_a_reason_and_a_later_review_date_do_not_buy_a_way_round(self):
-        """nova's declaration reads review-by 2026-12-31, after the bar."""
+        """A declaration whose own review date falls after the bar."""
         with self.assertRaises(floor.ConfigError):
             self._load_on("2027-03-01", self.DECLARED)
 
@@ -3691,6 +3693,8 @@ class DeclarationReaderTest(unittest.TestCase):
         (root / "docs/roadmap/320-sec").mkdir(parents=True)
         (root / "docs/roadmap/320-sec/010-item.md").write_text("- [ ] x\n",
                                                                encoding="utf-8")
+        (root / "docs/reviews").mkdir(parents=True)
+        (root / "docs/reviews/x.md").write_text("x", encoding="utf-8")
         (root / "docs/decisions").mkdir(parents=True)
         (root / "docs/decisions/0008-x.md").write_text("x", encoding="utf-8")
         (root / "docs/decisions/2026-01-01-a.md").write_text("x", encoding="utf-8")
@@ -3738,6 +3742,29 @@ class DeclarationReaderTest(unittest.TestCase):
                           reviewed="docs/reviews/x.md")
         self.assertEqual(floor.read_declaration(s, base)["fields"]["rule"]["state"],
                          "met")
+        # CD1 (160/1430): `reviewed` names a verdict file that exists, or the
+        # rule only resolves.
+        for said in ("nothing at all", "docs/reviews/none.md",
+                     "docs/decisions/0008-x.md", "docs/reviews/../decisions/0008-x.md"):
+            with self.subTest(reviewed=said):
+                s = self._scanner(rule=("docs/method/RULE.md § A real heading here",),
+                                  reviewed=said)
+                got = floor.read_declaration(s, base)["fields"]["rule"]
+                self.assertEqual(got["state"], "resolves")
+                self.assertIn("names no verdict file", got["reason"])
+
+    def test_a_symlink_out_of_the_repo_is_not_read(self):
+        # CD4 (160/1430): the check was on the path as written.
+        base = self._base()
+        with tempfile.TemporaryDirectory() as out:
+            (Path(out) / "SECRET.md").write_text("# Heading\n", encoding="utf-8")
+            (Path(out) / "test_z.py").write_text("def test_z():\n    pass\n", encoding="utf-8")
+            (base / "docs/method/OUT.md").symlink_to(Path(out) / "SECRET.md")
+            (base / "tools/test_z.py").symlink_to(Path(out) / "test_z.py")
+            self.assertIn("not a path inside the repo", floor._citation_problem(
+                "docs/method/OUT.md § Heading", base, {}))
+            self.assertIn("not a path inside the repo", floor._replay_problem(
+                "tools/test_z.py::test_z", base, {}))
 
     def test_each_citation_form_resolves(self):
         base = self._base()
@@ -3838,7 +3865,10 @@ class DeclarationReaderTest(unittest.TestCase):
         (base / "tools/test_broken.py").write_bytes(b"def (:\n")
         got = self._read(base, grounding=(
             floor.Grounding("injected: x", "tools/test_broken.py::C.test_y"),))
-        self.assertEqual(got["grounding"]["state"], "missing")
+        # CD3 (160/1430): the one field's finding; the others keep their state.
+        self.assertEqual(got["grounding"]["state"], "unmet")
+        self.assertIn("does not parse", got["grounding"]["reason"])
+        self.assertNotIn("missing", {f["state"] for f in got.values()})
 
     def test_a_reader_error_is_reported_as_missing(self):
         s = self._scanner()
@@ -4003,6 +4033,20 @@ class FloorCoverageLineTest(unittest.TestCase):
                          {"checks_run": 0, "checks_listed": 2,
                           "scanned_nothing": True})
 
+    def test_a_check_that_refused_is_listed_and_not_run(self):
+        # VC3 (160/1380): exit 2 is "the scan could not run", and it was counted.
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "docs").mkdir()
+            tools = Path(td) / "tools"
+            shutil.copytree(TOOLS_DIR, tools, ignore=shutil.ignore_patterns("test_*", "__pycache__"))
+            (tools / "wrapscan.py").write_text("import sys\nsys.exit(2)\n")
+            r = subprocess.run([sys.executable, str(tools / "floor.py"), "--plane", "ci",
+                                "--root", td, "--tools", str(tools), "--json"],
+                               capture_output=True, text=True)
+        ran = {x["name"]: x["ran"] for x in json.loads(r.stdout)["results"]}
+        self.assertFalse(ran["wrapscan"])
+        self.assertTrue(ran["datescan"])
+
     def test_known_zeros_are_kept_in_the_json_twin(self):
         self.assertEqual(floor.coverage_json([]),
                          {"checks_run": 0, "checks_listed": 0,
@@ -4038,6 +4082,72 @@ class FloorCoverageLineTest(unittest.TestCase):
         self.assertTrue(all(not r["ran"] for r in skipped))
         self.assertIn(f"  coverage: {cov['checks_run']} check(s) run · "
                       f"{cov['checks_listed']} check(s) listed", text.stderr)
+
+
+class EveryScannerStatesItsCoverageTest(unittest.TestCase):
+    """160/1380 VC2: `GUARDS.md` says every guard states what it looked at. Drive
+    each registry scanner on each plane it is written for, as the floor would,
+    over a small repo with one code-only change staged, and look for the line. A
+    scanner added without one fails here."""
+
+    # name -> why it may print none. Empty: an entry needs its reason.
+    EXEMPT: dict = {}
+
+    @classmethod
+    def setUpClass(cls):
+        cls._td = tempfile.TemporaryDirectory(prefix="floor-coverage-")
+        cls.addClassCleanup(cls._td.cleanup)
+        top = Path(cls._td.name).resolve()
+        cls.repo, cls.msg, terms = top / "repo", top / "MSG", top / "terms"
+        (cls.repo / "docs").mkdir(parents=True)
+        (cls.repo / "docs" / "a.md").write_text("Plain.\n")
+        (cls.repo / "a.py").write_text("x = 1\n")
+        (cls.repo / "LICENSE").write_text("MIT License\n")
+        cls.msg.write_text("area: a change\n")
+        terms.write_text("zz-no-such-term\n")
+        cls.env = {k: v for k, v in os.environ.items()
+                   if not k.startswith(("GIT_", "GITHUB_"))}
+        cls.env["ATELIER_LEAKSCAN_TERMS"] = str(terms)
+
+        def git(*a):
+            subprocess.run(["git", "-C", str(cls.repo), "-c", "user.name=T",
+                            "-c", "user.email=t@example.com",  # leakscan:allow:email: RFC-2606 fixture identity
+                            "-c", "commit.gpgsign=false",
+                            "-c", "core.hooksPath=/dev/null", *a],
+                           check=True, capture_output=True, env=cls.env)
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "one")
+        (cls.repo / "a.py").write_text("x = 2\n")
+        git("commit", "-qam", "two")
+        (cls.repo / "a.py").write_text("x = 3\n")
+        git("add", "-A")
+
+    def _run(self, s, plane):
+        cfg = _cfg({"licence": "MIT"})
+        argv = floor._render(s.template(plane), self.repo, cfg, name=s.name,
+                             trees=["."], msgfile=str(self.msg))
+        r = subprocess.run([sys.executable, str(TOOLS_DIR / f"{s.name}.py"), *argv],
+                           capture_output=True, text=True, cwd=self.repo, env=self.env)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_each_one_prints_the_line_on_each_plane(self):
+        for plane in ("hook", "ci", "msg"):
+            for s in floor.SCANNERS:
+                if s.template(plane) is None or s.name in self.EXEMPT:
+                    continue
+                with self.subTest(plane=plane, scanner=s.name):
+                    rc, out = self._run(s, plane)
+                    self.assertNotEqual(2, rc, out)
+                    self.assertIn("  coverage: ", out)
+
+    def test_a_code_only_commit_raises_no_alarm_from_a_staged_prose_check(self):
+        # VC1: seven of these on every routine commit, and the eighth goes unread.
+        for s in floor.SCANNERS:
+            if "--staged" not in (s.template("hook") or []):
+                continue
+            with self.subTest(scanner=s.name):
+                self.assertNotIn("scanned nothing", self._run(s, "hook")[1])
 
 
 class DefermentLineTest(unittest.TestCase):

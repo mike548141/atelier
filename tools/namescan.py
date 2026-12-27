@@ -180,11 +180,16 @@ def scan_body(message: str, terms: list[tuple[str, "re.Pattern[str]"]]) -> list[
 
 
 def scan_range(root: Path, spec: str, branch: str,
-               terms: list[tuple[str, "re.Pattern[str]"]]) -> list[Finding]:
+               terms: list[tuple[str, "re.Pattern[str]"]],
+               cov: dict | None = None) -> list[Finding]:
+    """`cov`, when given, takes the commits read and the names checked."""
     findings: list[Finding] = []
     if branch:
         findings.extend(_scan_line(branch, "branch", terms))
-    for c in commitmsg.commits(root, spec):
+    commits = commitmsg.commits(root, spec)
+    if cov is not None:
+        cov.update(commits=len(commits), names=len(commits) + bool(branch))
+    for c in commits:
         if exempted(c.message):
             continue
         for f in _scan_line(commitmsg.subject(c.message), c.sha[:12], terms):
@@ -209,6 +214,15 @@ def _load_terms(args) -> tuple[list, str]:
         raise ConfigError(f"the term list {path} cannot be read: {e}") from e
     return terms, ("" if terms else (warning or
                    "no term list on this machine: structural shapes only"))
+
+
+def _coverage_line(cov: dict, not_in_scope: str | None = None) -> str:
+    """The shared coverage line, counted in commits (160/1380 VC2). The names are
+    the titles and the branch; a message body read for a warning is not one."""
+    return report.coverage_line(
+        cov["commits"], cov["names"], noun="commit message(s) read",
+        unit="title(s) and branch name(s) checked", files_what="commits",
+        units_what="names", not_in_scope=not_in_scope)
 
 
 def _main(argv: list[str] | None) -> int:
@@ -246,20 +260,25 @@ def _main(argv: list[str] | None) -> int:
     if not pdlistscan.declared_public(root):
         print(report.clean_head(NAME, "not declared public: out of scope."))
         print(report.advisory_count_line(NAME, 0))
+        print(_coverage_line({"commits": 0, "names": 0},
+                             "this repo does not declare public visibility"))
         return 0
 
     terms, cover = _load_terms(args)
+    cov = {"commits": 1, "names": 1}
     if args.message_file:
         mode = "message"
         message = commitmsg.read_message(Path(args.message_file), root)
-        findings = scan_message(message, commitmsg.branch(root, {}), terms)
+        branch = commitmsg.branch(root, {})
+        cov["names"] += bool(branch)
+        findings = scan_message(message, branch, terms)
         body = scan_body(message, terms)
         note = ""
     else:
         mode = "range"
         spec, note = (commitmsg.pushed_range(root) if args.range == "pushed"
                       else (args.range, ""))
-        findings, body = scan_range(root, spec, commitmsg.branch(root), terms), []
+        findings, body = scan_range(root, spec, commitmsg.branch(root), terms, cov), []
 
     gating = mode == "message"
     blocks = gating and bool(findings) and not args.warn and not warn_only_today()
@@ -270,6 +289,8 @@ def _main(argv: list[str] | None) -> int:
             "findings": [asdict(f) for f in findings],
             "body_findings": [asdict(f) for f in body],
             "until": NAME_WARN_UNTIL.isoformat(),
+            "coverage": report.coverage_dict(cov["commits"], cov["names"],
+                                             unit_key="names_checked", in_scope=True),
         }, indent=2))
     else:
         print(render(findings, blocks, mode, note, cover))
@@ -278,6 +299,7 @@ def _main(argv: list[str] | None) -> int:
                   "Once pushed it is public and stays: reword it now (git commit --amend). Warning only.")
             print("\n".join(f"  {f.where}: [{f.rule}] {f.excerpt}" for f in body[:40]))
         print(report.advisory_count_line(NAME, (0 if blocks else len(findings)) + len(body)))
+        print(_coverage_line(cov))
         if args.warn and findings and gating:
             print(report.WARN_NOTICE)
     return report.exit_code(blocks)

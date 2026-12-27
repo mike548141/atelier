@@ -842,24 +842,29 @@ something a session does rather than something it means to do (`160/300`
 RU2–RU4, RU12):
 
 - **Look at open hand-ups at open.** Landing one was written as an act and had
-  no trigger: eleven stood open for three weeks until the principal asked. An
-  atelier session's start-of-session read includes the open hand-up PRs
-  (`gh pr list --state open --json number,title,headRefName,createdAt`, read for
-  a `report-` head ref or a hand-up title), and landing any it finds is the first
-  act of the session, ahead of its own work. The read is one command, so it does
-  not wait for the enumerator `310/020` waits on.
+  no trigger: eleven stood open at once, the oldest two weeks, until the
+  principal asked. An atelier session's start-of-session read includes the open
+  hand-up PRs (`gh pr list --state open --json
+  number,title,headRefName,createdAt`, read for a `report-` head ref or a
+  hand-up title), and landing any it finds is the first act of the session,
+  ahead of its own work. A cold reviewer skips it: a merge is a write in the
+  middle of a pass, and a hand-up is a child's account of the doctrine under
+  review. The read is one command, so it does not wait for the enumerator
+  `310/020` waits on.
 - **Check before merging, by command, because the harm is one-way.** For each
   PR: `gh pr view <n> --json headRefName,title,body,files`. The head ref starts
   `report-` and carries no repo token unless that repo is public; the title and
   body say it is a hand-up and name no private repo; the files are the filed
-  item, the regenerated index and nothing else. A branch name and a title are
-  published once pushed and cannot be retracted, so a failure here is a note on
-  the PR and a record, not something a merge or a deletion undoes. In a repo
-  declared public, `tools/namescan.py` reads the commit title and the branch at
-  the commit, where the reporter's clone has the hook and a term list, and warns
-  until the date it carries. A pull-request title, and a branch named or renamed
-  after the commit, are read by nothing: a check at push, or a `handupscan` run
-  at merge, is the next rung. It is not built, and is not this section's to build.
+  item, the regenerated index, the section's `README.md` where the section is
+  new, and nothing else. A branch name and a title are published once pushed and
+  cannot be retracted, so a failure here is a note on the PR and a record, not
+  something a merge or a deletion undoes. In a repo declared public,
+  `tools/namescan.py` reads the commit title and the branch at the commit, where
+  the reporter's clone has the hook and a term list, and warns until the date it
+  carries. A pull-request title, and a branch named or renamed after the commit,
+  are read by nothing: a check at push, or a `handupscan` run at merge, is the
+  next rung (§ *When a rule keeps breaking*). It is not built, and is not this
+  section's to build.
 - **Resolve an index conflict by merging, in the parent's own worktree.** A hand-up
   that rebuilt `docs/ROADMAP.md` over a base `main` has since passed arrives
   `DIRTY` although its floor run is green. In an integration worktree of the
@@ -1077,9 +1082,10 @@ accommodation the parent holds for itself is invisible from both ends: the
 parent never feels the cost it excused itself from, and a child sees only a rule
 that costs more than the doctrine says. So each one carries its reason beside it
 in the parent's own config (`.atelier-floor.json`, where `scope` and `flags`
-already require a `why`), and a rule that the parent narrows for itself says so
-where the rule is stated. A child can then adopt the narrowing or decline it on
-purpose, rather than never learn it exists. The diagnostic that goes with it:
+take a `why`: required on a check with no `advisory` form, asked for on the
+rest), and a rule that the parent narrows for itself says so where the rule is
+stated. A child can then adopt the narrowing or decline it on purpose, rather
+than never learn it exists. The diagnostic that goes with it:
 **when a child reports a house rule as expensive and the parent cannot reproduce
 the expense, suspect an accommodation the parent holds and has not shared before
 suspecting the child.**
@@ -1205,15 +1211,20 @@ monthly** (`200/030`; his answer of 2026-11-09 approving the recommended option,
 so an answer and not a ruling in his own words). On his word, a session reads the
 session transcripts (`cctranscript`) and files what it finds as **board items**:
 recurring problems, opportunities and learnings, each with its evidence and how
-often it has recurred. It **proposes changes and never makes them**: no
-doctrine, tool or setting is edited by the pass, because a change goes through
-the board and, where `REVIEW.md` rule 3 applies, through review like any other.
-The source is the transcripts themselves and not only the findings a review
-wrote down, since a defect that never reached a review is invisible to that
-corpus by construction. It runs on his word and not on a timer: nothing is
-installed on his machine to start it (`TOOLBOX.md` § *Background jobs*), and a
-cloud schedule would not reach the transcripts, which live on his machine. Once
-the count is mechanical the pass reads it instead of re-deriving it.
+often it has recurred. An item goes on the board of the repo it is about, by
+the queueing rules of `CONCURRENCY.md`, and on a public board, atelier's among
+them, its evidence is cited by session id and class and never quoted, because
+transcripts span every repo (`RECORD.md` § *The record is public*). The pass
+**proposes changes and never makes them**: no doctrine, tool or setting is
+edited by the pass, because a change goes through the board and, where
+`REVIEW.md` rule 3 applies, through review like any other. The source is the
+transcripts themselves and not only the findings a review wrote down, since a
+defect that never reached a review is invisible to that corpus by construction.
+It runs on his word and not on a timer: nothing is installed on his machine to
+start it (`TOOLBOX.md` § *Background jobs*), so nothing reminds anyone that a
+pass is due, and a cloud schedule would not reach the transcripts, which live
+on his machine. Once the count is mechanical the pass reads it instead of
+re-deriving it.
 
 ## One statement, stamped copies — never three originals
 

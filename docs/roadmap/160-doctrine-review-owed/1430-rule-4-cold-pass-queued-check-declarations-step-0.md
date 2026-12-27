@@ -42,3 +42,14 @@
       the design note no longer call the allow-marker question open; they say he answered it
       on 2026-11-12 and that each check's own `fits` answer is what is left (`115/120`).
       The other findings here still wait for him.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CD1 CD3 CD4 CD6 CD7 — in
+        `floor.py`'s declaration reader: `reviewed` makes a rule `met` only where it names a
+        file that exists under `docs/reviews/`, else the rule stays `resolves` and says why;
+        a replay in a test module that does not parse is that field's finding and leaves the
+        other four alone; a cited path is judged after symlinks, so none reads a file
+        outside the repo; `quotescan`'s reason no longer says the field cannot hold two
+        citations; the module docstring and `REPO-STANDARD.md` name the `declares` key.
+        Reported only: no exit code moved, and no registry entry changed state. Re-check
+        owed, in a drain he orders.
+      - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): CD5 —
+        `secretscan`'s entry cites `SECRETS.md` § *The boundary's posture* and resolves.

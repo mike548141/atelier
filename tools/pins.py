@@ -18,7 +18,9 @@ claims to be.
 
   pins                 fetch, then discover children under atelier's parent dir
                        + report against the published mainline (origin/main)
-  pins --head          offline: measure against the local checkout's HEAD instead
+  pins --head          no fetch: measure against the local checkout's HEAD instead
+                       (the one call out left is `gh`, asking whether a child
+                       whose copy would fail is archived)
   pins --child <path>  report only the named child repo(s); a bare name that
                        is no directory here is looked up under --root, else
                        atelier's parent folder (stderr says which path)
@@ -103,6 +105,10 @@ Two things the comparison needs that `stampscan` alone cannot give:
     finds: a hand-edit, a compression, a partial re-copy. The report also says
     whether the floor text itself has moved since the pin (`floor moved`), so a
     child that is verbatim but out of date shows as both.
+    What each slot was filled with is printed beside the state and carried whole in
+    `--json` (`copy_fills`): `identical` says the text AROUND the slots is word for
+    word, never that a fill is right, and a slot takes up to eight lines of any
+    text (160/1240, CB9). A `<SHA>` fill that is not the pin is said so.
   - the four placeholders a child fills (`<SHA>`, `<atelier-path>`,
     `<visibility fact>`, `<visibility check>`; `<owner/repo>` at a pin before
     2026-11-16) are read out of the child's own lines
@@ -162,7 +168,7 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -330,6 +336,16 @@ def placeholder_values(canonical: list[str], child_lines: list[str]) -> dict[str
     return values
 
 
+def copy_fills(label: str, text: str, canonical: list[str]) -> dict[str, str]:
+    """What the file's stamped floor copy (the first, if it has several) put in
+    each slot. For a reader to judge: `check_copy` accepts any fill."""
+    blocks, _ = stampscan.find_stamp_blocks(label, text)
+    for b in blocks:
+        if b.source == stampscan.FLOOR_SOURCE and b.region == stampscan.FLOOR_REGION:
+            return placeholder_values(canonical, b.payload)
+    return {}
+
+
 def placeholders_in(canonical: list[str]) -> set[str]:
     """The placeholders the canonical region carries."""
     return {t for ln in canonical for t in _PLACEHOLDER_RX.findall(ln)}
@@ -396,8 +412,11 @@ def copy_blocks(info: "ChildPin", today: datetime.date | None = None) -> bool:
             and info.archived is not True)
 
 
+# Anchored at both ends: a host or a path that only contains `github.com` is not
+# GitHub, and must not borrow the archive state of the repo it names.
 GITHUB_REMOTE_RX = re.compile(
-    r"github\.com[:/]+([A-Za-z0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+?)(?:\.git)?/?$")
+    r"^(?:(?:https?|ssh|git)://)?(?:[^/@\s]*@)?(?:www\.)?github\.com(?::\d+(?=/))?[:/]+"
+    r"([A-Za-z0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+?)(?:\.git)?/?$")
 
 
 def archived_on_github(child_dir: Path) -> bool | None:
@@ -640,6 +659,7 @@ class ChildPin:
     # (None when either end could not be read).
     copy: str = "unchecked"
     copy_detail: str = ""
+    copy_fills: dict[str, str] = field(default_factory=dict)
     floor_moved: bool | None = None
     # Whether the repo is archived on GitHub (an archived repo is exempt from
     # the floor-copy block). `None` until asked, and still `None` when GitHub
@@ -704,6 +724,7 @@ def _copy_report(atelier: Path, head: str, pin: str, text: str | None, info: Chi
         info.copy_detail = "CLAUDE.md could not be read"
         return
     info.copy, info.copy_detail = check_copy(f"{info.name}/CLAUDE.md", text, at_pin)
+    info.copy_fills = copy_fills(f"{info.name}/CLAUDE.md", text, at_pin)
 
 
 def evaluate(atelier: Path, head: str, child_dir: Path, want_log: bool,
@@ -810,7 +831,8 @@ def _names(items: list[str], limit: int = 12) -> str:
 
 
 def discover(roots: list[Path], atelier: Path, quiet: bool = False,
-             grouped: bool | None = None, stamped: bool = False) -> list[Path]:
+             grouped: bool | None = None, stamped: bool = False,
+             unpinned: list[str] | None = None) -> list[Path]:
     """One level under each search root, the git repos that carry an atelier pin.
     A directory qualifies if it has a .git entry and a CLAUDE.md that names a pin.
     atelier itself is excluded — it is the parent, not a child. Unreadable roots
@@ -832,7 +854,11 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
 
     `stamped` (`320/1060`): a directory also qualifies when its CLAUDE.md carries
     only the stamped floor copy, with no pin. Off by default: the fleet view's
-    own set of children does not change."""
+    own set of children does not change.
+
+    `unpinned`, when given, collects the name of every git repo that was reached
+    and does not qualify, so a report can say what it did not check
+    (160/1240, CB8)."""
     if grouped is None:
         grouped = estate.root_setting(atelier) is not None
     found: dict[str, Path] = {}
@@ -855,6 +881,8 @@ def discover(roots: list[Path], atelier: Path, quiet: bool = False,
             repos_seen.add(key)
             if _pinned_child(repo, found, stamped):
                 pinned_seen.add(key)
+            elif unpinned is not None:
+                unpinned.append(repo.name)
             return True
 
         walked: list[str] = []
@@ -1062,6 +1090,7 @@ def cmd_report(args) -> int:
         return 2
 
     roots: list[Path] | None = None
+    unpinned: list[str] = []
     if args.child:
         found_children, code = resolve_named_children(
             args.child, atelier, [Path(r).expanduser() for r in args.root or []])
@@ -1071,7 +1100,7 @@ def cmd_report(args) -> int:
     else:
         roots = [Path(r).expanduser() for r in args.root] if args.root \
             else [estate.parent(atelier)]
-        children = discover(roots, atelier)
+        children = discover(roots, atelier, unpinned=unpinned)
 
     child_ref = getattr(args, "child_ref", CHILD_REF_LOCAL)
     cache: dict = {}
@@ -1107,9 +1136,14 @@ def cmd_report(args) -> int:
         }
         if roots is not None:
             out["searched"] = [str(r) for r in roots]
+            out["no_pin_repos"] = sorted(unpinned)
         print(json.dumps(out, indent=2))
     else:
         print(render(infos, atelier, head, args.log, roots, ref_label, today, child_ref))
+        if unpinned:
+            print(f"  {len(unpinned)} git repo(s) under the search root carry no atelier "
+                  "pin: not checked, neither pin nor copy (a child nobody wired would "
+                  f"be here): {_names(sorted(map(_safe, unpinned)))}.")
 
     if not infos:
         # Nothing discovered is not "all clean" — say so, and treat as actionable
@@ -1234,6 +1268,20 @@ def _detail(i: ChildPin) -> str:
     return ""
 
 
+def _fills_line(i: ChildPin) -> str:
+    """The slot fills of one copy on one line, each cut to a glance; `--json`
+    has them whole."""
+    parts = []
+    for name, val in i.copy_fills.items():
+        flat = _safe(" ".join(val.split()))
+        cut = flat if len(flat) <= 60 else f"{flat[:60]}… ({len(flat)} characters)"
+        note = ""
+        if name == "<SHA>" and pins_differ(val, i.pin) is not False:
+            note = " (NOT the pin)"
+        parts.append(f"{name[1:-1]}: {cut}{note}")
+    return "; ".join(parts)
+
+
 def render_copy(infos: list[ChildPin], today: datetime.date | None = None) -> list[str]:
     """The floor-copy section: one line per child, and the cut-off date always."""
     blocking = copy_blocking(today)
@@ -1258,6 +1306,8 @@ def render_copy(infos: list[ChildPin], today: datetime.date | None = None) -> li
         if i.copy_detail and (i.copy in COPY_BLOCKING_STATES
                               or i.copy in (COPY_SKIPPED, COPY_UNCHECKED)):
             lines.append(f"       {i.copy_detail[:240]}")
+        if i.copy_fills:
+            lines.append(f"       filled in: {_fills_line(i)}")
         if copy_would_block(i) and i.archived is None and i.archive_checked:
             lines.append("       archive state not established (no GitHub remote, gh or "
                          "network), so this repo is not exempt")
@@ -1373,8 +1423,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--log", action="store_true",
                     help="also print the commits each stale child would inspect")
     ap.add_argument("--head", action="store_true",
-                    help="measure against the local checkout's HEAD, offline, "
-                         "instead of fetching and using origin/main")
+                    help="measure against the local checkout's HEAD instead of "
+                         "fetching and using origin/main (`gh` is still asked whether "
+                         "a child whose copy would fail is archived)")
     ap.add_argument("--child-ref", choices=(CHILD_REF_LOCAL, CHILD_REF_REMOTE),
                     default=CHILD_REF_LOCAL,
                     help="where each child's pin is read: its working tree (local, "
@@ -1383,7 +1434,9 @@ def build_parser() -> argparse.ArgumentParser:
                          "moves remote-tracking refs only, never the child's branch or tree)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--check", action="store_true",
-                    help="exit 1 if any child is not current (for CI/hooks)")
+                    help="exit 1 if any child is not current, or its floor copy differs, "
+                         "is unstamped, is malformed or cannot be compared (for CI/hooks; "
+                         "an archived repo is exempt)")
     ap.add_argument("--floor", action="store_true",
                     help="only the floor-copy verdict, offline, against each child's own "
                          "pin: exit 0 verbatim, 1 differs, 2 no answer (a child runs "

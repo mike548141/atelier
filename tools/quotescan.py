@@ -355,11 +355,16 @@ def _commit_reader(root: Path, sha: str):
     return read
 
 
-def scan_range(root: Path, spec: str) -> list[Finding]:
+def scan_range(root: Path, spec: str, cov: dict | None = None) -> list[Finding]:
+    """`cov`, when given, takes the commits read and their changed paths."""
     findings: list[Finding] = []
     floor_at = _pinned_floor()  # one checkout and one region per pin across the range
     for c in commitmsg.commits(root, spec):
-        for f in scan_message(c.message, commitmsg.commit_files(root, c.sha),
+        paths = commitmsg.commit_files(root, c.sha)
+        if cov is not None:
+            cov["commits"] += 1
+            cov["paths"] += len(paths)
+        for f in scan_message(c.message, paths,
                               _commit_reader(root, c.sha), floor_at):
             findings.append(Finding(c.sha[:12], f.paths, f.kind, f.surface))
     return findings
@@ -392,15 +397,18 @@ def _main(argv: list[str] | None) -> int:
         return rc
 
     note = ""
+    cov = {"commits": 0, "paths": 0}
     if args.message_file:
         mode = "message"
-        findings = scan_message(commitmsg.read_message(Path(args.message_file), root),
-                                commitmsg.staged_files(root), _index_reader(root))
+        message = commitmsg.read_message(Path(args.message_file), root)
+        paths = commitmsg.staged_files(root)
+        cov = {"commits": 1, "paths": len(paths)}
+        findings = scan_message(message, paths, _index_reader(root))
     else:
         mode = "range"
         spec, note = (commitmsg.pushed_range(root) if args.range == "pushed"
                       else (args.range, ""))
-        findings = scan_range(root, spec)
+        findings = scan_range(root, spec, cov)
 
     gating = mode == "message"
     prompt = [f for f in findings if f.kind == PROMPT]
@@ -411,10 +419,18 @@ def _main(argv: list[str] | None) -> int:
                           "warn": args.warn, "note": note,
                           "advisory": advisories,
                           "findings": [asdict(f) for f in findings],
-                          "until": QUOTE_WARN_UNTIL.isoformat()}, indent=2))
+                          "until": QUOTE_WARN_UNTIL.isoformat(),
+                          "coverage": report.coverage_dict(
+                              cov["commits"], cov["paths"],
+                              unit_key="paths_checked")}, indent=2))
     else:
         print(render(findings, blocks, mode, note))
         print(report.advisory_count_line(NAME, advisories))
+        # 160/1380 VC2: counted in commits, the thing this check reads.
+        print(report.coverage_line(
+            cov["commits"], cov["paths"], noun="commit message(s) read",
+            unit="changed path(s) checked", files_what="commits",
+            units_what="changed paths"))
         if args.warn and prompt and gating:
             print(report.WARN_NOTICE)
     return report.exit_code(blocks)

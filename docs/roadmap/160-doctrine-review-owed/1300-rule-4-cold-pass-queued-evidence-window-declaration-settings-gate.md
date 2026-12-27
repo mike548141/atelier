@@ -44,3 +44,14 @@
       `260/130`; EW1 takes a `GUARDS.md` sentence and a `test_floor.py` pin;
       EW11 bears on `320/420` part (b) before it is built; the minors are
       one-line doctrine or design-note edits, each queuing its own pointer.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): EW2 EW7 EW9 — the
+        declaration standard's Status line and its index entry say step 0 is built; a dated
+        correction under the census restates the legend as the standard means it, moves two
+        `licenscan` cells from ❌ to 🟡, and says why the tool's `n/5` reads lower than the
+        reader's count. The counsel's "let 56 of 80 move" does not follow: that figure
+        counts every cell without a ✅, so it stands. The registry's own `licenscan` entry
+        already carried a rule and a replay. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): EW5 EW10 — `AUTONOMY.md`
+        gives each setting its own cause (fork-PR approval cannot be set on a private repo
+        on any plan; branch protection cannot on the free plan) and names the endpoint that
+        reads classic branch protection. Re-check owed, in a drain he orders.

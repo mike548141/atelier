@@ -1,7 +1,8 @@
 # Every check declares five things: the schema, the report, and how far each check is
 
-**Status**: draft (design only; nothing built and no check changed) •
-**Date**: 2026-11-09
+**Status**: draft; step 0 is built (landed 2026-11-10: every registry check
+carries a `Declares`, reported and never blocking), the later lanes are not all
+done • **Date**: 2026-11-09
 
 **Review**: owed. A rule-4 design cold pass before this is built to, because
 every check in the estate would carry this schema. Queued at landing by the
@@ -205,6 +206,24 @@ limits. The two are not comparable: the 15 predates `conflictscan` and
 `indexscan`, and neither count defines its line the same way. Its two canary
 suites stand (`secretscan`, `leakscan`). Its *"at least four current guards fail
 the bar"* is on this reading a low estimate.
+
+**Corrections, 2026-12-27 UTC (`160/1300`, EW2 and EW7).** The table above is
+left as read on 2026-11-09.
+
+- *The legend, as the standard means it.* A rule citation counts when it is of
+  the rule the check serves, not of any review or board item. An incident counts
+  when it is one of the defect class the check exists to catch, not of an
+  exemption added later.
+- *`licenscan` was marked too low.* Its docstring cited the making-public floor
+  and `115/290`, and `test_only_suffix_header_still_blocks` replays a named
+  review finding, so both cells were 🟡 and not ❌. That moves Rule to ✅ 5, 🟡 10,
+  ❌ 1, and Incident and replay to ✅ 3, 🟡 11, ❌ 2. It does not move "56 of 80",
+  which counts every cell without a ✅. The registry has since carried the
+  citation and the replay.
+- *The tool's `n/5` reads lower than this census by design.* A person can say a
+  rule citation is met; the tool says only that it resolves until a verdict is
+  recorded in `reviewed`. So "the best meet three of five" here and 2/5 from
+  `floor.py --declarations` at the time were one state counted two ways.
 
 ## Not decided here
 

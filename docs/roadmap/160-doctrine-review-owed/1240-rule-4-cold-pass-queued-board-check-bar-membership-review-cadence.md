@@ -57,3 +57,29 @@
         archive identity in the signed bytes (re-signs, beside held CB3) and refusing
         a destination that resolves through a link (a new refusal, a choice). CB2 to
         CB4 not touched. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB8 CB9 CB17 CB22, and
+        CB14's `pins` half — in `tools/pins.py`: the report names the git repos under the
+        search root that carry no pin, as not checked; it prints what a child put in each
+        slot of its floor copy, says when a `<SHA>` fill is not the pin, and `--json`
+        carries the fills whole; the GitHub remote pattern is anchored at both ends, so a
+        look-alike host or path cannot borrow another repo's archive state; `--head`,
+        `--check` and the README say what they do (the `gh` lookup, the copy gate, the
+        `skipped` row no floor copy reads). No state and no exit code moved. A test now
+        judges a second floor stamp in one file; the eight-line bound already had one.
+        Re-check owed, in a drain he orders.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): CB9, giving each slot a
+        shape that fails the copy — that is a new refusal, and one slot is ruled to take any
+        fill (`320/370`, `320/620`), so it is a choice.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB10 — the child's name is
+        out of the quoted answer in `GUARDS.md`, the tools README, `floor.py` and its tests,
+        forward only; git history and the dated records keep it, and one changelog line is
+        still to be reworded at the landing. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CB12 CB18 CB19 CB20 CB21
+        CB23 — text, and one small function. `PROPAGATION.md` says where the mining pass
+        files an item and that a public board cites evidence by session id and class, that
+        nothing reminds anyone a pass is due, and that `scope` and `flags` require a `why`
+        only on a check with no `advisory` form (`GUARDS.md`'s row too); `CONCURRENCY.md`
+        lets the private fallback board name its target; the glossary's *Child* covers one
+        not yet wired; `report.safe_text` drops U+2028 and U+2029. Not built from CB23:
+        anything that surfaces a due date, which would be a new duty or a timer. Re-check
+        owed, in a drain he orders.

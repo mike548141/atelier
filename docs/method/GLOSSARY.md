@@ -63,9 +63,10 @@ full in this file.
   **always-confirm floor** is the list of acts that stop for the principal
   ([`AUTONOMY.md`](AUTONOMY.md) § *Always confirm*). The **scanner floor** is the
   set of checks `tools/floor.py` runs on a commit and in CI.
-- **Child** — a repo the principal owns or controls and works an agent in,
-  carrying the floor and pointing up to this parent; adoption is the default and
-  an exclusion is a ruling recorded in the estate root
+- **Child** — a repo the principal owns or controls and works an agent in.
+  It carries the floor and points up to this parent, and one that does not yet is
+  an unwired child, not a repo outside the model; adoption is the default and an
+  exclusion is a ruling recorded in the estate root
   ([`PROPAGATION.md`](PROPAGATION.md) § *Who is a child*).
 - **Bearing** — a child's estate-specific application of a parent principle,
   held in the child and pointing up; children point up, the parent never

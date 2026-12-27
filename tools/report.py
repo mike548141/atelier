@@ -113,7 +113,7 @@ def strip_controls(text: str) -> str:
 
 def safe_text(text: str) -> str:
     """`text` with every Unicode control (`Cc`) and format (`Cf`) character
-    dropped, for a line a scanner echoes from tracked text (160/790 HX2, the
+    dropped, and U+2028 and U+2029 (`Zl`, `Zp`), which a viewer may break a line on, for a line a scanner echoes from tracked text (160/790 HX2, the
     class CWE-117 / CWE-150). Escape sequences (ESC, a C1 CSI), erase-line and
     cursor movement, OSC title-set, backspace, BEL, DEL, the bidi overrides and
     isolates, and the zero-width joiners all go. Tab and newline are controls
@@ -124,7 +124,7 @@ def safe_text(text: str) -> str:
     neutraliser, so a scanner that echoes file text shares it instead of
     carrying its own list."""
     return "".join(c for c in text
-                   if unicodedata.category(c) not in ("Cc", "Cf"))
+                   if unicodedata.category(c) not in ("Cc", "Cf", "Zl", "Zp"))
 
 
 def broken(name: str, message: str) -> int:
@@ -752,6 +752,17 @@ def coverage_line(files: int, units: int, *, unit: str = "line(s) read",
                  f"directory were not read, so this result does not cover "
                  f"them.")
     return line
+
+
+def nothing_staged(candidates: "int | None") -> str | None:
+    """`coverage_line`'s `not_in_scope` for a commit that stages nothing a check
+    reads (160/1380 VC1), else None. `candidates` counts the staged files of the
+    check's kind BEFORE its ignore file is applied, so a check that emptied its
+    own set keeps the warning; None is the tree plane, where the question does
+    not arise."""
+    if candidates == 0:
+        return "nothing this commit stages is read by this check"
+    return None
 
 
 def coverage_dict(files: int, units: int, *, unit_key: str = "lines_read",

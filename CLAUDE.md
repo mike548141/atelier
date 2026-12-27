@@ -44,7 +44,8 @@ private-repo nicety. Verify: `gh repo view mike548141/atelier --json visibility`
    number,title,headRefName,createdAt`, read for a `report-` head ref or a
    hand-up title. A child's filed finding has no owner until atelier lands it;
    landing one is the first act of a session that finds one
-   (`docs/method/PROPAGATION.md` § *Report without harming the parent*).
+   (`docs/method/PROPAGATION.md` § *Report without harming the parent*). **A cold
+   reviewer skips this step too:** it is a write mid-pass, and a child's account.
 
 Read the rest of `docs/method/` on demand when a change touches it.
 

@@ -356,9 +356,28 @@ fingerprint, public-key-line and published-URL carve-outs, `spellscan`'s allowli
 store-directory roadmaps), rules switched off, inert markers, and coverage gaps (pruned or truncated
 files). Where a scan runs `--warn` (or `sizescan` without `--check`, or `pointerscan` without `--block`, which is
 advisory), a live finding is `blocked` in the verdict while the exit stays 0. A `reviewscan` run that
-matched no decision record prints `not in scope`, never `clean`, and its verdict is `clean` (nothing blocks,
+matched no decision record prints `not in scope`, or `read none of` when it found only numbered ones, never `clean`, and its verdict is `clean` (nothing blocks,
 nothing excused; `checked` is empty and the coverage line says what it read). `licenscan`'s glob count is the scan's own and counts a hit once per
 walk of the tree (it walks twice), so it reads high; the verdict does not depend on the number.
+
+### The `coverage:` line every scanner prints (115/130)
+
+Beside the `suppressed:` line, each scanner says what it looked at, on a clean run
+and on one with findings: `coverage: 12 file(s) opened · 340 line(s) read`. The
+two counts name what that check reads (links, items, commits, rules). Three endings:
+
+| Ending | Means |
+|---|---|
+| none | something was read |
+| `— ⚠️ scanned nothing: …` | the check should have had something to read and read none of it |
+| `— not in scope here: <why>` | there was nothing for this check to read: an opt-in nobody took up, a rule for public repos, or a commit that stages no file of its kind |
+
+`--json` carries the same as `coverage` (`files_opened`, a second count named for
+its unit, `scanned_nothing`, and `in_scope` where the check can be out of scope).
+It never moves an exit status. The rule is `docs/method/GUARDS.md`, the paragraph
+that opens *Coverage is accounted the same way*; the shape is
+`report.coverage_line`; a test in `tools/test_floor.py` runs every registry
+scanner and fails one that prints no line.
 
 ### Rules that are off report, and never block (115/090)
 
@@ -892,8 +911,11 @@ buys no suppression either, though one trailing slash is enough to give it that
 shape, so the residual is a token in a URL's path, final segment included.
 The fingerprint carve-out was ruled for fingerprints in prose context, so it is
 **off on any line that names a credential key** (`api_key: SHA256:…`,
-`"token": "SHA256:…"`): there the body is scored as an ordinary entropy hit and
-blocks (AB1). Each fingerprint suppression is located as well as counted, `path:line`
+`"token": "SHA256:…"`): there the body is scored as an ordinary entropy hit
+(AB1), and it blocks where the entropy rule can see it: a run of 32 or more
+characters from letters, digits, `+`, `_` and `-`. A `/` ends a run, so a base64
+body whose slashes leave no run that long passes, credential key or not
+(`160/1220`, TL7). Each fingerprint suppression is located as well as counted, `path:line`
 in the human output and in `--json` (`suppressed.public_key_fingerprint_locations`,
 bounded to the first 50; the count is exact). The count is of spans, which can
 exceed the findings the spans would have made (AB4).
@@ -1350,7 +1372,7 @@ pin, `pins` now compares the copy with the canonical `floor` region, using
 |---|---|---|
 | `identical` | word for word the floor at the child's **own pin**, placeholders filled | ✓ |
 | `drift` | differs: an edit, a compression, an unfilled placeholder, a re-wrap | ✗ |
-| `skipped` | a `stampscan:allow` marker inside the block skipped the comparison | ! |
+| `skipped` | a legacy reading: a `stampscan:allow` marker skipped the comparison. The floor's own stamp no longer honours one (`160/340`), so no floor copy reads this today | ! |
 | `unstamped` | no `stamp:begin source=docs/method/PROPAGATION.md region=floor` in `CLAUDE.md`, so there is no copy to find | ✗ |
 | `no-reference` | the pin predates the floor region markers, or is not in this checkout | ✗ |
 | `malformed` | the stamp markers are broken | ✗ |
@@ -1365,7 +1387,12 @@ placeholders a child fills (`<SHA>`, `<atelier-path>`, `<visibility fact>`,
 `<visibility check>`; `<owner/repo>` at a pin before 2026-11-16) are read from
 the child's own lines and put back before the comparison, because `stampscan`
 compares literally and a filled copy would otherwise never match; a placeholder
-left unfilled is `drift`.
+left unfilled is `drift`. **`identical` speaks for the text around the slots, not
+for what is in them**: a slot takes up to eight lines of any text, so the report
+prints each fill beside the state, says when a `<SHA>` fill is not the pin, and
+`--json` carries the fills whole (`copy_fills`). A git repo under the search root
+with no pin is in neither table; the last line names those, and `--json` lists them
+in `no_pin_repos` (`160/1240`, CB8 and CB9).
 
 **Report-only until 2026-12-09, then blocking** (Mike, 2026-11-09: *"The approve
 the report only option for 1 month and then we move to blocking per option 2"*,
@@ -1379,8 +1406,9 @@ stamp to compare), `no-reference` (an old pin, which bumping the pin fixes) and
 `malformed` (a broken stamp is not one). The line says what each needs. Two
 states are still only reported: `skipped` and `unchecked` (CLAUDE.md unreadable).
 **An archived repo is exempt**, since it can no longer be stamped or re-pinned.
-`pins` asks GitHub (`gh repo view`) only from the date and only about a child that
-would otherwise fail, so a clean fleet makes no call; if GitHub cannot be
+`pins` asks GitHub (`gh repo view`, under `--head` too) only about a child that
+would otherwise fail, before the date as well as after it, so a clean fleet makes
+no call; if GitHub cannot be
 reached, or the repo has no GitHub remote, the child is not exempt and its line
 says the archive state was not established. `--json` `floor_copy` carries
 `would_fail`, `failing` and `archived_exempt` beside `differing`.
@@ -1572,14 +1600,15 @@ is an example, not an item) or by naming the file something that is not a
 roadmap.
 
 **The floor's report-only lane is barred from 2026-12-09** (`160/790` HX1, the
-principal, 2026-11-09: *"Bar it; nova converts"*). `floor.py` used to give
+principal, 2026-11-09: *"Bar it"*, a child to convert). `floor.py` used to give
 sizescan an `advisory` form, which kept a flat log with the gate printing and
 not blocking, a lane the ruling's briefing had not named. `ADVISORY_BARRED_FROM`
 in `floor.py` now bars it: before the date an `advisory.sizescan` declaration
 still works and its floor line, `floorfleet` and `--json` (`barred_from`) name
 the date; from it the declaration, in either spelling, is a config error and the
 floor blocks. **`disabled` is barred from the same date** (`160/340`, the
-principal, 2026-11-09, asked whether to bar both lanes: *"Bar both"*):
+principal, 2026-11-09, asked about two lowerings, an allow-marker inside a floor
+stamp and `disabled` on the board check: *"Bar both"*):
 `DISABLED_BARRED_FROM`, a separate table with the same date, treats a
 `disabled.sizescan` entry the same way, and its floor line, `floorfleet` and
 `--json` (`barred_from`, now also set on a disabled result) name the date until
@@ -1686,8 +1715,10 @@ records are append-only and never flagged), that carries no review line.
 Presence only, by design; scope deliberately excludes roadmap headings (a lint
 there fires on prose — the `2026-07-18-0820` record's grounds). Exemption
 hatch: `reviewscan:allow: <reason>` on any line. A scan that matches no dated
-record prints "not in scope" (exit unchanged) and counts any `NNNN-slug.md`
-records it did not read, instead of "clean". Deliberation:
+record never prints "clean" (exit unchanged): it says "not in scope" where there
+was nothing to check, and "read none of N", with a warning glyph, where the only
+records are named `NNNN-slug.md`. Both planes count those, on the clean line's
+output too: the tree's on CI, the staged ones on the hook. Deliberation:
 `docs/decisions/2026-07-21-0744-review-line-artefact.md`.
 
 **Check 3, warn only** (`320/440`): a file under `docs/reviews/` named for
@@ -3291,6 +3322,9 @@ python3 tools/blockscan.py --check --root .         # map-integrity only, no git
 python3 tools/blockscan.py --selftest
 ```
 
+CI runs `--against HEAD^`, so it reads **one commit per push**: a merge whole, but
+only the last commit of a push of several unmerged ones.
+
 `--check` (also the default with none of the three given) verifies ONLY that
 the map still resolves — every mapped heading to exactly one line, every bullet
 anchor to exactly one bullet in both files — and is what a renamed or duplicated
@@ -3299,11 +3333,12 @@ error**, never suppressible by the allow marker, because a map that cannot find
 what it claims to map must fail loudly, not quietly pass on a wrong assumption.
 
 **Unmapped headings (board `320/340`, advisory).** Sections are extracted
-non-recursively, so an edit to a *subsection* of a mapped section is invisible
-to the co-change rule. `--check` therefore also lists every `##`-or-deeper
+non-recursively, so the co-change rule's own slice leaves out every *subsection*
+of a mapped section; the sub-section check below reads those that sit under a
+mapped heading, and nothing reads the rest. `--check` therefore also lists every `##`-or-deeper
 heading, code fences excluded, in a doc the map names as a source that no map
 entry accounts for, labelled `under mapped <heading>` when it sits beneath a
-mapped section (the sharp case). Human output lists only those in full and
+mapped section (the ones the sub-section check reads). Human output lists only those in full and
 collapses the rest to one count line (`+ N other heading(s) no bullet cites
 (--json lists them)`; it counts every other unmapped heading, including a `###`
 under an unmapped `##`); `--json` keeps every finding. It is a report
@@ -3329,7 +3364,8 @@ see. Now `--staged` and `--against` also compare every unmapped `##`-or-deeper
 subsection whose nearest mapped ancestor is the mapped heading: a change there
 with its bullet unmoved is a `subsection` finding, with the same remedies as a
 `violation` (move the bullet in both files, or a reasoned `blockscan:allow`
-marker in the changed subsection or the bullet). A subsection mapped to another
+marker in the changed subsection or the bullet; for a removed subsection only the
+bullet can hold one). A subsection mapped to another
 bullet answers to that bullet alone, so the apex case still holds, and a
 subsection added or removed in the commit counts as changed. Until
 `SUBSECTION_WARN_UNTIL` (**2027-01-11**, UTC, a constant no flag moves; the
@@ -3403,7 +3439,7 @@ the ruling in its own `.atelier-floor.json`:
 ```json
 {
   "ci-off": {
-    "why": "Actions off on the principal's ruling of YYYY-MM-DD: \"<his words>\"",
+    "why": "Actions off on the principal's ruling of YYYY-MM-DD, recorded at <where>",
     "ruled": "YYYY-MM-DD",
     "review-by": "YYYY-MM-DD",
     "covers": ["actions-off", "no-runs"]
@@ -3411,15 +3447,18 @@ the ruling in its own `.atelier-floor.json`:
 }
 ```
 
-- **All four keys are required, and no others are allowed.** `why` quotes or
-  cites the ruling. `ruled` is the ruling's date and may not be in the future;
+- **All four keys are required, and no others are allowed.** `why` cites the
+  ruling, or quotes it where neither the repo nor the log of the job that prints
+  this board is public. `ruled` is the ruling's UTC date and may not be in the
+  future by that clock;
   `review-by` is a real date on or after it.
 - **`covers` names states, and only the not-running ones**: `absent`,
   `actions-off`, `no-runs`, `unregistered`. Name every state the repo reads: a
   repo with no workflow at all reads `absent` and `unregistered`, and without
   the Administration permission a repo-level Actions switch reads as `no-runs`.
 - **On the board** the row reads `⏸️ run:ruled-off (actions-off)` with both
-  dates and is listed under *RULED OFF*; `--check` does not red on it and
+  dates and is listed under *DECLARED RULED OFF*, because the tool reads the
+  child's own word and cannot check that a ruling exists; `--check` does not red on it and
   `--json` carries `ruled_off: true` and the `ci_off_*` fields. It is never ✅.
 - **It fails closed.** No declaration, a malformed one, or a passed
   `review-by` (🔴, with the days over) leaves the row exactly as red as it was.
@@ -3428,7 +3467,12 @@ the ruling in its own `.atelier-floor.json`:
   covered. The parent cannot rule itself off its own board.
 - **How it is read.** From the same file and the same plane as the rest of the
   row, so under `--from-github` it comes through the contents API and needs no
-  workflow. `floor.py` ignores the key: no check runs differently. Tests:
+  workflow. A bare local run reads the working tree, committed or not, while
+  `--status` reads the default branch, so use `--remote` to read both from there.
+  A `floor.yml` or a run listing that could not be read is `unknown`, which no
+  declaration covers. `floor.py` ignores the key: no check runs differently, and
+  a mistake in it shows only on the board, so check one as you write it with
+  `python3 <atelier>/tools/floorfleet.py --child .`. Tests:
   `tools/test_floorfleet.py` `RuledOffTest`.
 
 ## `flipcheck.py` — a read-only report of the pre-flip platform settings (`260/130`)
@@ -3499,9 +3543,9 @@ defect and watch the commit block.
 
 After its board, floor prints one line in the shape every tree scanner prints,
 counting checks rather than files: `coverage: 20 check(s) run · 21 check(s)
-listed`. A check counts as run only when floor invoked it; one disabled,
-skipped (off this plane, or no tree to read), missing, or refused before it
-started is listed and not run. When none ran, the line ends with the shared
+listed`. A check counts as run only when floor invoked it and it did not exit 2,
+the code for a scan that could not run; one disabled, skipped (off this plane, or
+no tree to read), missing, or refused before it started is listed and not run. When none ran, the line ends with the shared
 "scanned nothing" warning, so a floor that executed nothing no longer reads
 like a clean one. `--json` carries the same counts as a `coverage` key
 (`checks_run`, `checks_listed`, `scanned_nothing`) and a `ran` flag on each
@@ -3552,11 +3596,12 @@ here or in any child. Where it shows:
 
 Per field the reader says `met`, `resolves` or `unmet`, or `missing` when the
 check has no declaration: **only a machine's half.** A citation resolving (the
-file and heading, ADR or board item exists) reads `resolves`, and a person reading
-it against the check is what makes it `met`, recorded in `reviewed`. A replay
+file and heading, ADR or board item exists) reads `resolves`, and a person
+reading it against the check is what makes it `met`, recorded in `reviewed`,
+which must name a verdict file that exists under `docs/reviews/`. A replay
 resolves by `ast`, with no import and no run. A check's own `local` declaration
-in `.atelier-floor.json` resolves against that repo, and a fleet check's against
-atelier's tree.
+in `.atelier-floor.json` resolves against that repo, and a fleet check's
+against atelier's tree.
 
 The citation grammar is `docs/method/<file>.md § Heading` or `docs/build/<file>.md
 § Heading`, a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`; replays
@@ -3932,7 +3977,8 @@ period"*):
   prose mention outside a code span) gets one stderr note per distinct marker
   head per run: `allow-marker
   present but unparseable, so it allows nothing` (`110/010`). A note only: it
-  shows the marker's head and never the line, changes no result or exit status,
+  shows the marker's head and never the line (text glued to the marker that is not
+  shaped like a scope is counted, not shown), changes no result or exit status,
   and fires on any line a reader is asked about, finding or not.
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers

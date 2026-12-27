@@ -847,11 +847,13 @@ Three things the lane needs said (`160/020` CM6, CM7, CM12):
 
 - **Where it goes when the target has no queue.** An unwired child, the repo an
   audit most often finds wanting, may have no roadmap to queue into. The finding
-  is then queued in the estate root's own board, naming the target by type and
-  the work owed, and the principal is told; wiring the target's queue is still
-  that repo's own session's work, not a sideways act the audit may take. (The
+  is then queued in the estate root's own board, naming the target (that board is
+  private, and an item that names no repo cannot be found again; on a public board
+  the target is named by type) and the work owed, and the principal is told;
+  wiring the target's queue is still that repo's own session's work, not a
+  sideways act the audit may take. (The
   narrower of the two fallbacks the reviewer offered: it adds no permission to
-  write into a repo.)
+  write into the target.)
 - **The target's visibility governs what the evidence may carry.** The queue
   lane moves evidence from the finder's context into the target's roadmap, so a
   finding queued into a public child follows `RECORD.md` § *The record is

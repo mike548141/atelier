@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import publishscan
@@ -358,8 +359,11 @@ class RoundTwoCounselTest(unittest.TestCase):
             self.assertIsNone(publishscan.matches(p), p)
 
     def test_pl7_an_ignore_glob_stays_case_sensitive(self):
-        self.assertTrue(publishscan._ignored(".ENV", [".ENV"]))
-        self.assertFalse(publishscan._ignored(".env", [".ENV"]))
+        # TL8 (160/1220): on POSIX `normcase` folds nothing, so without this a
+        # matcher that folds on Windows passes here.
+        with mock.patch("os.path.normcase", str.lower):
+            self.assertTrue(publishscan._ignored(".ENV", [".ENV"]))
+            self.assertFalse(publishscan._ignored(".env", [".ENV"]))
 
     # PL8 — order and reachability
     def test_pl8_thumbs_db_is_attributed_to_itself(self):

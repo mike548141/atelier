@@ -660,6 +660,18 @@ class TermsStateTest(unittest.TestCase):
                 self.assertIn("holds no terms", board)
                 self.assertNotIn("full cover on this machine", board)
 
+    def test_a_set_but_empty_value_is_not_reported_as_full_cover(self):
+        """TL1 (160/1220): the hook plane refuses it, whatever the default list
+        holds, so the board must not fall through to that list."""
+        with mock.patch.dict(os.environ, {"ATELIER_LEAKSCAN_TERMS": ""}):
+            present, detail = floorfleet.terms_state()
+        self.assertFalse(present)
+        self.assertIn("set but empty", detail)
+        with mock.patch.dict(os.environ, {"ATELIER_LEAKSCAN_TERMS": "/no/such/list"}):
+            present, detail = floorfleet.terms_state()
+        self.assertFalse(present)
+        self.assertIn("does not exist", detail)
+
     def test_an_absent_list_is_reported_with_the_remedy(self):
         board = self._render_with(None)
         self.assertIn("❌ personal-data term list", board)
@@ -829,7 +841,17 @@ class AdvisoryAgeingTest(unittest.TestCase):
             "a": "legacy", "b": {"why": "obj", "review-by": "2999-01-01"},
             "c": {"why": "bad date", "review-by": "soon"}})
         self.assertEqual(why, {"a": "legacy", "b": "obj", "c": "bad date"})
-        self.assertEqual(dates, {"b": "2999-01-01"})
+        # DE6 (160/1270): kept as written, so the board can say it is unreadable.
+        self.assertEqual(dates, {"b": "2999-01-01", "c": "soon"})
+
+    def test_a_malformed_end_date_is_called_unreadable_not_missing(self):
+        for bad in ("soon", "2026-02-31", "7"):
+            with self.subTest(bad=bad):
+                out = self._render_disabled({"spellscan": "no prose"}, {"spellscan": bad})
+                self.assertIn(f"review-by unreadable: {bad!r}", out)
+                self.assertNotIn("no end date", out)
+        self.assertIn("no reason stated", self._render_disabled(
+            {"spellscan": ""}, {"spellscan": "2999-01-01"}))
 
     def test_a_barred_advisory_names_the_date_on_the_board(self):
         """160/790 HX1: the check whose report-only form is closing says so on
@@ -2195,7 +2217,9 @@ class RuledOffTest(unittest.TestCase):
         self.assertIn("⏸️ run:ruled-off", out)
         self.assertIn("(actions-off)", out)
         self.assertIn("ruled 2026-01-15, review by 2026-06-30", out)
-        self.assertIn("RULED OFF", out)
+        self.assertIn("DECLARED RULED OFF", out)
+        self.assertIn("not checked here", out)       # CO1: the child's word
+        self.assertNotIn("by the principal's dated ruling", out)
         self.assertNotIn("✅ run:", out)
         self.assertNotIn("NOT PROVEN GREEN", out)
 
@@ -2222,16 +2246,49 @@ class RuledOffTest(unittest.TestCase):
         out = self._board(self._row(both, state="absent", run="unregistered"))
         self.assertNotIn("NOT running atelier's floor", out)
         self.assertIn("0 of 1 children call atelier's floor", out)
-        self.assertIn("1 repo(s) RULED OFF", out)
+        self.assertIn("1 repo(s) DECLARED RULED OFF", out)
         self.assertIn("kid: absent, unregistered — ruled 2026-01-15", out)
+
+    def test_a_dead_declaration_on_a_passing_row_is_not_marked_red(self):
+        # CO4 (160/2050): the row is green and exits 0, so the line says so.
+        for raw in ({**self.DECL, "ruled": "soon"},
+                    {**self.DECL, "review-by": "2026-02-27"}):
+            with self.subTest(raw=raw):
+                out = self._board(self._row(raw, run="passing"))
+                self.assertIn("🟡 ci-off", out)
+                self.assertNotIn("🔴", out)
+                self.assertNotIn("red again until", out)
+
+    def test_a_failed_read_is_never_a_state_a_declaration_covers(self):
+        # CO3 (160/2050): both read as a coverable state.
+        self.assertEqual(floorfleet.classify_run(None, "active", None, None, False)[0],
+                         "unknown")
+        self.assertEqual(floorfleet.classify_run(None, "active", None, None, True)[0],
+                         "no-runs")
+        cfg = json.dumps({"ci-off": {**self.DECL, "covers": ["absent"]}})
+        for unread, state in ((True, "unknown"), (False, "absent")):
+            with self.subTest(unread=unread), tempfile.TemporaryDirectory() as td, \
+                    mock.patch.object(floorfleet, "_read_remote",
+                                      side_effect=lambda _c, rel: cfg if rel ==
+                                      floorfleet.CONFIG_PATH else None), \
+                    mock.patch.object(floorfleet, "_floor_unread", return_value=unread):
+                row = floorfleet.evaluate(Path(td), remote=True)
+                self.assertEqual(row.state, state)
+                self.assertEqual(row.ruled_off, not unread)
+
+    def test_a_long_why_is_cut_with_its_length(self):
+        out = self._board(self._row({**self.DECL, "why": "z" * 5000}))
+        self.assertIn("(5000 characters)", out)
+        self.assertNotIn("z" * 400, out)
 
     def test_a_hostile_why_is_neutralised_on_the_way_in(self):
         with tempfile.TemporaryDirectory() as td:
             (Path(td) / floorfleet.CONFIG_PATH).write_text(json.dumps(
-                {"ci-off": {**self.DECL, "why": "off\x1b[2Jby ruling"}}))
+                {"ci-off": {**self.DECL, "why": "off\x1b[2Jby\u2028ruling"}}))
             info = floorfleet._read_declarations(
                 Path(td), floorfleet._read_local, "wired", "d")
         self.assertNotIn("\x1b", info.ci_off_detail)
+        self.assertNotIn("\u2028", info.ci_off_detail)
         self.assertEqual(info.ci_off, "ruled-off")
 
     # -- end to end: the file, the plane, the exit code ---------------------
@@ -2262,6 +2319,7 @@ class RuledOffTest(unittest.TestCase):
             with mock.patch.object(floorfleet, "_read_remote",
                                    side_effect=lambda c, rel: files.get(rel)), \
                  mock.patch.object(floorfleet, "read_run", side_effect=run), \
+                 mock.patch.object(floorfleet, "_floor_unread", return_value=False), \
                  mock.patch.object(floorfleet, "read_boundary",
                                    return_value=("green", "ok")), \
                  contextlib.redirect_stdout(out):

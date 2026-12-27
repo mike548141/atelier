@@ -45,3 +45,26 @@
       approve all four MODERATEs and the minors as counselled. Routing: a
       build session in atelier applies what he rules, then a fresh cold
       re-check before 2027-01-11.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SU1 SU2 SU3 SU6 SU7 SU8 —
+        in `tools/blockscan.py` and its README section: the text now says CI reads one
+        commit per push, so an edit in an earlier commit of the same push still lands
+        unreported (the verdict's second counsel; comparing against the push's base would
+        stop more and needs the workflow file); the `--check` report says a heading marked
+        `under mapped` is checked and only the others are unseen; `--warn` no longer ends a
+        run that exits 1 with "not blocking this build"; a subsection on one side only is
+        worded added or removed, and a removed one is told only the bullet can hold a
+        marker. No finding, date or exit code moved. Seven tests, two of which fail on the
+        old code (SU3, SU8); the rest close the gaps SU6 and SU7 name. Not built from SU8:
+        keying by heading level, which would report a level change that passes today.
+        Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SU9 SU15 — records only.
+        The 14 hits of 2026-11-09 reproduce; the 124 beside them names no commit set and
+        cannot be rebuilt (183 commits touched a mapped file before the change, 130 of them
+        with every mapped file on both sides, 77 of those free of a map error), so read it
+        as "14 hits, denominator not recorded"; noted on `320/810`. The landing was
+        2026-11-09 UTC: the changelog now carries the entry twice, under 2026-11-10 and
+        2026-11-09, and the later heading is the copy to drop.
+      - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): SU14 — the
+        probe before the first flip ran on 2026-12-27 and is recorded on `320/810`, with the
+        other four flips listed there, each needing its own. The headings under a mapped
+        section need no separate owner: a finding names the bullet that owns the heading.

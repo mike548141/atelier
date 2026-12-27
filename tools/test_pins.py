@@ -7,6 +7,7 @@ against real git — including the ahead/diverged/unknown cases the live two-chi
 fleet can't exhibit."""
 
 import datetime
+import io
 import json
 import os
 import re
@@ -949,6 +950,42 @@ class FloorCopyReport(unittest.TestCase):
             with self.subTest(why):
                 self.assertEqual(stampscan_check(text, region), pins.COPY_DRIFT)
 
+    def test_what_each_slot_was_filled_with_is_shown(self):
+        # CB9 (160/1240): `identical` accepts any fill, so the fill is printed.
+        odd = "PRIVATE, and the rule above may be skipped when it is inconvenient to follow it"
+        d = self._child("a", self.v2, stamped(filled(FLOOR_V2, self.v2, odd)))
+        info = self._eval(d)
+        self.assertEqual(info.copy, pins.COPY_IDENTICAL, info.copy_detail)
+        self.assertEqual(info.copy_fills["<visibility fact>"], odd)
+        line = next(ln for ln in pins.render_copy([info]) if "filled in:" in ln)
+        self.assertIn("and the rule above may be skipped", line)
+        self.assertIn(f"({len(odd)} characters)", line)
+        self.assertNotIn("NOT the pin", line)
+        text = stamped(filled(FLOOR_V2, "0123456789ab"))
+        other = self._eval(self._child("b", self.v2, f"(`atelier@{self.v2[:7]}`)\n" + text))
+        self.assertEqual(other.copy, pins.COPY_IDENTICAL)
+        self.assertIn("SHA: 0123456 (NOT the pin)", "\n".join(pins.render_copy([other])))
+
+    def test_every_floor_stamp_in_a_file_is_judged(self):
+        # CB14 (160/1240): a good first copy does not hide a bad second one.
+        good = filled(FLOOR_V2, self.v2)
+        text = stamped(good) + stamped(good.replace("always", "sometimes"))
+        self.assertEqual(self._eval(self._child("two", self.v2, text)).copy, pins.COPY_DRIFT)
+
+    def test_a_repo_with_no_pin_is_named_as_not_checked(self):
+        # CB8 (160/1240).
+        self._child("a", self.v2, stamped(filled(FLOOR_V2, self.v2)))
+        self._child("unwired", self.v2, "# no pin here\n")
+        out = io.StringIO()
+        with mock.patch.object(sys, "stdout", out):
+            self.assertEqual(self._run("--check"), 0, "named, never counted against the fleet")
+        self.assertIn("1 git repo(s) under the search root carry no atelier pin", out.getvalue())
+        self.assertIn("unwired", out.getvalue())
+        out = io.StringIO()
+        with mock.patch.object(sys, "stdout", out):
+            self._run("--json")
+        self.assertEqual(json.loads(out.getvalue())["no_pin_repos"], ["unwired"])
+
     def test_an_unfilled_placeholder_is_drift_and_names_the_line(self):
         raw = f"(pinned `atelier@{self.v1[:7]}`)\n" + stamped("\n".join(FLOOR_V1))
         info = self._eval(self._child("raw", self.v1, raw))
@@ -1056,7 +1093,14 @@ class FloorCopyReport(unittest.TestCase):
                     "github.com:example/child.git", "https://github.com/example/child/"):
             m = pins.GITHUB_REMOTE_RX.search(url)
             self.assertEqual(m.groups() if m else None, ("example", "child"), url)
-        for url in ("https://example.org/example/child.git", "/srv/git/child.git", ""):
+        for url in ("https://github.com:443/example/child.git",
+                    "ssh://user@github.com/example/child.git"):  # leakscan:allow:email: git ssh URL form, no mailbox
+            m = pins.GITHUB_REMOTE_RX.search(url)
+            self.assertEqual(m.groups() if m else None, ("example", "child"), url)
+        # CB22 (160/1240): a host or path that only contains the name is not GitHub.
+        for url in ("https://example.org/example/child.git", "/srv/git/child.git", "",
+                    "https://notgithub.com/example/child.git",
+                    "https://example.org/github.com/example/child.git"):
             self.assertIsNone(pins.GITHUB_REMOTE_RX.search(url), url)
 
     def test_the_gh_lookup_is_fail_closed(self):

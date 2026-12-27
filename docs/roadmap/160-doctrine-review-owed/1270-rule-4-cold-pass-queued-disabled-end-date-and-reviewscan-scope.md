@@ -48,3 +48,26 @@
       ruled; DE11 as its own item under `115/130`; DE12 is record only.
       Routing: a fix session in atelier once ruled; a re-pass only if he
       asks.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DE3 DE4 DE8 DE9 DE14 —
+        `tools/reviewscan.py`: a tree with nothing to check now says "not in scope" on its
+        coverage line too, with no alarm, and `--json` carries `in_scope`; a tree whose only
+        records are numbered says it read none of them, with the warning glyph; the staged
+        plane counts numbered records, and the clean output names any it did not read; one
+        named file counts itself, not its folder; the docstring no longer says every
+        numbered record is old. Both zero-record outputs are pinned whole. Exit codes did
+        not move. DE8's walk into `.git` and nested worktrees was already gone (`160/410`
+        LW1); the third directory walk stays, as cost only. Re-check owed, in a drain he
+        orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DE6 DE10 — `floorfleet`
+        keeps a malformed `review-by` and calls it unreadable, where it read "no end date",
+        and says when a reason is missing; the floor line marks an undated `disabled` check
+        🟡 as the board does, and drops a board number no child can resolve. Re-check owed,
+        in a drain he orders. DE10's third part, a `disabled` example in the adopter's
+        CONTRIBUTING template, is held: a child copies that text, so it waits for the
+        pin-bump batch.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DE13 — `320/800` marks the
+        lowering rule as his answer to an ask. The heading "Ruled 2026-11-09" in `GUARDS.md`
+        is left: its class is his to name.
+      - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): DE7 — refusing a reason
+        that is not a string, or an empty `review-by`, is a new config error for every
+        child, so it is a choice.

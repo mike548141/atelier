@@ -790,11 +790,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"against": args.against,
                                   "records": list(records),
                                   "net_line_loss": loss,
-                                  "in_scope": False, "findings": []}, indent=2))
+                                  "in_scope": False, "findings": [],
+                                  "coverage": report.coverage_dict(
+                                      0, 0, unit_key="items_checked",
+                                      in_scope=False)}, indent=2))
             else:
                 print(f"✓ harvestscan not in scope — this change sheds "
                       f"{loss} net line(s) from the records, under the "
                       f"{NET_BULK_DELETE_LINES}-line bulk-deletion gate.")
+                print(report.coverage_line(
+                    0, 0, unit="item(s) checked",
+                    not_in_scope="no bulk deletion from the records"))
             return 0
 
     cov: dict = {"files": 0, "items": 0}

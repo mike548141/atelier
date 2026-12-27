@@ -647,7 +647,8 @@ class CoverageLine(_Cli):
     def test_json_carries_the_same_coverage(self):
         rc, out = self.run_json("# T\n\nStamped 2026-07-23.")
         self.assertEqual({"files_opened": 1, "lines_read": 3,
-                          "scanned_nothing": False}, out["coverage"])
+                          "scanned_nothing": False, "in_scope": True},
+                         out["coverage"])
 
 
 class BlockingSetPinned(_Cli):

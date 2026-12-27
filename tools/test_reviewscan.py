@@ -358,9 +358,12 @@ class NotInScopeTest(unittest.TestCase):
             (d / "README.md").write_text("# index\n")
             r = self.run_tool("--root", s, s)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)  # unchanged
-            self.assertIn("not in scope", r.stdout)
+            # DE3 (160/1270): there was something to check, so this is the
+            # alarm and not "not in scope".
+            self.assertIn("⚠️ reviewscan read none of 2 decision record(s)", r.stdout)
+            self.assertNotIn("not in scope", r.stdout)
             self.assertNotIn("clean", r.stdout)
-            self.assertIn("2 numbered", r.stdout)
+            self.assertIn("scanned nothing", r.stdout)
 
     def test_empty_decisions_dir_is_not_in_scope_with_no_numbered_note(self):
         with tempfile.TemporaryDirectory() as s:
@@ -387,17 +390,45 @@ class NotInScopeTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("clean", r.stdout)
             self.assertNotIn("not in scope", r.stdout)
+            self.assertIn("not read: 1 numbered", r.stdout)
+
+    def test_the_staged_plane_counts_numbered_records_too(self):
+        # DE4 (160/1270): it reported a known zero over a staged numbered record.
+        import json
+        with tempfile.TemporaryDirectory() as s:
+            d = make_tree(Path(s))
+            (d / "0001-foo.md").write_text("x")
+            for a in (["init", "-q"], ["add", "-A"]):
+                subprocess.run(["git", "-C", s, *a], check=True, capture_output=True)
+            out = subprocess.run(
+                [sys.executable, str(TOOLS / "reviewscan.py"), "--staged", "--json"],
+                capture_output=True, text=True, cwd=s)
+            doc = json.loads(out.stdout)
+            self.assertEqual(1, doc["unread_numbered_records"], out.stderr)
+            self.assertTrue(doc["coverage"]["in_scope"])
+
+    def test_one_named_file_counts_itself_and_not_its_folder(self):
+        # DE8 (160/1270).
+        with tempfile.TemporaryDirectory() as s:
+            d = make_tree(Path(s))
+            for n in ("0001-a.md", "0002-b.md", "2026-07-22-1200-c.md"):
+                (d / n).write_text("x")
+            self.assertEqual(1, reviewscan.count_unread_numbered([d / "0001-a.md"]))
+            self.assertEqual(0, reviewscan.count_unread_numbered(
+                [d / "2026-07-22-1200-c.md"]))
 
     def test_coverage_line_counts_what_was_opened_and_warns_on_nothing(self):
         """115/130: the not-in-scope wording stays, and the run also says how
-        many files it opened, in words when there were none."""
+        many files it opened, and says there was nothing in scope when there
+        were none (GUARDS.md; DE3 of 160/1270)."""
         with tempfile.TemporaryDirectory() as s:
             make_tree(Path(s))
             r = self.run_tool("--root", s, s)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("coverage: 0 file(s) opened \u00b7 0 check(s) run",
                           r.stdout)
-            self.assertIn("scanned nothing", r.stdout)
+            self.assertIn("not in scope here", r.stdout)
+            self.assertNotIn("scanned nothing", r.stdout)
         with tempfile.TemporaryDirectory() as s:
             d = make_tree(Path(s))
             (d / "2026-07-22-1200-ok.md").write_text(
@@ -576,6 +607,20 @@ class HeaderWarningTest(unittest.TestCase):
         # The date sits under the NEXT field, not the status.
         self.assertEqual(["status"], self.kinds(
             "# T\n**Status:** BRIEF ONLY.\n**Tier:** 2026-11-10\n**Board:** a.md\n"))
+
+    def test_the_reader_is_even_about_wraps_plain_fields_and_fences(self):
+        # VH4 (160/1310): (a) a wrapped board value, (b) a plain next field,
+        # (c) a quoted example in a fence.
+        self.assertEqual([], self.kinds(
+            "# T\n**Board:**\n  docs/roadmap/a/b.md\n**Status:** 2026-11-10\n"))
+        for plain in ("Tier: checked 2026-11-10", "- Tier: 2026-11-10"):
+            with self.subTest(plain=plain):
+                self.assertEqual(["status"], self.kinds(
+                    f"# T\n**Status:** BRIEF ONLY.\n{plain}\n**Board:** a.md\n"))
+        self.assertEqual(["board"], self.kinds(
+            "# T\n```\n**Board:** a/b.md\n```\n**Status:** 2026-11-10\n"))
+        self.assertEqual(["docs/x.md"], reviewscan.board_values_of(
+            "# T\n**Board:**\ndocs/x.md\n"))
 
     def test_fields_below_the_first_section_heading_do_not_count(self):
         self.assertEqual(["board", "status"], self.kinds(

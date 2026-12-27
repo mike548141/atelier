@@ -464,12 +464,14 @@ class CoverageLineTest(Fixture):
         self.assertIn("  coverage: 2 tracked file(s) opened \u00b7 2 line(s) read",
                       out)
         self.assertNotIn("scanned nothing", out)
+        self.assertNotIn("not in scope here", out)   # 160/1380 VC7
         self.write("docs/other.md", MARKER_LINE)
         self.commit_all()
         code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
         self.assertEqual(code, 1, out)
         self.assertIn("unlisted-marker", out)
         self.assertIn("coverage: 3 tracked file(s) opened", out)
+        self.assertNotIn("not in scope here", out)
 
     def test_a_private_repo_says_not_in_scope_with_no_alarm(self):
         self.config("private")

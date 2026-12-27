@@ -596,7 +596,7 @@ class CoverageLineTest(RepoFixture):
         self.commit_all()
         code, out = self.run_main("--json", "--root", str(self.root), "docs")
         self.assertEqual({"files_opened": 1, "lines_read": 1,
-                          "scanned_nothing": False},
+                          "scanned_nothing": False, "in_scope": True},
                          json.loads(out)["coverage"])
 
 
