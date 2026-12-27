@@ -496,7 +496,7 @@ build's choice, `200/060`, `200/080`.)
   the rule it reaches, not only the file it finds: a pointer to a file that
   does not hold the rule passes a file-exists test (`pathscan`) and is still
   dangling, so the verdict's cross-reference line states the rule reached.
-  This line is the fullest statement; *What review is not* below and
+  This line is canonical, the fullest statement; *What review is not* below and
   `PROPAGATION.md` § *One statement, stamped copies* each hold a part of it.
   *~18, the second-largest class: e.g. `reach-rereview A4`,
   `review-independence I4`, `concurrency-flip CF2`.*
