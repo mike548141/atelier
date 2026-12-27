@@ -1,9 +1,10 @@
 # Cold pass — `ccarchive` encrypts the archive at rest, and the in-process reader every other tool opens it with (`160/2240`, for `210/020`)
 
-**Status: ACT 1 WRITTEN 2026-12-27 UTC — the reviewer's own findings (EAR1–EAR15) and method
-are below the divider; act 2 (the reconcile against the barred items and the held sibling) is
-not done. Verdict so far: Not ready to use (2 MAJOR, 3 MODERATE, 8 MINOR, 2 NIT).** Queued
-2026-12-20 UTC; approved for the drain and run on the review tier (Fable) 2026-12-27 UTC.
+**Status: VERDICT 2026-12-27 UTC — Not ready to use (for encrypting a real archive; sound to
+leave switched off): 2 MAJOR, 3 MODERATE, 9 MINOR, 3 NIT (EAR1–EAR17; EAR16 and EAR17 formed at
+reconcile). Both acts are below the divider; the findings wait on the principal's rulings
+(rule 3) and nothing is applied.** Queued 2026-12-20 UTC; approved for the drain and run on the
+review tier (Fable) 2026-12-27 UTC.
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, Opus 5.5, transcript
 `e558077c`; no session id was set in its environment), started by a fleet health sweep.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2240-ccarchive-encryption-at-rest.md`
@@ -376,8 +377,9 @@ beyond its title (this pass's pointer, `160/1240`, `160/2180` and `160/2200` inc
 beyond its first line: it carries the build's account, its bar answers and its list of what is
 left. Of `210/030` and `210/240`, read only the principal's words quoted above.
 
-The held sibling, `atelier--2026-12-20-1623-ccarchive-encryption-at-rest-cold.deferred.md`, is
-kept outside the tree and released to you once your findings are committed. The delta's own
+The held sibling, `atelier--2026-12-20-1623-ccarchive-encryption-at-rest-cold.deferred.md`, was
+kept outside the tree and released to the reviewer once its findings were committed; it is now
+folded below the verdict, verbatim (*Deferred sibling, folded below the verdict*). The delta's own
 comments, docstrings, man text, design § 15 and changelog lines carry the author's account of
 why; they are the delta, and reading the delta is never barred.
 
@@ -1029,3 +1031,710 @@ Tally: **2 MAJOR** (EAR1, EAR2), **3 MODERATE** (EAR3, EAR4, EAR5), **8 MINOR** 
 Risks: EAR5 (silent), EAR9 (security), EAR12 (silent); EAR15 is wording. Fixed before use on the
 reviewer's reading: EAR1, EAR2, and the security holes EAR3 and EAR6 before a second machine or
 an untrusted volume is involved; EAR4 before the suite is trusted as a gate.
+
+---
+
+# Verdict, act 2 — reconcile and final verdict (2026-12-27 UTC)
+
+**Final verdict: Not ready to use** as the way to encrypt a real archive, for EAR1 and EAR2.
+Nothing opened in act 2 moved an act-1 finding or its severity. The reconcile formed two more
+findings, EAR16 (MINOR) and EAR17 (NIT), and three additions to act-1 counsel, each marked.
+Act 1 above stands as committed (`2cfcc7c9`), unrevised.
+
+**Final tally:** 17 findings: **2 MAJOR** (EAR1, EAR2), **3 MODERATE** (EAR3, EAR4, EAR5),
+**9 MINOR** (EAR6–EAR13, EAR16), **3 NIT** (EAR14, EAR15, EAR17).
+
+## Provenance, act 2
+
+- Same reviewer, same session, same model (`claude-fable-5-2`); same orchestrator (`f96556b5`).
+  No other session contacted the reviewer. The worktree's HEAD moved to `2cfcc7c9` when act 1
+  landed; `git diff 180f133b 2cfcc7c9 -- instruments tools CHANGELOG.md` is empty, so the
+  subject did not change between the acts.
+- **The release message, verbatim**, the absolute path replaced by its placeholder and the text
+  re-wrapped:
+
+> Act 2 is released: act 1 is committed and landed on the mainline as 2cfcc7c9 (reviews: act 1
+> of the 160/2240 cold pass).
+> <HELD_COPY> = <HELD_COPY>
+> You may now read that one file, the held sibling, and open the items and records the brief's
+> *Deferred reading* section barred until phase 2. Do not edit or move the held copy; the
+> orchestrator folds it below the verdict after you finish. Do the act 2 reconcile the brief's
+> Process step 3 asks for, in full: for each question the sibling seeds, say whether your
+> findings already answer it, and add any finding it surfaces, marked as formed at reconcile.
+> Then write the final verdict (Sound / Sound with findings / Not ready to use), each finding's
+> class, the tally, and the provenance, all in <BRIEF>, and keep your review log at <REVIEW_LOG>
+> current. Do not fold the sibling's text in yourself; the orchestrator does that. Put this
+> release message into the verdict's provenance verbatim, with each absolute path replaced by
+> its named placeholder (<HELD_COPY>, <WORKTREE>, <REVIEW_LOG>, <SCRATCH>). Clear the scratch
+> worlds and throwaway keys under <SCRATCH> when you finish. End your reply with the exact line
+> ACT 2 SAVED.
+
+- No resume message was received in either act.
+- **Checked before any barred read:** `git cat-file -t 2cfcc7c9` is a commit, and the brief in
+  it is act 1 byte for byte (`git diff 2cfcc7c9 -- <BRIEF>`, 0 lines).
+- **Opened in act 2, in this order:** the pointer `160/2240`; `210/020` whole, with the build's
+  three bar answers; the message bodies of the seven delta commits and of `deaa348a`; the held
+  sibling (87 lines, whole); the heads of `160/1240`, `160/2180`, `160/2200`; findings CB1–CB4
+  and the finding index of the earlier verdict on the rollback check
+  (`2026-11-14-0052-floor-bars-copy-report-rollback-membership-cold.md`); the lines of the
+  hardening verdict (`2026-10-16-1550-ccarchive-hardening-cold.md`) that mention encryption, an
+  older version, a second machine or the resolved path; the heads of `210/030` and `210/240`;
+  the direction lines of `990/1540`; the two session files that name this build or this brief.
+  The other earlier `ccarchive` verdicts were not opened: their file names show subjects this
+  delta does not touch (the preserve ADR, the pool speed-up, the pulled heal, the archive cut).
+- **A correction to the log:** one time stamp in the running log was written without reading
+  the clock; the log says which, and carries the true one.
+
+## Reconcile against the held sibling
+
+**Its runs.** The brief-writer's tallies agree with act 1's wherever both ran, and it met the
+same unstable test 3 (stand-in 31 of 32 once; alone with the real `age`, 7 of 7 failed) without
+tracing it. EAR4 is the trace: one line of `cctranscript --search` carries the sweep's duration,
+"0.0 s" against "0.1 s". Its own field-by-field compare saw no difference in two runs because
+the two durations happened to round alike; the test fails whenever they do not. It is timing,
+not the working directory and not `deepEqual`. Its note that the instrument step does not run in
+CI while an earlier step is red is outside the delta and bears on EAR4 and EAR12: on those days
+this file gated nothing.
+
+**Its nine seeded questions.**
+
+1. *Per-file proof uses only this machine's key.* Confirmed, and not answered by act 1, whose A3
+   row rested on the spare opening eight files a sound `age` had written. **Formed at reconcile:
+   EAR16**, below.
+2. *Readers prefer a plain twin.* Answered by EAR10: yes, with no warning, at an equal or a
+   newer time; the man pages are silent on it. `ccclose` was not probed (its lines are
+   `160/2180`'s); it finds a session through the same `findSessionLog`.
+3. *Which `age` runs.* Answered in act 1's A5 row and the log: the note's recorded binary beats
+   `PATH`; a note naming a binary that is gone falls through to `PATH` and the fixed folders
+   without a word; nothing re-checks the recorded binary's owner or mode at run time. Not
+   raised: whoever can place a binary in those folders can already read the live store, and
+   `seal` refuses output that is not the right shape and length.
+4. *The CI stand-in is built on the reader.* Answered by EAR12 and the mutation table: CI proves
+   the reader against two committed files the real `age` made and against hand-built wrong
+   files, and proves this tool's handling of a writer; it proves nothing about the real
+   program.
+5. *The note and the two-spelling weakness.* Answered by EAR3, found independently and shown.
+   **Added at reconcile:** § 15's table says the rollback record is "Unchanged"; since
+   `deaa348a` it is kept under two ids, so that row is stale (V5), and the note beside it in the
+   same row is the surface that was left behind.
+6. *A machine with no note, and an added recipient.* Answered by EAR6 in kind. **Added at
+   reconcile:** an added recipient cannot be forged, because the index is signed; what can be
+   replayed is an older signed index, and that includes one naming an earlier set of
+   recipients, so a key the operator has since dropped comes back on a machine with no note (or
+   with its note orphaned, EAR3). The identity-file signal counselled under EAR3 does not cover
+   that case; keying the note both ways and running set-up on each machine do.
+7. *`age-keygen -o` and an existing file.* Confirmed by probe in act 2: the installed
+   `age-keygen` exits 1 on an existing file and leaves it unchanged, and makes a new file mode
+   600 under umask 000. A file that appears between the existence check and the write is
+   therefore refused, not replaced. Holds.
+8. *Plaintext left behind, named by the build.* Not answered by act 1. **Formed at reconcile:
+   EAR17**, below.
+9. *The item's own worst failure and its four named gaps.* A lost key: met by the second key,
+   the set-up proof and the drill; EAR16 is what remains. A synced folder that evicts files:
+   exercised only through the simulate seam, here and in the suite; no probe ran on a real
+   synced folder (NOT RUN, as the brief rules), and EAR2's counsel gains a clause for it, below.
+   A second machine on the older version: EAR1, shown. A power cut between rename and index:
+   the kill at that instant holds (A7); a real power cut was NOT RUN.
+
+## Reconcile against the barred items and the earlier verdicts
+
+- **The pointer and `210/020`.** The delta named by the pointer is the delta reviewed. The bar
+  answer's worst failure names the conversion; the removal that fails is the later sweep (EAR2).
+- **The commit bodies.** `95f56c86` says "the index is now saved before a leftover copy is
+  removed, always": true of the code, and no test reds when it is not (EAR11, mutants M5 and
+  M5b). The same body says every condition the design set has a test; condition 11's "`--help`
+  states the posture" has none (EAR13). `6cea05bf` records that `main` went red at `cc620409`
+  where no `age` was installed, which is EAR12's ground seen from the other side.
+- **CB1 (`160/1240`), and EAR3.** CB1 was the same move against the rollback record, rated
+  MAJOR there because it needed no act of the operator's. EAR3 needs his
+  `--rekey --accept-unverified`, so MODERATE stands. CB4 of that pass bears on it: the key roll
+  is the only clear the tool offers for a rollback, a sync fault included, so the act EAR3
+  needs is the documented one.
+- **CB3, and EAR1.** CB3's counsel, not yet built, is to tag the signed message. A tagged
+  signature is a form the earlier versions cannot verify, so one change could answer CB3 and
+  give EAR1 its gate. **Added at reconcile** to EAR1's counsel.
+- **`990/1540`, and EAR5.** The record of the direction reads "a loud opt-out, never a silent
+  default". That is the session's wording, not a quotation, and it is the reading EAR5 takes.
+- **The hardening verdict.** It set encryption aside as a non-goal, "planned, not built"; the
+  man page line that said so is the one EAR13 finds still standing.
+
+## Findings formed at reconcile
+
+### EAR16 — MINOR — the conversion proves each file with this machine's key only
+
+**Formed at reconcile** (seeded question 1). **Class: issue** by a constructed case; irreversible
+and silent in kind. Minor because it needs a writer that misbehaves in one particular way.
+
+- **Evidence.** Set-up with a spare; then `--encrypt-archive --apply` under an `age` that wraps
+  each file for this machine's key and for a stranger's, not for the spare (the same number of
+  stanzas, so `seal`'s check passes): exit 0, "6 file(s) encrypted, each proved to open to the
+  same bytes before its old copy was removed", no plain copy left. The local key opens all six;
+  the spare opens none. `--verify --deep` with the local key: exit 0. The same with
+  `CCARCHIVE_IDENTITY=<the spare>`: exit 1, "LOCKED 6 encrypted files".
+- **What it means.** The spare is proved once, on a sample, at set-up. Whether it opens any
+  given file is never checked before that file's plain copy goes, and cannot be without the
+  spare's identity. The check exists and works (`--verify --deep` under the spare); nothing
+  runs it, asks for it or orders it before the conversion.
+- **Criterion.** A3: every removed plain copy has an encrypted copy that opens with "each key a
+  restore may depend on, the break-glass key alone included".
+- **Counselled fix.** Have the conversion's preview and the man page's *What is already there*
+  say that each file is proved with the identity on this machine, and give the one command that
+  proves the spare over everything already encrypted, to be run before `--apply` and again
+  after it. `210/020`'s own list has that order (the drill, then the conversion); the man page
+  does not.
+
+### EAR17 — NIT — what stays readable after conversion is said in the man page and the design only
+
+**Formed at reconcile** (seeded question 8). **Class: risk.**
+
+The man page says once (line 1102) that a synced folder may keep the removed plain copies for
+weeks; § 15 says that `ccrepo`'s ledger holds token counts and folder names in plaintext on this
+machine, and the man page does not mention the ledger at all. The conversion's report and the
+posture line ("✓ encryption on …, 0 plaintext") carry neither. Act 1 checked the ledger and
+found no transcript text in it. Counsel: one line in the `--apply` report when plain copies were
+removed from a destination, pointing at the service's deleted files; one sentence in the man
+page's *What changes* naming the ledger among what is not hidden.
+
+## Additions to act-1 counsel, formed at reconcile
+
+- **EAR1:** the gate can be the tagged signature CB3 already asks for (above).
+- **EAR2:** the named file may be evicted. The check counselled there must not download it:
+  where the named file is not on this disk, remove nothing and report the pair as not checked.
+- **EAR3:** correct § 15's "Unchanged" row when the note is keyed both ways.
+
+## Final verdict, each finding's class, and what follows
+
+**Not ready to use** for encrypting a real archive. **Sound to leave in the tree switched
+off**, which is where it is.
+
+| | Severity | Class | Fixed before use? (the reviewer's reading; his to rule) |
+|---|---|---|---|
+| EAR1 | MAJOR | issue; security hole in kind | yes |
+| EAR2 | MAJOR | issue; irreversible in kind | yes |
+| EAR3 | MODERATE | issue; security hole in kind | yes, as a security hole |
+| EAR4 | MODERATE | issue | yes, before the suite is relied on as a gate |
+| EAR5 | MODERATE | risk; silent in kind | a ruling on the default, not a fix |
+| EAR6 | MINOR | issue; security hole in kind | before a second machine writes |
+| EAR7 | MINOR | issue | yes |
+| EAR8 | MINOR | issue; security | yes |
+| EAR9 | MINOR | risk; security | his call; cheap |
+| EAR10 | MINOR | issue | his call |
+| EAR11 | MINOR | issue; silent in kind | with EAR2's fix |
+| EAR12 | MINOR | risk; silent in kind | his call |
+| EAR13 | MINOR | issue | yes |
+| EAR14 | NIT | issue; grows with use | before anything reads the field |
+| EAR15 | NIT | wording | at leisure |
+| EAR16 | MINOR | issue; irreversible and silent in kind | before a real conversion |
+| EAR17 | NIT | risk | at leisure |
+
+**A re-check of fixes is owed** on the house rule: this pass returned MAJORs of a kind fixed
+before use (EAR1, EAR2). One pass, scoped to the fixes.
+
+**Follow-up checklist.**
+
+- [ ] EAR1: a gate older writers cannot pass; a plain-words stop in this version; the schedule
+      check at set-up; the man page; a test with the previous release.
+- [ ] EAR2: verify the named file before any removal, evicted files left alone; say what was
+      removed; the planted-pair test.
+- [ ] EAR3, EAR6: the note keyed both ways; the identity-file signal; set-up on each machine.
+- [ ] EAR4: take the duration out of the compared output.
+- [ ] EAR5: the principal's ruling on the default.
+- [ ] EAR7: count every plain mirror the index does not name.
+- [ ] EAR8: never echo a rejected key argument.
+- [ ] EAR9, EAR10: check the two notes in `--verify`; a reader's line for two spellings.
+- [ ] EAR11, EAR12: the kill seam inside `persist`; the real `age` in CI, or the limit stated.
+- [ ] EAR13, EAR14, EAR15, EAR17: the man page, the pinned assertion, the JSON field, the
+      comment, the two caveats.
+- [ ] EAR16: the spare's proof before and after a conversion, in the preview and the man page.
+
+**NOT DONE:** nothing the brief or `REVIEW.md` asks for was left out of either act. The checks
+that could not be run are named NOT RUN in act 1 with their reasons (the real archive, a
+schedule, a full disk, a real power cut, a file system without modes). One more is named here:
+a real synced folder. Eviction was exercised through the simulate seam only, because no probe
+may touch a real synced destination; it would have shown whether a truly evicted file behaves
+as the seam says.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's `.deferred.md` sibling, verbatim, as the brief-writer wrote it. The
+orchestrator (headless session `f96556b5`, started by drain session
+`6c31d9bd-5900-4cce-9a86-bbf09fc0defb`; off-tier, forms no finding) held it user-local, outside
+the repo and every worktree, while the pass ran; it was never committed. It was released to the
+reviewer only after act 1 was committed and landed (`2cfcc7c9`), and is folded here at the close
+so the questions and facts the reconcile answers sit beside it. Nothing in it is a finding; the
+verdict and reconcile above are the reviewer's.
+
+# Held back — cold pass on `ccarchive` encryption at rest (`160/2240`)
+
+Sibling of `docs/reviews/2026-12-20-1623-ccarchive-encryption-at-rest-cold.md`. Released to the
+reviewer only after its phase-1 findings are committed. Written by the brief-writer (Opus 5.5,
+transcript `e558077c`), started by `5ec7b52c`. Off-tier: these are a brief-writer's notes and
+seeded questions, not findings and not severities.
+
+## 1. The brief-writer's runs (2026-12-20 UTC, HEAD `fd2aa3fa`, worktree root unless noted)
+
+Node v24.18.0, `age` v1.3.1 at `~/.local/bin`, Python 3.14.6; load average about 10 on 12 cores.
+
+| Line | Result |
+|---|---|
+| `ccage.test.js` | 13 tests, 13 pass, 0 skipped (real `age` present, so the `needsAge` tests ran) |
+| `ccarchive.encryption.test.js` (real `age`) | 32 tests, 32 pass, ~57 s |
+| same, `CCARCHIVE_TEST_STANDIN=1` | **32 tests, 31 pass, 1 fail**: `3: ccrepo and cctranscript give the same answer, to the byte, over an encrypted archive, with no age on the machine` (a deepEqual of the plain and encrypted outputs), ~94 s |
+| `ccstore.test.js` | 21 / 21 |
+| `ccrepo.test.js` | 102 / 102 |
+| `cctranscript.test.js` | 122 / 122 |
+| `ccarchive.test.js` | 236 / 236, ~109 s |
+| `checklist.py` with the seven commits | exit 0; the brief's A1–A10 picked up |
+
+**Test 3 is not stable on this machine.** Re-run alone with `--test-name-pattern='^3: ccrepo'`:
+stand-in mode 2 of 2 passed; real-`age` mode from the worktree root **failed 7 of 7**; the same
+from `instruments/` as the working directory passed once; inside the full file with real `age`
+it passed. A scratch copy of the test with the assertion replaced by a field-by-field string
+compare (every field of every one of the six asks: status, stdout, stderr) printed **no
+difference** in two runs (cwd scratch, cwd worktree root), yet the original assertion failed in
+the same conditions. Not traced. Questions: what differs (the assertion output was truncated
+inside the `ccrepo` table); is it load, timing (mtimes, `Date`), the working directory, or
+`deepEqual` on something the string compare normalises; and does claim 3 (byte-identical
+output) hold, or does the test only hold it sometimes?
+
+**CI at the time of writing.** `main` was red from 2026-12-20 ~11:44 UTC onward in the *tool
+test suite* step (`test_session_close_single_source` and an anchors test), unrelated to this
+delta; the last green run was at `84ded72b` (2026-12-20 11:44 UTC), which ran the instrument
+suite, so the stand-in mode of test 3 passed in CI there. While the tool suite is red, the
+instrument suite step does not run in CI.
+
+## 2. Seeded questions (the brief-writer's reading; each for the reviewer to confirm or damage)
+
+1. **Per-file proof uses only this machine's key.** In `convertArchive`, `ids` is
+   `age.loadIdentities()` (the default identity path), and `opens()` decrypts the new copy with
+   those ids before the plain copy goes. The break-glass key is proved once, on a sample, at
+   set-up. Is a file whose stanza for the spare key is bad (a misbehaving `age`, a recipient list
+   that changed between set-up and conversion) caught anywhere before its plain copy is removed?
+   `seal` checks the X25519 stanza count and the length, not which recipients.
+2. **Readers prefer a plain twin.** `ccstore.oneMirrorEach` keeps the newer of `.gz` and
+   `.gz.age`, and the plain one at equal times; `findSessionLog` takes the newest by mtime.
+   Readers do not consult the signed index. Can a writer to the folder plant a newer plain `.gz`
+   beside a `.gz.age` and have `ccrepo`/`cctranscript`/`ccclose` read it with no warning? Is that
+   inside the man page's stated trust model or outside it?
+3. **Which `age` runs.** `findAge` tries `$CCARCHIVE_AGE`, then the binary recorded in the note,
+   then each `PATH` entry, then fixed folders. Is the note's recorded path checked again at run
+   time (owner, mode), and could an earlier `PATH` entry or a stale note path give a scheduled run
+   a different binary than set-up proved?
+4. **The CI stand-in is built on the reader.** `fixtures/age/stand-in.js` encrypts with
+   `node:crypto` and the reader's own `bech32Encode`; in CI the reader then opens what the
+   stand-in made. The `needsAge` tests that hold the two to the real `age` skip in CI. What,
+   exactly, does CI prove about the reader and about `seal`?
+5. **§ 15 says the rollback record is "Unchanged"**, but `deaa348a` (a later repair under
+   `160/1240`) now keeps it under two ids. Does the encryption's private note
+   (`<destId>.encryption`) have the same two-spelling weakness that repair fixed for the rollback
+   record (a destination re-pointed through a link on the volume, so `destId` changes and no note
+   is found, and the run adopts whatever the index now says as a fresh note)?
+6. **A machine with no note writes one on its first run** (`runPosture`: "A machine that has not
+   kept the note … keeps it now"). Combined with question 5, is there a path where an attacker's
+   changed `policy` (an added recipient) is adopted silently?
+7. **`age-keygen -o` and an existing file.** `mintIdentity` relies on `age-keygen` refusing to
+   write over an existing file; set-up only mints when no file is there (`identityFor`). Confirm
+   the installed `age-keygen` behaviour, and whether there is a window between the existence check
+   and the write.
+8. **Plaintext left behind, named by the build.** § 15 *Still open* names `ccrepo`'s ledger
+   (`~/.claude/ccrepo-rollup.json`) as holding token counts and folder names in the clear; the
+   man page says a synced folder may keep plain copies for weeks after conversion. Are both said
+   wherever a person decides to rely on the archive being encrypted (`--verify`'s posture line,
+   the conversion's report)?
+9. **The item's own worst failure** (from the build's bar answers, barred until now): *"the
+   conversion removes a plain copy whose encrypted one cannot be opened later, and the only
+   record of those sessions is gone for good"*, and the floor misses it because *"the tests run
+   on made-up stores on one disk with keys present; a lost key, a synced folder that evicts
+   files, a second machine on the older version and a power cut between rename and index are
+   not in them"*. Do the reviewer's findings address each of the four named gaps?
+
+## 3. What is not held back
+
+Nothing else. Every claim, standard and assumption the brief-writer extracted is in the brief.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, appended verbatim by the orchestrator at the fold; no form-only fix
+was needed. The file it was kept in, outside the repo, is deleted.
+
+# Review log — atelier:160/2240, cold pass on ccarchive encryption at rest
+
+Reviewer: Fable 5.2 (model id claude-fable-5-2, as the harness states it). Paths are written with
+placeholders: <WORKTREE>, <SCRATCH>, <REVIEW_LOG>.
+
+## Start-up (2026-12-27 UTC)
+
+- 16:12Z `uptime`: load averages 8.83 10.16 12.75. Suites run under `nice -n 10`, one at a time.
+- No log for this pass existed at <REVIEW_LOG> before this file was created (`ls` of the log
+  directory showed four other passes' logs, none for 160/2240; none opened).
+- Read <BRIEF> whole (407 lines) and `docs/method/REVIEW.md` whole (1140 lines).
+- Skipped the session-log step of the repo's read order (rule 2).
+- `git -C <WORKTREE> rev-parse HEAD` -> 180f133be3f3e0367dda89162963e00c49b92628 (pinned).
+- `git merge-base --is-ancestor <c> HEAD` for 3ceef0da da7c3036 85eec443 95f56c86 d2c36bee
+  cc620409 6cea05bf: all exit=0.
+- Tools: node v24.18.0, age v1.3.1 (`age --version`), Python 3.14.6.
+
+## Reading (act 1)
+
+- Later commits on the brief's delta paths, `git log --oneline 6cea05bf..HEAD -- <the eleven paths>`:
+  `deaa348a` (named by the brief) and `a4a8bf0c` (`ccarchive: rewrap a man page line the CI lint
+  refuses`, man page only). Both read body-free with `coldsweep --commit`.
+- Each delta commit read body-free: `python3 tools/coldsweep.py --root <WORKTREE> --commit <c>` for
+  3ceef0da da7c3036 85eec443 95f56c86 d2c36bee 6cea05bf (all exit 0; board files left out by the
+  tool's default; no `--path`, no `--include-barred`).
+- Read whole at HEAD: `instruments/ccage.js` (356 lines), `instruments/ccage.test.js` (188),
+  `instruments/fixtures/age/stand-in.js` (62), `instruments/ccstore.js` (481),
+  `instruments/ccarchive` (all 3693 lines, not only the delta's), `instruments/ccarchive.encryption.test.js`
+  (689), `instruments/ccarchive.encryption.design.md` (588, §§ 1-15), man page ENCRYPTION section
+  (`man/ccarchive.1` lines 1001-1130) plus its SYNOPSIS, DESIGN, OPTIONS, ENVIRONMENT, FILES,
+  EXAMPLES and EXIT STATUS encryption lines.
+- `git blame -s HEAD -- instruments/ccarchive`: 682 lines 85eec443, 38 lines 95f56c86, 32 lines
+  deaa348a; the rest pre-delta hardening.
+
+## Re-run lines (act 1)
+
+- `nice -n 10 node --test --test-concurrency=1 instruments/ccage.test.js` -> 13 tests, 13 pass,
+  0 skipped (age present, so the two `needsAge` tests ran).
+- End-to-end file, real age (`the real one: ~/.local/bin/age`), three runs in the worktree:
+  run 1: 32 tests, 31 pass, 1 FAIL, exit 1; run 2: 31 pass, 1 FAIL, exit 1; run 3: 32 pass, exit 0.
+  The failing test both times: `3: ccrepo and cctranscript give the same answer, to the byte ...`
+  (test file line 638).
+- Cause found by running a scratch copy of `instruments/` with that test patched to dump both
+  outputs on a mismatch (3 more runs: pass, FAIL, FAIL). Both dumps differ in one line only, the
+  last line of `cctranscript --from-archive --search "ask 1" --all` stdout:
+  plain `... 2 of 2 sessions swept in 0.0 s`, encrypted `... swept in 0.1 s`. A wall-clock
+  duration is inside the output the test compares byte for byte. Candidate finding (test defect;
+  the DONE-condition-3 test reds on timing, 4 of 6 runs here at load ~10).
+- End-to-end file, `CCARCHIVE_TEST_STANDIN=1`, three runs: run 1: 31 pass, 1 FAIL (the same test 3),
+  exit 1; run 2: 32 pass, exit 0; run 3: 32 pass, exit 0. Durations 110-142 s. Its diagnostic
+  reads "THE STAND-IN, because the age program is not installed here" though age is installed and
+  the stand-in was asked for by the variable (wording only).
+- No `NOT CHECKED HERE` diagnostic in any of the six runs: the missing-age half of the
+  "age missing or failing" test did run on this machine (age is not in a folder the tool always
+  looks in under the test's made-up HOME).
+- `instruments/ccstore.test.js` 21/21 exit 0; `ccrepo.test.js` 102/102 exit 0;
+  `cctranscript.test.js` 122/122 exit 0; `ccarchive.test.js` 236/236 exit 0 (154 s).
+- `python3 tools/checklist.py --root . --brief <BRIEF> --commit ...` exit 0: 7 shared lines, 0 local,
+  4 sections from the brief. Worked through below.
+
+## A1 — the reader against the reference (act 1)
+
+- CCTV vectors: `git clone --depth 1 https://github.com/C2SP/CCTV` into <SCRATCH>/cctv (a read),
+  at b88c4b206254; `age/testdata` holds 147 vectors. Runner <SCRATCH>/harness/p-cctv.js parses
+  each vector's header, inflates `compressed: zlib`, and runs `ccage.decrypt` and
+  `age -d -i` (v1.3.1) on the same bytes.
+  Result: 66 apply (X25519 identity, binary, no passphrase); skipped 37 armoured, 25 passphrase,
+  18 whose identity is not X25519, 1 with no identity. Of the 66: 14 expect success, all opened
+  with the vector's payload sha256; 52 expect failure, all refused, each with an AgeError.
+  Two refused under another class: `stream_no_nonce` and `stream_short_nonce` (vector: header
+  failure; ccage: EAGEPAYLOAD "it ends before the contents begin": the reader treats the 16-byte
+  payload nonce as contents, the vector as header). `age -d` agreed with ccage on all 66. None of
+  the 81 skipped vectors opened with a throwaway key. Claim 9's "66 ... two under a different
+  error class" reproduces exactly.
+- Differential fuzz, <SCRATCH>/harness/p-fuzz.js, 2552 inputs, each run through `ccage.decrypt`
+  and `age -d -i` and compared on open/refuse and on output bytes: 2128 header mutants of a file
+  the real age made for two recipients (every one of its 266 header bytes: two bit flips, a
+  delete, five one-byte inserts), 36 hand-built headers with a true MAC, 386 payload cuts, flips
+  and additions on a three-part file. Result: no input that ccage opened and age refused; no
+  differing output; no throw that was not an AgeError. Four inputs age OPENED and ccage refused
+  (EAGEHEADER): a scrypt stanza beside ours (in front, and after), and a malformed X25519 stanza
+  placed AFTER ours (two arguments; a 33-byte body). All four are hand-built; `age` writes none.
+  So A1's "exactly" is false in the safe direction only. Candidate NIT: ccage.js's header comment
+  (lines 15-17) says a file carrying a passphrase stanza beside ours "is read by that stanza";
+  the code (line 220) and the test (ccage.test.js line 76) refuse it.
+
+## Probes, batch 1 (<SCRATCH>/harness/world.js + p-batch1.js; every instrument run under a scratch
+## HOME, CLAUDE_CONFIG_DIR, CCARCHIVE_DEST, CCARCHIVE_KEYFILE, CCARCHIVE_IDENTITY,
+## CCARCHIVE_SCHEDULER_LOG and TMPDIR; real age v1.3.1 by symlink in the world's own bin)
+
+- A2a: set-up, run, then a shortened note (version), a rewritten transcript (anomaly), a grown
+  log; run exit 1 (the anomaly). Every mirror ends .gz.age; files outside the live store that
+  hold the marker raw or after gunzip: none (whole world walked: archive, tmp, state, sched log).
+- A2d: `ccrepo --from-archive` with its ledger on, `cctranscript --search` and `--list`: no file
+  holds the marker afterwards. The ledger (`.claude/ccrepo-rollup.json`, 65 KB, mode 644) holds
+  no marker and no working-directory path. NOT RAISED.
+- A2b: an age that is killed after 1000 bytes, one that writes 300 bytes of a real file, one that
+  echoes its input: each run exit 2, 0 mirrors, 0 temp files left, no marker anywhere. NOT RAISED.
+- A3a: plain archive with a version and an anomaly, set-up, `--encrypt-archive --apply` exit 0,
+  8 files; `age -d -i <spare alone>` (the binary, not ccage) opens all 8. Holds.
+- A3b (ISSUE, shown): convert; flip one byte of S2.gz.age keeping its size and time; put the
+  original S2.gz back beside it with its old time (as from a backup). Ordinary run: exit 0,
+  setAside [], nothing under _untrusted/, and S2.gz is GONE. `--verify` then: 1 mismatched (S2).
+  The only copy of S2 that opened was removed without a word. Path: sweepSecondCopies
+  (ccarchive line 2384-2386) removes a second copy when the entry has `replaces`, the named file
+  merely exists (lexists) and the second copy's text hashes to `replaces`; the named file's own
+  bytes are never checked.
+- A3c (ISSUE, shown): a plain `<uuid>.jsonl.gz` the index does not name, in a project folder,
+  through `--encrypt-archive --apply`: exit 0 and "✓ encryption on (2 recipients): 6 files
+  encrypted, 0 plaintext", with the plain file still there holding the marker. `--verify`: exit 1
+  UNMANIFESTED, yet its posture line also reads "0 plaintext". postureCounts counts the index's
+  entries and unindexed files under the three reserved folders only (lines 2135-2150).
+- A4: a plain twin planted beside S2.gz.age, with other text: at an equal time and at a newer
+  time `cctranscript --from-archive 22222222 --full` shows the planted text, exit 0, empty stderr;
+  `ccrepo` exit 0, no warning. At an older time the encrypted one is read. `--verify` exit 1
+  (UNMANIFESTED ...jsonl.gz); an ordinary run exit 1 and sets it aside (second-copy).
+  So: readers do not resist it; a run and --verify do.
+- A4: HOW-TO-DECRYPT.txt replaced by a hostile command line and RECIPIENTS by another key: run
+  exit 0, `--verify` exit 0, `--verify --deep` exit 0, neither file named in any output, both
+  still as edited. Only `--encrypt-setup` rewrites them. Candidate finding.
+- A5 (ISSUE, shown): `--encrypt-setup --recipient <a throwaway SECRET key>`: exit 2 and the
+  refusal quotes the whole value back on stderr; with `--json` also on stdout
+  (ccarchive line 2276, `JSON.stringify(bad)`).
+- A5: identity as a dangling symlink into the archive: exit 2, "age-keygen could not make an
+  identity" (the tool's own in-archive check did not fire; age-keygen's exclusive create did);
+  under a folder symlinked to the archive: refused "inside the archive"; a relative
+  --break-glass path climbing into the archive: refused; under a symlink into a git work tree:
+  refused. No identity existed in the archive or the repo afterwards. NOT RAISED.
+- A5: identity file with comments and two keys: set-up exit 0; CRLF: exit 0; no final newline:
+  exit 0; a lower-case key: exit 2 "did not open with ..." (ccage reads it, age does not, so the
+  proof stops it). No output held a key. NOT RAISED beyond the note under A1.
+- Seen in passing: `--encrypt-setup --json` prints `recipients` as a number: `...counts` is
+  spread after `recipients` (line 2315-2316) and postureCounts has a `recipients` count.
+
+## Probes, batch 2 (p-batch2.js)
+
+- A8 (ISSUE, shown): `git archive 3ceef0da^ instruments/ccarchive instruments/ccstore.js
+  instruments/ccfiles.js | tar -x` into <SCRATCH>/old (tree export, no message), run against a
+  scratch archive that was set up and written encrypted (6 .gz.age, policy age).
+  OLD `--verify`: exit 1, "7 in manifest, 0 verified, 7 missing" (it counts `policy` as a file).
+  OLD run with nothing changed in the live store: exit 0, empty stderr, "6 archived"; the archive
+  now holds 6 plain .gz BESIDE the 6 .gz.age; the marker is readable in 6 archive files; the index
+  is re-signed with 0 of 7 entries carrying cipherSha256; `policy` is kept. The .gz.age files are
+  untouched byte for byte (that half of A8 holds).
+  NEW run next: exit 1; it moves all six ENCRYPTED files to _untrusted/ as `second-copy` and keeps
+  the six PLAIN ones as the archive's copies; report: policy age, encrypted 0, plaintext 6.
+  NEW run again: exit 0, archived 0, plaintext 6. NEW `--verify`: exit 0, "⚠ encryption on
+  (2 recipients): 0 files encrypted, 6 files still PLAINTEXT".
+  Man page (ENCRYPTION, Turning it on) says only: an older ccarchive "would put plain copies
+  beside them". Nothing in the tool stops the older one; nothing says the encrypted copies are
+  then the ones set aside.
+- A6 (ISSUE, shown): plain archive, keep its signed pair; set up; grow; run. Put the older pair
+  back and grow S2.
+  Folder untouched: run exit 2 (rolled back); `--rekey --accept-unverified` exit 0; next run
+  exit 2 "this machine set this archive's encryption ... its index now says something else";
+  nothing written in plaintext. Claim 5 holds here.
+  Folder renamed and a symlink left at its old name, same steps: run exit 2 (rolled back: the
+  rollback record is keyed by the named path since deaa348a); `--rekey --accept-unverified` exit 0;
+  next run: "this archive is NOT encrypted; set it up with ..." and S2's new text is in the
+  archive in PLAINTEXT. The note is keyed by the resolved path alone (encryptionNotePath ->
+  destId -> realpathNearest, lines 2117 and 1222), so it is not found.
+- A6b (risk, shown): a second machine (the signing key copied, no state folder) meeting the older
+  pre-encryption pair on its first real run: exit 1, one stderr line "NOT encrypted", new text
+  written in PLAINTEXT. With the true index a dry run is clean. The note guards only a machine
+  that already has one.
+- Binary choice: the note holds encryption, recipients, since, ageBin; mode 600 in a 700 folder; no
+  secret. Note names a missing age, age on PATH: run exit 0. Another `age` first on PATH while
+  the note names the set-up one: the PATH one did not run. `$CCARCHIVE_AGE` naming it: it ran.
+  Set-up takes the first on PATH and records it. As the man page's ENVIRONMENT says. NOT RAISED.
+- Edges: sources of 0 bytes, of gzip exactly 65536 bytes (payload 65552 after the nonce), of gzip
+  exactly 131072 (payload 131104) and a small one: run exit 0, `--verify --deep` exit 0 4/4,
+  `age -d` opens each, `cctranscript --list` and `ccrepo` exit 0 with no gap line, `--restore`
+  to a fresh folder gives the same bytes for all four. NOT RAISED.
+
+## Probes, batch 3 (p-batch3.js)
+
+- A7, an ordinary run SIGKILLed at 14 random instants (150-1950 ms; 7 landed mid-run) over 45
+  sessions and 6 notes, with growth and shortened notes added between tries, checkpoint every 7:
+  after every stop, files holding plaintext 0, mirrors that do not open 0, index state always
+  verified. Finishing run with NO identity on the machine: exit 0, nothing set aside, no journal
+  record rejected. Then `--verify --deep` exit 0 and every live file's archived copy opens to
+  the live bytes. Holds.
+- A7, `--encrypt-archive --apply` killed at 12 random instants (59 files incl. versions, an
+  anomaly, an _untrusted stray; 3 landed mid-conversion) and `--decrypt-archive --apply`
+  (58 files, 6 landed), an ordinary run in the middle of each: index entries with no copy that
+  opens to the recorded text, summed over every stop: 0; index verified after every stop;
+  finishing exits 0, verify exits 0, no file left in the old spelling, no temp left. Holds.
+- A7, `--encrypt-setup --break-glass` killed at 10 random instants (5 landed): each identity file,
+  once made, kept the same bytes through every later try (never written over), mode 600 every
+  time seen; index verified throughout; afterwards lock free, set-up exit 0, run exit 0,
+  `--verify --deep` exit 0. Holds.
+- A7 NOT RUN: a full disk (needs a small volume mounted for the purpose, a system-level change
+  outside the scratchpad) and a real power cut. The kill hook and the random kills cover the same
+  file states as a power cut except unsynced directory entries; reasoned, not shown.
+- A10, an archive of one encrypted (S1), one plain (S2), one encrypted planted (3333), one
+  encrypted to a key nobody holds (4444), one damaged (5555): `ccrepo --json`
+  meta.encryptedUnread {locked 1, damaged 1}; table and stderr carry the gap line; three sessions
+  in rows. `cctranscript --list --all` lists all five ids and prints the gap line on stderr;
+  `--search` prints it and "2 log(s) could not be read"; asking for 4444 or 5555 alone: exit 1,
+  empty stdout, "Cannot read ...". Ledger: key away -> locked 4; key back -> locked 1 damaged 1
+  and different rows; a warm rerun gives the same rows and the same unread counts. Holds.
+
+## A9 — do the tests red when the code is wrong (<SCRATCH>/harness/mutate.sh)
+
+Each mutant is one exact text replacement in a fresh scratch copy of `instruments/`, then four
+runs: `ccage.test.js` with age present; `ccage.test.js` with HOME empty and PATH /usr/bin:/bin
+(no age findable: 2 tests SKIPPED, as on CI); the end-to-end file with the real age; the
+end-to-end file with CCARCHIVE_TEST_STANDIN=1. "flake" = test 3 (the timing line above) alone.
+
+| mutant | ccage, age | ccage, no age | e2e real | e2e stand-in |
+|---|---|---|---|---|
+| M1 chunk counter one byte off (`writeUIntBE(i, 4, 6)`) | 4 fail | 3 fail | 29 fail | 29 fail |
+| M2 a missing last part accepted (retry with the not-last nonce) | 2 fail | 1 fail | flake only | flake only |
+| M3 header MAC never compared | 3 fail | 2 fail | flake only | pass |
+| M4 seal's stanza-count and length check removed | 1 fail | 1 fail | pass | pass |
+| M5 persist(): plain copies dropped BEFORE the index is saved | pass | pass | pass | flake only |
+| M5b plain copy unlinked the moment the encrypted one lands, before entry and save | pass | pass | flake only | flake only |
+| M6 the read-back and open check skipped | pass | pass | 1 fail (a plain copy is never removed ...) | that test + flake |
+| M7 age missing -> write plain | pass | pass | "with age missing or failing" + flake | the same |
+| M8 sweepSecondCopies removes a second copy without isReplaced | pass | pass | pass | flake only |
+
+- Caught in the CI mode too: M1, M2, M3, M4 (by ccage.test.js, on the committed real-age
+  fixtures and the hand-built files), M6, M7.
+- NOT caught in either mode: M5, M5b, M8. Nothing reds when a conversion removes the plain copy
+  before the index naming the new one is saved, or when a second copy is removed without checking
+  what it holds. Candidate finding (test gap on claim 7's ordering and on the sweep).
+- M7's catching test skips its missing-age half (a diagnostic, not a skip mark) where age sits in
+  /opt/homebrew/bin, /usr/local/bin or /usr/bin; it ran here and runs on CI.
+- What the CI mode cannot catch: anything about the real age program itself (its flags, its
+  output shape against seal's check, age-keygen's exclusive create and mode), because there the
+  writer is `stand-in.js`'s own `build()` and its reader is ccage.js; the two `needsAge` tests in
+  ccage.test.js are the only place the stand-in's writer is held to the real age, and they are
+  skipped there. The committed fixtures hold the READER to the real age for part 0 and part 1 of
+  a two-part file only.
+- Test 3 failed in 10 of the 16 mutant end-to-end runs whose mutation cannot touch it, on top of
+  5 of the 9 unmutated runs.
+
+## Harvest, docs, catalogue, scanner (act 1)
+
+- Readers of the archive outside ccstore.js: `grep -rnE "jsonl\.gz|CCARCHIVE_DEST|cc-transcripts|\.gz'|gunzip|\.age\b" instruments tools skills`
+  minus the delta's own files: ccrepo, cctranscript and ccclose reach the archive only through
+  `store.` calls (findSessionLog, lineReader, readLogText, gunzipHeadEx, subagentLogs);
+  `ccstore.py` (ccfleet, cclimitwatch) reads the live store only (projects/*/*.jsonl). NOT RAISED.
+- Gap line printed by: ccrepo (lines 1680, 1787, 2029), cctranscript (1589), ccclose (4694, 4704).
+- CI: `.github/workflows/ci.yml` line 115 runs `node --test instruments/*.test.js`, so the
+  end-to-end file and its timing-sensitive test 3 run on every push. Read-only
+  `gh run list --workflow ci.yml --branch main --status failure --limit 8` then
+  `gh run view <id> --log-failed`: run 50655238321 (2026-12-20, commit 5d04aead) failed with
+  "not ok 42 - 3: ccrepo and cctranscript give the same answer, to the byte ..."; the other seven
+  failed runs carry no top-level `not ok` for this file.
+- Fixtures: sha256 of `instruments/fixtures/age/one.jsonl.gz.age` and `two-keys-two-chunks.age`
+  match their `.leakscanbinaries` lines (e838fad6..., 4554d6ce...).
+- Man page `ccarchive.1` DESIGN section, lines 109-111 (blame 72e0093e, before the delta):
+  "Encrypted for confidentiality: planned, not yet built. Today the archive is readable by anyone
+  who can read the destination." The ENCRYPTION section 890 lines below says it is built.
+  `instruments/ccarchive.test.js` line 676 (blame 72e0093e) asserts the page matches
+  /not yet built/, so correcting the page reds that suite. DESCRIPTION (lines 79-91) still says
+  every file becomes `<name>.gz` and can be searched with zgrep. Candidate finding (V3, V5).
+- `coldsweep` (with the brief's two `--also-exclude`) for "not yet built|not built yet|...|ADP|
+  encryption at rest": 24 hits over 953 files, 1196 excluded as barred. It printed two board-index
+  lines of `docs/ROADMAP.md` (titles of 160/2240 and 210/020, the second reading "Built
+  2026-12-14 and off; turning it…"): titles only, disclosed.
+- `ccarchive --help`: one line lists the encryption options; it does not state a posture (design
+  § 12.11 says "--help states the posture"; the test named 11 checks only that `--encrypt-setup`
+  appears). Folded into the docs finding as a note.
+- SECRETS.md: § Exposure (line 324) and the output-side rule (367-371); STORAGE.md line 70-71
+  (at rest encrypted, sops + age). The delta's own claims on printing: man page "It never shows a
+  key"; ccage.js header "No message here ever quotes a line of it".
+- OWASP ASVS 4.0.3, fetched read-only from the project's repository (V6 Stored Cryptography, V8
+  Data Protection), read against the delta: 6.2.1 fail securely (holds: A1, A2b); 6.2.2 proven
+  libraries not custom crypto (writer: age; reader: node:crypto primitives under a parser written
+  here, decrypt only, held to the reference by 66 vectors and the fuzz); 6.2.6 nonces (the
+  writer's, age's); 6.2.7 authenticated (AEAD, header MAC, signed index); 6.2.8 constant-time
+  compares (timingSafeEqual at ccage.js 237 and ccarchive macEqual); 6.3.1 randoms (crypto.randomBytes
+  for temp names and the proof sample); 6.4.1/6.4.2 key vault, key not exposed to the application
+  (NOT met by design: a 0600 file read by the tool, said in § 4b and § 15); 6.1.x data encrypted at
+  rest (met only after set-up AND conversion: off by default); 8.1.2 temporary copies (temps hold
+  ciphertext; stale ones swept); 8.1.5 test restoration (documented drill; "Still open" on a real
+  archive); 8.3.6 memory overwrite (not done; same machine holds the plaintext source); 8.3.7
+  confidentiality and integrity (yes).
+- `/security-review`: a scratch clone at 3ceef0da^ with `git diff --binary 3ceef0da^ 6cea05bf --
+  <code paths>` applied as a pending diff (13 files, +2236 -150). The skill was invoked while
+  `git status --short` of <WORKTREE> printed 0 lines. It reads the session's own tree, not a path:
+  its header said "working tree clean", FILES MODIFIED empty, DIFF CONTENT empty. So it scanned
+  nothing and its pass is weighed as nothing. EXPOSURE, disclosed: its header printed ten recent
+  commit messages from the session's repository (claims, act-1 commits and folds of other
+  passes: 160/1600, 160/1890, 160/1860, 160/2160, 160/2150, 160/2170, with their verdict tallies).
+  None is a commit of this delta, none is about ccarchive, none names a finding's content. No
+  sub-agent was started. The code-altitude read was done by hand over the whole files instead
+  (spawn arguments, path joins from signed keys only, AEAD use, error text, modes, symlinks).
+- Re-measure (p-measure.js), 150 made-up logs, 93 MB raw, 7.0 MB packed, load average ~17, two
+  worlds each: first run plain 7.8 / 8.1 s, encrypted 12.1 / 12.9 s (about 28 ms a file more);
+  unchanged run 0.2-0.4 s either way; `--verify` plain 1.7-2.1 s, encrypted 1.1-1.5 s; `--deep`
+  1.9-2.0 s; size 6.96 vs 7.01 MB. § 15's shape reproduces (one spawn a file; verify faster;
+  unchanged runs untouched); the per-file figure here is twice § 15's 14 ms, on a busier machine.
+- A3b repeated to read the report: exit 0, six lines, the last "✓ encryption on (2 recipients):
+  6 files encrypted, 0 plaintext", empty stderr, the plain copy gone. No line says a file was
+  removed.
+- `--encrypt-setup --json`: `typeof recipients` is number (the list is overwritten by the count).
+- Finding prefix: `grep -rlE '\bEAR[0-9]+\b' docs/reviews docs/roadmap` (file names only) -> one
+  file, this brief itself (its own "EAR1"). The prefix is free.
+
+## Act 1 written (2026-12-27T17:40Z)
+
+- Candidate findings settled as EAR1-EAR15: 2 MAJOR (EAR1 older tool un-encrypts, A8; EAR2 sweep
+  removes a plain copy beside a damaged encrypted file, A3b), 3 MODERATE (EAR3 note keyed by
+  resolved path, A6; EAR4 timing in the parity test; EAR5 opt-in default, lens 1), 8 MINOR
+  (EAR6 machine with no note; EAR7 posture blind to unindexed plain; EAR8 secret echoed; EAR9
+  notes unchecked; EAR10 planted twin in readers; EAR11 mutants M5, M5b, M8 survive; EAR12 CI
+  without real age; EAR13 man page "not yet built" pinned by a test), 2 NIT (EAR14 JSON
+  recipients; EAR15 reader edges and a comment).
+- Criteria used: the charter's words quoted in the brief; the brief's two worst failures; design
+  § 12; the delta's own claims 1-14 (V1); REVIEW.md's issue/risk classes.
+- Verdict so far: Not ready to use (for encrypting a real archive), for EAR1 and EAR2.
+- Act 1 appended to <BRIEF> below a `---` divider (lines 411 on), Status line updated. After the
+  last edit: leakscan, secretscan, datescan, linkscan, pathscan, reviewscan each clean on the
+  file; no prose line below the divider over 100 columns; `git status --short` shows the brief
+  alone as modified.
+- Scratch cleaned: worlds, throwaway keys, the scratch copies and clones, the fetched vectors and
+  catalogue pages, run outputs and drafts removed; only <SCRATCH>/harness (scripts, no key)
+  kept for act 2.
+- Waiting for the orchestrator's release message. Nothing barred has been opened.
+
+## Act 2 (2026-12-27 UTC)
+
+- Release message received from the orchestrator: act 1 committed as 2cfcc7c9; the held copy's
+  path given as <HELD_COPY>. Checked before any barred read: `git cat-file -t 2cfcc7c9`, and that
+  the brief in that commit equals the brief as act 1 left it (below).
+- Correction to this log: the stamp "17:40Z" on the "Act 1 written" heading above was not read
+  from `date -u`; the clock read 17:29Z when the release message arrived, so act 1 was written
+  shortly before that.
+- `git cat-file -t 2cfcc7c9` -> commit; `git diff 2cfcc7c9 -- <BRIEF>` -> 0 lines (the committed
+  brief is act 1 as written); the worktree's HEAD is now 2cfcc7c9.
+- Opened, in this order, only after that check: the pointer `160/2240` (whole); `210/020`
+  (whole, with the build's three bar answers); the message bodies of 3ceef0da, da7c3036,
+  85eec443, 95f56c86, d2c36bee, cc620409, 6cea05bf and deaa348a (`git log -1 --format=%s%n%b`);
+  the held sibling at <HELD_COPY> (87 lines, whole); the heads of `160/1240`, `160/2180`,
+  `160/2200`; in the earlier verdict `2026-11-14-0052-...-rollback-membership-cold.md` findings
+  CB1-CB4 (lines 485-546) and its finding index; in `2026-10-16-1550-ccarchive-hardening-cold.md`
+  only the lines matching encrypt|older|second machine|resolved path|destId|realpath (grep);
+  `210/030` head, `210/240` lines 1-30, `990/1540` direction lines (grep); the session files
+  `2026-12-14-1011-...` (grep for 210/020) and `2026-12-20-1612-brief-160-2240-...` (lines 1-40).
+- What they added: 95f56c86's body claims "the index is now saved before a leftover copy is
+  removed, always" (no test pins it: EAR11); deaa348a's body confirms the rollback record's
+  two-key repair and what was not built from CB1's counsel; CB1 was MAJOR (no operator act
+  needed), which EAR3 needs; CB4 (the only clear for rolled-back is the key roll) makes the
+  operator's `--rekey --accept-unverified` in EAR3 the documented path; CB3's held fix (a tagged
+  MAC) would also give EAR1 its gate; `990/1540` records the direction as "a loud opt-out, never
+  a silent default" (EAR5); the sibling's runs (test 3 unstable, untraced) match EAR4, traced.
+- Act 2 probes (<SCRATCH>/harness/p-act2.js):
+  Q1: conversion under an `age` that wraps for this machine's key and a stranger, not the spare
+  (same stanza count): exit 0, "6 file(s) encrypted, each proved to open ...", 0 plain copies
+  left, local key opens 6, the spare opens 0. `--verify --deep` with the local key exit 0; with
+  CCARCHIVE_IDENTITY=<spare> exit 1, "LOCKED 6". Finding formed at reconcile (EAR16).
+  Q7: the installed `age-keygen -o <existing file>`: exit 1, file unchanged; on a new file under
+  umask 000: mode 600. Holds.
+- Q8 check: `grep -n -i "rollup|ledger" instruments/man/ccarchive.1` -> no line; the cloud-history
+  caveat is man page line 1102 only; the conversion's report and the posture line carry neither.
+  Finding formed at reconcile (EAR17, NIT).
+
+## Act 2 written (2026-12-27 UTC, after 17:32Z by `date -u`)
+
+- Reconcile: the sibling's nine questions answered one by one in <BRIEF>. Already answered by
+  act 1: Q2 (EAR10), Q3 (A5 row; not raised), Q4 (EAR12), Q5 (EAR3), Q6 (EAR6), Q9 (EAR1, A7).
+  Confirmed by a new probe: Q7. Formed at reconcile: EAR16 (Q1, MINOR), EAR17 (Q8, NIT).
+  Additions to act-1 counsel, marked as formed at reconcile: EAR1 (the tagged signature CB3
+  asks for can be the gate), EAR2 (an evicted named file is not downloaded: remove nothing),
+  EAR3 (§ 15's "Unchanged" row is stale since deaa348a).
+- No act-1 finding or severity was changed. EAR3 kept at MODERATE against CB1's MAJOR, on the
+  criterion that EAR3 needs the operator's `--rekey --accept-unverified` and CB1 needed nothing.
+- Final verdict: Not ready to use (for encrypting a real archive; sound to leave switched off).
+  Final tally: 17 findings: 2 MAJOR (EAR1, EAR2), 3 MODERATE (EAR3-EAR5), 9 MINOR (EAR6-EAR13,
+  EAR16), 3 NIT (EAR14, EAR15, EAR17). Classes are tabled in <BRIEF>.
+- <BRIEF>: act 2 appended below a second `---` divider; Status line set to the verdict. The
+  held copy was read, not edited or moved; its text was not folded in (the orchestrator's step).
+  After the last edit: leakscan, secretscan, datescan, pathscan clean on the file; no prose line
+  over 100 columns below the first divider; `git status --short` shows the brief alone.
+- Named NOT RUN in act 2 as well: a real synced folder (eviction exercised through the simulate
+  seam only).
+- Scratch: worlds, throwaway keys and drafts removed; <SCRATCH>/harness (the probe scripts, no
+  key, no capture) left for whoever re-runs the method.
