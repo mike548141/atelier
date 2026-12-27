@@ -11,7 +11,8 @@ principle stripped of its cases is theatre; the cases are what make it teachable
 continuous. It is canonical in [`00-APEX.md`](00-APEX.md) and is
 **not** on the precedence ladder below: it is never traded against a design
 goal; it bounds the whole ladder. What follows resolves collisions *among* the
-design principles §1–9.
+design principles §1–9. §10 and §11 are not rungs on it: they ask what strength
+is for and how an option is judged, before the ladder applies.
 
 *Estate/product-specific bearings and the decided review case-law live in the
 child repo that produced them (e.g. `ros`); this file is the general statement
@@ -53,10 +54,11 @@ service beats total failure.
 - **Say what being interrupted looks like, before starting.** The way back
   above covers an operation that is *wrong*; one long enough to be interrupted
   fails differently, by stopping at a state that is neither the before nor the
-  after and may *look like* the after. So an operation longer than a session, or
-  touching data whose loss is not recoverable from elsewhere, gets three answers
-  in advance. **Does it survive the operator going away?** Detached, supervised
-  or restartable, checked against what the host actually offers: a foreground
+  after and may *look like* the after. So one that the session, the connection
+  or the operator could leave before it finishes, and whose half-done state
+  would pass for finished or cost real work to redo, gets three answers in
+  advance. **Does it survive the operator going away?** Detached, supervised or
+  restartable, checked against what the host actually offers: a foreground
   process over SSH is none of those, and the right answer can differ with who is
   driving. **Can it resume without redoing the work, and can an interruption
   leave something that looks finished but is not?** The first is efficiency; the
@@ -67,10 +69,13 @@ service beats total failure.
   truncation, but not creating it is the better design. The test is not "is this
   reversible" but "what does half of this look like, and would I be able to
   tell?" The same shape covers a bulk API job, a multi-hour build, a batch of
-  writes to a third party and an agent loop that outlives its session. Below the
-  threshold it is not a checklist: a short operation's interruption is obvious
-  and harmless, and a rule that fires on every command gets skipped. (Mike's
-  commission, 2026-08-22: roadmap 340/010.)
+  writes to a third party and an agent loop that outlives its session, whose
+  detail is `CONCURRENCY.md` § *Surviving an interrupted session* and
+  `AUTONOMY.md` § *A limit the tooling imposes is managed, never fatal*. Below
+  that line it is not a checklist: a short operation's interruption is usually
+  obvious and harmless, and a rule that fires on every command gets skipped.
+  (Mike's commission, 2026-08-22: roadmap 340/010. Where the line sits is the
+  house's reading, not his words.)
 - **Design the way out before the way in.** Before adopting an external
   dependency — a library, a service, a platform — first establish how you keep
   working *without* it: a fallback, an export/migration path, a swappable seam,
@@ -249,18 +254,25 @@ watchdog poll.
   true and beside the point, because a weak primitive written into one script
   gets copied into a context where collision resistance matters, and the copy
   carries no memory of the reasoning that excused it. SHA-256 costs approximately
-  nothing. *The scope is what we emit, not what we verify against:* an upstream
-  vendor's published MD5 is theirs to choose and checking against it is right;
-  git's own object ids, a format that mandates its checksum (PNG's CRC-32) and a
-  document quoting a historical digest are not ours to change. It sits here, not
-  in [`CONVENTIONS.md`](CONVENTIONS.md): that doc declares the *frame* a value
-  is read against, this is a build-time security choice. Whether it can be
-  checked mechanically is a separate, later question; a scanner would fire on
-  every exemption above. *The class it belongs to:* where the principal holds a
-  standing preference about a primitive (compression, encoding, key size, cipher
-  suite, RNG source), do not pick one silently on adequacy grounds; take the
-  stated one, or ask. (Mike's commission, 2026-08-22, *"sha2 or better that
-  is"*: roadmap 330/010.)
+  nothing. A digest cut short is only as strong as the part kept, a bare hash of
+  any strength does not prove who wrote the value (a key or a signature does),
+  and a password needs a password hash. *The scope is what we emit.* Outside it
+  is any value whose algorithm someone else fixed, or that is already written:
+  an upstream vendor's published MD5, git's own object ids, a format or protocol
+  that mandates its checksum (PNG's CRC-32), a name an earlier version of a tool
+  wrote, and a document quoting a historical digest. Check a download against
+  the strongest digest or signature its source offers; where that is only an
+  MD5, it is evidence against corruption and none against tampering. It sits
+  here, not in [`CONVENTIONS.md`](CONVENTIONS.md): that doc declares the *frame*
+  a value is read against, this is a build-time security choice. No scanner: a
+  sweep of the child repos on 2026-11-20 found 6 true breaks in 1,600 matching
+  lines. *The class it belongs to:* where the principal holds a standing
+  preference about a primitive (compression, encoding, key size, cipher suite,
+  RNG source), do not pick one silently on adequacy grounds; take the stated
+  one, or ask. The stated ones live in this section and, for encoding, in
+  `CONVENTIONS.md`. (Mike's commission, 2026-08-22, *"sha2 or better that is"*:
+  roadmap 330/010. The exemptions and the class are the house's reading, not his
+  words.)
 - **Compare in full: never weaken the primitive you chose.** When you write a
   check that decides something, compare the whole value, never a digest cut to
   a prefix, a sample standing for the set, or size and time standing for
@@ -600,12 +612,12 @@ always cost this much. Those are evidence to weigh, never verdicts to inherit.
 (Mike's meaning, aligned 2026-07-25 when he agreed this belongs in atelier,
 captured in paraphrase on board item `160/150`.)
 
-**The teaching case** is the principal's own, as he gave it: an external
-illustration, not re-measured here. SpaceX broke a rocket down to the cost of
-its raw materials, found that came to about 2% of the finished price, concluded
-the rest was industry markup rather than physics, and built and reused from the
-fundamentals. The price was a convention. The materials and the physics were
-the fundamentals.
+**The teaching case** is the principal's own, held in a session's paraphrase
+(`160/150`): an external illustration, not re-measured here. SpaceX broke a
+rocket down to the cost of its raw materials, found that came to about 2% of the
+finished price, concluded the rest was industry markup rather than physics, and
+built and reused from the fundamentals. The price was a convention. The
+materials and the physics were the fundamentals.
 
 **The rigour, and the failure mode, live in *you know are true*.** The method
 is only as sound as the sorting at its base: telling a real fundamental from a
@@ -633,7 +645,7 @@ kind of barrier actually in the way, and the grade is written down.
 | Grade | The barrier | What it licenses |
 |---|---|---|
 | **Impossible** | A law of physics or mathematics | A terminal rejection. Cite the law. |
-| **Forbidden** | A named invariant: a privacy, security or safety line the owner set | A terminal rejection. Cite the invariant. Reopening it means the principal changes the invariant, never a cost or technology input. |
+| **Forbidden** | A named invariant: a privacy, security or safety line the owner set | A terminal rejection. Cite the invariant: this is a prevention, chosen on purpose (§10). Reopening it means the principal changes the invariant, never a cost or technology input. |
 | **Improbable** | Possible, but the odds or economics are poor on today's inputs | Not now. Name the input that would change the answer. |
 | **Not-yet-known-how** | Nobody can do it yet, at the stated scope | Not now. Watch the field, and name what would move it. |
 | **Done-but-elsewhere** | Solved, in a different context | A presumption to adopt or adapt, not a "not now" (§8: never re-solve a solved problem). |
@@ -653,11 +665,12 @@ a correction the first version needed:
   the record, not the spend: an `Improbable` grade with a cheap reopening input
   is not an approval to spend against it. Whether to spend stays with the
   always-confirm floor ([`AUTONOMY.md`](AUTONOMY.md)).
-- **A not-now grade is watched, not filed away.** Each `Forbidden`,
-  `Improbable` or `Not-yet-known-how` rejection gets a row in one register,
-  naming the option, its grade and its reopening input, added in the same
-  change that grades it. Without the register, *watch the field* names nobody
-  who watches.
+- **A graded rejection is registered, and a not-now one is watched.** Each
+  `Forbidden`, `Improbable` or `Not-yet-known-how` rejection gets a row in one
+  register, naming the option, its grade and its reopening input, added in the
+  same change that grades it. For `Forbidden` that input is only the principal
+  changing the invariant, so there is nothing to watch. Without the register,
+  *watch the field* names nobody who watches.
 - **The decision template asks for the grade.** A record's rejected options
   with no grade make an incomplete record, and the child's decision template
   and review checklist both say so. atelier's own template
@@ -669,8 +682,7 @@ scope, the register and the grade-versus-spend line all came from that review.
 It found one more thing worth carrying: two of the child's earlier "never"
 verdicts had not been re-graded when the rule landed, though the rule said they
 would be. A rule that re-grades past verdicts has to do the sweep, not announce
-it. The child's record becomes a pointer here once its pin reaches this
-section.)
+it.)
 
 ---
 
@@ -716,7 +728,8 @@ adaptation are never traded against a design principle.
   freely, run ungated. Destructive/irreversible → fail-safe: gates, confirms,
   re-checks at execute, restore contracts. *Precedent:* observe/plan run anywhere;
   destructive verbs gate and re-check. (Mirrors [`AUTONOMY.md`](AUTONOMY.md)'s
-  recoverable-vs-floor line.)
+  recoverable-vs-floor line.) A long one answers §1's three questions about
+  interruption either way.
 - **Claim or action?** An *action* on uncertain data is refused (rule 2). A
   *claim* on uncertain data is allowed but must carry honest confidence and a
   discriminator that survives the alternative explanations — and prefer the
