@@ -369,17 +369,22 @@ this instance belongs to.
 
 ## What the principal said arrives three ways — read and honour all of them
 
-The principal speaks to a session through **three channels**, and a record or an
-audit of "what did he ask for" that names only one is a confident negative:
+In a session's transcript the principal speaks through **three channels**, and a
+record or an audit of "what did he ask for" that names only one is a confident
+negative:
 
 1. **The opening prompt** — the message that starts the session.
 2. **Mid-turn messages** — typed while the session works. They arrive as
    steering, not as a brief, so they feel lighter than they are.
 3. **Question-box picks** — a selection in the structured decision device
-   (`COMMUNICATION.md` § *Asking for a ruling*). In a Claude Code transcript
-   these are stored as three different record types, and a read that filters
-   on the first (`type == "user"`) drops the other two **silently**. A pick is
+   (`COMMUNICATION.md` § *Asking for a ruling*). A pick is
    an answer and not a ruling; that section holds the difference and the marks.
+
+A Claude Code transcript stores the three in two record types. The first and
+third are both `type == "user"`, but a pick sits inside the tool result that
+answers `AskUserQuestion`; a mid-turn message is a `queued_command` attachment.
+So a read that takes user records and skips tool results sees the first channel
+only, and drops the other two **silently**.
 
 Two rules follow. Mike chose both from options put to him on 2026-11-08 ("Adopt
 both rules"; an answer to a question asked, not a ruling in his own words —
@@ -399,26 +404,31 @@ both rules"; an answer to a question asked, not a ruling in his own words —
   asked for that" is a claim about the corpus the audit read, and it states
   that corpus.
 
-**Why it earned doctrine.** The loss is scope, not sampling noise. Measured
-across the estate's transcripts (2026-08-21, classified identically on both
-channels), **24.3%** of what the principal typed arrived mid-turn (3,013
-opening against 965 mid-turn), and in one child repo all nineteen of its most
-consequential instructions did. Four of the five deliverables that repo exists
-to produce were commissioned in messages an opening-prompt read cannot see.
-A second repo then rebuilt a requirements list and its extractor dropped his
-founding message the same way, returning 3,020 plausible messages that looked
-correct. This house's own `cctranscript` read only the first channel and
-printed `searched prompts+replies` anyway (`210/100`).
+**Why it earned doctrine.** The loss is scope, not sampling noise. Measured on
+2026-08-21 across every transcript then on the author's machine, on the first
+two channels only (picks were not counted; the method is in `320/070`, which
+gives no date range and does not say how it told his opening prompts from
+machine-written ones), **24.3%** of what the principal typed arrived mid-turn
+(3,013 opening against 965 mid-turn), and in one child repo all nineteen of its
+most consequential instructions did. Four of the five deliverables that repo
+exists to produce were commissioned in messages an opening-prompt read cannot
+see. A second repo then rebuilt a requirements list and its extractor dropped
+his founding message the same way, returning 3,020 plausible messages that
+looked correct (`320/100`). This house's own `cctranscript` read only the first
+channel and printed `searched prompts+replies` anyway (`210/100`).
 
 **Both halves, or the rule trades one wrong count for another.** A channel's
-*record type* is not its *authorship*. Only **43.3%** of mid-turn records are
-typed by the principal; the rest are task notifications, messages from other
-sessions and system reminders, which arrive in both records. Widening a read to
-the mid-turn channel without also filtering for who wrote each record counts
-system text as his words. So an audit, a corpus or a scanner built on this
-section names **both**: which channels it read, and how it told his typing from
-injected text. Records that predate the field that marks the origin of a
-message need their own rule, not a silent drop (one child lost 1,305 that way).
+*record type* is not its *authorship*. In the same measurement only **43.3%** of
+mid-turn records were typed by the principal (35.5% on 2026-11-22); the rest
+were task notifications and messages from other sessions. Widening a read to the
+mid-turn channel without also filtering for who wrote each record counts system
+text as his words. So an audit, a corpus or a scanner built on this section
+names **both**: which channels it read, and how it told his typing from injected
+text. Two shapes sit between those and are easily lost: his words quoted inside
+another session's message, and the arguments he types after a slash command,
+which arrive in a command wrapper. Records that predate the field that marks the
+origin of a message need their own rule, not a silent drop (one child lost 1,305
+that way).
 
 ## The roadmap — one file per item, a generated index
 
