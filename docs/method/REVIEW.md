@@ -585,10 +585,16 @@ faith. So every verdict carries an open record of the work:
   checks and lenses, and what it left out and why.
 - **Every check:** the exact command, or file and line, and what it returned.
 - **Every finding and every non-finding:** the evidence, and the rule or
-  criterion that decides it.
+  criterion that decides it. A non-finding is worth what its check could have
+  caught (`EVIDENCE.md` §18), and evidence stays apart from judgement (§5).
 
 The test is that a third party could re-run the method and reach the same
-verdict. It binds a Not ready to use as much as a Sound: a MAJOR finding with no visible
+verdict. The list and the test come from the example he pasted that day, a
+drain's summary of its reviewers' logs; the rest of this passage is the repo's
+working-out, not his words. The record is the open account of the work, written
+as the reviewer goes: checks and evidence, not a transcript of thought. This
+passage defines it, and a prompt that asks for one compresses this. It binds a
+Not ready to use as much as a Sound: a MAJOR finding with no visible
 evidence is no more trustworthy than a clean verdict with no trail (*What review
 is not*). A verdict without that record is incomplete, however right its
 findings turn out to be. Where the model or the harness will not let part of the
