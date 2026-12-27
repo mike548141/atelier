@@ -375,6 +375,13 @@ EXEMPTIONS, same three-layer shape as the sibling scanners:
     because two-letter uppercase runs occur in ordinary filenames and would
     exempt real paths; a template that reaches for `MM`/`DD` in practice
     always writes `YYYY` first.
+  * A PATH SAID TO BE IN A PRIVATE REPO. `` `docs/x.md` (private repo) `` is
+    skipped (320/170): the words "(private repo)", in any case, straight after
+    the path or its closing backtick, say it is not in this tree. Only that one
+    path is skipped, never the rest of its line, and only for those exact
+    words: `(a private repo)`, the words on the next line, and a repo's NAME
+    written before the path are all still checked. WHAT IS NO LONGER FLAGGED: a
+    path that is really this repo's own, is stale, and carries the words.
   * THE ALLOW MARKER / IGNORE FILE. `pathscan:allow: <reason>` anywhere on a
     line exempts every candidate on that line. The grammar is the shared one
     (`allowmarker.py`: word boundary, colon, non-empty reason), so a bare
@@ -1110,6 +1117,15 @@ def _is_elided(match_text: str, cleaned: str, match_end: int) -> bool:
     return cleaned[match_end:match_end + 1] == "…"
 
 
+_PRIVATE_REPO_LABEL = re.compile(r"`*[ \t]*\(private repo\)", re.IGNORECASE)
+
+
+def _is_labelled_private(cleaned: str, match_end: int) -> bool:
+    """True if "(private repo)" stands straight after the token (320/170): the
+    line itself says the path is in another tree. See the header, EXEMPTIONS."""
+    return _PRIVATE_REPO_LABEL.match(cleaned, match_end) is not None
+
+
 def _is_command_invocation(cleaned: str, m: "re.Match[str]") -> bool:
     """True if the token is a `./`-led command at the START of an inline
     backtick span, WITH AN ARGUMENT AFTER IT — `` `./nosuch/same.sh run` ``.
@@ -1175,6 +1191,8 @@ def iter_candidate_sources(line: str, first_window: bool = True,
         if not final_window and (m.start() > cut or m.end() == len(cleaned)):
             continue
         if _is_elided(m.group(0), cleaned, m.end()):
+            continue
+        if _is_labelled_private(cleaned, m.end()):
             continue
         if _is_command_invocation(cleaned, m):
             continue

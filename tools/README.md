@@ -2297,6 +2297,12 @@ so a double-backtick span or one that wraps answers differently; an expansion
 can name a path outside the root (existence only, no content is read); and a
 quantifier or format string in a group expands to targets nobody wrote.
 
+A path followed at once by the words "(private repo)", as in
+`` `docs/x.md` (private repo) ``, is **no longer flagged** (`320/170`): the line
+says the path is in another tree. Only that path is skipped, not its line, and
+only for those words. The cost: a stale path of this repo's own that carries
+them is not reported.
+
 ### Usage
 
 ```bash

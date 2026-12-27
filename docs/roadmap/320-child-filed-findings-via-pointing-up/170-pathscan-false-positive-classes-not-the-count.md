@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-27-2006, session 79165f65, wt: atelier-qr-7916-boards) **REPORT — four verified `pathscan` false-positive classes from a second
+- [ ] **REPORT — four verified `pathscan` false-positive classes from a second
       child, and a correction to the child's own headline figure: "20 of 20
       false" is stale and must not be carried** `[M][tools]` — filed from a
       private child, 2026-09-06, via § *Pointing up*. The classes were read
@@ -135,3 +135,15 @@
         under that child's `tools/` and has no root-level twin, so it was
         never a repo path. Still open: the "(private repo)" disambiguation
         and the records question.
+        ✅ **2026-12-27, the "(private repo)" shape is FIXED** (queue run
+        79165f65). A path followed at once by the words "(private repo)", in any
+        case and after its closing backtick if it has one, is skipped; the rest of
+        its line is still checked, and so is `(a private repo)`. The cost, stated
+        in `tools/pathscan.py` and `tools/README.md`: a stale path of the repo's own
+        that carries those words is no longer flagged.
+        The records question is answered since: `320/880` leaves closed board items
+        out, with the reviews and session files, as a class.
+        **Left, one shape:** a line that names a sibling repo before the path. The
+        scanner would need a list of repo names, and a name on the line does not
+        say the path is that repo's. Recommendation: decline it; the words
+        "(private repo)" after the path, or a `pathscan:allow` marker, say it.
