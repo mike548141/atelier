@@ -842,24 +842,29 @@ something a session does rather than something it means to do (`160/300`
 RU2–RU4, RU12):
 
 - **Look at open hand-ups at open.** Landing one was written as an act and had
-  no trigger: eleven stood open for three weeks until the principal asked. An
-  atelier session's start-of-session read includes the open hand-up PRs
-  (`gh pr list --state open --json number,title,headRefName,createdAt`, read for
-  a `report-` head ref or a hand-up title), and landing any it finds is the first
-  act of the session, ahead of its own work. The read is one command, so it does
-  not wait for the enumerator `310/020` waits on.
+  no trigger: eleven stood open at once, the oldest two weeks, until the
+  principal asked. An atelier session's start-of-session read includes the open
+  hand-up PRs (`gh pr list --state open --json
+  number,title,headRefName,createdAt`, read for a `report-` head ref or a
+  hand-up title), and landing any it finds is the first act of the session,
+  ahead of its own work. A cold reviewer skips it: a merge is a write in the
+  middle of a pass, and a hand-up is a child's account of the doctrine under
+  review. The read is one command, so it does not wait for the enumerator
+  `310/020` waits on.
 - **Check before merging, by command, because the harm is one-way.** For each
   PR: `gh pr view <n> --json headRefName,title,body,files`. The head ref starts
   `report-` and carries no repo token unless that repo is public; the title and
   body say it is a hand-up and name no private repo; the files are the filed
-  item, the regenerated index and nothing else. A branch name and a title are
-  published once pushed and cannot be retracted, so a failure here is a note on
-  the PR and a record, not something a merge or a deletion undoes. In a repo
-  declared public, `tools/namescan.py` reads the commit title and the branch at
-  the commit, where the reporter's clone has the hook and a term list, and warns
-  until the date it carries. A pull-request title, and a branch named or renamed
-  after the commit, are read by nothing: a check at push, or a `handupscan` run
-  at merge, is the next rung. It is not built, and is not this section's to build.
+  item, the regenerated index, the section's `README.md` where the section is
+  new, and nothing else. A branch name and a title are published once pushed and
+  cannot be retracted, so a failure here is a note on the PR and a record, not
+  something a merge or a deletion undoes. In a repo declared public,
+  `tools/namescan.py` reads the commit title and the branch at the commit, where
+  the reporter's clone has the hook and a term list, and warns until the date it
+  carries. A pull-request title, and a branch named or renamed after the commit,
+  are read by nothing: a check at push, or a `handupscan` run at merge, is the
+  next rung (§ *When a rule keeps breaking*). It is not built, and is not this
+  section's to build.
 - **Resolve an index conflict by merging, in the parent's own worktree.** A hand-up
   that rebuilt `docs/ROADMAP.md` over a base `main` has since passed arrives
   `DIRTY` although its floor run is green. In an integration worktree of the

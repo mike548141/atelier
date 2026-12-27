@@ -892,8 +892,11 @@ buys no suppression either, though one trailing slash is enough to give it that
 shape, so the residual is a token in a URL's path, final segment included.
 The fingerprint carve-out was ruled for fingerprints in prose context, so it is
 **off on any line that names a credential key** (`api_key: SHA256:…`,
-`"token": "SHA256:…"`): there the body is scored as an ordinary entropy hit and
-blocks (AB1). Each fingerprint suppression is located as well as counted, `path:line`
+`"token": "SHA256:…"`): there the body is scored as an ordinary entropy hit
+(AB1), and it blocks where the entropy rule can see it: a run of 32 or more
+characters from letters, digits, `+`, `_` and `-`. A `/` ends a run, so a base64
+body whose slashes leave no run that long passes, credential key or not
+(`160/1220`, TL7). Each fingerprint suppression is located as well as counted, `path:line`
 in the human output and in `--json` (`suppressed.public_key_fingerprint_locations`,
 bounded to the first 50; the count is exact). The count is of spans, which can
 exceed the findings the spans would have made (AB4).

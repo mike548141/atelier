@@ -1060,7 +1060,12 @@ def terms_state() -> tuple[bool, str]:
     plane now REFUSES to pass without a term list, so the board reporting the
     list's absence is what turns "the hook has full cover" from an inference
     into something an operator can see before their first commit fails."""
-    path = leakscan.resolve_terms_path(None)
+    # `require=True` because that is how the hook asks: a set-but-empty value is
+    # refused there, so it is not cover here (160/1220 TL1).
+    try:
+        path = leakscan.resolve_terms_path(None, require=True)
+    except leakscan.TermsPathError as e:
+        return False, str(e)
     if path is None:
         return False, (f"absent on this machine (looked for $ATELIER_LEAKSCAN_TERMS, "
                        f"then {leakscan.DEFAULT_LOCAL_TERMS})")

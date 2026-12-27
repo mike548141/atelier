@@ -660,6 +660,18 @@ class TermsStateTest(unittest.TestCase):
                 self.assertIn("holds no terms", board)
                 self.assertNotIn("full cover on this machine", board)
 
+    def test_a_set_but_empty_value_is_not_reported_as_full_cover(self):
+        """TL1 (160/1220): the hook plane refuses it, whatever the default list
+        holds, so the board must not fall through to that list."""
+        with mock.patch.dict(os.environ, {"ATELIER_LEAKSCAN_TERMS": ""}):
+            present, detail = floorfleet.terms_state()
+        self.assertFalse(present)
+        self.assertIn("set but empty", detail)
+        with mock.patch.dict(os.environ, {"ATELIER_LEAKSCAN_TERMS": "/no/such/list"}):
+            present, detail = floorfleet.terms_state()
+        self.assertFalse(present)
+        self.assertIn("does not exist", detail)
+
     def test_an_absent_list_is_reported_with_the_remedy(self):
         board = self._render_with(None)
         self.assertIn("❌ personal-data term list", board)
