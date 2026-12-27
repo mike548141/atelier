@@ -126,6 +126,10 @@ def parse_allow(text: str) -> str | None:
 FINDING_KINDS = frozenset({"no-license", "unknown-license", "mismatch",
                            "incompatible", "unknown-declaration",
                            "expect-mismatch"})
+# The two no marker reaches (160/750 MK2): `no-license` has no line to carry
+# one, and `expect-mismatch` is the caller's own `--expect` against LICENSE.
+# Their IDs are printed with `no marker`.
+UNMARKABLE_KINDS = frozenset({"no-license", "expect-mismatch"})
 
 
 SKIP_DIR_NAMES = {".git", "node_modules", "__pycache__", ".venv", "venv",
@@ -848,7 +852,8 @@ def render_human(rep: Report) -> str:
     for f in sorted(blocking, key=lambda x: (x.path, x.line)):
         loc = f"  {f.path}:{f.line}  " if f.path else "  "
         lines.append(report.with_id(f"{loc}[{f.severity}/{f.kind}] {f.message}",
-                                    "licenscan", f.kind))
+                                    "licenscan", f.kind,
+                                    marker=f.kind not in UNMARKABLE_KINDS))
     lines.append("")
     lines.append(_suppression_line(rep))
     lines.append(rep.deferment_report())

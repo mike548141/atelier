@@ -663,15 +663,17 @@ def finding_id(name: str, kind: str) -> str:
     a finding kind (`linkscan`, `datescan`, `pathscan`, `licenscan`,
     `sizescan`, `pointerscan`) or the matched word (`spellscan`). So the ID
     copies straight into `<scanner>:allow:<kind>: <reason>`, the narrowest
-    marker there is. A finding with no line to carry a marker (a hit in a
-    path name, a missing LICENSE) still gets one: the ID names it either way."""
+    marker there is. A finding no marker can exempt (a missing LICENSE, a
+    completed item on a roadmap) still gets one: `with_id(..., marker=False)`
+    says so beside it."""
     return f"{name}:{kind}"
 
 
-def with_id(line: str, name: str, kind: str) -> str:
+def with_id(line: str, name: str, kind: str, marker: bool = True) -> str:
     """A finding line with its ID appended, the rest of the line unchanged:
-    `<line>  [<scanner>:<kind>]`."""
-    return f"{line}  [{finding_id(name, kind)}]"
+    `<line>  [<scanner>:<kind>]`, or `[<scanner>:<kind>, no marker]` when no
+    allow-marker can exempt that finding (`marker=False`, 160/750 MK2)."""
+    return f"{line}  [{finding_id(name, kind)}{'' if marker else ', no marker'}]"
 
 
 def finding_dicts(name: str, findings: Iterable[object],

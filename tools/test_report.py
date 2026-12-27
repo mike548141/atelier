@@ -846,6 +846,11 @@ class TestFindingIdHelpers(unittest.TestCase):
         self.assertEqual(report.with_id("  a.md:1  [k] x → y", "demoscan", "k"),
                          "  a.md:1  [k] x → y  [demoscan:k]")
 
+    def test_with_id_says_when_no_marker_can_exempt(self):
+        """MK2 (160/750): an ID that copies into a dead marker says so."""
+        self.assertEqual(report.with_id("x", "demoscan", "k", marker=False),
+                         "x  [demoscan:k, no marker]")
+
     def test_finding_dicts_adds_id_last(self):
         from dataclasses import dataclass
 
@@ -921,14 +926,14 @@ class TestFindingLinePins(unittest.TestCase):
         self.assertEqual(self.line(out, "  a.txt"),
                          "  a.txt:3  [high/mismatch] msg  [licenscan:mismatch]")
         self.assertEqual(self.line(out, "  [high/no"),
-                         "  [high/no-license] none  [licenscan:no-license]")
+                         "  [high/no-license] none  [licenscan:no-license, no marker]")
 
     def test_sizescan_per_kind_lines(self):
         import sizescan as m
         out = m.render_human([m.Finding("ROADMAP.md", 320, 2, "", True),
                               m.Finding("ROADMAP-DONE.md", 9, 0, "", True, 1)])
         self.assertIn("      → 2 completed [x] item(s) to harvest [cold-content, gated]"
-                      "  [sizescan:cold-content]", out.splitlines())
+                      "  [sizescan:cold-content, no marker]", out.splitlines())
         self.assertIn("      → 1 live state marker(s) ([ ]/[~]/⏳ list items) in an "
                       "archive store [harvest-integrity, gated]"
                       "  [sizescan:harvest-integrity]", out.splitlines())

@@ -461,7 +461,16 @@ class Finding:
 class Item:
     line: int
     marker: str
-    body: str
+    body: str           # the item's lines joined by a space
+    # The first physical line that carries a reasoned allow-marker, or "". Read
+    # before the join: joined, a marker with no reason at a line's end takes the
+    # next line's first word as its reason (160/750 MK5).
+    allow_line: str = ""
+
+
+def _item(start: int, marker: str, lines: list[str]) -> Item:
+    return Item(start, marker, " ".join(lines),
+                next((x for x in lines if parse_allow(x) is not None), ""))
 
 
 def strip_code(text: str) -> str:
@@ -483,13 +492,13 @@ def parse_items(text: str) -> list[Item]:
     for n, line in enumerate(text.splitlines(), 1):
         if not fence.is_text(line):
             if current is not None:
-                items.append(Item(start, marker, " ".join(current)))
+                items.append(_item(start, marker, current))
                 current = None
             continue
         m = _BULLET.match(line)
         if m:
             if current is not None:
-                items.append(Item(start, marker, " ".join(current)))
+                items.append(_item(start, marker, current))
             rest = m.group(1)
             mk = _MARKER.match(rest)
             marker = mk.group(1) if mk else ""
@@ -500,10 +509,10 @@ def parse_items(text: str) -> list[Item]:
         elif current is not None and not line.strip():
             continue          # a blank line inside an indented item body
         elif current is not None:
-            items.append(Item(start, marker, " ".join(current)))
+            items.append(_item(start, marker, current))
             current = None
     if current is not None:
-        items.append(Item(start, marker, " ".join(current)))
+        items.append(_item(start, marker, current))
     return items
 
 
@@ -1027,18 +1036,18 @@ def scan_text(text: str, path: str = "",
 
     `marker_deferments`, when given, collects the `review-by` of each item's
     allow-marker (110/060 part 4), read where the marker is counted. Warn-only:
-    it changes no finding. An item's body is its lines joined by a space, so
-    the entry names the item's own first line."""
+    it changes no finding. The entry names the item's own first line."""
     out: list[Finding] = []
     for item in parse_items(text):
         if cov is not None:
             cov["items"] = cov.get("items", 0) + 1
         unmarked = unmarked_findings(item.marker, item.body)
-        scope = parse_allow(item.body)
+        scope = parse_allow(item.allow_line)
         if scope is not None:
             if marker_deferments is not None:
                 allowmarker.record_marker_deferment(
-                    marker_deferments, ALLOW_RX, item.body, path, item.line)
+                    marker_deferments, ALLOW_RX, item.allow_line, path,
+                    item.line)
             if suppressed is not None and (
                     unmarked or is_pointer(item.marker, item.body)):
                 suppressed.append(1)

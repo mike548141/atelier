@@ -1013,7 +1013,8 @@ def _judge(sources, globs: list[str], skipped: list[int],
 
 
 def _kinds(f: Finding) -> list[str]:
-    """The kinds one file's finding carries, in report order."""
+    """The kind one file's finding carries, as the list `ids` is built from:
+    `scan_paths` never gives a finding both counts."""
     return ([k for k, n in (("cold-content", f.cold_items),
                             ("harvest-integrity", f.live_items)) if n])
 
@@ -1128,7 +1129,8 @@ def render_human(findings: list[Finding], files_allowed: int = 0,
         if f.cold_items:
             lines.append(report.with_id(
                 f"      → {f.cold_items} completed [x] item(s) to harvest "
-                f"[cold-content, gated]", "sizescan", "cold-content"))
+                f"[cold-content, gated]", "sizescan", "cold-content",
+                marker=False))
             if f.store:
                 lines.append(f"        {f.store}")
             if f.cold_listed or f.cold_items:
@@ -1283,9 +1285,9 @@ def _main(argv: list[str] | None = None) -> int:
             # `scanned_nothing: true` rather than `clean: true` alone.
             "coverage": report.coverage_dict(counts["files_opened"],
                                              counts["lines_read"]),
-            # One finding per FILE, carrying up to two kinds, so `ids` (a
-            # list, one per kind present) rather than the one `id` the
-            # per-line scanners give.
+            # `ids`, a list, from when one file's finding could carry two
+            # kinds. It now carries one (cold content on a roadmap, or a live
+            # marker in an archive store); the key keeps its shape for readers.
             "findings": [dict(asdict(f), ids=[report.finding_id("sizescan", k)
                                               for k in _kinds(f)])
                          for f in findings],

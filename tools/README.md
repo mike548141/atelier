@@ -1152,7 +1152,8 @@ others': `# licenscan:allow: <reason>` per line (a deliberately dual-licensed
 file, or a header in test data), a glob in `.licenscanignore` per path. `#
 licenscan:allow:<kind>: <reason>` exempts one kind only (`mismatch`,
 `incompatible`, `unknown-declaration`, `unknown-license`), so a marker written
-for a permissive mismatch no longer covers a copyleft header (`115/080`). A
+for a permissive mismatch no longer covers a copyleft header (`115/080`). The
+other two kinds, `no-license` and `expect-mismatch`, take no marker. A
 scope naming none of the kinds still exempts the whole line, as it always did.
 Because it's a publish gate, wire it into the **pre-publish** scrub (alongside
 the leak/secret pass) and CI's release job. The floor's own per-commit hook runs
@@ -2168,7 +2169,8 @@ Exit codes: `0` always for findings — **warn-only**; a pointer is fixable in t
 commit that writes it, which is the one moment the fix costs nothing · `1` only
 under `--block`, for a bar finding · `2` usage/config error (and, under `--block`
 or `--staged`, no git base or index to read). Escape hatch: `pointerscan:allow: <reason>` anywhere in the
-item, or on a board file's first line for the whole file. Scoped to one detector,
+item, its reason starting on the same line, or on a board file's first line for the
+whole file. Scoped to one detector,
 `pointerscan:allow:<detector>: <reason>` (`grammar`, `cycle` or `state`) exempts
 that detector only (`115/080`); a scope naming none of them exempts everything,
 as it always did.
@@ -3650,10 +3652,10 @@ literals. What a scanner prints reaches every child's CI at its next run, so a
 shared edit that changes one of those lines fails the suite first.
 
 **Finding IDs.** Nine scanners end each finding line with a namespaced ID,
-`<scanner>:<kind>`, and give each `--json` finding an `id` field (`sizescan`,
-one finding per file with up to two kinds, gives an `ids` list). The kind is
-exactly the scope that scanner's allow-marker accepts, so the ID copies into
-the narrowest marker there is:
+`<scanner>:<kind>`, and give each `--json` finding an `id` field (`sizescan`
+gives an `ids` list, which holds one ID). The kind is exactly the scope that
+scanner's allow-marker accepts, so the ID copies into the narrowest marker there
+is:
 
 ```text
   a.txt:1  [high/structural] email → a.b…nz (17 chars)  [leakscan:email]
@@ -3663,12 +3665,15 @@ the narrowest marker there is:
 `leakscan:email` becomes `# leakscan:allow:email: <reason>`. The kind is a
 rule name in `secretscan` and `leakscan`, the word in `spellscan`, and the
 finding's kind in `linkscan`, `datescan`, `pathscan`, `licenscan`, `sizescan`
-and `pointerscan`. A finding with no line to carry a marker (a hit in a path
-name, a missing LICENSE, an `--expect` mismatch) still gets an ID. The rest of
-each line, and every exit code, is unchanged (`115/080`). `conflictscan`,
-`wrapscan` and `indexscan` print none: their marker takes no scope, so there
-is no kind a marker could name. `reviewscan`, `publishscan` and `harvestscan`
-have no per-finding kind either.
+and `pointerscan`. A finding no marker can exempt still gets an ID, and three
+kinds say so inside the bracket: `[licenscan:no-license, no marker]`,
+`licenscan:expect-mismatch` and `sizescan:cold-content` (`160/750` MK2). A
+`leakscan` hit in a path name has no line either; its location says `in the path
+name`. The rest of each line, and every exit code, is unchanged (`115/080`).
+`conflictscan` and `wrapscan` print none: their marker takes no scope, so there
+is no kind a marker could name. `indexscan` prints none although its marker takes
+one scope, `date-mismatch`. `reviewscan`, `publishscan` and `harvestscan` have no
+per-finding kind either.
 
 ## `anchoredrx.py` — linear-time stand-ins for three greedy-run regexes
 
@@ -3806,9 +3811,8 @@ What the walk guarantees, and what it does not (cold pass `160/600`):
 
 The per-scanner ignore files (`.leakscanignore` and its siblings) may still
 carry globs for nested worktrees that git mode already drops; they are harmless.
-`linkscan`, `reviewscan` and `pointerscan` still walk with their own code, so
-"guards stop reading ignored trees" is not yet true of them (GW7, tracked on the
-board with the earlier `FW7`).
+`linkscan`, `reviewscan` and `pointerscan` walked with their own code until
+`115/250` and `160/420` FW7, so they too no longer read ignored trees (GW7).
 
 `test_filewalk.py` holds a shape matrix: one repository with every shape the
 modes could differ on (tracked, untracked, ignored, force-added past an ignore
