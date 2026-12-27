@@ -23,3 +23,13 @@
       **Blocked on:** the confidence decision above, which changes the field set.
       **Owned by:** the repo that owns the data, per §9's scope clause — atelier
       builds the check and the propagation pointer, never the retrofit.
+      **Measured and designed, 2026-12-27 UTC:**
+      [the design note](../../decisions/2026-12-27-2212-time-dimension-check-design.md),
+      a draft that recommends **building nothing now**. Of 2,486 tracked data
+      files in 25 repos, 282 are records about the world. A rule that guesses
+      from field names is wrong about 72% of the time, or 87% with raw
+      snapshots counted. The owners' own validators already require a date on at
+      least 217 of the 282. Ten files have a real gap, and those are their
+      owners' to fix. If a check is wanted anyway, the note gives its shape: a
+      list declared in the repo's own floor config, warnings only. **Open:** the
+      note's two questions for the principal.
