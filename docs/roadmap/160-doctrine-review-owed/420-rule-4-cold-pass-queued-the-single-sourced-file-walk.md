@@ -57,3 +57,8 @@
             file and report clean; FW12/FW13 formed at reconcile — the pointer's
             intent record carries no account of this delta. Findings are the
             principal's to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FW5 FW7 — `walk_files` reads
+        the skip names at the call and refuses a bare string, so a used-up iterator no longer
+        prunes nothing in silence; `reviewscan` and `linkscan`'s suggestion index go through the
+        shared walk (`filewalk.dirs_named`, `160/410` LW1 LW4). `reviewscan` reads the same
+        briefs and records in 25 repos as before. Re-check owed, in a drain he orders.

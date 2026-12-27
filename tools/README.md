@@ -3739,6 +3739,13 @@ skip-name set, and a directory whose `.git` is a file (a linked worktree or an
 initialised submodule) is always pruned. A nested plain clone is walked with
 `os.walk`, so its content is still read.
 
+`dirs_named(base, "docs", "reviews")` lists the directories of that name the
+same walk reaches. `reviewscan` starts from it, so a draft brief in another
+session's worktree under this tree cannot block this tree's commit; `linkscan`
+builds its suggestions from the walk too, so it never points into that worktree
+(`160/410` LW1 LW4, `160/420` FW7). The skip names are read at the call, and one
+bare string is refused (FW5).
+
 What the walk guarantees, and what it does not (cold pass `160/600`):
 
 - **Tracked files are read even under a skip name, for the three boundary

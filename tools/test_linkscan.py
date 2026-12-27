@@ -235,6 +235,16 @@ class SuggestedFix(unittest.TestCase):
         f = linkscan.scan_paths([self.tmp], self.tmp)
         self.assertEqual(f[0].suggest, "")
 
+    def test_a_nested_linked_worktree_offers_no_suggestion(self):
+        """LW4 (160/410): not as the target, and not as a second match that
+        silences the right one."""
+        self._write("wt/.git", "gitdir: /elsewhere\n")
+        for rel in ("wt/a/x.md", "wt/a/only-there.md", "b/x.md"):
+            self._write(rel, "x\n")
+        self._write("docs/F.md", "# T\n\n[a](x.md) [b](only-there.md)\n")
+        f = linkscan.scan_paths([self.tmp / "docs"], self.tmp)
+        self.assertEqual(["../b/x.md", ""], [x.suggest for x in f])
+
     def test_suggestion_is_advisory_only(self):
         # The verdict and the exit code must not move because a fix was named.
         self._write("tools/real.py", "x\n")

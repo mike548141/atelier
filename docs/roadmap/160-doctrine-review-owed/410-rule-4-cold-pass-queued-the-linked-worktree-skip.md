@@ -59,3 +59,8 @@
         directory holding a `.git`), so a nested worktree's copy of a barred
         verdict is excluded, not printed as a hit. Re-check owed, in a drain
         he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): LW1 LW4 — `reviewscan` finds
+        its review and decision directories through the shared walk (`filewalk.dirs_named`), so
+        a nested linked worktree's uncommitted draft no longer blocks this tree's commit;
+        `linkscan` builds its suggestions from the same walk. LW1 is the same fault as `160/420`
+        FW7, fixed once. Re-check owed, in a drain he orders.
