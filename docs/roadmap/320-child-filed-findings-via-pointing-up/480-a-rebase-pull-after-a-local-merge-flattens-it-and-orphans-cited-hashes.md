@@ -1,4 +1,4 @@
-- [ ] 🔎 **MISSING HOUSE RULE — the doctrine's own sync command
+- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **MISSING HOUSE RULE — the doctrine's own sync command
       (`git pull --rebase`) flattens local merge commits and gives every
       replayed commit a new hash, so a record that cites hashes written before
       the push cites commits that exist nowhere on the integration branch**

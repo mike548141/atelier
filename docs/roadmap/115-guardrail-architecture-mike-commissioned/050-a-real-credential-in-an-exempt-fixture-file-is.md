@@ -1,4 +1,4 @@
-- [ ] 🔎 **A real credential pasted into an exempt fixture file is invisible to
+- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **A real credential pasted into an exempt fixture file is invisible to
       the floor, and it has already nearly happened.** Verified at HEAD
       2026-08-15: both `.leakscanignore` and `.secretscanignore` exempt
       `tools/test_leakscan.py`, `tools/test_secretscan.py` and

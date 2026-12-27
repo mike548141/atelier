@@ -1,4 +1,4 @@
-- [ ] 🔎 **Five defects the enforcement census found in slice 4.**
+- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Five defects the enforcement census found in slice 4.**
       Found 2026-11-23 UTC by `020/220` slice 4
       (`docs/method/census/2026-11-23-1559-access-conventions-documentation-glossary-mechanisms-principles.md`,
       rows named below); reported, not fixed in passing. The orchestrator

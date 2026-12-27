@@ -1,4 +1,4 @@
-- [ ] 🔎 **Defects the enforcement census found in slice 5.** Found
+- [~] 🔎 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **Defects the enforcement census found in slice 5.** Found
       2026-11-23 UTC by `020/220` slice 5
       (`docs/method/census/2026-11-23-1651-reach-secrets-signing-storage-toolbox-session-open.md`);
       reported, not fixed in passing. The signing finding is `115/520`.

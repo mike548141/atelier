@@ -1,4 +1,4 @@
-- [ ] 🤔 **CANDIDATE HOUSE RULE — the prescribed open-time sync command can fail
+- [~] 🤔 (claimed 2026-12-27-1530, session 79165f65, wt: atelier-qr-7916-small) **CANDIDATE HOUSE RULE — the prescribed open-time sync command can fail
       spuriously under concurrency, and its error text names a cause that is
       not the cause** — handed up over the cross-session channel, 2026-09-12
       (`PROPAGATION.md` § *Pointing up*, filing shape 2 — the sending session
