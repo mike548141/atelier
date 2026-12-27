@@ -190,6 +190,12 @@ applied to repo docs: a claim no stronger than its evidence — see
 - **reviews/** — peer-review briefs: scope + the load-bearing assumptions to
   challenge + the real-world check. The brief-on-top / verdict-below lifecycle
   and the independent-reviewer principle are `method/REVIEW.md`.
+- **PERSONAL-DATA.md** — the repo's one list of personal-data exceptions, present
+  only where it holds one. What an entry says and who grants it are under
+  *Personal data* below; the shape `tools/pdlistscan.py` reads is
+  atelier's own copy: a `## PD<n> — <title>` heading per entry, then
+  `- **Data:**`, `- **Why held:**`, `- **Granted by:**` and
+  `- **May stand in:**` bullets, strings and paths in backticks.
 
 ## Repo-craft conventions
 
@@ -236,9 +242,11 @@ applied to repo docs: a claim no stronger than its evidence — see
   - **Where it is recorded.** One list per repo, `docs/PERSONAL-DATA.md`. Each
     entry gives the data, why it is held, how it was granted (his words, his
     call, or a session's own choice) and the narrowest set of files it may
-    stand in. A repo with no such file holds no exceptions. atelier's own is
-    the worked example, and a test keeps it matching the tree. The guard rules
-    for the marker that pairs with an entry are in `method/GUARDS.md`; the
+    stand in. A repo with no such file must hold none. atelier's own is
+    the worked example, and a test keeps it matching the tree. An allow-marker
+    on a line an entry covers is written as `method/GUARDS.md` § *Granularity*
+    asks, at the narrowest scope and with its reason; that a marker needs an
+    entry is this rule's, not that file's. The
     draft exception register (`decisions/2026-10-03-0641-the-exception-register.md`)
     is where the per-exception record is heading.
   - **Found unrecorded.** An exception with no entry is a breach to fix, not a

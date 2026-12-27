@@ -83,7 +83,8 @@ class MessagePlaneTest(Base):
         _git(self.root, "checkout", "-q", "-b", f"report-{FAKE_TERM}-1")
         rc, out = self.run_main("--message-file", self._msg("tools: clean title\n"))
         self.assertEqual(rc, 0)
-        self.assertIn("branch", out)
+        self.assertIn("  branch: [local-term]", out)
+        self.assertNotIn(FAKE_TERM, out)
 
     def test_it_blocks_on_the_flip_date(self):
         rc, out = self.run_main("--message-file", self._msg(f"tools: {FAKE_TERM}\n"),
@@ -112,6 +113,32 @@ class MessagePlaneTest(Base):
         rc, _ = self.run_main("--message-file", self._msg(text),
                               today=datetime.date(2027, 5, 3))
         self.assertEqual(rc, 1)
+
+    def test_a_marker_in_the_title_exempts_nothing(self):
+        # 160/1410 NS4: a reasoned one, and a bare one that took the body's
+        # first word as its reason
+        for text in (f"{FAKE_TERM} namescan:allow: my own reason\n",
+                     f"{FAKE_TERM} namescan:allow:\n\nbody text\n"):
+            with self.subTest(text=text):
+                rc, _ = self.run_main("--message-file", self._msg(text),
+                                      today=datetime.date(2027, 5, 3))
+                self.assertEqual(rc, 1)
+
+    def test_a_body_marker_takes_its_reason_from_its_own_line(self):
+        rc, _ = self.run_main(
+            "--message-file", self._msg(f"{FAKE_TERM}\n\nnamescan:allow:\nbody text\n"),
+            today=datetime.date(2027, 5, 3))
+        self.assertEqual(rc, 1)
+
+    def test_an_unreasoned_marker_is_noted_without_the_text_glued_to_it(self):
+        # 160/1410 NS8
+        import allowmarker
+        allowmarker._NOTED.clear()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.run_main("--message-file", self._msg(f"x\n\nnamescan:allow:-{FAKE_TERM}\n"))
+        self.assertIn("unparseable", err.getvalue())
+        self.assertNotIn(FAKE_TERM, err.getvalue())
 
     def test_require_terms_with_no_list_is_broken(self):
         out = io.StringIO()
@@ -183,7 +210,8 @@ class RangePlaneTest(Base):
         rc, out = self.run_main("--range", "HEAD^..HEAD", "--warn",
                                 today=datetime.date(2028, 1, 1))
         self.assertEqual(rc, 0, out)
-        self.assertIn("private name", out)
+        sha = _git(self.root, "rev-parse", "--short=12", "HEAD").stdout.strip()
+        self.assertIn(f"  {sha}: [local-term]", out)
 
     def test_range_exits_zero_even_without_warn_after_the_date(self):
         self._commit("area: first\n")

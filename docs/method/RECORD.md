@@ -138,8 +138,8 @@ stopped instead of re-deriving it:
       anything else it launched (a background command, a detached run, a
       schedule).
     - **Other repos** it wrote to, with their commits. A private repo is named
-      generically in a public record (§ *The record is public*); the closing
-      message to the principal names it.
+      generically in this block, one of the stricter places § *The record is
+      public* lists; the closing message to the principal names it.
     A record extended after its close (an addendum, a resumed session)
     re-reads the block with `ccclose --identifiers` and replaces it, or dates
     the block it leaves as of its first close. Left alone, the window stops
@@ -592,8 +592,16 @@ join had survived that scrub in four more places.)
 guards *sensitive* posture. A wider band sits next to it: what condition a
 particular private repo was in (its checks passing or failing, its findings, how
 far its pin lagged). In a public record that goes by type — "a private child
-was failing a check", not the name. Naming a private repo in any other context,
-including an act done to it (a pin bumped, a floor installed), stays allowed.
+was failing a check", not the name. A type that only one repo fits is a name:
+"the estate-root repo was failing a check" tells a reader which repo it was, so
+that sentence says "a private repo". Naming a private repo in any other context,
+including an act done to it (a pin bumped, a floor installed), stays allowed,
+except where a stricter rule bars the name itself, and there the stricter rule
+wins: every surface a hand-up creates (`PROPAGATION.md` § *The route* rule 2), a
+worked example (above), the closing block of a session record (§ *The session
+log*), a branch name or commit title that carries a term on the private list
+(`tools/namescan.py`), and what a fleet sweep's workers write
+(`skills/fleet/ground-rules.md`).
 Forward only; no scrub. Decided 2026-11-08 (Mike's pick from offered options, not
 his own words); the reasoning and the rejected postures are in
 [the ADR](../decisions/2026-08-05-1233-estate-internal-context-in-public-records.md).

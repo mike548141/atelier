@@ -24,7 +24,8 @@ LIST = """# Personal data
 - **Data:** `examplehandle`
 - **Why held:** attribution.
 - **Granted by:** his words.
-- **May stand in:** `README.md`, `docs/records/*.md`, `docs/PERSONAL-DATA.md`.
+- **May stand in:** `README.md`, `docs/PERSONAL-DATA.md`,
+  and the record store `docs/records/*.md`.
 """
 
 MARKER_LINE = "text <!-- leakscan:allow:email: a fixture address -->\n"
@@ -91,6 +92,17 @@ class ScopeTest(Fixture):
         self.commit_all()
         code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
         self.assertEqual(code, 0, out)
+
+    def test_an_unknown_visibility_is_a_broken_scan(self):
+        # 160/1340 PN9: `"Public"` read as "not public" was a silent pass
+        for value in ("Public", "PUBLIC", "internal"):
+            self.config(value)
+            self.commit_all()
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code, _ = self.run_main()
+            self.assertEqual(code, 2, value)
+            self.assertIn("visibility", err.getvalue())
 
     def test_an_unreadable_config_is_a_broken_scan(self):
         self.write(".atelier-floor.json", "{not json")
@@ -171,13 +183,88 @@ class PublicRepoTest(Fixture):
 
     def test_tools_are_exempt_only_with_the_mechanism_present(self):
         self.write("tools/x.py", MARKER_LINE)
+        self.write("tools/leakscan.py", "# a stub by the scanner's name\n")
         self.commit_all()
         code, _ = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
-        self.assertEqual(code, 1, "a child's tools/ is read")
-        self.write("tools/leakscan.py", "# the scanner\n")
-        self.commit_all()
+        self.assertEqual(code, 1, "a child's tools/ is read (160/1340 PN3)")
+        self.as_atelier()
         code, _ = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
         self.assertEqual(code, 0, "atelier's own fixtures are not counted")
+
+    def as_atelier(self):
+        self.write("tools/leakscan.py", "# the scanner\n")
+        self.write("tools/pins.py", "# the pins tool\n")
+        self.write("docs/method/PROPAGATION.md", "# Propagation\n")
+        self.commit_all()
+
+    def test_a_listed_string_in_atelier_tools_is_a_finding(self):
+        # 160/1340 PN3: the exemption is for markers, as the suite's test has it
+        self.write("tools/x.py", "OWNER = 'examplehandle'\n")
+        self.as_atelier()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 1, out)
+        self.assertIn("tools/x.py:1", out)
+
+    def test_a_marker_named_in_a_code_span_is_a_mention(self):
+        # 160/1340 PN6: read as leakscan reads it
+        self.write("docs/other.md", "Write `leakscan:allow:email: why` on the line.\n")
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+
+    def test_an_unscoped_marker_over_personal_data_is_named_and_not_a_finding(self):
+        # 160/1340 PN6: both scanners used to pass this without a word
+        self.write("docs/other.md", "ask jo@shop-example.nz "  # leakscan:allow: an invented address
+                                    "<!-- leakscan:allow: the owner -->\n"
+                                    "at 10.1.2.3 <!-- leakscan:allow: a lab host -->\n")  # leakscan:allow: an invented address
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 unscoped marker(s) excuse a personal-data shape", out)
+        self.assertIn("docs/other.md:1.", out)
+        self.assertEqual(json.loads(self.run_main("--json")[1])["unscoped_markers"],
+                         ["docs/other.md:1"])
+
+    def test_a_binary_file_is_counted_and_not_claimed(self):
+        # 160/1340 PN7
+        (self.root / "blob.bin").write_bytes(b"\0examplehandle")
+        self.write("wide.txt", "")
+        (self.root / "wide.txt").write_bytes("examplehandle".encode("utf-16"))
+        self.commit_all()
+        code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+        self.assertIn("skipped: 2 binary file(s) · 0 that could not be opened", out)
+        self.assertEqual(json.loads(self.run_main("--json")[1])["skipped"],
+                         {"binary": 2, "unopened": 0})
+
+    def test_a_symlink_is_read_as_what_git_holds(self):
+        # 160/1340 PN10: the file outside the tree is not this repo's content
+        with tempfile.TemporaryDirectory(prefix="pdlistscan-out-") as td:
+            outside = Path(td) / "outside.txt"
+            outside.write_text("examplehandle\n")
+            (self.root / "link.txt").symlink_to(outside)
+            self.commit_all()
+            code, out = self.run_main(on=p.PERSONAL_DATA_WARN_UNTIL)
+        self.assertEqual(code, 0, out)
+        (self.root / "link2.txt").symlink_to("examplehandle/x")
+        self.commit_all()
+        self.assertIn("link2.txt:1", self.run_main()[1])
+
+    def test_a_control_character_in_a_path_is_not_printed_raw(self):
+        # 160/1340 PN10
+        self.write("docs/a\u202eb.md", MARKER_LINE)
+        self.commit_all()
+        _, out = self.run_main()
+        self.assertIn("[unlisted-marker]", out)
+        self.assertNotIn("\u202e", out)
+
+    def test_a_finding_carries_its_namespaced_id(self):
+        # 160/1340 PN11
+        self.write("docs/other.md", MARKER_LINE)
+        self.commit_all()
+        self.assertIn("[pdlistscan:unlisted-marker]", self.run_main()[1])
+        self.assertEqual(json.loads(self.run_main("--json")[1])["findings"][0]["id"],
+                         "pdlistscan:unlisted-marker")
 
     INVENTED = "x = 'y'  # leakscan:allow:nz-address: invented, a made-up venue\n"
 

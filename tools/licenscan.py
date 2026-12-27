@@ -2,12 +2,13 @@
 """licenscan — the third pre-publish gate: is this repo safe to publish under ONE
 coherent licence?
 
-leakscan keeps personal/estate data out; secretscan keeps credentials out. Both
-guard *content*. licenscan guards a different publish trap: a repo whose licence
-story is inconsistent or incompatible — publish it and you either grant the wrong
-rights, grant none (no LICENSE ⇒ all-rights-reserved by default), or relicense
-someone else's copyleft code you had no right to relicense. The three together are
-the pre-publish triad: no personal data · no secrets · no licence surprise.
+leakscan stops personal and estate data that no reasoned marker covers;
+secretscan keeps credentials out. Both guard *content*. licenscan guards a
+different publish trap: a repo whose licence story is inconsistent or
+incompatible — publish it and you either grant the wrong rights, grant none (no
+LICENSE ⇒ all-rights-reserved by default), or relicense someone else's copyleft
+code you had no right to relicense. The three together are
+the pre-publish triad: no unexcused personal data · no secrets · no licence surprise.
 
 Unlike the other two this is a *pre-publish* check by purpose — a private repo
 can carry licence mess harmlessly; it only bites at the public boundary

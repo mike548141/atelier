@@ -926,6 +926,29 @@ class FloorCopyReport(unittest.TestCase):
             "<visibility check>", "`gh repo view example/child --json visibility`")
         self.assertEqual(stampscan_check(text, region), pins.COPY_IDENTICAL)
 
+    def test_a_copy_in_the_two_line_form_can_still_drift(self):
+        # 160/1590 FB10: the two tests above assert `identical` only, so a
+        # reader that had stopped reading these lines stayed green.
+        region = FLOOR_V1[:5] + ["- **This repo's visibility:** <visibility fact>.",
+                                 "  Verify: <visibility check>."]
+
+        def copy(fact, check="`git remote` prints nothing"):
+            return "\n".join(region).replace("<SHA>", "abc1234").replace(
+                "<atelier-path>", "../atelier").replace(
+                "<visibility fact>", fact).replace("<visibility check>", check)
+        good = copy("PRIVATE")
+        self.assertEqual(stampscan_check(good, region), pins.COPY_IDENTICAL)
+        longest = "PRIVATE" + "\n  more" * 7      # eight lines, the bound itself
+        self.assertEqual(stampscan_check(copy(longest), region), pins.COPY_IDENTICAL)
+        for why, text in (
+                ("the Verify line is dropped", good.rsplit("\n", 1)[0]),
+                ("the fact is empty", copy("")),
+                ("the check is empty", copy("PRIVATE", "")),
+                ("the fact runs past the bound", copy(longest + "\n  more")),
+                ("the literal around a slot is reworded", good.replace("Verify:", "Trust:"))):
+            with self.subTest(why):
+                self.assertEqual(stampscan_check(text, region), pins.COPY_DRIFT)
+
     def test_an_unfilled_placeholder_is_drift_and_names_the_line(self):
         raw = f"(pinned `atelier@{self.v1[:7]}`)\n" + stamped("\n".join(FLOOR_V1))
         info = self._eval(self._child("raw", self.v1, raw))

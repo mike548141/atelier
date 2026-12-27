@@ -10,7 +10,9 @@ claim is now "listed in one place", and this is the test that keeps it true:
     the principal grants one, REPO-STANDARD § Personal data);
   * every tracked file that holds a listed string is a place its entry names;
   * every place an entry names still holds the string (no stale entries);
-  * a personal-data allow-marker stands only in a file some entry names.
+  * a personal-data allow-marker stands only in a file some entry names;
+  * an UNSCOPED marker over a personal-data shape stands in such a file, or is one
+    of the few named below as describing no one (`160/1120` PCL2).
 
 It reads the register and the tree; it holds no personal string itself.
 """
@@ -30,11 +32,18 @@ UNPINNED_IDS = {"PD4", "PD5"}  # a given name / a commit header: no file to pin
 
 # Rules (and the term list) whose allow-marker is an excuse for personal data,
 # as opposed to a credential or a network shape. Scoped markers only: the
-# unscoped form exempts every structural rule and is counted separately.
+# unscoped form exempts every structural rule, and has its own test below.
 PERSONAL_SCOPES = {
     "local-term", "email", "pii-key-context", "nz-phone", "nz-address",
     "nz-bank-account", "nz-ird", "payment-card", "iban", "coordinates",
     "diagnosis-key",
+}
+# Unscoped markers over a personal-data SHAPE that is no person's data, so the list
+# does not count it (*What counts*): one line per file, and why. A real person's
+# data never goes here: only the principal grants that, in the list.
+UNSCOPED_NOT_PERSONAL = {
+    "docs/method/SIGNING.md": "GitHub's own web-flow committer address",
+    "skills/repo/instance.yaml.example": "an RFC 2606 placeholder address",
 }
 # The scanner's own sources and tests demonstrate the marker mechanism with
 # invented fixtures; they hold no real person's data.
@@ -191,6 +200,16 @@ class RegisterMatchesTreeTest(unittest.TestCase):
                          "a personal-data allow-marker stands in a file no "
                          "docs/PERSONAL-DATA.md entry names — a marker is not "
                          "a grant; only the principal grants an exception")
+
+    def test_unscoped_markers_over_personal_shapes_are_the_named_ones(self):
+        import pdlistscan
+        cov = pdlistscan.new_coverage()
+        pdlistscan.scan(ROOT, cov)
+        self.assertEqual(sorted(at.rpartition(":")[0] for at in cov["unscoped"]),
+                         sorted(UNSCOPED_NOT_PERSONAL),
+                         "an unscoped allow-marker excuses a personal-data shape in "
+                         "a file no docs/PERSONAL-DATA.md entry names: remove the "
+                         "data, or ask the principal for a grant")
 
     def test_personal_scopes_are_real_leakscan_rules(self):
         import leakscan as mod

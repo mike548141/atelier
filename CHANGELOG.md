@@ -5,6 +5,32 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — the guards on personal data and private names do what they say, group 4 of `420/060`: `160/1340`, `160/1410`, `160/1120`, `160/360`, `160/1050`, `160/1090`, `160/1160`, `160/1590`)
+- **The defects.** `pdlistscan` skipped listed strings, not only markers, under `tools/` and `instruments/`,
+  in any repo that held one file by `leakscan`'s name; read markers with its own copy of the grammar, so a
+  mention in a code span counted; and said nothing of binary files or of an unscoped allow-marker over an
+  email. `namescan` let a title exempt itself, took the body's first word as a bare marker's reason, and its
+  note on a broken marker echoed the text glued to it. `docs/PERSONAL-DATA.md` was in no file set, and its
+  test missed the unscoped marker. The hand-up rules said "no repo token" where the rule they apply also bars
+  hosts, clients and secrets, and never named the commit message's body. `RECORD.md`'s closing block cited a
+  section that contradicted it. The move-not-delete rule stood where nobody re-copies a floor block.
+- **The repairs.** `pdlistscan` reads the marker through `leakscan`, exempts markers only and only in atelier
+  itself, counts binary and unopened files, names unscoped markers (not findings), refuses an unknown
+  `visibility` when run by hand, reads a symbolic link as its target path, and gives each finding its ID.
+  `namescan` reads an exemption from the body only, on one line; a scopeless marker's note stops at its
+  colon. Atelier's own test fails on a new unscoped marker over personal data. `PROPAGATION.md`, `RECORD.md`,
+  `REPO-STANDARD.md`, `CONCURRENCY.md`, `COMMUNICATION.md`, `CLAUDE.md`, the fleet and repo skill pages and
+  the 2026-08-05 ADR (by addendum) carry the wording half. Tests pin each code repair.
+- **Correction to the 2026-11-08 entry on the report-up privacy clause (`160/1050` HU2).** It says `stampscan`
+  "reds a stale copy" at a child's next pin bump. It does not: `tools/pins.py` compares a child's copy from
+  atelier, with the floor at the child's own pin, and `stampscan`, in a child's CI since 2026-11-27, only warns.
+- **Not built, a choice on its item.** An unscoped marker as a finding (`1340` PN6); which entry licenses a
+  marker (PN14); loosening the closing block (`1090` TY1); the `AUTONOMY.md` line (`1590` FB6); a fill that
+  runs past its first full stop (FB9), which would widen the hole FB3 names.
+- **Held for the pin-bump batch.** `1050` HU1 (the floor block), `1120` PCL3, `1160` PRB2, `1590` FB5.
+- **Adopter action.** None. A probe of 24 child repos moved no exit code, today or with the date patched past
+  the flips. A public repo's `pdlistscan` run may now name unscoped markers: read them before 2027-03-08.
+
 ### Fixed (2026-12-27 — the review rules say whose words they hold, `coldsweep` prints only hits, `160/240` `330` `580` `610` `690` `710` `780` `999` `1210` `1460` `1490` `2030`)
 - **The defects, rules.** The degraded-pass paragraph in `REVIEW.md` led with the cheaper top-up and called
   itself "not yet a ruling", though the principal's words of 2026-10-28 were already in this repo. The

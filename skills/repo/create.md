@@ -122,7 +122,9 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    inheriting house doctrine) `workflows/floor.yml`→`.github/workflows/floor.yml`
    — the scanner floor that runs atelier's public tools in CI (step 6). Seed `SECURITY.md`
    only when the repo is public or about to be (its own header says so); a private
-   repo does not get one. Put the
+   repo does not get one. Seed no `docs/PERSONAL-DATA.md`: it is written when the
+   repo first holds a personal-data exception (REPO-STANDARD § *Repo-craft
+   conventions*, which has its shape). Put the
    product in its subfolder (`site/`, `src/`, …). Do **not** commit **either**
    `.claude/` settings file — copy both in for the ergonomics, both stay
    gitignored: `settings.local.json` because it is one person's preferences,
@@ -180,7 +182,8 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
      GitHub remote exists *or step 7 is about to create one* (the stamp is
      written before step 7, and `git remote` stops printing nothing the moment
      step 7 adds `origin`, leaving the stamped check false from the first
-     push); with no remote and none planned, `` `git remote` prints nothing ``
+     push); with no remote and none planned, `` `git remote` prints nothing ``;
+     with a remote on another host, that host's own check
      (PROPAGATION.md § *The standard child doctrine block*).
    - `<visibility fact>` → e.g. "PRIVATE (a push is not publication; making it
      public is a floor action)". The block's canonical text is atelier's
@@ -299,6 +302,11 @@ git add -A && git commit -m "chore: scaffold to the house standard"
     --source=. --remote=origin --push
 <remote.host> repo edit "<remote.account>/<name>" --delete-branch-on-merge
 ```
+
+**Then read the two visibility slots against what now exists** and re-fill any that
+a later step made false: a remote created here when step 5 planned none, a different
+name or owner, a repo made public. The same holds on the day any of those happens
+to an older repo (PROPAGATION.md § *The standard child doctrine block*).
 
 The `--delete-branch-on-merge` edit is part of the standard, not an option:
 CONCURRENCY's "every branch ends put away" makes the landed half automatic so a

@@ -2577,7 +2577,8 @@ spaces (`fix_<name>_2`, `fix<Name>Thing`, `<word>-<word>`; `160/1410` NS1).
 push, renamed after its commits, or made after a commit on a detached HEAD; a
 commit replayed by rebase or cherry-pick, which runs no `commit-msg` hook; and
 any commit in a clone without the hook. The CI plane reads the pushed range and
-the pushed ref name, and only reports.
+the pushed ref name, and only reports; it has no term list, which lives on the
+author's machine and in no repo, so it sees structural shapes and not names.
 
 ```sh
 python3 tools/namescan.py --message-file <file> --root . --require-terms  # the msg plane
@@ -2591,8 +2592,8 @@ message plane is reported and exits `0`; on and after it, it exits `1`, unless
 `--warn`. The floor board prints the message plane `⏳ warns until 2027-05-03`
 until then, read from the constant. On the CI plane it only reports. A line
 `namescan:allow: <reason>` in
-the message body exempts it; a bare marker exempts nothing, and a subject cannot
-exempt itself. Measured over atelier: 0 of 2,285 commit titles and 0 of 41 refs
+the message body exempts it; a bare marker exempts nothing, and the title is not
+read for one, so a subject cannot exempt itself. Measured over atelier: 0 of 2,285 commit titles and 0 of 41 refs
 carry a hit. **The message body** (`320/550`) is read on the message plane too,
 through `leakscan`'s rules and `secretscan`'s, less the authorship trailers, and
 each hit is reported by its line and never blocks, on any date: the commit is
@@ -2681,7 +2682,8 @@ exactly, passes here, and `pins` reports that pin `behind`.
 
 Board `160/630`, the third slice of `320/810`. `tools/test_personal_data.py`
 keeps atelier's own `docs/PERSONAL-DATA.md` true, but a test in atelier's suite
-reaches no child. This is the same check in the floor, for any repo that
+reaches no child. This is that test's two central checks, a listed string and a
+personal-data marker each only in a named place, in the floor, for any repo that
 declares `"visibility": "public"` in `.atelier-floor.json` (`260/050`). A repo
 that declares anything else, or nothing, is **out of scope** and says so: in a
 private repo the principal's order for the work is the grant, which no scanner
@@ -2691,21 +2693,27 @@ In scope it reports three kinds: `no-list` (the file is missing),
 `unlisted-marker` (a `leakscan:allow:<scope>:` whose scope is a personal-data
 rule, in a tracked file no entry's `May stand in` names; a marker is not a
 grant), and `unlisted-holder` (a string an entry pins under `Data`, in a file
-that entry does not name). `tools/` and `instruments/` are not read when
-`tools/leakscan.py` exists at the root, the mark of atelier itself, whose
-sources hold the scanners' own invented fixtures; a child's `tools/` is read
-like any other path. Until `PERSONAL_DATA_WARN_UNTIL` (**2027-03-08**, UTC, a
+that entry does not name). A **marker** under `tools/` or `instruments/` is not
+counted in atelier itself (`pins.looks_like_atelier`), whose sources hold the
+scanners' own invented fixtures; a listed string there is a finding, and a
+child's `tools/` is read like any other path. The marker is read by `leakscan`'s
+own reader, so a mention in a code span is not one. The unscoped form
+(`leakscan:allow: <reason>`) on a line a blocking personal-data rule matches, in a
+file no entry names, is counted and named on every run and is not a finding
+(`160/1340` PN6: making it one is the principal's call). Until `PERSONAL_DATA_WARN_UNTIL` (**2027-03-08**, UTC, a
 constant no flag moves; the date is the run's choice, four weeks after
 `attribscan`'s) a finding reports and exits `0`; on and after it, it exits `1`
 unless `--warn` was given; the floor board prints it `⏳ warns until 2027-03-08`
-until then, read from the constant. No child declares itself public with a list
-yet, so today it reads only atelier: 21 children are out of scope, and atelier is clean.
+until then, read from the constant. The fresh fleet probe it needs before that
+date is on board `320/810`.
 
 A tracked file over 4 MiB is **not read**, and the run says so: a line names how
 many and which, the JSON carries them under `not_read`, and the clean line
 drops "every listed place and marker checked" for a file it left unread. The
 cap stays because a blocking guard that reads whatever a repo tracks, whole,
-has no bound on time or memory. It never changes the exit status.
+has no bound on time or memory. It never changes the exit status. Binary files (a
+UTF-16 text file reads as one) and paths that would not open are counted on their
+own line, and a symbolic link is read as what git holds for it, its target path.
 
 **Invented test data** (`320/1020`): the leak scanner cannot tell a made-up
 address from a real one, so a test that holds one carries an allow-marker with no
@@ -2722,10 +2730,12 @@ python3 tools/pdlistscan.py --selftest
 ```
 
 Exit codes: `0` nothing blocking · `1` a finding on or after the date · `2` a
-broken scan (unparseable config or list, no git repository). It does not read
-personal data the list never pinned (a given name carries no string to find)
-and cannot judge whether an entry's reason is good, only whether a place is
-named.
+broken scan (unparseable config or list, an unknown `visibility` value, no git
+repository). It does not read personal data the list never pinned (a given name
+carries no string to find) and cannot judge whether an entry's reason is good,
+only whether a place is named. A file any entry names may carry any personal-data
+marker. Atelier's test also checks, and this does not, that the set of entries has
+not grown and that each named place exists and still holds its string.
 
 ## `stampscan.py` — an inlined copy still equals its canonical parent (warn-only)
 

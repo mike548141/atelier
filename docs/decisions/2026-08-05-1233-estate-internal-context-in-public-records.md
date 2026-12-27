@@ -272,3 +272,22 @@ A narrow advisory aid is plausible (see Consequences).
   cost is accepted, since the alternative (a scrub) is unavailable.
 - **Estate reach**: the ruling binds every repo heading public, and reaches
   children through the next doctrine pin, not through this ADR.
+
+## Addendum (2026-12-27) — four corrections from the cold pass on this record
+
+The pass is the one the **Review** line names; the ids are its findings. The
+principal approved plain repairs to open findings on 2026-12-15 (`420/060`).
+Nothing in the Decision changes, and the text above stands as written.
+
+- **The scanner item (`TY4`).** Consequences places it in the board's `200`
+  section. It is `030/070`, and the design on `320/950` covers it
+  ([design](2026-12-14-1339-repo-name-guard-design.md) § 4).
+- **A third drafter's reading (`TY7`).** *"Part (b), published workflow. Answered
+  by the same line"* is also a **(drafter's reading)**. The option he picked spoke
+  of a private repo's internal state and said nothing of published workflow.
+- **"The work in flight inside it" (`TY10`)**, in the type-only list, means what
+  that work is about and what it found. That a session ran in a named repo to land
+  an item is an act, as the table's third row has it **(drafter's reading)**.
+- **The correction of 2026-11-09 (`TY9`)** sits inside the Decision as a quoted
+  block. It belonged in an addendum such as this one; it is left where it is,
+  because moving it would edit the accepted text a second time.

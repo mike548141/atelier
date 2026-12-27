@@ -89,6 +89,16 @@ def subject(message: str) -> str:
     return ""
 
 
+def body(message: str) -> str:
+    """The message below its title (`subject`): what an exemption in the body is
+    looked for in, so a title cannot carry its own."""
+    lines = message.splitlines()
+    for i, line in enumerate(lines):
+        if line.strip():
+            return "\n".join(lines[i + 1:])
+    return ""
+
+
 def branch(root: Path, env: dict | None = None) -> str:
     """The branch being committed to or pushed. An empty string on a detached
     HEAD, which has no name to read."""

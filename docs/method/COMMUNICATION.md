@@ -169,8 +169,9 @@ Grounded in the live instance, not invented to fill a heading:
 - **Person-local, pointed at, never copied.** A repo's CLAUDE.md may carry
   *repo* conventions (locale for its artefacts, commit style); the personal
   layer never travels into a repo — not even a private one, because repos
-  change hands and visibility (the no-personal-data boundary, and RECORD's
-  scrub-of-HEAD-is-not-remediation). This is deliberately stricter than the
+  change hands and visibility (the personal-data rule in
+  `build/REPO-STANDARD.md`, and RECORD's scrub-of-HEAD-is-not-remediation).
+  This is deliberately stricter than the
   portability north star's lighter tier, which tolerates a private store for
   instance-level facts: a calibration travels *with* its motivators, so it
   gets crown-jewel handling whole. The scrubbed snapshot below is the one

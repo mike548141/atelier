@@ -64,3 +64,14 @@
       *Routing:* one atelier session takes the approved fixes; `PRB1` and `PRB4` need his
       words first; `PRB2` touches the stamped child block (reaches children at their next pin
       bump). The cycle stays open while a MAJOR stands.
+      - Held 2026-12-27 under 420/060 (approved 2026-12-15): PRB2 — the marker clause goes into
+        the floor block and its stamped copy, text every repo copies, so it waits for the
+        pin-bump batch.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PRB4 PRB6 — `PROPAGATION.md`
+        and `CONCURRENCY.md` say again that PU-2 was the principal's ruling, as
+        `docs/reviews/2026-08-21-0820-pointing-up-cold.md` records it (*"ruled 'keep the naming,
+        drop the veil'"*); the estate root's registry is described in one clause. Re-check owed,
+        in a drain he orders.
+      - 🎯 Still owed to him from PRB4: the 2026-11-09 list he approved as *"Approve all 20"* did
+        not say that its line on `320/330` replaced a ruling of his. Does he confirm that it
+        does? Nothing moves meanwhile: doctrine keeps naming no private child.

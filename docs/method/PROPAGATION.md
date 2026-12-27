@@ -121,8 +121,11 @@ repos are retrofitted once. Everything below the block is repo-specific onramp.
 (`320/370`, `320/620`; the house's choice, 2026-11-16). `<visibility check>` is
 the check that answers the question in that repo:
 `gh repo view <owner>/<name> --json visibility` where it has a GitHub remote;
-where it has none, `git remote` printing nothing (nothing of it is published),
-so the copy never names a check that cannot run there. It replaced a fixed
+where it has none, `git remote` printing nothing; where its remote is on another
+host, that host's own check. So the copy names a check that fits the repo. Each
+has a limit: `gh` must be installed and signed in, and fails loudly where it is
+not; an empty `git remote` speaks for this clone's settings, and not for a push
+made by address or a remote since removed. It replaced a fixed
 `gh repo view` command, which a repo with no remote could fill with nothing
 true. A child re-fills either slot in place when its fact changes (published,
 a remote added, renamed); the floor-copy check reads each fill out of the copy,
@@ -515,7 +518,8 @@ falsifies quietly.
 from options offered, so an answer and not a ruling in his words). atelier does
 not model a repo that consumes another's asset, nor repos that group by subject.
 Those relationships, where the estate records them at all, belong in the estate
-root's registry.
+root's registry: a list each estate keeps in its own private root, in its own
+form, which atelier does not define.
 
 ## Pointing up — reporting a doctrine problem to the house
 
@@ -649,9 +653,9 @@ its first sentence.
 Four steps, none of them large.
 
 1. **File it in the parent's board, not the child's onramp.** A board item under
-   atelier's `docs/roadmap/` (its format, numbering and rebuild step are in
-   `docs/roadmap/README.md`), carrying the incident, the class it belongs to,
-   and the doctrine file it would land in. This is not delivering a fix from
+   atelier's `docs/roadmap/` (its format and rebuild step are in
+   `docs/roadmap/README.md`), carrying the incident told as its class (rule 2
+   below), and the doctrine file it would land in. This is not delivering a fix from
    another session (`CONCURRENCY.md` § Stay in your lane) — filing a finding in
    the repo that owns the subject *is* the lane. Writing the doctrine is an
    atelier session's work; the child's session stops at the finding.
@@ -695,11 +699,12 @@ Four steps, none of them large.
    **This rule governs every surface the filing creates, not just the item's
    prose, and it outranks any rule about how to name one** (the principal's
    ruling, 2026-09-19, on the contradiction filed as `320/190`). **Branch
-   names, PR titles, commit subjects and PR bodies are all published the
-   moment the filing is pushed**, and a branch form of
+   names, PR titles and bodies, and commit messages, subject and body alike,
+   are all published the moment the filing is pushed**, and a branch form of
    `report-<reporting-repo>-<subject>` — which this section's own reporting
    rules used to prescribe — publishes exactly what this rule forbids. So a
-   private child's filing carries **no repo token on any of them**; where two
+   private child's filing carries **no repo, host, client or secret on any of
+   them**, the branch's subject slug and the item's file name included; where two
    rules disagree about a name, this one wins and the other yields. The
    contradiction was live, not theoretical: it was found because a public
    pull-request list already carried a private child's name in a head ref and
@@ -709,9 +714,9 @@ Four steps, none of them large.
 
    **The same precedence reaches this doctrine's own prose** (`320/330`,
    2026-11-09; Mike's pick from options offered, so an answer and not a ruling
-   in his words, and it replaces PU-2's 2026-08-22 choice to name the filing
-   child). A worked example, bearing or instance in a public doctrine file
-   names no private child repo: it says "a private child" and keeps the
+   in his words, and it replaces the principal's ruling of 2026-08-22, PU-2, to
+   name the filing child). A worked example, bearing or instance in a public
+   doctrine file names no private child repo: it says "a private child" and keeps the
    narrative. A public child may be named. Not worked examples, and so outside
    this rule: an act done to a repo (a grant table, an adoption list, a pin
    bump), which `RECORD.md` § *The record is public* still allows, and the
@@ -784,7 +789,9 @@ What it cost:
 So four rules, each answering one of those:
 
 - **Name the branch for the report, not for the parent's work** — and name it
-  `report-<subject>-<HHMM>`, with **no repo token**. The `report-` prefix is
+  `report-<subject>-<HHMM>`, with **no repo token**, and no host or client name
+  in the subject either; `HHMM` is the UTC time of filing (`date -u`). The
+  `report-` prefix is
   what reads as a hand-up in a branch list; a name shaped like the parent's own
   worktree branches reads as competition. Use that spelling and no other: a
   filing on `handup-…` was missed by the open-time read (`210/680`), which now
@@ -801,10 +808,12 @@ So four rules, each answering one of those:
 - **Say what it is in the first line of the commit and in the PR body:** that
   this is a filed finding rather than parent work, and — **only if the
   reporting repo is one whose name may be published** — which repo it is. A
-  private child says *"a private child"* and nothing more; commit subjects, PR
+  private child says *"a private child"* and nothing more; commit messages, PR
   titles and PR bodies are all public on a public parent, so rule 2 reaches all
-  three. The parent should never have to infer the *kind* of change from the
-  diff; it does not need the reporter's identity to triage it.
+  three, the body of the commit message included. The parent should never have to
+  infer the *kind* of change from the diff; it does not need the reporter's
+  identity to triage it. What shows that a finding has come up before is the
+  number of the item it repeats, which names nobody.
 - **Open the PR before you stop.** A finding on an unmerged branch is a message
   left in a drawer — it has none of the properties filing was for. If the
   session cannot open one, that is the hold-and-flag shape above, and the
@@ -845,10 +854,12 @@ RU2–RU4, RU12):
   body say it is a hand-up and name no private repo; the files are the filed
   item, the regenerated index and nothing else. A branch name and a title are
   published once pushed and cannot be retracted, so a failure here is a note on
-  the PR and a record, not something a merge or a deletion undoes. A
-  branch-name and title lint at the reporter's push, or a `handupscan` run at
-  merge, is the next rung (`GUARDS.md`); it is not built, and is not this
-  section's to build.
+  the PR and a record, not something a merge or a deletion undoes. In a repo
+  declared public, `tools/namescan.py` reads the commit title and the branch at
+  the commit, where the reporter's clone has the hook and a term list, and warns
+  until the date it carries. A pull-request title, and a branch named or renamed
+  after the commit, are read by nothing: a check at push, or a `handupscan` run
+  at merge, is the next rung. It is not built, and is not this section's to build.
 - **Resolve an index conflict by merging, in the parent's own worktree.** A hand-up
   that rebuilt `docs/ROADMAP.md` over a base `main` has since passed arrives
   `DIRTY` although its floor run is green. In an integration worktree of the
@@ -909,7 +920,7 @@ says the upward one is.
 ### The instance
 
 A private child, 2026-08-18. (This text named the repo from 2026-08-22, on
-PU-2, whose grounds are in the verdict
+the principal's ruling PU-2, whose grounds are in the verdict
 `docs/reviews/2026-08-21-0820-pointing-up-cold.md`; it was withdrawn on
 2026-11-09, `320/330`, by rule 2 above.) A session staged two
 paths explicitly, committed, and destroyed a sibling's session-log entry that
