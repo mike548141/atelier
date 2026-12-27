@@ -315,8 +315,9 @@ SEPARATOR_TEXT = "=" * 7
 # TOOL MARKUP (roadmap `320/490`). The harness's file-write call sometimes
 # saves its own closing markup into the body of the file it writes: a last
 # line that is just the closing tag of the content parameter, then the closing
-# tag of the invoke block. The same leak can carry an opening line of a
-# call. Three shapes, all anchored at column 0:
+# tag of the invoke block. The two OPENING shapes are a precaution: no incident
+# is on record for either, and a count over 29 repos found none (160/997 FK5).
+# Three shapes, all anchored at column 0:
 #   * a CLOSING line: `</content>` or `</invoke>` and nothing else (an
 #     allow-marker may trail it, since that is the only way a doc that quotes
 #     the line on purpose can say so);

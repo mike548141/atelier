@@ -58,3 +58,8 @@
         `floor._read_advisory_count` reads a count only when exactly one contract line
         is printed, so a forged second line reads -1 (🔴), not its number; the same fault
         as `160/840` LA2 and `160/988` DQ4. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): AV2 AV4 AV5 AV7 AV8 — the test
+        and the self-test hold both hand-kept lists (the checks that cannot be softened, and the
+        checks that can) equal to the registry, so a new check on neither list fails; the
+        refusal test reads the reason; the test's docstring no longer calls a botched harvest
+        unsoftenable, and the README drops a wrong count. Re-check owed, in a drain he orders.

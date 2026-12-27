@@ -580,6 +580,13 @@ class ScanPaths(unittest.TestCase):
         findings = ss.scan_paths([self.tmp / "docs" / "child.md"], self.tmp)
         self.assertEqual(["missing-source"], [f.kind for f in findings])
 
+    def test_a_nul_in_the_source_is_a_config_error_not_a_traceback(self):
+        """FV9 (160/340)."""
+        _write(self.tmp, "docs/child.md",
+               _child_text(["a"], source="docs/NO\0PE.md"))
+        findings = ss.scan_paths([self.tmp / "docs" / "child.md"], self.tmp)
+        self.assertEqual(["missing-source"], [f.kind for f in findings])
+
     def test_missing_region_is_config_error(self):
         _write(self.tmp, "docs/PARENT.md", _parent_text(["a"], region="floor"))
         _write(self.tmp, "docs/child.md",
@@ -853,6 +860,31 @@ class NarrowReason(unittest.TestCase):
         m = ss._STAMP_BEGIN_RX.match(
             "<!-- stamp:begin source=docs/P.md region=floor narrow=repo-x omits it -->")
         self.assertEqual("repo-x omits it", ss._narrow_of(m))
+
+    def test_a_long_run_of_spaces_in_the_reason_is_linear(self):
+        """FK4 (160/997): the run was rescanned from each of its own spaces.
+        40,000 of them took seven seconds in every child's hook."""
+        import time
+        head = "<!-- stamp:begin source=docs/P.md region=floor narrow="
+        gap = " " * 200_000
+        start = time.perf_counter()
+        self.assertIsNone(ss._STAMP_BEGIN_RX.match(head + "a" + gap + "b"))
+        m = ss._STAMP_BEGIN_RX.match(head + "a" + gap + "b" + gap + "-->")
+        self.assertLess(time.perf_counter() - start, 5)
+        self.assertEqual("a" + gap + "b", ss._narrow_of(m))
+
+    def test_the_reason_is_captured_as_the_old_pattern_captured_it(self):
+        import itertools
+        import re
+        old = re.compile(ss._STAMP_BEGIN_RX.pattern.replace(
+            r".(?:.*?\S)??", ".+?"))
+        self.assertNotEqual(old.pattern, ss._STAMP_BEGIN_RX.pattern)
+        head = "<!-- stamp:begin source=s region=r narrow="
+        for parts in itertools.product(("", " ", "a", "-->", "-", "  "), repeat=5):
+            line = head + "".join(parts)
+            a, b = old.match(line), ss._STAMP_BEGIN_RX.match(line)
+            self.assertEqual(a and (a.span(), a.groups()),
+                             b and (b.span(), b.groups()), repr(line))
 
     def test_whitespace_narrow_subset_reds_as_silent_drop(self):
         import shutil

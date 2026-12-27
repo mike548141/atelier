@@ -330,9 +330,12 @@ SKIP_DIR_NAMES = {".git", "node_modules", "__pycache__", ".venv", "venv",
 # physical line (`... region=floor --> <!-- stampscan:allow: reason -->`),
 # matching the house convention that the allow marker's own regex is a bare
 # `.search()`, not an exact-line match.
+# `narrow=` is one character, then the shortest run that ends in a character that
+# is not a space. `.+?` said the same and took time squared on a long run of
+# spaces inside the reason (160/997 FK4). `pathscan` holds a copy, pinned equal.
 _STAMP_BEGIN_RX = re.compile(
     r"^<!--\s*stamp:begin\s+source=(?P<source>\S+)\s+region=(?P<region>\S+)"
-    r"(?:\s+narrow=(?P<narrow>.+?))?\s*-->"
+    r"(?:\s+narrow=(?P<narrow>.(?:.*?\S)??))?\s*-->"
 )
 
 
@@ -966,7 +969,12 @@ def resolve_source(root: Path, source: str) -> tuple[Path | None, str | None]:
     `extract_region_from_file` instead, so peak memory for a canonical
     source is bounded by its REGION's size, not the whole document's."""
     root = root.resolve()
-    candidate = (root / source).resolve()
+    try:
+        candidate = (root / source).resolve()
+    except ValueError:
+        # FV9 (160/340): a NUL byte in `source=` is a name no filesystem can
+        # hold, so it names no file. A config error, not a traceback.
+        return None, "missing-source"
     try:
         candidate.relative_to(root)
     except ValueError:

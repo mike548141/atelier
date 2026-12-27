@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-27-1535, session 79165f65, wt: atelier-qr-7916-mach) **Hand-up: a check declaration's replay grammar (`path::Class.test_name`) cannot name a module-level pytest function, so a child's replays that are plain functions read as unmet unless the tests are restructured.** Reported 2026-12-20 by a private child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: a check declaration's replay grammar (`path::Class.test_name`) cannot name a module-level pytest function, so a child's replays that are plain functions read as unmet unless the tests are restructured.** Reported 2026-12-20 by a private child's headless work run, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
       It is a finding about a tool, with evidence; nothing in it is the
@@ -40,3 +40,11 @@
 
       review: not warranted — a filed finding; the remedy, if built, is a
       small change to a reviewed reader and atelier decides its review.
+
+      ✅ **Done 2026-12-27 UTC (queue run 79165f65).** The answer the item offers:
+      `tools/floor.py`'s replay reader also accepts `path::test_name` for a test
+      function at the top level of a module. The name must start with `test`, so
+      a helper is not taken for one, and a method named without its class, or a
+      function nested in another, still reads as unmet. The design note, the
+      README and the tests say so. It only widens what resolves, so nothing that
+      read `met` changes, and the reader still never imports or runs a test.

@@ -99,8 +99,9 @@ What the walk guarantees, and what it does not (GW4, GW5, GW8, GW10):
   * The walk answers "which paths", not "which content". At the hook a
     staged-then-deleted file is committed unread and a file whose worktree copy
     differs from its staged copy is read in the worktree version. The scanners
-    that take `--staged` and read the index there avoid this; `linkscan`,
-    `pathscan`, `indexscan`, `pdlistscan` and `licenscan` read the tree.
+    that take `--staged` and read the index there avoid this (`pdlistscan`
+    among them since 160/1340 PN13); `linkscan`, `pathscan`, `indexscan` and
+    `licenscan` read the tree.
   * Fallbacks speak. `os.walk:not-in-git-tree` (git says there is no
     repository, nothing above the directory looks like one) is the ordinary
     case and stays silent. Where git itself failed - it cannot be run, or
@@ -437,9 +438,21 @@ def walk_files(base: Path, skip_dir_names: Iterable[str],
     count per regular file under a directory it prunes by skip name (see the
     module docstring for what is and is not counted). In git mode (115/560) it
     counts the paths git listed that the skip names dropped. Omitted, nothing is
-    counted and nothing extra is listed or statted."""
+    counted and nothing extra is listed or statted.
+
+    The skip names are read here, at the call, not at the first file asked for:
+    a one-shot iterator used up in between would prune nothing and say nothing.
+    A bare string is refused, since its letters would be taken as the names
+    (FW5, 160/420)."""
+    if isinstance(skip_dir_names, (str, bytes)):
+        raise TypeError("walk_files: skip_dir_names is a collection of names, "
+                        f"not one string: {skip_dir_names!r}")
+    return _walk(base, frozenset(skip_dir_names), read_tracked_under_skip, pruned)
+
+
+def _walk(base: Path, skip: frozenset, read_tracked_under_skip: bool,
+          pruned: "PruneCount | None") -> Iterator[Path]:
     global LAST_MODE
-    skip = skip_dir_names if isinstance(skip_dir_names, (set, frozenset)) else set(skip_dir_names)
     why = _git_unusable(Path(base))
     if why:
         LAST_MODE = "os.walk:" + why
@@ -449,6 +462,19 @@ def walk_files(base: Path, skip_dir_names: Iterable[str],
     if pruned is not None:
         pruned.git_walks += 1
     yield from _git_walk(Path(base), skip, read_tracked_under_skip, pruned)
+
+
+def dirs_named(base: Path, parent: str, name: str) -> list[Path]:
+    """Every `<parent>/<name>` directory under `base` that holds a file, sorted.
+
+    For a guard that starts from a directory (`docs/reviews`) and not from a
+    file. The directories come from the paths `walk_files` yields, so a linked
+    worktree nested in the tree is not entered: another session's checkout is
+    not this tree's content (160/410 LW1, 160/420 FW7). Nothing is skipped by
+    name but `.git`."""
+    return sorted({base / d for p in walk_files(base, {".git"})
+                   for d in p.relative_to(base).parents
+                   if d.name == name and d.parent.name == parent})
 
 
 def _os_walk(base: Path, skip: "frozenset | set",

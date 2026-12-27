@@ -65,3 +65,10 @@
       Routing: on his word, a fresh session revises the ADR
       `docs/decisions/2026-10-03-0641-the-exception-register.md`; a material revision of
       ERD1–ERD3 earns a further cold pass before he rules on acceptance.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): ERD2 ERD4 ERD7 ERD8 ERD10 — the
+        draft design says what a live entry is and that only live entries go stale by path,
+        token, context or `ref`; that a line break is not counted as space inside a string; that
+        the file always ends in a newline, written by the helper; and that `disabled` carries an
+        expiry too. The changelog entry for this repair names the 2026-11-09 redraft, which had
+        none. ERD1, ERD3, ERD5, ERD6, ERD9 and ERD11 are his to decide. Re-check owed, in a
+        drain he orders.

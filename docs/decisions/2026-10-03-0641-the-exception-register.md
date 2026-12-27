@@ -33,6 +33,10 @@ Fable work and waits for his approval.
   The review's objections to a central file still stand as costs. § 8 prices
   them and says how the design pays each one. The first draft's text and the
   small design are in git history.
+- **2026-12-27, small repairs** (`160/1130`, ERD2, ERD4, ERD7, ERD8, approved
+  2026-12-15): what a live entry is, a line break in the count, the file's last
+  newline, and one stale fact. The design is unchanged, and the review's other
+  findings on it are still open for him.
 
 ## Context
 
@@ -80,7 +84,8 @@ From the part 1 audit (`110/100`, at `1685fd8`, 2026-10-03), the cold pass
 (2026-10-04) and a floor run on the CI plane on 2026-11-09:
 
 - **26 exception mechanisms.** None records the session or whether Mike
-  ruled. Only the floor's `advisory` carries an expiry.
+  ruled. Only the floor's `advisory` and `disabled` carry an expiry
+  (`disabled` since 2026-11-10).
 - **Inline markers.** 91 live at the audit, 84 unscoped, but nearly all cover
   a single rule, and only about 3 lines hold more than one finding. On
   2026-11-09 the CI plane reports **136 findings suppressed by marker across 8
@@ -180,6 +185,11 @@ central file". The second keeps his words, so this draft takes it.
   removal of an existing line. The CI pass re-checks each push against its
   base (the floor's checkouts carry full history), so a bypassed hook is
   still caught.
+- **A live entry** is one that no later entry supersedes or retires. Only live
+  entries exempt anything, and only live entries are checked for a missing
+  path, token or context (§ 5). A superseded entry and a `retired` line stay in
+  the file as history: their own `id`, and the entry their `supersedes` names,
+  are still checked, and nothing else about them can go stale.
 - **Declared merge.** The repo's `.gitattributes` gives this file git's
   built-in union merge, so two branches that each add entries merge with both
   kept. Probed in a throwaway repository on 2026-11-09: a merge and a rebase
@@ -190,6 +200,9 @@ central file". The second keeps his words, so this draft takes it.
   **comes back**. In this file a deletion never happens, so nothing can
   return. A retired entry stays retired whichever way a merge falls, because
   retirement is itself a line.
+- **The file ends in a newline.** A branch that appends without one merges
+  clean, and the next append would then join two entries on one line. The
+  helper writes entries, never a hand, and always ends the file with a newline.
 - **Duplicate check.** Two byte-identical lines are harmless. Two lines with
   one `id` and different content block on CI.
 - **Why this differs from the board** (ADR `2026-08-15-0610`, one file per
@@ -200,7 +213,8 @@ central file". The second keeps his words, so this draft takes it.
   4), a directory of entries is the fallback, and that would be put to him.
 
 **Entry IDs** are `<YYYYMMDD>-<8 hex>`, the hex being a digest of the entry's
-other fields. An edit in place no longer matches its ID, and is reported.
+other fields. An edit in place no longer matches its ID, which is stale and
+blocks (§ 5).
 
 ### 3. The record
 
@@ -281,7 +295,9 @@ For one finding the levels nest, so "narrowest" has one answer:
      entropy threshold, and `v1` makes any later change of scheme visible. A
      hit of several words is digested with its inner whitespace collapsed, and
      `w` records how many words it spans (default 1), so the rule-free checks
-     below can look for it. A hit that spans several lines has no single token,
+     below can look for it. A line break is not inner whitespace: a copy wrapped
+     over two lines is not counted towards `n`, because the guard, which reads a
+     line at a time, does not see it as a hit either. A hit that spans several lines has no single token,
      so the guard treats it as a unit (level 3).
    - **Survives line moves.** Nothing in the entry depends on where the line
      is, so inserted lines, moved blocks and paragraph reflow leave it good.
@@ -336,12 +352,12 @@ threshold is set, because none has been grounded.
 does not run (`local-term` on CI), a path outside a narrowed scope and the
 hook's staged-lines view all produce the first without the second.
 
-**Stale means:** a `path` that no longer exists; a glob that matches no tracked
-file; a `tok` whose digest matches no whitespace-bounded span of the file; a
-`ctx` matching no line of it; an entry whose `id` no longer matches its fields;
-a `supersedes` naming no entry; a `ref` that is not a tracked file. None of
-these needs a rule or a term list, so each gives the same answer on every
-plane.
+**Stale means**, for a live entry (§ 2): a `path` that no longer exists; a glob
+that matches no tracked file; a `tok` whose digest matches no whitespace-bounded
+span of the file; a `ctx` matching no line of it; a `ref` that is not a tracked
+file. For every entry, live or not: an `id` that no longer matches its fields; a
+`supersedes` naming no entry. None of these needs a rule or a term list, so each
+gives the same answer on every plane.
 
 **Checked by one whole-tree pass on the CI plane**, reading the register and
 then each file it names, one file at a time. Stale entries **block**. Over-count

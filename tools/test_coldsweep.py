@@ -588,6 +588,25 @@ class TestEmptyAlsoExclude(unittest.TestCase):
                 self.assertNotIn("warning", err)
                 self.assertNotIn("docs/a.md:", out)
 
+    def test_reading_a_commit_warns_too(self):
+        """RNV6 (160/1180): `--commit` returned before the check."""
+        def git(*argv):
+            subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t",
+                            "-c", "user.email=t" + chr(64) + "x.invalid",
+                            "-c", "commit.gpgsign=false", *argv],
+                           check=True, capture_output=True)
+        git("init", "-q"); git("add", "."); git("commit", "-qm", "one")
+        git("rm", "-q", "docs/a.md")
+        (self.tmp / "docs" / "c.md").write_text("new\n"); git("add", ".")
+        git("commit", "-qm", "two")
+        code, _, err = self._run("--commit", "HEAD",
+                                 "--also-exclude", "docs/typo-dir",
+                                 "--also-exclude", "docs/a.md",   # deleted by it
+                                 "--also-exclude", "docs/b.md")
+        self.assertEqual(0, code)
+        self.assertIn("--also-exclude docs/typo-dir matches no file", err)
+        self.assertEqual(1, err.count("matches no file"))
+
     def test_include_barred_keeps_the_extra_bar_and_its_warning(self):
         # 160/240 SW11: --include-barred dropped every --also-exclude unsaid.
         code, out, err = self._run("--include-barred", "--also-exclude",

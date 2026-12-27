@@ -687,22 +687,29 @@ def _build_basename_index(root: Path) -> dict[str, list[Path]]:
     walk — for EVERY unresolved link, which made a tree with many broken
     links quadratic in tree size (measured: 3,000 files with one broken link
     each took ~18s; the same shape at 20,000 files did not finish in three
-    minutes). Dot-directories are pruned from the walk itself rather than
-    filtered from the result, since a match inside one would be discarded
-    below anyway — free, not just equivalent."""
+    minutes).
+
+    The paths come from the shared walk (160/410 LW4, 160/420 FW7), so a
+    linked worktree nested in the tree offers no second copy of a name and no
+    target of its own, and neither does a file git ignores, which no reader of
+    the published repository could open."""
     index: dict[str, list[Path]] = {}
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
-        for d in dirnames:
-            hits = index.setdefault(d, [])
-            if len(hits) < _MAX_INDEXED_PER_NAME:
-                hits.append(Path(dirpath) / d)
-        for name in filenames:
-            if name.startswith("."):
-                continue
-            hits = index.setdefault(name, [])
-            if len(hits) < _MAX_INDEXED_PER_NAME:
-                hits.append(Path(dirpath) / name)
+
+    def add(p: Path) -> None:
+        hits = index.setdefault(p.name, [])
+        if len(hits) < _MAX_INDEXED_PER_NAME:
+            hits.append(p)
+
+    seen: set[Path] = {root}
+    for p in _walk_files(root):
+        if any(part.startswith(".") for part in p.relative_to(root).parts):
+            continue
+        add(p)
+        d = p.parent
+        while d not in seen:
+            seen.add(d)
+            add(d)
+            d = d.parent
     return index
 
 
@@ -741,8 +748,8 @@ def _suggest(md_file: Path, root: Path, path: str,
 
     `basename_index` (020/380) makes tier 2 a lookup into a tree-wide index
     built once, rather than a fresh `root.rglob(name)` walk per call — see
-    `_build_basename_index`. `None` is accepted for direct callers/tests that
-    want the tier-2 walk done on the spot instead."""
+    `_build_basename_index`. `None` is accepted for direct callers/tests, which
+    then get an index built for the one call."""
     if not path or path.startswith("/"):
         return ""            # already root-relative: tier 1 IS the written form
     # Tier 1 — did they mean it relative to the repo root?
@@ -754,14 +761,7 @@ def _suggest(md_file: Path, root: Path, path: str,
     name = PurePosixPath(path).name
     if not name or name in (".", ".."):
         return ""
-    if basename_index is not None:
-        matches = basename_index.matches(name)
-    else:
-        matches = []
-        for cand in root.rglob(name):
-            if any(part.startswith(".") for part in cand.relative_to(root).parts):
-                continue     # .git, .github and friends are not link targets
-            matches.append(cand)
+    matches = (basename_index or _BasenameIndex(root)).matches(name)
     if len(matches) != 1:
         return ""            # 0: no candidate. 2+: ambiguous — say nothing.
     rel = os.path.relpath(matches[0].resolve(), start=md_file.parent.resolve())

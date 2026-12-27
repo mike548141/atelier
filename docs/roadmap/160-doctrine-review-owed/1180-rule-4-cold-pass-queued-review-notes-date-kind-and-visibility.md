@@ -53,3 +53,16 @@
       (`tools/floor.py`, `tools/floorfleet.py`, `.github/workflows/floor.yml`,
       `docs/method/GUARDS.md`, `create-repo`); a change to the floor workflow reaches every
       child's next CI run.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RNV3 RNV4 RNV5 RNV6 RNV7 RNV8
+        RNV9 RNV10 — the fleet board says what each repo declares itself to be, or that it
+        declares nothing, never red; the repo-creation skill writes `visibility`; `GUARDS.md`
+        says the hook compares the working tree's date; `coldsweep --commit` warns of an empty
+        `--also-exclude`; `CONCURRENCY.md` says which agents share the scratchpad; the dispatch
+        skeleton carries the scratch recipe; a test reads the printed date note; the
+        `VISIBILITY` docstring names the checks that read the key. Re-check owed, in a drain he
+        orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RNV1, the `tools/floor.py` half
+        — the visibility line says when the answer came from the event payload and not a live
+        read, and a token is never sent on to a redirect. Still open:
+        `.github/workflows/floor.yml` hands the floor step no token, so the live read still
+        cannot answer for a private repo. Re-check owed, in a drain he orders.

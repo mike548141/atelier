@@ -56,6 +56,26 @@ class ScopeTest(unittest.TestCase):
             (t / "2026-07-22-1200-example.md").write_text("x")
             self.assertEqual(reviewscan.find_records([Path(s)]), [])
 
+    def test_a_nested_linked_worktree_is_not_read(self):
+        """LW1 (160/410): another session's checkout, its uncommitted draft
+        included, is not this tree's content and cannot block its commit."""
+        with tempfile.TemporaryDirectory() as s:
+            root = Path(s)
+            wt = root / ".claude" / "worktrees" / "wt"
+            for base in (root, wt):
+                (base / "docs" / "reviews").mkdir(parents=True)
+                (base / "docs" / "reviews" / "brief.md").write_text("x")
+                (make_tree(base) / "2026-07-22-1200-a.md").write_text("x")
+                (base / "docs" / "decisions" / "0007-x.md").write_text("x")
+            self.assertEqual(4, len(reviewscan.find_briefs([root])
+                                    + reviewscan.find_records([root])))
+            (wt / ".git").write_text("gitdir: /elsewhere/.git/worktrees/wt\n")
+            self.assertEqual([root / "docs/reviews/brief.md"],
+                             reviewscan.find_briefs([root]))
+            self.assertEqual([root / "docs/decisions/2026-07-22-1200-a.md"],
+                             reviewscan.find_records([root]))
+            self.assertEqual(1, reviewscan.count_unread_numbered([root]))
+
     def test_decisions_dir_passed_directly_is_scanned(self):
         # RS1: the natural hand-run — the decisions dir itself as the path
         # arg must scan its records, never silently match nothing and green.

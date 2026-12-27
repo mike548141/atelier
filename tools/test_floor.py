@@ -13,7 +13,7 @@ ways to fail quietly, which is what these tests hold shut:
      scanners (secretscan, leakscan, conflictscan) and integrity scanners
      (linkscan, reviewscan, board) have NO advisory form, nor does licenscan: a
      burned secret, a leaked personal fact, a committed conflict marker and a
-     botched harvest are not re-baselining problems. A check is softenable
+     broken link are not re-baselining problems. A check is softenable
      exactly when its registry entry carries an advisory form, and that is
      now more than the prose-hygiene checks: sizescan, publishscan and the
      prose scanners have one (publishscan as an adoption aid, not a severity
@@ -121,10 +121,22 @@ class RegistryTest(unittest.TestCase):
     UNSOFTENABLE = ("secretscan", "leakscan", "conflictscan", "linkscan",
                     "reviewscan", "board", "licenscan")
 
+    # Every other check, spelled out for the same reason: a new check is on
+    # neither list until somebody decides which one it belongs to.
+    SOFTENABLE = ("publishscan", "sizescan", "datescan", "wrapscan",
+                  "spellscan", "harvestscan", "pointerscan", "pathscan",
+                  "stampscan", "indexscan", "attribscan", "pdlistscan",
+                  "sweepscan", "namescan", "quotescan")
+
     def test_boundary_and_integrity_checks_cannot_be_softened(self):
-        for name in self.UNSOFTENABLE:
-            self.assertIsNone(floor.BY_NAME[name].advisory,
-                              f"{name} must have no advisory form")
+        """Both directions (160/860 AV2, AV8): the list equals the registry."""
+        self.assertEqual(set(self.UNSOFTENABLE),
+                         {s.name for s in floor.SCANNERS if s.advisory is None})
+
+    def test_the_checks_with_an_advisory_form_are_the_named_ones(self):
+        self.assertEqual(set(self.SOFTENABLE),
+                         {s.name for s in floor.SCANNERS
+                          if s.advisory is not None})
 
     def test_a_child_cannot_ask_to_soften_any_of_them(self):
         """The registry pin above is the mechanism; this is the door a child
@@ -132,13 +144,12 @@ class RegistryTest(unittest.TestCase):
         offer is a config error, never a silent downgrade."""
         for name in self.UNSOFTENABLE:
             with self.subTest(name=name):
-                with self.assertRaises(floor.ConfigError):
+                with self.assertRaises(floor.ConfigError) as refused:
                     _cfg({"advisory": {name: _DATED}})
-
-    def test_hygiene_checks_can_re_baseline(self):
-        for name in ("sizescan", "datescan", "wrapscan", "spellscan"):
-            self.assertIsNotNone(floor.BY_NAME[name].advisory,
-                                 f"{name} needs an advisory form for adoption")
+                # The reason too: any other refusal of this entry would pass
+                # the line above without the door being there (AV7).
+                self.assertIn(f"{name!r} has no advisory form",
+                              str(refused.exception))
 
     def test_the_two_warn_only_checks_are_scoped_as_ruled(self):
         """`harvestscan` and `pointerscan` are in the registry on one condition:
@@ -3278,6 +3289,10 @@ class DateKindTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             res = {x["name"]: x for x in json.loads(r.stdout)["results"]}
             self.assertIn("moved later", res["wrapscan"]["date_note"])
+            # And a person reads it: the printed line, not only the JSON field
+            # (160/1180 RNV9).
+            shown = floor.render([floor.Result(**res["wrapscan"])], "hook")
+            self.assertIn("🟡 " + res["wrapscan"]["date_note"], shown)
 
 
 class VisibilityDeclarationTest(unittest.TestCase):
@@ -3342,9 +3357,9 @@ class VisibilityDeclarationTest(unittest.TestCase):
     def test_github_answer_is_read_live_then_from_the_event(self):
         env = {"GITHUB_REPOSITORY": "o/r"}
         self.assertEqual(floor.github_visibility(
-            env, get=lambda u, tok: {"private": False}), "public")
+            env, get=lambda u, tok: {"private": False}), ("public", "live"))
         self.assertEqual(floor.github_visibility(
-            env, get=lambda u, tok: {"private": True}), "private")
+            env, get=lambda u, tok: {"private": True}), ("private", "live"))
         seen = {}
         def get(url, tok):
             seen["url"], seen["tok"] = url, tok
@@ -3360,16 +3375,59 @@ class VisibilityDeclarationTest(unittest.TestCase):
             ev.write_text(json.dumps({"repository": {"private": False}}),
                           encoding="utf-8")
             self.assertEqual(floor.github_visibility(
-                {**env, "GITHUB_EVENT_PATH": str(ev)}, get=boom), "public")
-        self.assertIsNone(floor.github_visibility(env, get=boom))
+                {**env, "GITHUB_EVENT_PATH": str(ev)}, get=boom), ("public", "payload"))
+        self.assertEqual(floor.github_visibility(env, get=boom), (None, ""))
 
     def test_a_malformed_slug_never_reaches_the_network(self):
         def get(url, tok):
             raise AssertionError("must not be called")
         for slug in ("", "noslash", "a/b/c", "a/b?x=1", "a/ b", "../x/y z"):
             with self.subTest(slug=slug):
-                self.assertIsNone(floor.github_visibility(
+                self.assertEqual((None, ""), floor.github_visibility(
                     {"GITHUB_REPOSITORY": slug}, get=get))
+
+    def test_an_answer_from_the_payload_is_not_called_a_live_one(self):
+        """RNV1 (160/1180): "GitHub agrees" read the same either way."""
+        cfg = self._cfg(visibility="private")
+        live = floor.check_visibility(cfg, "private", "live")
+        stale = floor.check_visibility(cfg, "private", "payload")
+        self.assertNotIn("event", live.reason)
+        self.assertIn("did not answer a live read", stale.reason)
+        self.assertFalse(stale.failed)
+
+    def test_a_token_is_never_sent_on_to_a_redirect(self):
+        import http.server
+        import threading
+        seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("Authorization")))
+                if self.path == "/moved":
+                    body = b'{"private": true}'
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                self.send_response(302)
+                self.send_header("Location", "/moved")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(srv.server_close)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        url = f"http://127.0.0.1:{srv.server_address[1]}/repo"
+        self.assertEqual({"private": True}, floor._github_get(url, None))
+        seen.clear()
+        with self.assertRaises(OSError):
+            floor._github_get(url, "tkn")
+        self.assertEqual([("/repo", "Bearer tkn")], seen)
 
     def test_inside_actions_the_floor_exits_red_on_a_breach(self):
         """End to end, with the event payload standing in for GitHub (no
@@ -3639,7 +3697,11 @@ class DeclarationReaderTest(unittest.TestCase):
         (root / "tools").mkdir()
         (root / "tools/test_x.py").write_text(
             "import unittest\nclass C(unittest.TestCase):\n"
-            "    def test_y(self):\n        pass\n", encoding="utf-8")
+            "    def test_y(self):\n        pass\n"
+            "def test_plain(repo):\n    pass\n"
+            "async def test_later():\n    pass\n"
+            "def helper():\n    def test_inner():\n        pass\n",
+            encoding="utf-8")
         return root
 
     def _scanner(self, **kw):
@@ -3702,9 +3764,22 @@ class DeclarationReaderTest(unittest.TestCase):
             floor.Grounding("board 320/010", "tools/test_x.py::C.test_y"),))
         self.assertEqual(got["grounding"]["state"], "met")
 
+    def test_a_replay_may_name_a_module_level_test(self):
+        """320/1230: pytest's usual form, a plain function."""
+        base = self._base()
+        for name in ("test_plain", "test_later"):
+            with self.subTest(name=name):
+                got = self._read(base, grounding=(
+                    floor.Grounding("board 320/010", f"tools/test_x.py::{name}"),))
+                self.assertEqual("met", got["grounding"]["state"])
+
     def test_a_replay_that_does_not_resolve_is_unmet(self):
         base = self._base()
-        for replay in ("tools/test_x.py::C.test_nope", "tools/test_x.py::D.test_y",
+        for replay in ("tools/test_x.py::test_y",        # a method, not a function
+                       "tools/test_x.py::C.test_plain",  # a function, not a method
+                       "tools/test_x.py::test_inner",    # not at module level
+                       "tools/test_x.py::helper", "tools/test_x.py::C",
+                       "tools/test_x.py::.test_plain","tools/test_x.py::C.test_nope", "tools/test_x.py::D.test_y",
                        "tools/test_missing.py::C.test_y", "free text",
                        "../outside.py::C.test_y"):
             with self.subTest(replay=replay):

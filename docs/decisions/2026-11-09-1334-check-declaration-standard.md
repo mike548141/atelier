@@ -70,6 +70,9 @@ a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`. Prose is not a
 citation, which is the point: a restated rule is the thing being retired.
 
 **Replay grammar:** `path::Class.test_name`, a test the suite already runs.
+*Added 2026-12-27 UTC (`320/1230`):* `path::test_name` also resolves, for a test
+function at the top level of the module, which is how a pytest suite is usually
+written.
 
 A worked entry, `indexscan`, from what its docstring already says:
 

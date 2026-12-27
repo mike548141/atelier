@@ -1054,19 +1054,20 @@ runtime's temp directory, the harness's own `tool-results/` spill.
 
 **The shared scratch is a read surface too, so held-back review notes never live
 in it** (Mike's answer, 2026-11-09, `160/380`: *"Keep it out of that folder"*).
-On the harness measured, every agent is handed the orchestrator's own
-scratchpad, so a sibling `.deferred.md` held there is one `cat` from any
-reviewer, with no prompt between them. Material an orchestrator holds back from
-a cold reviewer (`REVIEW.md` rule 1) therefore lives in a **user-local directory
-the orchestrator creates outside the repo, outside every worktree and outside
-any path the harness reports as a scratchpad**. It is never made a reviewer's
-working directory either: a store the reviewer is not given still reaches it as
-the harness's inherited cwd (observed, `160/380` reconcile). The 2026-09-25
-batch held twenty siblings in the scratchpad and moved them out on reading this
-finding. The arrangement is still not a partition on a same-user machine;
-`REVIEW.md` rule 1 says what it is. Reviewers who share one worktree also meet
-each other's uncommitted work through a pending-changes scanner; lens 4 there
-says when to run one.
+On the harness measured, every in-process subagent is handed the orchestrator's
+own scratchpad, so a sibling `.deferred.md` held there is one `cat` from any
+reviewer, with no prompt between them. A headless child session has a scratchpad
+of its own, and can still read this one, because it runs as the same user.
+Material an orchestrator holds back from a cold reviewer (`REVIEW.md` rule 1)
+therefore lives in a **user-local directory the orchestrator creates outside the
+repo, outside every worktree and outside any path the harness reports as a
+scratchpad**. It is never made a reviewer's working directory either: a store
+the reviewer is not given still reaches it as the harness's inherited cwd
+(observed, `160/380` reconcile). The 2026-09-25 batch held twenty siblings in
+the scratchpad and moved them out on reading this finding. The arrangement is
+still not a partition on a same-user machine; `REVIEW.md` rule 1 says what it
+is. Reviewers who share one worktree also meet each other's uncommitted work
+through a pending-changes scanner; lens 4 there says when to run one.
 
 It is a prompt obligation rather than a mechanism because the scratch path is
 the harness's to allocate, not this repo's. **The rule is spent when the

@@ -341,13 +341,28 @@ def anchor(entry: str, root: Path) -> str | None:
     return entry
 
 
+def _warn_empty_bars(also: "list[str] | tuple[str, ...]", files: list[Path]) -> None:
+    """A bar that matches nothing is a bar that bars nothing (160/450, DK9): a
+    brief once named a directory that never existed and the sweep enforced
+    nothing while the prose declared it. Said on stderr, every run, and never a
+    change to the exit code: the read still ran, the reader just learns the
+    extra bar was empty."""
+    for entry in also:
+        if not any(is_barred(rel, (entry,)) for rel in files):
+            print(f"coldsweep: warning: --also-exclude {entry} matches no "
+                  "file, so it excludes nothing (a typo, or a path that "
+                  "does not exist in this tree)", file=sys.stderr)
+
+
 def show_commit(root: Path, rev: str, paths: list[str],
                 barred: tuple[str, ...],
                 board: tuple[str, ...] = BOARD,
-                include_barred: bool = False) -> int:
+                include_barred: bool = False,
+                also: tuple[str, ...] = ()) -> int:
     """Print a commit's subject, stat and diff — never its message body.
 
-    With `include_barred`, `barred` holds the `--also-exclude` paths alone."""
+    With `include_barred`, `barred` holds the `--also-exclude` paths alone.
+    `also` is those paths again, so one that names nothing can be said (RNV6)."""
     top = _git(root, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
         print(f"coldsweep: --root is not inside a git repository: {root}",
@@ -398,6 +413,19 @@ def show_commit(root: Path, rev: str, paths: list[str],
         if r.returncode != 0:
             print(f"coldsweep: git failed: {r.stderr.strip()}", file=sys.stderr)
             return 2
+
+    if also:
+        # Both sides of the commit: a path it adds is in one, a path it
+        # deletes only in the other.
+        files: list[Path] = []
+        for tree in (base, sha):
+            ls = _git(root, "ls-tree", "-r", "-z", "--name-only", tree)
+            if ls.returncode != 0:
+                print(f"coldsweep: git failed: {ls.stderr.strip()}",
+                      file=sys.stderr)
+                return 2
+            files += [Path(n) for n in ls.stdout.split("\0") if n]
+        _warn_empty_bars(also, files)
 
     # A --path that selects no changed file is a typo, a file the commit did not
     # touch, or a barred file: name each (BF3), never a silent clean read.
@@ -535,7 +563,8 @@ def _main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
         return show_commit(root, args.commit, args.path, barred,
-                           under_docs(BOARD, docs), args.include_barred)
+                           under_docs(BOARD, docs), args.include_barred,
+                           tuple(args.also_exclude))
     if args.path:
         print("coldsweep: --path only applies with --commit", file=sys.stderr)
         return 2
@@ -559,16 +588,7 @@ def _main(argv: list[str] | None = None) -> int:
               "--root the repository's top, and are its records under "
               f"{docs}/?)", file=sys.stderr)
 
-    # A bar that matches nothing is a bar that bars nothing (160/450, DK9): a
-    # brief once named a directory that never existed and the sweep enforced
-    # nothing while the prose declared it. Said on stderr, every run, and never
-    # a change to the exit code: the sweep still ran, the reader just learns the
-    # extra bar was empty.
-    for entry in args.also_exclude:
-        if not any(is_barred(rel, (entry,)) for rel in skipped):
-            print(f"coldsweep: warning: --also-exclude {entry} matches no "
-                  "file, so it excludes nothing (a typo, or a path that "
-                  "does not exist in this tree)", file=sys.stderr)
+    _warn_empty_bars(args.also_exclude, skipped)
 
     if args.list_barred:
         if args.include_barred and not barred:

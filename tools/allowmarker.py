@@ -1100,11 +1100,23 @@ _GOOD_TAIL_LIST_RX = re.compile(r":" + _SCOPE_LIST + r":" + SEP_SAME_LINE + REAS
 _GOOD_TAIL_ONE_RX = re.compile(r":" + _SCOPE_ONE + r":" + SEP_SAME_LINE + REASON_START)
 
 
-def census_line(line: str) -> list[str]:
+# Text that opens before a marker and has not closed: a string in code, or a code
+# span that wraps to the next line. An apostrophe inside a word opens nothing.
+_OPENERS = (re.compile(r'"'), re.compile(r"`"), re.compile(r"(?<!\w)'|'(?!\w)"))
+
+
+def _is_probable_mention(before: str) -> bool:
+    """Is a marker after `before` probably quoted, not meant (160/1190 SML2,
+    SML7)? A label for the census reader; no scanner asks this."""
+    return any(len(rx.findall(before)) % 2 for rx in _OPENERS)
+
+
+def census_line(line: str) -> list[tuple[str, bool]]:
     """The malformed scoped-marker heads on `line` (code spans blanked first,
-    as the readers do): glued scope-then-colon with no valid scoped reason."""
+    as the readers do): glued scope-then-colon with no valid scoped reason. Each
+    with whether it is probably a mention."""
     line = blank_code_spans(line)
-    out: list[str] = []
+    out: list[tuple[str, bool]] = []
     for m in _CENSUS_RX.finditer(line):
         tail = line[m.end():]
         good = _GOOD_TAIL_LIST_RX if m.group(0).startswith("leakscan:") else _GOOD_TAIL_ONE_RX
@@ -1112,22 +1124,41 @@ def census_line(line: str) -> list[str]:
             continue
         mal = re.compile(r":(?=[A-Za-z0-9_-])[^:<>`\n]{1,80}?:").match(tail)
         if mal:
-            out.append(m.group(0) + mal.group(0))
+            out.append((m.group(0) + mal.group(0),
+                        _is_probable_mention(line[:m.start()])))
     return out
+
+
+def _shown_head(head: str) -> str:
+    """A census head as printed: the marker word and up to `_NOTE_HEAD_LEN`
+    characters after it, anything unprintable as `?`. The rest is the author's
+    own text, which may hold a control character or a secret (SML1)."""
+    keep = head.index(":allow") + len(":allow") + _NOTE_HEAD_LEN
+    shown = re.sub(r"[^\x20-\x7e]", "?", head[:keep])
+    return shown + ("…" if len(head) > keep else "")
 
 
 CENSUS_LISTED_CAP = 20
 CENSUS_MAX_BYTES = 3_000_000   # a file over this is not read by the census (350/020 item 7)
 
 
-def census(root: Path, not_read: list[tuple[str, str]] | None = None
-           ) -> list[tuple[str, int, str]]:
-    """The malformed scoped markers in a tree. A file the census does not read
-    (over `CENSUS_MAX_BYTES`, or unreadable) is appended to `not_read`, when
-    given, as `(path, why)`: it was skipped, and the caller says so."""
+def census(root: Path, not_read: list[tuple[str, str]] | None = None,
+           by_glob: list[str] | None = None) -> list[tuple[str, int, str, bool]]:
+    """The malformed scoped markers in a tree: path, line, head, and whether it is
+    probably a mention. A file the census does not read (over
+    `CENSUS_MAX_BYTES`, or unreadable) is appended to `not_read`, when given, as
+    `(path, why)`: it was skipped, and the caller says so. A marker in a file its
+    own scanner is told to ignore can exempt nothing there, so it is left out and
+    its path appended to `by_glob`."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import filewalk
-    found: list[tuple[str, int, str]] = []
+    globs: dict[str, list[str]] = {}
+    for name in _SCOPED_MARKER_WORDS:
+        try:
+            globs[name] = load_ignore_globs(root, f".{name}ignore")
+        except (OSError, ValueError):
+            globs[name] = []        # the scanner itself refuses this file
+    found: list[tuple[str, int, str, bool]] = []
     for f in filewalk.walk_files(root, {".git", "node_modules", "__pycache__"}):
         rel = f.relative_to(root).as_posix()
         try:
@@ -1144,8 +1175,12 @@ def census(root: Path, not_read: list[tuple[str, str]] | None = None
             continue
         for n, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
             if ":allow" in line:
-                for head in census_line(line):
-                    found.append((rel, n, head))
+                for head, mention in census_line(line):
+                    if ignored(rel, globs[head.split(":", 1)[0]]):
+                        if by_glob is not None:
+                            by_glob.append(rel)
+                    else:
+                        found.append((rel, n, head, mention))
     return found
 
 
@@ -1159,18 +1194,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=".")
     args = ap.parse_args(argv)
     skipped: list[tuple[str, str]] = []
-    rows = census(Path(args.root).resolve(), skipped)
-    for rel, n, head in rows:
-        print(f"{rel}:{n}: {head}")
+    by_glob: list[str] = []
+    rows = census(Path(args.root).resolve(), skipped, by_glob)
+    import report       # `census` has put this directory on the path
+    for rel, n, head, mention in rows:
+        print(f"{report.safe_text(rel)}:{n}: {_shown_head(head)}"
+              + ("  (probably a mention: inside a quote or an open code span)"
+                 if mention else ""))
     # Always printed, zero included: a census that skipped nothing says so, and
     # one that skipped files names them, so a count of none is never a guess.
-    shown = "; ".join(f"{rel} ({why})" for rel, why in skipped[:CENSUS_LISTED_CAP])
+    shown = "; ".join(f"{report.safe_text(rel)} ({why})"
+                      for rel, why in skipped[:CENSUS_LISTED_CAP])
     more = (f"; and {len(skipped) - CENSUS_LISTED_CAP} more"
             if len(skipped) > CENSUS_LISTED_CAP else "")
     print(f"allowmarker: {len(skipped)} file(s) not read (over "
           f"{CENSUS_MAX_BYTES // 1_000_000} MB or unreadable)"
           + (f": {shown}{more}" if skipped else ""))
-    print(f"allowmarker: {len(rows)} malformed scoped marker(s); each exempts nothing")
+    print(f"allowmarker: {len(rows)} malformed scoped marker(s); each exempts "
+          f"nothing · {sum(1 for r in rows if r[3])} probably a mention · "
+          f"{len(by_glob)} more in files their scanner ignores")
     return 0
 
 

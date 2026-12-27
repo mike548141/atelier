@@ -122,6 +122,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allowmarker  # noqa: E402
+import filewalk  # noqa: E402
 from fence import Fence  # noqa: E402
 import report  # noqa: E402
 
@@ -466,7 +467,7 @@ def find_briefs(paths: list[Path]) -> list[Path]:
         elif _is_reviews_dir(base):
             briefs.extend(_dir_briefs(base))
         else:
-            for reviews_dir in sorted(base.rglob("docs/reviews")):
+            for reviews_dir in filewalk.dirs_named(base, "docs", "reviews"):
                 if _is_reviews_dir(reviews_dir):
                     briefs.extend(_dir_briefs(reviews_dir))
     return sorted(dict.fromkeys(briefs))
@@ -499,7 +500,7 @@ def count_unread_numbered(paths: list[Path]) -> int:
         elif _is_decisions_dir(base):
             dirs.append(base)
         else:
-            dirs.extend(d for d in sorted(base.rglob("docs/decisions"))
+            dirs.extend(d for d in filewalk.dirs_named(base, "docs", "decisions")
                         if _is_decisions_dir(d))
     seen: set[Path] = set()
     for d in dict.fromkeys(dirs):
@@ -529,7 +530,7 @@ def find_records(paths: list[Path]) -> list[Path]:
         elif _is_decisions_dir(base):
             records.extend(_dir_records(base))
         else:
-            for decisions_dir in sorted(base.rglob("docs/decisions")):
+            for decisions_dir in filewalk.dirs_named(base, "docs", "decisions"):
                 if _is_decisions_dir(decisions_dir):
                     records.extend(_dir_records(decisions_dir))
     return sorted(dict.fromkeys(records))

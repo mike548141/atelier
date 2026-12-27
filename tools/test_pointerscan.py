@@ -1021,6 +1021,26 @@ class ScopedMarker(unittest.TestCase):
         self.assertEqual(len(sup), 1)
 
 
+class MarkerIsReadPerLine(unittest.TestCase):
+    """MK5 (160/750): a marker's reason starts on the marker's own line."""
+
+    ITEM = ("- [ ] ⏳ **Review queued: x**\n"
+            "      the reviewer should check {}\n      the reader for a hole\n")
+
+    def _kinds(self, marker):
+        said: list[int] = []
+        found = pointerscan.scan_text(self.ITEM.format(marker), "x.md", said)
+        return bool(found), len(said)
+
+    def test_a_marker_with_no_reason_does_not_take_the_next_lines_word(self):
+        plain = self._kinds("")
+        self.assertTrue(plain[0])
+        self.assertEqual(plain, self._kinds("pointerscan:allow:"))
+
+    def test_a_reasoned_marker_on_any_line_still_exempts(self):
+        self.assertEqual((False, 1), self._kinds("pointerscan:allow: a reason"))
+
+
 class Allowances(unittest.TestCase):
     """GUARDS.md rule (c) — a marker with no reason is a mention."""
 

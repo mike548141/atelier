@@ -1152,7 +1152,8 @@ others': `# licenscan:allow: <reason>` per line (a deliberately dual-licensed
 file, or a header in test data), a glob in `.licenscanignore` per path. `#
 licenscan:allow:<kind>: <reason>` exempts one kind only (`mismatch`,
 `incompatible`, `unknown-declaration`, `unknown-license`), so a marker written
-for a permissive mismatch no longer covers a copyleft header (`115/080`). A
+for a permissive mismatch no longer covers a copyleft header (`115/080`). The
+other two kinds, `no-license` and `expect-mismatch`, take no marker. A
 scope naming none of the kinds still exempts the whole line, as it always did.
 Because it's a publish gate, wire it into the **pre-publish** scrub (alongside
 the leak/secret pass) and CI's release job. The floor's own per-commit hook runs
@@ -1161,7 +1162,7 @@ repo saying it is publish-ready, and that is the one switch.
 
 ## `conflictscan.py` — no unresolved merge-conflict marker reaches history
 
-The fourth check with `advisory=None`: a committed conflict marker is never
+One of the checks with `advisory=None`: a committed conflict marker is never
 correct, at any repo's stage of adopting the check, so it has no soft form —
 the same severity class as `secretscan`, not the first-of-kind advisory
 rollout `datescan`/`wrapscan`/`spellscan` used. Grounded in a real incident
@@ -2168,7 +2169,8 @@ Exit codes: `0` always for findings — **warn-only**; a pointer is fixable in t
 commit that writes it, which is the one moment the fix costs nothing · `1` only
 under `--block`, for a bar finding · `2` usage/config error (and, under `--block`
 or `--staged`, no git base or index to read). Escape hatch: `pointerscan:allow: <reason>` anywhere in the
-item, or on a board file's first line for the whole file. Scoped to one detector,
+item, its reason starting on the same line, or on a board file's first line for the
+whole file. Scoped to one detector,
 `pointerscan:allow:<detector>: <reason>` (`grammar`, `cycle` or `state`) exempts
 that detector only (`115/080`); a scope naming none of them exempts everything,
 as it always did.
@@ -2724,7 +2726,8 @@ finding: `leakscan:allow:nz-address: invented, a made-up venue`. Elsewhere the
 word changes nothing. It is the writer's claim, which no scanner can check.
 
 ```sh
-python3 tools/pdlistscan.py --root .
+python3 tools/pdlistscan.py --root .            # each file as it stands on disk (CI)
+python3 tools/pdlistscan.py --staged --root .   # each file as the commit will hold it (the hook)
 python3 tools/pdlistscan.py --json --root .
 python3 tools/pdlistscan.py --selftest
 ```
@@ -2754,6 +2757,8 @@ so stamping changes nothing visible. The convention itself is doctrine and lives
 in [`docs/method/PROPAGATION.md`](../docs/method/PROPAGATION.md), beside the one
 region it declares — including who may declare a `narrow=` (the child, with a
 written reason) and the rule that **narrowing to nothing is drift**, not a narrow.
+The safety floor is the exception: a copy of the `floor` region is word for word,
+never narrowed.
 
 **Markers are recognised only outside fenced code and inline code spans**, like
 every sibling scanner. That is not a nicety: a stray marker is a config error,
@@ -3383,6 +3388,9 @@ complete. Each module's docstring is its full manual.
   `--json`) with a count line. It is **reported, never red**: a child without it
   fails nothing and changes no exit code, and the count line prints with its zeros.
   Under `--from-github` the local `msg-hook` is `n/a`, as `hook` is.
+  Each row also says what the repo declares itself to be, public or private, or
+  that it declares nothing (`visibility` in `--json`; `160/1180` RNV3), and that is
+  never red either.
 
 ### `ci-off` — a child whose CI is off by ruling (`320/1010`)
 
@@ -3552,7 +3560,8 @@ atelier's tree.
 
 The citation grammar is `docs/method/<file>.md § Heading` or `docs/build/<file>.md
 § Heading`, a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`; replays
-are `tools/test_x.py::Class.test_name`.
+are `tools/test_x.py::Class.test_name` for a method, or `tools/test_x.py::test_name`
+for a function at the top level of the module (`320/1230`).
 
 **A reasoned allow-marker counts.** `GUARDS.md` § *Before building a check* settled
 on 2026-11-12 that one brings the licensing context inside the evidence window.
@@ -3648,10 +3657,10 @@ literals. What a scanner prints reaches every child's CI at its next run, so a
 shared edit that changes one of those lines fails the suite first.
 
 **Finding IDs.** Nine scanners end each finding line with a namespaced ID,
-`<scanner>:<kind>`, and give each `--json` finding an `id` field (`sizescan`,
-one finding per file with up to two kinds, gives an `ids` list). The kind is
-exactly the scope that scanner's allow-marker accepts, so the ID copies into
-the narrowest marker there is:
+`<scanner>:<kind>`, and give each `--json` finding an `id` field (`sizescan`
+gives an `ids` list, which holds one ID). The kind is exactly the scope that
+scanner's allow-marker accepts, so the ID copies into the narrowest marker there
+is:
 
 ```text
   a.txt:1  [high/structural] email → a.b…nz (17 chars)  [leakscan:email]
@@ -3661,12 +3670,15 @@ the narrowest marker there is:
 `leakscan:email` becomes `# leakscan:allow:email: <reason>`. The kind is a
 rule name in `secretscan` and `leakscan`, the word in `spellscan`, and the
 finding's kind in `linkscan`, `datescan`, `pathscan`, `licenscan`, `sizescan`
-and `pointerscan`. A finding with no line to carry a marker (a hit in a path
-name, a missing LICENSE, an `--expect` mismatch) still gets an ID. The rest of
-each line, and every exit code, is unchanged (`115/080`). `conflictscan`,
-`wrapscan` and `indexscan` print none: their marker takes no scope, so there
-is no kind a marker could name. `reviewscan`, `publishscan` and `harvestscan`
-have no per-finding kind either.
+and `pointerscan`. A finding no marker can exempt still gets an ID, and three
+kinds say so inside the bracket: `[licenscan:no-license, no marker]`,
+`licenscan:expect-mismatch` and `sizescan:cold-content` (`160/750` MK2). A
+`leakscan` hit in a path name has no line either; its location says `in the path
+name`. The rest of each line, and every exit code, is unchanged (`115/080`).
+`conflictscan` and `wrapscan` print none: their marker takes no scope, so there
+is no kind a marker could name. `indexscan` prints none although its marker takes
+one scope, `date-mismatch`. `reviewscan`, `publishscan` and `harvestscan` have no
+per-finding kind either.
 
 ## `anchoredrx.py` — linear-time stand-ins for three greedy-run regexes
 
@@ -3737,6 +3749,13 @@ skip-name set, and a directory whose `.git` is a file (a linked worktree or an
 initialised submodule) is always pruned. A nested plain clone is walked with
 `os.walk`, so its content is still read.
 
+`dirs_named(base, "docs", "reviews")` lists the directories of that name the
+same walk reaches. `reviewscan` starts from it, so a draft brief in another
+session's worktree under this tree cannot block this tree's commit; `linkscan`
+builds its suggestions from the walk too, so it never points into that worktree
+(`160/410` LW1 LW4, `160/420` FW7). The skip names are read at the call, and one
+bare string is refused (FW5).
+
 What the walk guarantees, and what it does not (cold pass `160/600`):
 
 - **Tracked files are read even under a skip name, for the three boundary
@@ -3797,9 +3816,8 @@ What the walk guarantees, and what it does not (cold pass `160/600`):
 
 The per-scanner ignore files (`.leakscanignore` and its siblings) may still
 carry globs for nested worktrees that git mode already drops; they are harmless.
-`linkscan`, `reviewscan` and `pointerscan` still walk with their own code, so
-"guards stop reading ignored trees" is not yet true of them (GW7, tracked on the
-board with the earlier `FW7`).
+`linkscan`, `reviewscan` and `pointerscan` walked with their own code until
+`115/250` and `160/420` FW7, so they too no longer read ignored trees (GW7).
 
 `test_filewalk.py` holds a shape matrix: one repository with every shape the
 modes could differ on (tracked, untracked, ignored, force-added past an ignore
@@ -3863,7 +3881,7 @@ the deliberate whole-line case (`method/GUARDS.md`, *Granularity*).
 | `leakscan` | a line | rule names, comma-joined (`email,ipv4`); `local-term` for the term list |
 | `secretscan` | a line | one rule name (`aws-access-key-id`, `assigned`, `high-entropy`) |
 | `datescan` | a line | one kind (`non-iso-date`, `relative-time-word`, `invalid-iso-date`) |
-| `linkscan` | a line | one kind (`missing-file`, `missing-anchor`) |
+| `linkscan` | a line | one kind (`missing-file`, `missing-anchor`, `outside-root`) |
 | `spellscan` | a line | the one US word the marker is for |
 | `pathscan` | a line | `missing-path`, its one kind |
 | `licenscan` | a file or declaration | a kind (`no-license`, `unknown-license`, `mismatch`, ...) |
@@ -3899,9 +3917,14 @@ period"*):
   end. It used to be read as the unscoped form with the scope word as its
   reason, which exempted every kind on the line. A glued word followed by a
   space and more words (`datescan:allow:historical record`) is still read as an
-  unscoped marker whose reason lacks its leading space; write the space.
+  unscoped marker whose reason lacks its leading space; write the space. With a
+  colon later in that reason, inside 80 characters
+  (`datescan:allow:historical record: see ADR 0005`), it is the malformed shape
+  above and exempts nothing.
 - A marker **inside an inline code span** is a mention and exempts nothing, in
-  every scanner. Put the syntax in backticks to document it. A prose mention
+  every scanner. Put the syntax in backticks to document it, with the whole span
+  on one line: spans are read a line at a time, so one that wraps to the next line
+  is not seen as a span. A prose mention
   outside a code span that happens to fit the grammar still counts; that residual
   is inherent to the grammar.
 - A line that carries the **marker word but no recognised allowance** (a marker
@@ -3914,8 +3937,11 @@ period"*):
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers
 in a tree (file, line, marker head) and exits 0, so a repo can find its own.
-Each exempts nothing. Its last line always says how many files it did not read
-(over 3 MB, or unreadable) and names them, so a count of none is a measurement.
+Each exempts nothing. A row inside an open quote or code span is labelled
+probably a mention, a marker in a file its own scanner ignores is counted and not
+listed, and a head is printed cut to length with control characters replaced
+(`160/1190` SML1 SML2). It always says how many files it did not read (over 3 MB,
+or unreadable) and names them, so a count of none is a measurement.
 
 **Ignore files** (`.<scanner>ignore`, `.leakscanignore` and its siblings) hold
 one glob per line, each with a reason: a trailing `# reason`, or a comment block

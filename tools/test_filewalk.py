@@ -191,6 +191,38 @@ class TestTrackedUnderSkipNames(GitTreeCase):
         self.assertIn(".vscode/settings.json", found)
 
 
+class SkipNamesReadAtTheCall(GitTreeCase):
+    """FW5 (160/420): the skip names are read when the walk is asked for."""
+
+    def test_an_iterator_used_up_before_the_first_file_still_prunes(self):
+        self.put("keep.txt"); self.put("node_modules/x.js")
+        names = iter(["node_modules"])
+        found = filewalk.walk_files(self.tmp, names)
+        list(names)
+        self.assertEqual(["keep.txt"], [p.name for p in found])
+
+    def test_a_bare_string_is_refused_at_the_call(self):
+        with self.assertRaises(TypeError):
+            filewalk.walk_files(self.tmp, "node_modules")
+
+
+class DirsNamed(GitTreeCase):
+    """160/410 LW1, 160/420 FW7: the directories a guard starts from."""
+
+    def test_found_at_any_depth_and_never_in_a_linked_worktree(self):
+        self.put("docs/reviews/a.md"); self.put("sub/docs/reviews/deep/b.md")
+        self.put("reviews/no.md"); self.put("docs/reviews.md")
+        self.put("wt/.git", "gitdir: /elsewhere/.git/worktrees/wt\n")
+        self.put("wt/docs/reviews/c.md")
+        for mode in ("git", "os.walk:not-in-git-tree"):
+            with self.subTest(mode):
+                self.assertEqual(
+                    [self.tmp / "docs/reviews", self.tmp / "sub/docs/reviews"],
+                    filewalk.dirs_named(self.tmp, "docs", "reviews"))
+                self.assertEqual(mode, filewalk.LAST_MODE)
+            shutil.rmtree(self.tmp / ".git", True)
+
+
 class TestWalkContract(GitTreeCase):
     """GW3: the three behaviours the module relied on with no test, and the
     property the design rests on."""

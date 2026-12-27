@@ -80,3 +80,12 @@
       *SML3 to SML10:* untouched.
       review: not warranted — it deletes code no clock can reach any more; every
       marker-reading scanner gave the same findings and exit codes before and after.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SML1 SML2 SML4 SML5 SML6 SML7
+        SML8 — the marker census prints a head cut to length with control characters replaced,
+        labels a row inside an open quote or code span as probably a mention, and counts without
+        listing a marker in a file its scanner ignores (on this repo 14 rows became 12, 11 of
+        them labelled); `GUARDS.md` condition 4 says the end date is always required at the
+        check and repo levels, and the lowering table has the three repo rows; the README states
+        the colon limit, the one-line code span and `outside-root`. SML2's run-time count is
+        moot since 2026-12-14. SML3 and SML10 are his to decide. Re-check owed, in a drain he
+        orders.

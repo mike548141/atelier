@@ -324,6 +324,7 @@ class ToolMarkupBlocks(unittest.TestCase):
                      "  " + self.CLOSE_C,                      # indented: quoted
                      self.CLOSE_C + " and then prose",         # more after the tag
                      "<invoke>", "</invoke >", "<content>",
+                     "</parameter>", "</ns:invoke>", "</function_calls>",
                      "<invoke name",                           # no `=`
                      "x " + self.OPEN_I):
             with self.subTest(line=line):

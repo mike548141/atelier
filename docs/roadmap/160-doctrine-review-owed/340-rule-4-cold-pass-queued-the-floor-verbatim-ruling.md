@@ -58,3 +58,8 @@
       💬 **Mike's answer, 2026-11-09 (to options queue run 722ac2e2 offered; an answer,
         not a ruling):** *"Bar both"*: an allow-marker inside a floor stamp is barred (FV2, confirming what a worker had applied without his say-so), and a repo may not fully `disabled` the board-design check either, from the same date as the report-only bar. Also *"Require a stamp by 9 Dec"*: from 2026-12-09 a live child with no stamp on its floor copy counts as out of date.
       ✅ `disabled` on the board-design check is barred from 2026-12-09 and an unstamped, no-reference or malformed live copy counts from the same date; an archived repo is exempt, read from GitHub. FV4, FV6, FV8, FV9 remain. Cold pass `160/1240`, whose delta includes these.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FV6 FV9 — `tools/README.md` and
+        the repo-creation skill say the floor copy is never narrowed (the template's comment,
+        which every child copies, is held for the pin-bump batch); a NUL byte in `source=` is
+        the config error `missing-source`, exit 2, not a traceback. Re-check owed, in a drain he
+        orders.

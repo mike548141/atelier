@@ -43,3 +43,10 @@
             refutes, and it silences a copyleft header on a publish gate; the
             same class as LK1, AM2 and AM4, met a fourth time. Findings are the
             principal's to decide (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): MK2 MK4 MK5 — the IDs
+        `licenscan:no-license`, `licenscan:expect-mismatch` and `sizescan:cold-content` are
+        printed with `no marker`, and the README lists them; the README and code comments say
+        `sizescan` gives one kind per file and `indexscan`'s marker takes a scope; `pointerscan`
+        reads a marker on its own line, before an item's lines are joined. The fleet's 8 live
+        item markers read the same. Naming an inert marker in `licenscan`'s output is part of
+        MK3, a choice. Re-check owed, in a drain he orders.

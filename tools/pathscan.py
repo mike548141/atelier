@@ -832,7 +832,7 @@ class Finding:
 # two in step. Same anchoring as stampscan: the marker opens the (stripped) line.
 _STAMP_BEGIN_RX = re.compile(
     r"^<!--\s*stamp:begin\s+source=(?P<source>\S+)\s+region=(?P<region>\S+)"
-    r"(?:\s+narrow=(?P<narrow>.+?))?\s*-->"
+    r"(?:\s+narrow=(?P<narrow>.(?:.*?\S)??))?\s*-->"
 )
 _STAMP_END_RX = re.compile(r"^<!--\s*stamp:end\s*-->")
 FLOOR_SOURCE = "docs/method/PROPAGATION.md"
@@ -849,7 +849,12 @@ def floor_region_skipped(root: Path) -> bool:
     exactly where the canonical source is NOT in the tree: if `root` holds
     `docs/method/PROPAGATION.md` it IS atelier (or a repo carrying the
     canonical source), the stamped copy there can be checked against the
-    tree, and it still is."""
+    tree, and it still is.
+
+    The convention this rests on is the file's name alone: a repo that keeps a
+    `docs/method/PROPAGATION.md` of its own is read as the canonical source, so
+    a stamped floor there is scanned and its atelier-only path is reported
+    (160/997 FK8)."""
     return not (root / FLOOR_SOURCE).is_file()
 
 

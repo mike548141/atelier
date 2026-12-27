@@ -14,6 +14,12 @@ floor, for any repo that declares itself public (`visibility` in
 `.atelier-floor.json`, `260/050`). What the test checks and this does not is
 under WHAT IT DOES NOT SEE.
 
+WHICH COPY. The whole tree on both planes, because a marker or a listed string is
+a property of what is tracked. With `--staged` (the hook) each file, the list
+included, is read as the commit will hold it: a string staged and then taken out
+of the working copy is still found, and one that is only in the working copy is
+not (`160/1340` PN13). `visibility` itself is read from disk, as the floor reads it.
+
 WHAT IT READS. A repo not declaring `"visibility": "public"` is out of scope and
 says so: in a private repo the principal's order for the work is the grant
 (his answer, 2026-11-09), which no scanner can read. In scope:
@@ -240,6 +246,36 @@ def read(root: Path, rel: str) -> tuple[str | None, str]:
     return data.decode("utf-8", "replace"), ""
 
 
+def read_index(root: Path, rel: str) -> tuple[str | None, str]:
+    """As `read`, for the copy the commit will hold. The environment is inherited
+    on purpose: `git commit -- <path>` runs its hooks on an index of its own,
+    named by `GIT_INDEX_FILE`."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), "cat-file", *args,
+                               f":0:./{rel}"], capture_output=True)
+    size = git("-s")
+    if size.returncode != 0:
+        return None, "unopened"
+    if int(size.stdout) > MAX_FILE_BYTES:
+        return None, "oversize"
+    blob = git("blob")
+    if blob.returncode != 0:
+        return None, "unopened"
+    if b"\0" in blob.stdout:
+        return None, "binary"
+    return blob.stdout.decode("utf-8", "replace"), ""
+
+
+def unlike_index(root: Path) -> frozenset[str]:
+    """The tracked files whose working copy is not what is staged, or may not be."""
+    out = subprocess.run(["git", "-C", str(root), "diff-files", "--name-only",
+                          "--relative", "-z"], capture_output=True)
+    if out.returncode != 0:
+        raise ConfigError(f"git diff-files failed under {root}: "
+                          f"{out.stderr.decode('utf-8', 'replace').strip()}")
+    return frozenset(report.nul_paths(out.stdout))
+
+
 def personal_marker(line: str) -> str | None:
     """The scopes of the line's allow-marker when it excuses personal data, `""`
     for the unscoped form on a line where a blocking personal-data rule finds
@@ -270,18 +306,33 @@ def new_coverage() -> dict:
             "unscoped": [], "binary": 0, "unopened": 0}
 
 
-def scan(root: Path, cov: dict | None = None) -> list[Finding]:
-    """The findings for a repo already known to be in scope."""
+def scan(root: Path, cov: dict | None = None, staged: bool = False) -> list[Finding]:
+    """The findings for a repo already known to be in scope. With `staged`, every
+    file, the list included, is judged as the commit will hold it (160/1340
+    PN13): from the index where the working copy differs, from disk where the
+    two are the same."""
+    from_index = unlike_index(root) if staged else frozenset()
+
+    def text_of(rel: str) -> tuple[str | None, str]:
+        return (read_index if rel in from_index else read)(root, rel)
+
     list_file = root / LIST_PATH
-    if not list_file.is_file():
+    if not (LIST_PATH in tracked(root) if staged else list_file.is_file()):
         return [Finding("no-list", LIST_PATH, 0,
                         f"this repo declares itself public and has no {LIST_PATH}: "
                         "only the principal grants a personal-data exception, and "
                         "the list is where each grant is written down")]
-    try:
-        entries = parse_list(list_file.read_text(encoding="utf-8", errors="replace"))
-    except OSError as e:
-        raise ConfigError(f"cannot read {LIST_PATH}: {e}") from e
+    if LIST_PATH in from_index:
+        text, unread = read_index(root, LIST_PATH)
+        if text is None:
+            raise ConfigError(f"cannot read the staged {LIST_PATH}: {unread}")
+        entries = parse_list(text)
+    else:
+        try:
+            entries = parse_list(list_file.read_text(encoding="utf-8",
+                                                     errors="replace"))
+        except OSError as e:
+            raise ConfigError(f"cannot read {LIST_PATH}: {e}") from e
     named = [glob_rx(g) for e in entries
              for g in ticks(e["fields"].get("May stand in", ""))]
     per_entry = [(e, [glob_rx(g) for g in ticks(e["fields"].get("May stand in", ""))],
@@ -291,7 +342,7 @@ def scan(root: Path, cov: dict | None = None) -> list[Finding]:
     for rel in tracked(root):
         if rel == LIST_PATH:
             continue
-        text, unread = read(root, rel)
+        text, unread = text_of(rel)
         if not text:
             if unread == "oversize" and cov is not None:
                 cov["not_read"].append(rel)
@@ -383,6 +434,9 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--root", default=".", help="repo root")
     ap.add_argument("--warn", action="store_true",
                     help="report findings but exit 0 for them")
+    ap.add_argument("--staged", action="store_true",
+                    help="judge every tracked file as the commit will hold it "
+                         "(the hook), not as it stands on disk")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--selftest", action="store_true",
                     help="prove the tool against its own fixtures, then exit")
@@ -397,7 +451,7 @@ def _main(argv: list[str] | None) -> int:
 
     cov = new_coverage()
     if declared_public(root):
-        findings = scan(root, cov)
+        findings = scan(root, cov, args.staged)
         scope_note = ""
     else:
         findings = []
