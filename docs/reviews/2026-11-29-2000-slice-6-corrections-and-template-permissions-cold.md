@@ -1,7 +1,9 @@
 # Cold review — least-privilege permissions in the CI templates, and the slice-6 doctrine corrections (`160/1760`)
 
-**Status: ACT 1 WRITTEN 2026-12-27 UTC — Sound with findings (0 MAJOR, 1 MODERATE, 4 minor,
-3 notes). Act 2 (the reconcile) is not yet written; nothing is decided or applied.**
+**Status: VERDICT WRITTEN (acts 1 and 2), 2026-12-27 UTC — Sound with findings (0 MAJOR,
+1 MODERATE, 4 minor, 6 notes; FL1 to FL11). Nothing is decided or applied: every finding is the
+principal's (rule 3). The held sibling and the review log are folded in below the reconcile by the
+orchestrator.**
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain. Fable-gated: it waits for the principal's own drain.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1760-rule-4-cold-pass-queued-slice-6-corrections-and-template-permissions.md`
@@ -255,6 +257,8 @@ This brief's sibling is held outside the tree, by the orchestrator, at
 (by count: 10 questions, 4 facts). It is released to you once your act 1 is committed; fold it in
 below the verdict at the close. The delta's own comments and tests carry the author's account of
 why; they are the delta, and reading the delta is never barred.
+*(Orchestrator, 2026-12-27: released after act 1 landed as `d586c6d8`; now folded verbatim
+below the verdict, under* Deferred sibling, folded below the verdict*.)*
 
 Sweep with `coldsweep`, never a hand-written exclusion:
 
@@ -827,3 +831,838 @@ disk; the live reads printed counts and token-permission lines only.
 - [ ] FL5: the two templates' comment.
 - [ ] FL6, FL7: wording, and one inventory test.
 - [ ] FL8: no action asked; a decision to leave it is enough.
+
+### Reconcile — act 2 (2026-12-27 UTC)
+
+Written after act 1 was committed (`d586c6d8`, which I checked holds act 1 unchanged: 536
+insertions and 1 deletion, the same as my uncommitted diff, and an empty diff against the file
+now). No act-1 text is revised; where act 2 corrects or adds to it, it says so here.
+
+**Overall line, restated: Sound with findings** (PASS-WITH-FINDINGS in the brief's words).
+**Tally after reconcile: 0 MAJOR · 1 MODERATE · 4 minor · 6 notes.** FL1 to FL8 stand as
+written, none changed in severity. Three notes were formed at reconcile and are marked so: FL9,
+FL10 and FL11. Every finding remains the principal's to decide; nothing is applied.
+
+**Provenance, continued.** The orchestrator's release message, verbatim, with each absolute path
+replaced by its placeholder (the held copy as `<HELD_COPY>`; line breaks added, no word changed):
+
+> Act 2 is released: your act 1 is committed and on the mainline as d586c6d8, unrevised. You may
+> now read the held sibling, this one file: <HELD_COPY>. With act 2 you may also open the
+> records the brief bars until phase 2 (its Deferred reading list, the delta's commit bodies,
+> the 160 item pointer). Do act 2 as the brief and REVIEW.md ask, in full: append
+> `### Reconcile` beneath your verdict in the brief file, with per-finding notes against the
+> sibling's questions and facts and the author's account, any finding formed at reconcile marked
+> as such, and the overall line restated. Never revise act-1 text. Do not fold the sibling into
+> the brief: the orchestrator does that. Keep your review log current at the same path. This
+> release message goes into your verdict's provenance verbatim, with each absolute path replaced
+> by its named placeholder (the held copy as <HELD_COPY>, the log as <REVIEW_LOG>, the worktree
+> as <WORKTREE>). Do not commit or push. Delete your scratch probes once act 2 is saved. Finish
+> by replying with the restated verdict, tally and "ACT 2 SAVED".
+
+It is process only: a commit id, a path, what I may now open, the deliverable's shape. It asks
+nothing about the delta and asks for no finding to be changed. No resume message exists; the
+pass ran in one sitting.
+
+**Opened at act 2, and not before:** the held sibling (4 facts, 10 questions); the message
+bodies of `5fb190dc`, `10007829`, `f677e8cf`, `cfdae94c` and `a79a49ba`; the queue pointer
+`160/1760`; the intent record `115/530`; `460/070`; `460/040` (its first 60 lines, which hold
+its judgement of this item); and the census record's rows and paragraphs on these defects.
+Later in act 2, to settle FL10, one session record: the authoring run's
+(`docs/sessions/2026-11-23-1354-...`), searched for the lines on this delta and its workers.
+Still not opened: any other session record, any other prior verdict, the rest of the `160`
+section.
+
+**The sibling's facts, against mine.**
+
+| sibling | what it says | against act 1 |
+|---|---|---|
+| F1 | the regex matches a top-level block with `pull-requests: write` added under `contents: read`, and a correct block followed by a job with `write-all`; "the test pins the presence of the two lines, not least privilege" | Agrees with FL1 (P02, P04). The brief-writer measured it with a one-liner on the regex; I ran the real test method, and added the calling job (P11), the `.yaml` file (Q1), the order dependence (P03) and the edits of the real files (Q3). F1's third case, a correct block after a commented-out line, passes rightly and is no gap. |
+| F2 | the five files each carry one top-level block and no job-level block: "latent, not live" | Agrees with my parse at the commit and at HEAD. |
+| F3 | "narrower" reads as narrower in reach and wider in grant | Agrees with half of FL5. The other half, that a job block replaces the top level and so must restate `contents: read`, is not in the sibling. |
+| F4 | neither linter was on the worker's `PATH` | The same here; NOT RUN in act 1 for that reason. |
+
+**The sibling's ten questions.**
+
+1. *Does any other test catch a widened job block or extra keys? Is "pins the block itself" an
+   overclaim?* No other test catches either. Only `tools/test_templates.py` reads atelier's real
+   workflow files; the five other test files that mention a workflow write fixtures of their
+   own. With all five real files widened in a scratch clone of HEAD's tree (extra keys below
+   `contents: read` in `ci-static.yml` and the reusable floor, `write-all` on the Python
+   template's job, `write-all` and `secrets: inherit` on the child floor's calling job, a
+   `contents: write` job block in `ci.yml`), the whole module ran 74 tests, OK. The two
+   substring tests pass because the substring is still there. The floor registry has no check
+   that reads a workflow. The docstring is an overclaim (FL1).
+2. *Does the caller's block bound the called floor, does the signature step need more, has it
+   run green in a child?* Answered in act 1: yes, no, yes. Six children's called floor jobs ran
+   green with `Contents: read, Metadata: read`. One limit stands: I could not show that any of
+   those runs handed a commit to the server plane, so the API read under this token in a private
+   child rests on GitHub's reference ("You must have read access"), not on a log line.
+3. *Triggers and `github.event.*` in `run:`.* Answered in act 1: none.
+4. *Pinned or tagged; and a narrow token does not stop reads or exfiltration.* Answered in act
+   1: all pinned to commits, each pin the commit its label names; the second half is FL8.
+5. *Was the `check_links.py` sentence true at the commit, and is HEAD's?* True at the commit as
+   a path inside the template folder. HEAD's path is right; its "the link checker they call" is
+   loose, since one of the three workflows calls it (in FL7).
+6. *Six of nine, or the census's 2 of 10; what counts as "paged"?* Six of nine is right for
+   pages. The census row (`RST34`) names only the two Python tests and missed four JavaScript
+   tests that take the flags from the tool's own `-h` output and assert each in the page
+   (`ccclose.test.js:1130-1136` at `10007829`, and the same test by title in three more). Its 10
+   is the count of commands the installer links, of which nine have a page (`RST31`). So the
+   delta's number is the true one. What its wording gives up: "of atelier's nine paged
+   instruments" no longer shows that one linked command, `ccstatusline`, has no page at all,
+   under a bullet whose rule is that an installed command ships both. At HEAD that is 13 linked
+   commands and 12 pages. Added to FL3 as context, not as a new finding: the census reported it
+   and nothing in this delta claimed to fix it.
+7. *"The template names no scanner": grep the comments too.* **FL9, formed at reconcile.**
+8. *Manifests, vendored code, install lines in skills or workflows.* Answered in act 1 (FL4).
+   To the question as put: no skill installs anything; two workflows do, `ci.yml:131` (`mandoc`
+   by `apt-get`) and the Python template's `pip install -e ".[dev]"`, which installs the child's
+   own declared tools.
+9. *Does any README row still name a retired skill?* No. A search of `README.md`,
+   `docs/build/README.md`, `REPO-STANDARD.md` and `SECURITY.md` at HEAD for the six old skill
+   names, `work-run` and the old command names finds nothing.
+10. *Is a latent silent failure enough for the bar?* Yes. The bar's test is whether a way of
+    being wrong is silent, not whether it has happened: "Either silent: that is the answer to
+    question 3, and a pass is owed". `460/070` reached the same result. One correction to its
+    wording and to `REVIEW.md:761-762`, which copies it: both say the test "pins only the
+    workflow-level block". P02 shows it does not pin that either; it pins the block's first key.
+
+**The author's account, screened.**
+
+- *`5fb190dc`'s body, "it fails on the pre-fix templates":* re-driven. The test file from
+  `5fb190dc` over the five workflows from its parent: exit 1, two failures, `ci-python.yml` and
+  `ci-static.yml`. **Reproduces.**
+- *The same body, "pins the block (not just the substring the floor tests look for)":* the
+  claim FL1 answers. Better than the substring tests, and short of pinning the block.
+- *The same body, "Neither job writes, comments or uploads":* true of both templates.
+- *The intent record, "full tools suite green, 3443 tests":* re-run at the landing commit. The
+  count reproduces exactly; "green" does not, on `main`. **FL11, formed at reconcile.**
+- *The intent record, "a Sonnet worker":* **FL10, formed at reconcile.**
+- *The intent record's item-7 note, written four days after this delta:* "a copy changes only
+  when its file is re-copied, and no sweep step re-copies `.github/workflows/floor.yml` today.
+  No child was edited." That is the author's side saying of the floor template what FL2 says of
+  the CI templates. It supports FL2; it was not written about this delta's templates.
+- *The census, lines 336 to 346:* it proposed a **scan** of both workflow folders for a missing
+  top-level block and an unpinned `uses:`, "a line regex, no YAML parser". The delta built a unit
+  test over atelier's own files. A scan in the floor registry would have run in every child; a
+  unit test cannot. Whether that narrower build was a choice or a slip the records do not say.
+  It bears on FL2's counsel and is left with the principal.
+- *The queue pointer, "What to test hardest":* it names "that the new test's exact-block match
+  cannot pass a workflow that widens a job's own permissions". So the author queued the pass
+  aware that this was untested. Two observations on the pointer itself, neither a finding on the
+  delta: rule 4 holds a pointer to "refs only, no evaluative account", and this line is a steer;
+  and the pointer's delta is "the four commits citing `115/530`, on `main`", with no commit id,
+  which `pointerscan` reports today as naming no fixed bound. The brief pinned the four ids, so
+  the pass was not affected.
+
+**Per-finding notes.**
+
+- **FL1 (MODERATE):** stands. Corroborated by the sibling's F1 and anticipated by the author's
+  own pointer. The severity reasoning is unchanged by F2, which says what act 1 said: latent,
+  not live. The mirror in `REVIEW.md` and `460/070` is one sentence too strong (question 10).
+- **FL2 (minor):** stands, with two supports found at reconcile: the author's item-7 note, and
+  the census's proposal of a scan where a test was built.
+- **FL3 (minor):** stands. Context added under question 6.
+- **FL4 (minor):** stands. The census measured the same two manifests and proposed a manifest
+  check; neither it nor the commit body looked at programs an instrument runs.
+- **FL5 (minor):** stands; the sibling's F3 agrees on the word, and is silent on the mechanics.
+- **FL6, FL7, FL8 (notes):** stand. The sibling's question 4 states FL8's point in one line.
+
+**Findings formed at reconcile.**
+
+**FL9 — note (formed at reconcile, from the sibling's question 7). "The template names no
+scanner" is true of what runs and not of the file.**
+
+- `REPO-STANDARD.md:124`, the delta's sentence: "The template names no scanner". The child
+  template's own header: "THIS FILE NAMES NO SCANNER, AND THAT IS THE POINT" (`floor.yml:9`).
+  The file's comments name four: `sizescan` twice (`:51-55`), and `secretscan`, `leakscan` and
+  `linkscan` as marker and ignore-file names (`:62-64`). No executable line names one, which is
+  what `test_names_no_scanner` checks and what the sentence means: the template lists no scanner
+  to run. Act 1 recorded this sentence as true on the strength of that test and did not read the
+  comments against it; the sibling's question caught that. V1, at the level of a word.
+  *Counsel:* "lists no scanner to run".
+
+**FL10 — note (formed at reconcile). The commits' trailers name a different model from the one
+the run's records say wrote them.**
+
+- The brief (*Spawn provenance*), the intent record ("a Sonnet worker, read by the run before
+  landing") and the run's own session record (`docs/sessions/2026-11-23-1354-...`, opened at act
+  2: "one Opus (`ccfleet`), the rest Sonnet", each worker's commits "landed by cherry-pick")
+  agree that a Sonnet worker wrote the four commits. All four carry `Co-Authored-By: Claude
+  Opus 5.5`, the orchestrator's model. Three records against the trailer: the trailer is the
+  likelier one to be wrong, though I cannot prove which from the records. History is not
+  rewritten, so there is nothing to fix in the commits. It is raised because the trailer is the
+  attribution a later reader meets first, and because the tier that wrote a change is a fact the
+  review doctrine leans on. The pass's independence does not turn on it: the barred set is
+  `608d8123` "and everything it started", which covers both.
+
+**FL11 — note (formed at reconcile). "Full tools suite green, 3443 tests" was not true of
+`main` at the commit that recorded it.**
+
+- *The claim:* the intent record, written in `a79a49ba`: "full tools suite green, 3443 tests".
+- *Re-run,* 2026-12-27, in a scratch clone at `cfdae94c`, one process under `nice`: `Ran 3443
+  tests`, the same count, and `FAILED (failures=3, skipped=1)`.
+  - Two failures in `test_pins` are the clock, not the tree. `tools/pins.py` at that commit
+    carries a bar that reads "BLOCKING since 2026-12-09"; run by hand, the report prints that
+    line and exits 1 where the test expects 0. On 2026-11-23 they passed. `test_pins` at HEAD:
+    65 tests, OK.
+  - One failure in `test_personal_data` is real at that commit: the account name stood in a
+    census record the closed list does not name. That record arrived in `9247c4b6`, which is an
+    ancestor of all four of the delta's commits on `main`; its fix, `26f916ea`, came 24 minutes
+    after `a79a49ba`. Checked both ways: the test fails at `a79a49ba` and passes at `26f916ea`.
+- *Reading:* none of the three is in the delta's paths, and the delta broke nothing. The worker
+  most likely ran its suite in its own worktree before the cherry-pick, where it was green; I
+  cannot re-run that tree, since no record names its base. But the sentence was recorded on
+  `main` at a commit where `main`'s suite had one red test, from another worker's landing. The
+  run's own session record owns that red ("`main` went red twice ... landed without the full
+  suite").
+- *What decides it:* `REVIEW.md` § *Re-run every "live-proven" claim in scope*: "a check that
+  ran clean mid-build may be false at the commit that recorded it". Nothing is left to fix.
+  *Counsel:* a recorded suite run names the tree it ran on, by commit.
+
+**What act 2 changes in act 1's ledgers.** E3 / A8: read "confirmed for three commits" with FL9
+beside it, a word-level looseness in `10007829`. Per-commit ledger: add FL9 to `10007829`, and
+FL10 to all four; FL11 belongs to `a79a49ba`'s record, not to a content commit. Re-run ledger:
+add the lines below.
+
+| line | result |
+|---|---|
+| test file at `5fb190dc` over the workflows at `5fb190dc^` | exit 1; 2 failures, the two CI templates. The body's claim reproduces. |
+| `( cd <scratch>/clone && nice -n 10 python3 -m unittest discover -s tools -p 'test_*.py' )`, clone at `cfdae94c` | exit 1; `Ran 3443 tests in 1478.513s`; `FAILED (failures=3, skipped=1)`. See FL11. |
+| `test_personal_data` at `a79a49ba`, then at `26f916ea` | fails (1 of 11), then OK |
+| `test_pins` at `cfdae94c` in the clone, then at HEAD in the worktree | 2 of 43 fail (the clock), then `Ran 65 tests`, OK |
+| whole `test_templates` over five widened real workflows | exit 0; `Ran 74 tests`; OK (question 1) |
+
+**Follow-up checklist, additions (the principal's to decide).**
+
+- [ ] FL9: the word in `REPO-STANDARD.md` and in the template's header, if he wants it exact.
+- [ ] FL10: no fix possible in history; whether workers' commits should carry their own trailer.
+- [ ] FL11: nothing to fix; whether a recorded suite run should name its tree.
+- [ ] `REVIEW.md:761-762` and `460/070`: "pins only the workflow-level block" is too strong;
+      with FL1's pointer, for `160/1880`'s subject.
+- [ ] The census's proposed workflow scan (its lines 336 to 346): built as a unit test instead;
+      his call whether the scan is still wanted (with FL2).
+
+**Scratch.** The fixtures, probe scripts, fetched documentation, sweep output and the scratch
+clone are deleted now that act 2 is saved. The review log is current and is the orchestrator's to
+append and delete at the fold.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's `.deferred.md` sibling, verbatim, as the brief-writer wrote it. The
+orchestrator (headless session `3bdba71e`, started by drain session
+`6c31d9bd-5900-4cce-9a86-bbf09fc0defb`; off-tier, forms no finding) held it user-local, outside the
+repo and every worktree, while the pass ran; it was never committed. It was released to the
+reviewer only after act 1 was committed and landed (`d586c6d8`), and is folded here at the close so
+the questions and facts the reconcile answers sit beside it. Nothing in it is a finding; the
+verdict and reconcile above are the reviewer's.
+
+# Deferred sibling — `160/1760` (held; open only after act 1 is committed)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5;
+neither wrote any of the delta. These are the worker's own attack angles and the facts it
+measured. They are a floor, never a fence: reconcile against them, do not anchor on them.
+
+## Facts measured by the worker (2026-11-29 UTC, HEAD `78bf586e`)
+
+- **F1.** `WorkflowLeastPrivilegeTest.BLOCK` is `^permissions:\n  contents: read\s*$` with
+  `re.M`, matched by `assertRegex` (a search, not a full parse). Probed in a Python one-liner, it
+  matches all three of: a top-level block that adds `pull-requests: write` under `contents: read`;
+  a correct top-level block followed by a job with `permissions: write-all`; and a file whose only
+  correct block follows a commented-out `#permissions:` line. So the test pins the presence of the
+  two lines, not least privilege.
+- **F2.** The five workflow files (`docs/build/templates/workflows/{ci-python,ci-static,floor}.yml`,
+  `.github/workflows/{ci,floor}.yml`) each carry exactly one `permissions:` block, top-level,
+  `contents: read`; no job-level block exists in any of them today. So F1's gaps are latent, not
+  live.
+- **F3.** The template comment says a job needing more "takes its own narrower block". A job-level
+  block that adds a write permission is narrower in reach (one job) and wider in grant; the word
+  can be read either way.
+- **F4.** Neither `actionlint` nor `zizmor` was on the worker's `PATH`.
+
+## Seeded questions
+
+1. **Not holding (F1).** This is the silent half the bar asks about. Does any other test (the
+   floor tests the docstring calls "substring" checks) catch a widened job-level block or extra
+   keys? If not, is the test's docstring ("pins the block itself") an overclaim?
+2. **Reusable floor.** The child `floor.yml` template calls atelier's reusable workflow. Does the
+   caller's `contents: read` bound the called workflow's signature step, which reads commit
+   verification state through the API? Does that step need `contents: read` only, or more, and has
+   it ever run green in a child under this block?
+3. **Triggers.** Do any templates use `pull_request_target`, `workflow_run` or `issue_comment`,
+   where a narrow token matters most, or interpolate `github.event.*` into `run:` scripts?
+4. **Third-party actions.** Are `uses:` lines pinned to SHAs or to tags? A narrow token limits
+   what a compromised action can write; it does not stop it reading the checkout or exfiltrating
+   via the network.
+5. **Item 2.** `docs/build/README.md` now names `tools/check_links.py`; a later commit (`763d2f31`)
+   renamed how it is cited. Was the commit's sentence true at the time, and is the HEAD sentence?
+6. **Item 3.** "six of atelier's nine paged instruments" pin the `--help` superset: count the
+   pages under `instruments/man/` and the tests that assert the superset, at `10007829`. The
+   intent record says the census counted "2 of 10"; which count is right, and what counts as
+   "paged"?
+7. **Item 3, floor bullet.** "The template names no scanner": grep the template `floor.yml`
+   for a scanner name, including in comments (the sizescan comment `5ea78b8d` reworded is one).
+8. **Item 4.** "The one exception is `instruments/browser-fetch`": sweep for `package.json`,
+   `requirements*.txt`, `pyproject.toml`, `Gemfile`, vendored code and `npx`/`pip install` lines
+   in skills or workflows. Does a skill or workflow install anything at run time?
+9. **Item 6.** The README's skills and commands rows were rewritten by the `/atelier:` rename
+   after this delta. Did that later commit update every row this delta added, or is one still
+   naming a retired skill?
+10. **Bar.** Given F2 (no job-level block exists), is the silent not-holding failure only latent,
+    and does a latent silent failure meet the bar's "either silent answers question 3"? Reconcile
+    against `460/070`'s judgement.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The reviewer's running log, appended verbatim by the orchestrator at the fold; any form-only fix a
+gate needed is said here. The file it was kept in, outside the repo, is deleted. One form-only
+fix: in entry B11d the relative word "today" is replaced by the day the reviewer ran that check,
+2026-12-27 UTC, because `datescan` blocks a relative time word; no other word is changed.
+
+# Review log — atelier 160/1760 (cold pass, reviewer's running record)
+
+Reviewer: claude-fable-5-2 (Fable 5.2), a subagent of headless orchestrator session 3bdba71e.
+Worktree: <WORKTREE>. HEAD at start: 706d66c2e479a35d8bd0737f8212fb5136c3957b.
+Brief: docs/reviews/2026-11-29-2000-slice-6-corrections-and-template-permissions-cold.md
+All times UTC. Paths relative to the worktree unless stated.
+
+## Act 1
+
+### Start-up (2026-12-27T17:31Z)
+
+- C0.1 `date -u` -> 2026-12-27T17:31:38Z. `git status --short` -> clean. `git log --oneline -3` ->
+  706d66c2, 2cfcc7c9, 0d0fa709 (subjects only; no body read).
+- C0.2 Read the brief whole (295 lines). Session-log step of the read order skipped. Did not open
+  README/00-APEX as onramp reading before the brief; README.md is part of the delta and is read
+  below as the delta.
+- C0.3 Read docs/method/REVIEW.md whole (1139 lines). DISCLOSURE: lines 758-763 of REVIEW.md
+  (§ "A narrowing is judged both ways it can be wrong", Grounding) name this very item and carry a
+  judgement of it from the barred 460/070: "the not-holding way is silent (the test pins the
+  workflow-level block, and a job's own `permissions:` can widen it)". That sentence reached me
+  through required reading before my own findings. It points at the job-level widening class,
+  which the brief's lens 2 also names as a scratch probe. Recorded as exposure; any finding on
+  that class is marked as not independently originated.
+- C0.4 `uptime` -> load averages 26.97 22.27 20.34 (several passes live). Suites run under
+  `nice -n 10`, one at a time.
+- C0.5 `git merge-base --is-ancestor cfdae94c HEAD; echo $?` -> 0. The tree holds the delta.
+- C0.6 `python3 --version` -> Python 3.14.6.
+
+### The delta, read body-free (2026-12-27, after C0)
+
+- C1.1 `python3 tools/coldsweep.py --root <WORKTREE> --commit 5fb190dc` -> exit 0; 3 files, +35;
+  body not printed; 0 board files, 0 barred files touched.
+- C1.2 same, `--commit 10007829` -> exit 0; 2 files, +16 -12; body not printed.
+- C1.3 same, `--commit f677e8cf` -> exit 0; 1 file, +5 -3; body not printed.
+- C1.4 same, `--commit cfdae94c` -> exit 0; 1 file, +16 -6; body not printed.
+- a79a49ba not read (the brief bars it).
+
+### My own load-bearing assumptions (lens 1), named before any probe
+
+Written after reading the four diffs and before reading any other file or running any test.
+The brief's E1-E5 and lens questions were already read (reading is atomic); these are mine,
+and where one coincides with the brief's it is marked (=E#).
+
+- A1. A workflow's effective token grant is what its top-level `permissions:` block says. False
+  wherever a job carries its own block (replaces the top level) or calls a reusable workflow.
+  (overlaps E2; see disclosure C0.3)
+- A2. The regex `^permissions:\n  contents: read\s*$` (re.M) matches only a top-level block whose
+  ONLY key is `contents: read`. Suspect: under re.M `$` matches at any line end, so further keys
+  on following lines may pass; a column-0 `permissions:` inside a block scalar may pass.
+- A3. `glob("*.yml")` over two folders is "every workflow a child copies, and every one atelier
+  runs". Suspect: `.yaml`, sub-folders, workflow text a skill writes inline, composite actions.
+- A4. `contents: read` is enough for every job the templates and the reusable floor run (=E1),
+  including any step that calls the GitHub API (visibility, signatures).
+- A5. The comment's advice ("its own narrower block, not a wider top level") describes what
+  GitHub does with a job-level block.
+- A6. The docstring's history claim holds: before the commit the two templates had no block, and
+  "the floor tests above only look for the substring".
+- A7. A reusable workflow called from a `contents: read` caller cannot hold more than the caller.
+- A8. Each restated sentence in the four documents is true at its commit and at HEAD (=E3).
+- A9. "third-party dependency" in SECURITY.md covers everything a reader would count: Python and
+  Node manifests, vendored code, pip/npm/brew installs done by a script or a workflow, and the
+  third-party actions the workflows `uses:` (=E4, widened).
+- A10. The triggers do not hand a fork's code a write token or secrets (`pull_request_target`,
+  `workflow_run`), and no `run:` step interpolates attacker-controlled `github.event` text.
+- A11. The claim that a child "ran on the repository's default token" matters: what that default
+  is depends on a repo/org setting, so the size of the hole closed varies by child.
+
+### Files read whole (2026-12-27, between 17:32Z and 17:49Z)
+
+- C2.1 docs/build/templates/workflows/ci-python.yml (74 lines), ci-static.yml (33), floor.yml (100),
+  at HEAD. Block at ci-python.yml:22-25, ci-static.yml:15-18, floor.yml:84-87. Triggers: push,
+  pull_request, workflow_dispatch in all three; no `pull_request_target`, no `workflow_run`.
+  Actions: `actions/checkout@11d5960a...  # v4`, `actions/setup-python@a26af69b...  # v5`
+  (40-hex pins). floor.yml:96 `uses: mike548141/atelier/.github/workflows/floor.yml@main`.
+- C2.2 .github/workflows/floor.yml (226 lines) and ci.yml (243 lines) at HEAD. Top-level block at
+  floor.yml:71-72 and ci.yml:50-51; no job-level `permissions:` in either. `${{ }}` in `run:`:
+  only `github.repository` (floor.yml:224, ci.yml:241); `inputs.sign-boundary` goes through `env`.
+- C2.3 tools/test_templates.py whole (1026 lines). The class under review is at :420-442.
+  "The floor tests above" = ChildFloorWorkflowTest.test_least_privilege (:153-155, `assertIn
+  "contents: read"`) and ReusableFloorWorkflowTest.test_least_privilege (:255-256, same). The
+  docstring's "only look for the substring" is true of both.
+- C2.4 `find <WORKTREE> -name '*.yml' -o -name '*.yaml'` (outside .git) -> exactly five files:
+  the three templates and atelier's two workflows. No `.yaml`, no composite `action.yml`.
+
+### Re-run lines (2026-12-27, about 17:34Z; `uptime` then: load 17.44 20.40 19.81)
+
+- R1 `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest
+  test_templates.WorkflowLeastPrivilegeTest -v )` -> exit 0; `Ran 2 tests`, `OK`; both tests
+  named. Matches the brief's observation.
+- R2 `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest test_templates )` -> exit 0;
+  `Ran 74 tests in 12.512s`, `OK`. The brief observed 58 at 78bf586e; HEAD is 706d66c2 and the
+  module has grown (TrustListPinResolutionTest and others). Count differs, result agrees.
+- `git status --short` after both -> clean.
+
+### Tools the brief names for the live proof
+
+- T1 `command -v actionlint zizmor yamllint` -> none found; nothing under the package manager's
+  bin either. NOT RUN: neither is installed, and the brief conditions the run on availability.
+  I did not install one: fetching and running a third-party binary on the principal's machine is
+  not a reviewer's call. Stand-in: PyYAML 6.0.3 (already on the system python) to parse every
+  workflow and compute each job's effective grant, plus a hand read against the classes those
+  linters check (see S-lens entries).
+
+### GitHub's permission model, checked from the public docs (2026-12-27)
+
+Fetched as markdown with curl from docs.github.com/api/article/body into scratch (deleted at the
+end); quoted by file and line of the fetched copy.
+
+- G1 workflow-syntax, `permissions` (:757) and `jobs.<job_id>.permissions`: "If you specify the
+  access for any of these permissions, all of those that are not specified are set to `none`."
+- G2 workflow-syntax :843 "How permissions are calculated for a workflow job": "The permissions
+  for the `GITHUB_TOKEN` are initially set to the default setting for the enterprise,
+  organization, or repository. ... The permissions are then adjusted based on any configuration
+  within the workflow file, first at the workflow level and then at the job level. Finally, if
+  the workflow was triggered by a pull request event other than `pull_request_target` from a
+  forked repository, and the **Send write tokens to workflows from pull requests** setting is not
+  selected, the permissions are adjusted to change any write permissions to read only."
+- G3 workflow-syntax :751: "When you add the `permissions` key within a specific job, all actions
+  and run commands within that job that use the `GITHUB_TOKEN` gain the access rights you
+  specify." (job-level sets that job's grant; it is not capped by the workflow level)
+- G4 workflow-syntax :753: "When a workflow is triggered by the `pull_request_target` event, the
+  `GITHUB_TOKEN` is granted read/write repository permission, even when it is triggered from a
+  public fork."
+- G5 reusing-workflow-configurations :70-71: "If `jobs.<job_id>.permissions` is not specified in
+  the calling job, the called workflow will have the default permissions for the `GITHUB_TOKEN`."
+  and "The `GITHUB_TOKEN` permissions passed from the caller workflow can be only downgraded (not
+  elevated) by the called workflow." :91: "`GITHUB_TOKEN` permissions can only be the same or more
+  restrictive in nested workflows."
+- G6 workflow-syntax :7: "Workflow files use YAML syntax, and must have either a `.yml` or `.yaml`
+  file extension."
+- G7 secure-use :116: "Pin actions to a full-length commit SHA"; :50 intermediate environment
+  variable for untrusted input; :88-100 `pull_request_target` / `workflow_run` cautions.
+- The brief's summary of the model (top level sets every job's default; a job block replaces it;
+  a called workflow cannot exceed its caller) agrees with G1-G5.
+
+### Scratch probes of WorkflowLeastPrivilegeTest (lens 2, E2, A1-A3)
+
+Method: `<scratch>/r1760/probe/code/probe.py`. For each fixture it builds a scratch root holding
+a copy of tools/test_templates.py, the three real templates, and the fixture as the only file in
+`.github/workflows/`, then runs the REAL method
+`test_templates.WorkflowLeastPrivilegeTest.test_every_atelier_workflow_declares_it` with
+`python3 -B -m unittest`. Beside it, PyYAML parses the fixture and the script computes each
+job's effective grant by G1-G3. "exact" = contents:read only.
+
+| id | fixture | real test | effective grant (documented model) |
+|---|---|---|---|
+| P01 | the exact block (control) | PASS | exact |
+| P02 | top level: contents: read, then issues/pull-requests/id-token: write | PASS | WIDER id-token:write, issues:write, pull-requests:write |
+| P03 | top level: issues: write BEFORE contents: read | FAIL | WIDER issues:write |
+| P04 | compliant top level + job `permissions: write-all` | PASS | WIDER *:write |
+| P05 | compliant top level + job block contents: write, packages: write | PASS | WIDER contents:write, packages:write |
+| P06 | block only inside `#` comments | FAIL | repo default |
+| P07 | block only inside a `run:` heredoc (indented) | FAIL | repo default |
+| P08 | block nested under `on:` | FAIL | repo default |
+| P09 | compliant block, then a second top-level `permissions: write-all` | PASS | PyYAML: last key wins = *:write (whether GitHub rejects a duplicate key: not tested, needs a live run) |
+| P10 | contents: read, blank line, then `  actions: write` | PASS | WIDER actions:write |
+| P11 | compliant top level + calling job with `permissions: write-all`, `secrets: inherit` | PASS | WIDER *:write |
+| P12 | compliant block under `on: pull_request_target` | PASS | exact (but G4 trigger class) |
+| P13 | no block | FAIL | repo default |
+| P14 | `permissions: {}` (narrower) | FAIL | none |
+| P15 | `permissions: {contents: read}` (flow form) | FAIL | exact |
+| P16 | `contents: read  # checkout` (trailing comment) | FAIL | exact |
+| P17 | `permissions: read-all` | FAIL | WIDER *:read |
+| P18 | the exact block with CRLF endings | PASS | exact |
+| P20 | `contents: read-all` (invalid value) | FAIL | n/a |
+| P21 | exact block at 4-space indent | FAIL | exact |
+| P22 | no block in document 1; block in a second YAML document | PASS | repo default (multi-document workflow: GitHub's handling not tested) |
+
+Second run, the real class against a scratch root with atelier's real five files plus edits:
+
+- Q0 baseline, real files only -> `Ran 2 tests`, OK.
+- Q1 `release.yaml` carrying `permissions: write-all` added to BOTH folders beside the real `.yml`
+  files -> exit 0, `Ran 2 tests`, OK. `glob("*.yml")` never reads it (G6: GitHub runs `.yaml`).
+- Q2 two new TEMPLATES: `release.yml` (P02) and `publish.yml` (P05) -> exit 0, OK.
+- Q3 the real `ci-python.yml` with `permissions: write-all` on its `test` job, and the real child
+  `floor.yml` with `permissions: write-all` + `secrets: inherit` on its calling job; ran
+  WorkflowLeastPrivilegeTest and ChildFloorWorkflowTest -> exit 0, `Ran 10 tests`, OK.
+- Q4 control: block deleted from the real `ci-static.yml` -> exit 1, FAIL on subTest
+  template='ci-static.yml'. The test does catch the defect it was written for.
+- Q5 control: one template removed -> exit 1, "2 not greater than or equal to 3".
+
+Reading: the regex is `^permissions:\n  contents: read\s*$` with re.M. `\s*$` is satisfied at
+the end of the `contents: read` line whatever follows, so keys after it are not seen (P02, P10);
+nothing looks below top level (P04, P05, P11, Q3); `*.yml` is the whole file set (Q1). In the
+other direction it refuses four correct or tighter spellings (P14, P15, P16, P21): loud.
+
+### The five real workflows, parsed (A1, A6, lens 4)
+
+- W1 PyYAML over `git show <rev>:<file>` for the five files at `5fb190dc^`, `5fb190dc`, HEAD:
+  - `5fb190dc^`: ci-python.yml top=ABSENT, ci-static.yml top=ABSENT; floor template, ci.yml and
+    the reusable floor.yml top={contents: read}. The docstring's history claim holds.
+  - `5fb190dc` and HEAD: all five top={contents: read}; no job-level `permissions:` anywhere.
+  - Triggers: templates and ci.yml `push, pull_request, workflow_dispatch`; reusable floor
+    `workflow_call`. No `pull_request_target`, `workflow_run`, `issue_comment`.
+  - `uses:` refs: every action 40-hex pinned; the one non-SHA ref is the child floor's
+    `mike548141/atelier/.github/workflows/floor.yml@main` (by design, ADR 0008).
+  - Expressions: `matrix.python-version` (name/with), `github.ref` (concurrency),
+    `github.repository` inline in `run:` (floor.yml:224, ci.yml:241), `github.token` in a
+    step-level `env:`, `inputs.sign-boundary` through `env:`, `inputs.atelier-ref` in `with:`.
+    No `github.event.*` or `github.head_ref` in any `run:`.
+- W2 Pinned SHAs against their labels, `gh api repos/actions/<r>/compare/<sha>...<tag>` and
+  `.../commits/<tag>` (public, read-only): checkout 11d5960a = v4, setup-python a26af69b = v5,
+  checkout fbc6f399 = v5, setup-python ece7cb06 = v6, setup-node 49933ea5 = v4; all five
+  `identical 0 0`. No impostor commit. (Templates sit one major behind atelier's own workflows.)
+
+### Live reads (read-only; fields allowlisted; nothing kept on disk)
+
+- LV1 `gh run list -R mike548141/atelier --workflow ci.yml --status success --limit 3` -> three
+  green push runs on 2026-12-27. `gh run view <latest green> --log | grep -A6 "GITHUB_TOKEN
+  Permissions"` -> `Contents: read`, `Metadata: read`. Count of "not GitHub-verified (got:
+  error)" in that log: 0.
+- LV2 `gh api repos/mike548141/atelier/actions/permissions/workflow --jq
+  .default_workflow_permissions` -> `read`.
+- LV3 Children, counts only (script `<scratch>/r1760/probe/code/estate.py`; a child = a sibling
+  of atelier's primary checkout whose committed CLAUDE.md carries an `atelier@<sha>` pin; files
+  read with `git show HEAD:<path>`, so each child's checked-out branch tip):
+  - 25 children; all 25 have a workflow; 46 workflow files; none named `.yaml`.
+  - 25 floor callers: all 25 top level exactly `contents: read`.
+  - 21 other workflows: 17 exactly `contents: read`; 2 with NO top-level block; 2 whose top
+    level carries a write scope. 1 file has a job-level block, and it grants a write scope.
+  - Files the test's regex would pass: 42; of those, parsed top level not exactly
+    `contents: read`: 0.
+  - `uses:` lines (non-local): 92 = 25 floor@main + 18 pinned to a 40-hex SHA + 49 not
+    SHA-pinned.
+  - No file triggered by `pull_request_target`, `workflow_run` or `issue_comment`.
+- LV4 Children's repository default for the token (`estate_default.py`; `gh api
+  repos/<slug>/actions/permissions/workflow`, one field): 22 `read`, 3 `write`. Both children
+  with a no-block workflow have default `read`.
+- LV5 Six children's latest green runs (`estate_runs.py`; logs read in memory): 5 private + 1
+  public floor caller, each called job's token = `Contents: read, Metadata: read`; 3 private
+  children's other workflow the same; 0 "got: error" warnings. (Whether any commit was deferred
+  to the server plane in those runs was not established, so the 0 may be vacuous.)
+  A7 confirmed live: the caller's top-level block is what the called floor job runs with.
+- LV6 E1 live (`estate_e1.py`): copies of `ci-static.yml` with the exact block: 4 children; 32
+  of their recent completed runs read, all `push`, all `success`. Copies of `ci-python.yml`: 1
+  child, and its copy has NO top-level block. No run of `ci-python.yml` WITH the block exists in
+  the estate, and no `pull_request` or `workflow_dispatch` run of either was found.
+- LV7 REST docs, "Get a commit": "You must have read access for the repository to use this
+  endpoint." (fetched copy). The floor's `gh api repos/<repo>/commits/<sha>` needs no more than
+  `contents: read`.
+
+### OWASP Top 10 CI/CD Security Risks (fetched 2026-12-27 from owasp.org, redirected to
+owasp.github.io; pages read from scratch copies)
+
+- O1 Index lists CICD-SEC-1 .. CICD-SEC-10; -5 is "Insufficient PBAC (Pipeline-Based Access
+  Controls)", -8 "Ungoverned Usage of 3rd Party Services", -3 "Dependency Chain Abuse", -4
+  "Poisoned Pipeline Execution (PPE)". The brief's two names match the catalogue.
+- O2 SEC-5 recommendations read: scope secrets per pipeline and step; least privilege for the
+  job; "Where possible, refrain from granting unlimited access towards the internet to build
+  nodes"; installation scripts in a context without secrets.
+- O3 SEC-8: least privilege for each third party; third parties in the build "inside a scoped
+  context with limited access to secrets and code".
+- O4 SEC-4: pipelines from forks; "Each pipeline should only have access to the credentials it
+  needs". SEC-3: avoid pulling latest; lock versions; checksum verification.
+
+### Document claims re-driven
+
+- D1 `git ls-tree -r --name-only <rev> docs/build/templates` at 10007829 and HEAD: 24 files, the
+  same set at both. Every file is named by a term in docs/build/README.md:22-31. The README's
+  list equals the tree at the commit and at HEAD.
+- D2 "six of atelier's nine paged instruments" at 10007829: `instruments/man/` holds 9 pages.
+  Superset assertions ("every flag --help prints appears in the man page" / "flags in --help but
+  absent from man"), counted per test file at that commit: ccrepo 1, ccarchive 1, cctranscript 1,
+  ccclose 1, test_ccapple 1, test_ccfleet 1; cclive 0, ccopen 0, ccmail 0. Six of nine, and the
+  six named are the six. TRUE at the commit.
+- D3 Same sentence at HEAD (REPO-STANDARD.md:288-290) reads "eight of atelier's eleven paged
+  instruments". `ls instruments/man | wc -l` -> 12 (ccgrab.1 added by f019f76d, 2026-12-15).
+  The eight named do carry the assertion (ccci and cclimitwatch added to the list). ccgrab's
+  test (ccgrab.test.js:570-577) checks a hand-written list of seven options, not every flag
+  `--help` prints. So HEAD is eight of TWELVE. `git log -S"paged instruments"` shows the sentence
+  form arrived in 10007829.
+- D4 README.md at cfdae94c: `git ls-tree --name-only cfdae94c skills/ commands/ .claude-plugin/`
+  -> six skill folders (create-repo, fleet-sweep, queue-run, review-brief, review-drain,
+  session-onramp), four commands (fleet-pins, install-hook, scan, worktree), plugin.json and
+  marketplace.json. Each README sentence on them true at the commit. STORAGE line checked
+  against docs/method/STORAGE.md:10-28: true. At HEAD the rows were rewritten by later commits
+  ("six subjects ... nineteen actions"); counted at HEAD: fleet 4, repo 3, review 3, session 3,
+  work 2, worktree 4 = 19. `commands/` is gone at HEAD and so is its row.
+- D5 Status paragraph ("The `method/` and `build/` layers are written and in use"): docs/build/
+  README.md:36-42 lists one doc "Still owed". The paragraph sends the reader to ROADMAP for what
+  is open. Checked, not raised.
+- D6 SECURITY.md (E4). Manifests: `git ls-files | grep` for requirements/constraints/package.json/
+  pyproject/lockfiles/vendor dirs at HEAD and `git ls-tree -r f677e8cf` -> only
+  instruments/browser-fetch/requirements.txt and constraints.txt. requirements.txt pins
+  `mcp==1.28.1` and `playwright==1.61.0`; constraints.txt holds `cryptography<46`. Import scan
+  (`<scratch>/r1760/probe/code/imports.py`, ast over 143 tracked Python files, regex over 25 JS
+  files): the only non-stdlib imports are `mcp` and `playwright`, both in browser-fetch/server.py;
+  every JS `require`/`import` is `node:` or relative. External programs run: `execFileSync
+  ('ccusage', ...)` in instruments/ccrepo:979 (default path; `--no-reconcile` skips it; at
+  f677e8cf line 1020); instruments/ccstatusline:34 `jq` (required) and :48-50 `ccusage`;
+  ci.yml:131 `sudo apt-get install -y -qq mandoc`; browser-fetch/setup:20-26 upgrades pip,
+  installs the two pins with their unpinned transitive closure, and downloads three browser
+  engines. ADR 0006 :75-112 is the 2026-07-12 addendum and says what SECURITY.md cites it for.
+- D7 REPO-STANDARD floor bullet (:119-129) against the template and the reusable workflow: thin
+  caller (floor.yml:94-100), reusable floor checks atelier out (:91-97) and runs
+  `floor.py --plane ci --root repo` (:134); triggers push + PR; `test_names_no_scanner` pins "names
+  no scanner". TRUE. `sign-boundary` is a repo decision the template keeps in the workflow
+  (floor.yml:97-100); `grep -n -i "sign.boundary|atelier-ref" tools/floor.py` -> none, so
+  `.atelier-floor.json` has no key for it. REPO-STANDARD.md:130-131 says that file is "the only
+  place it decides it" and the template's header (:20-21) says "not here".
+- D8 skills/repo/create.md whole (331 lines). Step 3 seeds from the templates by type; step 6
+  copies `.githooks/pre-commit`, `pre-merge-commit`, `commit-msg` from `$SRC/.githooks/`, which
+  is outside docs/build/templates. `check_links.py` is not named in the skill. REPO-STANDARD's
+  file set (:59-155) lists no `.githooks/`, and lists `.atelier-floor.json`, which has no template.
+- D9 skills/fleet/worker-prompt.md:11 (pin bump) re-copies the floor block in CLAUDE.md only;
+  sweep.md:119-123 has a model write a digest of `docs/method docs/build/templates` changes as
+  "child obligations". No registry check reads a child's workflow permissions:
+  `grep -n "permissions" tools/floor.py` was not needed, the registry's scanners are tree
+  scanners and none parses workflows (tools/README.md roster read at :1-12, Supply chain
+  :216-270).
+- D10 floor.py:3196-3232 visibility check: unauthenticated GET unless `GITHUB_TOKEN` is in env
+  (the workflow sets none for that step); falls back to the event payload. Needs no token scope.
+  Checked for E1/A4, not raised.
+
+### Exposure disclosures (rule 2)
+
+- X1 REVIEW.md:758-763, see C0.3.
+- X2 A hand-written `git ls-tree -r --name-only 10007829 | grep -E "check_links|linkscan"`
+  printed FILE NAMES (no contents) under barred paths: two files in docs/reviews, three in
+  docs/sessions, four board items (one under 160). Titles only; nothing opened. I should have
+  scoped the listing to docs/build; later listings were scoped.
+- X3 The brief's coldsweep (exit 0; 124 hits over 942 files; 1207 files excluded) printed
+  one-line hits from two census records the brief does not bar and one board item:
+  `docs/method/census/2026-11-23-1813-...:494` ("made `SECURITY.md`'s "takes no third-party
+  dependencies" either true or"), `...-1836-...:583` ("not SHA-pinned and workflows with no
+  `permissions:` (`TPL7`, `TPL8`: 2 of 5"), `...-1559-...:211` (the PRI20 row naming the old
+  substring test), and `docs/roadmap/020-.../220-...:137`. Each is a census fragment naming the
+  defect the delta fixes; none judges the fix. None was opened beyond the hit line.
+- X4 CHANGELOG.md hits at :3394, :6170, :7015, :7182 were seen as sweep lines only; the
+  CHANGELOG was not opened.
+- X5 ADR 0008's Evidence section (:168-171) names one child repo. Seen while reading the ADR;
+  out of this delta; not repeated anywhere in the review.
+
+### /security-review
+
+- SR1 Not run; discharged by grounds. It reads the session's pending diff. This worktree is a
+  clean detached HEAD, so there is no pending diff to read, and a branch-against-main reading
+  would hand me other passes' review records, which rule 2 bars. The YAML and the test were read
+  by hand against the classes the linters check (W1, W2, the probe table).
+
+- Clock check: `date -u` -> 2026-12-27T17:49:12Z after the entries above. Section headings give
+  order, not minute; only C0.1 and this line are clock readings.
+
+### More checks before writing (after the clock check)
+
+- D11 `python3 tools/checklist.py --root <WORKTREE> --brief <the brief> --commit 5fb190dc --commit
+  10007829 --commit f677e8cf --commit cfdae94c` -> exit 0; "7 shared · 0 of 0 local · 4 section(s)
+  from the brief". No repo-local checklist line exists. Worked through as V1-V7 in the verdict.
+- D12 Later commits read body-free with `coldsweep --commit <sha> --path <each of the delta's
+  seven files>`: 763d2f31 (build README: "the link checker they call,
+  `templates/tools/check_links.py`"), 5ea78b8d (adds TemplateSetCarriesNoFutureDateTest; the
+  class under review untouched), c2c772f2, 4922b436, dae1786d, 10b32435, 3620c908 (README rows
+  renamed and restructured). None changes the delta's substance.
+- D13 `git log -G"of atelier's [a-z]+ paged instruments" -- docs/build/REPO-STANDARD.md` ->
+  10007829, 8a8b8082 (2026-12-01), 5770b2cc (2026-12-06). f019f76d (2026-12-15, adds ccgrab.1)
+  is not in the list: the sentence was not updated for the twelfth page.
+- D14 `grep -n -E "permissions:|\.github/workflows|contents: read"` over non-test tools/*.py ->
+  no `permissions:` anywhere; workflow paths only in blockscan, floorfleet, pathscan, signfleet,
+  publishscan. `floor.py --list --plane ci` -> 22 names, none a workflow check.
+- D15 `grep` of skills/*/*.md for inline workflow YAML -> none; only create.md's three path
+  mentions. floorfleet.py:2107-2112 holds a caller snippet as a selftest fixture.
+- D16 docs/method/PRINCIPLES.md:214-216 is the least-privilege rule's home ("Secrets and
+  privileges are the smallest set the task needs").
+- D17 ADOPT.md:203-206: "they can leave that file out, or name a commit in it" (one edit; the
+  template header says two). Outside the delta; listed in the verdict as seen, not judged.
+
+### Candidate findings, evidence and deciding criterion
+
+- FL1 MODERATE. Evidence P02, P10, P04, P05, P11, Q1, Q2, Q3; controls P13, Q4, Q5, P03.
+  Criterion: REVIEW.md § "A narrowing is judged both ways it can be wrong" (not holding is
+  silent); V1 on the docstring at test_templates.py:421-426. Severity reasoning: nothing in the
+  tree is wider than it says (W1) and the test still catches the absent block (Q4), so not MAJOR;
+  the gate passes four demonstrated widenings, so not minor.
+- FL2 minor. Evidence LV3, LV4, LV6, D9, D14. Criterion: lens 3; REVIEW.md "grows with use".
+- FL3 minor. Evidence D2, D3, D13. Criterion: V1 at HEAD, V4.
+- FL4 minor. Evidence D6. Criterion: V1; E4.
+- FL5 minor. Evidence G1, G2, G3. Criterion: V5 against the platform model.
+- FL6 note. Evidence D7. Criterion: V5.
+- FL7 note. Evidence D1, D8, D12. Criterion: V4; E5.
+- FL8 note. Evidence O2, O4, ci-python.yml:46, floor.yml:89 (`fetch-depth: 0`),
+  tools/README.md:266-270. Criterion: lens 4 at design altitude. No change asked.
+
+### Checked and not raised
+
+- README Status paragraph (D5); README storage line (D4); `tools/check_links.py` at the commit
+  (D1); floor visibility check (D10); action pins (W2); CRLF (P18); suite count 58 vs 74 (R2);
+  ADR 0008 naming a child (X5); the `.yaml` class has no instance in the tree or the children
+  (C2.4, LV3); `github.repository` inline in two `run:` steps, reasoned in the file's own
+  comment (W1).
+
+### Gate checks on the act-1 text (the orchestrator commits; these are so its commit is not
+blocked)
+
+- K1 Width: no line of act 1 over 100 columns outside tables (the nine over-100 lines in the
+  file are in the brief's own first 266 lines).
+- K2 `( cd <WORKTREE> && nice -n 10 python3 -B tools/floor.py --plane ci --root . )` -> exit 0;
+  reviewscan, datescan, linkscan, conflictscan enforced and green with the file modified.
+- K3 `python3 -B tools/leakscan.py --require-terms <the brief>` -> exit 0, 0 findings;
+  `secretscan` 0 findings; `pdlistscan` clean.
+- X6 (exposure) K2's output printed one pointerscan line naming this pass's own queue pointer
+  under `160` with a grammar note on its line 1 ("its delta names no recognised fixed bound").
+  A scanner's message, not the item's text; the item was not opened.
+
+### Act 1 saved
+
+- Act 1 appended to the brief below a `---` divider and the Status line updated, 2026-12-27T17:57:43Z.
+  Verdict: Sound with findings. 0 MAJOR, 1 MODERATE, 4 minor, 3 notes (FL1-FL8).
+  `git status --short` -> only the brief file modified. Nothing staged, nothing committed.
+- Scratch kept until act 2 is saved: fixtures, probe scripts, fetched docs, sweep output.
+
+## Act 2
+
+### Release (2026-12-27T17:59Z)
+
+- B0.1 Release message received from the orchestrator (quoted in the verdict's provenance). It
+  names act 1 as committed on the mainline at d586c6d8.
+- B0.2 `git log --oneline -3` in <WORKTREE> -> d586c6d8 "reviews: act 1 of the 160/1760 cold
+  pass, before the held sibling opens" at HEAD; `git show --stat d586c6d8` -> 1 file, 536
+  insertions, 1 deletion, the same figures as my uncommitted diff; `git status --short` clean;
+  `git diff d586c6d8 -- <the brief>` empty. Act 1 is committed unrevised.
+- B0.3 Only now opened: <HELD_COPY> (3964 bytes).
+
+### Records opened at act 2, in this order
+
+- B1 <HELD_COPY> whole (54 lines): 4 facts (F1-F4), 10 questions.
+- B2 Commit bodies, `git show -s --format='%h %an %ad%n%s%n%n%b'` for 5fb190dc, 10007829,
+  f677e8cf, cfdae94c, a79a49ba. Recorded claims found: 5fb190dc "it fails on the pre-fix
+  templates"; "pins the block (not just the substring the floor tests look for)"; "Neither job
+  writes, comments or uploads". All five carry `Co-Authored-By: Claude Opus 5.5`.
+- B3 The queue pointer `160/1760` whole. Its "What to test hardest" names "that the new test's
+  exact-block match cannot pass a workflow that widens a job's own permissions".
+- B4 The intent record `115/530` whole. Recorded claims: "a Sonnet worker, read by the run
+  before landing; full tools suite green, 3443 tests"; "the census's "2 of 10" did not match
+  the tree". Its item-7 note: "no sweep step re-copies `.github/workflows/floor.yml` today".
+- B5 `460/070` whole; `460/040` lines 1-60 (it lists 1760 under "Can't tell").
+- B6 The census record: rows RST31, RST34, TPL7, TPL8 and lines 334-348, 362-368, 384-390,
+  430-440. RST34 counts "2 of the 10 tools" and names only the two Python tests; RST31 says 10
+  CLIs are linked onto PATH, 9 have a page, `ccstatusline` has none. Lines 336-346 propose a
+  SCAN of `.github/workflows/*.yml` and the templates for a missing top-level block and
+  unpinned `uses:` ("Cheap: a line regex, no YAML parser"). TPL8 notes the templates' pins lag.
+- Not opened even now: the session log, other prior verdicts, the rest of the `160` section.
+
+### Act-2 checks
+
+- B7 (V2, the commit body's proof) Scratch root: test file from `git show 5fb190dc:tools/
+  test_templates.py`, the five workflows from `5fb190dc^`; `python3 -B -m unittest
+  test_templates.WorkflowLeastPrivilegeTest` -> exit 1, 2 failures, subTests
+  template='ci-python.yml' and template='ci-static.yml'. "It fails on the pre-fix templates"
+  REPRODUCES.
+- B8 (sibling Q7) `grep -n -o -E "\b[a-z]+scan\b(\.py)?|\.[a-z]+scanignore"` over the child
+  floor template -> sizescan x2, secretscan, leakscan, linkscan, and the three ignore-file
+  names, all in comment lines; no non-comment line names a scanner.
+- B9 (sibling Q9) `grep -n -E "session-onramp|review-brief|queue-run|create-repo|fleet-sweep|
+  review-drain|work-run|install-hook|fleet-pins|/atelier:scan\b"` over README.md,
+  docs/build/README.md, docs/build/REPO-STANDARD.md, SECURITY.md at HEAD -> no hit.
+- B10 (sibling Q6) `git show 10007829:instruments/ccclose.test.js` :1130-1136: the flags are
+  taken from the tool's own `-h` output (`help.match(/--[\w-]+/g)`) and each is asserted in the
+  page. The four JS tests carry that test by the same title; the census row names only the two
+  Python tests. Six of nine holds; the census's 2 is an undercount and its 10 is the count of
+  CLIs linked onto PATH, one of which has no page.
+- B11 (V2, the intent record's proof) Scratch clone of <WORKTREE> at `cfdae94c` (58 test files
+  under tools/). `uptime` before: load 10.60 12.05 14.00. Started 2026-12-27T18:01:21Z:
+  `( cd <scratch>/clone && PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -m unittest discover
+  -s tools -p 'test_*.py' )`. Result recorded below when it ends.
+- B11a The first run of B11 hit the harness's foreground limit at 600 s and was moved to the
+  background, where it would have been stopped after a further 10 minutes. At about 12 minutes
+  it had printed roughly 1164 progress marks with no F or E. I stopped it myself (the harness's
+  task stop, by task id; the process list then showed none) and kept its partial output aside.
+  It is not a result.
+- B11b Restarted 2026-12-27T18:13:48Z, the same command, as a background task with a 90-minute limit. One
+  suite at a time: nothing else heavy runs until it ends.
+- B12 `git ls-files -s instruments` at HEAD, mode 100755, top level: 13 commands and the
+  installer. `ls instruments/man` -> 12 pages. `ccstatusline` has none (the census's RST31
+  says the same of the commit: 10 linked, 9 paged).
+- B13 The child floor template's comments: sizescan at :51 and :55; `secretscan:allow:`,
+  `leakscan:allow:`, `linkscan:allow:` at :62; the three ignore-file names at :63-64.
+- B14 `grep -l -E "\"workflows\"|'workflows'|workflows/" tools/test_*.py` and a read of each
+  hit: test_floorfleet, test_linkscan, test_leakscan, test_publishscan, test_signfleet write
+  their own fixture workflows; only tools/test_templates.py (:101-102, :431, :438, :456) reads
+  atelier's real workflow files. So sibling Q1 turns on that one module; run B15 after B11b.
+- B16 (FL10) Opened at act 2: `grep -l 608d8123 docs/sessions/*.md` -> three files; read
+  `docs/sessions/2026-11-23-1354-queue-run-census-and-scanner-deferments.md` lines 1-12, 46-58,
+  76-92 only. :3-9: the session is Opus 5.5, an orchestrator; workers "landed by cherry-pick";
+  "one Opus (`ccfleet`), the rest Sonnet (triage, eight census and defect workers, ...)".
+  :81-83: two earlier landings went without the full suite; "From the third defect wave on,
+  workers ran the full suite." The four commits' trailers say `Claude Opus 5.5` (B2).
+- B11b result. Started 2026-12-27T18:13:48Z, ended 2026-12-27T18:38:28Z. Exit 1. `Ran 3443 tests in 1478.513s`;
+  `FAILED (failures=3, skipped=1)`. The count equals the intent record's 3443. Failures:
+  - `test_personal_data.RegisterMatchesTreeTest.test_every_holder_of_a_listed_string_is_a_named_place`:
+    PD1 stands in `docs/method/census/2026-11-23-1813-decisions-skills-commands-plugin.md`.
+  - `test_pins.PublishedMainlineReference.test_default_fetches_and_measures_against_origin_main`
+    and `test_pins.RealRepos.test_report_exit_codes`: `pins.py` returned 1 where 0 was expected.
+- B11c Classifying the personal-data failure. `git log --diff-filter=A` for that census file ->
+  9247c4b6 (author time 2026-11-24T07:24+13:00). `git merge-base --is-ancestor 9247c4b6
+  5fb190dc` -> 0, and of cfdae94c -> 0: on main the census file precedes the delta (the delta's
+  commits were cherry-picked on after it; their author times are earlier, 06:50-06:52). The fix
+  is 26f916ea (07:53:58+13:00); `--is-ancestor 26f916ea cfdae94c` -> 1; `--is-ancestor cfdae94c
+  26f916ea` -> 0. a79a49ba, which wrote the "green" sentence, is 07:29:18+13:00, between them.
+  Clone at a79a49ba: `python3 -m unittest test_personal_data` -> exit 1, 1 of 11 fails, the same
+  test. Clone at 26f916ea: exit 0, 11 tests OK.
+- B11d Classifying the two pins failures. Clone at cfdae94c, `python3 -m unittest test_pins` ->
+  exit 1, 2 of 43 fail (the same two, so not an artefact of the long run). By hand at that
+  commit, the test's own steps (`RealRepos.setUp`, `_child("ros", head)`, `pins.cmd_report`):
+  the report prints "BLOCKING since 2026-12-09: a copy that differs, has no stamp ... fails this
+  check", marks the fixture child "no-reference", and returns 1. A dated bar in the code under
+  test, past its date on 2026-12-27. <WORKTREE> at HEAD: `python3 -m unittest test_pins` -> exit 0,
+  `Ran 65 tests`, OK. So: the clock, not the tree and not the clone.
+- B15 (sibling Q1) Clone at 706d66c2 (HEAD's tree for these files), five real workflows widened:
+  ci-static.yml top level + `id-token: write`, `packages: write`; ci-python.yml job
+  `permissions: write-all`; child floor.yml calling job `permissions: write-all` + `secrets:
+  inherit`; ci.yml job block `contents: write`; reusable floor.yml top level + `actions: write`.
+  `python3 -m unittest test_templates` -> exit 0, `Ran 74 tests`, OK. Edits reverted
+  (`git checkout -- .`; status clean). No other test reads the real files (B14).
+
+### Findings formed at reconcile, evidence and criterion
+
+- FL9 note. Evidence B8, B13; test_templates.py:122-130 strips comment lines before the check.
+  Criterion: V1 at the level of a word. Act 1's D7 called the sentence true without reading the
+  comments; corrected in the reconcile, act-1 text left as written.
+- FL10 note. Evidence B2 (trailers), B4 (intent record), B16 (session record), the brief's
+  Spawn provenance. Criterion: V1 on the record of who wrote the delta. Not provable which is
+  wrong; three records against one.
+- FL11 note. Evidence B11b, B11c, B11d. Criterion: REVIEW.md § Re-run every "live-proven" claim
+  in scope. None of the three failures is in the delta's paths.
+- FL1-FL8: unchanged. F1-F4 agree with act 1 where they overlap (the table in the reconcile).
+
+### Checked at reconcile and not raised
+
+- The pointer's "What to test hardest" line and its unbounded delta: observations on the pointer,
+  which this pass closes; the brief pinned the four commits.
+- The census proposed a scan and a unit test was built: reported with FL2, left to the principal.
+- 5fb190dc's "Neither job writes, comments or uploads": true (W1, C2.1).
+
+### Act 2 saved
+
+- `### Reconcile` appended beneath the verdict and the Status line updated, 2026-12-27T18:44:20Z.
+  `git diff` against d586c6d8: 217 insertions, 2 deletions; the only removed lines are the old
+  two-line Status. No act-1 text changed.
+- Gate checks on the file: reviewscan, leakscan (`--require-terms`), secretscan, datescan,
+  linkscan, conflictscan, pdlistscan -> all clean. No line of act 1 or act 2 over 100 columns
+  outside tables.
+- Restated: Sound with findings. 0 MAJOR, 1 MODERATE, 4 minor, 6 notes (FL1-FL11).
+- Nothing staged, nothing committed, nothing pushed. No live write was made at any point; every
+  provider call was a GET through `gh` or `curl` to public documentation.
+- Scratch deleted after this entry: `<scratch>/r1760` whole (fixtures, probe scripts, fetched
+  documentation, sweep and suite output, the clone). The sibling was read at <HELD_COPY> and not
+  copied anywhere.

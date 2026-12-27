@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 155 | 2 | 104 | 31 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 157 | 0 | 106 | 29 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 1 | 0 | 1 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 2 | 0 | 1 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 24 | 0 | 10 | 0 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 23 | 1 | 10 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 264 | 4 | 135 | 31 |
+| **All sections** | 265 | 3 | 137 | 29 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -265,7 +265,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: ccclose check 15, launched work finished…](roadmap/160-doctrine-review-owed/1710-rule-4-cold-pass-queued-ccclose-launched-work-and-close-listings.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccopen, the session-open twin of ccclose…](roadmap/160-doctrine-review-owed/1720-rule-4-cold-pass-queued-ccopen.md)
 - [ ] 🎯 [Rule-4 cold pass queued: licenscan reads CC0-1.0, tells 0BSD from…](roadmap/160-doctrine-review-owed/1730-rule-4-cold-pass-queued-licenscan-cc0-0bsd-zlib.md)
-- [~] ⏳ [Rule-4 cold pass queued: least-privilege permissions in the CI…](roadmap/160-doctrine-review-owed/1760-rule-4-cold-pass-queued-slice-6-corrections-and-template-permissions.md)
+- [ ] 🎯 [Rule-4 cold pass queued: least-privilege permissions in the CI…](roadmap/160-doctrine-review-owed/1760-rule-4-cold-pass-queued-slice-6-corrections-and-template-permissions.md)
 - [ ] ⏳ [Rule-4 cold pass queued: decision-record statuses and review lines,…](roadmap/160-doctrine-review-owed/1770-rule-4-cold-pass-queued-decision-statuses-scan-wording-skill-lists.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a run's start gates, the parked mark, the…](roadmap/160-doctrine-review-owed/1780-rule-4-cold-pass-queued-run-start-gates-parked-asks-work-run.md)
 - [ ] 🎯 [Rule-4 cold pass queued: publishscan's ignore loader folded into…](roadmap/160-doctrine-review-owed/1850-rule-4-cold-pass-queued-publishscan-loader-fold.md)
@@ -282,7 +282,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the memory-store measurement and its…](roadmap/160-doctrine-review-owed/1990-rule-4-cold-pass-queued-memory-store-measurement.md)
 - [ ] ⏳ [Rule-4 cold pass queued: /atelier:fleet plan, which sizes and prices…](roadmap/160-doctrine-review-owed/2000-rule-4-cold-pass-queued-fleet-plan-and-ccfleet-close.md)
 - [ ] 🎯 [Rule-4 cold pass queued: cclimitwatch, which wakes the sessions a…](roadmap/160-doctrine-review-owed/2010-rule-4-cold-pass-queued-cclimitwatch.md)
-- [~] ⏳ [Rule-4 cold pass queued: ccapple whatsapp and the port that brought…](roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md)
+- [ ] 🎯 [Rule-4 cold pass queued: ccapple whatsapp and the port that brought…](roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a borderline result on the review bar counts…](roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md)
 - [ ] ⏳ [Rule-4 cold pass queued: quotescan passes a floor copy that is exact…](roadmap/160-doctrine-review-owed/2040-rule-4-cold-pass-queued-quotescan-pin-exact-recopy.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a declared, dated ci-off lets the…](roadmap/160-doctrine-review-owed/2050-rule-4-cold-pass-queued-floorfleet-ruled-off.md)
@@ -428,7 +428,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🎯 [Hand-up: 79 of atelier's 134 open "cold pass queued" items carry ,…](roadmap/320-child-filed-findings-via-pointing-up/1070-hand-up-queued-passes-hide-behind-the-decision-mark-and-sweeps-check-structure-not-content.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [A review's effort setting is never named or read back, so a review…](roadmap/320-child-filed-findings-via-pointing-up/1200-hand-up-a-reviews-effort-setting-is-never-named-or-read-back.md)
-- [ ] [Hand-up: once a tree passes 50,000 findings, secretscan counts lines…](roadmap/320-child-filed-findings-via-pointing-up/1210-hand-up-secretscan-blocks-on-excused-lines-past-its-cap.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [~] (claimed 2026-12-27-1845, session 79165f65, wt: atelier-qr-7916-tools) [Hand-up:…](roadmap/320-child-filed-findings-via-pointing-up/1210-hand-up-secretscan-blocks-on-excused-lines-past-its-cap.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: a headless run that an orchestrator dispatched still meets…](roadmap/320-child-filed-findings-via-pointing-up/1220-hand-up-a-dispatched-run-meets-ccopens-busy-verdict.md)
 - [ ] 🎯 [Hand-up: in the editor's chat view the principal no longer sees the…](roadmap/320-child-filed-findings-via-pointing-up/1240-hand-up-the-ask-and-its-account-are-collapsed-in-the-editor.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 

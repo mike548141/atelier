@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
+- [ ] 🎯 **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
       brought `ccapple` level with the reader it came from (`210/780`).** The
       new subcommand reads another app's store of other people's messages,
       and the port changed how every subcommand's results, missing stores and
@@ -76,7 +76,7 @@
       fleet health sweep (orchestrator `5ceec9c9`); neither wrote any part
       of the subject, and both are barred from running the pass. No pass
       run: queued, waiting on the principal's approval of the review tier.
-      - [~] **Claimed 2026-12-27T17:53Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+      - **Claimed 2026-12-27T17:53Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
         approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
         run command with no further words, his standing form for ordering the weekly drain. That
         order is the approval of the review tier this item and its brief wait on. Orchestrator:
@@ -89,3 +89,44 @@
         fresh Fable subagent (the newest version; its exact model id goes in the verdict as it
         reports it). The held sibling is user-local, outside the repo (never committed), and is
         released only after act 1 is committed.
+      - ✅ **PASS RAN 2026-12-27 UTC — Not ready to use, 1 MAJOR · 8 MODERATE · 8 minor · 4 note
+        (`WZ1`–`WZ21`, `WZ21` formed at reconcile).** Reviewer: one fresh Fable subagent
+        (`claude-fable-5-2`), both acts; act 1 committed `5f552508` before the held sibling was
+        released; sibling and review log folded below the verdict in the
+        [brief](../../reviews/2026-12-06-0332-ccapple-whatsapp-and-port-cold.md). **Standing
+        MAJOR:** `WZ1` — on the layout the live WhatsApp store has today, `whatsapp` cannot tell
+        group senders apart (by count, 238 of 241 group rows not sent by the operator read as one
+        sender for two people) and prints a push name as if it were a saved name; no test pins the
+        sender rule; fix before `whatsapp` is next used on a group chat. MODERATE: `WZ2` (a name
+        matching a chat in each of two stores searches both without `--all-matches`), `WZ3`
+        (`AX6`'s fourth probe unanswered: `messages --person` with no Contacts store still blames
+        the name), `WZ4` (a phone number cannot find a `lid`-keyed chat), `WZ5` (status sessions
+        treated as chats), `WZ11` (`calendar --since YYYYMMDD` tracebacks, from the port), `WZ14`
+        (names reach text output raw; the threat list omits text written by others), `WZ17` (eight
+        tests read the machine's real stores), `WZ18` (13 of 52 mutations survive, all in
+        `whatsapp`). minor: `WZ6`–`WZ10`, `WZ13`, `WZ15`, `WZ19`; notes: `WZ12`, `WZ16`, `WZ20`,
+        `WZ21`. Earlier findings: `AX5` answered in full, `AX6` in part, `CA1` in full, `AX7` in
+        full on its own probe (a narrower case left, `WZ10`). The port and the Photos library fix
+        otherwise do what they claim. Nothing applied (rule 3).
+      - 🎯 **Owed ask (principal's, rule 3; the earlier `160/989` and `160/1000` findings this
+        delta touches are already his):** rule on `WZ1`–`WZ21`, each fix or decline, from the
+        verdict's *Findings*, *Follow-up checklist* and the reconcile's additions. The reviewer
+        names these as his and as joined asks: (1) `WZ1` — what a group row's sender is on the
+        current app, fixed before the next group read; (2) `WZ3` with `AX6` and `CA1` as one ask,
+        with his 2026-12-02 answer ("Yes, answered (Recommended)", that the port answers the
+        three) beside it, since the pass found `AX6` only partly answered; (3) `WZ14` with `AX2`
+        and `AX3` (both still owed) as one ask; (4) `WZ20` — weigh `210/810`'s `review: not
+        warranted` on the since-built `--wal` against ADR 0006 still listing it under *Rejected*.
+        `WZ17` also contradicts `160/1000`'s confirmed assumption A8. The reviewer's follow-up
+        checklist puts `WZ1` first (fix before use), then `WZ2`–`WZ5`, `WZ11`, `WZ14`,
+        `WZ17`–`WZ18`, the minors to decide, the notes as he sees fit; its counsel per finding is
+        in the verdict.
+      - 🎯 **Owed ask, disclosure routing (principal's):** REVIEW.md routes a confirmed security
+        finding in tooling this repo ships to `SECURITY.md`'s private path. The verdict's lens 4
+        names `WZ1`, `WZ2`, `WZ5` and `WZ14` (the last labelled a *risk*) and does not say whether
+        any is a security finding under that routing. Fact for the ruling: act 1 was pushed at
+        `5f552508` under the drain's procedure before he could rule, so a ruling now can only
+        confirm or order follow-up. Recommendation (orchestrator's, on form only; it formed no
+        finding): put the classification to him with the verdict's lens 4 in front of him.
+        Routing: the fixes he picks become build items under `210` (the instruments' features
+        section, beside `210/780` and `210/810`).
