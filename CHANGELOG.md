@@ -5,6 +5,52 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — the machinery the checks run on, second half: `160/1220`, `1240`, `1270`, `1300`, `1310`, `1320`, `1380`, `1430`, `2050`, under `420/060`)
+*The defects.* Nine cold passes found the checks saying more, or less, than was
+true of them. **What a run read:** seven checks printed "scanned nothing" on every
+code-only commit and five printed no coverage line at all; `reviewscan` said "not
+in scope" over a tree of numbered records it could not read, and counted none of
+them at a commit; the floor counted a check that refused to run as run. **What a
+report vouched for:** `pins` called a floor copy `identical` whatever its slots
+held and left a repo with no pin as a count on stderr; the fleet board stated a
+child's own `ci-off` declaration as the principal's ruling, called a malformed end
+date a missing one, and said "full cover" where the hook refuses the term list;
+any text in `reviewed` made a declared rule read `met`. **What leaked or
+overreached:** the note on an unparseable allow-marker printed up to forty
+characters of a token written where the scope goes; a declaration could cite a
+file outside the repo through a symlink; a private child was named in four public
+lines. **`blockscan`, two weeks before it starts to block:** its report called a
+heading it checks invisible, and a failing run could end "not blocking this build".
+*The repairs.*
+- Every registry scanner prints a `coverage:` line on every plane it runs on, on
+  findings as well as a clean run, and `tools/test_floor.py` fails one that does
+  not. A staged check that found nothing of its kind in the commit says "not in
+  scope here". A check that exits 2 no longer counts as run.
+- `reviewscan` says "read none of N" over numbered records, counts them on both
+  planes, and reads a wrapped `Board:` line, a plain next field and a fenced
+  example evenly.
+- `pins` prints each slot's fill (`copy_fills` in `--json`) and the repos with no
+  pin (`no_pin_repos`), and matches a GitHub remote only where the host is GitHub.
+- `floorfleet` says DECLARED RULED OFF and "not checked here"; a run listing or a
+  `floor.yml` it could not read is `unknown`, which no declaration covers; an
+  unreadable `review-by` is called that; the term list is read as the hook does.
+- `floor.py --declarations` takes `reviewed` only where it names a verdict file,
+  keeps one unparseable test module to its own field, and follows symlinks before
+  judging a path.
+- `allowmarker`'s note shows only a scope-shaped head and counts the rest.
+- `blockscan` says CI reads one commit per push, that a heading under a mapped one
+  is checked, and whether a sub-section was added, removed or changed.
+- Doctrine text: `AUTONOMY.md` (the cause and the endpoints of the settings gate),
+  `PROPAGATION.md` (the hand-up count, where the mining pass files), `CONCURRENCY.md`
+  (the private fallback board names its target), `GUARDS.md`, the glossary's *Child*,
+  and a dated correction to the check-declaration census.
+*Correction to an older entry.* The sub-section check's record says "14 of 124
+commits would have warned": the 14 reproduce, the 124 names no commit set and
+cannot be rebuilt.
+*Adopter action.* None. No finding, default or exit code of any floor check
+moves; `--json` gains keys and loses none. A `ci-off` declaration that relied on a
+failed read now shows red.
+
 ### Fixed (2026-12-27 — the machinery the checks run on, first half of group 7 of `420/060`: `160/340`, `410`, `420`, `750`, `860`, `997`, `1130`, `1180`, `1190`, and the last of `1340` and `1410`; `320/1230`)
 - **The defects, what a check read.** `reviewscan` looked for review folders with its own walk, so another
   session's draft brief, in a worktree nested under the tree, could block a commit here. `linkscan` offered
