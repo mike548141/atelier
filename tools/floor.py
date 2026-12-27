@@ -500,7 +500,7 @@ class Unmet:
 @dataclass(frozen=True)
 class Grounding:
     incident: str        # a board item, a verdict path, or "injected: <class>"
-    replay: "str | Unmet"  # "tools/test_x.py::Class.test_name"
+    replay: "str | Unmet"  # "tools/test_x.py::Class.test_name" or "…::test_name"
 
 
 @dataclass(frozen=True)
@@ -4035,7 +4035,10 @@ _CITE_SECTION_RX = re.compile(r"^(docs/(?:method|build)/[^§]+\.md) § (.+)$")
 _CITE_ADR_RX = re.compile(r"^ADR (\d{4})$")
 _CITE_BOARD_RX = re.compile(r"^board (\d{3})/(\d{3})$")
 _CITE_DECISION_RX = re.compile(r"^docs/decisions/\S+$")
-_REPLAY_RX = re.compile(r"^(?P<path>[^:]+\.py)::(?P<cls>\w+)\.(?P<test>\w+)$")
+# With a class, a method of it; with none, a function of the module, pytest's
+# usual form (320/1230), which must start `test` or it is only a helper's name.
+_REPLAY_RX = re.compile(r"^(?P<path>[^:]+\.py)::(?:(?P<cls>\w+)\.(?P<test>\w+)"
+                        r"|(?P<func>test\w*))$")
 
 
 def _safe_rel(rel: str) -> bool:
@@ -4093,11 +4096,11 @@ def _citation_problem(cite: str, base: Path, cache: dict) -> str:
 
 
 def _replay_problem(replay: str, base: Path, cache: dict) -> str:
-    """Why `replay` is not a real test method, or "" if it is. Read with `ast`:
+    """Why `replay` is not a real test, or "" if it is. Read with `ast`:
     no import and no run, so a broken test module is a finding, not a crash."""
     m = _REPLAY_RX.match(replay)
     if not m:
-        return f"{replay}: not path::Class.test_name"
+        return f"{replay}: not path::Class.test_name or path::test_name"
     rel = m.group("path")
     if not _safe_rel(rel):
         return f"{replay}: not a path inside the repo"
@@ -4106,13 +4109,15 @@ def _replay_problem(replay: str, base: Path, cache: dict) -> str:
         return f"{replay}: no such test file"
     import ast
     if rel not in cache:
+        def functions(node: "ast.Module | ast.ClassDef") -> set[str]:
+            return {f.name for f in node.body
+                    if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-        cache[rel] = {
-            n.name: {f.name for f in n.body
-                     if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
-            for n in tree.body if isinstance(n, ast.ClassDef)}
-    if m.group("test") not in cache[rel].get(m.group("cls"), ()):
-        return f"{replay}: no such test method"
+        # The module's own functions sit under None, where a class name would be.
+        cache[rel] = {None: functions(tree), **{
+            n.name: functions(n) for n in tree.body if isinstance(n, ast.ClassDef)}}
+    if (m.group("test") or m.group("func")) not in cache[rel].get(m.group("cls"), ()):
+        return f"{replay}: no such test"
     return ""
 
 

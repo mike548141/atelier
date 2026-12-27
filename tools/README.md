@@ -3560,7 +3560,8 @@ atelier's tree.
 
 The citation grammar is `docs/method/<file>.md § Heading` or `docs/build/<file>.md
 § Heading`, a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`; replays
-are `tools/test_x.py::Class.test_name`.
+are `tools/test_x.py::Class.test_name` for a method, or `tools/test_x.py::test_name`
+for a function at the top level of the module (`320/1230`).
 
 **A reasoned allow-marker counts.** `GUARDS.md` § *Before building a check* settled
 on 2026-11-12 that one brings the licensing context inside the evidence window.

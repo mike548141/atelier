@@ -3697,7 +3697,11 @@ class DeclarationReaderTest(unittest.TestCase):
         (root / "tools").mkdir()
         (root / "tools/test_x.py").write_text(
             "import unittest\nclass C(unittest.TestCase):\n"
-            "    def test_y(self):\n        pass\n", encoding="utf-8")
+            "    def test_y(self):\n        pass\n"
+            "def test_plain(repo):\n    pass\n"
+            "async def test_later():\n    pass\n"
+            "def helper():\n    def test_inner():\n        pass\n",
+            encoding="utf-8")
         return root
 
     def _scanner(self, **kw):
@@ -3760,9 +3764,22 @@ class DeclarationReaderTest(unittest.TestCase):
             floor.Grounding("board 320/010", "tools/test_x.py::C.test_y"),))
         self.assertEqual(got["grounding"]["state"], "met")
 
+    def test_a_replay_may_name_a_module_level_test(self):
+        """320/1230: pytest's usual form, a plain function."""
+        base = self._base()
+        for name in ("test_plain", "test_later"):
+            with self.subTest(name=name):
+                got = self._read(base, grounding=(
+                    floor.Grounding("board 320/010", f"tools/test_x.py::{name}"),))
+                self.assertEqual("met", got["grounding"]["state"])
+
     def test_a_replay_that_does_not_resolve_is_unmet(self):
         base = self._base()
-        for replay in ("tools/test_x.py::C.test_nope", "tools/test_x.py::D.test_y",
+        for replay in ("tools/test_x.py::test_y",        # a method, not a function
+                       "tools/test_x.py::C.test_plain",  # a function, not a method
+                       "tools/test_x.py::test_inner",    # not at module level
+                       "tools/test_x.py::helper", "tools/test_x.py::C",
+                       "tools/test_x.py::.test_plain","tools/test_x.py::C.test_nope", "tools/test_x.py::D.test_y",
                        "tools/test_missing.py::C.test_y", "free text",
                        "../outside.py::C.test_y"):
             with self.subTest(replay=replay):
