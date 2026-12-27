@@ -1,10 +1,10 @@
 # Cold review — `ccapple whatsapp`, the port that brought `ccapple` level with its source, and the Photos library fix (`160/2020`)
 
 **Board:** `docs/roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md`
-**Status:** ACT 1 WRITTEN, 2026-12-27 — the cold pass ran on Fable; its verdict is below the
-divider: Not ready to use, 1 MAJOR, 8 MODERATE, 8 minor, 3 notes (`WZ1`–`WZ20`). Act 2, the
-reconcile against the held sibling (7 questions, 10 facts, 4 measured facts, 9 observations, by
-count), has not run. No finding is decided or applied.
+**Status:** VERDICT WRITTEN, 2026-12-27 — the cold pass ran on Fable, both acts; its verdict
+and reconcile are below the divider: Not ready to use, 1 MAJOR, 8 MODERATE, 8 minor, 4 notes
+(`WZ1`–`WZ21`, one formed at reconcile). The held sibling and the review log are folded at the
+end. No finding is decided or applied; each waits on the hand rule 3 names.
 
 Briefed 2026-12-06 UTC by a headless Opus 5.5 brief-writer (transcript `1c299a20`), started by a
 fleet health sweep (orchestrator session `5ceec9c9`), writing this brief only. Fable-gated: it
@@ -314,6 +314,8 @@ committed; by count it holds 7 questions, 10 facts of the authors' account, 4 me
 9 observations of the brief-writer's. Never look for it in git history, other checkouts,
 scratchpads or temporary directories. Run by hand with no orchestrator, you open it yourself, as
 a deliberate second act, after act 1 is committed, and disclose when.
+(Since the pass ran, it is folded verbatim below the verdict, under *Deferred sibling, folded
+below the verdict*.)
 
 Sweep with `coldsweep`, never a hand-written exclusion:
 
@@ -986,3 +988,811 @@ brief names, append `### Reconcile` beneath your verdict as the brief says, neve
 text, and reply with the restated overall line and "ACT 2 SAVED". Do not fold the sibling in
 yourself; the orchestrator does the fold.
 ```
+
+### Reconcile (act 2, 2026-12-27 UTC)
+
+Act 1 is committed as `5f552508`, this file alone, and the committed text equals the text I
+wrote (`git show 5f552508:<this file>` against my working copy: no difference, checked before
+anything below was opened). Nothing in act 1 is revised here. Where act 2 adds or sharpens
+something it says so.
+
+**The release message, verbatim.** It reached me in the harness's frame for a message sent
+while a task runs. The one absolute path is replaced by the placeholder `<HELD_COPY>` and the
+text is re-wrapped to this file's width; nothing else is changed.
+
+```text
+Act 2 released: your act 1 is committed and landed on the mainline (commit 5f552508), unrevised.
+You may now read the held sibling, this one file: <HELD_COPY> — plus the barred records the brief
+names for act 2 (prior verdicts 160/989 and 160/1000, the queue pointer 160/2020, the intent
+records 210/780 and 210/810, and both landing commits' message bodies). Append `### Reconcile`
+beneath your verdict as the brief says, never revising act-1 text, and do not fold the sibling
+in yourself (the orchestrator does the fold). This release message goes into your verdict's
+provenance verbatim; the repo is public, so quote it with each absolute path replaced by a named
+placeholder (<HELD_COPY> for the sibling's path) and say that was done. Delete your remaining
+scratch files when you finish. Reply with the restated overall line and "ACT 2 SAVED".
+```
+
+The message is process only: a path, what may now be opened, the shape of this section, the
+clean-up. It asks nothing about the delta and nothing about a finding. No resume message exists.
+
+**Read in act 2.** `<HELD_COPY>` whole (114 lines: 7 questions, 10 facts, 4 measured facts, 9
+observations). The queue pointer `160/2020` whole. The intent records `210/780` and `210/810`
+whole. The message bodies of `1595f531` and `75d7bfc2`, and of the later `dc86dd06`, disclosed, to
+settle `WZ20`. Of `160/989`'s review (`2026-11-09-0207-ccapple-cold.md`): the findings, the
+checked-and-not-raised list, the re-run ledger, the follow-up list, the reconcile and that pass's
+folded sibling (lines 512 to 992), and its heading list. Of `160/1000`'s review
+(`2026-11-09-0126-ccapple-filter-first-cold.md`): the findings, ledger, follow-up and reconcile
+(lines 348 to 475) and its assumption A8 by grep. Not opened: either earlier pass's review log,
+the pointers `160/989` and `160/1000`, the session log. Five further mutations and two probes were
+run at reconcile, on crafted stores with an empty scratch `HOME`; they are in the log.
+
+**Against the sibling's seven questions** (a floor, never a fence; act 1 was written and
+committed before any was seen):
+
+- *Q1, is attribution right for group, one-to-one and business chats.* → Group: no, `WZ1`,
+  reached independently. One-to-one: yes on the live layout. Business: NOT RUN, no such store.
+- *Q2, does the exact-name rule hide a second chat.* → It leaves the other matches unmentioned
+  (`WZ12`). No live case today: no chat name is a proper substring of another. The live case of
+  the neighbouring rule is the name carried by a chat and a status session (`WZ5`).
+- *Q3, does `[attachment]` mislabel.* → Yes, `WZ6`.
+- *Q4, is the freshness line honest beside a log's worth of newer rows.* → Yes when a search
+  succeeds: the log notice prints beside it, and `status` shows both. Neither prints on a
+  refusal (`WZ9`).
+- *Q5, any exit code or `--json` shape changed beyond what the changelog says.* → Yes: `WZ15`,
+  `WZ11`, `WZ19`(c). **Added under `WZ19`, formed at reconcile, prompted by this question:**
+  the 2026-12-02 entry also leaves out that `home --homes` now refuses `--room` and `--text`
+  (exit 2 where they were ignored; the man page's `home` section does not say it either), that
+  Contacts has a second default source, and that reminder rows gained a `store` key. Severity
+  unchanged.
+- *Q6, can a copy read "on disk" against files that are not that photo, or "not on disk" again.*
+  → The first needs the copy's own directory and file name, a UUID, to exist in the live
+  library, which means the same library's asset; my act-1 case forced it with identical fixture
+  UUIDs. The second: a wrong `--library` value, silently (`WZ16`(b)).
+- *Q7, is the default visible enough.* → On standard error it prints every time. A `--json`
+  caller reading standard output alone is told nothing (`WZ21`, below). Whether the real layout
+  matches the synthetic one: NOT RUN, no search of a real library is allowed; the live `status`
+  count of originals on disk is a small share of the assets, which is what optimised storage
+  predicts and no more than that.
+
+**Against the authors' account** (the ten facts, the pointer, the intent records, the bodies):
+
+- *Facts 3 and 5, and measured fact 3.* The authors measured a store of 1,331 messages and 32
+  chats on 2026-12-02, "as counts and dates only", and recorded that `ZPUSHNAME` was "empty for
+  most rows". The brief-writer found no store at the default path on 2026-12-06. On 2026-12-27
+  there is a store of 915 messages and 31 chats in which `ZPUSHNAME` is filled on every row with
+  encoded strings. So the store was rebuilt in between, and what the app writes changed under the tool
+  within 25 days. This **sharpens `WZ1` and softens one sentence of it**: the docstring's
+  "observed, not assumed" was true of what the authors measured (tables, dates, the media link,
+  push names being empty); the sender-name columns were never among it, and the push-name
+  observation no longer holds. `WZ1` stands at MAJOR. The authors' own bar answer names this
+  failure: fixtures "from the author's own reading", a layout "measured on one Mac … as counts
+  and dates only", and "a wrong attribution looks like an ordinary message".
+- *Fact 4.* The authors knew the media link sits on nearly every text row and chose "type
+  non-zero and a link" for that reason. Live, the link is on all but 28 rows of any type, so the
+  second leg adds nothing. `WZ6` stands at minor.
+- *Facts 1, 2, 6.* A three-way merge keeping `YYYYMMDD`: consistent with `WZ11`, where the
+  ported all-day code met atelier's own date form and no test joined them. 179 tests at
+  authoring, 188 after the widening, 195 at my HEAD: consistent.
+- *Facts 7 and 10, the bar.* Both worst failures were probed; the first is `WZ1`.
+- *Facts 8, 9.* The Photos report is consistent with the probes; its live figures are NOT RUN.
+- *Measured fact 2.* On 2026-12-06 the live `status` exited 1 because the WhatsApp store was
+  absent. That is a live instance of `WZ15`; it stays minor.
+- *The commit bodies.* `1595f531` says its findings "overlap" the three and that they "stay owed
+  to the principal", which is more careful than the CHANGELOG's "answer". `75d7bfc2` matches the
+  code. Both name Sonnet 5.5, as the records do.
+- *The pointer* calls the principal's pick of 2026-12-02 a ruling; this brief calls it an answer,
+  which is what a pick from options is. Not a finding of this delta.
+- *`210/810` on `--wal`.* It carries `review: not warranted`, with grounds, and says this brief
+  does not cover it. So `WZ20` is not an omission; the decline is on the record and is the
+  principal's to weigh. What I can add without having reviewed it: the mode does what ADR
+  0006's addendum lists under *Rejected*, the ADR is unchanged, and the man page still cites
+  it. `WZ20` stays a note.
+
+**Against the brief-writer's nine observations.** 1 → `WZ2`. 2 → `WZ5`; the live status session
+carries the same name as a one-to-one chat, so a row from it reads as a line of that chat. 3 →
+`WZ4`, now measured: 5 of 25. 4 → assumption A13 and `WZ9`. 5 → `WZ13`. 6 → `WZ3`. All six were
+reached independently in act 1. 7 (`status` and the search default differently for a copy):
+confirmed by reading; reachable through the Python API only, as the record says; not raised. 8 →
+A10. 9 → `WZ21`.
+
+**Against the two earlier verdicts.**
+
+- The four findings read as this brief quoted them. `160/989`'s own reconcile says `AX6` "adds
+  two things" beyond `CA1`: a store laid out differently, and `messages --person` blaming the
+  name. The port fixed the first and not the second. So `WZ3` is the part of `AX6` that `CA1`'s
+  counsel never reached, and the ask to the principal carries his 2026-12-02 answer beside it.
+- **`WZ14` overlaps `AX2` and `AX3`, both still owed to him.** `AX3` (minor) is the raw printing
+  of control characters; `AX2` (MODERATE) names third-party text reaching an agent as an unlisted
+  threat. This delta carried `AX3` to a new subcommand and to new standard-error lines that
+  print names, and wrote a threat list that still leaves `AX2`'s first threat out. `WZ14` is
+  that widening, not a separate discovery; it goes to him as one ask with `AX2` and `AX3`.
+  Severity unchanged.
+- **`WZ17` contradicts an earlier confirmation.** `160/1000` recorded "The test module never
+  opens a real store: Confirmed", from reading the process tests. The three older tests that
+  call `status()` with partial overrides were in the file at the first landing (`b26d99be`). An
+  instrumented run shows them opening real stores. `CA4`, about the same header sentence, was a
+  note on its wording; the sentence is wrong in substance.
+- **Other earlier findings whose code this delta changed:**
+  - `AX1`: the grant now also reaches the WhatsApp containers; the new threat list says any
+    session with the shell's access "can run it", not that the stores are open without it.
+  - `AX2`: a threat list now exists, in the docstring only; the addendum is unchanged.
+  - `AX4`: the docstring and man page now admit the bulk read. The blank filter remains:
+    `contacts --name ' '` returns every contact; `messages --person ' '` and `whatsapp --chat
+    ' '` now refuse and list every name (`WZ8`); a gate that accepts an empty string still leaves
+    every test green.
+  - `AX9`: answered (the filter sees the raw notes; pinned). Its second half, recurring events
+    dropped when the occurrence table is missing, is unchanged.
+  - `AX10`: answered for the cases the new tests pin, at the cost of `WZ11`.
+  - `AX11`: unchanged; `locked_count` opening outside the one door still leaves every test green.
+  - `AX12`: unchanged, and the new exit-1 messages repeat it ("store not found" for an
+    unlistable folder).
+  - `AX15`: unchanged; the same one test is red under UTC+14, the delta's zone tests are green.
+  - `AX17`: the unquoted identifiers and the fold's memory are fixed.
+  - `CA2`, `CA3`: an eighth entry was added to both copies and both chains; the shapes stand.
+  - `AX8`, `AX13`, `AX14`, `AX16`, `AX18`, `AX19`, `CA5`: untouched.
+
+**Formed at reconcile** (marked; nothing in act 1 is revised):
+
+**`WZ21` — note; formed at reconcile, prompted by the brief-writer's observation 9 and the
+sibling's Q7. What a search resolved to is on standard error only.** The `--json` object carries
+no list of the chats or contacts a name resolved to, and no word that `photos` fell back to the
+live library. With rows, a caller can read the chat labels and paths from them; with none, a
+caller reading standard output alone cannot tell which chat was searched or which library was
+checked. *Counsel:* a `resolved` list and, for `photos`, the library root, in the object.
+
+**Under `WZ18`, one more (formed at reconcile):** making the push name the sender whenever it is
+set, ahead of every other source, leaves all 195 tests green.
+
+**Severities after reconcile.** `WZ1` MAJOR, unchanged, its evidence sharpened. `WZ2`, `WZ3`,
+`WZ4`, `WZ5`, `WZ11`, `WZ14` (one ask with `AX2` and `AX3`), `WZ17`, `WZ18` MODERATE, unchanged.
+`WZ6` to `WZ10`, `WZ13`, `WZ15` (a live instance added), `WZ19` (three omissions added) minor,
+unchanged. `WZ12`, `WZ16`, `WZ20` notes, unchanged. `WZ21` note, new.
+
+**Additions to the follow-up checklist.**
+
+- [ ] `WZ3` with `AX6` and `CA1`: one ask, his 2026-12-02 answer named in it.
+- [ ] `WZ14` with `AX2` and `AX3`: one ask.
+- [ ] `WZ1`: re-measure the layout whenever the desktop app rebuilds its store; it moved once
+      between authoring and this pass.
+- [ ] `WZ20`: weigh `210/810`'s `review: not warranted` on `--wal` against ADR 0006's *Rejected*.
+- [ ] `WZ21`: as he sees fit.
+
+**Overall, restated after reconcile: Not ready to use. 1 MAJOR (`WZ1`), 8 MODERATE (`WZ2`,
+`WZ3`, `WZ4`, `WZ5`, `WZ11`, `WZ14`, `WZ17`, `WZ18`), 8 minor (`WZ6` to `WZ10`, `WZ13`, `WZ15`,
+`WZ19`), 4 notes (`WZ12`, `WZ16`, `WZ20`, `WZ21`). Twenty-one findings, one formed at reconcile
+and marked. `AX5` answered in full on its own probe, `AX6` in part, `CA1` in full, `AX7` in full
+on its own probe. Every finding is recorded and none is applied; rule 3 decides who rules.**
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The text below is the brief's held sibling,
+`2026-12-06-0332-ccapple-whatsapp-and-port-cold.deferred.md`, copied verbatim. Its brief-writer
+(`1c299a20`) saved it outside the repo and every worktree when the brief was written; it was
+never committed. The per-pass orchestrator (headless session 304587b2, under drain session
+6c31d9bd-5900-4cce-9a86-bbf09fc0defb) held it there unread, released its path to the reviewer
+only after act 1 was committed and landed at `5f552508`, and folds it here after act 2 was
+saved; the reconcile above answers it. The sibling itself says nothing in it is private and that
+it folds whole. One form-only change: a datescan allow-marker on one line, so the commit gate
+passes; the words are unchanged. The orchestrator formed no finding and wrote no severity.
+
+# Held sibling — `2026-12-06-0332-ccapple-whatsapp-and-port-cold.md` (`160/2020`)
+
+Held back from the reviewer until act 1 is committed (`REVIEW.md` rule 1). Written 2026-12-06
+UTC by headless brief-writer `1c299a20` (Opus 5.5), started by a fleet health sweep (orchestrator
+`5ceec9c9`). Off-tier: none of this is a finding or a severity; it is material for act 2.
+
+**Private, never folded in:** nothing below names a person, a message, a number or a home path.
+Fold all of it in as it stands.
+
+## Deferred — the authors' questions for the pass (7)
+
+From the queue pointer `160/2020` (questions 1–5) and its 2026-12-05 widening by queue run
+`3649656e` (6–7):
+
+1. Is sender attribution right for group, one-to-one and business chats (the order the
+   fallbacks are tried)?
+2. Does the exact-name rule in `--chat` hide a second chat the caller meant?
+3. Does `[attachment]` mislabel a message (`ZMESSAGETYPE` and `ZMEDIAITEM` were read together,
+   not decoded)?
+4. Is the freshness line honest when the store holds only a write-ahead log's worth of newer
+   rows?
+5. Does the port change any exit code or `--json` shape a caller of the other subcommands relied
+   on, beyond what the changelog says?
+6. (widening's worst failure) Is the library root right: can a copy read "on disk" against files
+   that are not that photo, or "not on disk" again?
+7. (widening's floor-miss answer) The tests use a synthetic library and a patched live root, so
+   they cannot show the real layout matches; and the default shows only on the copy route, as a
+   standard-error line easy to skim. Is that visible enough?
+
+## Deferred — the authors' account (10 facts)
+
+From the intent records `210/780`, `210/810` and the queue pointer:
+
+1. The port was a three-way merge of the source reader's changes since the 2026-11-03 landing
+   onto atelier's copy, keeping atelier's own divergences: the filter check ahead of the store
+   lookup, `YYYYMMDD` dates, the generic wording, `ccapple` as the program name.
+2. The source's "run with python3.14" usage line was not taken; the instrument states 3.8 or
+   later, run on 3.9 and 3.14.
+3. `whatsapp` was measured on one Mac as counts and dates only: a 1,331-row `ZWAMESSAGE`, 32
+   chats, dates in Apple-epoch seconds, a 25 KB write-ahead log beside the store, and a
+   `WhatsAppSMB` container holding only a `Library` folder.
+4. `ZMEDIAITEM` was found set on nearly every text row, so "has media" became `ZMESSAGETYPE`
+   non-zero *and* a media link, never the link alone.
+5. `ZPUSHNAME` was found empty for most rows, so a group sender comes from the group-member row
+   first.
+6. Test evidence at authoring: 179 tests, on 3.9 and the default interpreter; the real WhatsApp
+   store was run for counts and dates only.
+7. The bar for `210/780`: *Commitment:* a session reads other people's private messages from a
+   store the tool does not own and trusts the chat, sender and freshness; the port carries the
+   first instrument's privacy limits into a new reader. *Worst failure:* a wrong belief about
+   the layout that reads as a right answer (wrong sender, wrong chat, a key column in output).
+   *Why the floor misses it:* fixtures from the authors' own reading; layout measured on one
+   Mac, counts and dates only; a wrong attribution looks ordinary.
+8. `210/810`'s report: with `--db` on a checkpointed copy, all 54 of a day's photos read
+   `original: not on disk`; the live library's `originals/<first hex digit>/<UUID>.heic` existed
+   for all 54; the live non-copy run listed 8 rows, shown `on disk`.
+9. Why a copy at all: `immutable=1` skipped a 994 KB write-ahead log; copying with `-wal`/`-shm`
+   and checkpointing the copy listed all 54.
+10. The bar for the widening: *Commitment:* a session decides from "on disk" whether a photo's
+    full-resolution original exists. *Worst failure:* the library root is wrong. *Why the floor
+    misses it:* question 7 above.
+
+## Deferred — measured by the brief-writer (4 facts)
+
+1. `instruments/test_ccapple.py` at `92ee87d3`: 188 tests, OK on Python 3.14.6 (25.9 s) and on
+   `/usr/bin/python3` 3.9.6 (27.3 s), 2026-12-06 03:30–03:31 UTC. 188 is the authors' 179 plus
+   the widening's 9.
+2. Live `ccapple status --json`, 2026-12-06 03:31 UTC, exit 1: every Apple store opened
+   read-only (five Contacts sources, Messages, Calendar, three Reminders stores, Notes, Photos,
+   Home), and **every one had a non-empty write-ahead log**, from about 0.3 MB to about 20 MB
+   (Notes the largest). **WhatsApp: "store not found"**, with two notes: both the personal and
+   the business container exist and hold no `ChatStorage.sqlite`.
+3. A file listing (names, sizes, dates only) of the personal WhatsApp container: rewritten
+   2026-12-06 about 10:09 local time; it holds other app databases (contacts, key-value,
+   location, a business-profile store) and a zero-byte restore-marker file, and no
+   `ChatStorage.sqlite` at any depth searched (4–6 levels). So the store the authors measured on
+   2026-12-02 is not at the default path today: moved by an app update, reset, or awaiting a <!-- datescan:allow: verbatim held-sibling quote; its own date, 2026-12-06, is the 'today' -->
+   restore. The brief-writer did not tell which. The reviewer's live layout check may be NOT RUN
+   for that reason.
+4. `ccapple whatsapp --since 2026-12-05 --limit 1` (no store present, so nothing read) exits 1,
+   "cannot read store: WhatsApp store not found".
+
+## Deferred — the brief-writer's observations (9, unverified, not findings)
+
+Formed reading the code at `92ee87d3`; each is a place to probe, not a conclusion.
+
+1. **Ambiguity is per store.** `_wa_matching_chats` runs once per store; a name matching one
+   chat in each of two stores is not refused, and the two are unioned (`labels.extend`). The
+   `AX7`-class rule may not hold across the personal and business stores.
+2. **Session types 2 and 3 take the one-to-one branch.** Only type 1 is a group; a
+   status/broadcast session's incoming rows would be attributed to that session's partner name,
+   not to their sender. A `--since` or `--text` search with no `--chat` reaches those rows.
+3. **Phone matching is `@s.whatsapp.net` only.** A one-to-one chat keyed by another JID form
+   (the app has used other suffixes) would not match a number; whether the real store has any is
+   unmeasured.
+4. **Freshness reads the main file only.** `whatsapp_newest` takes `MAX(ZMESSAGEDATE)` through
+   the same `immutable=1` open, so rows only in the log are not counted; the freshness line can
+   understate, with the separate log notice the only hint (question 4).
+5. **One good store passes `require_store`.** It returns on the first path holding the table; a
+   second `--db` that is not that store is then skipped silently by the search's `continue`.
+   Same for Contacts and Reminders.
+6. **`AX6`'s fourth probe may be unanswered.** `messages --person NAME` with the default
+   Contacts store missing: `require_store` guards only an explicit `--contacts-db`, so
+   `resolve_person_detail` over no stores raises "no contact … matches", exit 2, blaming the
+   name. The man page's EXIT STATUS now says a missing store is "never answered as no matches"
+   for every subcommand.
+7. **`status` and `search_photos` default differently for a copy.** `photos_extra_counts` falls
+   back to the derived root (no live default) when given no library; reachable only through the
+   Python API, since the CLI's `status` has no `--db`.
+8. **`--json` shape change.** No in-repo caller of a search's `--json` was found by `grep`;
+   callers in adopting repos are unknown. The CHANGELOG's adopter line names `.rows`.
+9. **The resolved chats reach standard error only.** A `--json` consumer does not see which
+   chats `--chat` resolved to; the payload carries no label list, so a substring hit (a short
+   name) is visible only on standard error.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log, kept outside the repo while the pass ran and appended here
+verbatim by the orchestrator at the fold. The file outside the repo is deleted.
+
+# Review log — atelier 160/2020, cold pass on `ccapple whatsapp`, the port and the Photos library fix
+
+Reviewer: fresh Fable session (model id `claude-fable-5-2`), spawned by per-pass orchestrator
+`304587b2`. Worktree `<WORKTREE>`, pinned at `163704c7`. Scratch `<SCRATCHPAD>/reviewer/p160-2020`.
+All times UTC from `date -u`.
+
+## Start-up (2026-12-27T17:55Z)
+
+- `uptime`: load averages 7.50 12.69 15.02 at start. Suites run under `nice -n 10`, one at a time.
+- Review-log path: `ls` returned "No such file" before this file was created. Clean start.
+- `git status --short` in the worktree: clean. `git rev-parse HEAD` = `163704c7…`.
+- `git merge-base --is-ancestor 75d7bfc2 HEAD`: exit 0 (no MISSING). The delta is in the tree.
+- Session-log step skipped (no read of `docs/sessions/`, `docs/SESSIONS.md`). No `ccopen`, no `cclive`.
+- Read whole: the brief (355 lines); `docs/method/REVIEW.md` (1,139 lines).
+- Interpreters: `python3` = 3.14.6; `/usr/bin/python3` = 3.9.6.
+- `git log --format='%h %ad %s' -- instruments/ccapple instruments/test_ccapple.py
+  instruments/man/ccapple.1` (subjects only, no bodies): two commits AFTER the brief's delta touch
+  the in-scope files: `dc86dd06` (2026-12-14, "ccapple: --wal reads the newest rows, from a copy
+  (210/810)") and `475cbab9` (2026-12-15, a changelog restore). The brief said that when briefed
+  no commit followed `75d7bfc2` on these files; that no longer holds at my HEAD. Handling: judge
+  the files as they stand at HEAD (the brief's instruction), read the two in-scope commits
+  body-free with coldsweep, and treat `--wal` itself as the brief's named non-goal (fix 3 of
+  210/810) except where it changes code the delta's claims rest on.
+
+## Reading (act 1)
+
+- Read whole, at HEAD: `instruments/ccapple` (2,316 lines; the brief sized it at 2,194 when
+  briefed — the growth is the later `--wal` commit).
+- Body-free delta read: `python3 tools/coldsweep.py --root <WORKTREE> --commit 1595f531 --path
+  instruments/ccapple` saved to scratch (876 lines of subject, stat and diff; no message body).
+
+## Load-bearing assumptions, named by the reviewer before probing (lens 1)
+
+- A1 WhatsApp layout: `ZSESSIONTYPE` 1 is the only multi-sender session kind; `ZGROUPMEMBER`
+  names a group row's sender; non-zero `ZMESSAGETYPE` with a `ZMEDIAITEM` link means media.
+- A2 A name shown as `from` identifies a person (chat name, member contact name, push name are
+  treated alike; a push name is chosen by its sender).
+- A3 Resolving `--chat` one store at a time is enough: an ambiguity cannot span two stores.
+- A4 The exact-name tiebreak finds the chat the caller meant and hides nothing the caller needs.
+- A5 Two contact cards with the same folded display name are one person.
+- A6 Listing every matching name on stderr at a refusal is a safe thing to print.
+- A7 The WAL notice and the freshness line reach the caller on every path where rows can be
+  missing, error exits included.
+- A8 One table's presence tells the app's store from a wrong file, and one right file among
+  several given is enough.
+- A9 A copy of Photos.sqlite is rightly checked against the live library by default, and "is a
+  directory" is enough of a check for `--library`.
+- A10 The `--json` change from list to object breaks no caller in this repo.
+- A11 The `immutable=1` open never writes and never creates `-wal`/`-shm`.
+- A12 The fixtures model the real stores (they were built from the authors' reading).
+- A13 `MAX(ZMESSAGEDATE)` from the main file is an honest freshness figure.
+
+## Re-run ledger
+
+- 2026-12-27T17:58:34Z–17:59:06Z, load ~10.7 at start: `( cd <WORKTREE>/instruments && nice -n 10
+  python3 -m unittest test_ccapple )` (a subshell `cd`, because the module imports the
+  instrument by relative path): Python 3.14.6, **Ran 195 tests in 31.848s, OK**.
+- 2026-12-27T17:59:06Z–17:59:31Z, load ~12.2: same with `/usr/bin/python3` (3.9.6): **Ran 195
+  tests in 23.975s, OK**.
+- The brief observed 188 on both at `92ee87d3`; 195 at my HEAD. The seven extra are accounted
+  for below against the later `--wal` commit (see the test-module read).
+- `git status --short` after the runs: clean.
+
+## Live-behaviour ledger (read-only; counts, column names and fixed constants only)
+
+All reads used `file:<path>?mode=ro&immutable=1` plus `PRAGMA query_only=ON`. No search with a
+filter was run against a real store; no store was copied; no row value was printed. Scripts:
+`<SCRATCHPAD>/reviewer/p160-2020/scripts/wa_live_*.py` (deleted at pass end; each prints only
+integers, column names and types, booleans, character-class patterns of a constant, and JID
+server suffixes from a fixed allowlist).
+
+- L1 `<WORKTREE>/instruments/ccapple status --json > scratch/status.json` (2026-12-27T18:00Z):
+  exit 0, stderr empty. 14 entries: contacts ×5, messages, calendar, reminders ×3, notes,
+  photos, home, whatsapp ×1. All `opens_read_only: true` (the terminal has Full Disk Access).
+  `wal_pending_kb` non-zero on all 13 Apple entries (73 to 3,935 KB); 0 on the WhatsApp store.
+  WhatsApp entry: counts messages=915, chats=31, group_chats=4; `newest_message` present, dated
+  2026-12-25; `notes` holds 1 line (a second container exists and holds no store). Apple row
+  counts were seen and are not carried further: no finding rests on them.
+- L2 The brief's file listing of the WhatsApp containers is conditional on no container
+  holding a store. One does. Not triggered.
+- L3 WhatsApp schema, column names: `ZWAMESSAGE` 34 columns incl. `ZTEXT`, `ZISFROMME`,
+  `ZMESSAGEDATE` (TIMESTAMP), `ZMESSAGETYPE`, `ZFROMJID`, `ZPUSHNAME`, `ZCHATSESSION`,
+  `ZGROUPMEMBER`, `ZMEDIAITEM`, `ZGROUPEVENTTYPE`, `ZFLAGS`, `ZSTANZAID`, `ZTOJID`;
+  `ZWACHATSESSION` 25 columns incl. `ZPARTNERNAME`, `ZCONTACTJID`, `ZSESSIONTYPE`, `ZHIDDEN`,
+  `ZREMOVED`, `ZARCHIVED`, `ZLASTMESSAGETEXT`; `ZWAGROUPMEMBER` 13 columns incl. `ZCONTACTNAME`,
+  `ZFIRSTNAME`, `ZMEMBERJID`, `ZCHATSESSION`, `ZISACTIVE`. Every column the instrument selects
+  exists. Also present, unread by the instrument: `ZWAPROFILEPUSHNAME` (`ZJID`, `ZPUSHNAME`; 75
+  rows) and `ZWAMEDIAITEM` (24 columns incl. `ZMEDIAKEY`, `ZMETADATA`, `ZTITLE`, `ZVCARDSTRING`).
+- L4 Sessions by `ZSESSIONTYPE`: 0→25, 1→4, 2→1, 3→1. Messages by session type: 0→564, 1→350,
+  3→1. Session JID server suffix by type: type 0: `s.whatsapp.net` 20, `lid` 5; type 1: `g.us`
+  4; type 2: `broadcast` 1; type 3: `status` 1. Messages in the 5 `lid`-keyed one-to-one
+  sessions: 58.
+- L5 Messages by `ZMESSAGETYPE`: 0→817, 1→14, 2→2, 6→2, 7→16, 10→38, 11→1, 12→2, 14→1, 19→10,
+  25→2, 32→1, 34→1, 41→1, 43→3, 59→4. By type × (`ZMEDIAITEM IS NULL`) × (`ZTEXT IS NULL`):
+  (0,0,0)=814, (0,1,0)=3, (1,0,1)=14, (2,0,1)=2, (6,1,1)=2, (7,0,0)=16, (10,0,0)=6, (10,0,1)=6,
+  (10,1,1)=26, (11,0,1)=1, (12,0,1)=2, (14,0,1)=1, (19,0,1)=10, (25,0,0)=2, (32,0,0)=1,
+  (34,0,0)=1, (41,0,0)=1, (43,0,0)=3, (59,0,1)=4. So 814 of 817 plain text rows link a media
+  row, and every non-zero type links one except 26 type-10 rows and the 2 type-6 rows.
+- L6 Group rows (type 1): not from me 241, all with a member link, none dangling; from me 109,
+  none with a member link. No member link outside a type-1 session. No message with a NULL or
+  dangling `ZCHATSESSION`.
+- L7 Which source the instrument's group rule (`ZCONTACTNAME` or `ZFIRSTNAME` or `ZPUSHNAME` or
+  member JID) would use, non-me group rows: first name 238, push name 3, contact name 0.
+  Member rows: 16; `ZCONTACTNAME` empty on all 16; `ZFIRSTNAME` empty on 7. The 9 non-empty
+  `ZFIRSTNAME` values are ONE value, five characters, class pattern symbol–three
+  capitals–symbol, carried by 4 distinct member JIDs (all `lid`), equal to or contained in no
+  chat's `ZPARTNERNAME`. Member JID suffix: `lid` 11, `s.whatsapp.net` 5.
+- L8 Sender collapse, computed with the instrument's own rule in a script (labels compared, never
+  printed): group 0, 1, 2: 1 non-me row each, 1 sender, 1 label. Group 3: 238 non-me rows from 2
+  distinct member rows (115 and 123 rows; 2 distinct `lid` JIDs), 1 label. **238 of 241 live
+  non-me group rows sit under a label shared by more than one sender.** `ZWAPROFILEPUSHNAME`
+  holds 2 rows with 2 distinct names for those member JIDs.
+- L9 `ZPUSHNAME` shape: non-empty on all 915 rows; no value contains a space; 501 rows (all
+  not-from-me, spanning 23 type-0 sessions, 4 groups and the status session) carry ONE
+  four-character value (three capitals and a symbol); every other value is 12+ characters of
+  the base64 alphabet (414 rows). No `ZPUSHNAME` on this store reads as a person's name.
+  `ZWAPROFILEPUSHNAME.ZPUSHNAME`: 75 rows, 70 distinct, 40 with a space, none base64-shaped.
+- L10 One-to-one non-me rows: all 332 take `ZPARTNERNAME`. 25 type-0 names, 25 distinct; 12 are
+  digits and punctuation only (a number, not a name). Empty `ZPARTNERNAME`: one type-1 session,
+  one type-2 session.
+- L11 Chat names: 28 distinct; 1 name is carried by two sessions (one type 0 `s.whatsapp.net`,
+  one type 3 `status`); no name is a proper substring of another.
+- L12 `ZMESSAGEDATE`: no NULL, none in the future; typeof integer 905, real 10.
+- L13 Media rows (type ≠ 0, media link) whose media row has a non-empty `ZTITLE`: 19 with message
+  text, 8 without (a `COUNT` over `ZWAMEDIAITEM.ZTITLE IS NOT NULL` only; disclosed as one count
+  beyond the brief's list, taken to judge the caption claim).
+- L14 `-wal` and `-shm` beside the WhatsApp store existed before the first read and after the
+  last; `-wal` is 0 bytes (status reports 0 KB). The reads created nothing.
+
+NOT RUN (the brief's bar, kept): any `whatsapp`, `messages` or `contacts` search with a filter
+against a real store; any write; any copy of a real store; `--wal` against a real store (it
+copies one).
+
+## Reading, continued
+
+- Read whole at HEAD: `instruments/test_ccapple.py` (2,343 lines), `instruments/man/ccapple.1` (692
+  lines). Body-free delta reads saved to scratch: `coldsweep --commit 1595f531 --path
+  instruments/test_ccapple.py` (755 lines), `--path instruments/man/ccapple.1` (238), the three
+  doc paths (printed), `coldsweep --commit 75d7bfc2` (350), and, for the later commits that touch
+  the in-scope files, `--commit dc86dd06` (501; `--wal`) and `--commit 475cbab9` (95; one line of
+  the test module's header). No message body was printed by any of them (coldsweep's own footer).
+- The hunk list of `1595f531` on the instrument was used to tell delta from prior code: `_typed_day`,
+  `_overlap`, `_all_day_span`, `resolve_person_detail`, `require_store`, `_cap`, the whole whatsapp
+  section and `wal_pending_kb` are the delta's; `parse_day`'s `YYYYMMDD` branch and the
+  `originals/<dir>/<file>` join are older.
+- Exposure met in in-scope reading, disclosed: the `CHANGELOG.md` entry of 2026-12-02, which the brief
+  puts in scope, ends with the authors' own statement that the port answers `AX5`, `AX6`/`CA1`
+  and `AX7`. It was read as a claim to test. The tests' section comment (line 1530) names the
+  findings of a cold pass on the source reader by number (F1–F9, F17, F18) with one-line
+  descriptions; read as part of the test module.
+- Sweep for other texts: the brief's `coldsweep` line, verbatim with `--root <WORKTREE>`: 225
+  hits over 951 files, 1,198 files excluded. Outside the three in-scope files the hits are:
+  `.github/workflows/ci.yml` (10, 117), `CHANGELOG.md` (1154, 1322–1323, 1354–1376, 3977–3986,
+  4292–4319), `docs/build/REPO-STANDARD.md:288`, `docs/decisions/0006-instruments-in-atelier.md`
+  (263, 298), `docs/method/TOOLBOX.md:63`, three census files, `instruments/README.md` (32, 46, 70,
+  85, 180, 202–204), and two board items outside the barred set. Exposure, disclosed: one hit
+  line of `docs/roadmap/420-…/060-the-open-review-findings-sorted.md:249` was printed by the
+  sweep (a question about the permission the instrument needs, cut at 330 characters); nothing
+  more of that item was read. `--include-barred` was not used.
+- Read at HEAD: `instruments/README.md` 66–90, 176–182, 200–206; ADR 0006 255–305; `CHANGELOG.md`
+  1150–1158 and 1318–1380; `ci.yml` 112–130; `instruments/install` (grep for the man-page steps).
+
+## Probes on crafted stores (scripts in `<SCRATCHPAD>/reviewer/p160-2020/scripts/`, fixtures from the
+## repo's own test module plus small builders; every CLI run is a subprocess with HOME set to a
+## scratch home, so no default glob reaches a real store)
+
+### AX6 / CA1 (`p_ax.py`)
+- Empty home, a filter given: `contacts --name`, `reminders --text`, `messages --text`, `messages
+  --person`, `calendar --text`, `notes --text`, `photos --text`, `home --rooms`, `whatsapp --text`,
+  `whatsapp --chat`: all **rc=1**, "cannot read store: <App> store not found". [AX6 probe 1, CA1: answered]
+- `Sources/` (contacts) and `Stores/` (reminders) at mode 000: rc=1 "store not found". Store file
+  itself at mode 000: rc=1 "unable to open database file". [AX6 probe 2, CA1: answered]
+- `--db` at a file with no such table: contacts rc=1 "is not a Contacts store (no ZABCDRECORD
+  table)"; reminders rc=1 likewise; a zero-byte file rc=1. [AX6 probe 3: answered]
+  - One wrong file beside a right one (`--db other --db c`): **rc=0 "(no matches)"**, nothing on
+    stderr about the skipped file (contacts and reminders). [candidate, see WZ13]
+- Messages present, Contacts absent, `messages --person alex`: **rc=2 "no contact with a phone or
+  email matches 'alex'"**, in three shapes: no AddressBook folder; `Sources/` mode 000; the default
+  source lacking the table. Controls: Contacts present rc=0 with the resolved name on stderr; a
+  handle rc=0. `messages --text museum` with `Sources/` unlistable: rc=0, sender shown as the raw
+  handle, nothing on stderr. [AX6 probe 4: NOT answered -> WZ3]
+  Cause: `run()` calls `require_store` for contacts only `if args.contacts_db` (ccapple:2248–2249).
+
+### AX5 (`p_ax5.py`)
+- A row committed only to the `-wal` (real WAL-mode store, db and `-wal` copied while the writer
+  was open), each subcommand: contacts, messages, calendar, reminders, notes, home, whatsapp,
+  photos: all rc=0 "(no matches)" **with** the stderr line naming the store and "5 KB", and
+  `wal_pending_kb` in `--json`. [AX5's own probe: answered on all eight]
+- Refusal exits with the deciding row in the `-wal`: `whatsapp --chat newchat` (chat only in the
+  log) rc=2 "no WhatsApp chat matches 'newchat'", **no WAL line**; `messages --person walonly`
+  (contact only in the Contacts log) rc=2 "no contact … matches", no WAL line; `notes --title
+  walonly --full` rc=2 "matched 0", no WAL line. Control `whatsapp --chat alex` on the same store
+  prints the 9 KB line. Cause: the notices are printed after the `try` (ccapple:2291–2298); both
+  `except` arms return first. [-> WZ9]
+
+### AX7 (`p_ax7.py`)
+- Two contacts sharing a substring, `--person sam`: rc=2 "'sam' matches 2 contacts (Sam Other, Sam
+  Sample); narrow --person, or pass --all-matches". `--all-matches`: rc=0, stderr "resolved to: Sam
+  Other, Sam Sample". One match: named on stderr. Same name in two sources: one person, rc=0.
+  [AX7's own probe: answered]
+- Two different cards with one display name in one source, different numbers: rc=0, both people's
+  rows returned, stderr "resolved to: Alex Example" (one name), every row's `from` the same name.
+  A person card and an organisation card with one display name: rc=0, rows from a second,
+  differently named contact appear under "resolved to: Alex Example". [-> WZ10]
+- The refusal list ignores `--limit`: 60 matching contacts, `--limit 1`: rc=2, 60 names on stderr.
+  Control `contacts --name person --limit 1`: 1 name. [-> WZ8]
+
+### whatsapp (`p_wa.py`)
+- W1 live-shaped group (no contact names, one placeholder first name on two members, encoded push
+  names, `lid` members): the two members' rows both read `from: <XXX>`; the others read the push
+  token itself (`AAA=`, a 20-character base64 string). [-> WZ1]
+- W2 a non-contact member whose push name equals a contact's name: both rows `from: Alex Example`;
+  the row's JSON keys are attachments, chat, from, group, id, store, text, when: no sender id.
+  [-> WZ1]
+- W3 group row with no member link, a dangling link, a member row with only a JID, one with
+  nothing, a system row: `unknown`, `unknown`, the JID's number part, `unknown`, `unknown [no
+  text]`. No crash, no wrong name. [checked, not raised]
+- W4 one-to-one chats: NULL name -> number part as sender and chat; empty name with push name ->
+  the push name as sender; `lid`-keyed chat found by name and by full JID, **not by a number**
+  (`--chat <lid number part>` rc=2); a number-named chat found by typing the number. [-> WZ4]
+- W5 a contact with a per-contact status session of the same name: `--chat 'alex example'` rc=2
+  "matches 2 WhatsApp chats (Alex Example, Alex Example)"; `--all-matches` returns the chat line
+  and the status row as two lines of one chat label; by number rc=0, the chat only; with no
+  `--chat`, the status row is in the result with nothing marking it. [-> WZ5]
+- W6 one chat in each of two stores, different people, `--chat sam`, no `--all-matches`: **rc=0,
+  both chats' rows**, stderr "resolved to: Sam Other, Sam Sample". Control, the same two chats in
+  ONE store: rc=2 refused. Exact-name tiebreak: `--chat sam` with chats "Sam", "Sam Other", "Sam
+  and friends" in one store: rc=0, "resolved to: Sam", the other two not mentioned. [-> WZ2;
+  tiebreak: WZ12 note]
+- W7 media and captions: a caption held in `ZTEXT` is shown and searched; a caption held only in
+  the media table reads `[attachment]` and is not searched (as documented); a plain text row
+  with a media link reads as text, `attachments: false`; a type-10 and a type-14 row with a media
+  link and no text read `[attachment]`; a type-7 row with text has `attachments: true`. No
+  sentinel from the media table reached stdout or stderr. [-> WZ6 for the label; key material:
+  checked, not raised]
+- W8 `--db` pair, one a Messages store: rc=0, the wrong file skipped; the only trace is "the newest
+  message in <that file> is unknown". With `--text zzz`: rc=0 "(no matches)". One not SQLite:
+  rc=1 "file is not a database". A store with `ZWAMESSAGE` and no `ZWACHATSESSION`: with `--chat`
+  rc=2 "no WhatsApp chat matches 'alex'"; without, rc=1 "no such table". [-> WZ13]
+
+### `_cap`, dates, status, writes (`p_misc.py`)
+- `_cap`, for contacts, messages, whatsapp, calendar (window and no window), reminders, notes,
+  photos, home (accessories, rooms): with N matches, `--limit N-1` gives N-1 rows, truncated
+  true, the stderr line, and the kept rows are the right end (newest N-1 for messages and whatsapp,
+  first N-1 for the rest); `--limit N` and `N+1` give N rows, truncated false, no line. Two
+  whatsapp stores merged: limits 11 of 12, 12, 2 and 1 all keep the newest rows. [checked, not
+  raised]
+- whatsapp text output across two stores: three rows "Alex Example (Alex Example)", two from the
+  business store, one from the personal: no row names its store in text output. [-> WZ7]
+- `calendar --since 20260509 --until 20260519`: **rc=1, a Python traceback**, `ValueError: time data
+  '20260509' does not match format '%Y-%m-%d'` at ccapple:1126 (`_typed_day`), reached from
+  ccapple:1104. Controls: the dashed form rc=0; `messages --since 20260101` rc=0; `notes --since
+  20260601 --until 20260602` rc=0. [-> WZ11]
+- No store at all: `home --homes --room x` rc=1 "home store not found" (the refusal is rc=2 once a
+  store exists); `contacts --phone abc` rc=1; `messages --since yesterday` rc=1. [note, WZ16]
+- `status` with all seven Apple stores present and no WhatsApp: **rc=1**, one "CANNOT OPEN (store not
+  found)". With a WhatsApp store and an empty business container: rc=0, the note line printed.
+  [-> WZ15]
+- No write: twelve commands (every subcommand, `status` included) over a scratch home: 14 files
+  before, 14 after, SHA-256 of every file unchanged, no new file. [checked, not raised]
+
+### Photos library fix (`p_photos.py`)
+- In place: no note, unchanged. A copy outside a library, no `--library`: rc=0, original found in
+  the live library, the stderr line names the copy and the live library. `--library <lib>`: rc=0,
+  no note. `--library` missing or a file: rc=1 "--library … is not a directory". Upper-case
+  `.PHOTOSLIBRARY`: treated as a library. A symlink to an in-library db: treated as outside, said.
+  `--library ''`: as if not given, said. [claims hold]
+- `--library <a directory that is no library>`: rc=0, every file "not on disk", nothing on stderr
+  (the original defect's symptom, now by a wrong flag value). `--text` on a bare copy: rc=1 "unable
+  to open database file" (the index is read beside `--db`; the message does not name the index).
+  A copy from another library checked against the live one reports the live file "on disk", with
+  the stderr line. [notes, WZ16]
+
+### Security probes (`p_sec.py`)
+- S1 a chat name holding a newline and a line shaped like the tool's own stderr; a push name
+  holding a newline and a line shaped like an output row; an ESC byte in a body: text stdout has 5
+  lines for 2 rows, one beginning "2026-03-01 22:10  Boss  (Boss)", one beginning "ccapple: --chat
+  'x' resolved to: Someone Else"; the same forged line appears on stderr under `--chat alex`; the
+  ESC byte reaches stdout raw. `--json` stays one valid object. [-> WZ14]
+- S2 SQL: a chat named `x') OR 1=1 --` is matched as a name and returns only its own rows; the
+  query `' OR '1'='1` matches nothing (rc=2); `--text %` is a literal. Every value goes in as a
+  bound parameter; the only `%`-built parts are `?` lists, integer entity numbers (cast by
+  `int()` in `_photo_ents`), module constants and `_ident`-quoted names (ccapple:975, 1468, 1583,
+  1717, 1737, 1773). [checked, not raised]
+  A crafted store whose `ZMESSAGEDATE` is text: rc=1 with a Python traceback (`float()` in
+  `ts_to_datetime`, ccapple:574), not the "cannot read store" line. [note, WZ16]
+- S3 a VIEW named `ZWAMESSAGE`: rc=1 "not a WhatsApp store". [checked, not raised]
+- S4 a store under a directory named `a?mode=rwc&x #y%41`: read correctly, directory unchanged; a
+  missing `--db` in an empty directory: rc=1, nothing created. [checked, not raised: the URI is
+  percent-quoted, ccapple:514]
+- S5 a crafted Photos store with `ZDIRECTORY='/etc'`, `ZFILENAME='hosts'`: "original: on disk",
+  "view: /etc/hosts [original]". The join at ccapple:1599 predates this delta; the delta added the
+  `library` argument beside it. [note, WZ16]
+
+### Tests against real stores (`p_hermetic.py`)
+- The whole module run in-process with `open_ro` wrapped to count opens under the real home (role
+  only, no path printed): 195 run, 0 red; **8 tests opened real stores**: `Home.test_status_counts_only`,
+  `Photos.test_status_counts`, `Status.test_missing_and_unreadable_stores_are_reported_not_raised`
+  (older), and five in the `WhatsApp` class this delta added (`test_a_missing_folder_is_not_reported_
+  as_an_empty_container`, `test_no_key_material_is_selected_and_none_reaches_any_output`,
+  `test_status_counts_newest_message_and_no_content`, `test_status_names_a_container_that_holds_no_
+  store`, `test_the_search_writes_nothing`). Each calls `cc.status()` with overrides for some apps
+  only, so the rest resolve the default globs: per test up to 5 contacts sources, messages,
+  calendar, 3 reminders stores, notes, photos (3 opens, with one `stat` per asset), home, and for
+  the three older tests the WhatsApp store (2 opens). Counts only, nothing printed unless an
+  assertion fails. The module's header (lines 5–10) says no real store is read. [-> WZ17]
+  Consequence for this pass, disclosed: the brief's two re-run lines, and this instrumented run,
+  made those count-only reads of the live stores (the class of read `ccapple status` makes).
+  Every later test run in this pass (the mutation runs) set HOME to an empty scratch home.
+
+## Mutation checks (`mutate.py`: the instrument, its test module and man page copied to scratch, ONE
+## edit applied, the whole module run with HOME at an empty scratch home; 2026-12-27T18:14Z–18:20Z)
+
+Baseline M00: 195 run, 0 red. Fifty-two mutations, each an exact single-site replacement.
+
+Red (a test catches it), 39: M06 own messages not "me" (1 test); M08 attachment = any non-zero type
+(1); M09 exact-name tiebreak removed (3); M11 ambiguity never refused (2); M14 `--until` exclusive
+(1); M16 resolved chats not on stderr (1); M17 newest-message stderr line dropped (1); M18
+`newest_message` dropped from JSON (1); M19 whatsapp `require_store` removed (2); M20 `_cap` keeps
+the wrong end for whatsapp (1); M22 unknown chat not a usage error (1); M23 media table joined
+(2); M24 store label (1); M25 status newest message (1); M26 contacts stores left out of the WAL
+report (1); M27 psi left out (1); M28 WAL notice for Home only (10); M29, M30 `require_store`
+removed for contacts, reminders (2 each); M31 wrong `--contacts-db` unchecked (1); M32 several
+contacts never refused (2); M33 same name in two sources counted twice (1); M34 resolved contact
+not named (3); M35 `--json` a bare list (25); M36 truncation line dropped (8); M37 filter on the
+clipped notes (1); M38 all-day not settled by date (3); M39 identifiers unquoted (1); M40
+`sqlite3.Warning` uncaught (1); M41 `--homes` ignores `--room` (1); M42 top-level Contacts store
+not a default (1); M43 the old Photos defect (2); M44 live-library note dropped (2); M45
+`--library` need not be a directory (1); M46 `--library` ignored (3); M47 in-library db defaults
+to live (4); M48 `immutable=1` dropped (3); M51 note cap 64 MiB (1); M52 container note dropped
+(1).
+
+**Survived (195 run, 0 red), 13, all in `whatsapp`:**
+- M01 group sender: push name BEFORE contact name.
+- M02 group sender: `ZFIRSTNAME` ignored.
+- M03 group sender: no fallback to the member JID.
+- M04 one-to-one sender: push name BEFORE the chat's name.
+- M05 every non-zero session type treated as a group.
+- M07 attachment = any media link, type ignored.
+- M10 exact-name tiebreak applied when several chats are named exactly.
+- M12 a number also matches group JIDs (the phone-server-suffix test removed).
+- M13 a full JID matches as a substring.
+- M15 `--text` also searches the push name.
+- M21 merged rows not cut to the limit across stores.
+- M49 status counts every non-zero session type as a group.
+- M50 a chat name matches as a prefix only.
+
+## Further checks (2026-12-27T18:20Z–18:30Z)
+
+- `tools/checklist.py --root <WORKTREE> --brief <the brief> --commit 75d7bfc2`: 7 shared lines (V1–V7), 0
+  local lines ("None declared" in `.atelier-floor.json`), 3 sections from the brief. Worked through
+  in the verdict.
+- `mandoc -T lint instruments/man/ccapple.1`: no output, exit 0.
+- `ast.parse(source, feature_version=(3, 8))`: parses; as 3.7 it does not (the walrus at line 2268).
+  The "Python 3.8 or later" claim is checked for syntax only: no 3.8 interpreter is on this
+  machine, so a run on 3.8 is NOT RUN.
+- `--help` for the top level and all nine subcommands printed and read against the man page's
+  SYNOPSIS and OPTIONS, flag by flag: every flag `--help` prints is in the page (the repo's own
+  test pins that). The page's SYNOPSIS omits `--wal` and `--contacts-db` (both are in OPTIONS);
+  `--wal` is the later commit's.
+- Man page against the code, line by line; mismatches found: FILES lists nine default paths and
+  omits the top-level `AddressBook-v22.abcddb` that `DEFAULT_PATTERNS["contacts"]` (ccapple:374–375)
+  reads since the port; `.TH` is dated 2026-12-02 though the page changed on 2026-12-06 and
+  2026-12-14; EXIT STATUS 1 says a missing or wrong store "is never answered as no matches" for
+  every subcommand (see WZ3, WZ13); `whatsapp` says a phone number matches one-to-one chats (WZ4),
+  that group messages name their sender (WZ1), and that rows with no text and no media are the
+  `[no text]` ones (WZ6); OPTIONS `--all-matches` says several chats without it "is a usage
+  error" (WZ2); "every search is capped by --limit" (WZ8). Matches: exit codes 0/1/2 otherwise,
+  the `--json` object's keys (`rows`, `truncated`, `wal_pending_kb`, `wal_read_kb`, and
+  `newest_message` for whatsapp; probe output above), `status` exit 1 when any store cannot be
+  opened, `--library` rules, `--limit` at least 1, the `--until` day being inclusive.
+- Grep of the instrument for `subprocess|os.system|popen|eval(|exec(|socket|urllib.request|http.|
+  pickle|osascript`: no call (three docstring mentions of osascript). File-writing calls: only in
+  the `--wal` class (`mkdtemp`, `copyfile`, `rmtree`; ccapple:432–504), none in the delta.
+- SQL assembled with `%`: lines 857–859 and 975 (`?` lists), 1468 (integers from a module
+  constant), 1583 (entity numbers cast by `int()`, `?` list), 1717 and 1737 (`_ident`), 1773 (a
+  constant tuple of table names), 1866, 1910, 1916 (module constants). No value read from a store
+  or typed by the caller is interpolated.
+- Callers of `ccapple … --json` in this repo outside the instrument, its tests and its man page:
+  `grep -rnE 'ccapple[^|\`]*--json'` with the barred paths filtered out: none. Other repos: NOT
+  CHECKED (outside the worktree).
+- The two resolvers (`p_res.py`): `messages --person 'example alex'` rc=0 (every word, any order);
+  `whatsapp --chat 'example alex'` rc=2 "no WhatsApp chat matches" (one substring); two spaces
+  rc=2. `--all-matches` with no `--chat` is accepted and does nothing. A chat NAME holding an at
+  sign is read as a JID (rc=2). A group shown by its number part (when unnamed) cannot be found by
+  typing that number (rc=2); only the full JID finds it, and no output prints a JID. [-> WZ12]
+- OWASP ASVS 4.0.3, fetched from the project's repository (V5, V8, V12 chapter files) and read for
+  5.1.3, 5.1.4, 5.2.2, 5.3.1, 5.3.4, 5.3.5, 5.3.8; 8.1.1–8.1.6, 8.3.1–8.3.8; 12.1.1–12.1.3,
+  12.3.1–12.3.6. Mapping in the verdict's lens 4.
+- The older record `CA1` describes (`CHANGELOG.md` 3977–3988): its sentence "A search that does have
+  a filter but no store still exits 1" now holds for all eight subcommands (probe above). Its
+  sentence that the test module "runs all seven subcommands under an empty HOME to pin both
+  statuses" is still wider than the test: the empty-HOME process test pins exit 1 for messages,
+  notes, photos and home, a second pins calendar, and contacts, reminders and whatsapp are pinned
+  in-process with the default globs patched (mutations M19, M29, M30 red).
+- Board index titles only (`grep ccapple docs/ROADMAP.md`): three queued-pass titles (989, 1000,
+  2020). No title in the index names `--wal` or 210/810, so this pass cannot see a queued pass
+  for commit `dc86dd06`. The index was read no further than those title lines.
+- Live capture `status.json` deleted from scratch at 2026-12-27T18:23Z.
+
+## Act 1: candidate findings, the evidence and the criterion that decides each
+
+| ID | Severity, label | Evidence (above) | Criterion |
+|---|---|---|---|
+| WZ1 | MAJOR, reproduced | L7, L8, L9; W1, W2; M01–M04 survive; ccapple:995–996, docstring 321–328 under the line-95 heading | the brief's worst failure (wrong attribution); the claim "attributes each message rightly"; V1 |
+| WZ2 | MODERATE, reproduced (crafted) | W6; ccapple:910–938, 954–966; the two-store merge test | docstring, man and `--help` state the refusal with no exception; AX7's class |
+| WZ3 | MODERATE, reproduced | AX6 probe 4, three shapes; ccapple:2248–2249, 806–807; man EXIT STATUS | AX6 as quoted in the brief; V1, V5 |
+| WZ4 | MODERATE, reproduced (crafted; live count) | L4 (5 of 25, 58 messages); W4; ccapple:927 | the number route is documented with no limit; the refusal states a falsehood |
+| WZ5 | MODERATE, reproduced (crafted; live count) | L4, L11; W5; M05, M49 survive; ccapple:898, 917, 992–998 | the brief's "from the wrong chat" |
+| WZ6 | minor, reproduced | L5; W7; M07 survives; ccapple:1005 | man page's "no text and no media" |
+| WZ7 | minor, reproduced | p_misc two-store text output; ccapple:1977–1979 | the claim that each row names its container |
+| WZ8 | minor, reproduced | p_ax7 (60 names at --limit 1); ccapple:810–811, 936–937 | the floor's "every search stops at --limit" |
+| WZ9 | minor, reproduced | p_ax5 refusal exits; ccapple:2285–2298 | AX5's class; the docstring's "says so on every store" |
+| WZ10 | minor, reproduced (crafted), risk as to harm | p_ax7 same-name cards; ccapple:803–805 | AX7's class, narrower |
+| WZ11 | MODERATE, reproduced | p_misc calendar; ccapple:1104–1105, 1124–1126 | man OPTIONS, `--help` epilogue, docstring line 89, README flag table promise the form |
+| WZ12 | note | p_res | lens 3, prior art |
+| WZ13 | minor, reproduced | AX6 probe 3 pair; W8; ccapple:2194–2208, 716–717, 958–959, 1201–1202 | man EXIT STATUS "never answered as no matches" |
+| WZ14 | MODERATE, risk | S1; ccapple:1976–1979, 2253, 2259; docstring 52–63 | ASVS 5.2.2, 5.3.1; REVIEW.md lens 4, absent enumeration |
+| WZ15 | minor, reproduced | p_misc status; ccapple:1927, 2236; CHANGELOG adopter action | a behaviour change not named for adopters |
+| WZ16 | note | p_misc, p_photos, p_sec S2, S5 | small items, each shown |
+| WZ17 | MODERATE, reproduced | p_hermetic (8 tests); test lines 5–10, 985, 1177, 1209, 2132–2179; hermetic run 8.8 s against 24–32 s | V1; the instrument's own floor |
+| WZ18 | MODERATE, reproduced | 13 surviving mutations; fixture lines 189–216 against L4–L9 | lens 3; a wrong test verifies nothing |
+| WZ19 | minor | man FILES against ccapple:374–375; ADR 0006 lines 261–300; CHANGELOG 1371–1376; ccapple:898 against L4 | V1, V3, V4, V5 |
+| WZ20 | note | commit `dc86dd06`; ADR 0006 *Rejected*; board index titles | the brief's non-goal is stale |
+
+Tally: 1 MAJOR, 8 MODERATE, 8 minor, 3 notes. Overall: Not ready to use.
+
+Points checked and not raised: key material and blob columns; SQL building; writes and litter;
+URI quoting; `_cap` at N-1, N, N+1 for every subcommand and across two stores; the `--json` keys;
+the truncation line; the log notice on success for all eight; the freshness line beside a
+pending log; one-to-one attribution on the live layout (332 of 332 by the chat's name); group
+rows with a missing or dangling member row; a view posing as the message table; the Photos fix
+in nine cases; `status` printing no name; both interpreters; `mandoc -T lint` clean.
+
+## Act 1 saved (2026-12-27T18:31Z)
+
+- Status line of the brief updated; verdict appended below a `---` divider (lines 359–988 of the
+  brief at save). Scans run over the brief, from the worktree root (a `cd` into the worktree was
+  used for this one command, since the scanners take repo-relative paths): leakscan clean,
+  secretscan clean, conflictscan clean, linkscan clean (no links), reviewscan clean, datescan
+  clean, attribscan clean; wrapscan, spellscan and sizescan excuse the file by their ignore
+  lists; pathscan (warn-only) reports two paths on the brief's own line 297, none of mine.
+- Scratch: crafted stores and the mutation copy deleted; the live `status.json` deleted earlier.
+  Kept until act 2 ends: the probe scripts, the six body-free commit reads, the two draft parts.
+- `git status --short`: one modified file, the brief. Nothing committed, nothing pushed.
+- Not opened: the held sibling, any prior verdict, any `160` item beyond its title, the two
+  intent records, either commit's message body, the session log.
+
+## Act 2 (2026-12-27T18:32Z)
+
+- Release message received from the orchestrator at 18:32Z (quoted in the reconcile, the held
+  sibling's path replaced by `<HELD_COPY>`).
+- Checked before any barred reading: `git cat-file -t 5f552508` = commit; its subject is "reviews:
+  act 1 of the 160/2020 cold pass (ccapple whatsapp and the port)"; it changes one file (the
+  brief, +635 −2); `git show 5f552508:<brief> | diff -q - <WORKTREE>/<brief>` reports no
+  difference, so act 1 is committed unrevised. The worktree's HEAD is now `5f552508`.
+- Barred records opened only from here on, in this order: the held sibling; the queue pointer
+  `160/2020`; intent records `210/780` and `210/810`; both landing commits' message bodies; the
+  prior verdicts `160/989` (`docs/reviews/2026-11-09-0207-ccapple-cold.md`) and `160/1000`
+  (`docs/reviews/2026-11-09-0126-ccapple-filter-first-cold.md`).
+- Held sibling read whole (114 lines). Queue pointer `160/2020`, intent records `210/780` and
+  `210/810` read whole. `git log -1 --format=%B` for `1595f531`, `75d7bfc2` and, disclosed, the
+  later `dc86dd06` (to settle WZ20). `160/989`'s review: heading list by grep, lines 512–992 read
+  (findings, checked-and-not-raised, re-run ledger, follow-up, reconcile, the head of its folded
+  sibling). `160/1000`'s review: heading list, lines 348–475 read, assumption A8 by grep. Not
+  opened: either earlier pass's review log, the pointers 989 and 1000, the session log.
+- Checks run at reconcile (crafted stores, HOME at an empty scratch home):
+  - `p_recon.py`: `contacts --name ' '` rc=0, all 3 named contacts returned (AX4's blank filter
+    stands); `messages --person ' '` rc=2 listing every contact with a handle; `whatsapp --chat
+    ' '` rc=2 listing all 4 chats; `whatsapp --text ' '` rc=0, 7 rows.
+  - Four test classes under `TZ=Pacific/Kiritimati` (Calendar, AllDayEventsAreDates, WhatsApp,
+    Messages): 38 run, 1 red: `Calendar.test_window_returns_oneoffs_allday_and_cached_
+    occurrences_not_tasks` (AX15 unchanged; the delta's zone tests green).
+  - `git show <rev>:instruments/test_ccapple.py | grep 'cc.status('` at `b26d99be`, `8ff5d373`,
+    `1595f531^`, `1595f531`: the three partial-override calls (photos, home, the
+    missing-and-unreadable test) are in the file at the first landing; `1595f531` adds five more
+    in the WhatsApp class. So `160/1000`'s A8 ("never opens a real store: Confirmed") did not hold
+    when it was written.
+  - `mut2.py`, five more mutations, whole module each: R1 `locked_count` opens with plain
+    `sqlite3.connect`: 195 run, 0 red (AX11 one door, unchanged). R2 `whatsapp_newest` opens with
+    plain connect: 1 red (`WhatsAppCli.test_a_pending_wal_is_reported_in_stderr_and_json`, by
+    way of its fake `-wal` file). R3 `status` adds a chat name to the whatsapp entry: 1 red. R4
+    the filter gate accepts an empty string: 0 red (AX4's M9, unchanged). R5 the push name used
+    as the sender whenever set: 0 red (one more survivor under WZ18).
+  - `grep` of the saved body-free diff of `1595f531`: the `--homes` refusal and the reminder
+    rows' `store` key are additions of that commit; the CHANGELOG entry names neither.
+- Reconcile outcomes: no act-1 severity changed. WZ1 sharpened (the store was rebuilt between
+  2026-12-02 and this pass; the authors' record has push names "empty for most rows", the store
+  now has them filled and encoded on every row; the sender-name columns were never among what
+  was measured). WZ14 marked as the widening of AX2 and AX3 (one ask). WZ15 gains a live
+  instance (the brief-writer's 2026-12-06 `status`, exit 1, store absent). WZ17 contradicts
+  `160/1000`'s A8. WZ19 gains three omissions. WZ20: `210/810` carries `review: not warranted`
+  for `--wal`; recorded, stays a note. WZ21 (note) formed at reconcile from the brief-writer's
+  observation 9 and the sibling's Q7.
+- Act 2 saved 2026-12-27T18:39Z: `### Reconcile` appended beneath the verdict; Status line
+  updated; `git diff HEAD` on the brief removes only the four Status lines (act-1 text
+  unrevised). Scans over the brief: leakscan, secretscan, conflictscan, reviewscan, datescan,
+  attribscan clean; pathscan (warn-only) the brief's own two paths on line 297.
+- Scratch `<SCRATCHPAD>/reviewer/p160-2020` deleted whole at the end of act 2. Nothing committed
+  or pushed by the reviewer. The sibling was read at `<HELD_COPY>` and not copied, moved or
+  folded.
