@@ -194,3 +194,18 @@
         slice 7 needs a fresh reading, not a diff); and the sources no slice has
         read: the `*.design.md` notes, the scanners' module docstrings, the
         eleven other man pages and `instruments/browser-fetch/README.md`.
+      - 2026-12-27, slice 10 done (queue run 7916), in
+        `docs/method/census/2026-12-27-2212-skills-by-subject-man-pages-design-notes.md`:
+        `skills/` read afresh, the eleven other man pages, the six `*.design.md` notes
+        and `instruments/browser-fetch/README.md`, all in full. 114 new rules: 65 with
+        a check (15 partial), 49 directive-only. No slice 7 row in `skills/` is gone;
+        seven changed state, all to enforced, partial (`CRP8`, `FSW10`, `FSW27`,
+        `RDR11`, `RDR12`, `RDR13`, `RDR22`). `TPL7` and `RST34`, which slice 9 noted,
+        keep their state with more behind them.
+        **Running total: 1,117 rules (1,116 distinct), 437 enforced (209 partial), 667
+        directive-only, 13 accepted; 39.1% enforced, 22.6% on doctrine alone.** Five
+        guard candidates for `020/240`, led by a test that the onramp's list of
+        commands is the plugin's. Defects filed as `115/590`, none the principal's.
+        **Remaining:** a re-sweep of slices 4, 5, 6 and 8, and of slice 7's decision
+        records and manifests; and the sources no slice has read: the scanners' module
+        docstrings and the root `ADOPT.md`.
