@@ -1216,7 +1216,8 @@ the same hour, and the fourth was given another pre-rebase hash, which went
 unnoticed for six days.) Before it writes one, the orchestrator asks
 `REVIEW.md`'s bar of the landed work from the worker's report: the three
 answers go in the intent record the pointer names; with no answer to the third
-it writes `review: not warranted — <grounds>` there instead; and where the
+it writes `review: not warranted — <grounds>` there instead; a result it cannot
+settle counts as owed; and where the
 subject already has an open pass with no brief, it widens that pointer rather
 than opening a second (`REVIEW.md` § *Whether work earns a review at all*,
 `460/020`).

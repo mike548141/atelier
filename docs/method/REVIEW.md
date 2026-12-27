@@ -654,7 +654,7 @@ sibling's cold pass, RC10, 2026-08-15; this is the repo's reading of the gap,
 not a ruling in the principal's words). Where the principal rules some of a
 record's questions and deliberately defers others, the close test above applies
 to the ruled half only. The record says it was **accepted in part**: which
-questions were ruled, which were deferred, and his words on the deferral (in a
+questions were decided, which were deferred, and his words on the deferral (in a
 public repo, only what is fit to publish). The ruled half is decided,
 applied and closed by the usual steps, and is not held open for a deferral that
 has no date. The deferred half is not dropped — dropping it is the silent
@@ -808,13 +808,19 @@ a pass the test does not owe, and says so when it does.
 **A borderline result counts as owed.** Where the answers cannot settle it,
 the pass is owed: it runs, or the change joins the subject's open pass. That
 covers a third answer that may or may not hold, and a narrowing whose ways of
-being wrong the session cannot call loud or silent. Only a clear fail, a third
-answer that names what catches the failure, is recorded as `review: not
-warranted` or sent back as not owed. The principal's words, 2026-11-30, of a
-brief checked against this bar as "borderline but leans fail": *"if its
-borderline between it meets the bar to need a review or not, then run the
-review"*. Grounding: that check, left to itself, leaned towards not owed
-(`460/090`).
+being wrong the session cannot call loud or silent. Only a clear fail is
+recorded as `review: not warranted` or sent back as not owed: a third answer
+that names what catches the failure, a change on the never list, a narrowing
+loud both ways, or a re-check that the next section does not owe. *Sent back* is
+a brief-writer's or a bar check's act: a `Not owed, for the principal` line
+under the pointer, which stays until he rules (`skills/fleet/briefs.md`). The
+principal's words, 2026-11-30 NZDT (2026-11-29 UTC), of a brief checked against
+this bar as "borderline but leans fail": *"if its borderline between it meets
+the bar to need a review or not, then run the review"*. Joining the open pass
+was put to him, and his pick on 2026-12-05 was *"Keep it (Recommended)"*, an
+answer. The rest is the repo's reading: what a clear fail is, the narrowing, and
+applying words said of a written brief to an author's own check. Grounding: that
+check, left to itself, leaned towards not owed (`460/090`).
 
 Grounding: `460/010` step 1 (2026-11-25) sorted the 42 passes then queued in
 atelier's `160` section against the text as it stood. 35 met it, three of them

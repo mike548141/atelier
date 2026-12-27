@@ -423,8 +423,9 @@ proportionality test the same way built work does.)
 
 Which side a change falls on is `REVIEW.md`'s bar, asked before a pass is
 queued: what will rest on it, its worst failure, and why the tests, the floor
-and normal use would not surface that failure. No answer to the last, no pass
-(`REVIEW.md` § *Whether work earns a review at all*).
+and normal use would not surface that failure. No answer to the last, no pass; a
+result the answers cannot settle counts as owed (`REVIEW.md` § *Whether work
+earns a review at all*).
 
 **Risk sets whether a review is owed and of what kind; budget never shrinks one
 that is owed.** The proportion above is a judgement about the cost of being

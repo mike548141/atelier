@@ -65,3 +65,12 @@
       `BO1` first (it decides which way the bar leans), then `BO2`/`BO3`; fixes, once ruled, go to
       a build session that is not an author (3649656e and what it started); `BO9` rides with
       `160/1880`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): BO2 BO4 BO5 BO6 BO7 BO8 —
+        `REVIEW.md`'s borderline paragraph lists every ground the section already gives for a
+        clear fail (BO2), says what *sent back* is and points at the skill (BO8), labels the
+        date of his words as NZDT and gives the UTC one (BO6), and separates his words, his
+        2026-12-05 answer and the repo's reading (BO7). `CONCURRENCY.md` and `ECONOMICS.md`
+        carry the rule where they restate the bar (BO4); a test fails if the source loses it
+        (BO5). Re-check owed, in a drain he orders.
+      - Not landed: BO4's third copy, `skills/review/brief.md` § on whether work earns a
+        review, because that file was in use by a running drain.
