@@ -648,24 +648,29 @@ withdrawn pass queued carries forward, because a real defect will be found
 independently by the accepted pass, and that independence is the point of the
 redo. The worked mechanics live in `docs/reviews/withdrawn/README.md`.
 
-**A verdict accepted in part closes on the half that was ruled; the half
-deferred becomes its own pointer** (`160/190`, from a private sibling's cold
-pass, RC10, 2026-08-15; this is the repo's reading of the gap, not a ruling in
-the principal's words). Where the principal rules some of a record's questions
-and deliberately defers others, the close test above applies to the ruled half
-only. The record says it was **accepted in part**: which questions were ruled,
-which were deferred, and his words on the deferral. The ruled half is decided,
+**A verdict, or a decision record, accepted in part closes on the half that was
+ruled; the half deferred becomes its own pointer** (`160/190`, from a private
+sibling's cold pass, RC10, 2026-08-15; this is the repo's reading of the gap,
+not a ruling in the principal's words). Where the principal rules some of a
+record's questions and deliberately defers others, the close test above applies
+to the ruled half only. The record says it was **accepted in part**: which
+questions were ruled, which were deferred, and his words on the deferral (in a
+public repo, only what is fit to publish). The ruled half is decided,
 applied and closed by the usual steps, and is not held open for a deferral that
 has no date. The deferred half is not dropped — dropping it is the silent
 omission this doctrine forbids — so it gets its own pointer (a `⏳` where it is
 doctrine, per rule 4; a board item otherwise) carrying the deferral, and a pass
-on it opens a fresh cycle when he takes it up. The record's status line says
-*accepted in part* and its `review:` line points at the deferred pointer, so no
-reader mistakes a half-ruled record for a settled one.
+on it opens a fresh cycle when he takes it up. How a decision record shows the
+state is in `RECORD.md`, beside the ADR lifecycle.
 
-**A degraded pass is topped up, never silently accepted — and the top-up
-answers whether it was enough** (`320/760`, handed up from a private child,
-2026-10-28; the repo's reading, not yet a ruling). The withdrawal rule above
+**A degraded pass is never silently accepted: a full re-run is what the
+principal generally chooses, and a top-up is his exception** (`320/760`, handed
+up from a private child). His words, 2026-10-28, choosing a top-up that time:
+*"as a one off we will do the short live-only top-up covering just the missing
+checks, but I would generally choose full laptop re-run to be safe. Include in
+each one an ask of the cold reviewer to decide if the "top-up" is good enough or
+I should be doing a "full re-run""*. The rest of this paragraph is the repo's
+reading, not a ruling. The withdrawal rule above
 covers a pass that is *not accepted*. A pass that ran on the named tier but
 could not make a check its brief treated as load-bearing, for want of a
 network, a keychain or a connector, is **degraded**: its findings stand and
@@ -682,8 +687,8 @@ reviewer to give and the principal to take, never the author's, the same
 asymmetry as rule 3. **Who may orchestrate it:** rule 4's orchestrator clause
 relaxes the tier, not the spawn criterion. A session that built the degraded
 pass's harness, or wrote the triage that called the pass degraded, is the
-author of exactly what the top-up's last question judges, so the criterion
-bars it from starting or instructing the top-up; an orchestrator that did
+author of exactly what the top-up's last question judges, so by the same
+reasoning it may not start or instruct the top-up; an orchestrator that did
 neither is not barred on this ground.
 
 ## Whether work earns a review at all — calibrate to risk
@@ -1007,10 +1012,11 @@ whichever path the economics favour:
   enters the queue as a `⏳` pointer for a non-author to take, never as an
   author-written brief.
 
-Either way the review stays **pre-scoped and short — short in ceremony, never
-in scope**: "scoped" bounds the *subject* handed to the reviewer, and within
-that subject the scope mandate above governs everything examined. It is still
-spend — so it lives inside `ECONOMICS.md`'s marginal-cost self-check.
+Either way the review stays **pre-scoped and short — short in what is handed
+over, never in scope or process**: "scoped" bounds the *subject* handed to the
+reviewer, and within that subject the scope mandate above governs everything
+examined. It is still spend — so it lives inside `ECONOMICS.md`'s marginal-cost
+self-check.
 
 **An owed review waits for the next drain, by default.** The principal's words,
 2026-11-26, verbatim:
@@ -1080,7 +1086,10 @@ The same commission asked for the rule to reach "how to write a brief and the
 review process in macro and micro". This list adds no requirement of its own.
 Each line points at the rule that already makes it binding, and a review owes
 every line that applies to its shape. Dropping, thinning or merging any of them
-to fit an allowance is the downgrade the paragraph above forbids.
+to fit an allowance is the downgrade the paragraph above forbids. The list is an
+index to what this file requires of a review, not its bound: a duty it leaves
+out, such as the close (step 5) or the newest model of the tier (rule 4), binds
+as much.
 
 *Macro: the pass.*
 
@@ -1096,14 +1105,18 @@ to fit an allowance is the downgrade the paragraph above forbids.
 - **Both phases, in order.** The reviewer's own findings are durably written
   first. Only then does it open the deferred sibling and any prior verdict, to
   reconcile, never to anchor (rules 1 and 2).
+- **Deep, not fast** (*The lifecycle*, step 2): a pass can meet every line here
+  and still be shallow.
 - **The whole commitment as scope, all four lenses, and the standing checklist
-  V1 to V7**, each run, or discharged in one line with grounds (*What a review
-  actually checks*; *The standing checklist*).
+  V1 to V7**, each run; a checklist line or the security lens with nothing to
+  bite on is discharged in one line with grounds (*What a review actually
+  checks*; *The standing checklist*).
 - **Every line on the brief's re-run list, re-run by the reviewer**, and every
   other recorded proof in scope (*Re-run every "live-proven" claim in scope*;
   V2).
 - **A verdict with its method record, in the same file as the brief**, its
-  findings decided by the hand rule 3 names (*The lifecycle*, steps 3 and 4,
+  findings decided by the hand rule 3 names for self-authored doctrine, and by
+  step 4's for the rest (*The lifecycle*, steps 3 and 4,
   and the principal's ruling of 2026-11-15 beneath them).
 
 *Micro: the brief.* The `/atelier:review brief` action's § *Writing the

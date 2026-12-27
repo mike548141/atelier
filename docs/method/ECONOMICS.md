@@ -393,9 +393,9 @@ batch** to run together later. Both are sanctioned for routine work; pick per
 cost and how blocking the result is. The exception is self-authored doctrine:
 there the spawn must be a non-author's, whichever path the economics favour
 (REVIEW rule 4). Either way a review stays *scoped and short*, short in
-ceremony and never in scope, and it is still spend, so it stays inside the
-marginal-cost self-check above, which never thins an owed review to fit the
-allowance.
+what is handed over and never in scope or process, and it is still spend, so it
+stays inside the marginal-cost self-check above, which never thins an owed
+review to fit the allowance.
 
 ## Match the ceremony to the risk
 

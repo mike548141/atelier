@@ -338,6 +338,14 @@ happens by *appending*, in one of three verbs:
 - **Superseded** — a new ADR replaces it: the status line gains
   `superseded by <file>`, and the new ADR points back. Never an edit.
 
+**An ADR accepted in part** has some of its questions ruled and others
+deliberately deferred. Its status line says *accepted in part*, and its
+`review:` line points at the pointer that carries the deferred half, so no
+reader mistakes a half-ruled record for a settled one. The ruled half is
+accepted text, frozen like any other; his answer on the rest is appended when it
+comes. (`REVIEW.md` § *The lifecycle* has the review side; `160/190`, the repo's
+reading and not a ruling.)
+
 ## An approval is not the whole ruling — the reservations go in beside it
 
 **When a recommendation is approved *with reservations*, the reservations go

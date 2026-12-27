@@ -14,7 +14,8 @@ comment covers those (the "comments say why" rule).
 Format: one file, `<YYYY-MM-DD>-<HHMM>-<slug>.md` (start time, 24-hour —
 coordination-free, per `method/CONCURRENCY.md`'s record-identifier rule; files
 named under retired schemes keep their names), about half a page. Sections:
-**Status** (draft / accepted / revoked `<date>` / superseded by `<file>`),
+**Status** (draft / accepted / accepted in part / revoked `<date>` / superseded
+by `<file>`),
 **Date**, **Context**, **Decision**, **Rejected** (each alternative + why it
 lost), **Consequences**. Draft is the only mutable state — deliberation still
 open, binding on nothing; acceptance is the principal's call and freezes the
