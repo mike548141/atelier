@@ -219,6 +219,14 @@ class TestCommitView(CommitFixture):
         self.assertIn("+HARVESTTEXT", out)
         self.assertIn("--include-barred", out)
 
+    def test_include_barred_keeps_an_also_exclude(self):
+        # 160/240 SW11
+        _, out, _ = self.run_cmd("--commit", self.sha, "--include-barred",
+                                 "--also-exclude", "src/b.py")
+        self.assertIn("+HARVESTTEXT", out)
+        self.assertNotIn("bee", out)
+        self.assertIn("Still left out by --also-exclude: src/b.py", out)
+
     def test_also_exclude_applies_to_the_diff(self):
         _, out, _ = self.run_cmd("--commit", self.sha, "--also-exclude",
                                  "./src/b.py")
@@ -387,7 +395,7 @@ class TestCommitViewGuards(CommitFixture):
         absolute = str((self.tmp / "docs" / "method").resolve())
         code, out, err = self.run_cmd("--also-exclude", absolute, "NEEDLE")
         self.assertEqual(code, 1)           # excluded, so nothing matched
-        self.assertEqual(err, "")
+        self.assertNotIn("warning", err)
         self.assertNotIn("D.md:", out)
 
     def test_an_also_exclude_outside_the_root_exits_two(self):
@@ -573,13 +581,56 @@ class TestEmptyAlsoExclude(unittest.TestCase):
             with self.subTest(spelling=spelling):
                 code, out, err = self._run("--also-exclude", spelling,
                                            "FINDME")
-                self.assertEqual(err, "")
+                self.assertNotIn("warning", err)
                 self.assertNotIn("docs/a.md:", out)
 
-    def test_include_barred_has_no_bar_to_warn_about(self):
+    def test_include_barred_keeps_the_extra_bar_and_its_warning(self):
+        # 160/240 SW11: --include-barred dropped every --also-exclude unsaid.
+        code, out, err = self._run("--include-barred", "--also-exclude",
+                                   "docs/a.md", "FINDME")
+        self.assertEqual(0, code)
+        self.assertEqual("docs/b.md:1:FINDME\n", out)
+        self.assertIn("Still excluded by --also-exclude: docs/a.md", err)
         _, _, err = self._run("--include-barred", "--also-exclude", "nope",
                               "FINDME")
-        self.assertEqual(err, "")
+        self.assertIn("--also-exclude nope matches no file", err)
+        _, out, _ = self._run("--include-barred", "--also-exclude", "docs/a.md",
+                              "--list-barred")
+        self.assertIn("docs/a.md  (1 file(s))", out)
+
+    def test_only_hits_reach_stdout(self):
+        # 160/240 SW5: the provenance line and the banner followed the hits on
+        # stdout, so `| wc -l` counted them and `| head` lost the banner.
+        code, out, err = self._run("FINDME")
+        self.assertEqual((0, "docs/a.md:1:FINDME\ndocs/b.md:1:FINDME\n"),
+                         (code, out))
+        self.assertIn("2 hit(s) over 2 file(s); 1 file(s) excluded", err)
+        _, out, err = self._run("--include-barred", "FINDME")
+        self.assertEqual(2, len(out.splitlines()))
+        self.assertIn("Disclose this exposure", err)
+        code, out, _ = self._run("-i", "findme")     # the flag, not the argument
+        self.assertEqual((0, 2), (code, len(out.splitlines())))
+
+    def test_an_unreadable_file_is_named_and_the_sweep_exits_two(self):
+        # 160/240 SW6: it was skipped in silence and counted as swept.
+        real = Path.read_bytes
+
+        def deny(path):
+            if path.name == "a.md":
+                raise PermissionError(13, "denied")
+            return real(path)
+
+        with mock.patch.object(Path, "read_bytes", deny):
+            code, out, err = self._run("FINDME")
+        self.assertEqual((2, "docs/b.md:1:FINDME\n"), (code, out))
+        self.assertIn("could not read docs/a.md", err)
+        self.assertIn("1 hit(s) over 1 file(s)", err)
+
+    def test_the_selftest_prints_no_error_lines(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(0, coldsweep.selftest())
+        self.assertEqual(("selftest OK\n", ""), (out.getvalue(), err.getvalue()))
 
 
 class SweepRunner(unittest.TestCase):
@@ -616,9 +667,9 @@ class TestRecordsTreeFromFloorConfig(SweepRunner):
         code, out, err = self._run("NEEDLE")
         self.assertEqual(0, code, err)
         self.assertEqual(["notes/method/D.md"], self.hits(out))
-        self.assertIn("3 file(s) excluded", out)
-        self.assertIn("notes/sessions", out)
-        self.assertEqual("", err)
+        self.assertIn("3 file(s) excluded", err)
+        self.assertIn("notes/sessions", err)
+        self.assertNotIn("warning", err)
 
     def test_list_barred_names_the_declared_tree(self):
         self.put(".atelier-floor.json", '{"docs": "notes"}\n')
@@ -669,8 +720,8 @@ class TestNestedRepositories(SweepRunner):
         self.assertEqual([".claude/worktrees/sib/SESSIONS.md",
                           ".claude/worktrees/sib/docs/method/D.md",
                           "docs/method/D.md"], self.hits(out))
-        self.assertIn("4 file(s) excluded", out)
-        self.assertIn("inside 1 nested repositor(ies)", out)
+        self.assertIn("4 file(s) excluded", err)
+        self.assertIn("inside 1 nested repositor(ies)", err)
 
     def test_list_barred_counts_the_nested_files(self):
         _, out, _ = self._run("--list-barred")

@@ -60,3 +60,16 @@
         child repos read-only: none gets the no-match warning, one now bars
         files inside a nested repository. Re-check owed, in a drain he
         orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SW5 SW6 SW7 SW10 SW11 —
+        `tools/coldsweep.py`: a sweep prints its hits alone on stdout, with the provenance
+        line and the `--include-barred` banner on stderr, the banner before the hits; a file
+        it cannot read is named and the run exits 2, and is no longer counted as swept;
+        `--include-barred` lifts the default bar only, so an `--also-exclude` beside it still
+        holds and is named; a test for each, and a passing selftest prints no error lines.
+        SW10's two overclaims are true now: the pipeline one by SW5, the absolute path one by
+        `160/930` BF4. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SW8, the `tools/README.md`
+        half — the entry gives the command for a child repo. Already fixed: the skill half
+        (`skills/review/brief.md` item 1 names the sweep command and its `--also-exclude`
+        lines). Not landed: the line in the reviews template README, which every child copies;
+        it waits for the pin-bump batch. Re-check owed, in a drain he orders.
