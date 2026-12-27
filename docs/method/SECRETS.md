@@ -373,11 +373,13 @@ types.** A session reading a provider API that allowlists the fields it keeps
 before printing treats any non-scalar value under a kept field as
 un-allowlisted: drop it, or recurse the allowlist into it, and never print it
 whole. A kept field holding an object is an unfiltered surface wearing an
-allowlisted name. Grounding: a child's read of a certificate listing kept a
-field whose value had always been a scalar label; for objects signed by the
-provider's own internal CA, that field carried the whole issuing-CA object,
-private key included, and the allowlist passed it into the session transcript
-(handed up 2026-08-22, `320/090`).
+allowlisted name. The type check is necessary and not sufficient: a kept scalar
+can itself be the secret (a key pasted into a description field), which only a
+pattern check such as `tools/secretscan.py` sees. Grounding: a child's read of a
+certificate listing kept a field whose value had always been a scalar label;
+for objects signed by the provider's own internal CA, that field carried the
+whole issuing-CA object, private key included, and the allowlist passed it into
+the session transcript (handed up 2026-08-22, `320/090`).
 
 ## Grounding in public practice
 

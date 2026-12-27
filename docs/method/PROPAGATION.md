@@ -619,9 +619,12 @@ So the check that comes first, before any of the route below:
 **The check covers both shapes of deciding a house question locally.** One is
 inventing the rule; the other is closing an open house question as settled,
 and the check binds it identically: a house question is closed by the house,
-and a ruling that looks adjacent is not a ruling on your question. The second
-shape is the worse one. An invented rule is visible text a reviewer can find
-and challenge; a wrong closure leaves a citable artefact wearing the
+and a ruling that looks adjacent is not a ruling on your question. So open the
+record that holds the question and read its state; if it is still open, file
+your evidence to it, never a closure. (`tools/attribscan.py` is the mechanical
+half: it warns on a ruling credited to the principal with none of his words.)
+The second shape is the worse one. An invented rule is visible text a reviewer
+can find and challenge; a wrong closure leaves a citable artefact wearing the
 principal's authority, so the next session reads a ruling instead of an open
 question and cites it. Grounding: a child that tried both (`310/090`,
 2026-08-19); a capture recording an assistant's proposal as the

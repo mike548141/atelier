@@ -58,3 +58,13 @@
       session in this repo after his word; its diff earns its own cold pass.
       Verdict, folded sibling and review log:
       `docs/reviews/2026-11-09-0207-contact-scalar-allowlist-closed-questions-cold.md`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DC6 DC7 DC8 DC11 — text only.
+        `PROPAGATION.md` § *Check the parent's file first* gives the second shape its step:
+        open the record that holds the question, read its state, and file evidence to an open
+        one (DC6). `REVIEW.md` rule 4 names the orchestrator in the review chain (DC7) and
+        dates the grounding contact "about two hours after" the section landed, not "within
+        the hour" (DC8). `SECRETS.md` § *Exposure* says the type check does not see a scalar
+        that is itself the secret (DC11). Re-check owed, in a drain he orders.
+      - Not landed: DC4 — the drain's `skills/review/orchestrator-prompt.md` was in use by a
+        running drain; the repair is one clause there, on a non-scalar value under a kept
+        field. Held for the pin-bump batch: DC5, the floor block every child copies.
