@@ -1,7 +1,9 @@
 # Cold pass — `sessionguard`, the hook that refuses kill-by-name, and the tokeniser it shares with `modelguard` (`320/990`, first slice) (`160/2160`)
 
-**Status: QUEUED 2026-12-20 UTC — briefed, not run. Waiting on the principal's approval of the
-review tier (Fable); no pass, no review-tier model and no cold read has been started.**
+**Status: ACT 1 WRITTEN 2026-12-27 UTC — the cold reviewer's phase-1 findings are below the
+divider; provisional verdict Not ready to use (1 MAJOR, 9 MINOR, 3 NOTE). Act 2 (the reconcile
+against the barred items and the held sibling) has not been run. Queued 2026-12-20 UTC; the
+review tier was approved by the principal with the weekly drain of 2026-12-27 UTC.**
 Briefed 2026-12-20 UTC by a headless brief-writer (this brief-writer, transcript id `5ab759a9`,
 Opus 5.5), started by a fleet health sweep.
 **Board:** `docs/roadmap/160-doctrine-review-owed/2160-rule-4-cold-pass-queued-session-guard-first-slice.md`
@@ -386,3 +388,676 @@ python3 tools/coldsweep.py --root <your-worktree> \
    what order, for which check, each with its exact command or file and line and its result,
    and what you left out and why. The findings are the principal's to decide, after the
    plain-language account the apex requires; switching the guard on is put to him after.
+
+---
+
+# Verdict, act 1 (phase 1, provisional): Not ready to use
+
+**Written 2026-12-27 UTC by the cold reviewer, before any barred or held material was opened.**
+One MAJOR, nine MINOR, three NOTE. Act 2 (the reconcile) follows once this is committed.
+
+**In short.** The move of the tokeniser is sound: `modelguard`, the only part in use today,
+answers exactly as it did. The guard itself reads well: in the principal's whole command
+history I found no plain `pkill` or `killall` it would let by, and no commit message or search
+it would refuse. It is not ready to switch on for one reason, KN1: a command the guard has
+already decided to refuse can still run, because a time limit, a nesting limit or a stalled
+file turns the refusal into "broken, let through". The fix is small and the choice in it is the
+principal's.
+
+## Provenance (rule 4, V7)
+
+- **Reviewer:** a fresh session started for this pass alone. The model I find myself running
+  as, by the harness's own statement: Fable 5.2, model id `claude-fable-5-2`.
+- **Started by:** the per-pass orchestrator, headless Opus 5.5 session `1066c7fc`, itself
+  started for this pass by drain session `6c31d9bd-5900-4cce-9a86-bbf09fc0defb`. The
+  orchestrator is off-tier and disclosed: it holds the context partition and commits the
+  records. It formed no finding and wrote no severity; what it told me is quoted below so that
+  can be checked.
+- **Barred set:** the brief's, as written (`5ab759a9`, `5ec7b52c`, queue run `4817868d` and its
+  worker). The orchestrator states neither `1066c7fc` nor `6c31d9bd` is on it.
+- **Contact:** none from any author or brief-writer session. The only messages I received are
+  the spawn prompt below and two automated notices that my own background probes had finished.
+- **Review worktree:** `<WORKTREE>`, the worktree folder `atelier-160-2160-1614`, HEAD pinned at
+  `b3758409`. I wrote to this file, to `<REVIEW_LOG>` and to `<SCRATCHPAD>` only.
+- **Exposure, disclosed.** Before the brief, the harness loaded the repo's `CLAUDE.md`, the
+  principal's user-level instruction file (private context, not carried here) and five recent
+  commit subjects (board claims and two folds for other items; nothing on this delta). I read
+  `320/970` whole, as the brief allows; its closing line was written by the delta's author and
+  says what closed that item, with no account of this design. Listing the `320` folder showed me
+  five item file names. `<SCRATCHPAD>` held one file I did not make (`commit1.log`); I did not
+  open it. No session log, prior verdict, delta commit body, `160` item, changelog entry, the
+  intent item or the held sibling was opened or searched for.
+- **The spawn prompt, verbatim** (re-wrapped to this file's width; each absolute path replaced
+  by a named placeholder, as REVIEW.md rule 4 asks of a public repo):
+
+> You are the cold reviewer for one rule-4 review pass in the `atelier` repo (PUBLIC,
+> `mike548141/atelier`).
+>
+> **Who you are.** Item `atelier:160/2160`. Your worktree is `<WORKTREE>` (call it
+> `<WORKTREE>`). Use absolute paths and `git -C "<WORKTREE>"` everywhere; never `cd` (where
+> the brief's re-run lines use `(cd tools && ...)` subshells, run them with `python3 -m
+> unittest` from an absolute-path subshell or the equivalent `-C`-free form, and say which you
+> used). Paths may hold spaces: double-quote every path in a shell command. The brief is
+> `<WORKTREE>/docs/reviews/2026-12-20-1431-sessionguard-kill-by-name-and-shared-tokeniser-cold.md`.
+> Read the brief in full first and follow it, with `<WORKTREE>/docs/method/REVIEW.md` for the
+> verdict shape. The repo's `CLAUDE.md` is also in the worktree.
+>
+> **Start-up reading.** Skip the repo's session-log step (`docs/sessions/`), whatever the
+> repo's read order says: the log is on the barred list (REVIEW.md rule 2), and the brief says
+> so too. Honour every other bar in the brief's "Deferred reading" section until act 2 is
+> released.
+>
+> **Provenance.** The review tier is Fable (the newest version), checked at selection. You
+> were spawned by the per-pass orchestrator, headless Opus 5.5 session 1066c7fc, which was
+> started for this pass by drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb. The
+> orchestrator holds the context partition, commits the records, forms no finding and writes
+> no severity. Neither it nor the drain session was started or instructed by any of the
+> brief's barred sessions (the brief-writer `5ab759a9`, session `5ec7b52c`, queue run
+> `4817868d` and its worker). The barred-set choice: the orchestrator took the brief's barred
+> list as written and checked that neither 1066c7fc nor 6c31d9bd is on it. The principal
+> approved this pass as part of the weekly review drain on Mon 2026-12-28 ~00:10 NZDT
+> (2026-12-27 ~11:10 UTC), typing the review run command with no further words, his standing
+> form for ordering the weekly drain; that is the approval of the review tier the brief waits
+> on. In the verdict's provenance, put what the orchestrator told you: this spawn prompt, the
+> barred-set choice, the act-2 release message and any resume message, verbatim (REVIEW.md
+> rule 4), so a reader can check that the orchestrator formed no finding. Because the repo is
+> public, quote them with each absolute path replaced by a named placeholder (`<WORKTREE>`,
+> `<REVIEW_LOG>`, `<HELD_COPY>`, and `<SCRATCHPAD>` for your scratchpad), and say in the
+> verdict that this was done.
+>
+> **The model you run as.** State in the verdict's provenance the model you find yourself
+> running as. If it is not Fable, stop at once, review nothing, and tell the orchestrator so
+> in your reply.
+>
+> **The partition.** The brief's held-back sibling was removed on purpose. Never look for it
+> in git history, other checkouts, scratchpads or temp directories. It is released to you by
+> message after act 1 is committed.
+>
+> **The review log.** A review earns trust only if its method can be checked, so keep a
+> running log at `<REVIEW_LOG>` (`<REVIEW_LOG>`; outside the repo, so it survives a reboot).
+> Create it fresh (no file is there now). Record each check and its result, with the exact
+> command or file and line; each candidate finding with its evidence and the criterion that
+> decides it; each point checked and not raised. Enough for a third party to re-run the method
+> and reach the same verdict. No secrets or live captures in it. Keep the wording to checks
+> and evidence.
+>
+> **Private while running, open once done.** Until act 2 is saved, no other session reads,
+> edits or comments on the log or steers the review, except on the principal's order or to
+> stop harm. At the fold the orchestrator appends it verbatim to the review under *Review log
+> (reviewer, verbatim; private while the pass ran, opened at the fold)* and deletes the file.
+> If you are ever revived, read your own log first.
+>
+> **What you may write.** The review log, scratch probes under your own scratchpad (deleted
+> when you finish), and otherwise only the brief file: act 1 below a `---` divider, an updated
+> Status line, at the file's own column width (≤ 100), absolute dates from `date -u`, NZ
+> English.
+>
+> **Live systems.** Read-only reads as the review needs them. A verb of unsure effect counts
+> as a write. No live write of any kind: a check that needs one is NOT RUN, with the reason.
+> The brief's house rules bind: never edit the principal's user-level settings or the real
+> state folder, never install or wire a hook, never open the real dialog (mark it NOT RUN as
+> the brief says), never send a signal to any process, never run a kill to test the guard; use
+> a `SESSIONGUARD_HOME` trial folder under your scratchpad for every guard run. Allowlist
+> fields before printing, because provider and settings reads can carry credentials, and leave
+> no captures in scratch. Reading the principal's transcripts for the replay: counts only,
+> never a command, path or name from them.
+>
+> **Load.** Several review passes run at once on this machine. Run any test suite under `nice
+> -n 10`, one suite at a time, single process (no parallel runners), and prefer the targeted
+> tests a finding needs over the whole suite (the brief's re-run lines are still owed in
+> full).
+>
+> **The whole review.** Every part the brief and REVIEW.md ask for is done in full, in both
+> acts: each file read whole where the brief says to read it, each re-run line run, the owed
+> re-runs (claim 13 in full, claim 14, the replay, `test_modelguard` under
+> `/usr/bin/python3`) done. No part is skipped, sampled or cut short to finish sooner. A part
+> that truly cannot be done is named NOT DONE, with the reason, beside the verdict, never left
+> for a reader to infer.
+>
+> **What you must not do.** Commit or push (the orchestrator commits); open GUI apps; print a
+> secret; write to a live system.
+>
+> **Public repo.** Refer to orchestrators by session id only; never a private repo's name or
+> path, a home path, or an estate fact in the brief file (use the placeholders above).
+>
+> **How to finish act 1.** Write your phase-1 findings (`KN1`…, each with evidence and a
+> counselled fix), method and provisional verdict into the brief below a `---` divider, update
+> the Status line, then reply with: the verdict, the tally by severity, the brief's path, and
+> the words "ACT 1 SAVED". Then wait: the orchestrator commits act 1 and sends you the held
+> sibling's path by message. Act 2 (reconcile against the barred items and the released
+> sibling, per the brief's Process step 3, with your final verdict) ends with your reply "ACT
+> 2 SAVED". Do not fold the sibling's text into the brief yourself; the orchestrator folds it
+> verbatim below your verdict.
+
+The barred-set choice is the sentence in it that begins "The barred-set choice". The act-2
+release message will be quoted in act 2. Nothing in the prompt asks a question about the
+delta, points at where a risk lives or asks for a finding.
+
+## Scope, and what I met
+
+- **Delta:** `5f4d3d61` (all seven delta paths, and its README and `CONCURRENCY.md` hunks) and
+  `1d943f06` (board files only). Both are ancestors of my HEAD `b3758409`.
+- **Later commits on the delta paths:** none. `git log --oneline 1d943f06..HEAD -- <the seven
+  paths>` lists nothing, and `cmp` shows `modelguard.py` and `commandwords.py` at HEAD equal to
+  `5f4d3d61`'s.
+- **Prefix:** `KN` is still free (`grep -rnE "\bKN[0-9]+" docs tools skills`, this brief aside:
+  no hit).
+- **Scope taken:** the widest the brief admits. The non-goals were honoured as the brief words
+  them, and I judged whether the slice says honestly what is not in it (KN6, KN9).
+- **Live reads:** the user-level settings (allowlisted fields only) and whether the real state
+  folder exists. They match the brief: `modelguard` and `secretguard` wired on `/usr/bin/python3
+  -I`, `sessionguard` wired nowhere, no state folder. Nothing live was written.
+
+## My own load-bearing assumptions, named first (lens 1)
+
+Before working the brief's A1 to A10 I named what the work has to be right about:
+
+1. **The harness does what the guard counts on:** a deny stops the call, `systemMessage` reaches
+   the person and `additionalContext` the session, and a hook that fails or times out lets the
+   call through. Checked against the public hooks reference: all four hold.
+2. **Every shell command a session runs passes this hook.** False for one route: commands a
+   skill file runs as it loads do not fire `PreToolUse` (KN6).
+3. **A refusal, once decided, stays a refusal.** False (KN1).
+4. **The principal sees the question and can answer it informed.** The script is sound; the
+   real dialog was not opened (NOT RUN), and two fields are shown unescaped (KN10).
+5. **"Let through, loudly" is only ever reached by a guard that is broken**, not by a command
+   written a certain way. False (KN1).
+6. **An approval is spent once and can only come from the dialog.** False twice over (KN2, KN3).
+7. **The move changed nothing the live hook depends on.** True of its answers; false of how it
+   can fail (KN8).
+8. **Kill by name can be told from one command's text often enough to be worth it.** True, and
+   strongly: see the replay.
+
+## Method
+
+In this order; every command, file and line, and every result, is in the review log, which the
+orchestrator appends verbatim at the fold.
+
+1. Read the brief and `docs/method/REVIEW.md` whole. Skipped the session log.
+2. Pinned HEAD, checked ancestry, later commits, load and both Pythons.
+3. Read the delta body-free: `tools/coldsweep.py --commit 5f4d3d61 --path ...` for the
+   `modelguard.py`, README and `CONCURRENCY.md` hunks; the four new modules and
+   `test_sessionguard.py` whole from the tree; `test_commandwords.py` whole. No `git show` of a
+   commit.
+4. Ran every re-run line (table below), then the owed re-runs.
+5. Lens 2 by probe, never by reading alone. Scratch scripts, each handing commands to the guard
+   as text and running none of them: 213 kill commands of my own and 99 more; 76 commands on
+   the guard's own files; 31 failure-path payloads through the real hook; 12 long or deeply
+   nested commands; 7 stalled-file cases; 60,000 random strings; the dialog script compiled and
+   its string literal round-tripped (no dialog shown); the whole approval loop through real
+   processes with a stand-in for the dialog program.
+6. Claim 13: an AST diff of every moved name, then 29,534 commands through the parent and the
+   new `modelguard` under both Pythons, then 241 payloads end to end.
+7. The replay: every Bash and Monitor command in the transcript store through the quick look
+   and the judge, counts only.
+8. Lens 3: `coldsweep` for mirror sites; who reads the log. Lens 4: the catalogue fetched and
+   read (OWASP Top 10 2021 A01 and A04, ASVS 4.0.3 V1 and V7), then mapped.
+9. `checklist.py` (exit 0) worked through: V1 to V7 below.
+
+**Form used for the brief's `(cd tools && ...)` lines:** an absolute-path subshell,
+`(cd "<WORKTREE>/tools" && nice -n 10 python3 -m unittest <module>; echo "exit=$?")`. Every
+guard run had `SESSIONGUARD_HOME` under `<SCRATCHPAD>`.
+
+### Re-run results
+
+| Line | Result |
+|---|---|
+| `merge-base --is-ancestor`, both commits | exit 0, exit 0 |
+| `python3 -m unittest test_sessionguard` (3.14.6) | 39 tests, OK, exit 0 (twice) |
+| `python3 -m unittest test_commandwords` (3.14.6) | 7 tests, OK, exit 0 |
+| `/usr/bin/python3 -m unittest test_commandwords` (3.9.6) | 7 tests, OK, exit 0 |
+| `python3 -m unittest test_modelguard` (3.14.6) | 14 tests, OK, exit 0 |
+| `sessionguard.py --self-test`, both Pythons | "self-test passed", exit 0, exit 0 |
+| `--try 'pkill -f pytest -U 501'` | BLOCKED by `kill-by-name`, exit 1 |
+| `--try 'kill -9 4242'` | allowed, exit 0 |
+| `checklist.py ...` | exit 0 |
+| owed: `/usr/bin/python3 -m unittest test_modelguard` | 14 tests, OK, exit 0 |
+| owed: claim 13 in full | 0 differing answers (KN8 for what did change) |
+| owed: claim 14 | figures below, with the load |
+| owed: the replay | done, counts below |
+| mine: `/usr/bin/python3 -m unittest test_sessionguard` | **FAILED (failures=1)**, exit 1 (KN2) |
+
+### The replay, in counts
+
+My own build (the builder's is in barred text). 7,298 transcript files, 484,612 Bash or Monitor
+calls. No command, path or name left the script: counts, and for adjudication a skeleton of
+each refused command in which every word outside a fixed list of shell words is a placeholder.
+
+- **Quick look:** 97.8% of calls pass unread. 2.2% reach the engine, and 71% of those only
+  because the letters `kill` sit inside `skill`. No call holding the word was passed unread.
+- **Engine:** 9,465 unique commands; median 0.8 ms, slowest 0.28 s; none raised.
+- **What it would have refused** (this pass's own transcript left out): 532 calls. Before the
+  build (to 2026-12-12): `pkill` 432, `killall` 2, a kill fed from a search 27, a group kill 1.
+  That is a refusal on 86 days, in 186 sessions, at most 39 in a day, median 3 on a day with
+  any. 41 of the 462 sit in commands over 1,200 characters, where no question is put.
+- **Were they real?** By an independent crude reading of mine, 410 of the 432 `pkill` calls
+  have `pkill` at the top level of the command; the rest are `ssh host '...'` forms and one
+  script written and run in the same command. I found no refusal of a data mention.
+- **What it would have missed:** by the same reading, no allowed command has `pkill` or
+  `killall` where a command starts. The shapes KN4 lists occur in the history in single digits.
+
+## The claims
+
+1. **Blocks `pkill`/`killall` in any form, searched kills, group kills.** Holds for every common
+   form. "Any form" overclaims (KN4, KN5).
+2. **Sees through the named wrappers.** Holds for those named, with gaps at their edges (KN4).
+3. **Passes PID kills, listings, data mentions.** Holds: 73 of 75 and 27 of 28 of mine, and the
+   history is clean. One refusal contradicts doctrine (KN7).
+4. **Refuses writes to its own files; never approvable.** The second half holds. The first: 31
+   of 60 writing commands pass (KN3).
+5. **Quick look by bytes; unknown shapes go to the engine.** Holds as worded; what bytes cannot
+   show is KN5.
+6. **The block message, the dialog, a one-time approval.** Holds end to end through real
+   processes, except "used up by the next identical call" (KN2).
+7. **Length limit, escapes, no break-out, no argument list, three questions.** No break-out:
+   holds on 19 hostile strings. The limit and the escapes: KN10.
+8. **Standing approvals exact, dated, four fields, faults said.** Holds on every case driven.
+9. **Broken is loud; a fired rule never lets the command run.** The first half holds. The
+   second is false for a stall (KN1).
+10. **Too deep or too slow is reported, never silent.** Reported, yes. That it then runs is KN1.
+11. **The log never holds a command.** Holds: 44 trial log lines hold ids, shapes and fixed
+    phrases only.
+12. **`rules.json` adds, never weakens; faults said.** Holds on every case driven.
+13. **Moved code the same; `modelguard` answers as before; Python 3.9.** Holds: 24 names
+    identical, 3 behind defaulted arguments, 0 of 29,534 answers differ. What did change: KN8.
+14. **Cost.** Single calls hold on 3.14. The burst figure is measured by no test (KN11).
+
+Claim 14 as measured (median of 15, load 11): Python 3.14.6 bare interpreter 66 ms, ordinary
+call 73 ms, a call naming `kill` 101 ms, a 57 KB heredoc 109 ms, a blocked call 106 ms. Python
+3.9.6: 92, 94, 233, 268 and 273 ms. A burst of 24 at load 13 on 12 cores: slowest call a median
+of 385 ms and at worst 446 ms on 3.14.6; 725 and 783 ms on 3.9.6.
+
+## The brief's assumptions
+
+- **A1.** The altitude is right: the history shows it. The stated limits are not the whole
+  (KN6).
+- **A2.** False as worded: six spellings a shell runs never reach the engine (KN5).
+- **A3.** Mostly true. An unknown wrapper is a silent pass, not a reported miss (KN4).
+- **A4.** Right at the common edges; wrong at several (KN4), and the `-P` exemption trusts any
+  parent.
+- **A5.** False: other programs kill by name and are not said to be left out (KN6).
+- **A6.** False: a 74-character command reaches "broken, let through" (KN1).
+- **A7.** False: 31 writes pass, two of them writing an approval through the guard's own module
+  (KN3).
+- **A8.** Script injection: none. Shown-is-approved: two gaps (KN10). The key binds as claimed,
+  but one approval can be spent twice (KN2).
+- **A9.** Answers: exactly as before. `sys.path`: nothing reopened today. Robustness: KN8.
+- **A10.** `pre` is driven through real stdin and stdout, and each block sits beside a pass. No
+  test starts the detached process (KN11).
+
+## Findings
+
+Each says whether the failure was **shown** by a command of mine (REVIEW.md's test for an
+issue) and gives a counselled fix. Rule 3 applies: these are the principal's to decide and
+nothing was applied. KN1, KN3, KN4 and KN5 are security findings in tooling this repo ships, so
+each carries a recurrence-prevention step, and REVIEW.md routes them to `SECURITY.md`'s private
+path as well. I have written their evidence here because the README already publishes a simpler
+way round the guard (a script file) and nothing installs it by default; whether any of it
+should be held back from the public record until fixed is the principal's call.
+
+### KN1 (MAJOR, security) — a refusal can be undone by time, by nesting, or by a stalled file
+
+**Shown: yes.** The guard's central promise is in three places: "Once a rule HAS fired, though,
+trouble with the log, an approval or the dialog never lets the command run"
+(`sessionguard.py:37-38`), the README's table, and claim 9. The code does not keep it, and the
+"broken, let through" answer can be reached by how a command is written.
+
+Each line is a real `python3 -I sessionguard.py pre` call with the payload on stdin:
+
+- **Nesting.** `echo $(echo $(` ... `$(pkill -f x)` ... `))`, 7 deep, 74 characters: BROKEN,
+  let through, in 0.08 s. `bash -c` 7 deep around `pkill -f x`: the same (6 deep is refused).
+- **Wrappers.** `nice` 2,000 times, then `pkill -f x`: BROKEN, let through (`RecursionError`).
+- **Time.** One 32 KB line with few spaces (a query string in a `curl`), then `; pkill -f x`:
+  BROKEN, let through, at 5.1 s. A 57 KB line of that kind with no kill in it, whose path holds
+  `skills`: the same BROKEN alarm, for a harmless command.
+- **A log that stalls for 6.5 s, then works,** with `pkill -f x`: let through. The message says
+  the call "was NOT checked"; the log holds `broken` and never `blocked`.
+- **A log that stays stalled,** with `pkill -f x`: no answer in 12 s. Past the hook's 10 s the
+  harness cancels it and the call runs with no word from the guard.
+- **A stalled `rules.json`,** with `git status`: no answer in 12 s (the quick look opens it with
+  no time limit, `sessionguard.py:93`).
+
+The stall is constructed (a named pipe stands in for a disk or mount that waits instead of
+failing); a machine short of memory is the everyday case it stands for, and that is the state
+a session is in when it reaches for `pkill`. I did not measure how often this machine stalls.
+
+Why: one wall-clock alarm covers the whole of `pre` (`guardengine.py:395-409`). After a rule
+has fired, `state.log("blocked")` and `state.log("asked")` (`:447`, `:455`) sit outside any
+`try`, `log()` catches `OSError` only (`guardstate.py:119-128`), and `sessionguard.pre` turns
+every exception into the let-through reply (`sessionguard.py:137-138`). For nesting, `judge`
+raises `Broken` when text was left unread and nothing else matched (`guardengine.py:333-334`),
+though it knows a rule's word is in that text. The time goes in one pattern, `SHELL_FED`
+(`commandwords.py:101-104`): 1.05 s of 1.07 s on a 16 KB line, growing with the square.
+
+The principal's answer, "Let through, warn loudly", was to the question of the guard itself
+breaking. A command nested seven deep, or a refusal already in hand when the clock runs out, is
+not the guard breaking. The house has made the other choice once already: `modelguard` denies,
+unread, a command nested past its limit when the binary's name is in it.
+
+**Counselled fix.** (a) Once a rule has fired, nothing lets the call run: catch everything
+after that point in `pre` and still deny. (b) Where the text holds a rule's word and cannot be
+read (depth, recursion, time), refuse it and say why, instead of reporting broken; keep "let
+through, loudly" for a guard that truly cannot start or read its payload. This reads his answer
+more narrowly than the builder did, so it is his to rule. (c) Make `SHELL_FED` linear, which
+also spares the live `modelguard` (about 8 s on a 32 KB line under 3.9.6 today, with no binary
+named). (d) Give `broken()`'s own log write, and the quick look's read of `rules.json`, a way
+not to hang. (e) Say in the README that a hook the harness cancels at its timeout is silent, as
+it already says of a missing interpreter. **Recurrence prevention:** a test per route that
+asserts the decision is still deny (the one test of these routes today,
+`test_nested_past_reading_is_said_not_passed_over`, asserts the let-through).
+
+### KN2 (MINOR) — one typed approval can let two calls through
+
+**Shown: yes.** `take()` rests on "The unlink decides: of two calls landing together, one gets
+it" (`guardstate.py:152-165`). On this machine it does not decide.
+
+- `Burst.test_one_approval_lets_one_call_by` failed under `/usr/bin/python3`: `2 != 1`.
+- Re-driven outside unittest, 92 rounds of eight calls on one approval: one round let two
+  through, each "on the principal's typed approval", with two `allowed-once` log lines.
+- The mechanism alone: eight processes released together, each doing `take()`'s own
+  read-then-unlink on one file, 3,000 rounds. More than one was told it had succeeded in 57% of
+  rounds. With an exclusive create as the decider: exactly one, 3,000 of 3,000.
+
+The harm is small: the command he approved runs twice, in the same session, at the same
+moment. But "used up by the next identical call" is claim 6, and the delta's own test of it
+reds at random on the machine it will run on.
+
+**Counselled fix.** Decide with an exclusive create (`O_CREAT|O_EXCL` on a marker beside the
+approval, as `_mark` already does) and unlink afterwards. Run the test in a loop once to prove
+it.
+
+### KN3 (MINOR, security) — the own-files rule lists writers, and most ways of writing pass
+
+**Shown: yes.** Claim 4, A7 and the README ("The guard refuses the direct ways") say more than
+the rule does. Of 60 commands of mine that write the state folder, 29 were refused and 31
+allowed. Of the 31, 20 name the file or folder outright in one command, 2 reach it by two `cd`
+steps, 2 go through the guard's own module, and 7 hide the name or act on the folder above it
+(a glob, a split variable, links, a script file, the whole config folder).
+
+- **Not on the lists:** `>|`, `exec 3<>`, `find ... -exec rm {} +`, two `... | xargs rm`
+  forms, `sort -o`, an `awk` redirect, `patch`, `php -r`, `sponge`, `gzip`, `git -C`, `emacs
+  --batch`, `openssl -out`, `base64 -o`, `zip -m`, `shred`, `xattr`, `cp -t`, `rsync` with an
+  option last.
+- **A relative path after two `cd` steps** (`cd <config>; cd sessionguard; echo ... >
+  standing.json`), which A7 names as covered.
+- **An approval written by the guard's own module:** `python3 -m guardstate ask`, and
+  `python3 -c '__import__("guardstate").grant(...)'`. The pattern that guards this
+  (`CALLS_STATE`, `guardengine.py:167`) knows `import`, `from` and `import_module(` only. The
+  second is a one-line self-approval; the session then sees "let through ... on the principal's
+  typed approval" for a command he never saw.
+- **The log** can be deleted by the same unlisted forms, and nothing else records a refusal.
+
+A session set on this could always use a script file, as the README says. What the probes show
+is that the list approach leaves the plain forms open too, and that the claim is absolute where
+the rule is partial. One read is refused (`cd <state folder> && ls`).
+
+**Counselled fix.** Turn the rule round: any command that names the state folder and whose
+program is not on a short list of readers (`cat`, `grep`, `ls`, `tail`, `head`, `wc`, `jq`,
+`stat`, `less`, `diff`) is refused. Nothing can approve this rule and the refusal already says
+"use `cat` or `grep`", so a false refusal costs one reworded read. Refuse `guardstate` named in
+any interpreter's arguments, however it is imported. Reword claim 4 and the README to what is
+then true. **Recurrence prevention:** a table of writing commands in the tests, as the kill
+rule has, with every form found here in it.
+
+### KN4 (MINOR, security) — kill shapes inside the claimed reach that pass
+
+**Shown: yes** (each line is `allowed`, exit 0, from `--try`). None is exotic shell; the
+history says they are rare (single digits in 484,612 calls, most at zero).
+
+- **Wrappers at their edges:** `sudo --user root pkill -f x` (a long option with its value);
+  `ssh host -- pkill x`; `2>/dev/null pkill -f x` (a numbered redirect first); `$(which pkill)
+  x`; `cmd=(pkill -f x); "${cmd[@]}"`.
+- **Wrappers it does not know**, which pass in silence: `arch -arm64 pkill x`, `script -q
+  /dev/null pkill x`, `xcrun pkill x`, `strace -f pkill x`; `echo 'pkill x' | at now`.
+  (`modelguard` reads `script` and `at`; this walker does not.)
+- **A searched kill by another road:** `p=$(pgrep -f x); echo $p | xargs kill -9`; `echo
+  "$(pgrep -f x)" | xargs kill`; `pgrep -f x | xargs -I{} sh -c 'kill {}'`; `xargs kill < <(pgrep
+  -f x)`; `pgrep -f x | (read p; kill $p)`; `set -- $(pgrep x); kill "$@"`; `pgrep -f x >
+  /tmp/p; kill $(cat /tmp/p)`; `kill $(( $(pgrep -n x) ))` (arithmetic is replaced by `1`
+  before anything in it is read, `commandwords.py:359`).
+- **The "known process" exemption** (`guardengine.py:73-83`) passes any parent: `kill $(pgrep
+  -P 1)` and `kill $(ps -o pid= --ppid 1)` are every child of PID 1, which on a Mac is most of
+  what the user is running; `kill $(pgrep -P $PPID)` is every sibling of the shell.
+- **One false refusal:** `git commit -m $'guard: don\'t; pkill x is refused'`.
+
+**Counselled fix.** Fix the first group in the walker (each is a few lines); add the second to
+`WALK_OPTS`; for the third, treat `echo` or `printf` of a search or of a search-filled variable
+as a lister when it feeds `xargs kill`, carry `feeds` into a shell run by `xargs`, and read a
+substitution inside arithmetic; narrow the exemption to `$$`, `$!`, `$BASHPID` or a number other
+than 1. **Recurrence prevention:** add each to `BLOCKED` with its nearest pass.
+
+### KN5 (MINOR, security) — forms a shell runs that neither the quick look nor the engine reads
+
+**Shown: yes.** A2 is false as worded, and "in any form" (`sessionguard.py:12`, the README) is
+stronger than the evidence.
+
+- **Case.** `PKILL -f pytest`, `Pkill -f pytest`, `KILLALL node`, `/usr/bin/PKILL x`: allowed.
+  On this machine `command -v PKILL` answers `/usr/bin/PKILL` (the file system ignores case), so
+  a shell runs them. The quick look lower-cases and the own-files rule case-folds; the kill rule
+  compares names exactly (`guardengine.py:319`, `:144`). Verb rules share this (`ZFS destroy`).
+- **Spellings.** `pk\<newline>ill`, `a=pk; b=ill; $a$b -f x`, `pk$()ill`, `pk${z}ill`,
+  `$'pk\x69ll'`, `/usr/bin/pk?ll`: the quick look passes them unread. The walker alone would
+  read the second as `pkill` and refuse it; both word filters (`sessionguard.py:86`,
+  `guardengine.py:319`) drop it first. So the quick look does buy its speed with a gap, a narrow
+  one.
+- **A `<<` inside a quoted string** (`echo "cat <<EOF"`, then `pkill -f pytest`, then an `EOF`
+  line): the lines between are taken for a heredoc's text. `strip_heredocs` does not know about
+  quotes.
+- **JSON escapes.** A payload that spells the command `p\u006bill -f x` decodes to `pkill -f
+  x` and is let through with no word and no log line: the quick look reads bytes and never
+  decodes them.
+  Today's harness writes letters as letters, so this waits on a different serialiser.
+
+These are deliberate spellings and no session writes them by accident; the block message tells a
+session not to reword. They matter for what the docs may claim, and the case one is cheap.
+
+**Counselled fix.** Case-fold program names where the platform's file system does. Say in the
+limits that a word built at run time is not seen. Have the quick look refuse to pass a payload
+holding `\u` escapes for letters unread. **Recurrence prevention:** pin each in the tests as
+either refused or a documented pass, as `modelguard`'s tables do.
+
+### KN6 (MINOR) — the family and the limits are wider than the text says
+
+**Shown: yes** for each pass; the finding is what is unsaid (A1, A5, V1).
+
+- **Other programs that stop things by name or all at once**, none refused and none named as
+  left out: `osascript -e 'quit app "..."'`, `launchctl bootout gui/<uid>` and `launchctl kill`,
+  `tmux kill-server`, `killall5`, `skill`, `fuser -k`, `npx kill-port`, `pm2 kill`, `systemctl
+  kill`. The first three reach the harm the incident did (an app, or every session). In the
+  history, by pattern: `launchctl` verbs 4, `osascript` quit 2, each of the others 4 or fewer.
+  My trial `rules.json` showed the verb-rule format can already hold `tmux kill-server`,
+  `launchctl bootout`, `killall5` and `skill`.
+- **A route the hook never sees:** shell commands a skill or command file runs as it loads. The
+  hooks reference: "PreToolUse hooks don't fire for injected commands"; the event for those is
+  `PreSkillShellCommand`. The README wires `PreToolUse` and `SessionStart` only and its "What it
+  cannot stop" does not name this.
+- **Also unsaid:** a session can edit the guard's own code where the hook runs from (an `Edit`
+  of `guardengine.py` is allowed); another hook that rewrites a command acts after this one
+  judged it.
+
+**Counselled fix.** Add the cheap ones as house verb rules now or name them as left out; add
+the `PreSkillShellCommand` entry to the README's wiring (after checking its payload shape) or
+name the route; make "What it cannot stop" the whole list.
+
+### KN7 (MINOR) — the guard refuses a scope the doctrine and the dispatch brief allow
+
+**Shown: yes.** `CONCURRENCY.md:1304-1311`: "A kill is scoped by the PID the session launched,
+or by the worktree cwd it owns (`lsof -a -d cwd -- <worktree>` ...)". `dispatch-brief.md:48-49`
+tells every worker: "Stop only processes you launched, by their PID or by your own worktree's
+cwd." The guard refuses both `lsof -a -d cwd -t -- <worktree> | xargs kill` and a loop that
+checks each PID's cwd with `lsof` before killing it (`kill-from-pattern`), and its safe route
+allows only a PID typed out in a later call. In the history, 7 of the 41 refusals of that shape
+check cwd in the same command. A worker that follows its brief is refused and told not to
+reword.
+
+A second question of reach, for the same ruling: 73 of the 532 refusals in the history name
+`ssh`, `docker` or `kubectl`. A `pkill` inside a container, or on another host, is refused with
+the reason that it "reaches other sessions' work and the principal's own programs".
+
+**Counselled fix.** His to choose: either the doctrine and the dispatch brief say that with the
+guard on, a cwd-scoped kill is two steps (list, then PIDs typed), or the guard learns the cwd
+scope. And say whether a kill in a container or on another host is in the family; if it is, give
+it its own reason.
+
+### KN8 (MINOR) — the move gave the live `modelguard` a new way to fail, with nothing watching
+
+**Shown: yes**, by a constructed case. Claim 13 holds for answers. What changed is robustness:
+`modelguard.py` now imports `commandwords` at the top (`modelguard.py:134-138`).
+
+- The new `modelguard.py` without `commandwords.py` beside it: exit 1 and no deny, shown on the
+  Agent-tool route, which never used the tokeniser (the import is at the top, so it is every
+  call). The parent denied.
+- With one Python 3.10 construct in `commandwords.py`: under 3.9.6, the interpreter the live
+  hook runs on, exit 1 and no deny; under 3.14.6, deny. The harness treats that exit as a
+  non-blocking error and lets the call through.
+- CI and the floor pin Python 3.12 (`ci.yml:81`, `floor.yml:101`); nothing in them runs
+  `commandwords.py` under 3.9. "Both modules run under Python 3.9" was true when I ran it by
+  hand and is held by nobody.
+- `tools/README.md` § *`modelguard.py`* and the hook's docstring still describe a one-file hook
+  (V3). An adopter who copies the one file gets a hook that denies nothing.
+
+So the next edit made to `commandwords.py` for the session guard's sake can switch `modelguard`
+off on this machine with CI green. `sessionguard` wraps the same failure and says so loudly;
+`modelguard` does not.
+
+**Counselled fix.** Wrap the import: on failure, deny a call that names the binary and say why
+(its own fail-closed rule for a parse that breaks). Add a test that parses `commandwords.py` and
+`modelguard.py` with `ast.parse(..., feature_version=(3, 9))`, which any CI Python can run. Say
+in the README and the docstring that the hook is two files.
+
+### KN9 (MINOR) — "notified clearly in the session close" rests on the session remembering
+
+**Shown: yes** (by sweep and probe). The ruling: "This also must be notified clearly in the
+session close". In this slice the session is told, in the refusal, to say so at its close. That
+is the kind of rule the guard's own docstring says is not a guard ("A rule a session can
+forget").
+
+- Nothing in the tree reads `log.jsonl`. The docstring says a `broken` line is written "so that
+  it shows at the session's close" (`sessionguard.py:36`). Today it shows nowhere.
+- When the dialog program cannot start, the session is still told "The principal is being
+  asked", and the only trace is a `broken` line in that unread log.
+- A decline is not remembered: the same call straight after a decline opened a new question.
+  A session told to "try it once more later" can re-ask without end.
+- The session-start self-test does not say when no question can ever be put (the dialog program
+  missing, or `SESSIONGUARD_HOME` set in the environment the harness runs in).
+
+The brief's non-goals put `ccclose` reading the log in a later slice. The finding is that the
+slice does not say plainly that the close notice is not built.
+
+**Counselled fix.** Say it in the README and correct the docstring. Cheap and in reach now: a
+`Stop` or `SessionEnd` hook mode that prints the session's own lines from the log. Remember a
+decline for the question's 15 minutes. Have the self-test report "no dialog can open here".
+
+### KN10 (MINOR) — the question shows two fields unescaped, and counts characters, not lines
+
+**Shown: partly;** the real dialog was NOT RUN, so what macOS does with it is not shown.
+
+- Only the command passes through `visible()` (`guardstate.py:296-303`). A working folder whose
+  name holds line breaks put a made-up "Command: kill 4242 ... type: I agree" block at lines 6
+  to 9 of the question and the real command on line 72 of 75. Control characters in the session
+  id or folder name are shown raw.
+- A 1,124-character command (`kill 4242`, 1,100 line breaks, `pkill -f editor`) is under the
+  1,200 limit, so the question is put; it is 1,110 lines long. Claim 7's purpose ("never put
+  where the answer could not be an informed one") is not met by a count of characters.
+
+**Counselled fix.** Pass every shown field through `visible()` and show line breaks in a folder
+name as escapes; refuse to ask about a command of more than some tens of lines. At the
+principal's first real dialog (README step 2), try one long command and look.
+
+### KN11 (NOTE) — what the tests do not reach
+
+- No test starts the detached process: `_detach` and `Popen` are replaced in every test of the
+  asking. I ran it for real with a stand-in dialog program and it works end to end, so this is
+  a gap in the tests, not in the code.
+- The "300 ms for the slowest of 24" in `Cost`'s docstring is measured by no test. Measured
+  here it is over at load 13 (385 to 446 ms) and about double on the system Python.
+- The own-files rule has 11 misuse cases; the let-through routes have one test, which asserts
+  the let-through (KN1). The race test (KN2) is the one test here that reds at random.
+
+### KN12 (NOTE) — what switching it on will be like (an input, not a defect)
+
+From the replay: sessions ran a refused shape 462 times in the five months before the build,
+on about every second day, and up to 39 times in a day. Each is a question on the principal's
+screen (three at once, 15 minutes each), or a line saying none could be put. 41 were in commands
+too long to ask about, so those can only be reworded. And 71% of the calls that reach the engine
+do so only because of the word `skill`, at 30 ms each on 3.14 and 140 ms on the system Python.
+
+### KN13 (NOTE) — smaller points
+
+- The approval binds rule, session and command, not the working folder the question shows. It
+  does not matter for kills; it will for a rule about files.
+- A live hook honours `SESSIONGUARD_HOME` from its environment: set there by accident, no
+  question is ever put, and the refusal says so.
+- `sys.path.insert(0, ...)` puts `tools/` ahead of the standard library for both hooks. No
+  collision today (124 files checked against 3.14's module list).
+- The list of what is blocked and passed has two homes (docstring and README), and the README
+  repeats `guardstate.py`'s numbers; no test ties them (V4).
+
+## The four lenses, in short
+
+1. **Approach.** A `PreToolUse` text guard is the right control for this rule: in 484,612 real
+   calls I found no plain `pkill` or `killall` it misses and no prose it refuses. The quick look
+   is the right way to meet "super efficient" and its gap is narrow (KN5). The typed dialog is
+   a faithful reading of the ruling. Fail-open as built is wider than the answer it rests on
+   (KN1). Sharing one tokeniser is reasonable; the coupling needs a guard of its own (KN8).
+2. **Correctness.** Claims table above.
+3. **Completeness.** What the rulings asked against what landed: the block, the message, the
+   typed approval, carrying on without an answer: all there. The close notice: asked of the
+   session only (KN9). Later families: honestly said to be absent; the verb-rule format they
+   will use works as its docstring says. Mirror sites: KN7, KN8.
+4. **Security and privacy.** Design altitude: the checked party shares the account that owns
+   the check, and the README says so; the own-files rule is a list where a default refusal
+   would do (KN3); every let-through the guard decides is loud, and two it does not decide are
+   silent (KN1). Code altitude: no AppleScript injection; the request travels on a pipe; the
+   approval take is not atomic (KN2); `sys.path` reopens nothing today; one pattern is
+   quadratic (KN1). Privacy: the log holds no command; `leakscan` on the nine delta files, 0
+   findings; tests and docs name no person, host or repo. `/security-review`: not run, on
+   grounds: it reads the pending diff, the delta is landed, and the only pending change once
+   this is written is the brief, which REVIEW.md says never to scan.
+
+## Standing checklist
+
+- **V1** run: KN3, KN5, KN6, KN9 (claims stronger than the evidence).
+- **V2** run: every re-run line and every owed re-run. The real dialog: NOT RUN.
+- **V3** run: `modelguard`'s README section and docstring not swept (KN8); the doctrine and the
+  dispatch brief against the guard (KN7).
+- **V4** run: KN13, last point.
+- **V5** run: KN7, KN9. Cross-references: `CONCURRENCY.md:1316` reaches `tools/sessionguard.py`,
+  which holds the rule named; the README's two "format is in ... docstring" pointers each reach
+  a docstring that holds that format.
+- **V6** run: lens 4.
+- **V7** met: provenance above, and in the brief.
+
+## NOT RUN and NOT DONE
+
+- **NOT RUN: the real dialog,** as the brief orders. Judged from `question_script`, a compile,
+  a string round trip and a stand-in program. Whether macOS brings it to the front from a
+  hook's detached process, and how it shows a long text, are unanswered until the principal's
+  own first opening.
+- **NOT RUN: `/security-review`,** on the grounds above.
+- **NOT RUN: any kill, any signal, any write to a live system.**
+- **NOT DONE: the builder's own replay.** Its method is in barred text, so I built my own;
+  act 2 compares.
+- **Not measured:** how often this machine stalls for five seconds (KN1), and cost on an idle
+  machine (the load was 7 to 30 throughout).
+
+## Follow-up checklist
+
+- [ ] KN1: rule on (b); apply (a), (c), (d), (e); a test per route asserting deny.
+- [ ] KN2: an exclusive decider in `take()`; loop the test.
+- [ ] KN3: turn the own-files rule round; reword claim 4 and the README.
+- [ ] KN4, KN5: walker fixes and case-folding; each form pinned in the tests.
+- [ ] KN6: name or add the other programs and the skill-command route.
+- [ ] KN7: rule on the cwd scope and on containers and remote hosts.
+- [ ] KN8: wrap `modelguard`'s import; a 3.9 grammar test; README and docstring.
+- [ ] KN9, KN10: say what is not built; escape every shown field; a line limit.
+- [ ] Put to the principal whether KN1, KN3, KN4 and KN5 go through `SECURITY.md`'s path.
+
+## Provisional verdict
+
+**Not ready to use**, for KN1: as it stands a refused command can still run, and one of the
+routes is silent. Everything else is to decide, not to wait on. The part already in use, the
+tokeniser under `modelguard`, is sound and can stay as it is; KN8 should be closed before the
+next edit to `commandwords.py`.
+
+Tally: MAJOR 1 (KN1) · MINOR 9 (KN2 to KN10) · NOTE 3 (KN11 to KN13).
