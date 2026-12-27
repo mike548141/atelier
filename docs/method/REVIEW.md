@@ -337,18 +337,19 @@ the REACH case showed fresh context alone doesn't deliver it.
 principal's ruling, 2026-07-21). The reviewer's scope is the widest the work
 admits: the intent or idea that drives it, the decisions and assumptions that
 went into it, the design, the documentation, the code, the test code — a wrong
-test verifies nothing, so tests are reviewable on the same footing as the code
-they exercise — and its real-world behaviour, exercised live where doing so is
-possible and re-run from the work's own claims where it is not; a claim that
-live exercise is impossible states its grounds, the same discharge shape as
-every other (see *Re-run every "live-proven" claim* below). The brief's
-**non-goals are the only legitimate narrowing — and the narrowing is itself
-reviewable**: anything not named out of scope is in scope, "no source code" is
-never grounds to shrink a verdict (the 2026-07-15 dismissal — *Review the
-design* below), and a non-goal that fences off the very risk the work carries
-is a finding, not a boundary — in a warm brief the author writes the
-non-goals, so rule 1's brief-framing-is-attackable extends to them explicitly.
-The lenses organise that scope; they do not bound it.
+test verifies nothing (`EVIDENCE.md` §15 says how one is wrong), so tests are
+reviewable on the same footing as the code they exercise — and its real-world
+behaviour, exercised live where doing so is possible and re-run from the work's
+own claims where it is not; a claim that live exercise is impossible states its
+grounds, the same discharge shape as every other (see *Re-run every
+"live-proven" claim* below). The brief's **non-goals are the only legitimate
+narrowing — and the narrowing is itself reviewable**: anything not named out of
+scope is in scope, "no source code" is never grounds to shrink a verdict (the
+2026-07-15 dismissal — *Review the design* below), and a non-goal that fences
+off the very risk the work carries is a finding, not a boundary — in a warm
+brief the author writes the non-goals, so rule 1's brief-framing-is-attackable
+extends to them explicitly. The lenses organise that scope; they do not bound
+it.
 
 Not just "are there bugs". A real review runs all four:
 
@@ -463,7 +464,7 @@ it makes sure no reviewer has to remember them. Run every line on every
 review, in the same pass as the brief's own questions — a brief need not list
 them. A line with nothing to bite on is discharged
 in one line with grounds, the shape lens 4 already uses. Counts and finding
-IDs are the record's; its full citation list for each line lives there.
+IDs are the record's; the citations it gives for each line live there.
 
 **One list, assembled.** `tools/checklist.py --brief <brief> --commit <sha>`,
 run in the repo under review, prints these lines, any that repo adds, and the
@@ -476,28 +477,32 @@ proposed the two layers and the single pass; the script and the file are the
 build's choice, `200/060`, `200/080`.)
 
 - **V1 — No claim stronger than its evidence.** → lens 2; `00-APEX.md`.
-  *~30, the largest class: e.g. `post-method B7`, `CF1`, `IR1`.*
+  *~30, the largest class: e.g. `post-method B7`, `concurrency-flip CF1`,
+  `interruption-resilience IR1`.*
 - **V2 — Re-run every recorded "live-proven" or "verified" claim in scope.**
   → *Re-run every "live-proven" claim in scope* above. *~9: e.g.
   `post-method B1`, `create-repo C2`, `signing G1`.*
-- **V3 — A changed rule is swept to every mirror site** — child templates,
-  skills, sibling docs, READMEs. → `PRINCIPLES.md` §6, which holds the
-  sweep's surface list; `stampscan` watches the marked stamps (advisory).
-  *~10: e.g. `conventions-utc F1` (MAJOR), `review-rule4-cold F3`, `SL1`.*
+- **V3 — A changed rule is swept to every mirror site.** → `PRINCIPLES.md` §6,
+  which holds the sweep's surface list; `stampscan` watches the marked stamps
+  (advisory).
+  *~10: e.g. `conventions-utc-at-rest F1` (MAJOR), `review-rule4-cold F3`,
+  `review-scope SL1`.*
 - **V4 — One fact, one home.** No second source; a copy at the point of use
   is stamped. → `EVIDENCE.md` §9; `PROPAGATION.md` § *One statement, stamped
-  copies*. *~9: e.g. `create-repo C3`, `review-rule4-cold F4`, `SA7`.*
+  copies*. *~9: e.g. `create-repo C3`, `review-rule4-cold F4`,
+  `secrets-access SA7`.*
 - **V5 — No internal contradiction.** The work agrees with itself and with
   the sibling docs it must reconcile with. A cross-reference is checked for
   the rule it reaches, not only the file it finds: a pointer to a file that
   does not hold the rule passes a file-exists test (`pathscan`) and is still
   dangling, so the verdict's cross-reference line states the rule reached.
-  No other home states this; this line is canonical. *~18, the
-  second-largest class: e.g. `reach-rereview A4`, `review-independence I4`,
-  `CF2`.*
+  This line is the fullest statement; *What review is not* below and
+  `PROPAGATION.md` § *One statement, stamped copies* each hold a part of it.
+  *~18, the second-largest class: e.g. `reach-rereview A4`,
+  `review-independence I4`, `concurrency-flip CF2`.*
 - **V6 — Security & privacy on every review**, with `/security-review` where
   it can reach the work. → lens 4. *~8: e.g. `create-repo C9`,
-  `reach-rereview A2`, `SA1`.*
+  `reach-rereview A2`, `secrets-access SA1`.*
 - **V7 — A rule-4 pass states its spawn provenance**, in the brief and again
   in the verdict. → rule 4. Not mechanised: the record's verdict-file field
   is unbuilt. *3: `review-rule4-cold F5`; `F9` and `F4` of the 2026-07-19

@@ -299,11 +299,15 @@ breaking the code on purpose to check the test notices — proves the test is
 *wired to* the code; it never proves either is *right*. Where the belief is
 about an **external** system — a library's semantics, a device's wire
 protocol, a platform's defaults — it is the author's `ai-inference` about
-someone else's primary (§2), and the test inherits that tier however green
-it runs.
+someone else's primary (§2) until it is grounded, and the test inherits that
+tier however green it runs. A belief about your own code has no outside source
+to ask; the review is what tests that one.
 
 So before such a test counts as evidence, an authority outside your own code
-enters the loop: read the library's source, or capture the wire. Quote
+enters the loop, at the rung of §13's ladder the stakes set: the vendor's
+documentation, the library's source, a capture of the wire. A capture is itself
+an instrument (§14): drive it through a case with a known answer before its zero
+means anything. Quote
 "mutation-verified" as evidence of wiring only, never of correctness. The
 highest-risk sites, where a wrong belief looks most like a right one:
 
@@ -316,15 +320,15 @@ highest-risk sites, where a wrong belief looks most like a right one:
 
 (Grounded: three instances in a private child; minted at the third, on the
 principal's ruling of 2026-08-03, per the >2 promotion rule in `PROPAGATION.md`
-§ *When a rule keeps breaking*. 2026-07-25: a "hermetic SSH connections" test
-recorded as mutation-verified had encoded a wrong reading of asyncssh *as* the
-invariant — that `client_keys=[]` offers no keys, when it loads the default
-ones. Test and code shared the belief, so every mutation passed (fixed in that
-child). The same day, a capture harness wrapped the wrong asyncssh hook and
-reported `refusals_received: 0` everywhere, caught only because a *successful*
-login also read zero. 2026-08-03: a dual-supply power test asserted the very
-rail label a review had just proven to be a mislabel, because it was written
-from the code's own belief.)
+§ *When a rule keeps breaking*. All three are from one repo, two of them on one
+day, so an instance elsewhere is worth looking for. 2026-07-25: a test recorded
+as mutation-verified had encoded a wrong reading of an SSH library's key-loading
+default *as* the invariant — that an empty key list offers no keys, when it
+loads the default ones. Test and code shared the belief, so every mutation
+passed. The same day, a capture harness on the wrong hook reported zero refusals
+everywhere, caught only because a *successful* login also read zero. 2026-08-03:
+a hardware test asserted the very label a review had just proven to be wrong,
+because it was written from the code's own belief.)
 
 ## 16. Capture, do not compose: a fixture of another program's output
 

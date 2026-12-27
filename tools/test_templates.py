@@ -724,6 +724,22 @@ class ReviewBriefSkillTest(unittest.TestCase):
 REVIEW_DOCTRINE = ROOT / "docs" / "method" / "REVIEW.md"
 
 
+class ChecklistRosterParityTest(unittest.TestCase):
+    """160/710 CK5: the skill compresses the standing checklist, and nothing
+    watched that copy, so a line added to REVIEW.md could miss it as the
+    fourth lens once did (SL1)."""
+
+    def test_skill_names_every_shared_line(self):
+        section = REVIEW_DOCTRINE.read_text().split(
+            "## The standing checklist", 1)[1].split("\n## ", 1)[0]
+        lines = re.findall(r"^- \*\*(V\d+) — ", section, re.M)
+        self.assertGreaterEqual(len(lines), 7)
+        skill = REVIEW_SKILL.read_text()
+        for name in lines:
+            with self.subTest(line=name):
+                self.assertRegex(skill, rf"\b{name}\b")
+
+
 def canonical_lenses() -> list:
     """Lens names from REVIEW.md's numbered list — the one source.
 

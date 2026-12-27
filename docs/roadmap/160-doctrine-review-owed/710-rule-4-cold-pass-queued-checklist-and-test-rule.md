@@ -43,3 +43,16 @@
             bypassing § 13's ladder; CK3 and CK9 re-rated down at reconcile,
             CK15 (note) formed there. Findings are the principal's to decide
             (rule 3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): CK1 CK4 CK5 CK6 CK7 CK8 CK9
+        CK10 CK11 CK13 CK15 — `EVIDENCE.md` §15 grounds a belief on §13's ladder at the rung
+        the stakes set, no longer on two named rungs (CK1); says a belief about your own code
+        is the review's to test (CK10); says a capture is an instrument, to be driven through
+        a known answer first (CK15); says all three instances are from one repo (CK11); and
+        drops the test name, output field and rail detail (CK9). `REVIEW.md`'s checklist
+        promises only the citations the record holds (CK4), points at `PRINCIPLES.md` §6
+        instead of a second list (CK6), says V5 is the fullest statement, not the only one
+        (CK7), and names the review beside each bare finding id (CK8); § *What a review
+        actually checks* points at §15 (CK13). A test fails when the review skill misses a
+        shared line (CK5). Re-check owed, in a drain he orders.
+      - Already fixed: CK2 — the child's reviews README tells the reviewer to run
+        `tools/checklist.py`, which prints the shared lines (`200/060`).
