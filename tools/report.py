@@ -754,6 +754,17 @@ def coverage_line(files: int, units: int, *, unit: str = "line(s) read",
     return line
 
 
+def nothing_staged(candidates: "int | None") -> str | None:
+    """`coverage_line`'s `not_in_scope` for a commit that stages nothing a check
+    reads (160/1380 VC1), else None. `candidates` counts the staged files of the
+    check's kind BEFORE its ignore file is applied, so a check that emptied its
+    own set keeps the warning; None is the tree plane, where the question does
+    not arise."""
+    if candidates == 0:
+        return "nothing this commit stages is read by this check"
+    return None
+
+
 def coverage_dict(files: int, units: int, *, unit_key: str = "lines_read",
                   in_scope: bool | None = None) -> dict:
     """The `--json` twin of `coverage_line`: `{"files_opened": N, "<unit_key>":

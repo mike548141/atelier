@@ -744,6 +744,8 @@ def _render(records: list[str], failures: list[str], briefs: list[str],
         print("  then folds it back below the verdict and deletes it.")
         print(f"A genuine exception carries `{DEFERRAL_ALLOW} <reason>` —")
         print("scoped, so a review-line exemption does not waive this check.")
+    if failures or misplaced:
+        print(coverage)
     if not failures and not misplaced and not records:
         # Zero records matched: nothing was judged, so "clean" would read as
         # compliance over a repo whose records this scan cannot see (320/770).

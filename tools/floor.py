@@ -2984,7 +2984,8 @@ class Result:
     # error from that date.
     barred_from: str = ""
     # Did the scanner actually execute on this run (115/130)? True only on the
-    # one path that invoked it; a disabled, skipped, missing, unexecutable or
+    # one path that invoked it, and only when it did not exit 2, the shared code
+    # for "the scan could not run"; a disabled, skipped, missing, unexecutable or
     # scope-refused check is False whatever its state says. This is what the
     # floor's own `coverage:` line counts, and it is per result so a --json
     # consumer can tell which checks were the ones that ran. Always present.
@@ -3782,7 +3783,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
             _deferments_for(scanner.name, root, today))
         results.append(Result(
             scanner.name, state, rc, local=scanner.is_local, partial=partial,
-            ran=True,
+            ran=rc != 2,
             reason=(adv.why if adv else ""),
             review_by=(adv.review_by or "" if adv else ""),
             expired=expired,

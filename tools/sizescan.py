@@ -910,6 +910,10 @@ def scan_staged(staged, root: Path,
     globs = load_ignore_globs(root)
     skipped: list[int] = []
     store_skipped: list[int] = []
+    if counts is not None:
+        # Before the ignore file, for `report.nothing_staged`.
+        counts["staged_candidates"] = sum(
+            1 for _ in _staged_candidates(staged, [], []))
     return _judge(_staged_candidates(staged, globs, skipped, store_skipped),
                   globs, skipped, counts, inert, loose, store_skipped,
                   marker_deferments)
@@ -1092,7 +1096,8 @@ def render_human(findings: list[Finding], files_allowed: int = 0,
                  loose: list[LooseScope] | None = None,
                  store_dirs: int = 0,
                  coverage: "tuple[int, int] | None" = None,
-                 deferments: "list | None" = None) -> str:
+                 deferments: "list | None" = None,
+                 unread: str | None = None) -> str:
     # `inert` is every inert hatch the scan found; the ones on a cold-content
     # finding are printed under that finding, the rest in their own section.
     # Both count on the suppressed line.
@@ -1109,7 +1114,7 @@ def render_human(findings: list[Finding], files_allowed: int = 0,
     # 115/130: `coverage` is (files opened, lines read); None for a caller that
     # does not have it (the tally line is then exactly what it always was).
     if coverage is not None:
-        tally += "\n" + report.coverage_line(*coverage)
+        tally += "\n" + report.coverage_line(*coverage, not_in_scope=unread)
     if not findings:
         return "\n".join([report.pass_head(
             "sizescan", "no relocatable cold content on the hot path; "
@@ -1283,8 +1288,9 @@ def _main(argv: list[str] | None = None) -> int:
             "deferments": allowmarker.deferments_dict(deferments),
             # Files opened and lines read (115/130): a run over nothing reads
             # `scanned_nothing: true` rather than `clean: true` alone.
-            "coverage": report.coverage_dict(counts["files_opened"],
-                                             counts["lines_read"]),
+            "coverage": report.coverage_dict(
+                counts["files_opened"], counts["lines_read"],
+                in_scope=not report.nothing_staged(counts.get("staged_candidates"))),
             # `ids`, a list, from when one file's finding could carry two
             # kinds. It now carries one (cold content on a roadmap, or a live
             # marker in an archive store); the key keeps its shape for readers.
@@ -1297,7 +1303,8 @@ def _main(argv: list[str] | None = None) -> int:
                            counts["files_by_glob"], counts["cold_over_cap"],
                            inert, loose, counts["roadmaps_in_store_dirs"],
                            (counts["files_opened"], counts["lines_read"]),
-                           deferments))
+                           deferments,
+                           report.nothing_staged(counts.get("staged_candidates"))))
 
     # Report-only by default: exit 0. --check gives teeth to what has a
     # pure-win remedy — relocatable cold content (a [x] item on the hot path) and

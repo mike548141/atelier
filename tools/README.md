@@ -360,6 +360,25 @@ matched no decision record prints `not in scope`, or `read none of` when it foun
 nothing excused; `checked` is empty and the coverage line says what it read). `licenscan`'s glob count is the scan's own and counts a hit once per
 walk of the tree (it walks twice), so it reads high; the verdict does not depend on the number.
 
+### The `coverage:` line every scanner prints (115/130)
+
+Beside the `suppressed:` line, each scanner says what it looked at, on a clean run
+and on one with findings: `coverage: 12 file(s) opened · 340 line(s) read`. The
+two counts name what that check reads (links, items, commits, rules). Three endings:
+
+| Ending | Means |
+|---|---|
+| none | something was read |
+| `— ⚠️ scanned nothing: …` | the check should have had something to read and read none of it |
+| `— not in scope here: <why>` | there was nothing for this check to read: an opt-in nobody took up, a rule for public repos, or a commit that stages no file of its kind |
+
+`--json` carries the same as `coverage` (`files_opened`, a second count named for
+its unit, `scanned_nothing`, and `in_scope` where the check can be out of scope).
+It never moves an exit status. The rule is `docs/method/GUARDS.md`, the paragraph
+that opens *Coverage is accounted the same way*; the shape is
+`report.coverage_line`; a test in `tools/test_floor.py` runs every registry
+scanner and fails one that prints no line.
+
 ### Rules that are off report, and never block (115/090)
 
 A rule that is off still runs. Its hits are listed in a `🟡 REPORT-ONLY
@@ -3516,9 +3535,9 @@ defect and watch the commit block.
 
 After its board, floor prints one line in the shape every tree scanner prints,
 counting checks rather than files: `coverage: 20 check(s) run · 21 check(s)
-listed`. A check counts as run only when floor invoked it; one disabled,
-skipped (off this plane, or no tree to read), missing, or refused before it
-started is listed and not run. When none ran, the line ends with the shared
+listed`. A check counts as run only when floor invoked it and it did not exit 2,
+the code for a scan that could not run; one disabled, skipped (off this plane, or
+no tree to read), missing, or refused before it started is listed and not run. When none ran, the line ends with the shared
 "scanned nothing" warning, so a floor that executed nothing no longer reads
 like a clean one. `--json` carries the same counts as a `coverage` key
 (`checks_run`, `checks_listed`, `scanned_nothing`) and a `ran` flag on each

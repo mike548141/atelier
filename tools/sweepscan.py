@@ -138,11 +138,14 @@ def staged_count(root: Path) -> int:
     return len([p for p in out.stdout.split("\0") if p])
 
 
+NO_COMMIT = "no commit in progress"
+
+
 def judge(root: Path, env: dict[str, str]) -> tuple[bool, str]:
     """(is a finding, why). The env is passed in so tests need no real commit."""
     index_file = env.get("GIT_INDEX_FILE", "")
     if not index_file:
-        return False, "no commit in progress"
+        return False, NO_COMMIT
     if Path(index_file).name.startswith(NAMED_INDEX_PREFIX):
         return False, "the commit names its files"
     live = live_worktrees(root)
@@ -177,9 +180,14 @@ def _main(argv: list[str] | None) -> int:
 
     found, why = judge(root, dict(os.environ))
     staged = staged_count(root) if found else 0
+    # 160/1380 VC2: what was looked at is one commit, the one being made.
+    n = 0 if why == NO_COMMIT else 1
     if args.json:
         print(json.dumps({"clean": True, "finding": found, "reason": why,
-                          "staged_paths": staged}, indent=2))
+                          "staged_paths": staged,
+                          "coverage": report.coverage_dict(
+                              n, n, unit_key="checks_run", in_scope=bool(n))},
+                         indent=2))
     elif found:
         print(f"⚠ {NAME}: this commit takes the whole index ({staged} staged path(s), "
               f"{why}). Name your files, `git commit -- <paths>`, or set "
@@ -189,6 +197,9 @@ def _main(argv: list[str] | None) -> int:
         print(report.clean_head(NAME, f"{why}."))
     if not args.json:
         print(report.advisory_count_line(NAME, 1 if found else 0))
+        print(report.coverage_line(n, n, noun="commit(s) in progress examined",
+                                   unit="check(s) run",
+                                   not_in_scope=None if n else NO_COMMIT))
     return 0
 
 

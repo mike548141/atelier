@@ -44,3 +44,26 @@
       `VC1` and `VC2` first. Routing: a fix item under section 115 once he
       rules; the item's title says "eleven scanners" where the delta reached
       twenty (record nit, left as written).
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VC1 — on the commit plane a
+        staged check whose kind of file the commit does not touch now says "not in scope
+        here: nothing this commit stages is read by this check", and `--json` carries
+        `in_scope` false; the warning is kept for a check whose own ignore file emptied its
+        set. Six scanners (`sizescan`, `datescan`, `wrapscan`, `spellscan`, `attribscan`,
+        `reviewscan`). `linkscan`, `pathscan` and `pointerscan` read the whole tree at a
+        commit, so their line speaks of the repo and is left.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VC2 VC4 VC5 — `sweepscan`,
+        `namescan`, `quotescan`, `board` and `harvestscan` below its gate print the coverage
+        line and carry it in `--json`, except `board`, which has no `--json`; `reviewscan`
+        and `publishscan` print it on findings too, and `publishscan`'s empty run speaks of
+        paths. A test drives every registry scanner on every plane it is written for and
+        fails one that prints no line. The constant second count stays, as a known number.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VC3 VC6 VC7 — the floor no
+        longer counts a check that exited 2 as run; the tools README describes the
+        per-scanner line and its three endings; `pdlistscan`'s public case is pinned against
+        the not-in-scope ending. The old changelog entry's "GUARDS.md § coverage" names no
+        heading: the rule is the paragraph opening "Coverage is accounted the same way".
+        Counts and words only: no exit code moved. Re-check owed for all of these, in a
+        drain he orders.
+      - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): VC8 —
+        `signscan` says "signature(s) checked" and splits good, bad and accepted
+        (`115/510`).

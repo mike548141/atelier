@@ -241,6 +241,9 @@ class Tally:
     # run over nothing cannot print the same clean result as a run over docs.
     files_opened: int = 0
     lines_read: int = 0
+    # Staged Markdown files before the ignore file, on the hook plane only
+    # (`report.nothing_staged`); None on the tree plane.
+    staged_candidates: "int | None" = None
     # 110/060 - the `review-by` dates `.wrapscanignore`'s globs declare, read
     # by the shared `allowmarker.read_ignore_deferments`. wrapscan is the
     # first adopter; a lapsed or unreadable date WARNS and never blocks.
@@ -251,7 +254,9 @@ class Tally:
     marker_deferments: list = field(default_factory=list)
 
     def coverage(self) -> str:
-        return report.coverage_line(self.files_opened, self.lines_read)
+        return report.coverage_line(
+            self.files_opened, self.lines_read,
+            not_in_scope=report.nothing_staged(self.staged_candidates))
 
     def deferment_report(self) -> str:
         """`  deferments: N deferment(s) with review-by · M lapsed · K
@@ -674,11 +679,15 @@ def scan_staged(added: dict[str, set[int]], root: Path, limit: int = LINE_LIMIT,
     and let a staged defect pass once its disk copy was fixed."""
     globs = load_ignore_globs(root, tally)
     findings: list[Finding] = []
+    if tally is not None:
+        tally.staged_candidates = 0
     for rel in sorted(added):
         if Path(rel).suffix.lower() not in MARKDOWN_SUFFIXES:
             continue
         if any(part in SKIP_DIR_NAMES for part in Path(rel).parts[:-1]):
             continue
+        if tally is not None:
+            tally.staged_candidates += 1
         if _ignored(rel, globs):
             if tally is not None:
                 tally.files_by_glob += 1
@@ -810,8 +819,9 @@ def _main(argv: list[str] | None = None) -> int:
             "lines_truncated": tally.lines_truncated,
             "deferments": allowmarker.deferments_dict(
                 tally.deferments + tally.marker_deferments),
-            "coverage": report.coverage_dict(tally.files_opened,
-                                             tally.lines_read),
+            "coverage": report.coverage_dict(
+                tally.files_opened, tally.lines_read,
+                in_scope=not report.nothing_staged(tally.staged_candidates)),
         }, indent=2))
     else:
         print(render_human(findings, args.limit, tally))

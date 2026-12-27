@@ -735,12 +735,16 @@ def scan_staged(root: Path, paths: list[str],
     rc, kept = report.scope_staged(NAME, added, paths, "docs/")
     if rc is not None:
         raise SystemExit(rc)
+    if cov is not None:
+        cov["staged_candidates"] = 0
     findings: list[Finding] = []
     scanned = 0
     removed: str | None = None
     for rel, linenos in sorted(kept.items()):
         if not rel.endswith(".md") or _is_generated_board(root, rel):
             continue
+        if cov is not None:
+            cov["staged_candidates"] += 1
         with report.staged_blob(rel) as stream:
             text = stream.read().decode("utf-8", "replace")
         scanned += 1
@@ -952,6 +956,7 @@ def _main(argv: list[str] | None) -> int:
         mode = "tree"
 
     gating = mode != "tree"
+    unread = report.nothing_staged(cov.get("staged_candidates"))
     blocks = gating and bool(findings) and not args.warn and not warn_only_today()
     reported_not_blocking = 0 if blocks else len(findings)
 
@@ -965,14 +970,16 @@ def _main(argv: list[str] | None) -> int:
             "findings": [asdict(f) for f in findings],
             "blocking": blocks,
             "until": ATTRIBUTION_WARN_UNTIL.isoformat(),
-            "coverage": report.coverage_dict(cov["files"], cov["lines"]),
+            "coverage": report.coverage_dict(cov["files"], cov["lines"],
+                                             in_scope=not unread),
             "deferments": allowmarker.deferments_dict(marker_deferments),
         }, indent=2))
     else:
         print(render(findings, blocking=blocks, mode=mode, scanned=scanned,
                      note=note, touched=touched))
         print(report.advisory_count_line(NAME, reported_not_blocking))
-        print(report.coverage_line(cov["files"], cov["lines"]))
+        print(report.coverage_line(cov["files"], cov["lines"],
+                                   not_in_scope=unread))
         if args.warn and findings and gating:
             print(report.WARN_NOTICE)
         # 110/060 part 4: no ignore file, so only a dated marker prints this.

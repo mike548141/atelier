@@ -1086,6 +1086,17 @@ def _legacy_want(board: Path, source: str, read) -> str:
         _LEGACY_GLYPHS = False
 
 
+def _coverage_line(sections: "list[_Section] | None") -> str:
+    """The shared coverage line (115/130, 160/1380 VC2): the item files read and
+    the one index judged against them; None is a repo with no split board."""
+    if sections is None:
+        return report.coverage_line(0, 0, noun="item file(s) read",
+                                    unit="index(es) compared",
+                                    not_in_scope=f"no {BOARD_DIR}/ directory")
+    return report.coverage_line(sum(len(items) for _, _, items in sections), 1,
+                                noun="item file(s) read", unit="index(es) compared")
+
+
 def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
     """`source=INDEX` is the hook's plane (`--staged` / `--from-index`): the
     scope check, the built `want`, and (when not fixing) the `have` it is
@@ -1110,10 +1121,12 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
             print(f"✓ board not in scope — no {BOARD_DIR}/ directory tracked "
                   "in the index (this repo does not use the split board, or "
                   "not on this plane yet).")
+            print(_coverage_line(None))
             return 0
     elif not board.is_dir():
         print(f"✓ board not in scope — no {BOARD_DIR}/ directory "
               "(this repo does not use the split board).")
+        print(_coverage_line(None))
         return 0
     else:
         read = _worktree_sections(board)
@@ -1146,6 +1159,7 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
         have = harvestscan.git_show(root, "", INDEX_REL) or ""
     else:
         have = index.read_text(encoding="utf-8") if index.is_file() else ""
+    print(_coverage_line(read[1]))
     remedy = rebuild_cmd(root)
     if source == INDEX:
         # The safe remedy at THIS plane is the matching source flag: a
