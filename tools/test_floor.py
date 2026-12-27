@@ -3693,6 +3693,8 @@ class DeclarationReaderTest(unittest.TestCase):
         (root / "docs/roadmap/320-sec").mkdir(parents=True)
         (root / "docs/roadmap/320-sec/010-item.md").write_text("- [ ] x\n",
                                                                encoding="utf-8")
+        (root / "docs/reviews").mkdir(parents=True)
+        (root / "docs/reviews/x.md").write_text("x", encoding="utf-8")
         (root / "docs/decisions").mkdir(parents=True)
         (root / "docs/decisions/0008-x.md").write_text("x", encoding="utf-8")
         (root / "docs/decisions/2026-01-01-a.md").write_text("x", encoding="utf-8")
@@ -3740,6 +3742,29 @@ class DeclarationReaderTest(unittest.TestCase):
                           reviewed="docs/reviews/x.md")
         self.assertEqual(floor.read_declaration(s, base)["fields"]["rule"]["state"],
                          "met")
+        # CD1 (160/1430): `reviewed` names a verdict file that exists, or the
+        # rule only resolves.
+        for said in ("nothing at all", "docs/reviews/none.md",
+                     "docs/decisions/0008-x.md", "docs/reviews/../decisions/0008-x.md"):
+            with self.subTest(reviewed=said):
+                s = self._scanner(rule=("docs/method/RULE.md § A real heading here",),
+                                  reviewed=said)
+                got = floor.read_declaration(s, base)["fields"]["rule"]
+                self.assertEqual(got["state"], "resolves")
+                self.assertIn("names no verdict file", got["reason"])
+
+    def test_a_symlink_out_of_the_repo_is_not_read(self):
+        # CD4 (160/1430): the check was on the path as written.
+        base = self._base()
+        with tempfile.TemporaryDirectory() as out:
+            (Path(out) / "SECRET.md").write_text("# Heading\n", encoding="utf-8")
+            (Path(out) / "test_z.py").write_text("def test_z():\n    pass\n", encoding="utf-8")
+            (base / "docs/method/OUT.md").symlink_to(Path(out) / "SECRET.md")
+            (base / "tools/test_z.py").symlink_to(Path(out) / "test_z.py")
+            self.assertIn("not a path inside the repo", floor._citation_problem(
+                "docs/method/OUT.md § Heading", base, {}))
+            self.assertIn("not a path inside the repo", floor._replay_problem(
+                "tools/test_z.py::test_z", base, {}))
 
     def test_each_citation_form_resolves(self):
         base = self._base()
@@ -3840,7 +3865,10 @@ class DeclarationReaderTest(unittest.TestCase):
         (base / "tools/test_broken.py").write_bytes(b"def (:\n")
         got = self._read(base, grounding=(
             floor.Grounding("injected: x", "tools/test_broken.py::C.test_y"),))
-        self.assertEqual(got["grounding"]["state"], "missing")
+        # CD3 (160/1430): the one field's finding; the others keep their state.
+        self.assertEqual(got["grounding"]["state"], "unmet")
+        self.assertIn("does not parse", got["grounding"]["reason"])
+        self.assertNotIn("missing", {f["state"] for f in got.values()})
 
     def test_a_reader_error_is_reported_as_missing(self):
         s = self._scanner()

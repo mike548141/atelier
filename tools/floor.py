@@ -253,9 +253,16 @@ So `local` in `.atelier-floor.json` declares checks the CHILD owns:
       "why": "estate tokens never enter a commit",   (required) one line
       "planes": ["hook"],                 default both — hook-only is legitimate
       "args": ["--staged", "--root", "{root}"],      same templates as above
-      "scope": ["src"]                    default the whole repo
+      "scope": ["src"],                   default the whole repo
+      "declares": {...}                   optional: what the check answers to
     }
   }
+
+`declares` takes the five fields a registry entry's `Declares` takes (`rule`,
+`grounding`, `purpose_gap`, `window`, `posture`, with `posture_cost` and
+`reviewed`); its schema is the design note
+`docs/decisions/2026-11-09-1334-check-declaration-standard.md`. It is reported by
+`--declarations` and never blocks: a malformed one reads as missing.
 
 Three properties make this an extension point rather than a hole:
 
@@ -1782,8 +1789,9 @@ SCANNERS: tuple[Scanner, ...] = (
         declares=Declares(
             rule=Unmet("the prompt slice names board 160/900 finding QK1, no "
                        "passage of a rule; the authority slice (115/110) backs "
-                       "AUTONOMY.md's Always confirm, widening your own "
-                       "authority, and one field cannot state both", _OWED),
+                       "AUTONOMY.md § Always confirm, widening your own "
+                       "authority, which cited alone would read as covering "
+                       "both", _OWED),
             grounding=Unmet("160/900's finding and 115/110's enforcement map "
                             "are named; neither is an incident a test replays",
                             _OWED),
@@ -4038,6 +4046,8 @@ POSTURES = ("cheap-failure", "forbids-the-act")
 _CITE_SECTION_RX = re.compile(r"^(docs/(?:method|build)/[^§]+\.md) § (.+)$")
 _CITE_ADR_RX = re.compile(r"^ADR (\d{4})$")
 _CITE_BOARD_RX = re.compile(r"^board (\d{3})/(\d{3})$")
+# What `reviewed` must name: a verdict file, checked like a citation (CD1).
+_REVIEWED_RX = re.compile(r"^docs/reviews/\S+\.md$")
 _CITE_DECISION_RX = re.compile(r"^docs/decisions/\S+$")
 # With a class, a method of it; with none, a function of the module, pytest's
 # usual form (320/1230), which must start `test` or it is only a helper's name.
@@ -4045,11 +4055,13 @@ _REPLAY_RX = re.compile(r"^(?P<path>[^:]+\.py)::(?:(?P<cls>\w+)\.(?P<test>\w+)"
                         r"|(?P<func>test\w*))$")
 
 
-def _safe_rel(rel: str) -> bool:
-    """A cited path stays inside its base. A child's `local` declaration is
-    author-supplied, so this is what stops one naming a file outside the repo."""
+def _safe_rel(rel: str, base: Path) -> bool:
+    """A cited path stays inside its base, symlinks followed (160/1430 CD4). A
+    child's `local` declaration is author-supplied, so this is what stops one
+    naming a file outside the repo."""
     p = PurePosixPath(rel)
-    return not p.is_absolute() and ".." not in p.parts
+    return (not p.is_absolute() and ".." not in p.parts
+            and _inside(base, base / rel))
 
 
 def _heading_set(path: Path) -> set[str]:
@@ -4073,7 +4085,7 @@ def _citation_problem(cite: str, base: Path, cache: dict) -> str:
     """Why `cite` does not resolve under `base`, or "" if it does."""
     if (m := _CITE_SECTION_RX.match(cite)):
         rel, heading = m.group(1), m.group(2)
-        if not _safe_rel(rel):
+        if not _safe_rel(rel, base):
             return f"{cite}: not a path inside the repo"
         path = base / rel
         if not path.is_file():
@@ -4093,7 +4105,7 @@ def _citation_problem(cite: str, base: Path, cache: dict) -> str:
             return ""
         return f"{cite}: no such board item"
     if _CITE_DECISION_RX.match(cite):
-        if _safe_rel(cite) and (base / cite).is_file():
+        if _safe_rel(cite, base) and (base / cite).is_file():
             return ""
         return f"{cite}: no such decision record"
     return f"{cite}: not a citation the grammar knows"
@@ -4106,7 +4118,7 @@ def _replay_problem(replay: str, base: Path, cache: dict) -> str:
     if not m:
         return f"{replay}: not path::Class.test_name or path::test_name"
     rel = m.group("path")
-    if not _safe_rel(rel):
+    if not _safe_rel(rel, base):
         return f"{replay}: not a path inside the repo"
     path = base / rel
     if not path.is_file():
@@ -4116,7 +4128,11 @@ def _replay_problem(replay: str, base: Path, cache: dict) -> str:
         def functions(node: "ast.Module | ast.ClassDef") -> set[str]:
             return {f.name for f in node.body
                     if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (SyntaxError, ValueError):
+            # One bad module is this field's finding, not every field's (CD3).
+            return f"{replay}: the test module does not parse"
         # The module's own functions sit under None, where a class name would be.
         cache[rel] = {None: functions(tree), **{
             n.name: functions(n) for n in tree.body if isinstance(n, ast.ClassDef)}}
@@ -4137,8 +4153,13 @@ def _read_rule(d: "Declares", base: Path, cache: dict) -> dict:
     if not d.rule or problems:
         return {"state": "unmet",
                 "reason": "; ".join(problems) or "no citation stated"}
-    if d.reviewed.strip():
+    said = d.reviewed.strip()
+    if _REVIEWED_RX.match(said) and _safe_rel(said, base) and (base / said).is_file():
         return {"state": "met", "reason": ""}
+    if said:
+        return {"state": "resolves",
+                "reason": f"the citation resolves; `reviewed` names no verdict "
+                          f"file under docs/reviews/: {said!r}"}
     return {"state": "resolves",
             "reason": "the citation resolves; no verdict has read it against "
                       "the check"}
@@ -4151,7 +4172,7 @@ def _read_grounding(d: "Declares", base: Path, cache: dict) -> dict:
     for g in d.grounding:
         inc = g.incident
         if not inc.startswith("injected: ") and not _CITE_BOARD_RX.match(inc) \
-                and not (_safe_rel(inc) and (base / inc).is_file()):
+                and not (_safe_rel(inc, base) and (base / inc).is_file()):
             problems.append(f"{inc}: not a board item, a verdict path or "
                             "`injected:`")
         elif _CITE_BOARD_RX.match(inc) and (p := _citation_problem(inc, base,

@@ -3588,11 +3588,12 @@ here or in any child. Where it shows:
 
 Per field the reader says `met`, `resolves` or `unmet`, or `missing` when the
 check has no declaration: **only a machine's half.** A citation resolving (the
-file and heading, ADR or board item exists) reads `resolves`, and a person reading
-it against the check is what makes it `met`, recorded in `reviewed`. A replay
+file and heading, ADR or board item exists) reads `resolves`, and a person
+reading it against the check is what makes it `met`, recorded in `reviewed`,
+which must name a verdict file that exists under `docs/reviews/`. A replay
 resolves by `ast`, with no import and no run. A check's own `local` declaration
-in `.atelier-floor.json` resolves against that repo, and a fleet check's against
-atelier's tree.
+in `.atelier-floor.json` resolves against that repo, and a fleet check's
+against atelier's tree.
 
 The citation grammar is `docs/method/<file>.md § Heading` or `docs/build/<file>.md
 § Heading`, a path under `docs/decisions/`, `ADR 0008`, or `board 320/200`; replays

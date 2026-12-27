@@ -133,7 +133,9 @@ applied to repo docs: a claim no stronger than its evidence — see
   declared private but public is the one red, a loud one; undeclared only
   warns), which
   checks run advisory or disabled (with a reason), and — under `local` — checks
-  the repo **adds** for itself. One key is read by a scanner directly rather
+  the repo **adds** for itself, each of which may carry a `declares` object
+  saying what it answers to (reported, never blocking). One key is read by a
+  scanner directly rather
   than by `floor.py`: `roots.pathscan` declares extra resolution roots for a
   repo whose layout `pathscan`'s three base anchors can't reach — a
   `src/<pkg>/` package source root, say — each with a mandatory `why`
