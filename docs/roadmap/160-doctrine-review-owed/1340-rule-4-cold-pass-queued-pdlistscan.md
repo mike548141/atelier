@@ -88,3 +88,7 @@
       - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): PN14 — the docstring and
         README now say that a file any entry names may carry any personal-data marker. Narrowing
         that changes what is stopped, so it is a choice.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN13 — `pdlistscan --staged`,
+        which the floor's hook line now passes, judges every tracked file and the list as the
+        commit will hold them, reading from the index where the working copy differs. Re-check
+        owed, in a drain he orders.

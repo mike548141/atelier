@@ -2726,7 +2726,8 @@ finding: `leakscan:allow:nz-address: invented, a made-up venue`. Elsewhere the
 word changes nothing. It is the writer's claim, which no scanner can check.
 
 ```sh
-python3 tools/pdlistscan.py --root .
+python3 tools/pdlistscan.py --root .            # each file as it stands on disk (CI)
+python3 tools/pdlistscan.py --staged --root .   # each file as the commit will hold it (the hook)
 python3 tools/pdlistscan.py --json --root .
 python3 tools/pdlistscan.py --selftest
 ```

@@ -134,6 +134,12 @@ class PublicRepoTest(Fixture):
         self.assertEqual(code, 1, out)
         self.assertIn("no-list", out)
 
+    def test_a_missing_list_is_a_finding_outside_a_repository_too(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / ".atelier-floor.json").write_text('{"visibility": "public"}')
+            self.assertEqual(["no-list"], [f.kind for f in p.scan(root)])
+
     def test_a_marker_in_a_named_place_is_fine(self):
         self.write("docs/records/a.md", MARKER_LINE)
         self.commit_all()
@@ -295,6 +301,54 @@ class PublicRepoTest(Fixture):
         self.write("tests/data.py", "examplehandle " + self.INVENTED)
         self.commit_all()
         self.assertIn("[unlisted-holder]", self.run_main()[1])
+
+    def test_staged_reads_what_the_commit_will_hold(self):
+        """PN13 (160/1340): the hook read the working copy, so a string staged and
+        then reverted on disk was committed unseen, and one never staged was
+        reported against a commit that does not carry it."""
+        self.config("public")
+        self.write("docs/PERSONAL-DATA.md", LIST)
+        self.write("a.md", "clean\n")
+        self.write("b.md", "clean\n")
+        self.commit_all()
+        self.write("a.md", "examplehandle\n")
+        self.git("add", "a.md")
+        self.write("a.md", "clean\n")
+        self.write("b.md", "examplehandle\n")
+        _, staged = self.run_main("--staged")
+        self.assertIn("a.md:1", staged)
+        self.assertNotIn("b.md:1", staged)
+        _, disk = self.run_main()
+        self.assertNotIn("a.md:1", disk)
+        self.assertIn("b.md:1", disk)
+        (self.root / "a.md").unlink()       # staged, then deleted from disk
+        self.assertIn("a.md:1", self.run_main("--staged")[1])
+
+    def test_staged_reads_the_staged_list(self):
+        self.config("public")
+        self.write("docs/PERSONAL-DATA.md", LIST)
+        self.write("a.md", "examplehandle\n")
+        self.commit_all()
+        self.write("docs/PERSONAL-DATA.md", LIST.replace("`README.md`", "`a.md`"))
+        self.assertNotIn("a.md:1", self.run_main()[1])
+        self.assertIn("a.md:1", self.run_main("--staged")[1])
+        self.git("add", ".")
+        self.assertNotIn("a.md:1", self.run_main("--staged")[1])
+        self.git("rm", "-q", "--cached", "docs/PERSONAL-DATA.md")
+        self.assertIn("no-list", self.run_main("--staged")[1])
+
+    def test_staged_reads_the_index_a_partial_commit_uses(self):
+        self.config("public")
+        self.write("docs/PERSONAL-DATA.md", LIST)
+        self.write("a.md", "clean\n")
+        self.commit_all()
+        self.write("a.md", "examplehandle\n")
+        self.git("add", "a.md")             # staged for some other commit
+        other = str(self.root / ".git" / "partial-index")
+        with unittest.mock.patch.dict("os.environ", {"GIT_INDEX_FILE": other}):
+            self.git("read-tree", "HEAD")
+            self.assertNotIn("a.md:1", self.run_main("--staged")[1])
+        self.assertIn("a.md:1", self.run_main("--staged")[1])
 
     def test_an_untracked_file_is_not_read(self):
         self.commit_all()

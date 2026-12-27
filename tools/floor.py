@@ -1661,11 +1661,12 @@ SCANNERS: tuple[Scanner, ...] = (
         # in scope, so a private child's many markers never reach it and this
         # line costs that child one "not in scope" line. Whole tree on both
         # planes: a marker or listed string is a property of what is tracked, and
-        # a file named by the list can change without the diff saying so. The
-        # warning period is the date in pdlistscan (`PERSONAL_DATA_WARN_UNTIL`),
+        # a file named by the list can change without the diff saying so. On the
+        # hook `--staged` reads each file as the commit will hold it (160/1340
+        # PN13). The warning period is the date in pdlistscan (`PERSONAL_DATA_WARN_UNTIL`),
         # so `--warn` stays out of these templates, as in attribscan, and
         # `warn_until` names it for the board.
-        hook=["--root", "{root}"],
+        hook=["--staged", "--root", "{root}"],
         ci=["--root", "{root}"],
         advisory=["--warn", "--root", "{root}"],
         why="in a public repo, personal data stands only where the closed "
@@ -1680,8 +1681,8 @@ SCANNERS: tuple[Scanner, ...] = (
                         "the work; the check reads where a string stands and "
                         "never whether the list's reason is good",
             window=Window(
-                hook="the tracked files and the closed list, whole tree",
-                ci="the same, whole tree",
+                hook="every tracked file and the closed list, as staged",
+                ci="the same, whole tree, as checked out",
                 licensing_context="a list entry naming the place, which is a "
                                   "file the check reads",
                 fits="inside"),
