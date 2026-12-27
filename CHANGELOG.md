@@ -5,6 +5,57 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2026-12-27 — the machinery the checks run on, first half of group 7 of `420/060`: `160/340`, `410`, `420`, `750`, `860`, `997`, `1130`, `1180`, `1190`, and the last of `1340` and `1410`; `320/1230`)
+- **The defects, what a check read.** `reviewscan` looked for review folders with its own walk, so another
+  session's draft brief, in a worktree nested under the tree, could block a commit here. `linkscan` offered
+  suggestions from the same place. `pdlistscan`, on the hook, read the working copy and not what was staged.
+  `pointerscan` joined an item's lines before looking for a marker, so a marker with no reason took the next
+  line's first word as its reason. A run of 40,000 spaces inside a stamp's `narrow=` cost seven seconds. A NUL
+  byte in a stamp's `source=` ended in a traceback.
+- **The defects, what was said.** Three finding IDs were offered for a marker that can exempt nothing. The
+  visibility line said "GitHub agrees" whether GitHub had answered or a replayed event had. The fleet board
+  never said which repos declare no visibility. `coldsweep --commit` was silent about an `--also-exclude` that
+  matched nothing. The marker census printed whatever was glued to a marker, and could not tell a fixture from
+  a live one. `GUARDS.md` stated the ruled end-date rule in one place and the older, weaker one in another.
+- **The repairs.** `filewalk.dirs_named` gives a guard its folders from the shared walk, and `walk_files` reads
+  its skip names at the call. `pdlistscan --staged`, now in the floor's hook line, reads each file and the list
+  as the commit will hold them. Dead IDs print `no marker`. The visibility line names a payload answer, and a
+  token is never sent on to a redirect. `floorfleet` prints each repo's declared visibility, never red. The
+  census cuts and cleans what it prints, labels a probable mention, and counts a file its scanner ignores. The
+  repo-creation skill writes `visibility` and says the floor copy is never narrowed. Both lists of what may be
+  softened are held equal to the registry. Tests pin each code repair.
+- **The exception register's draft (`160/1130`)** says what a live entry is, so a superseded entry no longer
+  goes stale and blocks for ever; that a line break inside a string is not counted; and that the file ends in a
+  newline. It is still a draft. Its 2026-11-09 redraft, from the small design to one central file per repo, had
+  no entry here (ERD10): this is it.
+- **A check declaration's replay (`320/1230`)** may name a test function at the top level of a module,
+  `path::test_name`, as well as `path::Class.test_name`.
+- **Open.** The floor workflow hands the floor step no token, so the live visibility read still cannot answer
+  for a private repo (`1180` RNV1, the workflow half). The template comment's half of `340` FV6 waits for the
+  pin-bump batch.
+- **Adopter action.** None. A probe of this repo and 24 child repos moved no exit code, on the hook plane or the
+  CI plane. A script that matches `[licenscan:no-license]`, `[licenscan:expect-mismatch]` or
+  `[sizescan:cold-content]` now meets `, no marker` before the closing bracket.
+
+### Changed (2026-12-27 — five small repairs to what the rules say, `115/050` `115/450` `115/500` `115/510` `320/150`)
+- **The defects.** `SIGNING.md` called the first signed commit the boundary while the value a workflow needs is
+  its parent, so an adopter copying the doc would leave one commit unchecked. *Posture* had three meanings in
+  three docs, and none named the others. `ECONOMICS.md` used an undated "currently" three times and named models
+  its own foot said it left out. `DOCUMENTATION.md` said `--json` output is versioned like an API, and no payload
+  here carries a version. The ignore files said why an exemption is safe and not what it costs. And
+  the pull every session runs at open can fail with an error that blames the repo's settings when they are right.
+- **The repairs.** Text only. `SIGNING.md` says which commit goes in `SIGN_BOUNDARY` and why. `GLOSSARY.md` gains
+  *Posture* and points each sense of *stated bridge* at its own section. `EVIDENCE.md` §7 says "recently" and
+  "currently" are a reader's to catch, because `datescan` leaves them alone. *Versioned* now means at least that a
+  change a consumer must act on is named in this file. `.leakscanignore` and `.secretscanignore` say that a real value pasted into an exempt test file
+  passes unseen. `CONCURRENCY.md` § *The trigger* explains `fatal: Cannot rebase onto multiple branches`: two
+  fetches ran at once in one checkout; read `.git/FETCH_HEAD`, then pull once more. It reproduces on demand (git
+  2.50.1), and a linked worktree does not meet it.
+- **Not built.** No check for commit hashes a record cites that are on no pushed branch: 3.2% were, none of them
+  cited since the rule of 2026-12-14 (`320/480`).
+- **Adopter action.** If you set `SIGN_BOUNDARY` from `SIGNING.md`, check that it names the last unsigned commit
+  and not the first signed one.
+
 ### Fixed (2026-12-27 — the guards on personal data and private names do what they say, group 4 of `420/060`: `160/1340`, `160/1410`, `160/1120`, `160/360`, `160/1050`, `160/1090`, `160/1160`, `160/1590`)
 - **The defects.** `pdlistscan` skipped listed strings, not only markers, under `tools/` and `instruments/`,
   in any repo that held one file by `leakscan`'s name; read markers with its own copy of the grammar, so a
