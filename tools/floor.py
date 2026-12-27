@@ -362,8 +362,8 @@ DATE_KINDS = ("mandate", "default")
 VISIBILITIES = ("public", "private")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# THE BARRED ADVISORY (160/790 HX1, ruled by the principal 2026-11-09: "Bar it;
-# nova converts"). sizescan's cold-content gate is what enforces the board's
+# THE BARRED ADVISORY (160/790 HX1, ruled by the principal 2026-11-09: "Bar it",
+# and one child to convert). sizescan's cold-content gate is what enforces the board's
 # design (the main board a short list of work and its state, the detail of each
 # item in a file of its own, never one flat running log). Its ruling was "never
 # allow it", and the floor's report-only form was a lane round it that the

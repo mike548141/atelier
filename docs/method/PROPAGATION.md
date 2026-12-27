@@ -1077,9 +1077,10 @@ accommodation the parent holds for itself is invisible from both ends: the
 parent never feels the cost it excused itself from, and a child sees only a rule
 that costs more than the doctrine says. So each one carries its reason beside it
 in the parent's own config (`.atelier-floor.json`, where `scope` and `flags`
-already require a `why`), and a rule that the parent narrows for itself says so
-where the rule is stated. A child can then adopt the narrowing or decline it on
-purpose, rather than never learn it exists. The diagnostic that goes with it:
+take a `why`: required on a check with no `advisory` form, asked for on the
+rest), and a rule that the parent narrows for itself says so where the rule is
+stated. A child can then adopt the narrowing or decline it on purpose, rather
+than never learn it exists. The diagnostic that goes with it:
 **when a child reports a house rule as expensive and the parent cannot reproduce
 the expense, suspect an accommodation the parent holds and has not shared before
 suspecting the child.**
@@ -1205,15 +1206,20 @@ monthly** (`200/030`; his answer of 2026-11-09 approving the recommended option,
 so an answer and not a ruling in his own words). On his word, a session reads the
 session transcripts (`cctranscript`) and files what it finds as **board items**:
 recurring problems, opportunities and learnings, each with its evidence and how
-often it has recurred. It **proposes changes and never makes them**: no
-doctrine, tool or setting is edited by the pass, because a change goes through
-the board and, where `REVIEW.md` rule 3 applies, through review like any other.
-The source is the transcripts themselves and not only the findings a review
-wrote down, since a defect that never reached a review is invisible to that
-corpus by construction. It runs on his word and not on a timer: nothing is
-installed on his machine to start it (`TOOLBOX.md` § *Background jobs*), and a
-cloud schedule would not reach the transcripts, which live on his machine. Once
-the count is mechanical the pass reads it instead of re-deriving it.
+often it has recurred. An item goes on the board of the repo it is about, by
+the queueing rules of `CONCURRENCY.md`, and on a public board, atelier's among
+them, its evidence is cited by session id and class and never quoted, because
+transcripts span every repo (`RECORD.md` § *The record is public*). The pass
+**proposes changes and never makes them**: no doctrine, tool or setting is
+edited by the pass, because a change goes through the board and, where
+`REVIEW.md` rule 3 applies, through review like any other. The source is the
+transcripts themselves and not only the findings a review wrote down, since a
+defect that never reached a review is invisible to that corpus by construction.
+It runs on his word and not on a timer: nothing is installed on his machine to
+start it (`TOOLBOX.md` § *Background jobs*), so nothing reminds anyone that a
+pass is due, and a cloud schedule would not reach the transcripts, which live
+on his machine. Once the count is mechanical the pass reads it instead of
+re-deriving it.
 
 ## One statement, stamped copies — never three originals
 

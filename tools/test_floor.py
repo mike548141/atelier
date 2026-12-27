@@ -2996,7 +2996,7 @@ class DisabledEndDateTest(unittest.TestCase):
 
 
 class BarredAdvisoryTest(unittest.TestCase):
-    """160/790 HX1 (the principal, 2026-11-09: "Bar it; nova converts"): the
+    """160/790 HX1 (the principal, 2026-11-09: "Bar it"): the
     floor's report-only form may not be used on sizescan, the check that
     enforces the board's design. Until the date the declaration works and says
     when it stops; from the date it is a config error. Every date is passed
@@ -3038,7 +3038,7 @@ class BarredAdvisoryTest(unittest.TestCase):
         self.assertIn("board", msg)
 
     def test_a_reason_and_a_later_review_date_do_not_buy_a_way_round(self):
-        """nova's declaration reads review-by 2026-12-31, after the bar."""
+        """A declaration whose own review date falls after the bar."""
         with self.assertRaises(floor.ConfigError):
             self._load_on("2027-03-01", self.DECLARED)
 

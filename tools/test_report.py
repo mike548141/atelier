@@ -577,7 +577,7 @@ class TestSafeText(unittest.TestCase):
     def test_every_control_and_format_character_goes(self):
         for cp in list(range(0x00, 0x20)) + [0x7f] + list(range(0x80, 0xa0)) \
                 + [0xad, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a,
-                   0x202e, 0x2060, 0x2066, 0x2069, 0xfeff]:
+                   0x2028, 0x2029, 0x202e, 0x2060, 0x2066, 0x2069, 0xfeff]:
             with self.subTest(cp=hex(cp)):
                 self.assertEqual("ab", report.safe_text("a" + chr(cp) + "b"))
 

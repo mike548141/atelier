@@ -1350,7 +1350,7 @@ pin, `pins` now compares the copy with the canonical `floor` region, using
 |---|---|---|
 | `identical` | word for word the floor at the child's **own pin**, placeholders filled | ✓ |
 | `drift` | differs: an edit, a compression, an unfilled placeholder, a re-wrap | ✗ |
-| `skipped` | a `stampscan:allow` marker inside the block skipped the comparison | ! |
+| `skipped` | a legacy reading: a `stampscan:allow` marker skipped the comparison. The floor's own stamp no longer honours one (`160/340`), so no floor copy reads this today | ! |
 | `unstamped` | no `stamp:begin source=docs/method/PROPAGATION.md region=floor` in `CLAUDE.md`, so there is no copy to find | ✗ |
 | `no-reference` | the pin predates the floor region markers, or is not in this checkout | ✗ |
 | `malformed` | the stamp markers are broken | ✗ |
@@ -1365,7 +1365,12 @@ placeholders a child fills (`<SHA>`, `<atelier-path>`, `<visibility fact>`,
 `<visibility check>`; `<owner/repo>` at a pin before 2026-11-16) are read from
 the child's own lines and put back before the comparison, because `stampscan`
 compares literally and a filled copy would otherwise never match; a placeholder
-left unfilled is `drift`.
+left unfilled is `drift`. **`identical` speaks for the text around the slots, not
+for what is in them**: a slot takes up to eight lines of any text, so the report
+prints each fill beside the state, says when a `<SHA>` fill is not the pin, and
+`--json` carries the fills whole (`copy_fills`). A git repo under the search root
+with no pin is in neither table; the last line names those, and `--json` lists them
+in `no_pin_repos` (`160/1240`, CB8 and CB9).
 
 **Report-only until 2026-12-09, then blocking** (Mike, 2026-11-09: *"The approve
 the report only option for 1 month and then we move to blocking per option 2"*,
@@ -1379,8 +1384,9 @@ stamp to compare), `no-reference` (an old pin, which bumping the pin fixes) and
 `malformed` (a broken stamp is not one). The line says what each needs. Two
 states are still only reported: `skipped` and `unchecked` (CLAUDE.md unreadable).
 **An archived repo is exempt**, since it can no longer be stamped or re-pinned.
-`pins` asks GitHub (`gh repo view`) only from the date and only about a child that
-would otherwise fail, so a clean fleet makes no call; if GitHub cannot be
+`pins` asks GitHub (`gh repo view`, under `--head` too) only about a child that
+would otherwise fail, before the date as well as after it, so a clean fleet makes
+no call; if GitHub cannot be
 reached, or the repo has no GitHub remote, the child is not exempt and its line
 says the archive state was not established. `--json` `floor_copy` carries
 `would_fail`, `failing` and `archived_exempt` beside `differing`.
@@ -1572,14 +1578,15 @@ is an example, not an item) or by naming the file something that is not a
 roadmap.
 
 **The floor's report-only lane is barred from 2026-12-09** (`160/790` HX1, the
-principal, 2026-11-09: *"Bar it; nova converts"*). `floor.py` used to give
+principal, 2026-11-09: *"Bar it"*, a child to convert). `floor.py` used to give
 sizescan an `advisory` form, which kept a flat log with the gate printing and
 not blocking, a lane the ruling's briefing had not named. `ADVISORY_BARRED_FROM`
 in `floor.py` now bars it: before the date an `advisory.sizescan` declaration
 still works and its floor line, `floorfleet` and `--json` (`barred_from`) name
 the date; from it the declaration, in either spelling, is a config error and the
 floor blocks. **`disabled` is barred from the same date** (`160/340`, the
-principal, 2026-11-09, asked whether to bar both lanes: *"Bar both"*):
+principal, 2026-11-09, asked about two lowerings, an allow-marker inside a floor
+stamp and `disabled` on the board check: *"Bar both"*):
 `DISABLED_BARRED_FROM`, a separate table with the same date, treats a
 `disabled.sizescan` entry the same way, and its floor line, `floorfleet` and
 `--json` (`barred_from`, now also set on a disabled result) name the date until
