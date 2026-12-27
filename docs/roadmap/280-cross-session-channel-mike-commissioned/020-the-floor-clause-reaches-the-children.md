@@ -1,4 +1,4 @@
-- [ ] 🚩 **The floor clause has to reach 11 children, and each child adopts it
+- [x] 🚩 **The floor clause has to reach 11 children, and each child adopts it
       in its own session** `[M][docs]` — blocked on `010` landing the canonical
       text, then open to every child. Mike ruled **method plus floor**, not
       method alone, on 2026-08-17.
@@ -37,3 +37,8 @@
       timing trap named at `030/140` applies here too: a concurrency rule looks
       theoretical on the day it is adopted and bites on the first morning of
       real parallel load.
+      ✅ **Closed 2026-12-27** (queue run 79165f65). Every child has it. Read
+      2026-12-27, of 25 repos that pin atelier, 24 carry the clause (announce your
+      file set, answer peers', a message reserves nothing) inside a stamped floor
+      block; the one without is archived. More children were scaffolded after this
+      was written, and they have it from the template.

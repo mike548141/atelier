@@ -1,4 +1,4 @@
-- [ ] **Hand-up: ⏳ is used for a review waiting to run, a watch, and a plain wait alike, so a board's ⏳ count is not its review queue. And the fleet view calls a child's hook wrapper current on a substring test, so a wrapper can drift from the sample unnoticed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
+- [x] **Hand-up: ⏳ is used for a review waiting to run, a watch, and a plain wait alike, so a board's ⏳ count is not its review queue. And the fleet view calls a child's hook wrapper current on a substring test, so a wrapper can drift from the sample unnoticed.** Reported 2026-12-12 by a private child's sweep orchestrator, class only <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing up*.
 
@@ -39,3 +39,9 @@
       which is what brings the 19 back to the sample.
       review: not warranted (hook half: a word in a report that never changes an
       exit code, and the file it describes is there to compare).
+      ✅ **Closed 2026-12-27** (queue run 79165f65). The ⏳ half is done too: ⏳ means
+      one thing, a review that is queued and has no verdict. The board's legend says
+      so (`130/020`, 2026-10-05), the board template every new child gets says so
+      (2026-11-20), and `pointerscan` warns on three ways a mark goes stale. The
+      marks on a child's own board that mean something else are that child's to
+      change.
