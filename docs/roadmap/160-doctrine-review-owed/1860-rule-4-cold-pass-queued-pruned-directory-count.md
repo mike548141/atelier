@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: the plain-tree walk counts what it prunes, and two
+- [ ] 🎯 **Rule-4 cold pass queued: the plain-tree walk counts what it prunes, and two
       scanners warn on it (`320/900`).** The authoring session (f8dd3843, `atelier-31`,
       Opus 5.5, principal-opened by `/atelier:work run`, whose Opus worker wrote it) queues this
       and neither briefs nor takes it.
@@ -20,7 +20,7 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1942-pruned-directory-count-cold.md`](../../reviews/2026-11-29-1942-pruned-directory-count-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
-      - [~] **Claimed 2026-12-27T16:18Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+      - **Claimed 2026-12-27T16:18Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
         approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
         run command with no further words, his standing form for ordering the weekly drain. That
         order is the approval of the review tier this item and its brief wait on. Orchestrator:
@@ -33,3 +33,40 @@
         newest version; its exact model id goes in the verdict as it reports it). The held
         sibling is outside the repo (it was never committed) and is released only after act 1
         is committed.
+      - ✅ **PASS RAN 2026-12-27 UTC — Not ready to use (as the publish gate the changelog
+        offers), 1 MAJOR · 6 MINOR · 2 NIT (`WP1`–`WP9`).** Reviewer: one fresh Fable subagent
+        (`claude-fable-5-2`), both acts; act 1 committed `c87851f0` before the held sibling was
+        released; sibling and review log folded below the verdict in the
+        [brief](../../reviews/2026-11-29-1942-pruned-directory-count-cold.md). Sound as a count
+        of what it names, and it meets the hand-up's ask in full; the yielded set is unchanged
+        and exit codes are unchanged. NOT DONE: `/security-review` (discharged on grounds, the
+        code-altitude read done by hand).
+        **Standing MAJOR:** `WP1` — a zero count does not mean the tree was read: gitignored
+        files (git mode) and any directory holding a `.git` file (both walks) are unread and
+        uncounted, the output does not say which walk ran, and the changelog offers the count
+        to a tree publisher as its gate (shown by command: three scanners exit 0, clean, zero
+        pruned, over a synthetic key in a gitignored `.vscode/` and `.env`).
+        MINOR: `WP2` (an unreadable directory makes the count a floor printed as exact), `WP3`
+        ("a linked worktree is not counted" fails under a skip name; the two walks disagree),
+        `WP4` (four mutants that hide files leave the tests green), `WP5` (the pruned part is
+        no longer last in `secretscan`'s line since `ba7cb05a`; README and changelog still say
+        so), `WP6` (the count names no directory), `WP7` (`skills/repo/scan.md` has no report
+        state for a coverage warning). NIT: `WP8` (overlapping targets double-count), `WP9`
+        (the homes for "not counted" disagree). Nothing applied (rule 3).
+      - 🎯 **Owed ask (principal's, rule 3: the walk every scanner shares and a check read as
+        safe):** rule on `WP1`–`WP9`, each fix or decline, from the verdict's *Final verdict*
+        and *Follow-up checklist*. The reviewer's counsel: `WP1` and `WP2` are of the silent
+        kind and fixed before the count is next offered as a publish gate (reword the adopter
+        action and README first; then count `.git`-file directories, ignored entries and
+        unlistable directories as their own parts and print which walk ran); a re-check is
+        owed for `WP1` alone once fixed. Design calls named as open: one rule for `.git`-file
+        checkouts in both walks (`WP3`, counsel: count them, under their own part), and
+        whether the fallback reads `.vscode/` and `.idea/` instead of counting them (`WP6`).
+        The reviewer routed `WP1` in this public file as a documented limit outside
+        `SECURITY.md`'s private path (the README already says those files are not read).
+        Also named for the board, outside the delta: the ordinary walk drops an unreadable
+        directory in silence; `publishscan` on a plain tree says nothing can be published and
+        exits 0. Recommendation (orchestrator, on form only; it formed no finding): take the
+        reviewer's checklist order. Routing: the fixes picked become build items under `115`
+        (guardrail architecture), with the two outside-the-delta observations filed as their
+        own items.

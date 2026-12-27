@@ -1,9 +1,12 @@
 # Cold review — the shared file walk counts what it prunes, and the scanners warn on it (`160/1860`)
 
-**Status: ACT 1 SAVED 2026-12-27 UTC — provisional: Not ready to use (1 MAJOR, 6 MINOR, 2 NIT).**
-Act 1 is below the divider; act 2, the reconcile with the held sibling, is pending.
+**Status: REVIEWED 2026-12-27 UTC — final verdict: Not ready to use (1 MAJOR, 6 MINOR,
+2 NIT; WP1 to WP9).** Act 1 (findings) and act 2 (reconcile, final verdict) are below the
+divider. The findings are the principal's to decide (rule 3); nothing has been applied. The held
+sibling and the reviewer's log are folded below the verdict by the orchestrator; act 1 committed
+as `c87851f0`.
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
-drain. Fable-gated: it waits for the principal's own drain.
+drain. Fable-gated; run in the principal's weekly drain ordered 2026-12-28 NZDT.
 **Board:** `docs/roadmap/160-doctrine-review-owed/1860-rule-4-cold-pass-queued-pruned-directory-count.md`
 
 **Pass type:** code cold pass, per `docs/method/REVIEW.md` rule 4: a change to the walk every
@@ -249,9 +252,10 @@ reproductions:
 - `docs/roadmap/115-guardrail-architecture-mike-commissioned/560-git-mode-skips-untracked-files-under-skip-named-dirs-uncounted.md`
 
 The held sibling, `atelier--2026-11-29-1942-pruned-directory-count-cold.deferred.md`, is kept
-outside the tree by the orchestrator and released to you once your findings are committed. The
-delta's own docstrings, comments, README and changelog lines carry the authors' account of why;
-they are the delta, and reading the delta is never barred.
+outside the tree by the orchestrator and released to you once your findings are committed.
+(Pass run: it is now folded verbatim below the verdict, under *Deferred sibling, folded below
+the verdict*.) The delta's own docstrings, comments, README and changelog lines carry the
+authors' account of why; they are the delta, and reading the delta is never barred.
 
 Sweep with `coldsweep`, never a hand-written exclusion:
 
@@ -849,3 +853,606 @@ this is the index.
   classes were.
 - No live system was written or read beyond this worktree and my scratch trees. All probe trees
   were removed by the scripts that made them.
+
+---
+
+# Verdict (reviewer) — act 2, final
+
+Written 2026-12-27T17:00Z, after act 1 was committed (`c87851f0`, this file only) and the
+orchestrator released the held sibling. Act 1 above stands as written; this act reconciles it and
+closes the verdict.
+
+## Final verdict
+
+**Not ready to use** as the publish gate the changelog offers, for one MAJOR (`WP1`). **Sound**
+as a count of what it names, and it meets the hand-up's ask in full. In this brief's older
+words: FAIL, on one MAJOR. Unchanged from act 1.
+
+**Final tally:** 1 MAJOR · 6 MINOR · 2 NIT (`WP1`–`WP9`). No finding was formed at reconcile,
+none was withdrawn, and no severity moved. Two points are sharpened below (`WP1`'s reach, `WP6`'s
+counsel), and two observations outside the delta are named for the board.
+
+**NOT DONE:** `/security-review` was not run; the grounds are under V6 in act 1, and the
+code-altitude read was done by hand. Every other part the brief and REVIEW.md ask for was done.
+
+The findings are the principal's to decide (rule 3). Nothing was applied.
+
+## The release message, verbatim
+
+Quoted with the absolute path replaced by `<HELD_COPY>` and the lines re-flowed to this file's
+width; no other word changed. It is the only message I received after the spawn prompt.
+
+> Act 2 is released: act 1 is committed and landed on main as c87851f0 (the brief file only,
+> unchanged by the orchestrator). You may now read the barred intent records and this one held
+> file, the brief's deferred sibling: "<HELD_COPY>". Read that file only from the held location;
+> do not copy it into the worktree and do not fold its text into the brief (the orchestrator
+> folds it verbatim below the verdict). Reconcile per the brief's process step 3, finalise the
+> verdict and method record in the brief file, keep appending to your review log, delete your
+> scratch copies, and reply ending "ACT 2 SAVED". This release message goes into the verdict's
+> provenance verbatim, with each absolute path replaced by a named placeholder (here
+> `<HELD_COPY>`), since the repo is public.
+
+Neither message carries a question about the delta, a pointer to where its risk lies, or a
+request to change a finding.
+
+## What was opened in act 2, in order
+
+1. The intent record `320/900`, whole.
+2. The intent record `115/560`, whole, and this pass's queue pointer, whole.
+3. The two delta commits' message bodies (`git log -1 --format=%B`).
+4. The held sibling, whole (68 lines), read from the held location only and copied nowhere.
+
+Not opened in either act: `docs/sessions/`, and any prior verdict's body (the brief points at
+none). To copy the house form of a closing `Status:` line I printed the first `Status:` line of
+the 2026-11-2x review files, and nothing else of them.
+
+## Reconcile with the intent records
+
+- **The ask is met.** `320/900` asks, for the plain-tree walk, that the walk count the regular
+  files it prunes and that `leakscan` and `secretscan` print the count in their suppression
+  tally, with the warning left to the house. `P1` shows exactly that.
+- **Both records' proofs reproduce (V2).** `320/900`: both scanners exit 1, name only the `ctl/`
+  file, open 2 files of 4, every tally 0 (`P1` at `ddba7cde`). `115/560`: all three scanners name
+  only `ctl/`, the tally reads `not counted (git walk)` and `conflictscan` prints no pruned part
+  (the same tree at `6e11c551`); after it, both files are counted and warned (`P2` at HEAD).
+- **`115/560` states the commitment `WP1` tests, in the authors' words:** "the pruned count and
+  coverage line a reader, or a publish step that refuses on a non-zero count, trusts to tell
+  'all read' from 'some skipped'". `P3` and `P8` are runs where some files were skipped and the
+  count and the coverage line both read as all read. Its worst-failure line, "silently too low
+  on a path shape nobody tested", is `WP2`.
+- **`WP1`'s reach, sharpened.** `320/900` says the reporting child publishes a plain tree and
+  closed its own instance by refusing any path with a skip-named part. In a plain tree the walk
+  reads ignored files, so the first limb of `WP1` (ignored files in a git checkout) does not
+  reach that caller as described; the second limb (a directory holding a `.git` file) and `WP2`
+  can. The git-mode half was the house's own extension, and its adopter action is addressed to
+  any step that publishes a working tree. The severity stands on the commitment the record
+  states; the reach today is as narrow as this paragraph says.
+- **Count or read.** `115/560` left the choice open ("counts those paths … or reads them") and
+  records it as "fixed the cheap way", with no ground beyond cost. `WP6`'s counsel therefore
+  applies to both walks: for the three boundary guards, reading `.vscode/` and `.idea/` is the
+  stronger answer wherever they are met, and counting stays right for dependency and cache
+  directories, which git lists in full wherever a repo does not ignore them (the house template
+  ignores none).
+- **"Fields append".** The first commit's own message calls the count "the last part of the
+  `suppressed:` line (fields append …)". Appending is what made "last" untrue three weeks later
+  (`WP5`).
+
+## The sibling's seeded questions, each against act 1
+
+1. **A floor printed as exact.** Answered by `WP2` (`T5`, `T5b`, `P4`): the zero with no warning
+   is shown.
+2. **A zero passed off as measured; the tree publisher's premise.** Answered by `WP1`, which
+   goes wider: ignored files anywhere in the tree, not only under a skip name, and `.git`-file
+   directories in both walks.
+3. **`os.walk:git-failed`, and a count shared across a failed git attempt.** Not covered in act
+   1; probed at reconcile, no finding. The choice of walk is made before any counting
+   (`_git_unusable`), so a refused repository is counted once by the fallback (a corrupt `HEAD`:
+   mode `os.walk:git-failed`, files 2, dirs 1, one stderr line). A `git ls-files` that fails
+   mid-stream raises `RuntimeError` and never falls back, so nothing is counted twice; the
+   scanner stops loudly. The fallback-with-a-counter path is untested (`M21`, in `WP4`).
+4. **Directory entries from git; nested clones in both walks.** Answered by probes. Git emits a
+   directory entry for a nested repository without `--directory` (`? node_modules/wt/`,
+   `? .vscode/sm/`, `? node_modules/`), so the branch is live. A nested clone with a `.git`
+   directory under a skip name counts the same in both walks (`T6`: 3 files), and neither walk
+   counts its `.git` directory; the docstring's "not counted" is about that directory, not the
+   clone's working files. The two walks part only on `.git`-file checkouts (`WP3`).
+5. **What `dir_ok(parent, False)` means.** Answered. It is "no symlinked ancestor and no
+   ancestor holding a `.git` file", skip names aside. For a tracked file under
+   `read_tracked_under_skip`, `honour` is false, so a drop there is never a skip-name drop and
+   is never counted (`T9`, `T14`); removing the test is caught (`M7`). Its one surprise is `WP3`:
+   a skip-named directory that itself holds a `.git` file fails it, so git mode counts nothing
+   where the fallback counts.
+6. **Several roots.** Answered by `WP8`. No scanner passes overlapping roots by default: each
+   takes `args.paths or [str(root)]`, the floor's ci plane passes `--root {root} {scope}`
+   (`tools/floor.py` 762, 816, 868), and the by-hand skill runs `--root . .`.
+7. **`if pruned:` and the object passed for the number.** Checked at reconcile, no finding. All
+   three callers pass `self.pruned.files` (`secretscan.py` 261, `leakscan.py` 574,
+   `conflictscan.py` 263); nothing puts a `PruneCount` in a set or a dict key.
+8. **Unwired scanners.** Covered in act 1 (lens 3, *Checked and not raised*): twelve callers
+   pass no counter, each a content check with its own skip contract, and the README says so. I
+   hold that. The sibling's sharper form, a scanner a publish step relies on, points off the
+   shared walk; see the observations below.
+9. **Who refuses?** Answered in act 1: nothing in this repo reads
+   `files_under_pruned_directory` (two tree-wide sweeps, `instruments/` included). The
+   protection is the adopter's, and `320/900` confirms the child wrote its own.
+10. **The first changelog entry's text.** Answered (V5 in act 1). My sweep agrees with the
+    sibling's: the phrase survives in the changelog as history, in `filewalk.py`'s docstring as
+    history, and in test docstrings; no tool prints it.
+11. **The staged plane.** Answered by `P5`, for each of the three scanners: a staged key and a
+    staged conflict under `.vscode/` block, and the findings name `.vscode/`.
+12. **Race and link following.** Answered in act 1, lens 4. `-z` confirmed at
+    `tools/filewalk.py` 329; names with a newline pass through (`T12`).
+
+**The sibling's re-run results against mine.** Same lines, same exit codes. Test counts moved
+with the later commits: `test_filewalk` 46 then, 48 at my HEAD; `test_report` 112, 114;
+`test_secretscan` 278, 345; `test_leakscan` 481, 508; `test_conflictscan` 92, 103. All OK.
+
+## Observations outside the delta, for the board
+
+Not findings of this pass; each is a line this delta did not write.
+
+- **The ordinary walk drops an unreadable directory in silence** (`os.walk` with no `onerror`;
+  git's warning discarded on exit 0). Named in `WP2`.
+- **`publishscan` on a plain tree** prints `✓ publishscan — not a git repository, so nothing is
+  tracked and nothing can be published from here` and exits 0. For a step that publishes a plain
+  tree that sentence is untrue. `publishscan` and `pdlistscan` read the tracked set and are not
+  on the shared walk.
+
+## Follow-up checklist, for the decision
+
+In the order I would take them; each is counsel.
+
+1. `WP1` (a): reword the adopter action and the README bullet. Cheap, and it removes the reading
+   that a zero licenses a publish.
+2. `WP1` (b), (c) and `WP2` together: count `.git`-file directories and git-ignored entries as
+   their own parts, count directories that could not be listed, print which walk ran. One change
+   to `PruneCount` and `report.py`, with the table-driven test as the recurrence-prevention step.
+3. `WP3`: one rule for `.git`-file checkouts in both walks, tested with a real linked worktree.
+4. `WP4`: the four tests.
+5. `WP5`, `WP9`: the README and changelog wording.
+6. `WP6`: the breakdown, and the decision on reading `.vscode/` and `.idea/`.
+7. `WP7`: the clause in the scan skill.
+8. `WP8`: a sentence, or the dedupe.
+
+Under *When a finding is fixed before use*: `WP1` and `WP2` are shown by command and are of the
+silent kind, so on my reading they are fixed before the count is next offered as a publish gate;
+the rest wait on the board. A re-check of the fixes would be owed for `WP1` alone, as the one
+MAJOR of a fixed-before-use kind.
+
+## Method record, act 2
+
+Continues act 1's list; every command is in the review log.
+
+13. Release received; the three board records, the two commit bodies and the sibling read, in
+    that order.
+14. `probe7.py` (HEAD walk): the `git-failed` fallback with a counter; a `git ls-files` made to
+    fail mid-stream; `publishscan` on a plain tree.
+15. Greps for seeded questions 6, 7 and 12 (`args.paths or`, the three `pruned=` call sites, the
+    `-z` flag).
+16. `test_leakscan` and `test_conflictscan` run again for their counts: 508 and 103 tests, OK,
+    exit 0. Act 1 recorded these two by exit code only.
+17. Scratch copies, scripts and outputs deleted. The worktree's only change is this file.
+
+**Corrections to act 1:** none of substance. Its V2 line gives two suites "by exit code"; the
+counts are in step 16.
+
+---
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-27)
+
+The held sibling, written 2026-11-29 UTC by the brief-writer's worker and kept outside the repo
+(user-local, never committed) from then until this fold. It was released to the reviewer by
+message only after act 1 was committed and landed as `c87851f0`; the reviewer read it from the
+held location for act 2. The orchestrator, headless session 415900f1 (started by drain session
+6c31d9bd-5900-4cce-9a86-bbf09fc0defb), folds it here verbatim, unchanged, below the verdict, and
+forms no finding on it.
+
+# Held sibling — `2026-11-29-1942-pruned-directory-count-cold` (`160/1860`)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5.
+Open only after your phase-1 findings are committed. These are the brief-writer's own attack
+angles and observations; they are a floor, never a fence, and carry no severity.
+
+## Re-run results observed at `78bf586e` (2026-11-29 UTC, heavily loaded machine)
+
+Run from `tools/`, one at a time, ~20:02–20:06 UTC:
+
+- `test_filewalk` — Ran 46 tests in 25.4 s, OK (exit 0).
+- `test_report` — Ran 112 tests in 25.0 s, OK (exit 0).
+- `test_secretscan` — Ran 278 tests in 53.5 s, OK (exit 0).
+- `test_leakscan` — Ran 481 tests in 89.9 s, OK (exit 0).
+- `test_conflictscan` — Ran 92 tests in 30.2 s, OK (exit 0).
+- `git merge-base --is-ancestor af5b8e0c HEAD` — exit 0.
+- Not run: the before/after live re-drives on throwaway trees (the brief asks the reviewer).
+
+## Seeded questions
+
+1. **A floor printed as exact.** `_count_pruned` swallows `OSError` on an unreadable directory and
+   returns "what could be listed: the count is a floor". The tally prints `N file(s) under a pruned
+   directory` with no "at least" and the coverage warning fires only when N > 0. A skip-named
+   directory that is unreadable (mode 000, or an EACCES subtree) yields N = 0 and **no warning at
+   all**: exactly "a floor reported as exact", the pointer's first question. Drive it.
+2. **A zero passed off as measured.** `PruneCount.git_walks` claims "a zero is always a measured one"
+   in git mode. Cases where git mode counts nothing yet files are dropped: gitignored files under a
+   skip name (claim 4 says not counted *by design*, since "a gitignored file can never be committed")
+   — but a step that **publishes a working tree** (the hand-up's case, and the changelog's own
+   adopter action) does publish ignored files. Is the design's premise the caller's premise?
+3. **`_git_unusable` and `os.walk:git-failed`.** When git fails mid-stream (GW2), the fallback reads
+   ignored files again; is the PruneCount shared across the failed git attempt and the fallback, so
+   counts double, or reset?
+4. **Directory entries from git.** `note_pruned` handles `is_dir_entry` (a `rel` ending `/`). Does the
+   delta's `git ls-files` invocation ever emit a directory entry (only with `--directory`)? If not, the
+   branch is dead; if so, an untracked nested clone under a skip name is counted via `_count_pruned`,
+   which skips `.git` — fine — but the module docstring says nested clones are not counted in the
+   fallback ("counting a nested clone's object store would make every tree holding one warn"). Same
+   rule in both modes?
+5. **`dir_ok(parent, False)` as the "skip names alone dropped it" test.** The intent is: count only
+   when the drop was due to a skip name, not a symlinked parent or a linked worktree. Does
+   `dir_ok(parent, honour=False)` actually mean "would be OK without skip names", or does it mean
+   something else for tracked files when `read_tracked_under_skip` is set?
+6. **Several roots into one tally.** A scanner walking overlapping roots (`--root . docs`) counts the
+   same pruned files twice — an inflation, the safe direction, but the number is then not "files left
+   unread". Check whether any scanner passes overlapping roots by default.
+7. **`if pruned:` in `coverage_line`.** `pruned` is an int; `None` and `0` both add nothing. Is there
+   a caller that passes the `PruneCount` object instead of `.files` (always truthy, so the warning
+   fires at zero, or `__eq__`-based comparisons break)? `__hash__ = None` — any set/dict use?
+8. **Unwired scanners.** Which other tools call `walk_files` (pathscan, linkscan, spellscan,
+   wrapscan, sizescan, licenscan…) and print a coverage line that still reads "all read" over a tree
+   with pruned files? A scanner a publish step relies on that is not wired is the same hole.
+9. **Who refuses?** The house's call made the count warn-only. Is there any caller in atelier (the
+   floor, `ccfleet`, a skill's publish step, the repo scan action) that reads
+   `files_under_pruned_directory` and refuses? If none, the protection is entirely the child's.
+10. **The first changelog entry's text.** `6e11c551`'s adopter action says "In git mode the part reads
+    `not counted (git walk)` and the JSON value is `null`"; `e7bcab9c` says those are gone. The older
+    entry was left as written (record). Does anything else (README, docstrings, a `--help`) still say
+    `null` or "not counted (git walk)"? A grep at HEAD found the phrase only in `filewalk.py`'s
+    docstring, as history.
+11. **Staged plane claim.** "The staged (pre-commit) plane never calls this walk … so a staged file
+    under `.vscode/` is read." Verify for each of the three scanners that the staged plane really does
+    not filter by skip name somewhere else.
+12. **Race and link following.** `_count_pruned` uses `os.scandir` and `is_dir(follow_symlinks=False)`;
+    `note_pruned` uses `p.is_symlink()` then `p.is_dir()` (TOCTOU, harmless for a count?). A symlink
+    loop below a skip name: not followed, so no loop. A path in git's output containing a newline is
+    safe only because the stream is NUL-separated: confirm `-z`.
+
+---
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log, kept outside the repo while the pass ran and read by no other
+session until act 2 was saved. Appended verbatim by the orchestrator at the fold; no form fix was
+needed. The file outside the repo is deleted.
+
+# Review log — atelier 160/1860 cold pass (pruned-directory count)
+
+Reviewer: fresh session, model claude-fable-5-2 (Fable 5.2), spawned by orchestrator 415900f1.
+Worktree: <WORKTREE>. Scratch: <SCRATCHPAD>/reviewer. All times UTC from `date -u`.
+
+## Start-up
+
+- 2026-12-27T16:20:21Z `uptime`: load 12.95 10.73 11.77 (heavy; suites run niced, one at a time).
+- `git -C <WORKTREE> rev-parse HEAD` = 8ddc6730280010ab8b3691e7f1395f82e60c96f9; status clean.
+- No log existed at this path; created fresh.
+- Read the brief whole (282 lines). Model check: running as claude-fable-5-2 = Fable tier; proceed.
+- Session log (`docs/sessions/`) NOT read (rule 2 bar).
+- Read `docs/method/REVIEW.md` whole (1139 lines) for rules 1-4, the lenses, V1-V7, the lifecycle
+  and the verdict words (Sound / Sound with findings / Not ready to use since 2026-12-13; the
+  brief, written 2026-11-29, asks for the older PASS words - I use the new ones and give the map).
+
+## Process step 1 - delta in tree
+
+- `git -C <WORKTREE> merge-base --is-ancestor af5b8e0c HEAD; echo exit=$?` -> exit=0.
+- HEAD pinned: 8ddc6730.
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit 6e11c551 --path tools --path CHANGELOG.md`
+  -> exit 0; subject, stat, diff of 10 files, body not printed; 0 board files; 0 barred.
+- same for `e7bcab9c` -> exit 0; 12 files; 1 board-store file left out (the 115/560 item, barred).
+- Both diffs read whole (751 + 684 lines incl. footers).
+- Later commits on delta paths, `git log --format='%h %s' af5b8e0c..HEAD -- <the ten files + README>`:
+  ~85 commits (the brief, written at 78bf586e, listed three). Every line judged is blamed below.
+- Read `tools/filewalk.py` at HEAD whole (487 lines).
+
+## Lens 1 first act - load-bearing assumptions, named by me before probing
+
+- LA1. "Files under a skip-named directory" is the class of unread file a caller needs counted, so
+  a zero lets a caller conclude "everything in this tree was read". (Other unread classes: files
+  git ignores; a linked worktree/submodule checkout; a symlinked directory; `.git`; an unreadable
+  directory; modes where no walk runs.)
+- LA2. "A gitignored file can never be committed" is the right exclusion for a caller that
+  publishes a working TREE (not a commit).
+- LA3. The number printed is exact, or where it is a floor the output says so.
+- LA4. Counting does not change which files are yielded, in either walk, with or without a counter.
+- LA5. The git-mode count follows "the same rule as the fallback": the same tree gives the same
+  count in both walks (ignore rules aside).
+- LA6. One counter summed over several roots/walks counts each unread file once.
+- LA7. A warning that never changes the exit code is strong enough for a gate; and something in
+  this repo (or a named adopter step) actually refuses on the count.
+- LA8. The three wired scanners are the ones where an unread file matters; the unwired scanners on
+  the walk are honestly described.
+- LA9. The tests would red if the count were wrong in the hiding direction.
+
+## Re-run obligation (the brief's five lines)
+
+Run with cwd = `<WORKTREE>/tools` through a scratch wrapper (`runin.py <dir> <cmd...>`, a
+`subprocess.run(cmd, cwd=dir)` that prints the exit code), because the spawn prompt bars `cd`; the
+command run is the brief's own: `nice -n 10 python3 -m unittest <module>`, one at a time, with
+`PYTHONDONTWRITEBYTECODE=1` so the worktree is not written. Python 3.14.6. HEAD 8ddc6730.
+
+- 2026-12-27 ~16:23Z load 7.04. `test_filewalk` -> Ran 48 tests, OK, exit=0 (22 s).
+- `test_report` -> Ran 114 tests, OK, exit=0 (22 s).
+- load 9.92. `test_secretscan` -> Ran 345 tests, OK, exit=0 (39 s).
+- `test_leakscan` -> exit=0 (66 s) (count line cut by my `tail`; exit code read explicitly).
+- load 11.43. `test_conflictscan` -> exit=0 (27 s).
+- `git -C <WORKTREE> status --short` after the runs: empty (worktree still clean).
+
+## Sweeps
+
+- The brief's coldsweep line (three `--also-exclude`s), pattern
+  `PruneCount|pruned=|walk_files\(|files_under_pruned_directory|SKIP_DIR_NAMES`: 153 hits over 952
+  files, 1197 barred files excluded. Non-test, non-wired hits: CHANGELOG.md 1576, 1681;
+  tools/README.md 3718, 3770, 3776; and the unwired callers of `walk_files`: allowmarker 1117,
+  attribscan 831, datescan 878, indexscan 564/755, licenscan 697, linkscan 1016, pathscan 1638,
+  pointerscan 1095, sizescan 586, spellscan 741, stampscan 1127, wrapscan 638.
+- Second coldsweep, same exclusions, pattern
+  `pruned directory|pruned_part|not counted \(git walk\)|\.pruned\b|prune`: no hit in
+  `tools/floor.py`, `tools/publishscan.py`, `tools/pre-commit.sample`, `skills/`, `docs/method/`
+  (GUARDS.md included), `docs/build/`, `.github/`. The count has no consumer in this repo.
+- Disclosure: both sweeps printed single matched lines from unbarred board items (020/040 lines
+  50, 101; 020/160; 110/110; 115/080; 115/250) and the ROADMAP index line 295 (this pass's title).
+  None is an account of the delta; 020/040's two lines say coverage gaps "(untracked, pruned)" do
+  not make a run "accepted". No `--include-barred` was used.
+
+## Probes (all trees under <SCRATCHPAD>/reviewer, built by script, removed by the script)
+
+Scratch copies of `tools/` by `git -C <WORKTREE> archive <rev> tools | tar -x`: `old` = ddba7cde
+(before the delta), `mid` = af5b8e0c (delta's end), `head` = 8ddc6730. Scripts: `probe_walk.py`
+(walk level, three revisions), `probe2.py`, `probe4.py` (walk level, HEAD), `probe3.py`,
+`probe5.py` (CLI), `mutate.py`. Synthetic material only: the OpenSSH container's public header
+bytes between BEGIN/END lines (the string the repo's own tests use), a TEST-NET-1 address
+(192.0.2.10), and conflict markers. Outputs printed: exit codes, first line, `suppressed:` tail,
+`coverage:` line, `--json` values; never a finding's text.
+
+### probe_walk.py - yielded sets, old vs mid vs head, with and without a counter (claim 3, LA4)
+21 shapes, each as a plain tree and a git tree, each with `read_tracked_under_skip` False and
+True; plus several-roots and skip-named-base cases. For every row the five yielded lists (old,
+mid, head, mid+counter, head+counter) were equal ("yielded-same-all-5=True" on all 94 rows).
+Counts at HEAD (mid identical on every row):
+- T1 basic: plain 3 files/3 dirs; git 3/3.
+- T2 `node_modules/x/node_modules/y.js` + `node_modules/x/z.js`: 2/1 both walks.
+- T3 skip-named dir is a symlink: 0/0 both. T4 dir symlink under a skip name not counted; a
+  skip dir behind a symlinked parent not counted via the link, counted once at its real path.
+- T5 `.vscode/open.txt` + unreadable `.vscode/locked/` holding 2 files: files=1 both walks (true
+  unread 3). T5b `.vscode/` itself unreadable, 2 files: plain files=0 dirs=1; git files=0 dirs=0.
+- T6 nested clone under `node_modules/` with its own `.vscode/`: 3/1 both.
+- T7a `node_modules/wt/` with a `.git` FILE (`gitdir: x`, the repo's test fixture form) + f.txt:
+  plain files=2 (f.txt and the `.git` file); git files=0.
+- T7b `.vscode/` itself holding a `.git` FILE: plain files=2; git files=0.
+- T8 nested clone with own skip dirs: 2/2 both; `clone/f.txt` yielded.
+- T9 tracked+untracked under `.vscode/`: git rtus=True files=2 and the tracked file yielded;
+  rtus=False files=3; plain 3.
+- T10 `.gitignore` = `.vscode/`, `.env`, `build/`: git files=0, yielded only `.gitignore`,
+  `a.txt`; plain files=1 and `.env`, `build/out.bin` yielded.
+- T11 leaf symlink to a file counted (1), broken symlink not. T12 names with newline, space,
+  tab, non-ASCII, leading dashes: 3/2 both. T13 a FILE named `node_modules`/`.vscode`: yielded, 0.
+- T14 tracked-then-deleted under a skip name: git rtus=False counts the surviving file only.
+- T17 FIFO under a skip name: not counted, not opened. T20 tracked gitlinks: unchanged yields.
+- T23 `*.log` ignored under `.vscode/`: plain 3, git 1.
+- T16 several roots into one counter: bases [root, root/two] -> files=5 (true unread 3), both
+  walks; [root, root] -> 6.
+- T18 base itself skip-named: read. T25 gitignored root inside a git tree: `os.walk:root-ignored`,
+  counted (1/1).
+
+### probe2.py / probe4.py (HEAD walk)
+- A: REAL `git worktree add node_modules/wt`: git lists `? node_modules/wt/`; git walk files=3
+  dirs=1 (a.txt, extra.txt and the `.git` file); plain copy 3/1.
+- B: skip dir inside a real worktree (`wt/.vscode/s.json`): 0/0.
+- C: `git init --separate-git-dir` checkout at `.vscode/sm`: git files=2 dirs=1.
+- D: `node_modules/` itself a `.git`-FILE checkout: git 0/0 (plain form, T7b: 2/1).
+- E: `git ls-files` with unreadable dirs: exit 0, stderr `warning: could not open directory
+  '<dir>/': Permission denied` (one per dir, skip-named or not); the walk prints nothing of it
+  (filewalk.py 405-413 reads stderr only when rc != 0); files=1.
+- F: `node_modules/` itself a nested clone with a `.git` DIR: git files=1 dirs=1.
+- G: 20,000 files under `node_modules/`: plain 0.025 s without a counter, 0.063 s with; git
+  0.151 s without, 0.824 s with. Count 20000 both.
+
+### probe3.py - the live proofs at the CLI, before (old) and after (HEAD)
+`python3 <tools>/{secretscan,leakscan,conflictscan}.py --root <tree> [--json]`.
+- P1 plain tree, key+address and a conflict under `.vscode/` and `ctl/` (4 files).
+  old: rc 1/1/1; coverage `2 file(s) opened · 9 line(s) read`; no pruned part; JSON key absent.
+  HEAD: rc 1/1/1 (unchanged); `2 file(s) under a pruned directory`; coverage line ends
+  `⚠️ 2 file(s) under a pruned directory were not read, so this result does not cover them.`;
+  JSON `suppressed.files_under_pruned_directory` = 2 (int). No output line names `.vscode/`.
+- P2 git repo, nothing added, nothing ignored: old and HEAD exactly as P1 (2 opened of 4; 2
+  counted and warned at HEAD; rc unchanged 1/1/1).
+- P3 git repo, `.gitignore` = `.vscode/` + `.env`, key in `.vscode/notes.txt` and `.env`,
+  conflict in `.vscode/c.txt`: HEAD rc 0/0/0; first line `✓ ... clean`; `0 file(s) under a pruned
+  directory`; coverage `2 file(s) opened · 3 line(s) read`, no warning; JSON pruned=0,
+  clean=true, verdict=clean.
+- P3b the same files as a plain tree: secretscan rc 1, leakscan rc 1 (they read `.env`),
+  conflictscan rc 0; pruned=2 with the warning.
+- P4 plain tree, `.vscode/` (2 key files) chmod 000: rc 0/0/0; `0 file(s) under a pruned
+  directory`; no warning; JSON 0, clean=true.
+- P5 `--staged` (cwd = tree), a staged key and conflict under `.vscode/`: rc 1/1/1, findings
+  name `.vscode/`; pruned part prints 0 (no walk runs on this plane). Claim 5 holds.
+- P6 plain tree, targets `<tree> <tree>/sub`, 2 files under `sub/.vscode/`: pruned=4.
+- P7 git repo, real linked worktree under `node_modules/`: pruned=2 with the warning.
+- secretscan's `suppressed:` line at HEAD ends `· N file(s) under a pruned directory · 0 by
+  vouched value`: the pruned part is second-last there, last on leakscan and conflictscan.
+
+### mutate.py - do the tests red on a broken count? (scratch copy of HEAD tools)
+Tests run per mutant: `test_filewalk`, `test_secretscan.TestPrunedDirectoryCount`,
+`test_leakscan.TestPrunedDirectoryCount`, `test_conflictscan.PrunedDirectoryCount`,
+`test_report.TestReportLines`, `test_report.TestScannerLinePins`. M0 baseline: OK.
+KILLED: M2 (no descent), M3 (descends into `.git`), M4 (counts a symlinked skip dir), M5
+(top-level skip dirs only), M6 (no dedupe of roots), M7 (counts under symlinked parent/linked
+worktree), M9 (nested clone under a skip name counts 0), M10 (nested clone's own skip dirs
+uncounted), M14 (warning only above 1), M22 (untracked file two levels under a skip name
+uncounted).
+SURVIVED, hiding direction: M1 (a leaf symlink to a file not counted), M8 (git: a skip-named
+directory that is itself a nested clone not counted), M17 (unreadable directory: outer handler
+changed so it raises; no test builds one), M21 (the fallback inside a git tree, root-ignored or
+git-failed, given no counter).
+SURVIVED, inflating or `dirs`-only: M12, M18, M19.
+SURVIVED but in helpers nothing calls in production (`iter_files` in secretscan and leakscan;
+`grep -n "iter_files(" tools/secretscan.py tools/leakscan.py` shows definitions only): M23, M24.
+Not raised.
+
+### Other checks
+- Floor reproduced: `nice -n 10 python3 tools/floor.py --plane ci --root <WORKTREE>` -> exit 0;
+  secretscan, leakscan, conflictscan each print `0 file(s) under a pruned directory`; worktree
+  clean after. `git -C <WORKTREE> ls-files --others --ignored --exclude-standard | wc -l` -> 17,
+  all under `tools/` (bytecode caches): unread, and not in the count.
+- `tools/checklist.py --brief <brief> --commit 6e11c551 --commit e7bcab9c`: 7 shared, 0 local, 3
+  brief sections (acceptance test, claims, re-run). Worked through below.
+- `.gitignore` (house): ignores `__pycache__/`, `.venv/`, `.pytest_cache/`, `.ruff_cache/`,
+  `.mypy_cache/` (5 of the 9 non-`.git` skip names); `docs/build/templates/gitignore` ignores none.
+- No scanner prints `filewalk.LAST_MODE` (`grep -n LAST_MODE tools/{secretscan,leakscan,
+  conflictscan,report}.py` -> no hit): the output does not say which walk ran.
+- Blame, filewalk.py lines 112-143, 162-221, 322-402, 436-487: 6e11c551 (88), e7bcab9c (62),
+  pre-delta 19fe630a/c1a2f120/ef43deb1 (72), later 5cbbc79a (1 line, the git env). README
+  3769-3786: 6e11c551 and e7bcab9c only. secretscan.py 343-344: ba7cb05a (2026-12-15, later).
+- Disclosure: my first two `coldsweep` runs were without `-B`/`PYTHONDONTWRITEBYTECODE`, so
+  Python may have refreshed bytecode caches under `tools/__pycache__/` (gitignored). `git status`
+  stayed clean throughout.
+
+### probe5.py, probe6.py (CLI, HEAD and 6e11c551)
+- P8 plain tree, `vendor/lib/.git` is a FILE, synthetic key in `vendor/lib/config.txt`:
+  secretscan rc 0, leakscan rc 0, first line `✓ ... clean`, `0 file(s) under a pruned directory`,
+  coverage `1 file(s) opened`, no warning, JSON 0. P8g (same in a git tree): identical.
+- P9 plain tree with only `pkg/__pycache__/m.cpython-314.pyc` and `.pytest_cache/v/cache/
+  lastfailed`: secretscan rc 0, `2 file(s) under a pruned directory`, warning printed.
+- `filewalk._os_walk(<WORKTREE>, SKIP, PruneCount())` (listing only): yielded 2150, pruned
+  files=17 dirs=1.
+- `dataclasses.asdict(secretscan.Tally())["pruned"]` -> `PruneCount(files=0, dirs=0,
+  git_walks=0)` (the value-semantics comment holds).
+- probe6, tools at 6e11c551 on the P1/P2 trees: plain -> secretscan, leakscan last part
+  `2 file(s) under a pruned directory`, warning, JSON 2; conflictscan no part, JSON key absent.
+  git -> secretscan, leakscan last part `file(s) under a pruned directory not counted (git
+  walk)`, no warning, JSON null; conflictscan no part. rc 1 on all six. (The recorded "before"
+  of the second commit reproduces.)
+
+### Mirror-site and doc checks
+- `grep -n "git_walks\|pruned\.dirs\|\.dirs\b" tools/*.py` outside filewalk and tests: no hit.
+  No renderer reads `dirs` or `git_walks`.
+- `grep -n chmod tools/test_filewalk.py`: one hit (a hook), none builds an unreadable directory.
+  `grep -n worktree tools/test_filewalk.py`: the pruned-count tests use the fake `gitdir: x`
+  form only (lines 457, 541 region); the real `git worktree add` (line 96) is in a pre-delta
+  test without a counter.
+- `skills/repo/scan.md` (47 lines, read whole): report states at 36-39 are clean / all accepted
+  / advisory / findings; no word for a coverage warning. `grep -rn "scanned nothing\|covers
+  nothing\|not read" skills/`: no relevant hit.
+- `docs/method/GUARDS.md` 590-640 read: coverage "never changes an exit status"; a guard "keeps
+  the suppressed set retrievable".
+- `SECURITY.md` read: documented scanner limits are out of its private-disclosure scope.
+- `grep -rlE "\bWP[0-9]+\b" docs/reviews docs/roadmap` (file names only): this brief alone.
+  Prefix `WP` taken.
+- CHANGELOG.md 1572-1583 and 1675-1685, tools/README.md 3716-3788 read at HEAD.
+
+## Candidate findings -> act 1 (evidence, criterion)
+
+- WP1 MAJOR. A zero does not mean the tree was read: gitignored files (git mode) and `.git`-file
+  directories (both walks) are unread and uncounted, no line says which walk ran, and the
+  changelog hands the count to a tree publisher. Evidence P3, P3b, P8, P8g, T10, T23, the 17
+  ignored files in this worktree. Criterion: GUARDS "say so rather than look clean"; claim 9;
+  LA1, LA2. Class counsel: issue, silent kind, harm is a publication.
+- WP2 MINOR. Unreadable directory: floor printed as exact, zero unmeasured (T5, T5b, P4, E,
+  M17). Criterion V1.
+- WP3 MINOR. `.git`-file checkout under/at a skip name: counted in the fallback, differently in
+  git mode (A, C, D, T7a, T7b, P7). Criterion V5; inflating direction.
+- WP4 MINOR. Hiding-direction mutants M1, M8, M17, M21 survive. Criterion: test code reviewed as
+  code.
+- WP5 MINOR. Pruned part not last on secretscan since ba7cb05a; README 3774 and CHANGELOG 1575
+  say last/ends. Criterion V5 and the brief's later-commits rule.
+- WP6 MINOR. No directory named; `dirs` never rendered; litter makes non-zero the normal state
+  of a plain tree (P9; 17 in this worktree). Criterion GUARDS "retrievable".
+- WP7 MINOR. `skills/repo/scan.md` has no report state for a coverage warning. Criterion V3.
+- WP8 NIT. Overlapping targets double count (P6, T16).
+- WP9 NIT. Homes for "not counted" disagree; stale "os.walk fallback" headlines. Criterion V4.
+
+## Checked and not raised
+
+- Yielded set unchanged (88 rows). Exit codes unchanged (P1, P2, P9). Staged plane reads a staged
+  file under `.vscode/` (P5). JSON value an int on all three scanners.
+- Warn-not-fail: matches GUARDS and the summarised ask; no in-repo consumer refuses on the count,
+  and this repo has no tree-publishing step.
+- JSON placement under `suppressed`, `clean: true` with a non-zero count: the ask named the
+  suppression tally; 020/040 keeps coverage gaps out of "accepted".
+- Staged-plane `0`: true as written.
+- Unwired scanners: honestly stated; the three wired are the three with
+  `read_tracked_under_skip=True`.
+- Code-altitude security (ASVS V12, CWE-59): no file opened, no directory symlink followed, no
+  name printed, NUL-separated input; a listing/stat race can change a number only.
+- `/security-review`: NOT RUN; nothing pending for it to read (delta landed 2026-11; worktree
+  clean when it could have been aimed; session cannot be re-rooted).
+
+## Act 1 written
+
+- 2026-12-27T16:50Z-17:0xZ: act 1 appended to the brief below a `---` divider; Status line
+  updated. My lines all <= 100 columns (the seven longer lines are the brief's own, above the
+  divider). Scanners run on the brief file alone, each `--root <WORKTREE> <brief>`: reviewscan,
+  wrapscan, datescan, spellscan, secretscan, leakscan, linkscan, conflictscan all print a pass
+  line (wrapscan and spellscan: the file is in their ignore lists).
+- `git -C <WORKTREE> status --short`: only the brief modified.
+- Provisional verdict: Not ready to use (as the publish gate the changelog offers), 1 MAJOR,
+  6 MINOR, 2 NIT. Waiting for the release message.
+
+## Act 2
+
+- Release message received from the orchestrator after my ACT 1 SAVED reply: act 1 committed and
+  landed on main as c87851f0 (brief file only); the held sibling is at <HELD_COPY>. Barred
+  material is opened only from this point, in the brief's order: intent records, then the sibling.
+- Opened, in order: `docs/roadmap/320-.../900-...md` whole; `docs/roadmap/115-.../560-...md`
+  whole; the pointer `160/1860` whole; `git -C <WORKTREE> log -1 --format='%h%n%B'` for 6e11c551
+  and e7bcab9c; then <HELD_COPY> whole (68 lines), read in place, not copied.
+- From the records: 320/900's ask is the plain-tree walk, for `leakscan` and `secretscan`; the
+  reporting child publishes a plain tree and wrote its own refusal on skip-named path parts.
+  115/560 carries the bar's three answers; its Commitment line: the count and coverage line are
+  what a reader or a publish step "trusts to tell 'all read' from 'some skipped'". 115/560 left
+  "counts ... or reads" open and records "fixed the cheap way". 6e11c551's message: "the last
+  part of the suppressed: line (fields append ...)".
+- V2 against the records: 320/900's before (exit 1, only `ctl/` named, 2 of 4 opened, tallies 0)
+  = P1 at ddba7cde; 115/560's before ("not counted (git walk)", conflictscan no part) = probe6 at
+  6e11c551; after = P2 at HEAD. All reproduce.
+
+### Seeded questions (12) against act 1
+1 -> WP2. 2 -> WP1 (wider). 3 -> not in act 1; probed now (below), no finding. 4 -> probes A, C,
+D, F, T6; WP3 for the `.git`-file case. 5 -> T9, T14, M7; WP3 for the one surprise. 6 -> WP8;
+defaults checked now. 7 -> checked now, no finding. 8 -> act 1 lens 3 / not raised; held.
+9 -> act 1 not raised (no consumer). 10 -> act 1 V5. 11 -> P5. 12 -> act 1 lens 4; `-z` at
+filewalk.py 329.
+
+### probe7.py (HEAD walk) and reconcile greps
+- Q3: repo with `.git/HEAD` overwritten by garbage, `a.txt`, `.vscode/s1.json`, `.vscode/s2.json`:
+  mode `os.walk:git-failed`, yielded `['a.txt']`, files=2 dirs=1 git_walks=0, one stderr line.
+- Q3b: `subprocess.Popen` patched so `ls-files` prints one record then exits 3: `walk_files`
+  raises `RuntimeError("filewalk: `git ls-files` failed (exit 3)...")`; one file had been counted
+  before the raise; no fallback runs.
+- Q8 observation: `python3 tools/publishscan.py --root <plain tree holding .env>` -> rc 0,
+  `✓ publishscan — not a git repository, so nothing is tracked and nothing can be published from
+  here.` (off the shared walk; outside the delta; named for the board, not a finding).
+- Q6: `grep -n "args.paths or" tools/{secretscan,leakscan,conflictscan}.py` -> each defaults to
+  `[str(root)]`; `tools/floor.py` 762, 816, 868: ci args `--root {root} {scope}`.
+- Q7: the three `coverage_line(... pruned=self.pruned.files)` call sites (secretscan 261,
+  leakscan 574, conflictscan 263); no set/dict use of a PruneCount.
+- Q10: `grep -n "not counted (git walk)" tools/*.py` -> filewalk.py 134 (history), three test
+  docstrings.
+- Re-run for counts, same wrapper, niced, one at a time, load 23: `test_leakscan` Ran 508 tests,
+  OK, exit=0 (90 s); `test_conflictscan` Ran 103 tests, OK, exit=0 (32 s). Sibling's counts at
+  78bf586e: 46/112/278/481/92; mine at 8ddc6730/c87851f0: 48/114/345/508/103.
+- To copy the house form of a closing Status line: `grep -h -m1 "^\*\*Status"
+  docs/reviews/2026-11-2[0-9]*.md` (first Status line of each file, nothing else read).
+
+### Result of the reconcile
+- No finding formed at reconcile; none withdrawn; no severity moved. WP1's reach sharpened (the
+  reporting child publishes a plain tree, so limb 1 does not reach it as described; limb 2 and
+  WP2 can). WP6's counsel extended to both walks. Two observations outside the delta named.
+- Final verdict: Not ready to use (as the publish gate the changelog offers), 1 MAJOR, 6 MINOR,
+  2 NIT. NOT DONE: `/security-review` (grounds in act 1, V6).
+- 2026-12-27T17:0xZ: act 2 appended to the brief below a second `---`; Status line updated; my
+  lines <= 100 columns; the floor's scanners run on the brief file alone all print a pass line.
+- Scratch (`<SCRATCHPAD>/reviewer`) deleted whole. Worktree change: the brief only.
+- `pathscan --root <WORKTREE> <brief>` (the file named directly): 4 `missing-path` notes, all
+  probe-tree paths quoted in my findings (`.vscode/notes.txt`, `vendor/lib/config.txt`,
+  `.vscode/open.txt`, `.vscode/launch.json`). pathscan is warn-only on the floor and leaves
+  review records out of its whole-tree run by default (the floor's run earlier opened 71
+  Markdown files, records excluded), so the floor is unaffected. Left as written.
+- 2026-12-27T17:00Z: act 2 saved. End of log.
