@@ -156,9 +156,17 @@ REVIEW_LINE = re.compile(r"^[\s>*-]*(?:\*\*)?[Rr](?:eview|EVIEW)(?:\*\*)?\s*:\s*
 _FIELD = r"^[\s>*-]*(?:\*\*)?{name}\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(\S.*)$"
 BOARD_LINE = re.compile(_FIELD.format(name="board"), re.IGNORECASE)
 STATUS_LINE = re.compile(_FIELD.format(name="status"), re.IGNORECASE)
-_NEXT_FIELD = re.compile(r"^[\s>*-]*\*\*[^*\n]+(?::\*\*|\*\*\s*:)")
+# A next field, bold or in the plain form the field regexes also read (`Tier: `, up
+# to three words, capitalised). A `Board:` line with nothing after the colon takes
+# its value from the next line.
+_NEXT_FIELD = re.compile(
+    r"^[\s>*-]*(?:\*\*[^*\n]+(?::\*\*|\*\*\s*:)|[A-Z][\w-]*(?: [\w-]+){0,2}:\s)")
+_BOARD_BARE = re.compile(r"^[\s>*-]*(?:\*\*)?board\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*$",
+                         re.IGNORECASE)
 # `none` then a separator then grounds; or a pointer to an item file.
 _BOARD_NONE = re.compile(r"^`?none`?\s*[-\u2013\u2014:]\s*\S", re.IGNORECASE)
+# Deliberately loose: any `.md` path is a pointer and any `NNNN-NN-NN` a date.
+# Whether the file exists or the day is real is not checked.
 _BOARD_PATH = re.compile(r"\S\.md\b")
 _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _SECTION_HEADING = re.compile(r"^#{2,6}\s")
@@ -364,13 +372,14 @@ def scan_brief(path: Path, lines=None, marker_deferments: list | None = None,
 
 def _header_block(lines):
     """The lines of a review file's header block: up to the first `##` heading
-    or `HEADER_MAX_LINES`, continuation windows of a long line skipped. The
-    one reading of where the header ends, for `header_warnings` and
+    or `HEADER_MAX_LINES`, continuation windows of a long line and anything
+    inside a code fence (a quoted example, RS2) skipped. The one reading of where the header ends, for `header_warnings` and
     `board_values`."""
+    fence = Fence()
     for n, (line, is_first) in enumerate(lines):
         if n >= HEADER_MAX_LINES:
             return
-        if not is_first:
+        if not is_first or not fence.is_text(line):
             continue
         if _SECTION_HEADING.match(line):
             return
@@ -380,15 +389,23 @@ def _header_block(lines):
 def board_values(lines) -> list[str]:
     """What a review file's header says its board item is: the value of each
     `Board:` line in the header block, in the typographies `BOARD_LINE` reads
-    (`**Board:** docs/roadmap/<section>/<item>.md`, `board: none -- <why>`).
+    (`**Board:** docs/roadmap/<section>/<item>.md`, `board: none -- <why>`), or
+    on the line under it where the value wrapped.
     `lines` is a line source as `_iter_file_lines` yields it. `pointerscan`
     reads a brief by this, so a queued pointer is briefed when a brief names
     it, not when its own prose says so."""
+    return _board_values(list(_header_block(lines)))
+
+
+def _board_values(block: list[str]) -> list[str]:
     out = []
-    for line in _header_block(lines):
+    for line, after in zip(block, [*block[1:], ""]):
         m = BOARD_LINE.match(line)
         if m:
             out.append(m.group(1))
+        elif (_BOARD_BARE.match(line) and after.strip()
+              and not _NEXT_FIELD.match(after)):
+            out.append(after.strip())
     return out
 
 
@@ -405,18 +422,17 @@ def header_warnings(lines) -> list[str]:
     `"board"` when no `board:` line names an item file or says `none — <why>`,
     and `"status"` when no `Status:` line carries an ISO date (the line itself
     or the lines it wraps onto, up to a blank line or the next `**Field:**`)."""
-    board_ok = False
+    block = list(_header_block(lines))
+    board_ok = any(_BOARD_NONE.match(v) or _BOARD_PATH.search(v)
+                   for v in _board_values(block))
     status_seen = status_dated = False
     in_status = False
-    for line in _header_block(lines):
+    for line in block:
         if in_status:
             if not line.strip() or _NEXT_FIELD.match(line):
                 in_status = False
             elif _ISO_DATE.search(line):
                 status_dated = True
-        m = BOARD_LINE.match(line)
-        if m and (_BOARD_NONE.match(m.group(1)) or _BOARD_PATH.search(m.group(1))):
-            board_ok = True
         m = STATUS_LINE.match(line)
         if m and not status_seen:
             status_seen = in_status = True

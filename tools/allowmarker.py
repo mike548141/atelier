@@ -185,11 +185,26 @@ def present(rx: "re.Pattern[str]", text: str) -> bool:
 # mention stays quiet) but no allowance is recognised, the reader says so, once
 # per distinct head per run, on stderr, beside the findings the scan prints. A
 # NOTE ONLY: it changes no result and no exit status, and it shows the head of
-# the marker (the word and up to forty glued characters, or the word and its colon
-# where the pattern takes no scope), never the line, so a line that holds a secret
-# is not echoed. It fires on any line a reader is asked
-# about, finding or not, because the reader is not told whether the line has one.
+# the marker, never the line. The head is the word, plus what is glued to it only
+# where that is shaped like a scope (lower-case words, `_SCOPE_SHAPED_RX`);
+# anything else glued there is counted and not shown, since it may be the secret
+# itself (`secretscan:allow:<token>`, 160/1310 VH1). A pattern that takes no scope
+# shows the word and its colon. It fires on any line a reader is asked about,
+# finding or not, because the reader is not told whether the line has one.
 _NOTE_HEAD_LEN = 40
+_SCOPE_WORD = r"[a-z]{1,16}(?:-[a-z]{1,16}){0,3}[0-9]{0,2}"
+_SCOPE_SHAPED_RX = re.compile(rf":{_SCOPE_WORD}(?:,{_SCOPE_WORD})*,?(?=:|$)")
+
+
+def _glued_shown(glued: str) -> str:
+    """What the note prints of the run glued to a marker word: a scope-shaped
+    head, then a count of whatever follows it."""
+    m = _SCOPE_SHAPED_RX.match(glued)
+    keep = m.end() if m and m.end() <= _NOTE_HEAD_LEN else 0
+    if glued[keep:keep + 1] == ":":
+        keep += 1
+    rest = len(glued) - keep
+    return glued[:keep] + (f"...({rest} not shown)" if rest else "")
 
 
 def _note_unparseable(rx: "re.Pattern[str]", blanked: str) -> None:
@@ -203,11 +218,11 @@ def _note_unparseable(rx: "re.Pattern[str]", blanked: str) -> None:
     # A pattern with no scope has nothing after the colon worth showing: what is
     # glued there is the author's own text, which may be the very name the guard
     # hides (160/1410 NS8), so that head stops at the colon.
-    glued = (r"[^\s<>`]{0," + str(_NOTE_HEAD_LEN) + r"}") if rx in _SCOPED else r":?"
-    head = re.search(r"\b" + re.escape(marker) + r"(?![^\s:])" + glued, blanked)
+    glued = r"[^\s<>`]*" if rx in _SCOPED else r":?"
+    head = re.search(r"\b" + re.escape(marker) + r"(?![^\s:])(" + glued + ")", blanked)
     if head is None:
         return
-    shown = re.sub(r"[^\x21-\x7e]", "?", head.group(0))
+    shown = marker + (_glued_shown(head.group(1)) if rx in _SCOPED else head.group(1))
     if shown in _NOTED:
         return
     _NOTED.add(shown)

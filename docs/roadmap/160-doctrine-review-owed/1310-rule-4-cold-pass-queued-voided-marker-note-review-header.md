@@ -54,3 +54,16 @@
       the later widening `2b8bcd92` (item `160/1550`), whose pass should
       carry it forward. Verdict, folded sibling and review log:
       `docs/reviews/2026-11-14-0225-voided-marker-note-review-header-cold.md`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VH1 — `allowmarker`'s note
+        prints what is glued to a marker only where it is shaped like a scope (lower-case
+        words), and counts the rest without showing it, so a token written as the scope no
+        longer reaches the hook output or a CI log. A lower-case word of up to 16 letters
+        still shows. A test glues a token and a URL with a password; it fails on the old
+        code. Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): VH4 — the review-file
+        header reader takes a `Board:` value from the next line where it wrapped, ends a
+        wrapped `Status:` at a plain field as well as a bold one, and skips fenced examples;
+        the loose path and date checks are now stated. `pointerscan` reads board lines by
+        the same function. This repo's 331 files read the same before and after. Not built:
+        checking that the named item exists, which would be a new check. Re-check owed, in a
+        drain he orders.

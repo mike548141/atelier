@@ -608,6 +608,20 @@ class HeaderWarningTest(unittest.TestCase):
         self.assertEqual(["status"], self.kinds(
             "# T\n**Status:** BRIEF ONLY.\n**Tier:** 2026-11-10\n**Board:** a.md\n"))
 
+    def test_the_reader_is_even_about_wraps_plain_fields_and_fences(self):
+        # VH4 (160/1310): (a) a wrapped board value, (b) a plain next field,
+        # (c) a quoted example in a fence.
+        self.assertEqual([], self.kinds(
+            "# T\n**Board:**\n  docs/roadmap/a/b.md\n**Status:** 2026-11-10\n"))
+        for plain in ("Tier: checked 2026-11-10", "- Tier: 2026-11-10"):
+            with self.subTest(plain=plain):
+                self.assertEqual(["status"], self.kinds(
+                    f"# T\n**Status:** BRIEF ONLY.\n{plain}\n**Board:** a.md\n"))
+        self.assertEqual(["board"], self.kinds(
+            "# T\n```\n**Board:** a/b.md\n```\n**Status:** 2026-11-10\n"))
+        self.assertEqual(["docs/x.md"], reviewscan.board_values_of(
+            "# T\n**Board:**\ndocs/x.md\n"))
+
     def test_fields_below_the_first_section_heading_do_not_count(self):
         self.assertEqual(["board", "status"], self.kinds(
             "# T\n\n## Why\n**Status:** 2026-11-10\n**Board:** a.md\n"))

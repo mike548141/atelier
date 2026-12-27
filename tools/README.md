@@ -3949,7 +3949,8 @@ period"*):
   prose mention outside a code span) gets one stderr note per distinct marker
   head per run: `allow-marker
   present but unparseable, so it allows nothing` (`110/010`). A note only: it
-  shows the marker's head and never the line, changes no result or exit status,
+  shows the marker's head and never the line (text glued to the marker that is not
+  shaped like a scope is counted, not shown), changes no result or exit status,
   and fires on any line a reader is asked about, finding or not.
 
 `python3 tools/allowmarker.py --census [--root .]` lists the malformed markers

@@ -619,6 +619,18 @@ class TestUnparseableNote(unittest.TestCase):
         self.assertIn(f"`{M}:ipv4:`", err)
         self.assertNotIn("hunter2", err)
 
+    def test_a_secret_glued_to_the_marker_is_not_echoed(self):
+        # 160/1310 VH1: a token written where the scope goes was printed.
+        for glued, shown in (
+                (":ghx_Zq81LmN0pQ2rS4tU6vW8", ":...(24 not shown)"),
+                ("://user:pass9@example.org/x", ":...(26 not shown)"),  # leakscan:allow:email: a fictional URL credential, example.org
+                (":mypassphrasewithoutspaces", ":...(25 not shown)")):
+            with self.subTest(glued=glued):
+                _, err, seen = self.run_read(am.scope_of, self.ONE, M + glued)
+                self.assertEqual([M + shown], seen)
+                self.assertNotIn("Zq81", err)
+                self.assertNotIn("pass9", err)
+
     def test_the_note_of_a_scopeless_marker_stops_at_its_colon(self):
         # 160/1410 NS8: `namescan:allow:<name>` echoed the name it hides
         for rx in (self.UNSCOPED, self.ANYSPACE):
