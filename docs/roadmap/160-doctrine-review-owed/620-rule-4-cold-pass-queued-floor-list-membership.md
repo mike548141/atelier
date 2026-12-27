@@ -42,3 +42,9 @@
             copy; FM3 and FM5 duplicate the unruled RR1 and RR8/AK2; FM8 (minor)
             formed at reconcile. Findings are the principal's to decide (rule
             3); nothing was applied.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FM2 FM7 — text only.
+        `AUTONOMY.md` § *The one rule* points at the whole *Always confirm* list and
+        names four of its classes as examples, so it no longer reads as the full list;
+        nothing joined or left the list, so this stands whatever is answered to the
+        first of the ten questions (FM2). `GLOSSARY.md` names the three uses of
+        "floor" (FM7). Re-check owed, in a drain he orders.

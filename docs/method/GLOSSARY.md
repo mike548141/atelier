@@ -59,7 +59,10 @@ full in this file.
   ladder, never traded ([`00-APEX.md`](00-APEX.md)).
 - **Floor** — the irreducible subset of the doctrine a child repo carries
   *inlined*, so it binds even if the parent is never read
-  ([`PROPAGATION.md`](PROPAGATION.md)).
+  ([`PROPAGATION.md`](PROPAGATION.md)). The word has two other uses. The
+  **always-confirm floor** is the list of acts that stop for the principal
+  ([`AUTONOMY.md`](AUTONOMY.md) § *Always confirm*). The **scanner floor** is the
+  set of checks `tools/floor.py` runs on a commit and in CI.
 - **Child** — a repo the principal owns or controls and works an agent in,
   carrying the floor and pointing up to this parent; adoption is the default and
   an exclusion is a ruling recorded in the estate root

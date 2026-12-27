@@ -8,9 +8,9 @@ cost — it spends attention on a decision no one needs to make.
 ## The one rule
 
 > **Proceed on anything recoverable. Stop and confirm only for the genuinely
-> hard-to-undo: destroying what you didn't create, making private things
-> public, secrets, spend, anything touching people or safety, installing
-> unapproved tools, and widening your own authority.**
+> hard-to-undo: every class listed under *Always confirm* below, among them
+> destroying what you didn't create, making private things public, secrets and
+> spend.**
 
 Git is recoverable (revert/reset/restore a branch), so committing, pushing, and
 managing pull requests are *inside* the recoverable line — the owner granted this
