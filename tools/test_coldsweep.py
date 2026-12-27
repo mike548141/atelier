@@ -479,12 +479,16 @@ class TestCommitViewGuards(CommitFixture):
         self.assertNotIn("\x1b[", out)
 
     def test_a_notes_ref_never_reaches_the_output(self):
+        # Pins the outcome, not the guard: `%B` carries no notes, so this
+        # passes with `--no-notes` removed too (160/1210 RW8).
         self.git("notes", "add", "-m", "NOTELEAK", self.sha)
         self.git("config", "notes.displayRef", "refs/notes/commits")
         _, out, err = self.run_cmd("--commit", self.sha)
         self.assertNotIn("NOTELEAK", out + err)
 
     def test_a_rev_spelled_like_an_option_is_a_rev_not_a_flag(self):
+        # Pins the outcome, not the guard: git refuses these revs without
+        # `--end-of-options` as well (160/1210 RW8).
         for rev in ("--all", "-h", "--output=" + str(self.tmp / "o.txt")):
             with self.subTest(rev=rev):
                 # `=` form: argparse would take a bare "--all" for a flag.

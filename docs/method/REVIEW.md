@@ -171,12 +171,13 @@ governing who may spawn it:
    Also accepted, because no step a reader skips reaches them: the cross-session
    channel (rule 4's disclosed contact covers it), the opening prompt a
    queue-run session is told to follow, branch and worktree names in claims, and
-   the barred-path list a brief must print to bar anything. Grounded in three
-   recorded occurrences, not one: 2026-08-02 (an author's log entry giving an
-   account of the delta reached a reviewer mid-pass through a sweep), 2026-08-17
-   (a brief-writer read the log tail at onramp, before the brief) and 2026-10-18
-   (a cold reviewer read a brief-writer's close entry at onramp, before the
-   brief, and disclosed it; `320/720`, which steered no finding).
+   the barred-path list a brief must print to bar anything. Grounded in two
+   recorded occurrences at onramp: 2026-08-17 (a brief-writer read the log tail
+   before the brief) and 2026-10-18 (a cold reviewer read a brief-writer's close
+   entry before the brief, and disclosed it; `320/720`, which steered no
+   finding). A third, 2026-08-02, came by another door, now closed by
+   `tools/coldsweep.py`: an author's log entry reached a reviewer mid-pass
+   through a sweep.
 3. **Findings on self-authored *doctrine* are the principal's to decide,
    not the author's.** Doctrine here is defined by **function, not file type**:
    any rule that governs future agent behaviour, whether it lives in prose, an

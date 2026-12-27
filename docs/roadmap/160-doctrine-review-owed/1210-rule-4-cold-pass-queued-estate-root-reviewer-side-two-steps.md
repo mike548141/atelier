@@ -58,3 +58,10 @@
       application session in this repo after his word; its diff earns its
       own cold pass. Verdict, folded sibling and review log:
       `docs/reviews/2026-11-09-0238-estate-root-reader-side-two-steps-cold.md`.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): RW3 RW6 RW7 RW8 — the
+        2026-11-09 changelog entry gets a line saying the two-turn rule was reversed on
+        2026-11-12, whose own entry landed on 2026-12-20 (RW3); `REVIEW.md` rule 2 counts two
+        onramp occurrences and names the third as a sweep (RW6); `COMMUNICATION.md` says a
+        session has "no known way to see" the display mode (RW7); two `coldsweep` tests say
+        they pin the outcome and not the guard (RW8). Already fixed: RW9, by `160/240` SW7 the
+        same day. Re-check owed, in a drain he orders.

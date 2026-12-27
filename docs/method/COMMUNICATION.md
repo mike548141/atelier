@@ -261,28 +261,28 @@ carry: short labels, a line of description each, a few questions per ask. The
 live instance's ceiling is four questions, with two to four options apiece.
 That is what the tool permits; the practice is one question at a time, in his
 words below. The apex account routinely outgrows the device, and a session
-cannot see which display mode the principal's harness is in. So the rule has
-no branch: **the account is always written out as text first, then the device
-carries the choice alone, in the same turn.** The session does not end its turn
-between them and wait to be prompted: Mike, 2026-11-12, verbatim, to a session
-that did, *"You keep stopping - user AskUserQuestion as I've ruled in the
-doctrine you hold"* (`420/040`). The account is never trimmed to fit the widget:
-that is an approval extracted by withholding, which the apex already forbids.
-(Reworded three times. First from "on screen while the principal decides", on
-the principal's ruling, 2026-08-23, when the cold pass showed that spelling
-false in a live display mode. Then from "same reply in the plain case, finished
-message where the display mode hides mid-turn text", on Mike's pick from options
-offered, 2026-11-09, `160/270`: *"Always, as two steps"*, an answer and not a
-ruling in his words. The cold pass found that no session can observe the display
-mode, so the plain case was the printed default and reproduced the shape it was
-meant to cure. Then on his 2026-11-12 words above, a typed instruction, not a
-reply to an ask: the session's reading of them (`420/040`) is that the two steps
-are text then device, not two turns, since stopping between them is what he
-objected to. That reading does not answer the 2026-08-23 finding: whether text
-written before the device shows in every display mode is unevidenced
-(`320/820`), and the check that would settle it is a hook on the device that
-reads whether the turn wrote text first (census COM11). Nothing records that
-the display-mode cost was put to him; `160/1440` AN1, AN2.)
+has no known way to see which display mode the principal's harness is in. So the
+rule has no branch: **the account is always written out as text first, then the
+device carries the choice alone, in the same turn.** The session does not end
+its turn between them and wait to be prompted: Mike, 2026-11-12, verbatim, to a
+session that did, *"You keep stopping - user AskUserQuestion as I've ruled in
+the doctrine you hold"* (`420/040`). The account is never trimmed to fit the
+widget: that is an approval extracted by withholding, which the apex already
+forbids. (Reworded three times. First from "on screen while the principal
+decides", on the principal's ruling, 2026-08-23, when the cold pass showed that
+spelling false in a live display mode. Then from "same reply in the plain case,
+finished message where the display mode hides mid-turn text", on Mike's pick
+from options offered, 2026-11-09, `160/270`: *"Always, as two steps"*, an answer
+and not a ruling in his words. The cold pass found that no session can observe
+the display mode, so the plain case was the printed default and reproduced the
+shape it was meant to cure. Then on his 2026-11-12 words above, a typed
+instruction, not a reply to an ask: the session's reading of them (`420/040`) is
+that the two steps are text then device, not two turns, since stopping between
+them is what he objected to. That reading does not answer the 2026-08-23
+finding: whether text written before the device shows in every display mode is
+unevidenced (`320/820`), and the check that would settle it is a hook on the
+device that reads whether the turn wrote text first (census COM11). Nothing
+records that the display-mode cost was put to him; `160/1440` AN1, AN2.)
 
 **Where no device exists** — a non-interactive run, a scheduled batch, a
 harness without one — the ask is prose and carries exactly the same content.
