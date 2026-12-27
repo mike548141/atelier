@@ -122,7 +122,9 @@ if [ "<signing>" = "true" ]; then git config commit.gpgsign true; fi
    inheriting house doctrine) `workflows/floor.yml`→`.github/workflows/floor.yml`
    — the scanner floor that runs atelier's public tools in CI (step 6). Seed `SECURITY.md`
    only when the repo is public or about to be (its own header says so); a private
-   repo does not get one. Put the
+   repo does not get one. Seed no `docs/PERSONAL-DATA.md`: it is written when the
+   repo first holds a personal-data exception (REPO-STANDARD § *Repo-craft
+   conventions*, which has its shape). Put the
    product in its subfolder (`site/`, `src/`, …). Do **not** commit **either**
    `.claude/` settings file — copy both in for the ergonomics, both stay
    gitignored: `settings.local.json` because it is one person's preferences,

@@ -62,3 +62,22 @@
       *Routing:* one atelier session takes the approved fixes; `PCL1` needs his words first;
       `PCL2` also bears on the list scanner's own queued pass (`1340`); `PCL3`/`PCL4` touch
       the stamped child templates. The cycle stays open while a MAJOR stands.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PCL2 — atelier's own test now
+        fails on an unscoped allow-marker over a personal-data shape in a file no entry names,
+        save two lines it names as describing no one; `pdlistscan` counts and names the same in
+        every public repo (`160/1340` PN6). Making that a finding there is a choice, recorded on
+        `160/1340`. Re-check owed, in a drain he orders.
+      - Held 2026-12-27 under 420/060 (approved 2026-12-15): PCL3 — the private-repo sentence
+        goes into the child `CLAUDE.md` and `CONTRIBUTING.md` templates, text every repo copies,
+        so it waits for the pin-bump batch.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PCL4 — the standard's file set
+        names `docs/PERSONAL-DATA.md`, when a repo has one, and the shape the scanner reads;
+        `skills/repo/create.md` says it is not seeded empty; *"holds no exceptions"* reads
+        *"must hold none"*. Whether a public repo must carry a list even when empty stays his
+        (`160/1340` PN4). The board item for the children's old sentence is not opened here.
+        Re-check owed, in a drain he orders.
+      - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PCL5 PCL6 PCL7 — the
+        `GUARDS.md` pointer names § *Granularity* and says what that file does not hold; PD5
+        says some published bodies already break it; `COMMUNICATION.md` and `licenscan`'s
+        docstring no longer state the old absolute boundary. Re-check owed, in a drain he
+        orders.

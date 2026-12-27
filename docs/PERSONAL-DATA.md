@@ -15,7 +15,8 @@ The entries below are the whole list until he adds to it.
 checks every tracked file: a listed string standing in a file no entry names
 fails the suite, an entry naming a place where its string no longer stands
 fails it, and so does a personal-data allow-marker in a file that no entry
-names. Edit this file and the files together, or the suite is red.
+names. An unscoped marker (`leakscan:allow: <reason>`) over a personal-data shape
+in such a file fails it too, unless the test names it as describing no one. Edit this file and the files together, or the suite is red.
 
 **What counts.** Real people's names, contact details and addresses; health,
 family and financial detail; identifiers that point at one person, such as an
@@ -94,4 +95,6 @@ new entry in one may repeat a listed string, and may not add an unlisted one.
 - **Granted by:** his call, recorded in `decisions/0005-going-public.md`:
   rewriting history to a generic identity was rejected.
 - **May stand in:** commit headers only. It is not a licence for the same
-  details in a commit message body.
+  details in a commit message body. **Already broken in history:** some published
+  message bodies carry the account name, and one the email. They cannot be
+  recalled, and they license no more.

@@ -264,6 +264,12 @@ def is_fixture(rel: str) -> bool:
 
 # ------------------------------------------------------------- the scan --
 
+def new_coverage() -> dict:
+    """What `scan` fills in beside its findings, every count at zero."""
+    return {"files": 0, "lines": 0, "invented": 0, "not_read": [],
+            "unscoped": [], "binary": 0, "unopened": 0}
+
+
 def scan(root: Path, cov: dict | None = None) -> list[Finding]:
     """The findings for a repo already known to be in scope."""
     list_file = root / LIST_PATH
@@ -389,8 +395,7 @@ def _main(argv: list[str] | None) -> int:
     if rc is not None:
         return rc
 
-    cov: dict = {"files": 0, "lines": 0, "invented": 0, "not_read": [],
-                 "unscoped": [], "binary": 0, "unopened": 0}
+    cov = new_coverage()
     if declared_public(root):
         findings = scan(root, cov)
         scope_note = ""
