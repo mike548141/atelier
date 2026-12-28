@@ -1,4 +1,4 @@
-- [~] ⏳ **Rule-4 cold pass queued: `ccclose` check 15, launched work finished
+- [ ] 🎯 **Rule-4 cold pass queued: `ccclose` check 15, launched work finished
       (`210/460`), its four close listings (`210/480`), and the session-open
       hook `tools/idhook.py` (`210/490`).** The authoring session (12a41aa2,
       Opus 5.5, principal-opened, 2026-11-22 UTC, which wrote `idhook` and
@@ -39,7 +39,7 @@
       clear a launch that is still running (a pid reused, a pattern that
       misses the live process, a stale result file from an earlier run).
       *Approval:* none yet; owed to the principal before the pass runs.
-      - [ ] ⏳ **Review:** brief [`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md`](../../reviews/2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md) — BRIEF ONLY, not yet run.
+      - [x] **Review:** brief [`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md`](../../reviews/2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.md) — PASS RAN 2026-12-28, folded.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
         - ✅ **Widened 2026-12-12 to cover `160/1910`; no longer held.** 💬 His pick of 2026-11-30, quoted on
@@ -52,7 +52,7 @@
           table names the pass that owns each. Briefed and not yet run: waiting on the principal's
           approval of the review tier. Barred from running it, beyond the brief's own list:
           af8ed913, 6346300e, and a2097e54 with its worker.
-      - [~] **Claimed 2026-12-27T22:36Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
+      - [x] **Claimed 2026-12-27T22:36Z** for the weekly drain for the budget ending 2026-12-27 23:00 UTC,
         approved by the principal for this drain: Mon 2026-12-28 ~00:10 NZDT, typing the review
         run command with no further words, his standing form for ordering the weekly drain; then
         ~10:55 NZDT, "Keep pushing". That order is the approval of the review tier this item and
@@ -65,3 +65,43 @@
         `6346300e`). Reviewer: one fresh Fable subagent (the newest version; its exact model id
         goes in the verdict as it reports it). The held sibling is outside the repo (never
         committed) and is released only after act 1 is committed.
+        Claim spent at the fold.
+      🎯 **PASS RAN 2026-12-28 (Fable reviewer, `claude-fable-5-2`; headless orchestrator d9f1ef83,
+      Opus 5.5, off-tier, formed no finding): Not ready to use, 3 MAJOR · 8 MODERATE · 7 minor,
+      plus notes (17 ids, `LW1`–`LW17`, `LW7` counted twice: (b) MAJOR, (a) and (c) MODERATE;
+      act 1 was 2 MAJOR · 8 MODERATE · 6 minor; at reconcile
+      `LW7`'s part (b) rose to MAJOR as the same defect as `160/1980`'s standing `DG1`, and
+      `LW17` was formed).** Act 1 `c014241c`; the sibling (36 questions, 13 facts) and the
+      reviewer's log folded into the verdict.
+      *Standing MAJORs:* `LW1` (security, issue, `e4d572d1`): the *Other repos touched* listing
+      runs git inside every directory a transcript names, and a directory's own git configuration
+      can make that read run a program, so content on disk decides what `ccclose` executes at
+      close (the exact trigger is withheld from the public record; the same class was fixed
+      earlier in the scanner walk, `GW5`, and not carried here). `LW2` (issue, `20fd0f09`): leg 2
+      counts only calls flagged `run_in_background`, so a command the harness moved to the
+      background itself is never listed and check 15 prints ✅ at zero. `LW7b` = `DG1` (issue,
+      `05802db4`): "gone, by command line" accepts any substring of the command text, including
+      words never in a process's arguments, so a live launch reads as ended.
+      *Mike's to rule (rule 3, doctrine by function; all 17, nothing applied):* MAJOR `LW1`,
+      `LW2`, `LW7b`; MODERATE `LW3` (a backgrounded call's own detached launch is never read),
+      `LW4` (only `run_in_background` shells are read from a subagent's log), `LW5` (a read of
+      another repo fails the close on a peer's work there), `LW6` (a repo only a subagent worked
+      in is not read; "none found"), `LW7` (a), (c) (`wait` anywhere, an exit code in a progress
+      line clear a launch), `LW8` (some ❌ blockers cannot be cleared; a parent's `TaskStop` of a
+      subagent's shell never worked), `LW9` (the bracketed `pgrep -f` wait form matches other
+      sessions' processes), `LW10` (security: both hooks pass disk text to the model unmarked;
+      sanitise `idhook`'s name, keep the channel); minor `LW11` (no timeout form, and `timeout`
+      is absent here), `LW12` (security: legs 2–4 print 70 command characters unmasked; = `DG15`),
+      `LW13` (`floorhook`'s "about a second" fails under load), `LW14` (the subagent census does
+      not re-derive), `LW15` (zsh `&!`/`&|` unread), `LW16` (README wiring differs from live),
+      `LW17` (two leg-1 exclusions hide real work).
+      🚩 *Also his to rule:* whether `LW1` should have gone by `SECURITY.md`'s private-report
+      path first, and whether its trigger stays withheld (the reviewer notes the class is already
+      written up in this repo under `GW5`). The orchestrator landed the class-level text, with
+      the trigger withheld, as the default; the specifics are in the drain's private record.
+      *Routing:* one owner for check 15's open findings is owed (`DG1`/`DG20` from `160/1980`
+      wait on it; the verdict's N9; the reconcile notes `LW7b`'s code is this pass's delta, so its
+      fix is owned here). A re-check scoped to the MAJORs' fixes is owed once he rules and a
+      build session that wrote none of this pass or the delta lands them. The principal's ask is
+      owed: one plain briefing over the 17, `LW1` first,
+      with the verdict's per-finding counsel as the recommendation.

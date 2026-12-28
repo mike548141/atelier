@@ -1,14 +1,17 @@
 # Cold review — `ccclose` check 15 and its four close listings, check 14, the two session-open hooks `idhook` and `floorhook`, and a subagent's background shells with the rule that a worker's wait must be able to end (`160/1710`, with `160/1560` and `160/1910` folded in)
 
-**Status:** ACT 1 WRITTEN, 2026-12-27 UTC — the cold pass ran in the principal's weekly review
-drain, on his approval of the review tier (the drain ordered 2026-12-27 at about 11:10 UTC, "Keep
-pushing" at about 21:55 UTC, as the orchestrator reports it). Verdict below the divider: **Not
-ready to use** (FAIL in this brief's older words), 2 MAJOR · 8 MODERATE · 6 minor. Act 2, the
-reconcile against the held sibling, is pending. Was QUEUED 2026-12-12; widened 2026-12-12 to cover
-`160/1910`'s delta (the HELD state of 2026-11-30 was lifted by that widening).
+**Status:** ACTS 1 AND 2 WRITTEN, 2026-12-28 UTC — the cold pass ran in the principal's weekly
+review drain, on his approval of the review tier (the drain ordered 2026-12-27 at about 11:10 UTC,
+"Keep pushing" at about 21:55 UTC, as the orchestrator reports it). Verdict and reconcile below
+the divider: **Not ready to use** (FAIL in this brief's older words). Act 1: 2 MAJOR · 8 MODERATE
+· 6 minor. After the reconcile: 3 MAJOR · 8 MODERATE · 7 minor (one part of `LW7` is an earlier
+pass's standing MAJOR, `DG1`; `LW17` was formed at reconcile). Every finding is owed to the
+principal. The held sibling and the review log are folded below the reconcile (orchestrator,
+2026-12-28). Was QUEUED 2026-12-12; widened
+2026-12-12 to cover `160/1910`'s delta (the HELD state of 2026-11-30 was lifted by that widening).
 Briefed 2026-11-29 UTC by headless brief-writer 8a554ca5 (Opus 5.5) for the 2026-11-30
 drain; widened 2026-12-12 UTC by headless brief-writer af8ed913 (Opus 5.5), started by a fleet
-health sweep. Fable-gated: it waits for the principal's own drain.
+health sweep. Fable-gated: it ran in the principal's own drain.
 Started by: 6346300e
 **Board:** `docs/roadmap/160-doctrine-review-owed/1710-rule-4-cold-pass-queued-ccclose-launched-work-and-close-listings.md`
 
@@ -1106,3 +1109,993 @@ HOW TO FINISH
 - Act 1: append your verdict to the brief as the brief's § Process asks, then reply to the orchestrator with the verdict line, the tally (MAJOR count first), the brief's path, and the words "ACT 1 SAVED". Then stop and wait: the orchestrator commits act 1 and sends you the held sibling's path in a release message.
 - Act 2 (only after the release): read the held copy and the barred records as the brief says, append `### Reconcile` beneath your verdict without revising act-1 text, and reply ending "ACT 2 SAVED".
 ```
+
+### Reconcile
+
+Act 2, written 2026-12-28 UTC. Nothing above this heading was changed. Where act 2 corrects
+something act 1 said, the correction is here and act 1's words stand as first written.
+
+**Overall, restated: Not ready to use — 3 MAJOR · 8 MODERATE · 7 minor**, and notes. The third
+MAJOR is not a new defect: it is `LW7`'s part (b), which an earlier pass had already found and
+rated MAJOR (`DG1`, below). One finding was formed at reconcile (`LW17`, minor). The five plain
+lines stand, with one narrowing to line 5 (under `LW9`).
+
+**Act-2 provenance.** The orchestrator's release message, verbatim, the held file's path
+replaced by its placeholder:
+
+```text
+Act 2 released: your act 1 is committed unrevised and landed on main as c014241c (after the claim, c80bdbde). Act 2 may now read this one held file: <HELD_COPY> — and the barred records the brief's § Deferred reading lists (the barred items, the intent records, prior verdicts, the session log, the delta commits' message bodies), as the brief's § Process act 2 says. Do not copy or move the held file; read it only. Append `### Reconcile` beneath your verdict in the brief without revising act-1 text, and keep your review log current. This release message goes into your provenance verbatim, with each absolute path replaced by a named placeholder (`<HELD_COPY>` for the held file). As in act 1: LW1's exact trigger and probe stay out of the brief and the log, since both will be published; the probe file may be removed from your scratchpad once act 2 is done, and leave no captures there. The orchestrator forms no finding and offers no reading of any. End your reply with "ACT 2 SAVED".
+```
+
+It is process only. Before opening anything I checked that `c014241c` exists in the tree and
+that the brief in my worktree does not differ from it. The held sibling was opened at
+2026-12-28 00:03 UTC and read whole (36 questions, 13 facts); I did not copy or move it.
+
+**What act 2 read.** The three queue pointers and the nine intent records the brief bars, whole.
+The eleven commit bodies, whole. The withdrawn `160/1910` brief's header (it never ran). Prior
+verdicts: **searched, not read whole.** I swept `docs/reviews/` and the board with
+`coldsweep --include-barred` (disclosed, as rule 2 asks) for each finding's subject, and read
+the findings that overlapped: `GW5` in the 2026-10-04 pass on the git-enumerated walk, and
+`DG1`, `DG15`, `DG19`, `DG20` in the 2026-12-20 verdict on `160/1980`, with that item's board
+line. The eight other `ccclose` review files I read by status line and finding heads: three
+never ran, and the five that did are on other parts of the tool, except one note (`FA9`, a
+`failed` notice read as an end by check 15: a question already put to the principal). The five
+session files of the authoring sessions I screened by keyword. **NOT DONE, disclosed:** an
+earlier word on one of these findings, phrased in terms my sweeps do not match, would have been
+missed; and
+two of the sibling's questions were not probed (11, the reverse pid-reuse case; 20, a child
+state on which check 14 and `floorhook` disagree).
+
+#### Finding by finding
+
+- **`LW1`.** No sibling question reaches it: questions 13 and 14 ask whose work a touched repo is
+  judged on, none asks what running git there does. **Earlier word exists.** The same class was
+  found once before in this repo, in another tool: the 2026-10-04 cold pass on the
+  git-enumerated walk (`tools/filewalk.py`), its finding `GW5`, rated *minor* there, fixed in
+  that tool with a test, and written up openly in that verdict and the changelog. Three things
+  follow. First, the class is already public in this repo's own records, so the withholding I
+  kept in act 1, and keep here as directed, protects little; that is for the principal to weigh.
+  Second, the earlier fix was applied to one caller of git and never carried to `ccclose`'s own
+  git wrapper (V3). Third, severity: the earlier reviewer called it minor for a scanner pointed
+  at a tree its user chose. I keep MAJOR here because `ccclose` chooses the directories itself
+  from the transcript, enters them unasked at every close, and is the tool every session is told
+  to run. A decider who weighs it as the earlier pass did would count one MAJOR fewer; the
+  overall verdict would not change.
+- **`LW2`.** New. No sibling question, no author's account and no prior verdict has it. The
+  moved-command behaviour is on record in `320/680`, `320/1040` and several reviewers' run
+  notes, never set against check 15. The intent record `210/460` itself defines leg 2 as "every
+  Bash call with `run_in_background`".
+- **`LW3`, `LW6`.** New; no sibling question.
+- **`LW4`.** The authors stated the gap, and their own intent record (`210/690`) names this
+  finding's failure as the worst one: the check "reads nothing, and a session declares 'ready to
+  close' over a loop that runs for hours", missed because "a clean line reads the same as a
+  blind spot". So the silence was known and left. Sibling 24 (nested agents): none in the store.
+  Sibling 25 (the cheap filter): sound; the notification shapes it must catch all carry the tag.
+- **`LW5`.** This is the authors' own question 2 and the sibling's 13 and 14, answered by probe:
+  the window does not prevent it, and a repo only read is judged on its worktrees, branches,
+  pushes, claims and tree.
+- **`LW7`.** The authors asked it themselves (question 4: "a pattern that misses the live
+  process, a stale result file"). Part (b) **is `DG1`**, found independently on 2026-12-20 by the
+  pass on `160/1980`, standing MAJOR on that item, undecided, with "where the fix is owned" left
+  open because the code belongs to this pass's delta. I was barred from that verdict in act 1
+  and reached the same defect by a different probe: two independent passes agree. Its reviewer's
+  argument is stronger than mine: for the commonest launch shape, `nohup ./script > log 2>&1 &`,
+  every pattern the rule accepts is a false one, and the ❌ line's own remedy invites pasting
+  it. I rated the group MODERATE; for (b) alone I now agree with MAJOR. Parts (a) and (c) are two
+  of the three "older rules met in passing" in that verdict's `DG20`; both are this delta's
+  (`20fd0f09`, `05802db4`). So the ownership question has an answer: all three parts sit in this
+  pass's delta. Sibling 7 asks whether form (b) is dead because an unbracketed `pgrep -f` always
+  matches its own wrapper. It is not dead: it does not match its wrapper on this machine (T1),
+  and `210/550` itself records a session whose `pgrep -fl` "matched nothing". Sibling 12 (stale
+  files): a stated limit, shown in P6b.
+- **`LW8`.** Sibling 23 and 27. New evidence from a third count-only census: a parent session's
+  `TaskStop` naming a shell one of its subagents launched was tried 5 times in the store and
+  **succeeded 0 times**; agents stopping their own shells succeeded 125 times of 130. So the ❌
+  line's remedy, "stop it with TaskStop, or by its pid", is not available to the session that
+  reads it: the stop fails from the parent, and no pid is printed or recorded for a background
+  shell. `210/550` describes this very cost for the launch leg ("a session that did nothing
+  wrong still cannot reach *ready*"); it was fixed there and remains in leg 2. Sibling 21: the
+  store holds only the four terminal statuses (28,494 parent notices, 5,838 agent notices), so
+  the parent-overwrites-agent merge cannot flip a result today. Sibling 22: no task id is
+  launched in two logs of one session, and none is given to two launches in one log.
+- **`LW9`.** Sibling 7, 30 and 34 ask this from the doctrine's side. The authors' account in
+  `210/690` says the 16 loops were started "about every 2 minutes" on one pattern. That is the
+  shape of T7, several loops on one pattern finding each other, not a loop finding itself. So
+  the bracket was the right cure for what happened, for a reason other than the one written.
+  Sibling 30's second half narrows my plain line 5: a worker is given a task id, not a pid, for
+  a command the harness backgrounds, so "wait on the PID" is followable only for a process the
+  worker's own shell started. The exit-line poll is the one form always open to it.
+- **`LW10`.** The authors' question 3 and sibling 17. **A correction to act 1's lens 1.** I wrote
+  that `systemMessage` is the right channel and the model-facing line a second one. The intent
+  record `210/490` records that in the VS Code panel "the panel showed no separate
+  `systemMessage` line … the model's line is the one that shows", and all 12 live sessions here
+  are VS Code. So the model-facing channel is the necessary one, not a spare. The finding
+  stands; its remedy is to sanitise the value, not to drop the channel. Sibling 18 (a collision
+  with parsed headless output): `4a63f3cd`'s body shows the override is deliberate; `ccfleet`
+  reads its `RESULT`, `REPO` and `ITEM` lines by prefix and position at the end, so a first line
+  does not break it. No collision found.
+- **`LW11`.** Sibling 29, 31, 32, 35. Sibling 32 asks whether a run really copies the skeleton.
+  No skill names it (only the doctrine and a test do). Counted from the store: of 202 worker
+  prompts since 2026-11-28 that carry the `WORKER DONE:` marker, 134 carry the wait bullet and
+  **68 do not**. "Picked up the next time a run copies the skeleton" held for two in three.
+- **`LW12`.** Sibling 15 and 33. The same lines are `DG15` in the `160/1980` verdict, minor
+  there too, with the same prevention.
+- **`LW13`.** The authors measured 1.4–1.6 s (the pointer and the commit body), so "about a
+  second" was already under their own figure. Sibling 19.
+- **`LW14`.** Sibling 26 asks whether the census is reproducible and survivor-biased. It did not
+  reproduce; I cannot say why from the record.
+- **`LW15`.** `DG20` has a neighbour (`cmd &word`, no space, is no launch): same family.
+- **`LW16`.** The sibling's fact F1 matches what I read.
+- **Notes.** N1 is the fourth instance of one class: `8556061a`'s own body, `dae742ac`, and
+  `DG19` (two tests that failed past ten minutes) each fixed or named a test whose clock is
+  fixed at load. A class that keeps coming back is `PROPAGATION.md`'s case for a mechanical
+  check, not a fourth patch. N5 is moot: `KillShell` was called 0 times anywhere in the store.
+
+#### Formed at reconcile
+
+**`LW17` — minor · reproduced · formed at reconcile from sibling questions 8, 9 and 10 ·
+`54f91ad3` (a), `20fd0f09`/`e4d572d1` (b).** Two of leg 1's exclusions hide real work.
+(a) *The same call.* Live, as a subagent: `nohup node -e … > /dev/null 2>&1 &` then
+`instruments/ccclose --json` in one Bash call. The node process was alive, carried the session
+id, and was visible to `ps -E`; check 15 read `processes: 0` and listed nothing for it. It sits
+under `ccclose`'s parent shell, so it is "its own command". In a parent session leg 3 may list
+the `&` from the transcript (not probed); in a subagent nothing does (`LW4`); a launch inside a
+script that then runs `ccclose` is read by neither.
+(b) *The ten-second slack.* On a fixture, a job under a tool-call shell that started 6 s after
+the first prompt was excluded, with everything under it, an hour later; the same job under a
+shell started at 30 s was listed. 1,791 of 2,181 stored sessions make their first Bash call
+within ten seconds of their first prompt. That first shell is usually short-lived, so the
+exposure is small; with `LW2` it means a first command the harness moves is seen by no leg.
+`9e42ddcb` (the later widening the sibling asks about) leaves an ordinary session's cutoff where
+it was.
+
+**Notes formed at reconcile:**
+
+- **N7** (sibling 2 and 16, fixtures only, record shapes assumed): a prompt that is an image with
+  no text is not listed; a compaction-summary record is listed as a prompt. Typed text, text
+  beside an image, a slash command's arguments and a mid-turn queued prompt are all listed.
+- **N8.** `210/460`'s closing note names a "known false positive: a parallel tool call of the
+  same session can show as a live process". It is in the intent record only, not in the design
+  note's § 11 or the manual.
+- **N9** (sibling 35, 36, fact F13). Two pointers were open on check 15 at once, and what the
+  sibling feared happened: `DG1` and `DG20` were found by a pass that could not own them, and
+  have waited since 2026-12-20 for a decision on where the fix lives. That is the principal's to
+  settle with these findings.
+- **Sibling 28** (does any consumer read `counts.background` as the parent's alone): a sweep
+  found no reader of it outside `ccclose`'s own files. Not raised.
+
+#### Was the sibling a floor or a fence?
+
+Of this pass's findings, six lie outside all 36 questions (`LW1`, `LW2`, `LW3`, `LW6`, the
+leg-2 half of `LW8`, part (a) of `LW7`). Three questions pointed where act 1 had not looked
+(8, 9, 10: `LW17`). The rest were answered by act 1's probes before I read them.
+
+#### Follow-up checklist, additions
+
+- [ ] `LW1`: carry the earlier fix of the same class from the scanner walk to every git call
+      `ccclose` makes in a directory it did not choose; decide whether the withholding is still
+      wanted, given the class is already written up in this repo.
+- [ ] `LW7b` and `DG1`: one decision, owned here; then `DG20`'s first and third items with it.
+- [ ] `LW8`: say on the ❌ line what the reading session can actually do; a parent's `TaskStop`
+      of a subagent's shell does not work.
+- [ ] `LW10`: keep the model-facing line; sanitise the name.
+- [ ] `LW17`: narrow the same-call exclusion and the first-seconds slack, or state both.
+- [ ] N1 and its three predecessors: a check for tests that fix a clock at load.
+- [ ] N9: one owner for check 15's open findings.
+
+## Deferred sibling, folded below the verdict (orchestrator, 2026-12-28)
+
+This is the brief's held-back sibling (`2026-11-29-1951-ccclose-launched-work-and-close-listings-cold.deferred.md`),
+written by the brief-writers named in the provenance above and held user-local, outside the repo
+and every worktree, from the time it was saved until this fold; it was never committed before
+now. The reviewer's act 1 was committed unrevised (landed as `c014241c`) before the orchestrator,
+headless session d9f1ef83 for drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb, released it
+for act 2; the reconcile above answers it. Its text follows verbatim. The orchestrator forms no
+finding and has added nothing to it.
+
+# Held sibling — `2026-11-29-1951-ccclose-launched-work-and-close-listings-cold` (`160/1710`, `160/1560` and `160/1910` folded in)
+
+Written 2026-11-29 UTC by an Opus 5.5 subagent worker of headless brief-writer session 8a554ca5;
+re-written 2026-12-12 UTC by headless brief-writer af8ed913 (Opus 5.5, started by fleet health
+sweep 6346300e) for the widening that folds in `160/1910`. Questions 21–33 and facts F7–F10 come
+from the withdrawn `160/1910` brief's own held sibling (written by the same 8a554ca5 worker), which
+stays where it is; questions 34–36 and facts F11–F13 are the widening writer's.
+Open only after act 1 is committed. A floor, never a fence: these are where the authors and the
+brief-writers looked, not where the risk must be.
+
+## The authors' own questions (moved here from the queue pointers, verbatim)
+
+From `160/1710`:
+
+1. "the principal's ruling quoted on `210/460`, that anything the session launched is a blocker:
+   which states fail and which only warn (an unreadable process table, a schedule); the harness and
+   MCP-server exclusions, which must not hide a real detached run; argv never printed whole."
+2. "For `210/480`: a principal prompt that the every-ask listing drops, and another repo's failure
+   counted in the verdict."
+3. "For `idhook`: it injects text into every session on the principal's machine at start, so what
+   it may say and whether a hostile registry file could steer it."
+4. "For `210/540`/`550`: whether any of the three after-the-fact forms can clear a launch that is
+   still running (a pid reused, a pattern that misses the live process, a stale result file from an
+   earlier run)."
+
+From the folded `160/1560`:
+
+5. "the orchestrator's reading, applied by the worker, that "the safety rules are up to date" means
+   the floor, not the pin: the check fails on a drifted copy or a moved floor and only warns on pin
+   lag, because failing on lag would fail nearly every child close and push reflex bumps the
+   doctrine forbids; "no result" is a warn, not a fail; `ccclose` now fetches `origin` in the
+   atelier checkout, so it is no longer strictly read-only."
+6. "For the hook: it must never block a session or read a failure to measure as current; it runs at
+   every child session start on the principal's machine (measured 1.4–1.6 s), wired at user level."
+
+The folded `160/1910`'s queue pointer seeded no questions of its own.
+
+## The first brief-writer's attack angles: check 15, the listings, check 14 and the hooks
+
+7. **`pgrep -f` as proof of an end.** Form (b) of `05802db4` accepts an empty `pgrep -f` of a plain
+   substring of the launch command, and rejects any regex syntax, so a bracketed `[m]ake` pattern is
+   not accepted. `160/1910`'s doctrine says an unbracketed `pgrep -f` inside a shell matches its own
+   wrapper's command line. If the Bash tool's wrapper carries the pattern, does an unbracketed read
+   ever exit 1 while a shell runs it? If it never can, form (b) is dead; if it sometimes can, which
+   case, and is the doctrine or the tool wrong?
+8. **The parent-shell exclusion (`210/510`).** Everything under `ccclose`'s parent shell is
+   excluded from leg 1. A script that starts a detached job and then runs `ccclose` (or a
+   `nohup x & ccclose` line) puts the job under that parent; leg 3 reads a `&` in the command text,
+   but not one inside a script file. Does the exclusion hide a real detached run?
+9. **`9e42ddcb` widened the harness exclusion after this delta** and its record declines a pass,
+   while this subject's pass was open and unbriefed (one open pass per subject: a later change widens
+   the open pointer). Does the widening hide a real child of a resumed harness that started in its
+   first ten seconds?
+10. **The ten-second slack** for "a direct child of the harness that started before the first
+    prompt": a session whose first prompt starts a detached job within seconds of opening, or a
+    resumed session, is the case to probe.
+11. **Pid reuse.** A pid read gone, then reused by an unrelated process, reads as alive (fails
+    closed, stated); the reverse, a launch's pid that died and was reused before the first read,
+    with a later `ps -p` of the new process printing a line: does that block a close forever?
+12. **Stale result files.** A fixed result path reused across runs reads as finished (stated). Is
+    the stated limit enough, given the house's dispatch skeleton tells workers to write output to
+    a file and append an exit-code line, which is exactly the shape form (c) accepts?
+13. **Another repo's failure fails this close.** The other-repos block runs worktree, branch, push,
+    record, claim and clean-tree checks in every repo the transcript touched, judged by the same
+    window heuristic. A peer's unpushed branch or dirty tree in a shared repo, inside the window,
+    can fail this session's close. Does the window attribution prevent that?
+14. **Which repos are "touched".** A `cd` or `git -C` into a read-only child, a file written under
+    another repo by a tool, a path in a heredoc. Is a repo the session only read ever judged on its
+    worktrees, branches and clean tree (only the record check is narrowed to committed repos)?
+15. **Printed content into public records.** Prompt quotes (200 chars), question answers, 🎯/⏳ lines,
+    other repos' names (the block notes that a private repo is named generically, but prints the
+    real name for the session to change). Is the default output safe to paste, and does any record
+    guidance say it is not?
+16. **Every prompt listed.** A prompt delivered while the session was mid-turn as a queued command,
+    a prompt with only an image or a paste, a resumed session's earlier prompts, a `/` command:
+    which are dropped by `classifyUserRecord`?
+17. **`idhook` and the registry `name`.** The name from `<config>/sessions/*.json` goes unescaped
+    into `additionalContext`, wrapped in a "standing order" sentence. A crafted name carrying
+    instructions reaches the model at every session start. Who can write that file, and is the
+    channel's framing ("whatever the first prompt asks") itself an instruction that overrides a
+    reviewer's or a principal's first prompt?
+18. **`idhook` in every session.** The additionalContext tells every session, cold reviewers
+    included, to print a line first. Does it collide with any harness or skill that requires a
+    specific first output, or with a headless run whose first output is parsed?
+19. **`floorhook` timing and wiring.** It runs a fetch at every child session start under a 20 s
+    hook timeout with its own 10 s `pins.py` timeout, wired under bare `python3` without `-I` (unlike
+    the other hooks), so it imports from whatever `python3` resolves to and its own directory. Is the
+    "about a second" figure measured, and what does a session see at 10–20 s?
+20. **`floorhook` and `ccclose` check 14 agree?** Two callers of `pins.py`, one with a 10 s and one
+    with a 20 s timeout, different argument lists after `ccopen`'s `extraArgs` change. Construct a
+    child state where they disagree.
+
+## The first brief-writer's attack angles: a subagent's shells and the wait rules (`160/1910`)
+
+21. **Which note wins.** `checkLaunched` builds `notes` from the agent's log, then overwrites every
+    id with the parent's entry (`for (const [id, x] of t.notes) notes.set(id, x)`), whatever its
+    status or timestamp. Can a parent note with a non-terminal status (or an older one) override a
+    terminal one in the agent's log and turn an ended shell into a fail, or the reverse?
+22. **Task-id scope.** Notes and stops are merged across the parent and every agent by task id
+    alone. Are background task ids unique across agents of one session, and across a resumed
+    session? A collision could clear one agent's live shell by another's end.
+23. **Stops from either log.** `stopOps` are concatenated from parent and agent. Does a `TaskStop`
+    issued by the parent for a subagent's shell really stop it in the harness, and does the advice
+    printed on a fail ("stop it with TaskStop, or by its pid") work from the session that runs
+    `ccclose`, when no pid is recorded for a background shell?
+24. **Nested agents.** Does a subagent's own subagent write its log under the same `subagents/`
+    folder, a nested one, or elsewhere? If elsewhere, the check is blind one level down and prints a
+    clean line.
+25. **The cheap filter.** A line is parsed only if it contains `run_in_background`, `TaskStop`,
+    `KillShell`, `<task-notification>`, or `tool_result` while a launch awaits. Does any real
+    record shape carry a launch's result or an end without those substrings (for example a
+    notification delivered as a `queued_command` attachment, which the code comment names)? Are
+    `wantResult` lines missed when a result arrives before its `tool_use` is seen?
+26. **The census is the proof of the merge rule.** "None in neither" is what licenses reading the two
+    logs together as complete. Is the census reproducible, and was it taken over sessions whose
+    agents had all finished (survivor bias toward ended shells)?
+27. **Fail versus warn.** A legitimately running long job a worker left in the background, with
+    the worker still alive, now fails the close. Is that the right policy against `ccclose`'s
+    states table, and does the design note say how a session tells the two apart?
+28. **The changelog's "no field is added".** Folding into `background` changes what the existing
+    count means. Does any consumer of `--json` (records, `ccfleet`, other tools) read that count as
+    the parent's alone?
+29. **`timeout` is not on this machine.** The doctrine says "give every wait a timeout" with no
+    form; a stock macOS has no `timeout` binary. Does a worker following the rule here reach for a
+    command that does not exist, and so write a wait that errors at once or never ends?
+30. **Bracketing and the harness wrapper.** The Bash tool runs a command through a wrapper shell
+    whose own command line carries the command text. Does `pgrep -f '[m]ake test'` still match
+    only the intended process, or can it match the wrapper of a *different* shell whose text holds
+    `make test` (another session's, on a shared machine)? Is `kill -0 <pid>` usable when the worker
+    does not know the pid of a harness-started background command?
+31. **A fourth rule in the skeleton.** The dispatch skeleton adds "Leave no background process
+    running when you finish", which the canonical paragraph in `CONCURRENCY.md` does not state.
+    V4: is the skeleton now a source, not a copy?
+32. **Mirror sites.** Do the work-run skill, the orchestrator prompts or any child template stamp
+    the dispatch bounds, and were they swept (V3)? The changelog says the line is "picked up the
+    next time a run copies the skeleton": is copying the skeleton actually what a run does?
+33. **Privacy of printed commands.** Subagent command text, clipped to `CMD_SHOWN`, is printed into
+    `--identifiers` output that sessions paste into public records. Is any masking applied to a
+    secret on a command line or a home path, as the parent leg does or does not?
+
+## The widening writer's attack angles (2026-12-12)
+
+34. **The subagent leg meets the after-the-fact forms.** `1de3ef1f` reads a subagent's background
+    launches; `05802db4` lets a result file, an empty `pgrep -f` or a pid read gone clear a launch.
+    Can a subagent's still-running shell be cleared by one of those forms written in the parent's
+    log (or the reverse), and does form (b)'s plain-substring `pgrep -f` contradict the wait rule
+    that an unbracketed `pgrep -f` matches its own wrapper (question 7 from the doctrine's side)?
+35. **`8ba72964` beside the wait rules.** It adds, in the same § *Orchestrated queue runs* and the
+    same skeleton, that a worker never ends its turn waiting on work it started, and its record
+    declines a pass. Does it duplicate, contradict or become a second home for the skeleton's
+    "Leave no background process running" (V4, V5), and under one open pass per subject should it
+    have widened this pointer?
+36. **Two open pointers on check 15.** `160/1980` (briefed 2026-12-06) owns per-unit launch proofs,
+    wakeup stops and the subshell walk, and its records call it "the open pass on check 15". At
+    HEAD, can a defect in this delta's leg design be masked, moved or fixed in passing by a
+    `160/1980` commit, so that attributing it to one pass or the other changes whether it is seen?
+
+## Facts the brief-writers read off the machine
+
+- F1. Live wiring (2026-11-29, re-read 2026-12-12, unchanged): `idhook` runs under
+  `/usr/bin/python3` (3.9.6) with `-I`, timeout 10; `floorhook` under bare `python3` (3.14.6 on
+  2026-12-12) without `-I`, timeout 20; both on `startup|resume`.
+- F2. `test_floorhook` failed once (1 failure in 20 tests, 297 s) on 2026-11-29 when run while the
+  `ccclose` suite was also running, under load averages near 200; run alone it passed (20 tests,
+  OK, 62.6 s, load near 250). The failing test's name was not captured. 2026-12-12, run alone:
+  20 tests, OK, 28.8 s, load near 12.
+- F3. 2026-11-29: `git log --oneline 05802db4..HEAD -- instruments/ccclose` printed five later
+  commits; `9e42ddcb`'s intent record declines a pass ("review: not warranted"). 2026-12-12 it
+  prints eight (adding `3b41d60a`, `36d5a588`, `cff1ec94`).
+- F4. The `ccclose` suite held 165 top-level `test(` calls at `78bf586e` and the tool was 3,543
+  lines; at `4c49e912` they are 174 and 3,719.
+- F5. `8556061a` is not named on the queue pointer but sits between `e4d572d1` and `54f91ad3` on the
+  same paths.
+- F6. The pointer does not say which session wrote `05802db4` (2026-11-24); the intent records'
+  done lines name queue run `c7a1e36e` and its Sonnet worker, and `210/490` names `057cdb77` for
+  the trim. Neither is on the pointer's author line.
+- F7. `command -v timeout gtimeout` printed nothing on 2026-11-29, and again on 2026-12-12 (exit 1).
+- F8. On `160/1910`'s paths, `6051b8a8..7b46a16a` holds one commit, `1de3ef1f` (2026-11-29 and
+  2026-12-12).
+- F9. 2026-11-29: the wait rules appeared, outside the board, the session log and the delta's files,
+  nowhere in `skills/`, `templates/` or `docs/build/` by a grep for `pgrep -f`, "must be able to
+  end" and the exit-code line. 2026-12-12: no hit in `skills/` or `docs/build/` for `pgrep -f` or
+  "must be able to end"; no top-level `templates/` exists.
+- F10. The local transcript store held 472 project folders on 2026-11-29 and 605 on 2026-12-12.
+- F11. Claude Code 2.1.332, node v24.18.0, on 2026-12-12 (the delta's measurement names 2.1.330).
+- F12. The `ccclose` suite at `4c49e912`, 2026-12-12: 174 tests, 174 pass, exit 0, 627 s, load rising from about 7 to about 22.
+- F13. Later commits on the delta's paths split as the brief's table says; `210/760` and `210/800`
+  each say their cold pass "widens `160/1980`, the open pass on check 15", while `160/1710` was
+  open, held, on the same check.
+
+## Review log (reviewer, verbatim; private while the pass ran, opened at the fold)
+
+The Fable reviewer's running log for this pass, kept outside the repo while the pass ran and
+read by no other session until act 2 was saved. Appended verbatim by the orchestrator; no
+form-only fix was needed. The log file is deleted after this fold.
+
+# Review log — atelier 160/1710 cold pass (reviewer's running log)
+
+Placeholders: `<WORKTREE>` the review worktree, `<REVIEW_LOG>` this file, `<SCRATCH>` the
+reviewer's scratchpad, `<HELD_COPY>` the held sibling, `<STORE>` the local transcript store,
+`<USERCFG>` the user-level config dir. All times UTC from `date -u`.
+
+## 0. Start-up (2026-12-27 22:41 UTC)
+
+- Model I find myself running as: `claude-fable-5-2` (harness names it "Fable 5.2"). Fable: proceed.
+- Harness: `claude --version` -> `2.1.332 (Claude Code)`.
+- `uptime` at start: load averages 332.30 399.95 339.59 (very high; several passes live).
+- Read whole: the brief (530 lines), `docs/method/REVIEW.md` (1139 lines).
+- Skipped: session-log step, `ccopen`, open hand-up PR step (brief + spawn prompt).
+- HEAD pinned: `c80bdbde63fc3df5efab575d0026b6cca96ecf05` (worktree clean at start, detached HEAD).
+- Delta present: `git merge-base --is-ancestor <c> HEAD` for the brief's 12 ids -> no MISSING line.
+- `git log --oneline 6051b8a8..7b46a16a -- <the 7 paths>` -> one line, `1de3ef1f` (matches brief).
+- Commit dates (author, +13:00): 74a0ceaf 11-17, 2f9b9fb2 11-17, 9515ac7f/4a63f3cd 11-22,
+  20fd0f09 11-22 16:12, e4d572d1 11-22 16:33, 8556061a 11-22 16:47, 54f91ad3 11-22 17:32,
+  dc07f9d6 11-23, 05802db4 11-24, 1de3ef1f 11-28, 7b46a16a 11-28.
+- Incidental: `ls docs/reviews | grep -c deferred` printed 3 (other passes' siblings exist in the
+  tree by name; none opened; this brief's own sibling is not in the tree, as the brief says).
+- Verdict words: brief (written before 2026-12-13) asks PASS / PASS-WITH-FINDINGS / FAIL;
+  REVIEW.md lifecycle step 3 says new verdicts from 2026-12-13 use Sound / Sound with findings /
+  Not ready to use. I use the new words and give the old-word mapping beside them.
+
+## 1. Reading the delta body-free (22:42–22:50 UTC)
+
+- `python3 tools/coldsweep.py --root <WORKTREE> --commit <c> --path ...` for each of the eleven
+  commits, output to `<SCRATCH>/diffs/<c>.diff`; every run rc=0, stderr empty. Lines: 74a0ceaf 635,
+  2f9b9fb2 641, 9515ac7f 219, 4a63f3cd 41, dc07f9d6 95, 20fd0f09 1396, e4d572d1 1343, 8556061a 37,
+  54f91ad3 99, 05802db4 577, 1de3ef1f 348. Board files never named with `--path`; coldsweep's
+  footers confirm "message body not printed" and list the board/session files it left out
+  (dc07f9d6: one `docs/sessions/` file left out as barred; not opened).
+- Stats read with `git show --stat --format='%h %s'` (subject only, no body).
+- Read whole: 20fd0f09, e4d572d1, 8556061a, 54f91ad3, 05802db4, 1de3ef1f, 9515ac7f, 4a63f3cd,
+  dc07f9d6 diffs; 74a0ceaf code/README/design hunks whole, its test and man hunks at HEAD (below);
+  2f9b9fb2: `tools/floorhook.py` whole at HEAD (no later commit touches it), README hunk whole,
+  test file by outline then at HEAD.
+- HEAD code read whole for the delta's functions: `instruments/ccclose` 2386–2514 (leg 1),
+  2756–3278 (noteLaunch … checkLaunched), 265–295 (notifications), `instruments/ccstore.js`
+  120–140, 330–380 (parseRecord, lineReader, subagentLogs).
+
+## 2. Suite run 1 (started 22:43:10 UTC, load 216/334/320)
+
+- `nice -n 10 node --test --test-concurrency=1 instruments/ccclose.test.js` from `<WORKTREE>`,
+  through the harness's background mechanism because a foreground command is capped at 10 min and
+  the brief records 627 s at load ~7–22. One heavy process at a time is kept: nothing else heavy
+  runs beside it. Output to `<SCRATCH>/suite1.out`.
+- 22:48 UTC: 11 tests passed so far, 0 failed (slow: load ~300).
+
+## 3. Store shape (count-only, 22:48 UTC)
+
+- `find <STORE> ...` counts: 778 project dirs, 2295 top-level transcripts, 928 `subagents/` dirs,
+  5100 `agent-*.jsonl` directly in them, 0 agent logs at any deeper level, 0 `.jsonl` of any name
+  deeper; the only non-agent entries in `subagents/` dirs are 33 `model-calls` entries.
+  -> nested agents: the harness keeps no nested agent-log folders in this store, so the flat
+  `store.subagentLogs` listing misses none by depth. Not raised.
+
+## 4. The doctrine's wait forms, run on this machine (22:50–22:53 UTC; macOS 26.7.3, Darwin 25.6.0, zsh, `/usr/bin/pgrep`; load 320–510)
+
+Every loop below carried its own iteration cap so it could not outlive the probe.
+
+- T1 (foreground harness shell, no target process):
+  `n=0; while pgrep -f "zzqx-nonexistent-pattern-71" >/dev/null && [ $n -lt 4 ]; do n=$((n+1)); sleep 1; done`
+  -> `iterations=0`. `pgrep -fl <pattern>` listed nothing; `pgrep -afl <pattern>` (ancestors
+  included) listed 2 `zsh`. So the unbracketed loop did NOT find itself: this pgrep leaves out its
+  own ancestors unless `-a` is given.
+- T1bg (the same loop in a harness `run_in_background` shell, pattern `zzqx-bgpattern-73`, cap 5)
+  -> `iterations=0`; with `-a`: 2 `zsh`. Same result in the background form.
+- T2 (bracketed, `pgrep -f "[z]zqx-nonexistent-pattern-72"`) -> `iterations=0`. Ends.
+- T6 / T6b (pipeline forms, 30 tries each, no target): `$(pgrep -f pat | wc -l)` -> 0 of 30
+  matched; `pgrep -f pat | grep -q .` -> 0 of 30 matched.
+- T7 (two sibling loops `( ... ) &` on the SAME unbracketed pattern, no target, cap 6 each)
+  -> both ran to the cap (`iterations=6`, `iterations=6`): each loop's pgrep found the other
+  loop's shell, which is not its ancestor.
+- T8 (the same two loops, bracketed `[z]zqx-sibling-pattern-77`) -> `iterations=0` both.
+- T3 `sleep 4 & p=$!; while kill -0 $p 2>/dev/null && [ $n -lt 30 ]; ...` -> `iterations=5`,
+  `kill -0` rc after = 1. Ends when the pid ends.
+- T4a `sleep 2 & p=$!; wait $p` -> rc 0. T4b `wait 1` (a pid the shell did not start) ->
+  "pid 1 is not a child of this shell", rc 127 (returns at once).
+- T5a `timeout 2 sleep 1` -> "command not found: timeout", rc 127; `command -v timeout` and
+  `command -v gtimeout` both print nothing. T5b a count-bounded `until [ -f marker ] || [ $n -ge 3 ]`
+  loop -> "timed out after 3 tries". T5c `perl -e 'alarm 2; exec @ARGV' sleep 10` -> rc 142.
+- Cross-session reach of the bracketed form (22:51–22:52 UTC, counts only):
+  `pgrep -f '[n]ode --test'` matched 4 processes; `ps -Eww -o command= -p <pid> | grep -q
+  CLAUDE_CODE_SESSION_ID=<mine>` was true for 2 of them, false for 2. So the bracketed pattern a
+  worker would write for "its" node test run was matching two processes that carry no id of this
+  session.
+
+Candidate findings from this section:
+- the paragraph's stated mechanism ("the loop's own shell command line contains its pattern, so
+  the loop always finds itself") does not reproduce here (T1, T1bg, T6); what reproduces is a
+  match on ANOTHER process that quotes the pattern (T7). Criterion: V1.
+- the first-named fix (`pgrep -f '[m]ake test'`) still matches other sessions' processes on a
+  shared machine (the 4-vs-2 count). Criterion: brief lens 4, CONCURRENCY "the machine is shared".
+- "give every wait a timeout" names no form, and `timeout` is absent here (T5a). Criterion: the
+  brief's "followable on the machine it is handed on".
+
+## 5. Hooks (22:53–23:00 UTC)
+
+- User-level `settings.json`, `hooks.SessionStart`, read by a script printing allowlisted fields
+  only: 1 group, matcher `startup|resume`, 4 command hooks. `idhook.py`: absolute interpreter,
+  flags `-I`, timeout 10. `floorhook.py`: bare `python3`, no flags, timeout 20. (Two more hooks in
+  the group are outside this delta.) Matches the brief's reading. `tools/README.md` at HEAD shows
+  `python3 <atelier>/tools/idhook.py` (bare, no `-I`) for idhook: the README wiring differs from
+  the live wiring by interpreter and `-I`; floorhook's README wiring matches the live one.
+- idhook against a scratch `CLAUDE_CONFIG_DIR` (`<SCRATCH>/cfg`), `/usr/bin/python3 -I tools/idhook.py`:
+  - H1 normal record -> one JSON object, `systemMessage` and `additionalContext` carry
+    `🆔 Messaging name: scratch-9z · Transcript id: <id>`, rc 0.
+  - H2 record whose `name` holds a blank line and an instruction sentence -> `additionalContext`
+    carries the newline and the sentence verbatim (checked by substring), and so does
+    `systemMessage`.
+  - H3 a 200,000-character name -> 400,488 bytes of output: no cap.
+  - H4 two records with one `sessionId` and different names -> one of them printed (which one is
+    directory order).
+  - H5 no record -> "not yet assigned", `real 3.27` s (2 s retry + start-up, load ~500).
+  - H6 (hostile `session_id` on stdin): my probe's JSON was malformed by the shell's `echo`, so
+    it tested nothing. Not counted.
+  - H7 empty stdin, no id in env -> no output, rc 0.
+- Live registry, count-only script over `<USERCFG>/sessions/*.json`: 12 records, 12 distinct
+  `sessionId`, 0 duplicated ids, 0 dead pids; `nameSource` x shape: derived/slug 4, hook/has-space
+  7, auto/has-space 1; max name length 74; all 12 `kind: interactive`. So the `name` field is
+  free text in 8 of 12 live records (set by a hook or auto-titled), not only a harness slug.
+- floorhook against synthetic fixtures (`<SCRATCH>/probes/floorprobe.py`, reusing
+  `tools/test_floorhook.py`'s `Fixture`; `Ran 8 tests in 119.178s OK`, load 190–500):
+  - F1 child directory named with a newline and an instruction: `additionalContext` carries the
+    newline and the text (the repo name is not clipped). 5.3 s.
+  - F2 a hostile line in the child's floor copy: `copy_detail` quotes the child's line into the
+    loud context, cut by the 200 clip (about 30 characters of the child's line survived).
+  - F3 pin, no stamp: 13.7 s, "no result: pins.py did not finish within 10.0 s".
+  - F3b current pin, edited floor text, no stamp markers: loud ("unstamped").
+  - F4 an upstream commit subject reaches the loud context (clipped at 110).
+  - F5 eight hook starts at once on one atelier fixture: 8 of 8 "no result" (10 s limit), 14.8 s.
+  - F6 a hanging `pins.py`, default limit: 12.6 s, "no result".
+  - F7 a stand-in `pins.py` with newlines in `ref`, `behind`, `copy`: 3 newlines reach the
+    context (those fields are not clipped). Stand-in only: the real `pins.py` writes them.
+- As wired, once each (23:00 UTC, load 165 -> 141): floorhook with a real child repo's path as
+  `cwd` (one of 25 sibling repos carrying a pin; not named): `real 4.88` and `real 4.67` s, output
+  kind "loud" both times; this ran the tool's own announced fetch in the atelier checkout. idhook
+  with this session's id against the live config dir: `real 1.03` s, a name found.
+  Slip, disclosed: the `time` output of the floorhook run went through a transient file under
+  `/tmp` rather than `<SCRATCH>`; it held two timing lines and was removed in the same command.
+
+Correction to §5's clock: the as-wired hook runs were at about 22:56–22:57 UTC, not 23:00 (I
+wrote the time from memory; `date -u` at the next command read 22:59:29).
+
+## 6. Live proof on this review session (22:57–23:00 UTC; harness 2.1.332)
+
+I am a subagent of the orchestrating session, so "my session" for `ccclose` is the
+orchestrator's id (`$CLAUDE_CODE_SESSION_ID`), and my own calls live in its `subagents/` log.
+
+- Run 1, `instruments/ccclose --json` from `<WORKTREE>` (20.4 s, load ~145), rc 1. 16 checks
+  (`startup` is a later pass's). Check 15: `fail`, counts `{processes: 2, background: 1,
+  launches: 0, harness: 0, scheduled: 0, ended: 1, excluded: 2}`, `psRead: true`. Items by type:
+  2 live processes (my own `node --test` run, which carries the session id), 1 subagent
+  background command with no terminal notification (the suite's shell), 1 subagent background
+  command ended by a `completed` notification (probe T1bg). Check 12: 1 agent still running (me).
+  Listings: `askedAll.total` 1 (1 close-shaped), `questions.total` 0, call-outs 0, `otherRepos`
+  known, 0 items, 0 unresolved, `liveSessions` known, 2. Verdict `fail`: 5 fail, 0 warn, 10 pass,
+  1 n/a (the other four fails are the pass's own open state: no session record, floor, the
+  running agent, scratch).
+- Constructed probes, all my own harmless sleeps, disclosed:
+  - D: Bash `run_in_background: true`, `sleep 300` (task id from the harness).
+  - C: foreground Bash `nohup sleep 301 > /dev/null 2>&1 &`; `ps -Eww -o command= -p <pid>`
+    showed NO `CLAUDE_CODE_SESSION_ID` for it (an Apple platform binary), measured.
+  - B: the `Monitor` tool with command `sleep 240`, timeout 300 s.
+  - A: foreground Bash `sleep 20` with a 3 s time limit -> "Exit code 143 / Command timed out
+    after 3s": this harness killed it; it was NOT moved to the background. (So the doctrine's
+    "past the cap, moves it to the background by itself" did not reproduce for a short explicit
+    limit on 2.1.332 in a subagent; not chased further here, it is `320/680`'s claim.)
+- Run 2 with D, C, B all alive (22:59:29 UTC), rc 1: counts `{processes: 2, background: 2,
+  launches: 0, harness: 0, ...ended: 1}`. D is listed (❌ background command, subagent, "no
+  terminal notification"). **C is not listed in any leg. B is not listed in any leg.**
+- `TaskStop` on D and on B (the harness answered "Successfully stopped task", task_type
+  `local_bash` for both: a Monitor is a background shell to the harness); `kill <pid>` on C, then
+  `kill -0` says gone.
+- Run 3 (22:59:57 UTC): counts `{processes: 2, background: 1, ..., ended: 2}`; D now reads
+  ✅ "stopped (TaskStop)". No probe sleep left alive (`pgrep` count 0).
+- Result: the subagent background leg works as claimed for a `run_in_background` shell (listed
+  while alive, cleared by a stop in the agent's own log). A subagent's detached launch of a
+  platform binary and a subagent's Monitor are invisible to every leg (candidate finding).
+
+## 7. Synthetic probes of check 15 (`<SCRATCH>/probes/p15.js`, in-process, `cc.readTranscript` +
+`cc.checkLaunched` with an empty stub process table; 23:01 UTC)
+
+- P1 `run_in_background: true` call whose command is `nohup sh -c "while true; do sleep 5; done"
+  > /dev/null 2>&1 &`, then a `completed` notification for its task -> status `pass`, the item
+  reads ✅ "completed notification". P1b the same command as a foreground call -> `fail`
+  (❌ detached launch, `& + nohup`). So the launch forms of a backgrounded call are never read
+  (`noteLaunch` returns before `launchForms` when `run_in_background === true`, HEAD line 2788).
+- P2 `sleep 5 & wait; nohup python3 server.py > s.log 2>&1 &` -> `pass`, "the command waited for
+  its own jobs". P3 `... & disown; wait` -> `pass`. P3b `( ... & ); wait` -> `pass`.
+  Live semantics (23:03 UTC): `sleep 1 & wait; nohup sleep 304 > /dev/null 2>&1 &` returned and
+  the later launch was alive.
+- P4 zsh `sleep 999 &!` and `cmd &|` -> no launch seen, `pass`. Live: `sleep 305 &!` ran in the
+  background, `jobs` listed 0. P4b `docker run -d`, a Python `Popen`, `ssh host "nohup job &"`,
+  `open -g -a`, `claude --bg` -> none seen (the Popen and ssh forms are stated limits).
+- P5 launch `nohup python3 worker.py > out.log 2>&1 &`, later `pgrep -f 'worker.py > out.log'`
+  exit 1 -> `pass`, "gone, by command line". P5b pattern `worker.py --name "big` -> `pass`.
+  Live: `pgrep -f 'sleep 304 > /dev/null'` exit 1 while that sleep was alive.
+- P6 result file read showing `step 1 exited with code 0` then `step 2 running` -> `pass`.
+  P6b a `>>` file read at once showing an old `exit=0` -> `pass` (the stale-file limit is
+  stated). P6c `grep rc= <its log>` printing `shard 1 rc=0` -> `pass`.
+- P8 a background command that starts with an environment assignment (a name ending in TOKEN, a
+  token-shaped value) before `./deploy.sh` -> the value is printed in
+  the item line (first 70 characters of the command, unmasked). P8b `argvShown`:
+  `sshpass -p <password word> ssh host` -> the password word is printed (words 2 and 3 are
+  shown when they hold no `=`, `:` or `@` and are under 40 characters); `mysql -p<password>
+  prod` -> printed whole; `python3 x.py <token-shaped word>` -> printed whole. (The literal test
+  words are left out of this log so a secret scanner does not trip on it.)
+- P9 a subagent log holding a detached nohup (foreground call), a 60-minute Monitor, a durable
+  `CronCreate` and a `Workflow`, none ended -> status `pass`, zero items, zero counts.
+- P10 a parent-log notification for the same task id ends a subagent's shell (by design).
+  P10b in one log the last notification wins. P10c a stop made by a different subagent is not
+  taken (stays ❌; fail-closed).
+- P11 an agent log whose launch line is torn -> `pass`, nothing said (only a last line can be
+  torn, and it is whole at the next read: not raised). P11b launch recorded, result not yet
+  written -> ❌ "no result was recorded". P11c empty log -> `pass`.
+- P12 a notification block inside a tool RESULT -> not taken (stays ❌). P12b a plain `user`
+  text record in the agent log opening with the tag -> taken as an end (pre-existing
+  `taskNotifications` rule; needs the task id; not raised beyond a note).
+- P13 a subagent shell with a later `ps -p` gone-read in its log -> stays ❌: the after-the-fact
+  forms of `05802db4` do not reach the background leg (parent's or subagent's).
+
+Suite run 1 progress at 23:03:39 UTC: 55 passed, 0 failed; load 810/439/349.
+
+## 8. Harvest and doctrine surfaces (23:05–23:12 UTC)
+
+- Brief's `coldsweep` command, with every `--also-exclude` it lists, over the pattern
+  `pgrep -f|must be able to end|Waits must be able|every wait a timeout|Leave no background
+  process|floorhook|idhook|Launched work finished|Asked in this session|Asked of this
+  close|other launched work|fill in by hand` -> rc 0, 145 hits over 947 files, 1205 excluded.
+  Read by file-name counts first; hit lines read only outside `docs/roadmap/` and
+  `docs/method/census/`. No `--include-barred`.
+- Wait rules live in: `docs/method/CONCURRENCY.md` 1170–1189 (canonical), the skeleton
+  `docs/method/session-open/dispatch-brief.md` 30–33 and its table row 67, `CHANGELOG.md`.
+  No skill or template restates them; `docs/method/session-open/README.md` 78–83 says an
+  orchestrator copies the skeleton from its own checkout.
+- `CONCURRENCY.md` 1418 names the renamed list "*Asked in this session*": swept. No surviving
+  "Asked of this close" outside tests/changelog history.
+- Skeleton line 33 "Leave no background process running when you finish." has no sentence in
+  the paragraph its table row points at (1170–1189). At HEAD the paragraph above it (1157–1168,
+  a later commit, `8ba72964`) says a worker "never ends [its turn] while a command or agent it
+  started is still running", which is close. The skeleton's header says it "holds no rule of its
+  own".
+- Skeleton lines 34–37 (a later commit, `c6275a20`, owned by `160/2060`) say "`timeout` (macOS
+  has none)", two lines under "give every wait a timeout".
+- Session-open prompt, § *Ending the session* (lines 136–140): "run `ccclose` and keep working
+  until it says ready: fix every ❌, fix or name every ⚠️". Bears on what a ❌ on another repo
+  asks a session to do.
+- `RECORD.md` 139–141: the identifiers field is "**Other repos** it wrote to, with their
+  commits"; `ccclose` lists every repo touched, a read included (`0 commit(s) in the window`).
+- Check counts agree at HEAD: README 515, design 680/801/898, man 34/793, `--help` all say
+  sixteen; man 529 "It is the fifteenth check" still true of check 15. Seven identifier fields:
+  design 345/898, man 938. Not raised.
+- Mutation on a scratch export (`git archive HEAD tools docs/method docs/build CLAUDE.md
+  README.md` into `<SCRATCH>/mut-doc`), `python3 tools/test_templates.py DispatchBriefTest`:
+  baseline `Ran 3 tests OK`; MD1 (skeleton's wait bullet cut to "Waits must be able to end.",
+  the three rules and the last sentence deleted) -> `OK`; MD2 (the three rule bullets also
+  deleted from the canonical paragraph) -> `OK`. Only the phrase "Waits must be able to end."
+  and the table row are pinned. (Two earlier attempts of this probe failed on my own export
+  command: a pathspec that does not exist. No result from them.)
+- `tools/pins.py` 1013: `git -C <atelier> fetch -q origin` on every run that check 14 or
+  floorhook makes; `floor_moved` is `bool | None` (663), so the "could not be read" branch is
+  reachable.
+
+## 9. Other repos: whose work fails the close, and whose touches are read (`<SCRATCH>/probes/peer.js`)
+
+CLI-level, scratch repos with local bare origins, fake `HOME`, `CCCLOSE_PS` stub, no `gh`.
+- R1: the session's transcript holds ONE command touching the other repo, a read
+  (`git -C <other> log -1 --oneline`). In that repo another author ("Peer Session") made an
+  unpushed commit 15 minutes ago, and a branch and a linked worktree now, all inside the
+  session's window. `ccclose --session sess-read --json` -> exit 1; `verdict.otherRepoFail` 4;
+  the other repo's checks: `worktrees=fail branches=fail pushed=fail session-record=fail
+  claims=na tree=pass`, `commitsInWindow` 1. The four ❌ lines name the peer's worktree, branch
+  and commit as "created in the window", and ask for a session file because "the session
+  committed there" (it did not: the commit is the peer's).
+  Code: `otherRepoReport` (HEAD 4376–4390) runs `checkWorktrees`, `checkBranches`,
+  `checkPushed`, `checkSessionRecord`, `checkClaims` on the other repo with the window only
+  (1260–1333, 1416–1438, 1523–1565); nothing ties an item to the session's own commands.
+- R2: the session's own log holds nothing about the other repo; its SUBAGENT's log holds a
+  Bash record with `cwd` in the other repo, a `cd` there and a commit command.
+  -> `otherRepos.items` 0, `unresolved` 0, `verdict.otherRepos` 0; `--identifiers` prints
+  "- **Other repos**: none found". `noteDirs` is called only from the parent's read
+  (`readTranscript`); `readSubagentShells` reads no directory.
+- Criterion: brief's acceptance test ("must not fail a close on a peer's work"; "must not state
+  that nothing is owing more strongly than its evidence holds"), V1.
+
+Suite run 1 at 23:08:02 UTC: 55 passed, 0 failed (load 187 -> 84 by 23:10).
+
+## 10. Re-run ledger so far
+
+- Suite run 1: `nice -n 10 node --test --test-concurrency=1 instruments/ccclose.test.js`, start
+  22:43:10 UTC (load 204/328/318), end 23:15:41 UTC (load 68/119/225; peak seen 810):
+  `tests 230`, `pass 229`, `fail 1`, `duration_ms 1949668`, exit 1.
+  The one failure: `instruments/ccclose.test.js:3447`, "490/080 live sessions: a registered
+  session waiting on its person is listed as quiet; …". Expected
+  `/quiet \d+m\d*s? \(idle\), registered, process alive/`, got `quiet 1h18m (idle), …`. The
+  fixture registers the peer with `updatedAt: NOW - 50 min`, where `NOW` is the file's load
+  time; the test was reached about 28 minutes after load, so the age printed in hours and
+  minutes. So this test fails whenever the suite takes more than about ten minutes to reach it.
+  It is not this delta's test: `git log -L3447,3449:instruments/ccclose.test.js -s` names
+  `71414d39` (`490/080`), a later commit on the live-sessions listing. Reported, not counted
+  as this pass's finding beyond a note; the cause is the slow run under load.
+- The same test alone, 23:16:30 UTC (load 38): `--test-name-pattern='490/080 live sessions'`
+  -> `tests 1`, `pass 1`, rc 0 (16.8 s).
+- `mandoc -T lint -W style instruments/man/ccclose.1` -> no output, rc 0 (23:16 UTC).
+- Suite run 2 started 23:17 UTC at load ~38, same command, to `<SCRATCH>/suite2.out`.
+
+## 11. The process-environment measurement, re-measured (23:17 UTC; harness 2.1.332, Darwin 25.6.0)
+
+Nine harmless 25-second probes started with `nohup … &` from one foreground call, read 2 s later
+with `ps -Eww -o command= -p <pid> | grep -c CLAUDE_CODE_SESSION_ID=<this session>`:
+- shows the id (1): `node -e` (not a system path), `/usr/bin/python3 -c` and `python3 -c` (both
+  run as the framework `Python`, not a system-path binary).
+- hides it (0): `/bin/sleep`, `/bin/sh -c 'sleep 25'` (exec'd to sleep), `/bin/bash -c`,
+  `/bin/zsh -c`, `/usr/bin/perl -e`, `/usr/bin/tail -f`.
+- After the launching shell exited: the `node` and two `Python` probes showed `ppid=1` and still
+  carried the id (etime 19 s). So: inherited yes; a detached child keeps it after reparenting
+  yes; Apple platform binaries hide it yes, including `bash`, `zsh`, `perl` and `tail`, not only
+  `sleep` and `sh`.
+- MCP servers carrying the id: NOT re-measured. Of 7 carriers at that moment, 0 were the harness
+  pid itself and 0 were direct children of it; this headless session showed no MCP child to
+  measure. The claim stands unverified on 2.1.332 by this pass.
+- Slip, disclosed: the probe's clean-up killed nothing (the pids were collected inside `$( )`
+  subshells, so the list was empty), and its "left: 0" line was therefore wrong. Eight probes
+  ended by their own 25 s limit; the ninth, `tail -f /dev/null`, did not. The next read of the
+  carriers showed the survivors; I found the one `tail -f /dev/null` with `ppid=1`, my user and
+  etime 32 s (exactly one candidate on the machine), killed it by pid at 23:17:51 UTC, and
+  confirmed it gone. It ran about 35 s. Nothing else of the probe remained (checked by exact
+  command and `ppid=1`).
+- Suite run 2: same command, start 23:16:54 UTC (load 33/97/208), end 23:30:46 UTC (load
+  21/30/96): `tests 230`, `pass 229`, `fail 1`, `duration_ms 832322`, exit 1. The same one test
+  failed (`ccclose.test.js:3447`, `490/080`), this time printing `quiet 1h (idle)`: it was
+  reached about 10–12 minutes after the file loaded. Slowest passing tests 11–14 s each. So on
+  this machine today the brief's first re-run line does not return exit 0 even at load ~20–30,
+  for a reason that is the test's own clock assumption (`updatedAt: NOW - 50 min` against a
+  minutes-only pattern), in a commit (`71414d39`) outside this delta. Every test the delta's
+  eleven commits added passed in both runs.
+- Census (`<SCRATCH>/probes/census.js`) started 23:31 UTC at load ~21, one process, niced.
+
+## 12. Security catalogue and a code-altitude probe (23:31–23:34 UTC)
+
+- Catalogue consulted, not recalled: OWASP ASVS 4.0.3 V5 (5.1.3, 5.1.4, 5.2.2, 5.3.8), V8
+  (8.3.4, 8.3.5), V12 (12.1.1, 12.3.5, 12.3.6), fetched from the OWASP/ASVS repository's
+  v4.0.3 pages; OWASP LLM01:2025 (indirect prompt injection; strategies 3 "input filtering" and
+  6 "segregate and identify external content"), fetched from genai.owasp.org.
+- Mapping:
+  - 5.3.8 OS command injection: `ccclose` shells out through `spawnSync` with argument arrays,
+    no shell (`run`, HEAD 114–125); paths read from transcripts are made absolute before use
+    (`otherReposTouched` skips non-absolute) and passed after `-C`. No injection through a
+    crafted path or command string found. Not raised.
+  - 12.3.5 / 12.3.6 (untrusted file data handed to a system tool; running functionality from an
+    untrusted source): `otherReposTouched` and `otherRepoReport` run git reads (toplevel,
+    common dir, worktree list, branch refs, log, **status**) inside every directory the
+    transcript names: a Bash record's `cwd`, a `cd`, a `git -C`, the folder of a written file.
+    Git honours a directory's own repository configuration, and some settings name a program
+    for git to run during an ordinary read. Probe (`<SCRATCH>/probes/fsmon.js`, scratch repos,
+    fake `HOME`, git 2.50.1): a scratch repository whose own configuration names a harmless
+    marker script; a transcript whose ONLY act there is `ls` (the record's `cwd`); then
+    `ccclose --session … --json` run from a different repo. Result: marker absent before,
+    present after (the script ran twice in a default run, twice more in `--identifiers`). The
+    session's own commands never ran git in that directory. **Reproduced.**
+    The exact setting and the probe file are kept out of this log and the public verdict:
+    `SECURITY.md` routes a flaw in shipped tooling to private report first, and this log is
+    published at the fold. The class is stated fully enough for a knowledgeable third party to
+    re-run; the specifics go to the principal through the orchestrator's relay of my reply.
+  - 5.1.3 / 5.1.4 / 5.2.2 (validate and sanitise by allowed characters and length): idhook's
+    `name` has no check (H2, H3); floorhook clips `copy_detail` and log lines but not the repo
+    name, `ref`, `behind`, `copy` (F1, F7).
+  - 12.1.1 (large inputs): transcripts and agent logs are streamed by line; `CLAUDE.md` is
+    capped at 2 MiB in both check 14 and floorhook; board files capped; result text cut at
+    4000; `ps` output buffer 64 MiB (table measured 0.8 MB, 1083 processes). idhook
+    `json.load`s every registry file with no size cap inside a 10 s hook limit: noted, not raised.
+  - 8.3.4 / 8.3.5 (sensitive data in records): P8, P8b (§7).
+  - LLM01 strategy 6: idhook states disk text as "the principal's standing order … is
+    exactly: <text>", with no marking of the name as data (H2).
+
+## 13. The two censuses, re-derived (23:31–23:40 UTC; count-only scripts `<SCRATCH>/probes/census.js`
+and `census2.js`; whole live store: 2,295 top-level transcripts, 911 with agent logs, 5,107
+agent logs; a line is parsed only if a substring says it can carry a launch, a stop, a
+notification or a result; `cc.taskNotifications` and `cc.launchForms` are the tool's own)
+
+**Session-starting tool names** (the 600 most recently written top-level transcripts; tool
+names read by a regular expression over raw lines): 98 distinct tool names, 73 of them `mcp__`
+(6,480 calls); **0** match the delta's rule (`^mcp__.*(session|agent)` with a start verb). The
+built-in names seen: Bash, SendMessage, Read, Agent, Write, Edit, ToolSearch, AskUserQuestion,
+TaskStop, WebSearch, ListAgents, Monitor (147), ScheduleWakeup (113), Artifact*, Skill,
+CronCreate (8), CronDelete (8), CronList, WebFetch, RemoteTrigger (2). -> the "found none by that
+name" claim **reproduces** (0 of 600).
+
+**Subagent background launches** (a Bash `run_in_background: true` call in an agent log, with a
+non-error result and a task id; "ended" = a terminal notification for that id, or a successful
+`TaskStop`/`KillShell` naming it, in the log in question):
+
+| | launches | ended in both | agent log only | parent log only | in neither |
+|---|---|---|---|---|---|
+| dated up to 2026-11-27 12:46 UTC (the commit) | 2,754 | 1,903 | 90 | 726 | **35** |
+| whole store | 3,403 | 2,462 | 125 | 769 | 47 (7 under 2 h old, 40 over 24 h old) |
+
+(2 more in each row had an error result.) The delta's figures are 140 launches, 21 parent-only,
+"none in neither". My method reads the whole store and cannot recover which 140 the authors
+counted. What reproduces: an end recorded only in the parent's log is common (26% here), so the
+two logs must be read together. What does not: "none in neither". 35 launches from before the
+commit, and 40 launches over a day old today, in 29 sessions, have no end in either log.
+- Notification shapes: parents' logs 17,804 `queue-operation`, 6,041 plain `user`, 4,585
+  `attachment`; agent logs 5,823 `attachment` only. Matches the code comment's account.
+- Parents' own background launches: 3,630 calls, 14 error results, 3,613 ended, 3 not ended (all
+  under 2 h old, i.e. live now). No old un-ended parent launch in the store.
+
+**Live proof on stored sessions with an un-ended subagent shell** (23:40 UTC): the two sessions
+with the most (ids used as arguments only), `instruments/ccclose --session <id> --json` from
+`<WORKTREE>`: session 1 (transcript last written 41 days ago): check 15 `fail`, counts
+`{processes: 0, background: 2, …, ended: 2}`, the two ❌ lines are subagent background commands,
+"no terminal notification". Session 2 (42 days ago): `fail`, `{processes: 0, background: 2, …,
+ended: 1}`, same two-line shape. The machine has been up 8 days 11 hours, so nothing those
+sessions started is running. 29 sessions in the store read this way (18 with one such shell,
+11 with two).
+
+**Commands the harness moved to the background** (a Bash call WITHOUT `run_in_background: true`
+whose result carries `toolUseResult.backgroundTaskId`): **1,046** in parents' logs, 0 in agent
+logs; result wording by class: "moved to background" 928, "Command running in background with
+ID" 30, "manually backgrounded" 2, other 86; flags seen: `backgroundedToDeliverMessage` 73,
+`backgroundedForAgentReport` 73, `backgroundedByUser` 2. All 1,046 show a terminal notification
+by now. Against 3,630 explicit background calls, that is more than a quarter as many again.
+- Probe P14 (`<SCRATCH>/probes/p15b.js`): a foreground Bash call whose result carries
+  `backgroundTaskId` and no notification yet -> check 15 `pass`, zero counts, zero items. P14b
+  the same in an agent log -> `pass`. `noteLaunch` adds a background entry only when
+  `input.run_in_background === true` (HEAD 2788), so a moved command is never a candidate.
+
+**Other counts for scale:**
+- Parent `run_in_background` calls whose command also holds a detaching launch form that is not
+  waited for (the P1 shape): 19 of 3,630. In agent logs: 132 of 3,403.
+- Foreground Bash calls in agent logs that hold a launch form leg 3 would judge in a parent
+  (`launchForms(command).forms` non-empty, not waited): **997** calls, in 358 agent logs, across
+  152 sessions (of 244,084 foreground calls). None is read by check 15.
+- Harness tools called from agent logs: Monitor 1,491 (timeout asked: 510 at most 10 min, 881
+  more, 100 default), RemoteTrigger 99 (all `list_runs`, `get_run_log`, `get`); no CronCreate,
+  Workflow or ScheduleWakeup from a subagent in this store.
+- Parents' RemoteTrigger actions: `get_run_log` 33, `list_runs` 23, `update` 13, `run` 12, `get`
+  8, `create` 7, `list` 1. Probe P15: `get_run_log` (a read) is listed ⚠️ "a schedule still
+  pending" (the read-only pattern at HEAD 2798 lacks it). Probe P16: a `run` stays ❌ ("no task
+  id in its result") after a later `get_run` result says completed; nothing clears it.
+
+**idhook in practice** (top-level transcripts whose first record is dated 2026-11-23 or later:
+671): the hook's context text is in the first 400 lines of 656; of those, the first assistant
+text starts with `🆔` in 576 (88%), does not in 30, and there is no assistant text in 50. By
+entry point: `claude-vscode` 640 with context / 560 start with the line; `sdk-py` 15 / 15;
+`claude-desktop` 1 / 1. 15 transcripts carry no hook context.
+
+## 14. Remaining re-run lines and mutation runs (23:40–23:53 UTC)
+
+- `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest test_idhook )`, 23:40:18 UTC, load
+  92: `Ran 3 tests in 3.702s`, `OK`.
+- `( cd <WORKTREE>/tools && nice -n 10 python3 -m unittest test_floorhook )`, 23:40:23 UTC, load
+  92 rising to 239: `Ran 20 tests in 165.497s`, `OK`. No test failed under load this time.
+- Mutation runs on a scratch export of `instruments/` (`git archive HEAD instruments`), one
+  mutation at a time by exact-text replacement (`<SCRATCH>/probes/mutate.py`), then
+  `nice -n 10 node --test --test-concurrency=1 --test-name-pattern=<the leg's tests>`;
+  23:43:46–23:52:52 UTC, load 315 -> 60. Baselines: leg 2 + the subagent identifiers test 5/5,
+  leg 1 7/7, leg 4 3/3, shown-ended (b) 1/1.
+  - Caught (one or more tests fail): MU1 parent-log notifications not merged for a subagent
+    shell; MU2 the agent's own stops not merged; MU3 an unreadable agent log no longer makes the
+    line unknown; MU10 a subagent launch whose call errored is counted; MU8 the "never when the
+    parent is the harness" guard removed; MU14 reparented carriers excluded (3 fail); MU11
+    `RemoteTrigger run` treated as a read; MU12 a pending schedule no longer warns.
+  - **Survived** (all tests still pass): MU5 and MU6 (`KillShell` dropped from the subagent
+    read's prefilter and handler); MU9 (`KillShell` / `shell_id` no longer a stop anywhere);
+    MU13 (`pgrepGone` accepting any pgrep read with an empty body, whatever its exit: the
+    `isError` + "Exit code 1" condition is unpinned, and it is what keeps a `pgrep -fq` that
+    FOUND a process from reading as gone).
+  - `grep -c KillShell instruments/ccclose.test.js` -> 0. No fixture has a `-q` pgrep, a
+    `run_in_background` call carrying a launch form, or a moved (not flagged) background result.
+
+## 15. Candidate findings, the criterion deciding each, and what was checked and not raised
+
+Findings as written in act 1 (ids `LW1`–`LW16`), with the evidence section of this log:
+- LW1 MAJOR, issue, security: git reads run in every directory the transcript names (§12).
+  Criterion: brief lens 4; ASVS 12.3.5/12.3.6; `REVIEW.md` "a security hole".
+- LW2 MAJOR, issue: leg 2 keyed on the input flag; a command the harness moved is unseen (§13,
+  P14). Criterion: the principal's check-15 words; "fails closed"; V1; "silent".
+- LW3 MODERATE, issue: a backgrounded call's launch forms are never read (§7 P1/P1b; §13 counts).
+- LW4 MODERATE, issue: only the background leg from an agent log (§6 live B and C; §7 P9; §13).
+  Criterion: his words name "sub agents"; the brief's "stated where a reader of a clean line
+  would meet it" (design § 11 and man "Known limits" do not hold it; §8, HEAD design 820–840,
+  man 688–694).
+- LW5 MODERATE, issue: a peer's work fails the close (§9 R1). Criterion: brief's acceptance test.
+- LW6 MODERATE, issue: a subagent's directories unread, "none found" (§9 R2). Criterion: V1.
+- LW7 MODERATE, issue: `wait` anywhere, pgrep words not in argv, exit line anywhere (§7 P2–P6c).
+  Criterion: "All are fail-closed: evidence that does not match is no evidence" (design note).
+- LW8 MODERATE, issue: no clearing path (§7 P13; §13 P15/P16 and the two stored sessions).
+- LW9 MODERATE, issue: the first wait rule (§4). Criterion: brief lens 4 and "followable on the
+  machine it is handed on"; V1; V5.
+- LW10 MODERATE, risk, security: disk text into the model's context (§5 H2/H3, F1/F2/F4/F7).
+  Criterion: ASVS 5.1.3/5.2.2; LLM01.
+- LW11 minor: no timeout form, a skeleton sentence with no home, rules unpinned (§4 T5; §8).
+- LW12 minor, risk, security: command text and argv words printed (§7 P8/P8b). ASVS 8.3.4/8.3.5.
+- LW13 minor: floorhook's cost under load (§5).
+- LW14 minor: "none in neither" does not re-derive (§13).
+- LW15 minor: zsh `&!`/`&|` and other detaching forms unread (§7 P4/P4b).
+- LW16 minor, machine-local: hook wiring and README, the 2 s retry, 30 of 606 (§5, §13).
+- Notes N1–N6: the `490/080` test clock (§10), a short limit killed not moved (§6), a relayed
+  notification text (§7 P12b), a stop by another subagent (P10c), `KillShell` untested (§14),
+  the fetch at every start (§8).
+
+Checked and not raised:
+- Command injection through a path or command read from a transcript (§12): argument arrays,
+  absolute paths only.
+- A fake notification inside a tool result (P12): refused. A task-id collision between two
+  agents: each agent's notes are its own plus the parent's, so another agent's notice does not
+  end a shell (P10 shows only the parent's does, by design).
+- Nested agent logs (§3): none in the store. A log that is a directory: ⚠️ (suite test; MU3).
+- `54f91ad3`'s own-command exclusion: the harness-parent guard is pinned (MU8 caught).
+- `handled` (a launch "covered" by a live process, HEAD 3220–3223) can hide a launch behind an
+  unrelated live process whose program name is a substring of the command; it can only do so
+  while that process is itself a ❌, so the verdict cannot go green by it. Not raised.
+- Check 14: `no-pin` fails though the design table does not list it; `floor_moved` unknown
+  warns. Consistent with "no result is never current". Not raised.
+- The ⚠️ carve-outs (schedules, unreadable table, unanswered questions, live peers): consistent
+  with the ruling as long as ⚠️ is not read as ready; the exit status is 0 on ⚠️ (said in lens 1).
+- Unbounded reads: streamed logs, capped `CLAUDE.md`, capped result text; idhook's uncapped
+  `json.load` of registry files inside a 10 s hook limit: noted only.
+- `ps -Eww` output: 0.8 MB here against a 64 MiB buffer; environments are held in memory and
+  never printed; the error path prints `ps`'s stderr only.
+
+Scans of what I wrote (read-only, `tools/` scanners, about 23:57–23:58 UTC): `reviewscan`, `leakscan`
+and `secretscan` on the brief with the verdict appended: rc 0 each (`secretscan` 1 advisory, a
+long hex run). `leakscan` and `secretscan` on a scratch copy of this log: `leakscan` rc 0;
+`secretscan` first rc 1 on one line of §7 that spelt a probe as a `NAME=value` assignment; I
+reworded that line (and had already replaced the probe's literal password and token words with
+descriptions); rc 0 after.
+
+Act 1 appended to the brief and the Status line updated at 2026-12-27T23:57:20Z; HEAD still
+`c80bdbde`; the only change in `<WORKTREE>` is the brief (`581 insertions, 3 deletions`).
+Scratch captures removed (the live `--json` outputs, the list of stored session paths, fixture
+worlds, mutation copies); probe scripts and count-only outputs kept until act 2 ends.
+
+Disclosure: my scratchpad is the orchestrating session's own scratch directory (a subagent is
+handed its parent's). A listing of it at 23:58 UTC showed three files I did not make, by name
+only (`claim-commit.log`, `claim-pull.log`, `claim-push.log`); I opened none and removed none.
+I looked for no held sibling there or anywhere.
+
+## 16. Act 2 (2026-12-28 00:03–00:18 UTC)
+
+- Release message received from the orchestrator (quoted in the brief's reconcile with
+  `<HELD_COPY>` for the path). Before opening anything: `git cat-file -t c014241c` -> commit;
+  `git log --oneline -1 c014241c` -> "review: act 1 of the 160/1710 cold pass; Not ready to use,
+  two MAJOR"; `git diff c014241c -- <the brief>` in `<WORKTREE>` -> empty. Worktree HEAD is now
+  `c014241c`.
+- Read whole: `<HELD_COPY>` (189 lines; 36 questions, 13 facts; read only, not copied); the three
+  queue pointers (`160/1710`, `160/1560`, `160/1910`); the nine intent records (`210/460`, `480`,
+  `490`, `510`, `540`, `550`, `690`, `700`, `020/470`); the eleven commit bodies
+  (`git log -1 --format='%s%n%n%b' <c>`).
+- Searched, not read whole (`coldsweep --include-barred`, disclosed): `docs/reviews/` and the
+  board, for: moved/auto-background records; the class of `LW1`; peer attribution in other repos;
+  "parallel tool call"; `get_run_log`; consumers of `counts.background`; who names the dispatch
+  skeleton. Read at the overlapping findings: the 2026-10-04 git-enumerated-walk verdict (`GW5`)
+  and its changelog line; the 2026-12-06-0150 verdict on `160/1980` (`DG1`, `DG15`, `DG19`,
+  `DG20`) and lines 86–104 of that board item. The eight other `ccclose` review files by status
+  line and finding heads (three never ran). Five authoring session files by a keyword grep.
+- Third census (`<SCRATCH>/probes/census3.js`, whole store, count-only): notification statuses
+  in parents' logs: completed 27,130, failed 962, killed 340, stopped 62; in agent logs:
+  completed 5,562, failed 244, killed 32; no other status. Task ids launched in two logs of one
+  session: 0. A parent `TaskStop` naming a shell an agent launched: 0 ok, 5 error. An agent's
+  `TaskStop` of its own shell: 125 ok, 5 error; of another log's shell: 0. `KillShell` calls: 0
+  in parents, 0 in agents. 17 launches have a notification record for their id at an earlier
+  line of the same log than the launch record.
+- Fifth census (`census5.js`): a task id given to two different launches in one log: 0; one log
+  replays one launch record. (The 17 above are therefore single launches; why a notice sits
+  earlier in the file was not resolved. It cannot change a verdict: one launch, one id.)
+- Fourth census (`census4.js`, log heads only): agent logs first written since 2026-11-28: 865;
+  with `WORKER DONE:` in the spawn prompt: 202; of those with "Waits must be able to end": 134,
+  without: 68; with the exit-line form: 112. Sessions: 2,298 with a first user record; first
+  Bash call within 10 s of it: 1,791; later: 390; no Bash call in the first 3 MB: 117; none of
+  the 1,791 was a `run_in_background` call.
+- Probe for sibling 9/10 (`p15c.js`, in-process, a five-row table): a node process carrying the
+  id under a `/bin/zsh` child of the harness that started 6 s after the first prompt -> not
+  listed (`processes: 1`, the one listed is the control under a shell started at 30 s;
+  `excluded: 2`).
+- Probe for sibling 8, live, mine: one Bash call, `nohup <node> -e 'setTimeout(()=>{},40000)' >
+  /dev/null 2>&1 &` then `instruments/ccclose --json` -> counts `{processes: 0, background: 0,
+  launches: 0, harness: 0, scheduled: 0, ended: 7, excluded: 4}`, no live-process line for a
+  `node -e` process; the probe was alive when `ccclose` returned and gone 20 s later by its own
+  timer (checked with `kill -0`).
+- Probe for sibling 2/16 (`prompts.js`, `cc.readTranscript` on synthetic records; shapes
+  assumed): listed: typed text, a text block, text beside an image, a slash command's arguments,
+  a queued mid-turn prompt (with and without an origin field), text after a reminder block, a
+  5,000-character paste, a wrapper I invented for a peer message, a record flagged as a compact
+  summary. Not listed: an image with no text; a record flagged `isMeta`.
+- Sweeps: no reader of `counts.background` outside `ccclose`'s own files; no skill or prompt
+  names the dispatch skeleton (the doctrine and `tools/test_templates.py` do); `ccfleet` reads
+  `RESULT`/`REPO`/`ITEM` lines by prefix and by last line; "parallel tool call" appears only in
+  `210/460`.
+- Reconcile judgements (in the brief): `LW7b` is `DG1` (agree MAJOR); `LW12` is `DG15`; N1 is
+  `DG19`'s class again; `LW1`'s class has an earlier finding and fix in another tool (`GW5`,
+  minor there), kept MAJOR here with the reason; act 1's lens-1 line on `idhook`'s channel
+  corrected from `210/490`'s account; plain line 5 narrowed (a worker has no pid for a command
+  the harness backgrounds); N5 moot; `LW17` and notes N7–N9 formed at reconcile.
+- Not done in act 2: prior verdicts read whole; sibling 11 (reverse pid reuse) and 20 (a state on
+  which check 14 and floorhook disagree) not probed.
+- Brief: `### Reconcile` appended at line 1112 and the Status line updated, 2026-12-28T00:17Z;
+  `git diff c014241c` shows no removed line except the six of the old Status line. `reviewscan`,
+  `leakscan`, `secretscan` on the brief: rc 0 each.
+- Scratch at the end of act 2: every file I made is removed (probe scripts, count outputs,
+  diffs, suite outputs, drafts); the three files of the orchestrator's that were there are left
+  as found. No probe process of mine is running.
+
+Correction: the scratch clean-up in the command that wrote §16 stopped on a shell glob with no
+match; it was re-run at once and the listing then showed only the orchestrator's six files
+(`claim-*.log`, `act1-*.log`), which I did not open.
