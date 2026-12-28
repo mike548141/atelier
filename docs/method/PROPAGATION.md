@@ -1037,10 +1037,12 @@ write-heavy or multi-commit work on the parent happens in a worktree
 last state pulled there. That state can be old, which is the stale gate again:
 on 2026-11-29 it was 66 commits behind `origin/main`, with six files under
 `tools/` differing, so any hook run then used the older scanners. CI takes its
-scanners from a ref and is the backstop. What stays open is that lag, a light
-write made straight on that checkout, and a session that skipped the worktree.
-Closing it fully would mean resolving the scanners from a ref instead of a path,
-a change to the call mechanism that is not made here (`030/150` holds it).
+scanners from a ref and is the backstop. `ccopen` reads that lag when a session
+opens and gives the command that ends it (`030/150`); a hook run between two
+sessions still says nothing. What stays open is that gap, a light write made
+straight on that checkout, and a session that skipped the worktree. Closing it
+fully would mean resolving the scanners from a ref instead of a path, a change
+to the call mechanism that is not made here.
 
 The parent is not exempt. atelier runs the floor it ships, scoped by the same
 config a child uses. A parent enforcing something its children don't — or missing

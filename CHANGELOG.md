@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-27 — `ccopen` says how old the scanners a repo's commit hook runs are, `030/150`)
+- A child's pre-commit hook runs atelier's scanners from a checkout on disk, so that checkout's age is the age
+  of the gate, and nothing measured it. `ccopen` now ends with a *Hook scanners* line: commits behind that
+  checkout's own `origin/main`, files under `tools/` differing, whether it is dirty, and the date of its last
+  fetch. Behind with tools files differing is ⚠️ with the command that updates it. A ref fetched more than a
+  day ago, a setting that names nothing readable and a copy in no git repository are ⚠️ and never called
+  current. It makes no network call, writes nothing in that checkout, and never changes the verdict or the
+  exit code. A hook run between two sessions still says nothing.
+- *Adopter action.* None. A script that reads `ccopen --json` finds an eleventh read, `scanners`, last.
+
 ### Fixed (2026-12-27 — repairs left over from `420/060`: `160/1500` PH17, `160/1540` FS1, FS4, FS5 and FS6, `160/1280` RC4, `160/1220` TL11; and `260/030` (d) and (f))
 *The defects.* `secretguard` took a bare `shasum`, which computes SHA-1, for a safe
 way to compare a secret, against `PRINCIPLES.md` §5. The floor's drift check had no

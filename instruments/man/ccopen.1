@@ -15,7 +15,8 @@ A session that opens onto a repo is meant to sync first, look for other live
 sessions, notice an interrupted predecessor's leavings, land any hand-up pull
 requests, know whether the default branch's published CI is green, check its
 atelier pin, read the newest session files, wait for a
-quiet machine, and skip what waits on the principal.
+quiet machine, skip what waits on the principal, and know how old the scanners
+its commit hook runs are.
 Those steps are prose, in
 .IR CLAUDE.md ,
 in the session-open prompt and in the recovery sweep of
@@ -24,7 +25,7 @@ A session that narrates them from habit can skip one without anyone seeing.
 .PP
 .B ccopen
 runs them as code, from a fresh read of the repository, the host and GitHub:
-ten reads in a fixed order, then one verdict line.
+eleven reads in a fixed order, then one verdict line.
 It is the twin of
 .BR ccclose (1),
 which does the same for the close, and it reuses that tool's reads and
@@ -302,13 +303,71 @@ questions (old asks are not put; board 180/250).
 Without a per-item board the read is
 .BR \[u2796] ,
 and says why.
+.TP
+.B Hook scanners
+How far behind the scanners this repo's pre-commit hook runs are.
+The hook runs them from the checkout
+.BR $ATELIER_TOOLS ,
+else the git config
+.BR hooks.atelierTools ,
+names, so that checkout's age is the age of the gate.
+The line says how many commits the checkout is behind its own remote's default
+branch, how many files under its
+.I tools/
+differ, whether it is dirty, ahead or on another branch, and when that ref was
+last fetched.
+Not behind is
+.BR \[u2705] ,
+and so is behind with no tools file differing, which the line says.
+Behind with tools files differing is
+.BR \[u26A0] ,
+with the command that brings the checkout up to date.
+A ref fetched more than a day ago, or at a time that cannot be read, is
+.B \[u26A0]
+too, because it cannot show that the checkout is current.
+The read is
+.B \[u26A0]
+unknown when the setting is unset and the repo has no
+.I tools/floor.py
+of its own, is a relative path, or names a folder with no
+.IR floor.py ,
+and when it names a copy that no git repository tracks, such as an installed
+plugin's.
+It is not applicable where no pre-commit hook runs the scanners, and where the
+hook runs the repo's own
+.IR tools/ ,
+as in atelier itself.
+It reads refs already on disk, fetches nothing itself and writes nothing in
+that checkout.
+.B It is a warning only:
+it never enters the verdict line or changes the exit status.
+The JSON carries
+.IR source ,
+.IR setting ,
+.IR checkout ,
+.IR branch ,
+.IR head ,
+.IR ref ,
+.IR behind ,
+.IR ahead ,
+.IR toolsDiffer ,
+.IR toolsDifferList ,
+.IR dirty ,
+.IR dirtyTools ,
+.IR lastFetch ,
+.I fetchOld
+and
+.IR command ,
+each null where it was not read.
 .SS The verdict
 The last line is one of
 .B "\[u2705] ready to start" ,
 .B "\[u26A0] look first: ..."
 or
 .B "\[u274C] recover first: ..." ,
-the last two naming each read that raised them in words.
+the last two naming each read that raised them in words, except
+.BR "Hook scanners" ,
+which holds nothing.
 Recover first wins when both apply.
 .SH OPTIONS
 .TP
@@ -445,6 +504,13 @@ The git config
 .B hooks.atelierEstateRoot
 carries the same setting when this is unset.
 .TP
+.B ATELIER_TOOLS
+The
+.I tools
+folder the pre-commit hook runs its scanners from, ahead of the git config
+.BR hooks.atelierTools ;
+the hook scanners read follows the same order.
+.TP
 .B HOME
 Where the transcripts are found.
 .SH EXAMPLES
@@ -501,6 +567,11 @@ The parked-change read counts any later commit that touches the item's file or
 a cited item's file, so a sweep that edits many items wakes many parks, and an
 item renumbered since it was parked reads as unplaced.
 A \fB\[u1F4A4] PARKED\fR line quoted inside a code fence is not a park.
+.PP
+The hook scanners read is taken when a session opens and runs
+.BR ccopen :
+a hook run between two sessions still says nothing about the age of its
+scanners.
 .PP
 A cold reviewer does not run
 .BR ccopen .

@@ -25,7 +25,7 @@ const EMAIL = 't' + String.fromCharCode(64) + 'x.invalid';
 const SELF = 'aaaa1111-0000-4000-8000-000000000001';
 const OTHER = 'bbbb2222-0000-4000-8000-000000000002';
 const DEAD = 'dead0001-0000-4000-8000-000000000003';
-const READ_IDS = ['kind', 'sync', 'live', 'interrupted', 'handups', 'ci', 'pin', 'files', 'load', 'waiting'];
+const READ_IDS = ['kind', 'sync', 'live', 'interrupted', 'handups', 'ci', 'pin', 'files', 'load', 'waiting', 'scanners'];
 
 // --- the fixture world ---------------------------------------------------
 
@@ -971,7 +971,7 @@ test('verdict: ready, look first or recover first; recover wins, and each phrase
   assert.deepEqual(both.look, ['dirty tree']);
 });
 
-test('a ready repo prints the whole screen: header, ten reads, one verdict line, exit 0', () => {
+test('a ready repo prints the whole screen: header, eleven reads, one verdict line, exit 0', () => {
   const w = world();
   const root = repo(w);
   asAtelier(w, root);
@@ -984,7 +984,7 @@ test('a ready repo prints the whole screen: header, ten reads, one verdict line,
   const out = r.out.trim().split('\n');
   assert.match(out[0], /^ccopen · session-open check · repo$/);
   assert.equal(out[out.length - 1], '✅ ready to start');
-  for (const label of ['Kind of session', 'Sync', 'Live work', 'Interrupted predecessor', 'Hand-up PRs', 'Published CI', 'Pin currency', 'Newest session files', 'Machine load', 'Waiting on the principal']) {
+  for (const label of ['Kind of session', 'Sync', 'Live work', 'Interrupted predecessor', 'Hand-up PRs', 'Published CI', 'Pin currency', 'Newest session files', 'Machine load', 'Waiting on the principal', 'Hook scanners']) {
     assert.ok(out.some((l) => l.includes(label)), label);
   }
 });
@@ -1301,4 +1301,181 @@ test('waiting: it reads the pushed board, not the working tree, and changes noth
   const x = waiting(json(w, root, ['--no-fetch']));
   assert.equal(x.data.waiting, 1);
   assert.equal(sh(w, root, ['status', '--porcelain']), before);
+});
+
+// --- read 11: the scanners the hook runs (030/150) ---------------------------
+
+const HOOK = '#!/bin/sh\ntools_dir="${ATELIER_TOOLS:-$(git config --get hooks.atelierTools)}"\npython3 "$tools_dir/floor.py"\n';
+// A repo whose pre-commit hook runs the scanners, with the setting as given.
+function hooked(w, setting, name = 'child') {
+  const root = repo(w, name);
+  write(root, '.git/hooks/pre-commit', HOOK);
+  if (setting !== null) sh(w, root, ['config', 'hooks.atelierTools', setting]);
+  return root;
+}
+// The checkout the hook runs from: a clone with tools/floor.py, its origin fetched.
+function scannerCheckout(w, name = 'gate') {
+  const dir = repo(w, name);
+  write(dir, 'tools/floor.py', '# stand-in\n');
+  commit(w, dir, 'floor');
+  sh(w, dir, ['push', '-q', 'origin', 'main']);
+  sh(w, dir, ['fetch', '-q', 'origin']);
+  return dir;
+}
+const quoted = (p) => `'${p}'`;
+
+test('scanners: a checkout level with its origin/main is current, with the date of its last fetch', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  const x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'pass', x.summary);
+  assert.match(x.summary, /^current: \S+ is 0 commits behind origin\/main, 0 files under tools\/ differ · last fetched \d{4}-\d\d-\d\d \d\d:\d\d UTC \(\d+s ago\)$/);
+  assert.equal(x.data.source, 'hooks.atelierTools');
+  assert.equal(x.data.checkout, gate);
+  assert.deepEqual([x.data.behind, x.data.ahead, x.data.toolsDiffer, x.data.dirty, x.data.fetchOld], [0, 0, 0, 0, false]);
+});
+
+test('scanners: behind with no tools file differing passes and says so; a push not yet fetched there is not seen', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  pushElsewhere(w, gate, 'docs/page.md');
+  assert.equal(json(w, root, []).by.scanners.data.behind, 0, 'it fetches nothing in that checkout');
+  sh(w, gate, ['fetch', '-q', 'origin']);
+  const x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'pass', x.summary);
+  assert.match(x.summary, /is 1 commit behind origin\/main, 0 files under tools\/ differ \(the same scanners\)/);
+  assert.doesNotMatch(x.summary, /current/);
+});
+
+test('scanners: behind with tools files differing warns with the command, which works; verdict and exit code unchanged', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  pushElsewhere(w, gate, 'tools/newscan.py');
+  sh(w, gate, ['fetch', '-q', 'origin']);
+  const j = json(w, root, ['--no-fetch']);
+  const x = j.by.scanners;
+  assert.equal(x.status, 'warn');
+  assert.match(x.summary, /is 1 commit behind origin\/main, 1 file under tools\/ differs/);
+  assert.deepEqual(x.items, ['tools/newscan.py']);
+  assert.equal(x.data.command, `git -C ${quoted(gate)} pull --ff-only origin main`);
+  assert.ok(x.advice[0].endsWith(x.data.command));
+  assert.equal(j.code, 0);
+  assert.doesNotMatch(JSON.stringify(j.verdict), /scanner/);
+  assert.equal(co.verdictOf([x]).status, 'ready');
+  execFileSync('/bin/sh', ['-c', x.data.command], { cwd: w.base, env: w.env, stdio: 'ignore' });
+  assert.equal(json(w, root, ['--no-fetch']).by.scanners.status, 'pass');
+});
+
+test('scanners: a dirty checkout is said so and nothing in it is written; dirty tools are never called current', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  write(gate, 'tools/floor.py', '# mid-edit\n');
+  write(gate, 'notes.txt', 'x\n');
+  const index = path.join(gate, '.git', 'index');
+  const snap = () => [sh(w, gate, ['--no-optional-locks', 'status', '--porcelain']), sh(w, gate, ['for-each-ref']), fs.statSync(index).mtimeMs, fs.statSync(path.join(gate, '.git', 'FETCH_HEAD')).mtimeMs].join('|');
+  const before = snap();
+  let x = json(w, root, []).by.scanners;
+  assert.equal(snap(), before);
+  assert.match(x.summary, /DIRTY: 2 changed files, 1 under tools\/, which the hook runs as they stand/);
+  assert.doesNotMatch(x.summary, /current/);
+  pushElsewhere(w, gate, 'tools/newscan.py');
+  sh(w, gate, ['fetch', '-q', 'origin']);
+  x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'warn');
+  assert.match(x.advice[0], /may be a live peer's: settle them first, never stash them; then bring it up to date/);
+});
+
+test('scanners: a checkout on another branch, or ahead, gets the command for that state', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  pushElsewhere(w, gate, 'tools/newscan.py');
+  sh(w, gate, ['fetch', '-q', 'origin']);
+  sh(w, gate, ['switch', '-q', '-c', 'side']);
+  let x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.match(x.summary, /on branch side/);
+  assert.equal(x.data.command, `git -C ${quoted(gate)} switch main && git -C ${quoted(gate)} pull --ff-only origin main`);
+  sh(w, gate, ['switch', '-q', 'main']);
+  write(gate, 'local.txt', 'x\n');
+  commit(w, gate, 'unpushed');
+  x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.match(x.summary, /1 commit ahead/);
+  assert.equal(x.data.command, `git -C ${quoted(gate)} pull --rebase origin main`);
+});
+
+test('scanners: a ref fetched over a day ago, or at an unknown time, cannot be called current', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const root = hooked(w, path.join(gate, 'tools'));
+  const head = path.join(gate, '.git', 'FETCH_HEAD');
+  const t = (NOW - 72 * 3600 * 1000) / 1000;
+  fs.utimesSync(head, t, t);
+  let x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'warn');
+  assert.match(x.summary, /\(3d ago, old\), so it cannot be called current$/);
+  assert.equal(x.data.command, `git -C ${quoted(gate)} fetch origin`);
+  fs.writeFileSync(head, '');   // what a failed fetch leaves
+  x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'warn');
+  assert.match(x.summary, /last fetch unknown/);
+  // A fetch from a linked worktree moves the shared ref and dates it.
+  const wt = path.join(w.base, 'gate-wt');
+  sh(w, gate, ['worktree', 'add', '-q', '-b', 'wt', wt]);
+  sh(w, wt, ['fetch', '-q', 'origin']);
+  x = json(w, root, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'pass', x.summary);
+});
+
+test('scanners: a setting that is unset, relative, dangling or a copy in no repository says what it could not read, never current', () => {
+  const w = world();
+  const gate = scannerCheckout(w);
+  const plugin = path.join(w.base, 'plugins', 'atelier', '1.0', 'tools');
+  fs.mkdirSync(plugin, { recursive: true });
+  fs.writeFileSync(path.join(plugin, 'floor.py'), '# a copy\n');
+  // The same copy inside some other repository, which does not track it.
+  const dots = repo(w, 'dots');
+  write(dots, 'plugins/tools/floor.py', '# a copy\n');
+  const cases = [
+    [null, /hooks\.atelierTools is unset and this repo has no tools\/floor\.py/],
+    ['../gate/tools', /is a relative path/],
+    [path.join(w.base, 'gone', 'tools'), /holds no floor\.py/],
+    [plugin, /git reads no repository at/],
+    [path.join(dots, 'plugins', 'tools'), /is not tracked by the repository it sits in/],
+  ];
+  cases.forEach(([setting, why], i) => {
+    const j = json(w, hooked(w, setting, `child${i}`), ['--no-fetch']);
+    const x = j.by.scanners;
+    assert.equal(x.status, 'warn', x.summary);
+    assert.match(x.summary, /^unknown — /);
+    assert.match(x.summary, why);
+    assert.doesNotMatch(x.summary, /current/);
+    assert.equal(x.data.behind, null);
+    assert.equal(j.code, 0);
+    assert.doesNotMatch(JSON.stringify(j.verdict), /scanner/);
+  });
+  // The environment wins over the config, as it does in the hook.
+  const x = json(w, path.join(w.base, 'child2'), ['--no-fetch'], { ATELIER_TOOLS: path.join(gate, 'tools') }).by.scanners;
+  assert.equal(x.status, 'pass', x.summary);
+  assert.equal(x.data.source, '$ATELIER_TOOLS');
+});
+
+test('scanners: not applicable in atelier itself, whose hook runs its own tools, and where no hook runs them', () => {
+  const w = world();
+  const own = hooked(w, null, 'atelier');
+  write(own, 'tools/floor.py', '# stand-in\n');
+  let x = json(w, own, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'na');
+  assert.match(x.summary, /the hook runs this repo's own tools\//);
+  sh(w, own, ['config', 'hooks.atelierTools', path.join(own, 'tools')]);
+  assert.equal(json(w, own, ['--no-fetch']).by.scanners.status, 'na', 'the setting naming its own tools/ is the same case');
+  const bare = repo(w, 'plain');
+  x = json(w, bare, ['--no-fetch']).by.scanners;
+  assert.equal(x.status, 'na');
+  assert.match(x.summary, /no pre-commit hook to read/);
+  write(bare, '.git/hooks/pre-commit', '#!/bin/sh\nmake lint\n');
+  assert.match(json(w, bare, ['--no-fetch']).by.scanners.summary, /does not run atelier's scanners/);
 });

@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-27-2210, session 79165f65, wt: atelier-qr-7916-lag) **`PRINCIPLES.md` §9 has no guard, and the only safe candidate is scoped
+- [ ] **`PRINCIPLES.md` §9 has no guard, and the only safe candidate is scoped
       to structured data.** §9 says data carries the time dimension its domain
       implies; nothing checks it, in any repo. `datescan` is not that guard and
       was never trying to be — it enforces `EVIDENCE.md` §7 over written prose,
