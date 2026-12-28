@@ -91,3 +91,37 @@ session's context is long. The queue is not empty.
   in the closing message.
 - A private child's hosted run after the shared workflow changed reads "declared private, GitHub agrees".
 - `ccarchive`, old code against new, in a read-only dry run on the real archive: the same result.
+
+## Identifiers
+
+- **Session**: `79165f65-da16-4328-b4e4-ff6170d58c60` · Opus 5.6 · 2026-12-27 11:44 to 2026-12-28 01:15 UTC
+- **Commits** (148, the session's and its workers', merges included; this block's own commit is in the
+  closing message):
+  dd1300f2 0dc0fb5f c8efde6b 3a5cde3e 6b2506d4 0a80b7c4 3712cbc8 8808cecb 6017a51a 58719233 c71c57fa
+  caaffd2c d604fe4f b48a5ec4 0cd95a22 058a34ed f6f8542e 709f6767 ec21255d ed452d75 45260e49 6b4a6c13
+  8d3faaac fa156ad5 2ed4539e d8793cc6 2c4f55a4 72cebe75 eafedd6f 9cec4e3f b049d6b1 90976c66 1fe2fe27
+  a84bc830 0d6260f4 448c790b 4788eaa5 4c9e65f5 25059a6c 67adedb3 903e90b8 6c18b2e8 963679a1 777eed27
+  078d5b6d 6a1f4953 4389a998 5a994ff7 f4c475e9 c1821194 f77bbc11 981058fa 04b30f32 666e9101 428a78be
+  ea1fcf7f 43c213c8 14b9a421 918beb67 068b072b 91107404 3cc1bbc5 bb4a0ae7 5b18a029 65167ce3 bc0b87bb
+  119ff240 3dafde74 bc6299a7 2b0af358 cf15ee0d be26345d c13cb247 d5908b6b d28892f4 739f985a d9088db0
+  c1ea56b0 74bef913 b1caf891 b869be7c df33eb33 59a7746b d81e905e 8f1b44a4 a8747829 cedf8904 90074fc8
+  ea869d11 99d924eb e6db6da0 720369c0 07d0e551 65d5fe9a ab03c99b 8c178e0d de165f6c 7251e3a5 0be701ef
+  182f85d1 c4be9baf 3b96d1c8 d95e9100 e989e2a6 4ef136fb e261f5da 21c72ba3 467ece3b f2e890bd 985ffec9
+  a6fd840f 21e5b711 c5acfb3b f2c3b444 6b0cd13f b7202fc3 2c5b1400 e50d6332 557aaf76 c7602568 2421fd5b
+  2600287f b9eb9c37 39e72e75 57d7586b a6e90178 5b999d24 e0bd3b8f 6baf7e04 12f8830e 88587138 5bacc17f
+  9cc4ced7 865d0b93 1f0120a0 d3ed1c2c f243b4a2 99465836 d5eec425 1a9b2f55 3bfde6ca 137b1481 59682e5a
+  e9211fc6 83fc4df6 5a2cf580 401bc669 52367816
+- **Pull requests**: landed #172, #173, #174, #175 and #176; opened none.
+- **Board**:
+  - closed: `010/100` `010/280` `020/010` `020/080` `020/130` `020/190` `020/200` `020/215` `020/250` `030/010`
+    `030/020` `030/040` `030/050` `030/120` `030/150` `090/010` `110/030` `110/040` `110/080` `110/090` `115/050`
+    `115/100` `115/450` `115/510` `280/020` `310/040` `320/150` `320/480` `320/640` `320/1070` `320/1120`
+    `320/1210` `320/1230` `390/020` `420/070`
+  - created: `030/150` `115/580` `115/590` `160/2280` `290/080` `320/1260` `410/020` `420/080`; landed as filed by
+    others: `320/1220` `320/1230` `320/1240` `320/1250` `320/1270` `320/1280`
+  - ⏳ queued: `160/2290` `160/2300`
+  - claimed and left open: none
+- **Worktrees and branches**: eighteen worktrees named `atelier-qr-7916-*`, all put away; every branch merged and
+  deleted, local and remote.
+- **Agents**: 19 Opus 5.6 subagents, all reported. Background commands: all ended.
+- **Other repos**: none written to.
