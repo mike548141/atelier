@@ -230,6 +230,17 @@ advisory state a scanner does not offer is an error, not a silent downgrade.
 and publishscan gained forms; the registry, not prose, is the authority —
 AP2, ruled 2026-08-23.)
 
+`impact` says what a credential of this repo's opens (E6d, `020/140`):
+
+  "impact": {"secretscan": {"mesh_join_code": "estate"}}
+
+`secretscan` reads it, and blocks on a finding beside a key named `estate` that it
+would only report beside any other. It can raise a response and never lower one, so
+it takes no `why` and no end date. This file reads it through the same function
+(`impact.load`), so a bad one is a config error here as it is there, and the floor
+line and `--declarations` count the names at each level without printing one. The
+schema, and why a public repo may write class words only, is `impact.py`.
+
 THE REPO-LOCAL SEAM — a child may ADD a check, never soften one
 ----------------------------------------------------------------
 Everything above is subtraction: a child says which of atelier's checks it is
@@ -2639,6 +2650,24 @@ def _load_checklist(raw: object) -> tuple[ReviewLine, ...]:
     return tuple(out)
 
 
+def _load_impact(root: Path) -> dict[str, dict[str, int]]:
+    """The `impact` block, judged by the function `secretscan` judges it with
+    (`impact.load`), so the two cannot disagree about a good one."""
+    import impact  # beside this file, as `allowmarker` is
+    try:
+        declared = impact.load(root)
+    except impact.ImpactError as e:
+        raise ConfigError(str(e)) from e
+    return {guard: got.counts() for guard, got in declared.items() if got}
+
+
+def impact_note(counts: dict[str, int]) -> str:
+    """How the floor line and `--declarations` say it; empty for none."""
+    import impact
+    return (f"impact declared by key name: {impact.summary(counts)}"
+            if counts else "")
+
+
 @dataclass
 class Config:
     docs: str = "docs"
@@ -2690,6 +2719,10 @@ class Config:
     # Lines the child adds to its reviewers' checklist. No check reads them;
     # `checklist.py` prints them.
     checklist: tuple[ReviewLine, ...] = ()
+    # Guard name -> how many key names the repo declares at each impact level
+    # (E6d), for a guard with a declaration and no other. Counts and not names:
+    # the scanner reads the names itself, and nothing here needs them.
+    impact: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """Accept the shorthand shapes a caller naturally reaches for, and hold
@@ -2786,7 +2819,8 @@ class Config:
                      scope=_load_scope(raw.get("scope", {})),
                      flags=_load_flags(raw.get("flags", {})),
                      local=_load_local(raw.get("local", {}) or {}),
-                     checklist=_load_checklist(raw.get("checklist", {})))
+                     checklist=_load_checklist(raw.get("checklist", {})),
+                     impact=_load_impact(root))
         cfg.validate()
         return cfg
 
@@ -3011,6 +3045,10 @@ class Result:
     # when the constant could not be read (the board says so). Always present,
     # so a --json consumer's field set stays comparable (115/550 item 1).
     warns_until: str = ""
+    # The impact this repo declares to this check (E6d): key names per level, or
+    # {} for none. It raises some findings from reported to blocking and never
+    # the reverse, so it is a note and moves no mark.
+    impact: dict = field(default_factory=dict)
 
     @property
     def failed(self) -> bool:
@@ -3813,6 +3851,7 @@ def run(plane: str, root: Path, tools: Path, cfg: Config, ci: bool,
                          else ""),
             deferments=deferments,
             warns_until=_warns_until_iso(scanner, state, tools),
+            impact=cfg.impact.get(scanner.name, {}),
         ))
     return results
 
@@ -3934,7 +3973,7 @@ def render(results: list[Result], plane: str) -> str:
         if deferment_note and mark not in ("❌", "🔴"):
             mark = "🟡"
         said = [s for s in (r.reason, warn_note, r.partial, advisory_note,
-                            deferment_note, barred_note,
+                            deferment_note, barred_note, impact_note(r.impact),
                             r.date_note and f"🟡 {r.date_note}") if s]
         note = f"  ({'; '.join(said)})" if said else ""
         # A live date is shown as an advisory's is, beside the note: when the
@@ -4251,6 +4290,10 @@ def declarations_report(cfg: Config, tools: Path, root: Path) -> dict:
     entries = [read_declaration(s, root, local_cache) if s.is_local
                else read_declaration(s, tools.parent, fleet_cache)
                for s in (*SCANNERS, *cfg.local)]
+    for e in entries:
+        # What the repo at `root` declares TO this check, beside what the check
+        # declares about itself (E6d). Not one of the five fields.
+        e["impact"] = cfg.impact.get(e["name"], {})
     return {"checks": len(entries),
             "meet_all_five": sum(1 for e in entries if e["met"] == e["of"]),
             "entries": entries}
@@ -4277,6 +4320,8 @@ def render_declarations(report: dict) -> str:
             f = e["fields"][name]
             note = f" — {f['reason']}" if f["reason"] else ""
             lines.append(f"  {mark[f['state']]} {name:<12} {f['state']}{note}")
+        if e["impact"]:
+            lines.append(f"  🔎 this repo: {impact_note(e['impact'])}")
     return "\n".join(lines)
 
 
@@ -4520,6 +4565,10 @@ def _selftest() -> int:
     rejects("retired bare scope list", {"scope": {"wrapscan": ["docs"]}})
     rejects("retired bare flags list", {"flags": {"datescan": ["--x"]}})
     rejects("disabled as a list", {"disabled": ["spellscan"]})
+    rejects("unknown impact level",
+            {"impact": {"secretscan": {"join_code": "huge"}}})
+    rejects("a host named in a repo not declared private",
+            {"impact": {"secretscan": {"examplehost_token": "estate"}}})
     rejects("not an object", [1, 2, 3])
 
     # Config-authored text cannot carry terminal escapes to an operator's

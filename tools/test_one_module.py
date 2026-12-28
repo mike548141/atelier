@@ -70,6 +70,9 @@ NEEDS = (
     {"need": "open an age-encrypted file, or call the age program to make one",
      "shape": r"""chacha20-poly1305|["']age-keygen["']""",
      "home": "instruments/ccage.js", "allowed": {}},
+    {"need": "read what a repo declares its credentials open",
+     "shape": r"""\bKEY = ["']impact["']|\.get\(["']impact["']""",
+     "home": "tools/impact.py", "allowed": {}},
     {"need": "know whether a line is inside a code fence",
      "shape": r"`\{3,\}\|~\{3,\}",
      "home": "tools/fence.py",
@@ -142,6 +145,7 @@ class OneModulePerNeed(unittest.TestCase):
             "read the words of an Office file": "const xml = unzipEntry(file, 'word/document.xml');",
             "open an age-encrypted file, or call the age program to make one":
                 "const d = crypto.createDecipheriv('chacha20-poly1305', key, nonce);",
+            "read what a repo declares its credentials open": 'block = doc.get("impact")',
             "know whether a line is inside a code fence": 'FENCE = re.compile(r"^(`{3,}|~{3,})")',
         }
         self.assertEqual(sorted(planted), sorted(n["need"] for n in NEEDS))

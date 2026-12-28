@@ -906,7 +906,7 @@ class TestFindingLinePins(unittest.TestCase):
         self.assertEqual(self.line(m.render_human([f]), "  a.txt"),
                          "  a.txt:3  [high/named] aws-access-key-id → AKIA… (20 chars)"
                          "  [secretscan:aws-access-key-id]")
-        f = m.Finding("b.txt", 4, m.LOW_VARIETY_RULE, "entropy", "medium", "abc…", "advisory")
+        f = m.Finding("b.txt", 4, m.LOW_VARIETY_RULE, "entropy", "low", "abc…")
         self.assertEqual(self.line(m.render_human([f]), "     b.txt"),
                          "     b.txt:4  [advisory/entropy] low-variety-entropy → abc…"
                          "  [secretscan:low-variety-entropy]")

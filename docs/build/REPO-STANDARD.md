@@ -140,7 +140,13 @@ applied to repo docs: a claim no stronger than its evidence — see
   repo whose layout `pathscan`'s three base anchors can't reach — a
   `src/<pkg>/` package source root, say — each with a mandatory `why`
   (`tools/pathscan.py`'s own module docstring, DECLARED RESOLUTION ROOTS,
-  is the schema's home; 320/010). The layering mirrors doctrine exactly
+  is the schema's home; 320/010). One key is read by both: `impact.secretscan`
+  names, by key name, a credential this repo holds and says what it opens
+  (`estate`, `repo` or `local`; not declared is `repo`). A finding on a line that
+  names an `estate` key blocks where it would otherwise only be reported. It
+  raises and never lowers, so it takes no `why`. A repo that does not declare
+  itself private may use class words only, and a bad declaration blocks
+  (`tools/README.md` § *Impact*; `020/140`). The layering mirrors doctrine exactly
   (`method/PROPAGATION.md`): a shared floor, a local append, and the child may
   narrow but never contradict (a dated advisory's `kind`, `mandate` or
   `default`, says whether a later date narrows or contradicts: `method/GUARDS.md`

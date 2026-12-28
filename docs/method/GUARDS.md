@@ -817,8 +817,10 @@ review date, in `.atelier-floor.json`.
 Stubbed honestly rather than filled in:
 
 - **The response function itself** — what confidence × probability × impact
-  computes to, in what units. E6d(iii) owns it; this doc says only that it is
-  computed and that assessment and response are separate.
+  computes to, in what units. For `secretscan`, confidence × impact is ruled and
+  built (E6d, `SECRETS.md` § *The boundary's posture*). Probability is in no
+  guard's computation, and no other guard reads an impact. This doc says only that
+  the response is computed and that assessment and response are separate.
 - **How probability of harm gets declared** for credentials mechanically
   (validity checking, as GitHub secret scanning does it). Named as reachable,
   not built.

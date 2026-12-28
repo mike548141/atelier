@@ -107,6 +107,39 @@
             with it: the build pairs with one child's first impact
             declaration** — the estate-token tripwire case — proving the D4
             seam and the axis together.
+            **BUILT 2026-12-27 UTC, atelier's half; `[ ]` until the child's first
+            declaration lands.** `secretscan` findings carry `confidence` (the old
+            `severity`, renamed), `impact`, and a computed `severity` that drives
+            the response, as ruled above. A repo declares by **key name**:
+            `"impact": {"secretscan": {"<key name>": "estate"}}` in
+            `.atelier-floor.json`. By key name because the low-confidence rule also
+            reports every digest and commit id, so `estate` on the rule or on a path
+            would block those too. `secretscan` and `floor.py` read it through one
+            function (`tools/impact.py`), and a bad declaration stops both. In a repo
+            not declared private a name holds class words only, from a closed list
+            (EI2). A test holds every rule at every level to what it did before.
+            Three choices made at the build, for the review to weigh: `gcp-oauth-secret`
+            and `high-entropy` stay `medium` and block at any impact, as today;
+            `low-variety-entropy` is regraded from `medium` to `low`, which is what
+            the ruling's "low" means; `exempt-private-key` keeps high confidence and
+            its report-only hold (115/380), and blocks only beside an `estate` key.
+            *What the child must add, in its own session and commit:*
+            (1) `"visibility": "private"` in its `.atelier-floor.json`, if it is
+            private and does not say so; without it only class words are accepted.
+            (2) `"impact": {"secretscan": {...}}` with one entry for each home-grown
+            credential of its own that opens the estate: the key name as its config or
+            code spells it, and the level `estate`. Key names only, never a value, and
+            nothing for a credential in a vendor's format or under a key that already
+            says `password` or `token`, which block today.
+            (3) Before the commit, `secretscan.py --root .` over the whole tree: each
+            finding marked `impact estate` is a real credential to remove and rotate,
+            or a line that needs a reasoned allow-marker.
+            (4) Its tripwire stays. It looks for words the estate uses; this looks for
+            values of 32 characters or more beside a named key, so neither covers the
+            other.
+            Then the floor line reads `impact declared by key name: N estate`, and that
+            line is the proof the seam and the axis work together. The estate-wide view
+            above is still that repo's own build.
       - **E6c — DONE 2026-08-03** (orchestrated run, with the SF residue in
             one build): whole-shape carve-outs decided before every
             variety-reading gate in assigned-secret context — an unbroken

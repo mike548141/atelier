@@ -39,6 +39,14 @@ its consumer was named 2026-08-04). Every finding carries a `response`:
     E3 subtraction is counted, and located (AB3), never silent.
   * ADVISORY — reported in full, distinctly, and the exit code stays 0.
 
+THREE FIELDS DECIDE IT (E6d, `020/140`, ruled 2026-07-28 and 2026-08-04).
+`confidence` (high, medium, low) is how sure the rule is that this is a credential.
+`impact` (estate, repo, local) is what the credential opens, which only the repo can
+say: it declares it by key name in `.atelier-floor.json` (`impact.py`), and a name
+nobody declared is `repo`. `severity` (high, low) is computed from the two, and the
+response from that. An `estate` declaration turns a low-confidence finding into a
+blocking one. Nothing declared can turn a blocking one into anything less.
+
 Why the tier had to exist before coverage could widen: while `block` was the
 only response, widening detection bought coverage at the price of crying wolf,
 and that price is what drove the narrowing `SECRETS.md` § *The boundary's
@@ -81,7 +89,8 @@ fingerprint (length + entropy), enough to locate, not enough to re-leak.
 Some overlap with leakscan is intentional (both catch private-key headers, AWS
 key ids, JWTs) — the tools have different *purposes* and keep their own rule
 tables so neither depends on the other. They are NOT each copyable alone: both
-import `filewalk`, `allowmarker`, `anchoredrx` and `report` from this directory
+import `filewalk`, `allowmarker`, `anchoredrx` and `report` from this directory, and
+this one `impact`
 (stdlib-only; 160/730 RT5), which is where the plumbing that used to be
 duplicated (file walk, ignore globs, exit contract) now lives.
 
@@ -115,6 +124,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filewalk  # noqa: E402
 import allowmarker  # noqa: E402
 import anchoredrx  # noqa: E402
+import impact  # noqa: E402
 import report  # noqa: E402
 
 # A line carrying this marker is intentionally exempt (e.g. a documented example
@@ -262,6 +272,8 @@ class Tally:
     # the report can say what each entry did; None on a caller that loaded none.
     by_value: int = 0
     values: "ValueAllows | None" = None
+    # E6d: the repo's impact declaration, kept so the report can say there is one.
+    impacts: impact.Impact = impact.NONE
     # One budget per response (160/350 SP3): advisory volume can never use up
     # the slots a blocking finding needs to be listed with a `path:line`.
     _materialized: dict = field(default_factory=dict, repr=False, compare=False)
@@ -484,7 +496,7 @@ INDIRECTION_RX = re.compile(r"""^(?:
 @dataclass(frozen=True)
 class Pattern:
     name: str
-    severity: str  # "high" | "medium" — advisory; any hit still blocks
+    confidence: str  # "high" | "medium" (see `severity_of`); both block
     regex: "re.Pattern[str]"
     # 110/130 lever 4, 160/720 GT2: the rule's pre-filter, declared BESIDE the
     # rule so that widening the regex and re-reading the gate are one diff
@@ -493,7 +505,7 @@ class Pattern:
     gate: "object" = None
 
 
-def _p(name: str, severity: str, rx: str, flags: int = 0,
+def _p(name: str, confidence: str, rx: str, flags: int = 0,
        gate: "object" = None, anchored: "dict | None" = None) -> Pattern:
     """`anchored` (160/720 GT1) swaps the compiled regex for its linear-time
     stand-in (`anchoredrx.AnchoredRx`): same matches, but a run of the leading
@@ -501,7 +513,7 @@ def _p(name: str, severity: str, rx: str, flags: int = 0,
     compiled = re.compile(rx, flags)
     if anchored is not None:
         compiled = anchoredrx.AnchoredRx(compiled, **anchored)
-    return Pattern(name, severity, compiled, gate)
+    return Pattern(name, confidence, compiled, gate)
 
 
 # NAMED credential formats — unambiguous by construction, so they flag on shape
@@ -1025,22 +1037,72 @@ EXEMPT_PRIVATE_KEY_RULE = "exempt-private-key"
 # `test_floor.py::AdvisoryCountContract`.
 ADVISORY_COUNT_PREFIX = "secretscan advisory:"
 
+# ---------------------------------------------------------------------------
+# E6d — severity is computed (ruled 2026-07-28, the scale 2026-08-04).
+#
+#   confidence   impact estate   impact repo   impact local
+#   high         high            high          high
+#   medium       high            high          high
+#   low          high            low           low
+#
+# High severity blocks and low is reported. `low` is the grade of the advisory
+# tier's own rule and of nothing else, so a confidence nobody graded counts as
+# not low, and blocks.
+CONFIDENCE_LOW = "low"
+SEVERITY_HIGH = "high"
+SEVERITY_LOW = "low"
+# A rule held to reporting for a reason that is not its confidence. 115/380 put
+# `exempt-private-key` there because it reads inside a repo's own exemptions,
+# until the estate reads clean; the find itself is a certainty, so grading it
+# `low` would be the same mislabelling this field was renamed to end. The hold
+# is what that rule does with nothing declared. It does not outlast a repo saying
+# the key opens the estate.
+REPORT_ONLY_RULES = frozenset({EXEMPT_PRIVATE_KEY_RULE})
 
-@dataclass
+
+def severity_of(confidence: str, level: str) -> str:
+    """The table above. `level` is the impact."""
+    return (SEVERITY_LOW if confidence == CONFIDENCE_LOW and level != impact.ESTATE
+            else SEVERITY_HIGH)
+
+
+def response_of(rule: str, severity: str, level: str) -> str:
+    """What a finding does to the exit code. Anything but a stated reason to
+    report only is a block."""
+    held = rule in REPORT_ONLY_RULES and level != impact.ESTATE
+    return RESPONSE_ADVISORY if severity == SEVERITY_LOW or held else RESPONSE_BLOCK
+
+
+@dataclass(frozen=True)
 class Finding:
     path: str
     line: int
     rule: str
     kind: str          # "named" | "assigned" | "entropy" | "exempt" (115/380)
-    severity: str
+    confidence: str    # "high" | "medium" | "low": is it a credential at all?
     excerpt: str       # redacted — locates the hit, never re-leaks it
-    # "block" | "advisory". Defaulted to block so a new rule that forgets to
-    # say fails SAFE — into the gate, never out of it.
-    response: str = RESPONSE_BLOCK
+    impact: str = impact.UNDECLARED   # "estate" | "repo" | "local"
+    # Computed, never passed in, so no call site can hold a response its own
+    # confidence and impact do not give.
+    severity: str = field(init=False)   # "high" | "low"
+    response: str = field(init=False)   # "block" | "advisory"
+
+    def __post_init__(self) -> None:
+        severity = severity_of(self.confidence, self.impact)
+        object.__setattr__(self, "severity", severity)
+        object.__setattr__(self, "response",
+                           response_of(self.rule, severity, self.impact))
 
     @property
     def blocks(self) -> bool:
         return self.response == RESPONSE_BLOCK
+
+    @property
+    def raised(self) -> bool:
+        """Does it block only because of its declared impact?"""
+        undeclared = severity_of(self.confidence, impact.UNDECLARED)
+        return self.blocks and RESPONSE_BLOCK != response_of(
+            self.rule, undeclared, impact.UNDECLARED)
 
 
 def shannon(s: str) -> float:
@@ -1348,6 +1410,12 @@ def load_value_allows(root: Path, offer: bool = False) -> ValueAllows:
     return ValueAllows(*allowmarker.read_value_entries(root, VALUES_FILE), offer=offer)
 
 
+def load_impacts(root: Path) -> impact.Impact:
+    """What the repo at `root` declares its credentials open. Read from the
+    working tree on every plane, as `.secretscanignore` is."""
+    return impact.load(root)["secretscan"]
+
+
 def value_entry_lines(values: ValueAllows) -> tuple[list[str], list[str]]:
     """`--value-entries`: the `.secretscanvalues` line for each live finding a
     value may excuse, and notes for the human. A line carries NO reason, so
@@ -1369,6 +1437,7 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                pem_lines: frozenset[int] | None = None,
                values: ValueAllows | None = None,
                seen_before: "Callable[[str, int, int], bool] | None" = None,
+               impacts: impact.Impact = impact.NONE,
                ) -> list[Finding]:
     """The scanning engine. `numbered_lines` pairs each line of text with its
     REAL line number in the file — which need not be sequential or start at 1.
@@ -1395,6 +1464,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     line from two tokens (160/350 SP1). It is asked BEFORE the cap is charged,
     so a token seen twice is counted once past the cap too (320/1210).
 
+    `impacts` (E6d) is what the repo declares its credentials open. None declared,
+    the default, is what a caller with no repo in hand (a commit message) passes.
+
     THE CAP IS CHARGED LAST (160/350 SP3). Each line's findings are built,
     deduped and put through the allow-marker and vouched-value subtraction
     first, and only a finding that survives takes a slot (`_record`). Charged
@@ -1419,6 +1491,7 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
     for lineno, line in numbered_lines:
         found: list[Finding] = []
         spans: dict[int, tuple[int, int]] = {}
+        level = None      # this line's impact, read once, at its first finding
         # The marker regex opens with the literal marker text, so a line
         # without it cannot carry a marker (110/130, lever 4).
         scope = parse_allow(line) if ALLOW_MARKER in line else None
@@ -1436,8 +1509,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
             if gate is not None and not gate(line):
                 continue
             for m in pat.regex.finditer(line):
-                f = Finding(path, lineno, pat.name, "named",
-                            pat.severity, redact(m.group(0), "named"))
+                level = level or impacts.of(line)
+                f = Finding(path, lineno, pat.name, "named", pat.confidence,
+                            redact(m.group(0), "named"), level)
                 found.append(f)
                 spans[id(f)] = m.span()
 
@@ -1445,8 +1519,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
             for m in SECRET_KEY_RX.finditer(line):
                 value = m.group(2)
                 if _assigned_is_secret(value):
+                    level = level or impacts.of(line)
                     f = Finding(path, lineno, ASSIGNED_RULE, "assigned", "high",
-                                redact(value, "assigned"))
+                                redact(value, "assigned"), level)
                     found.append(f)
                     spans[id(f)] = m.span(2)
 
@@ -1512,8 +1587,9 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                     # The blocking net, byte for byte as it has always been.
                     if ("high-entropy" not in disabled
                             and shannon(span) >= HIGH_ENTROPY_MIN):
+                        level = level or impacts.of(line)
                         f = Finding(path, lineno, "high-entropy", "entropy", "medium",
-                                    redact(span, "entropy"), RESPONSE_BLOCK)
+                                    redact(span, "entropy"), level)
                         found.append(f)
                         spans[id(f)] = m.span()
                         if values is not None:
@@ -1521,8 +1597,11 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                 elif (LOW_VARIETY_RULE not in disabled
                         and LOW_VARIETY_KEY_RX.fullmatch(span)):
                     # E6b — the coverage that did not exist before the tier.
-                    f = Finding(path, lineno, LOW_VARIETY_RULE, "entropy", "medium",
-                                redact(span, "entropy"), RESPONSE_ADVISORY)
+                    # Reported, unless the line names a key the repo declares
+                    # `estate` (E6d).
+                    level = level or impacts.of(line)
+                    f = Finding(path, lineno, LOW_VARIETY_RULE, "entropy",
+                                CONFIDENCE_LOW, redact(span, "entropy"), level)
                     found.append(f)
                     spans[id(f)] = m.span()
                     if values is not None:
@@ -1747,7 +1826,8 @@ def _iter_numbered_lines(path: Path):
 
 def _scan_file(path: Path, rel: str, disabled: frozenset[str],
                tally: Tally | None,
-               values: ValueAllows | None = None) -> list[Finding]:
+               values: ValueAllows | None = None,
+               impacts: impact.Impact = impact.NONE) -> list[Finding]:
     """Scan one file with memory bounded by a fixed constant regardless of
     the file's size (020/370) — see `_iter_numbered_lines`. Ordinary lines
     are scanned one at a time via the same `scan_lines` engine as before (its
@@ -1774,7 +1854,10 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
     public-key line carve-out and the named-over-entropy dedupe apply per
     window, not per line; and the suppression counters (fingerprint, URL
     token, public-key span) count a span in the overlap once per window it
-    sits in. Every one of these errs towards reporting more, never less."""
+    sits in. Every one of these errs towards reporting more, never less. One
+    thing errs the other way: a declared key name (E6d) is looked for in the
+    window the finding is in, so on a line this long a name megabytes away from
+    its value does not raise it."""
     findings: list[Finding] = []
     # rule -> (start, end) offsets in the line of the findings counted from this
     # overlong line's EARLIER windows that reach into the current one, so it
@@ -1794,7 +1877,8 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
                 # An ordinary line: one window, nothing to dedupe across.
                 findings.extend(scan_lines(
                     rel, [(lineno, text)], disabled, tally,
-                    frozenset((lineno,)) if pem else _NO_PEM_LINES, values))
+                    frozenset((lineno,)) if pem else _NO_PEM_LINES, values,
+                    impacts=impacts))
                 continue
             # The next window opens with this window's last OVERLAP chars.
             next_base = base + len(text) - min(LINE_WINDOW_OVERLAP, len(text))
@@ -1813,7 +1897,7 @@ def _scan_file(path: Path, rel: str, disabled: frozenset[str],
             findings.extend(scan_lines(
                 rel, [(lineno, text)], disabled, tally,
                 frozenset((lineno,)) if pem else _NO_PEM_LINES, values,
-                seen_before))
+                seen_before, impacts))
             in_overlong = not is_final
             carried = {} if is_final else reaching
             base = 0 if is_final else next_base
@@ -2160,21 +2244,37 @@ def _counted_lines(items, tally: Tally | None):
         yield item
 
 
-def _exempt_findings(rel: str, items, tally: Tally | None) -> list[Finding]:
+def _noting_impact(items, impacts: impact.Impact, levels: dict[int, str]):
+    """Pass `items` through, noting in `levels` the lines that name a declared
+    key. A key is judged some lines after the one it is reported at."""
+    for item in items:
+        level = impacts.of(item[1])
+        if level != impact.UNDECLARED:
+            # An overlong line comes in windows: the higher of two stands.
+            levels[item[0]] = impact.higher(level, levels.get(item[0], level))
+        yield item
+
+
+def _exempt_findings(rel: str, items, tally: Tally | None,
+                     impacts: impact.Impact = impact.NONE) -> list[Finding]:
     findings: list[Finding] = []
     seen: set[tuple[int, str]] = set()      # an overlong line's windows overlap
+    levels: dict[int, str] = {}
+    if impacts:
+        items = _noting_impact(items, impacts, levels)
     for lineno, excerpt in exempt_key_hits(items):
         if (lineno, excerpt) in seen:
             continue
         seen.add((lineno, excerpt))
         _record(findings, tally, Finding(rel, lineno, EXEMPT_PRIVATE_KEY_RULE,
                                          "exempt", "high", excerpt,
-                                         RESPONSE_ADVISORY))
+                                         levels.get(lineno, impact.UNDECLARED)))
     return findings
 
 
 def _scan_exempt_file(path: Path, rel: str, disabled: frozenset[str],
-                      tally: Tally | None) -> list[Finding]:
+                      tally: Tally | None,
+                      impacts: impact.Impact = impact.NONE) -> list[Finding]:
     """The one check an exempt (`.secretscanignore`) file still gets. Streams
     the file; reads nothing if the rule is disabled."""
     if EXEMPT_PRIVATE_KEY_RULE in disabled:
@@ -2183,7 +2283,7 @@ def _scan_exempt_file(path: Path, rel: str, disabled: frozenset[str],
         tally.files_opened += 1
     try:
         return _exempt_findings(
-            rel, _counted_lines(_iter_numbered_lines(path), tally), tally)
+            rel, _counted_lines(_iter_numbered_lines(path), tally), tally, impacts)
     except OSError as e:
         if not report.is_vanished(e):
             raise       # unreadable is a broken scan (RT1, 160/730)
@@ -2192,7 +2292,8 @@ def _scan_exempt_file(path: Path, rel: str, disabled: frozenset[str],
 
 def scan_exempt_lines(rel: str, numbered_lines: list[tuple[int, str]],
                       disabled: frozenset[str] = frozenset(),
-                      tally: Tally | None = None) -> list[Finding]:
+                      tally: Tally | None = None,
+                      impacts: impact.Impact = impact.NONE) -> list[Finding]:
     """The same check over a staged diff's ADDED lines of an exempt file. No
     blob is read: a key is seen only if its lines were added together, and the
     CI run, which reads the whole file, re-prints anything this misses."""
@@ -2201,16 +2302,20 @@ def scan_exempt_lines(rel: str, numbered_lines: list[tuple[int, str]],
     if tally is not None:
         tally.files_opened += 1
     return _exempt_findings(
-        rel, _counted_lines(((n, t) for n, t in numbered_lines), tally), tally)
+        rel, _counted_lines(((n, t) for n, t in numbered_lines), tally), tally,
+        impacts)
 
 
 def scan_paths(paths: list[Path], root: Path,
                disabled: frozenset[str] = frozenset(),
                tally: Tally | None = None,
-               values: ValueAllows | None = None) -> list[Finding]:
+               values: ValueAllows | None = None,
+               impacts: "impact.Impact | None" = None) -> list[Finding]:
     globs = load_ignore_globs(root)
     if values is None:
         values = load_value_allows(root)
+    if impacts is None:
+        impacts = load_impacts(root)
     findings: list[Finding] = []
     for p, rel, ignored in _classify_files(
             paths, root, globs, tally.pruned if tally is not None else None):
@@ -2218,9 +2323,9 @@ def scan_paths(paths: list[Path], root: Path,
             # Skipped by every rule EXCEPT the one narrow check (115/380).
             if tally is not None:
                 tally.files_by_glob += 1
-            findings.extend(_scan_exempt_file(p, rel, disabled, tally))
+            findings.extend(_scan_exempt_file(p, rel, disabled, tally, impacts))
             continue
-        findings.extend(_scan_file(p, rel, disabled, tally, values))
+        findings.extend(_scan_file(p, rel, disabled, tally, values, impacts))
     return findings
 
 
@@ -2388,6 +2493,22 @@ def _fingerprint_locations_line(tally: Tally | None) -> list[str]:
     return [f"  public-key fingerprint(s) suppressed at: {shown}{why}"]
 
 
+def _impact_line(tally: Tally | None) -> list[str]:
+    """That this repo declares an impact, and for how many key names. Nothing
+    when it declares none, as `ValueAllows.report_lines` does."""
+    if tally is None or not tally.impacts:
+        return []
+    return [f"  impact declared in {impact.CONFIG_NAME}, by key name: "
+            + impact.summary(tally.impacts.counts())]
+
+
+def _tag(f: Finding) -> str:
+    """The bracket on a blocking finding's line. The impact is in it only where
+    it is not the one every undeclared finding has."""
+    said = "" if f.impact == impact.UNDECLARED else f", impact {f.impact}"
+    return f"[{f.confidence}/{f.kind}{said}]"
+
+
 def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     blocking = [f for f in findings if f.blocks]
     advisory = [f for f in findings if not f.blocks]
@@ -2408,6 +2529,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
             lines.append(tally.summary())
             lines.extend(_fingerprint_locations_line(tally))
             lines.extend(tally.values.report_lines() if tally.values else ())
+            lines.extend(_impact_line(tally))
             lines.append(tally.deferment_report())
             lines.append(tally.coverage())
         lines.append(advisory_count_line(len(advisory) + advisory_over))
@@ -2420,7 +2542,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     for f in sorted(blocking, key=lambda x: (x.path, x.line)):
         lines.append(report.with_id(
             # 160/760 QP9: a staged file name can carry terminal controls.
-            f"  {report.safe_text(f.path)}:{f.line}  [{f.severity}/{f.kind}] {f.rule} → {f.excerpt}",
+            f"  {report.safe_text(f.path)}:{f.line}  {_tag(f)} {f.rule} → {f.excerpt}",
             "secretscan", f.rule))
     if blocking_over:
         lines.append(report.over_cap_line(blocking_over, MAX_MATERIALIZED_FINDINGS,
@@ -2431,6 +2553,7 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
         lines.append(tally.summary())
         lines.extend(_fingerprint_locations_line(tally))
         lines.extend(tally.values.report_lines() if tally.values else ())
+        lines.extend(_impact_line(tally))
         lines.append(tally.deferment_report())
         lines.append(tally.coverage())
     lines.append(advisory_count_line(len(advisory) + advisory_over))
@@ -2441,6 +2564,10 @@ def render_human(findings: list[Finding], tally: Tally | None = None) -> str:
     lines.append(f"  (or '# {ALLOW_MARKER}:<rule>: <reason>' to exempt just one rule —")
     lines.append("  the narrowest allowance that covers the case), or add a path glob")
     lines.append("  to .secretscanignore. A marker with no reason exempts nothing.")
+    if any(f.raised for f in blocking):
+        lines.append("  'impact estate' on a finding above: the line names a key this repo")
+        lines.append(f"  declares `estate` in {impact.CONFIG_NAME}, so what would only be")
+        lines.append("  reported elsewhere blocks there.")
     if any(f.rule in VALUE_RULES for f in blocking):
         lines.append("  A false positive in a file that can hold no marker (generated JSON):")
         lines.append(f"  vouch for the one value in {VALUES_FILE}. `secretscan --value-entries")
@@ -2501,6 +2628,7 @@ def _main(argv: list[str] | None = None) -> int:
     # itself in the output rather than narrowing the scan invisibly.
     tally = Tally(disabled_rules=tuple(sorted(disabled)))
     values = tally.values = load_value_allows(root, offer=args.value_entries)
+    impacts = tally.impacts = load_impacts(root)
 
     if args.staged:
         rc = report.refuse_other_repo("secretscan", root)
@@ -2527,7 +2655,8 @@ def _main(argv: list[str] | None = None) -> int:
         for path, lines in staged.items():
             if _ignored(path, globs):
                 tally.files_by_glob += 1
-                findings.extend(scan_exempt_lines(path, lines, disabled, tally))
+                findings.extend(scan_exempt_lines(path, lines, disabled, tally,
+                                                  impacts))
                 continue
             try:
                 pem = staged_pem_lines(path, lines)
@@ -2535,7 +2664,8 @@ def _main(argv: list[str] | None = None) -> int:
                 return report.git_diff_failed("secretscan", e)
             tally.files_opened += 1
             tally.lines_read += len(lines)
-            findings.extend(scan_lines(path, lines, disabled, tally, pem, values))
+            findings.extend(scan_lines(path, lines, disabled, tally, pem, values,
+                                       impacts=impacts))
     else:
         # A RELATIVE target resolves against --root, never the caller's cwd:
         # mixing the two reads one repo's file under another repo's rules,
@@ -2550,7 +2680,7 @@ def _main(argv: list[str] | None = None) -> int:
         rc = report.refuse_missing_paths("secretscan", targets)
         if rc is not None:
             return rc
-        findings = scan_paths(targets, root, disabled, tally, values)
+        findings = scan_paths(targets, root, disabled, tally, values, impacts)
         values.saw_everything = (not disabled & VALUE_RULES
                                  and any(t.resolve() == root for t in targets))
 
@@ -2614,6 +2744,9 @@ def _main(argv: list[str] | None = None) -> int:
                 },
             },
             "vouched_values": values.as_json(),
+            # E6d: how many key names the repo declares at each level. Known
+            # zeros; counts, never the names.
+            "impact_declared": impacts.counts(),
             "deferments": allowmarker.deferments_dict(
                 tally.deferments + tally.marker_deferments)
             + allowmarker.deferments_dict(values.deferments, VALUES_FILE),
@@ -2690,11 +2823,13 @@ def _selftest() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Exit 2 on an ignore file that grants an exemption with no reason.
+    """Exit 2 on an ignore file that grants an exemption with no reason, and on
+    an impact declaration that cannot be used (E6d).
 
     A broken scan is not a pass (the house exit-code contract), and an
     unexplained exemption makes the scan's own scope untrustworthy."""
-    return report.guarded_main("secretscan", _main, argv, (IgnoreFileError,))
+    return report.guarded_main("secretscan", _main, argv,
+                               (IgnoreFileError, impact.ImpactError))
 
 if __name__ == "__main__":
     sys.exit(main())
