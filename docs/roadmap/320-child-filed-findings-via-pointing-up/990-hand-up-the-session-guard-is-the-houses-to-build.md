@@ -167,3 +167,8 @@
       💬 **The principal's answer, 2026-12-15 (queue run 4817868d, close walk-through, AskUserQuestion; an
       answer, not a ruling):** *"After its review (Recommended)"*. The guard stays off until its cold pass
       (`160/2160`) has run in a drain he orders; then switching it on is put to him again, with the steps.
+      - **Its review has run** (2026-12-27 UTC, queue run 79165f65): `160/2160`, 2026-12-27,
+        *Not ready to use*, one serious fault, `KN1`: a command the guard has decided to refuse
+        can still run. So by his answer above it stays off: `KN1` is fixed and re-checked before
+        switching on is put to him again. What the guard does with a command it cannot read is
+        question 4 of `420/080`; its reach is line 6 of part 2 there.

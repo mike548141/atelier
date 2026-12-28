@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `pathscan` skips a child's inlined floor
+- [ ] **Rule-4 cold pass queued: `pathscan` skips a child's inlined floor
       region, and `conflictscan` reports tool-call markup as an advisory
       (`320/610`, `320/490`).** Both scanners reach every child's next CI
       run, so the authoring session (a principal-opened Opus 5.5 queue run,
@@ -56,3 +56,7 @@
         pinned; a test holds what the floor skip hides to the one known path; the skip's
         docstring names the file-name convention it rests on. Re-check owed, in a drain he
         orders.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: the ask above for a start-blocking date
+        (`FK2`) is met. `conflictscan`'s tool-markup rule has blocked since 2026-11-29
+        (`320/780`). No decision of the principal's is left here, so the 🎯 is off the state
+        line. Owed: the re-check of `FK4` `FK5` `FK6` `FK8`, in a drain he orders.

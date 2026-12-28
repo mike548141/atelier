@@ -61,3 +61,5 @@
       - Not landed: SDB9. It asks whether an existing public record may keep what it
         says about a private repo, which is the fourth of the ten questions on
         `420/060`: his call.
+      - Noted 2026-12-27 UTC, queue run 79165f65: `SDB10`, the home-folder page nobody owned,
+        now has its own item, `410/020`.

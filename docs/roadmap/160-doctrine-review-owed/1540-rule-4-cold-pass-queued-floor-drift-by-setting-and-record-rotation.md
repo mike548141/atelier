@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the floor's drift check finds atelier by
+- [ ] **Rule-4 cold pass queued: the floor's drift check finds atelier by
       the hooks' tools setting, never `../` (`320/180`), and a reading cost,
       never a length, owes the session index a rotation (`115/330`).** The
       authoring session (queue run 78ca9153, Opus 5.5, principal-opened,
@@ -109,3 +109,7 @@
           a drain he orders.
         - Left: FS4's three other changes (the environment carrier, the `/..`, the quotes)
           have no test; the verdict asks for the two above.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders; the copied text waits for the shared-text
+        batch.

@@ -50,3 +50,5 @@
       the rule's noise rather than the reader's; PDF dates were dropped from
       the text scan after they produced 7 card-checksum false positives.
       *review: Fable cold pass to be queued by the orchestrator.*
+      - Correction, 2026-12-27 UTC, queue run 79165f65: 2027-01-18 is out of date. The document
+        reader has blocked since 2026-11-20 (`115/480`).

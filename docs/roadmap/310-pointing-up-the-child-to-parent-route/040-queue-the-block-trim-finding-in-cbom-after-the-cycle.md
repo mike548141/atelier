@@ -1,4 +1,4 @@
-- [ ] 🎯 **Queue the block-trim finding in `cbom` — AFTER this cycle's
+- [x] **Queue the block-trim finding in `cbom` — AFTER this cycle's
       review closes** `[S][docs]` — Mike's sequencing, 2026-08-18, in his own
       words: *"once thats ready (incl reviews etc) queue it in cbom repo so
       that a cbom session can revert the changes cbom has made to
@@ -31,3 +31,8 @@
       else in that block is locally authored rather than stamped. This finding
       is scoped to the rules identified above; a wider trim is a wider judgement
       and is not pre-approved here.
+      - **Closed** (2026-12-27 UTC, queue run 79165f65): there is nothing left to queue. The
+        review it waited for, `310/050`, is closed, and the child's copy of the floor block now
+        matches the template line for line, apart from its pin, path, visibility and one allow
+        marker (compared by script the same day). So the locally written rule text it would have
+        asked to cut is already gone.

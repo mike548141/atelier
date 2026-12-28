@@ -101,3 +101,7 @@
       options are moving in opposite directions, and neither is a matter of
       re-reading the clause. Still the principal's call; this only says what the
       call now costs.
+      - Read again 2026-12-27 UTC, queue run 79165f65: no live repo here has a one-file board
+        any more, only an archived one, and new repos start with one file per item, so nothing
+        here needs a ruling. Left open for one edit: `CONCURRENCY.md` § *Claiming work* still
+        points here as open. Whoever edits that line closes this.

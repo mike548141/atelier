@@ -22,3 +22,5 @@
       clause numbers after a capitalised folder in an archive manifest, and the
       5 PDF Info `Chrome/…` Creator versions the `115/390` probe found. The
       scan before and after the change otherwise matches.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: 2027-01-18 is out of date. The document
+        reader has blocked since 2026-11-20 (`115/480`).

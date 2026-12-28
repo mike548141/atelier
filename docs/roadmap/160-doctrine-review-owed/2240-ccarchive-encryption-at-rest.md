@@ -73,3 +73,6 @@
       (each can lose or expose the whole history), with the verdict's counsel as the
       recommendation, and `EAR5` put as its own question (plaintext until set up, or encrypted by
       default as the design said); the pass does not wait on it.
+      - Noted 2026-12-27 UTC, queue run 79165f65: the set-up steps on `210/020` now open with a
+        stop line that waits on `EAR1` and `EAR2` and their re-check. `EAR5` is question 14 of
+        `420/080`; the repairs are question 1.

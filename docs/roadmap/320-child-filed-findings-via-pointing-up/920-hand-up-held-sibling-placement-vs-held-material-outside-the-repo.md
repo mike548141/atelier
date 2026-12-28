@@ -1,4 +1,4 @@
-- [ ] 🎯 **Hand-up: where a queued brief's held sibling lives is read two
+- [ ] **Hand-up: where a queued brief's held sibling lives is read two
       ways, and one reading hides the brief from the queue.** Reported
       2026-11-25 by a private child's queue run (met 2026-11-23, session
       95797e59), class only.
@@ -30,3 +30,9 @@
       is in a public repo's history, readable by any later session; the alternative (never in
       the repo) needs the queue taught to find a user-local sibling, and a brief whose writer's
       machine is gone loses its seeded questions.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: practice has settled this, and the other
+        way from the recommendation above. `skills/review/run.md` and
+        `skills/review/orchestrator-prompt.md` keep the held file outside the repo from the
+        moment its writer saves it, and the queue finds it there; three older ones remain in
+        `docs/reviews/`. So there is no decision left, and the 🎯 is off the state line. Owed, a
+        session's work: make `REVIEW.md` rule 1 and `skills/review/brief.md` say the same.

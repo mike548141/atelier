@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the ruling-ask rule widened and pushed to the
+- [ ] **Rule-4 cold pass queued — the ruling-ask rule widened and pushed to the
       child floor.** Self-authored doctrine, queued at landing by its author,
       who may not take it. *Tier:* Fable, the principal-named review tier —
       checked at selection; a session that cannot honour the bar stops rather
@@ -46,3 +46,8 @@
             (note) formed at reconcile. Findings are the principal's to decide
             (rule 3); nothing was applied.
       ✅ AK1–AK3 applied 2026-11-09 by queue run 722ac2e2 with the rule-copy work.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left, so the
+        🎯 is off the state line. `AK1` to `AK3` are applied; `AK4` is a probe for another tool's
+        review; `AK5` and `AK6` ask for nothing here. Not closed, because `AK7` stands:
+        `00-APEX.md` calls the six-item list "the principal's own" and no record quotes him
+        giving it. Owed, a session's work: say so in the text, or find his words.

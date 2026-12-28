@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the doctrine edits that record the 2026-11-12 answers.** The authoring session (a
+- [ ] **Rule-4 cold pass queued: the doctrine edits that record the 2026-11-12 answers.** The authoring session (a
       principal-opened Opus 5.5 session, d0ca5d24, 2026-11-12 UTC) queues this
       and does not take it.
       *Tier:* Fable, the principal-named review tier, checked at selection;
@@ -68,3 +68,7 @@
         shared-text batch), AN8 (`GUARDS.md` says "reasoned" is a parsed shape and that no
         threshold is set for the corpus reading), AN9 (`GUARDS.md` says binding on the session is
         not a ruling's weight). Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders. The template half of `AN7` also waits for the
+        shared-text batch.

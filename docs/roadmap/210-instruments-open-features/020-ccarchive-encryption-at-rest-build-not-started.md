@@ -1,4 +1,4 @@
-- [ ] 🎯 **ccarchive: encryption at rest. Built 2026-12-14 and off; turning it on is the operator's step**
+- [ ] 🛑 **ccarchive: encryption at rest. Built 2026-12-14 and off; do not turn it on until the two serious faults on `160/2240` are fixed and re-checked**
   The **design pass is done** (2026-07-26, `d913698`/`7701a62`) →
   [`instruments/ccarchive.encryption.design.md`](../../../instruments/ccarchive.encryption.design.md),
   completed detail in [`../990-done-before-the-split/README.md`](../990-done-before-the-split/README.md). Direction, shape,
@@ -25,6 +25,14 @@
   departure from the design, how the hardening's surfaces are kept, and the measurements are in
   `instruments/ccarchive.encryption.design.md` § 15; the reference is `man ccarchive`, ENCRYPTION.
   Tests: `instruments/ccage.test.js`, `instruments/ccarchive.encryption.test.js`. Left:
+  - 🛑 **Do not run these steps yet** (noted 2026-12-27 UTC, queue run 79165f65). The cold review
+    of this build ran on 2026-12-27 (`160/2240`): *Not ready to use*, two serious faults.
+    `EAR1`: one run of an older `ccarchive` writes the archive back in plain text, silently.
+    `EAR2`: an ordinary run can remove a good plain copy that sits beside a damaged encrypted
+    one. Either can expose or lose the history. The set-up, the drill and the conversion below
+    wait until both are fixed and re-checked. Leaving the tool switched off, as it is, is sound.
+    The mark on the state line follows: nothing here waits on the principal now; the one choice
+    left, `EAR5`, is question 14 of `420/080`.
   - [ ] **The live set-up, the operator's own step:** run `ccarchive --encrypt-setup --break-glass
         <file>`, move the spare key somewhere safe, then `ccarchive` and `ccarchive --verify --deep`.
   - [ ] **The restore drill** on the real archive with the spare key alone, and only then

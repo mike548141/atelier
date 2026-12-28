@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued — the 2026-09-20 scanner code: `secretscan`
+- [ ] **Rule-4 cold pass queued — the 2026-09-20 scanner code: `secretscan`
       rewritten to stream, and `pathscan` reading declared resolution
       roots.** Self-authored by the run (its dispatched workers count as the
       run's authorship), queued at landing; the run neither takes nor spawns
@@ -69,3 +69,6 @@
         goes from exit 1 to exit 0, its 974 "blocking" findings all
         allow-marked hits past the cap (SP3's phantom block; none listed then
         or now). Re-check owed, in a drain he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

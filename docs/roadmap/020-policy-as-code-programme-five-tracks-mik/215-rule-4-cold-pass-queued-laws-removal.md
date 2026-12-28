@@ -1,4 +1,4 @@
-- [ ] 🎯 **The Laws-removal cycle CLOSED 2026-08-15 (0 MAJOR); LR1–LR9 await
+- [x] **The Laws-removal cycle CLOSED 2026-08-15 (0 MAJOR); LR1–LR9 await
       Mike's ruling round.** The rule-4 Fable cold pass (taker: a cold session
       Mike opened 2026-08-15 ~1120 UTC, running the brief a *different* cold
       session wrote at 1024 UTC, under an orchestrator-held context partition)
@@ -22,3 +22,8 @@
   - [ ] ✅ LR4(a) applied 2026-11-09 by queue run 722ac2e2; LR4(c) belongs to `160/140`.
   - [ ] 💬 **Mike's answer, 2026-11-09 (to options queue run 722ac2e2 offered; an answer,
         not a ruling):** *"Leave it out"* (LR5): the apex sentence stays out; the apex already bounds itself to this repo's rules.
+      - **Closed** (2026-12-27 UTC, queue run 79165f65), each finding checked against the tree:
+        `LR1`'s carrier, `160/140`, is closed with every live child checked; `LR2` and `LR3`
+        were resolved by `c782e14` and `1b46d05`, as the verdict's reconcile says; `LR4` (a) is
+        applied and (c) was `160/140`'s; `LR5` is his answer above; `LR6`, `LR8` and `LR9` ask
+        for nothing; `LR7` was about which queued pass owned some commits, and both have run.

@@ -134,3 +134,7 @@
     **Left before 2027-01-11:** the approved repairs on `160/1320` (`SU1`, `SU2`, `SU3` among
     them) are not built, and whether the five dates wait for their repairs is the principal's
     question 2 on `420/070`. **Left after it:** the other four flips, each with its own probe.
+      - Correction, 2026-12-27 UTC, queue run 79165f65: the paragraph above says `160/1320`
+        `SU1`, `SU2` and `SU3` are not built. They were repaired later on 2026-12-27 (that
+        item's own note); their re-check is owed. Whether the five dates wait is question 2 of
+        `420/080`.

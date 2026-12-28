@@ -83,3 +83,7 @@
     that it cant possibly do a proper job of because it requires access to
     infomation and the ability to run things that the API based cant do"*.
     Needs his yes to start (Fable).
+      - Correction, 2026-12-27 UTC, queue run 79165f65: "Needs his yes to start" is out of date.
+        He has made the pick, *"Top-up live checks only"*; what is missing is a drain he orders
+        that includes it. It is not a question to ask again. The findings here are carried by
+        `420/080`.

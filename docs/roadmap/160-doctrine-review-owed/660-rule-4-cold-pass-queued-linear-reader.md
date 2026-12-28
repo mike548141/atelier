@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the linear line reader in three guards
+- [ ] **Rule-4 cold pass queued: the linear line reader in three guards
       (`110/140`).** The run authored this itself (its dispatched workers'
       output counts as the run's authorship). It was queued at landing, and
       the run neither takes it nor spawns a reviewer for it. *Tier:* Fable,
@@ -49,3 +49,6 @@
         linearity check across many chunks. LN9 — the README says a NUL in the
         first 8 KiB, and what each guard then does. Re-check owed, in a drain
         he orders.
+      - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
+        so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
+        Owed: the re-check, in a drain he orders.

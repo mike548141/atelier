@@ -338,3 +338,37 @@
           with the halves of `240` SW8, `580` RB5, `610` TG2 to TG4, TG8 and TG9, `999`
           DC5, `1280` RC3, `1460` VM6, `1490` PT2, `1540` FS2, FS6, FS7 and FS11, `1590`
           FB5 and `340` FV6 added to its list.
+      - **Added to "findings the sort did not read", 2026-12-27 UTC, queue run 79165f65.** The
+        list above is out of date. The reviews that ran on 2026-12-20 and 2026-12-27 are not in
+        the counts: `160/1600` `1620` `1640` `1730` `1760` `1780` `1860` `1890` `1980` `2010`
+        `2020` `2070` `2090` `2100` `2110` `2120` `2130` `2150` `2160` `2170` `2190` `2240`, and
+        `430/010`'s. Nor are `BS3` to `BS14` of `010/050`. `020/215` is closed and drops off the
+        list. The yes of 2026-12-15 does not reach any of these; asking for it is question 1 of
+        `420/080`, which is now the one list to ask from. A reader has sorted all but
+        `160/2100`, `160/2110`, `160/2130`, `430/010` and the `BS` set, by reading; the serious ones were
+        checked against the code, the rest mostly not:
+
+      | Item | Serious repairs | Middling | Small | Choices | Nothing to do |
+      |---|---|---|---|---|---|
+      | 1510 |  | GW2 GW3 GW6 GW9 | GW4 GW5 GW8 GW10 GW13 | GW7 GW11 GW12 |  |
+      | 1600 | DR1 DR2 DR3 | DR4 DR5 DR6 DR8 | DR7 DR9 DR10 DR11 DR12 DR15 DR16 | DR13 DR17 | DR14 |
+      | 1620 | SG1 SG2 | SG3 SG6 SG8 | SG9 SG10 SG11 SG12 SG13 SG14 SG15 SG17 SG18 SG19 SG22 SG23 | SG4 SG5 SG7 SG16 | SG20 SG21 |
+      | 1640 | UA1 UA4 | UA2 UA3 UA5 UA7 | UA6 UA8 UA9 UA10 UA11 UA13 UA14 |  | UA12 |
+      | 1690 |  |  | TS2 TS3 TS4 TS5 TS6 TS7 TS8 |  |  |
+      | 1730 | LC1 | LC2 LC4 | LC6 LC7 LC8 LC11 | LC3 LC5 LC9 | LC10 LC12 |
+      | 1760 |  | FL1 | FL3 FL4 FL5 FL6 FL7 FL8 FL9 | FL2 | FL10 FL11 |
+      | 1780 |  | SG1 SG2 SG5 | SG6 SG7 SG8 SG9 SG10 SG11 SG12 SG13 SG17 SG19 | SG3 SG4 SG14 SG18 | SG15 SG16 |
+      | 1860 | WP1 |  | WP2 WP4 WP5 WP7 WP8 WP9 | WP3 WP6 |  |
+      | 1890 |  | SX1 SX5 | SX6 SX7 SX8 SX10 SX11 SX12 SX13 | SX2 SX3 SX4 SX9 | SX14 |
+      | 1930 |  |  | MB2 MB3 MB4 MB5 MB6 MB7 MB9 MB10 | MB8 |  |
+      | 1980 | DG1 | DG2 DG3 DG4 DG5 | DG6 DG7 DG8 DG9 DG10 DG13 DG14 DG15 DG16 DG17 DG18 DG19 DG20 | DG11 DG12 | DG21 DG22 |
+      | 2010 | LW1 | LW2 LW3 LW4 LW5 | LW7 LW8 LW9 LW10 LW11 LW12 LW13 LW14 | LW6 |  |
+      | 2020 | WZ1 | WZ2 WZ3 WZ4 WZ5 WZ11 WZ14 WZ17 WZ18 | WZ6 WZ7 WZ8 WZ9 WZ10 WZ12 WZ13 WZ15 WZ19 WZ21 |  | WZ16 WZ20 |
+      | 2070 |  | SL2 SL3 | SL4 SL6 SL7 SL8 SL9 SL11 SL12 SL13 SL14 SL15 N1 N2 N3 N4 N5 N6 N9 | SL1 SL5 SL10 N7 | N8 N10 |
+      | 2090 |  | GV1 GV2 GV3 GV4 GV5 | GV7 GV8 GV9 GV10 | GV6 | GV11 GV12 GV13 |
+      | 2120 |  |  | CMR1 CMR2 CMR3 CMR4 CMR5 CMR6 CMR7 CMR8 CMR9 CMR10 CMR11 CMR12 CMR13 CMR14 CMR15 | CMR16 |  |
+      | 2150 |  | WD1 | WD3 WD4 WD5 WD6 WD8 WD9 WD10 WD11 WD12 | WD2 WD7 | WD13 |
+      | 2160 | KN1 |  | KN2 KN3 KN4 KN5 KN8 KN9 KN10 KN11 KN13 KN14 | KN6 KN7 | KN12 |
+      | 2170 | VV1 |  | VV2 VV3 VV4 VV5 VV6 VV7 VV8 VV9 VV10 VV11 VV12 |  |  |
+      | 2190 |  |  | OL2 OL3 OL4 OL5 OL6 OL7 OL8 OL9 OL10 OL11 | OL1 | OL12 |
+      | 2240 | EAR1 EAR2 | EAR3 EAR4 | EAR6 EAR7 EAR8 EAR9 EAR10 EAR11 EAR12 EAR13 EAR14 EAR15 EAR16 EAR17 | EAR5 |  |
