@@ -281,6 +281,27 @@ anything that blocks, and that asymmetry is decided rather than incidental —
 the fit being that a leak of personal data is the one exposure no rotation
 undoes.
 
+**What a credential opens counts too — decided 2026-07-28 and 2026-08-04, built
+2026-12-27 (`020/140`, E6d).** How sure the scan is that a string is a credential
+(its confidence) is one question. What that credential opens (its impact) is
+another, and only the repo can answer it. A repo says so by key name in
+`.atelier-floor.json`, at one of three levels: `estate`, `repo` or `local`. A key
+nobody declared counts as `repo`. The scan computes severity from the two, and the
+response from severity:
+
+- a finding of high or medium confidence blocks, whatever the impact;
+- a finding of low confidence blocks where the impact is `estate`, and is reported
+  where it is `repo` or `local`.
+
+So a declaration can turn a report into a block and never the reverse. **In a repo
+that is not declared private, a declaration holds class words only**: what kind of
+credential it is, never a host, a person or a system. A published list of which
+credentials open the most is guidance for an attacker, so the scan and the floor
+both refuse any other word there. The finding has to exist first: impact adds no
+detection, so a short credential the scan does not see is not seen for being
+declared. The schema and what it cannot tell are in `tools/README.md`
+(§ *Impact*).
+
 **One dated exception, decided 2026-10-18 (G3, `020/150`), now ended.** `leakscan`
 gates tracked binary media (an image's metadata can name its owner and place),
 and its four gate rules (`binary-unlisted`, `binary-changed`,
@@ -309,7 +330,7 @@ would shrink the blocking set, and he did not choose it.
 Grounding: [`../ROADMAP.md`](../ROADMAP.md) § *Track E — E6*, ruled by Mike
 2026-07-28, and the intent cold pass
 [`../reviews/2026-07-29-1243-e6-intent-cold.md`](../reviews/2026-07-29-1243-e6-intent-cold.md)
-(EI5, EI6), ruled 2026-07-29. The narrowing: roadmap `115/090`
+(EI2, EI3, EI5, EI6), ruled 2026-07-29. The narrowing: roadmap `115/090`
 ([`../roadmap/115-guardrail-architecture-mike-commissioned/090-give-every-guard-a-second-dial-mike-s-2026-07.md`](../roadmap/115-guardrail-architecture-mike-commissioned/090-give-every-guard-a-second-dial-mike-s-2026-07.md)),
 answered 2026-10-16, and its design note
 [`../../tools/leakscan.off-rules.design.md`](../../tools/leakscan.off-rules.design.md).
