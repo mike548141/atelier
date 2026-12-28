@@ -1,4 +1,4 @@
-- [~] (claimed 2026-12-27-2218, session 79165f65, wt: atelier-qr-7916-impact) **E6 — the floor's posture, and the dial that makes it reachable.
+- [ ] **E6 — the floor's posture, and the dial that makes it reachable.
       RULED 2026-07-28 (Mike), three parts, all his call, none built.**
 
       **What was found.** The two boundary scanners hold *opposite* postures

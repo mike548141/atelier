@@ -1,4 +1,4 @@
-- [~] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices** (claimed 2026-12-27-1435 for groups 4, 7, 11 and 12, then what the night's review drain leaves free of group 5, session 79165f65, wt: atelier-qr-7916-*)
+- [ ] 🎯 **The open review findings, sorted: 700 plain repairs wait on one yes, 205 are choices**
 
       Reviewers' findings on atelier's rules and tools, sorted on 2026-12-14 by
       queue run 4817868d so that no later session has to do it again. **Nothing
@@ -321,10 +321,9 @@
         `ccfleet`; and groups 7 and 11, less what each item calls
         deferred.
         Every repair's re-check is owed, in a drain he orders.
-        - 🚩 **Written and not yet on `main`: every repair that edits
-          `docs/method/REVIEW.md`** (`230`, `710`, `780`, `999`, `1210`, `1280`, `1460`, `1490`, `2030`). The
-          items say *Repaired*; the text waits on the pushed branch `qr-7916-review-md`,
-          because a review drain was working from that file. Land it once the drain ends.
+        - The repairs that edit `docs/method/REVIEW.md` (`230`, `710`, `780`, `999`, `1210`,
+          `1280`, `1460`, `1490`, `2030`) waited on a branch until that night's review drain
+          ended, and landed on 2026-12-28 UTC.
         - 🎯 Found to be choices while building, not built, each with its reason on its item:
           `230` RR5 (second half); `1140` SDB9; `1500` PH6 (c, d) and PH7 (second half);
           `1240` CB9 (failing a badly shaped slot); `1270` DE7; `1340` PN6 (an unscoped
@@ -372,3 +371,8 @@
       | 2170 | VV1 |  | VV2 VV3 VV4 VV5 VV6 VV7 VV8 VV9 VV10 VV11 VV12 |  |  |
       | 2190 |  |  | OL2 OL3 OL4 OL5 OL6 OL7 OL8 OL9 OL10 OL11 | OL1 | OL12 |
       | 2240 | EAR1 EAR2 | EAR3 EAR4 | EAR6 EAR7 EAR8 EAR9 EAR10 EAR11 EAR12 EAR13 EAR14 EAR15 EAR16 EAR17 | EAR5 |  |
+
+      💬 **The principal's answer, 2026-12-27 UTC (queue run 79165f65, AskUserQuestion; an answer to options
+      Claude wrote, not a ruling):** *"Fix all, serious first (Recommended)"*, to whether the plain faults found by
+      reviews since 15 December, about 264 by one reader's count, may be fixed on the same terms. The table above
+      has their ids. Nothing in it is built yet: it is the next run's first work, the serious column first.

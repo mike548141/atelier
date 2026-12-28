@@ -1,0 +1,14 @@
+- [ ] ⏳ **Rule-4 cold pass queued: `cclive --search` (`320/640`) and `ccopen`'s *Hook scanners* reading (`030/150`).**
+      Authored 2026-12-27 UTC by queue run 79165f65 (Opus 5.6 orchestrating Opus 5.6
+      workers), which queues this and neither briefs nor takes it.
+      *Tier:* Fable, the principal-named review tier, checked at selection.
+      *Pass type:* doctrine cold pass, per `method/REVIEW.md` rule 4.
+      *Delta, scoped to paths:* the search in `instruments/cclive` and the eleventh read
+      in `instruments/ccopen`, with their tests, man pages and design notes: the commits
+      that close `320/640` and `030/150`.
+      *Intent record:* the two items, and the bar's three answers here.
+      - What rests on it: a session telling the principal that something is recorded
+        nowhere; a session believing its commits meet the current checks.
+      - Worst failure: a false "no match", or a false "current".
+      - Why it would not surface: each looks like the true answer. The bar was borderline
+        for both, so the pass is owed (`REVIEW.md`: a borderline result counts as owed).

@@ -5,6 +5,25 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2026-12-27 — `secretscan` weighs what a credential opens: impact, the second axis, `020/140` E6d)
+*The defects.* `secretscan`'s `severity` field held how sure the rule was, not how much the find mattered. A
+home-grown credential that opens every machine, stored under a key name the scan does not know, was reported in
+the same list as commit ids and never blocked. Only the repo knows what such a credential opens, and it had
+nowhere to say so.
+*The repairs.*
+- A repo names the credential's key in `.atelier-floor.json`, with a level: `"impact": {"secretscan":
+  {"mesh_join_code": "estate"}}`. The levels are `estate`, `repo` and `local`; a key not declared is `repo`. A
+  finding on a line that names an `estate` key blocks where it would only be reported. Nothing declared can make
+  a finding do less than before, and a repo that declares nothing sees no change.
+- `tools/impact.py` reads the declaration for `secretscan` and for `floor.py`. An unknown level, guard or shape, a
+  name given twice, or a file that cannot be read stops the scan (exit `2`) and blocks the floor. A repo that does
+  not declare itself private may use class words only, so a host, a person or a system cannot be named there.
+- The floor's `secretscan` line and `--declarations` say how many key names are declared at each level, never which.
+- In `--json`, each finding has `confidence`, `impact`, and a `severity` computed from the two.
+*Adopter action.* A script that reads `severity` from `secretscan --json` reads `confidence` instead. The values are
+the same, except that `low-variety-entropy` was `medium` and is `low`. `severity` is now `high` or `low`. A repo that
+holds a home-grown credential which opens more than itself adds an `impact` entry for its key name.
+
 ### Added (2026-12-27 — `ccopen` says how old the scanners a repo's commit hook runs are, `030/150`)
 - A child's pre-commit hook runs atelier's scanners from a checkout on disk, so that checkout's age is the age
   of the gate, and nothing measured it. `ccopen` now ends with a *Hook scanners* line: commits behind that

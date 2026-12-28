@@ -15,7 +15,7 @@ line, so they overlap Open and Claimed.
 | Section | Open | Claimed | 🎯 Waiting | ⏳ Review |
 | :-- | --: | --: | --: | --: |
 | [Board store migration — per-item files (Mike ruled 2026-08-15)](roadmap/010-board-store-migration-per-item-files-mik/README.md) | 2 | 0 | 0 | 0 |
-| [Policy-as-code programme — five tracks (Mike approved 2026-07-27)](roadmap/020-policy-as-code-programme-five-tracks-mik/README.md) | 6 | 1 | 1 | 0 |
+| [Policy-as-code programme — five tracks (Mike approved 2026-07-27)](roadmap/020-policy-as-code-programme-five-tracks-mik/README.md) | 7 | 0 | 1 | 0 |
 | [Enforcement propagation — the estate rollout (ADR 0008, 2026-07-25)](roadmap/030-enforcement-propagation-the-estate-rollo/README.md) | 4 | 0 | 0 | 0 |
 | ✅ [Principal-set dates: mandate vs default (Mike, 2026-08-09)](roadmap/040-principal-set-dates-mandate-vs-default-m/README.md) | 0 | 0 | 0 | 0 |
 | [🤔 Trust-failure handling as a skill — idea to consider (Mike, 2026-08-02)](roadmap/050-trust-failure-handling-as-a-skill-idea-t/README.md) | 1 | 0 | 0 | 0 |
@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 158 | 0 | 92 | 24 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 160 | 0 | 92 | 26 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -56,7 +56,7 @@ line, so they overlap Open and Claimed.
 | [Repo relationships beyond the parent/child tree (Mike commissioned, 2026-09-12)](roadmap/390-repo-relationships-beyond-the-tree-mike-comm/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [Choosing among implementation mechanisms (Mike commissioned, 2026-09-16)](roadmap/400-choosing-among-implementation-mechanisms-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | [Sessions without a repo (Mike commissioned, 2026-09-29)](roadmap/410-sessions-without-a-repo-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
-| [When to ask — keeping work flowing (Mike commissioned, 2026-10-01)](roadmap/420-when-to-ask-mike-commissioned/README.md) | 2 | 1 | 3 | 0 |
+| [When to ask — keeping work flowing (Mike commissioned, 2026-10-01)](roadmap/420-when-to-ask-mike-commissioned/README.md) | 3 | 0 | 3 | 0 |
 | [Review quality is never traded for budget (Mike commissioned, 2026-10-04)](roadmap/430-review-quality-is-never-traded-for-budget-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
 | [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 265 | 2 | 115 | 24 |
+| **All sections** | 269 | 0 | 115 | 26 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -79,7 +79,7 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/020-policy-as-code-programme-five-tracks-mik/README.md)*
 
 - [ ] [C4 — make the local bypass visible.](roadmap/020-policy-as-code-programme-five-tracks-mik/100-c4-make-the-local-bypass-visible.md)
-- [~] (claimed 2026-12-27-2218, session 79165f65, wt: atelier-qr-7916-impact) [E6 — the…](roadmap/020-policy-as-code-programme-five-tracks-mik/140-e6-the-floor-s-posture-and-the-dial-that-makes.md)
+- [ ] [E6 — the floor's posture, and the dial that makes it reachable. RULED…](roadmap/020-policy-as-code-programme-five-tracks-mik/140-e6-the-floor-s-posture-and-the-dial-that-makes.md)
 - [ ] [The mechanisable form of it](roadmap/020-policy-as-code-programme-five-tracks-mik/180-the-mechanisable-form-of-it.md)
 - [ ] [(a) The census nobody has run: which rules have a forcing function,…](roadmap/020-policy-as-code-programme-five-tracks-mik/220-a-the-census-nobody-has-run-which-rules-have-a.md)
 - [ ] 🎯 [Generalise the finding, don't just fix this doc.](roadmap/020-policy-as-code-programme-five-tracks-mik/300-generalise-the-finding-don-t-just-fix-this-doc.md)
@@ -306,6 +306,8 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Full cold re-run at "high" effort: publishscan and the ignore loader…](roadmap/160-doctrine-review-owed/2260-full-rerun-at-high-publishscan.md)
 - [ ] ⏳ [Full cold re-run at "high" effort: the ci-off declaration and how…](roadmap/160-doctrine-review-owed/2270-full-rerun-at-high-floorfleet-ruled-off.md)
 - [ ] [The review drain's reviewer prompt leaves out one rule on reading…](roadmap/160-doctrine-review-owed/2280-the-drains-reviewer-prompt-omits-the-non-scalar-clause.md)
+- [ ] ⏳ [Rule-4 cold pass queued: secretscan weighs what a credential opens…](roadmap/160-doctrine-review-owed/2290-rule-4-cold-pass-queued-secretscan-impact-axis-and-cap.md)
+- [ ] ⏳ [Rule-4 cold pass queued: cclive --search (320/640) and ccopen's Hook…](roadmap/160-doctrine-review-owed/2300-rule-4-cold-pass-queued-cclive-search-and-ccopen-scanners.md)
 
 ## build/ layer — open strands
 
@@ -448,7 +450,7 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/420-when-to-ask-mike-commissioned/README.md)*
 
 - [ ] 🎯 [An answer to a session's question is not a ruling. Records must tell…](roadmap/420-when-to-ask-mike-commissioned/020-an-answer-is-not-a-ruling.md)
-- [~] 🎯 (claimed 2026-12-27-1435 for groups 4, 7, 11 and 12, then what the night's review drain leaves free of group 5, session 79165f65, wt: atelier-qr-7916-*) [The…](roadmap/420-when-to-ask-mike-commissioned/060-the-open-review-findings-sorted.md)
+- [ ] 🎯 [The open review findings, sorted: 700 plain repairs wait on one yes,…](roadmap/420-when-to-ask-mike-commissioned/060-the-open-review-findings-sorted.md)
 - [ ] 🎯 [The one list to ask the principal from: twenty questions, fifteen…](roadmap/420-when-to-ask-mike-commissioned/080-the-one-list-to-ask-the-principal-from.md)
 
 ## Review quality is never traded for budget (Mike commissioned, 2026-10-04)
