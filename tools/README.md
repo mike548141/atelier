@@ -867,7 +867,7 @@ doctrine's other half: **detect → rotate immediately → the burn cost is minu
 
 ### Two detector classes
 
-| Class | Catches | Confidence |
+| Class | Catches | How sure |
 |---|---|---|
 | **Named credentials** | vendor formats that are a secret by construction — private-key/PGP headers, AWS/GitHub/Slack/Google/Stripe/Anthropic/OpenAI/Twilio/SendGrid/npm tokens, JWTs, `user:pass@host` URLs | high; flags on shape alone |
 | **Assigned + entropy** | a key that *names* a credential (`password`, `api_key`, `token`, `client_secret`…) assigned a long, high-entropy value that isn't a placeholder or indirection; plus a conservative context-free high-entropy net | medium; the workhorse for home-grown secrets matching no vendor format |
@@ -879,7 +879,7 @@ the exit code:
 
 | Response | Rules | Exit code |
 |---|---|---|
-| **block** | every named format, `assigned-secret`, and `high-entropy` — unchanged, byte for byte, from before the tier existed | `1` |
+| **block** | every named format, `assigned-secret`, and `high-entropy` — unchanged, byte for byte, from before the tier existed; and either rule below on a line that names a key the repo declares `estate` (§ *Impact*, below) | `1` |
 | **advisory** | `low-variety-entropy` — an unbroken 32+ character run with no credential-named key beside it (hex digests, single-case blobs) | `0` |
 | **advisory** | `exempt-private-key` — real private-key material in a file a `.secretscanignore` glob skips (below) | `0` |
 
@@ -890,6 +890,79 @@ its consumers: the pre-commit hook prints them at the commit that would introduc
 them, every CI push re-prints **all** of them tree-wide, and `floor.py`'s board
 carries a `🟡 N advisory finding(s)` count read from that run's output — no state
 file, so nothing to go stale and nothing to quietly vanish.
+
+### Impact: what a credential opens (E6d, `020/140`)
+
+The scan knows how sure it is that a string is a credential. It cannot know what a
+home-grown one opens. A repo says so, by key name, in `.atelier-floor.json`:
+
+```json
+{
+  "visibility": "private",
+  "impact": {"secretscan": {"mesh_join_code": "estate"}}
+}
+```
+
+| Level | The credential opens |
+|---|---|
+| `estate` | more than this repo: the whole estate, or a good part of it |
+| `repo` | this repo and what it runs. A key not declared is this |
+| `local` | something small and contained |
+
+Each finding then carries three fields, and the response follows from them:
+
+| `confidence` | impact `estate` | impact `repo` or `local` |
+|---|---|---|
+| `high` or `medium`: named formats, `assigned-secret`, `high-entropy` | severity `high`, blocks | severity `high`, blocks |
+| `low`: `low-variety-entropy` | severity `high`, **blocks** | severity `low`, reported |
+
+`exempt-private-key` stands apart. It is of high confidence and only reported,
+because it reads inside a repo's own exemptions (below). It blocks when the line it
+is reported at names an `estate` key, and in no other case.
+
+- **The name on the line decides.** The level applies to a finding on a line that
+  names the key, in any spelling: `mesh_join_code`, `MESH-JOIN-CODE`,
+  `meshJoinCode`, `PROD_MESH_JOIN_CODE`. A line that names two takes the higher.
+- **By key name, not by rule or path.** The low-confidence rule also reports every
+  digest and commit id. `estate` on the rule would block each of those in the repo,
+  and on a path each one in the file. The key name is the narrowest that reaches one
+  home-grown credential.
+- **It only raises.** Nothing declared makes a finding answer below what its rule
+  does with no declaration, and it adds and removes no finding, so there is no `why`
+  and no end date. Allow-markers, vouched values and ignore globs work on a raised
+  finding as on any other.
+- **Class words only, unless the repo declares itself private.** Which credential
+  opens the most is useful to an attacker. So where `visibility` is `public` or not
+  given, a name is built from the words in `CLASS_WORDS` (`tools/impact.py`: `token`,
+  `join`, `fleet`, `root` and the like) and any other word is refused. There is no
+  free-text field in any repo.
+- **A bad declaration stops the scan.** An unknown level, guard or shape, a name
+  given twice, or a file that cannot be read exits `2` here, and `floor.py` blocks on
+  it too, because both read it through `impact.load`.
+- **It is visible.** `floor.py`'s `secretscan` line and `--declarations` say how many
+  names are declared at each level, never which. This scan's own report says it when
+  there are any, and `--json` always (`impact_declared`).
+
+**What it cannot tell.** Whether a class word is also something's name (a server
+called `vault`). Whether a repo declared `private` is. Whether a misspelt top-level
+key (`impcat`) was meant as this one: the floor passes a key it does not know, so
+check that the floor line shows the count. A key on one line with its value on the
+next is not joined, and neither is a name more than one read window (4 MiB) from its
+value on one line. A credential the rules do not find is not found for being
+declared: a value under 32 characters, beside a key that is not a credential word, is
+one. Neither does it work with the rule off: `--disable low-variety-entropy` leaves
+an `estate` declaration nothing to raise. The declaration is read from the working tree, as `.secretscanignore` is, and
+taking one out puts the finding back to reported with nothing said. A commit message
+or pull-request text (`namescan.py`) is scanned with no declaration.
+
+**What a reader of `--json` changes.** `severity` held confidence under the wrong
+name. Read `confidence` where you read `severity`: the values are the same (`high`,
+`medium`), except that `low-variety-entropy` was `medium` and is now `low`.
+`severity` is now the computed result, `high` or `low`. `impact` on each finding and
+`impact_declared` at the top are new. `response`, `counts`, `blocked` and the exit
+code mean what they did. The old meaning is not kept under the old key: the key is in
+use for the new one, this repo tags no releases to keep it for, and no reader of it
+was found.
 
 It deliberately does **not** flag the safe indirections — `!secret foo` (tiki),
 `${VAR}`, `$(cmd)`, `<placeholder>` — those are the *correct* way to reference a
