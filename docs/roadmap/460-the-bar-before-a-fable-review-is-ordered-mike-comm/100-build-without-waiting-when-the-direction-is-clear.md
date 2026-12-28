@@ -59,15 +59,47 @@
     >
     > A record that makes a build wait names which of the last two it is. With neither
     > named, the build does not wait.
+    >
+    > **Going live before the review is a separate choice, and it is the principal's.**
+    > The session advises him on the risk; he picks: wait for the review, go live now,
+    > or go live with no review. Expect many to wait. Going live first needs both:
+    >
+    > - **The harm can be undone, not only the change.** Ask what could happen while a
+    >   fault is live, not whether the setting can be put back. A one-line setting can
+    >   be reverted; personal data it leaked, a mail it sent or a file it deleted
+    >   cannot. A fault in configuration counts the same as one in code.
+    > - **It is shown to be better than what it replaces,** by a test or a
+    >   measurement, not by argument.
+    >
+    > The advice says what could go wrong while it is live, who it would hurt, whether
+    > that harm could be undone, how it would be noticed, the way back, and what
+    > waiting costs. Then it recommends.
+    >
+    > This covers only work that owes a review; the rest goes live as it does now. So
+    > does switching off something found faulty, which `AUTONOMY.md` already settles.
 
-  - **Beyond his words, so put to him before it lands:**
+  - **Beyond his words.** He was told of 1 and 2 on 2026-12-28 and has not answered them,
+    so confirm them before the rule lands:
     1. *Clear* as defined above, and the default (no reason named, no wait).
     2. One review in place of two. He asked for a review after the build; he did not
        say it replaces the design pass.
-    3. What still waits for the review once the thing is built. His words cover
-       building and testing, not going live. Suggested, from § *When a finding is fixed
-       before use*: anything that cannot be undone waits; a change that can be undone
-       and replaces something worse does not.
+    3. ✅ **Going live before the review: answered the same day.** Asked whether built and
+       tested work may go live before its review (decision device), his own words, not
+       an option:
+
+       > It depends on the risks. I like your recommended option of if it is undoable
+       > but you must consider that widely for example a software defect (doesnt matter
+       > if its config or code) that creates a security vulnerability that leaks PII.
+       > That personal info leak is undoable but I'm not convinced that you will always
+       > consider that. So it will depend on risk and you must advise me on that risk so
+       > I can make the best choice, I expect many things will wait for a review, some
+       > will go live immediately if its undoable and provably better, and some I might
+       > even rule to go lie with no review
+
+       The option he liked read: *"It goes live first only if it can be undone and
+       improves on what is there now. Wipes, public releases, and changes that could
+       lock you out wait for the review."* In his example the leak is the thing that
+       **cannot** be undone; that is the filing session's reading of "undoable" there.
   - **For large clear work,** a small first slice is a third way: build it, review it,
     then the rest. Suggested by the filing session, not his.
   - Doctrine that adds a rule, so its own review is owed once it lands. By the rule
