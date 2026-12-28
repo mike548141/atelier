@@ -171,12 +171,13 @@ governing who may spawn it:
    Also accepted, because no step a reader skips reaches them: the cross-session
    channel (rule 4's disclosed contact covers it), the opening prompt a
    queue-run session is told to follow, branch and worktree names in claims, and
-   the barred-path list a brief must print to bar anything. Grounded in three
-   recorded occurrences, not one: 2026-08-02 (an author's log entry giving an
-   account of the delta reached a reviewer mid-pass through a sweep), 2026-08-17
-   (a brief-writer read the log tail at onramp, before the brief) and 2026-10-18
-   (a cold reviewer read a brief-writer's close entry at onramp, before the
-   brief, and disclosed it; `320/720`, which steered no finding).
+   the barred-path list a brief must print to bar anything. Grounded in two
+   recorded occurrences at onramp: 2026-08-17 (a brief-writer read the log tail
+   before the brief) and 2026-10-18 (a cold reviewer read a brief-writer's close
+   entry before the brief, and disclosed it; `320/720`, which steered no
+   finding). A third, 2026-08-02, came by another door, now closed by
+   `tools/coldsweep.py`: an author's log entry reached a reviewer mid-pass
+   through a sweep.
 3. **Findings on self-authored *doctrine* are the principal's to decide,
    not the author's.** Doctrine here is defined by **function, not file type**:
    any rule that governs future agent behaviour, whether it lives in prose, an
@@ -286,7 +287,10 @@ governing who may spawn it:
    **forms no finding and writes no severity**, and the arrangement is
    **disclosed in the claim, in the queue pointer and in the verdict's
    provenance** — before the findings, where a reader meets it rather than
-   discovers it. Absent either, the stop clause above applies unchanged.
+   discovers it. Absent either, the stop clause above applies unchanged. This
+   orchestrator is a review pass's. The seat of the same name in a queue run
+   judges work at merge and keeps its own tier rule (`ECONOMICS.md` § *The
+   orchestrated-run tier split*); a session that holds both meets both.
    The first condition is checkable only if what the orchestrator told the
    reviewer is in the record, so the **reviewer** puts it in the verdict's
    provenance: the spawn prompt, the barred-set choice and the release message,
@@ -311,14 +315,14 @@ governing who may spawn it:
    session; it is silent on a session the author merely talks to afterwards,
    and the cross-session channel puts that contact one message away. So
    contact between a delta's author and any session in that delta's review
-   chain — brief-writer, reviewer, reconciler — is permitted only as
-   disclosed contact: the **receiving** session records it in the review's
+   chain — brief-writer, reviewer, orchestrator, reconciler — is permitted only
+   as disclosed contact: the **receiving** session records it in the review's
    provenance, what was said and what changed as a result. Disclosure is the
    rule because a factual correction and a framing ("you'll want to look at
    X") cannot be told apart from outside without it; the receiver records it
    because the author is the interested party, and a self-report is the
-   weaker artefact. Grounding: within the hour of the channel's section
-   landing, an author messaged the brief-writer of its own delta's pass with
+   weaker artefact. Grounding: about two hours after the channel's section
+   landed, an author messaged the brief-writer of its own delta's pass with
    one factual note and no instruction; the brief-writer changed nothing and
    disclosed the contact in the brief's provenance on its own initiative,
    which is the evidence the rule is workable.
@@ -334,18 +338,19 @@ the REACH case showed fresh context alone doesn't deliver it.
 principal's ruling, 2026-07-21). The reviewer's scope is the widest the work
 admits: the intent or idea that drives it, the decisions and assumptions that
 went into it, the design, the documentation, the code, the test code — a wrong
-test verifies nothing, so tests are reviewable on the same footing as the code
-they exercise — and its real-world behaviour, exercised live where doing so is
-possible and re-run from the work's own claims where it is not; a claim that
-live exercise is impossible states its grounds, the same discharge shape as
-every other (see *Re-run every "live-proven" claim* below). The brief's
-**non-goals are the only legitimate narrowing — and the narrowing is itself
-reviewable**: anything not named out of scope is in scope, "no source code" is
-never grounds to shrink a verdict (the 2026-07-15 dismissal — *Review the
-design* below), and a non-goal that fences off the very risk the work carries
-is a finding, not a boundary — in a warm brief the author writes the
-non-goals, so rule 1's brief-framing-is-attackable extends to them explicitly.
-The lenses organise that scope; they do not bound it.
+test verifies nothing (`EVIDENCE.md` §15 says how one is wrong), so tests are
+reviewable on the same footing as the code they exercise — and its real-world
+behaviour, exercised live where doing so is possible and re-run from the work's
+own claims where it is not; a claim that live exercise is impossible states its
+grounds, the same discharge shape as every other (see *Re-run every
+"live-proven" claim* below). The brief's **non-goals are the only legitimate
+narrowing — and the narrowing is itself reviewable**: anything not named out of
+scope is in scope, "no source code" is never grounds to shrink a verdict (the
+2026-07-15 dismissal — *Review the design* below), and a non-goal that fences
+off the very risk the work carries is a finding, not a boundary — in a warm
+brief the author writes the non-goals, so rule 1's brief-framing-is-attackable
+extends to them explicitly. The lenses organise that scope; they do not bound
+it.
 
 Not just "are there bugs". A real review runs all four:
 
@@ -398,9 +403,10 @@ Not just "are there bugs". A real review runs all four:
    orchestrated batch of reviewers sharing one worktree. `/security-review`
    reads the session's pending diff, not a path it is aimed at, and in a
    worktree shared by concurrent sessions "pending" means every session's
-   uncommitted work. Three reviewers in one batch (2026-08-15, the SL2 channel
+   uncommitted work. Two reviewers in one batch (2026-08-15, the SL2 channel
    class), each told to aim it at its own scratch clone, each scanned the
-   shared tree and were shown another pass's brief and deferred sibling. So in
+   shared tree and were shown another pass's brief and deferred sibling; a third
+   met another pass's material there and ran nothing. So in
    that shape the path argument aims at nothing: run the scanner only where
    the worktree is verifiably clean at the moment of aiming, else discharge it
    in one line with grounds, and disclose any exposure in the verdict. Where
@@ -459,7 +465,7 @@ it makes sure no reviewer has to remember them. Run every line on every
 review, in the same pass as the brief's own questions — a brief need not list
 them. A line with nothing to bite on is discharged
 in one line with grounds, the shape lens 4 already uses. Counts and finding
-IDs are the record's; its full citation list for each line lives there.
+IDs are the record's; the citations it gives for each line live there.
 
 **One list, assembled.** `tools/checklist.py --brief <brief> --commit <sha>`,
 run in the repo under review, prints these lines, any that repo adds, and the
@@ -472,28 +478,32 @@ proposed the two layers and the single pass; the script and the file are the
 build's choice, `200/060`, `200/080`.)
 
 - **V1 — No claim stronger than its evidence.** → lens 2; `00-APEX.md`.
-  *~30, the largest class: e.g. `post-method B7`, `CF1`, `IR1`.*
+  *~30, the largest class: e.g. `post-method B7`, `concurrency-flip CF1`,
+  `interruption-resilience IR1`.*
 - **V2 — Re-run every recorded "live-proven" or "verified" claim in scope.**
   → *Re-run every "live-proven" claim in scope* above. *~9: e.g.
   `post-method B1`, `create-repo C2`, `signing G1`.*
-- **V3 — A changed rule is swept to every mirror site** — child templates,
-  skills, sibling docs, READMEs. → `PRINCIPLES.md` §6, which holds the
-  sweep's surface list; `stampscan` watches the marked stamps (advisory).
-  *~10: e.g. `conventions-utc F1` (MAJOR), `review-rule4-cold F3`, `SL1`.*
+- **V3 — A changed rule is swept to every mirror site.** → `PRINCIPLES.md` §6,
+  which holds the sweep's surface list; `stampscan` watches the marked stamps
+  (advisory).
+  *~10: e.g. `conventions-utc-at-rest F1` (MAJOR), `review-rule4-cold F3`,
+  `review-scope SL1`.*
 - **V4 — One fact, one home.** No second source; a copy at the point of use
   is stamped. → `EVIDENCE.md` §9; `PROPAGATION.md` § *One statement, stamped
-  copies*. *~9: e.g. `create-repo C3`, `review-rule4-cold F4`, `SA7`.*
+  copies*. *~9: e.g. `create-repo C3`, `review-rule4-cold F4`,
+  `secrets-access SA7`.*
 - **V5 — No internal contradiction.** The work agrees with itself and with
   the sibling docs it must reconcile with. A cross-reference is checked for
   the rule it reaches, not only the file it finds: a pointer to a file that
   does not hold the rule passes a file-exists test (`pathscan`) and is still
   dangling, so the verdict's cross-reference line states the rule reached.
-  No other home states this; this line is canonical. *~18, the
-  second-largest class: e.g. `reach-rereview A4`, `review-independence I4`,
-  `CF2`.*
+  This line is canonical, the fullest statement; *What review is not* below and
+  `PROPAGATION.md` § *One statement, stamped copies* each hold a part of it.
+  *~18, the second-largest class: e.g. `reach-rereview A4`,
+  `review-independence I4`, `concurrency-flip CF2`.*
 - **V6 — Security & privacy on every review**, with `/security-review` where
   it can reach the work. → lens 4. *~8: e.g. `create-repo C9`,
-  `reach-rereview A2`, `SA1`.*
+  `reach-rereview A2`, `secrets-access SA1`.*
 - **V7 — A rule-4 pass states its spawn provenance**, in the brief and again
   in the verdict. → rule 4. Not mechanised: the record's verdict-file field
   is unbuilt. *3: `review-rule4-cold F5`; `F9` and `F4` of the 2026-07-19
@@ -575,10 +585,16 @@ faith. So every verdict carries an open record of the work:
   checks and lenses, and what it left out and why.
 - **Every check:** the exact command, or file and line, and what it returned.
 - **Every finding and every non-finding:** the evidence, and the rule or
-  criterion that decides it.
+  criterion that decides it. A non-finding is worth what its check could have
+  caught (`EVIDENCE.md` §18), and evidence stays apart from judgement (§5).
 
 The test is that a third party could re-run the method and reach the same
-verdict. It binds a Not ready to use as much as a Sound: a MAJOR finding with no visible
+verdict. The list and the test come from the example he pasted that day, a
+drain's summary of its reviewers' logs; the rest of this passage is the repo's
+working-out, not his words. The record is the open account of the work, written
+as the reviewer goes: checks and evidence, not a transcript of thought. This
+passage defines it, and a prompt that asks for one compresses this. It binds a
+Not ready to use as much as a Sound: a MAJOR finding with no visible
 evidence is no more trustworthy than a clean verdict with no trail (*What review
 is not*). A verdict without that record is incomplete, however right its
 findings turn out to be. Where the model or the harness will not let part of the
@@ -632,24 +648,29 @@ withdrawn pass queued carries forward, because a real defect will be found
 independently by the accepted pass, and that independence is the point of the
 redo. The worked mechanics live in `docs/reviews/withdrawn/README.md`.
 
-**A verdict accepted in part closes on the half that was ruled; the half
-deferred becomes its own pointer** (`160/190`, from a private sibling's cold
-pass, RC10, 2026-08-15; this is the repo's reading of the gap, not a ruling in
-the principal's words). Where the principal rules some of a record's questions
-and deliberately defers others, the close test above applies to the ruled half
-only. The record says it was **accepted in part**: which questions were ruled,
-which were deferred, and his words on the deferral. The ruled half is decided,
+**A verdict, or a decision record, accepted in part closes on the half that was
+ruled; the half deferred becomes its own pointer** (`160/190`, from a private
+sibling's cold pass, RC10, 2026-08-15; this is the repo's reading of the gap,
+not a ruling in the principal's words). Where the principal rules some of a
+record's questions and deliberately defers others, the close test above applies
+to the ruled half only. The record says it was **accepted in part**: which
+questions were decided, which were deferred, and his words on the deferral (in a
+public repo, only what is fit to publish). The ruled half is decided,
 applied and closed by the usual steps, and is not held open for a deferral that
 has no date. The deferred half is not dropped — dropping it is the silent
 omission this doctrine forbids — so it gets its own pointer (a `⏳` where it is
 doctrine, per rule 4; a board item otherwise) carrying the deferral, and a pass
-on it opens a fresh cycle when he takes it up. The record's status line says
-*accepted in part* and its `review:` line points at the deferred pointer, so no
-reader mistakes a half-ruled record for a settled one.
+on it opens a fresh cycle when he takes it up. How a decision record shows the
+state is in `RECORD.md`, beside the ADR lifecycle.
 
-**A degraded pass is topped up, never silently accepted — and the top-up
-answers whether it was enough** (`320/760`, handed up from a private child,
-2026-10-28; the repo's reading, not yet a ruling). The withdrawal rule above
+**A degraded pass is never silently accepted: a full re-run is what the
+principal generally chooses, and a top-up is his exception** (`320/760`, handed
+up from a private child). His words, 2026-10-28, choosing a top-up that time:
+*"as a one off we will do the short live-only top-up covering just the missing
+checks, but I would generally choose full laptop re-run to be safe. Include in
+each one an ask of the cold reviewer to decide if the "top-up" is good enough or
+I should be doing a "full re-run""*. The rest of this paragraph is the repo's
+reading, not a ruling. The withdrawal rule above
 covers a pass that is *not accepted*. A pass that ran on the named tier but
 could not make a check its brief treated as load-bearing, for want of a
 network, a keychain or a connector, is **degraded**: its findings stand and
@@ -666,8 +687,8 @@ reviewer to give and the principal to take, never the author's, the same
 asymmetry as rule 3. **Who may orchestrate it:** rule 4's orchestrator clause
 relaxes the tier, not the spawn criterion. A session that built the degraded
 pass's harness, or wrote the triage that called the pass degraded, is the
-author of exactly what the top-up's last question judges, so the criterion
-bars it from starting or instructing the top-up; an orchestrator that did
+author of exactly what the top-up's last question judges, so by the same
+reasoning it may not start or instruct the top-up; an orchestrator that did
 neither is not barred on this ground.
 
 ## Whether work earns a review at all — calibrate to risk
@@ -787,13 +808,19 @@ a pass the test does not owe, and says so when it does.
 **A borderline result counts as owed.** Where the answers cannot settle it,
 the pass is owed: it runs, or the change joins the subject's open pass. That
 covers a third answer that may or may not hold, and a narrowing whose ways of
-being wrong the session cannot call loud or silent. Only a clear fail, a third
-answer that names what catches the failure, is recorded as `review: not
-warranted` or sent back as not owed. The principal's words, 2026-11-30, of a
-brief checked against this bar as "borderline but leans fail": *"if its
-borderline between it meets the bar to need a review or not, then run the
-review"*. Grounding: that check, left to itself, leaned towards not owed
-(`460/090`).
+being wrong the session cannot call loud or silent. Only a clear fail is
+recorded as `review: not warranted` or sent back as not owed: a third answer
+that names what catches the failure, a change on the never list, a narrowing
+loud both ways, or a re-check that the next section does not owe. *Sent back* is
+a brief-writer's or a bar check's act: a `Not owed, for the principal` line
+under the pointer, which stays until he rules (`skills/fleet/briefs.md`). The
+principal's words, 2026-11-30 NZDT (2026-11-29 UTC), of a brief checked against
+this bar as "borderline but leans fail": *"if its borderline between it meets
+the bar to need a review or not, then run the review"*. Joining the open pass
+was put to him, and his pick on 2026-12-05 was *"Keep it (Recommended)"*, an
+answer. The rest is the repo's reading: what a clear fail is, the narrowing, and
+applying words said of a written brief to an author's own check. Grounding: that
+check, left to itself, leaned towards not owed (`460/090`).
 
 Grounding: `460/010` step 1 (2026-11-25) sorted the 42 passes then queued in
 atelier's `160` section against the text as it stood. 35 met it, three of them
@@ -991,10 +1018,11 @@ whichever path the economics favour:
   enters the queue as a `⏳` pointer for a non-author to take, never as an
   author-written brief.
 
-Either way the review stays **pre-scoped and short — short in ceremony, never
-in scope**: "scoped" bounds the *subject* handed to the reviewer, and within
-that subject the scope mandate above governs everything examined. It is still
-spend — so it lives inside `ECONOMICS.md`'s marginal-cost self-check.
+Either way the review stays **pre-scoped and short — short in what is handed
+over, never in scope or process**: "scoped" bounds the *subject* handed to the
+reviewer, and within that subject the scope mandate above governs everything
+examined. It is still spend — so it lives inside `ECONOMICS.md`'s marginal-cost
+self-check.
 
 **An owed review waits for the next drain, by default.** The principal's words,
 2026-11-26, verbatim:
@@ -1064,7 +1092,10 @@ The same commission asked for the rule to reach "how to write a brief and the
 review process in macro and micro". This list adds no requirement of its own.
 Each line points at the rule that already makes it binding, and a review owes
 every line that applies to its shape. Dropping, thinning or merging any of them
-to fit an allowance is the downgrade the paragraph above forbids.
+to fit an allowance is the downgrade the paragraph above forbids. The list is an
+index to what this file requires of a review, not its bound: a duty it leaves
+out, such as the close (step 5) or the newest model of the tier (rule 4), binds
+as much.
 
 *Macro: the pass.*
 
@@ -1080,14 +1111,18 @@ to fit an allowance is the downgrade the paragraph above forbids.
 - **Both phases, in order.** The reviewer's own findings are durably written
   first. Only then does it open the deferred sibling and any prior verdict, to
   reconcile, never to anchor (rules 1 and 2).
+- **Deep, not fast** (*The lifecycle*, step 2): a pass can meet every line here
+  and still be shallow.
 - **The whole commitment as scope, all four lenses, and the standing checklist
-  V1 to V7**, each run, or discharged in one line with grounds (*What a review
-  actually checks*; *The standing checklist*).
+  V1 to V7**, each run; a checklist line or the security lens with nothing to
+  bite on is discharged in one line with grounds (*What a review actually
+  checks*; *The standing checklist*).
 - **Every line on the brief's re-run list, re-run by the reviewer**, and every
   other recorded proof in scope (*Re-run every "live-proven" claim in scope*;
   V2).
 - **A verdict with its method record, in the same file as the brief**, its
-  findings decided by the hand rule 3 names (*The lifecycle*, steps 3 and 4,
+  findings decided by the hand rule 3 names for self-authored doctrine, and by
+  step 4's for the rest (*The lifecycle*, steps 3 and 4,
   and the principal's ruling of 2026-11-15 beneath them).
 
 *Micro: the brief.* The `/atelier:review brief` action's § *Writing the
