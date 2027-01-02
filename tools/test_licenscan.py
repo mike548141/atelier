@@ -203,14 +203,25 @@ class MustNotRead(unittest.TestCase):
                 "This software is provided 'as-is', without any express or "
                 "implied warranty.",
                 "Altered source versions must be plainly marked as such.",
-                "Provided as-is. Altered source versions must be plainly "
-                "marked as such.",
+                "Provided as-is. A credit is appreciated but is not required. "
+                "Altered source versions must be plainly marked as such.",
                 "The sample data is cc0.",
                 "provided that the above copyright notice and this permission "
                 "notice appear in all copies",
                 _GRANT):
             with self.subTest(body=body):
                 self.assertIsNone(lc.identify_license_text(body))
+
+    def test_zlib_needs_every_one_of_its_phrases(self):
+        # Each phrase broken alone, the other two left standing.
+        for old, new in (("'as-is'", "as it stands"),
+                         ("appreciated but is not required", "welcome"),
+                         ("plainly marked", "marked")):
+            with self.subTest(without=old):
+                body = ZLIB.replace("\n", " ")
+                self.assertIn(old, body)
+                self.assertIsNone(
+                    lc.identify_license_text(body.replace(old, new)))
 
     def test_a_quoted_notice_does_not_take_over_the_file(self):
         for first, want in ((MIT, "MIT"), (APACHE, "Apache-2.0")):

@@ -51,3 +51,14 @@
         notes `LC10`–`LC12`.
         **Routing:** a fix session for whatever he accepts, then a rule-4 re-check scoped to
         those fixes; the item stays open until he rules.
+      - **Plain repairs, 2027-01-02 UTC** (queue run 94708ddd, Sonnet 5.6), `tools/licenscan.py` and its
+        tests. Repaired: `LC1` (a copyleft text is read by its title, the name with its version
+        straight after it, before any loose phrase), `LC2` (0BSD's sentence now ends at its full
+        stop), `LC4` (every id has a passage in the tests; `--selftest` covers the look-alikes;
+        whole third-party texts are not vendored, short exact passages instead), `LC6` (Zlib also
+        needs "appreciated but is not required"; the `Cube` text, which asks no more than Zlib in
+        that sentence, still reads as Zlib), `LC7` (CC0's classifier is read from a pyproject;
+        three spellings added), `LC11` (a run that excused something names the licence). `LC8`:
+        the changelog entry is added at the landing. Left as the principal's choices: `LC3`, `LC5`,
+        `LC9`. Nothing to do: `LC10`, `LC12`. Not seen: a licence with a clause added or removed
+        outside the phrases matched still takes the licence's name (part of `LC5`).
