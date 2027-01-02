@@ -5546,6 +5546,14 @@ class PdfCaps(_DocCase):
                 self.assertEqual(["xmp:dc:creator", "xmp:unknown"],
                                  self.xmp(_pdf((2, b"<< >>"), *objects)))
 
+    def test_a_value_the_stream_budget_cannot_reach_again_is_unknown(self):
+        # Read once for the Info object, and again for what its values refer to.
+        packed = [(9, b"(Kiri Example)")]
+        data = _pdf((2, b"<< /Title 9 0 R >>"), (9, b"(Plan)"), (3, _objstm(packed)))
+        self.assertEqual([], self.info(data))
+        with unittest.mock.patch.object(ls, "_PDF_INFLATE_BUDGET", 30):
+            self.assertEqual(["pdf-info:unknown"], self.info(data))
+
     def test_a_stream_is_inflated_no_further_than_the_cap(self):
         raw = _zlib.compress(b" " * (4 * ls.META_SEGMENT_CAP))
         budget = {"inflate": ls._PDF_INFLATE_BUDGET}

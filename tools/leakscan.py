@@ -3335,7 +3335,10 @@ def _pdf_walk(fh, size: int, budget: dict, texts: list, found: list,
     wanted = {value for copy in copies for _key, kind, value in copy if kind == "ref"}
     values: dict = {}
     if wanted:
-        values, _whole = _pdf_packed(fh, list(streams), wanted, budget)
+        values, again = _pdf_packed(fh, list(streams), wanted, budget)
+        if whole and not again:              # the stream budget ran out between
+            unread.append("an object stream that was not read a second time may "
+                          "hold a value")
         for ref, places in _pdf_defined(fh, size, wanted).items():
             values.setdefault(ref, []).extend(
                 _pdf_value_at(fh, at, budget) for at in places)
