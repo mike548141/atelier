@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `ccarchive` encrypts the archive at rest, and the
+- [~] 🎯 (claimed 2027-01-02-1758, session 94708ddd, wt: atelier-qr-9470-later) **Rule-4 cold pass queued: `ccarchive` encrypts the archive at rest, and the
       in-process reader every other tool opens it with (`210/020`).** Authored
       2026-12-14 by queue run 4817868d (Opus 5.5 orchestrating an Opus 5.5 worker), which
       queues this and neither briefs nor takes it. Owed reviews run in the next drain.

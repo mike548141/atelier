@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the drain's live gate, per-brief result
+- [~] 🎯 (claimed 2027-01-02-1758, session 94708ddd, wt: atelier-qr-9470-later) **Rule-4 cold pass queued: the drain's live gate, per-brief result
       files, per-unit launch proofs and the drain's per-session close check
       (`210/730` gaps 2, 3, 5; `210/740`).** `ccfleet` paces every review
       drain and writes the verdict files its close counts; `ccclose` decides

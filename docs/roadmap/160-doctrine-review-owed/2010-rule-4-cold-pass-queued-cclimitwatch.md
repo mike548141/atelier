@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
+- [~] 🎯 (claimed 2027-01-02-1758, session 94708ddd, wt: atelier-qr-9470-later) **Rule-4 cold pass queued: `cclimitwatch`, which wakes the
       sessions a usage limit stopped (`210/670`).** It acts unattended at a
       reset: it decides the budget is back and tells sessions to resume and
       spend it. The item itself requires a cold review before it is used
