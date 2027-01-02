@@ -100,3 +100,8 @@
         XK4, XK5, XK6, XK9, XK12 stay choices.
       - Correction, 2026-12-27 UTC, queue run 79165f65: `XK5` is done. `115/050`, which it calls
         untouched, is closed. The rest, `XK4` `XK6` `XK9` `XK12`, is question 19 of `420/080`.
+      - **Re-check briefed 2027-01-02 UTC, NOT run:** it joins `160/2290`, one pass and one verdict
+        ([`2027-01-02-0930-secretscan-impact-axis-cap-and-exempt-key-fixes-cold.md`](../../reviews/2027-01-02-0930-secretscan-impact-axis-cap-and-exempt-key-fixes-cold.md),
+        § *The fixes to confirm*). It covers `XK1` and `XK2`, and every other repair listed above
+        with them. Waiting on the principal's approval of the review tier. `XK4`, `XK6`, `XK9` and
+        `XK12` stay open as his choices.
