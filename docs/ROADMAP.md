@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 1 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 1 | 0 | 0 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 25 | 0 | 8 | 0 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 24 | 0 | 8 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 269 | 0 | 114 | 26 |
+| **All sections** | 268 | 0 | 114 | 26 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -425,7 +425,6 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [Hand-up: the house assumes every repo keeps its own record, so one…](roadmap/320-child-filed-findings-via-pointing-up/960-a-primary-repo-cannot-hold-the-record-for-satellite-repos.md)
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] 🔎 [A review's effort setting is never named or read back, so a review…](roadmap/320-child-filed-findings-via-pointing-up/1200-hand-up-a-reviews-effort-setting-is-never-named-or-read-back.md)
-- [ ] [Hand-up: a headless run that an orchestrator dispatched still meets…](roadmap/320-child-filed-findings-via-pointing-up/1220-hand-up-a-dispatched-run-meets-ccopens-busy-verdict.md)
 - [ ] 🎯 [Hand-up: in the editor's chat view the principal no longer sees the…](roadmap/320-child-filed-findings-via-pointing-up/1240-hand-up-the-ask-and-its-account-are-collapsed-in-the-editor.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: a review drain pushes security findings in the public tools…](roadmap/320-child-filed-findings-via-pointing-up/1250-hand-up-a-drain-publishes-security-findings-before-the-ruling.md)
 - [ ] [Hand-up: the floor block tells a private repo not to name itself in a…](roadmap/320-child-filed-findings-via-pointing-up/1260-hand-up-the-floor-names-the-commit-subject-and-not-the-body.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->

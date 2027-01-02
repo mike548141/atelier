@@ -78,9 +78,13 @@
     > This covers only work that owes a review; the rest goes live as it does now. So
     > does switching off something found faulty, which `AUTONOMY.md` already settles.
 
-  - **Beyond his words.** He was told of 1 and 2 on 2026-12-28. 2 is answered; 1 is not, so
-    confirm it before the rule lands:
+  - **Beyond his words, and all three now answered** (the last on 2027-01-02), so the rule can be
+    written:
     1. *Clear* as defined above, and the default (no reason named, no wait).
+       ✅ **Answered 2027-01-02** (decision device, queue run 79165f65; an option's label, so an
+       answer and not a ruling): 💬 *"Yes, and build by default (Recommended)"*, to whether clear
+       means the goal is fixed, the real options have been weighed and no open question would
+       change what gets built.
     2. One review in place of two. He asked for a review after the build; he did not
        say it replaces the design pass.
        ✅ **Answered 2027-01-02.** Asked whether one Fable review after the build is enough to

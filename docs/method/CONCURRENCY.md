@@ -1485,7 +1485,9 @@ for them):
   30 minutes, his ask of 2026-11-24, verbatim: *"I am now thinking check ever
   20 mins or 30 mins. Either way it should be a variable so its easily
   changeable"*), and starts when it is quiet; after
-  four hours it starts with one worker at a time and says so. This gates the
+  four hours it starts with one worker at a time and says so. Where he has put
+  one session in charge of the machine's load, that session's word to start
+  replaces the wait (`320/1220`). This gates the
   start only; it is not the in-flight pacing a review drain does. His words,
   2026-11-24, verbatim: *"My intention with this was not to constantly adjust
   the amount of work whilst inflight like we do with the review drain, but to

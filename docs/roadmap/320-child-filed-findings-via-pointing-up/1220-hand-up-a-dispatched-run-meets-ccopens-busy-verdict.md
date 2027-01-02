@@ -1,4 +1,4 @@
-- [ ] **Hand-up: a headless run that an orchestrator dispatched still meets
+- [x] **Hand-up: a headless run that an orchestrator dispatched still meets
       `ccopen`'s "busy, don't start", and nothing says which gate wins.**
 
       A hand-up from a child repo, under `PROPAGATION.md` § *Pointing up*.
@@ -62,7 +62,10 @@
 
       💬 **The principal's answer, 2027-01-02** (queue run 79165f65, close walk-through, decision device; an option's label, so an answer and not a
       ruling): *"Yes, for that night only (Recommended)"*. When he has put one session in charge of
-      the machine's load, its "start" replaces another session's own wait, for that night. **Owed:**
-      one sentence in the session-open prompt, which is his text, so he sees the wording first. Draft:
-      *"If I have put one session in charge of the machine's load tonight and it tells you to start,
-      start."* And a line in `session-open/dispatch-brief.md` for a dispatched run.
+      the machine's load, its "start" replaces another session's own wait.
+      ✅ **Done 2027-01-02.** The sentence was shown to him and he changed it: *"Add it but it should not
+      say "tonight" what if its morning, day etc"*. The session-open prompt now says: *"If I have put one
+      session in charge of the machine's load and it tells you to start, start."* `CONCURRENCY.md`
+      says the same where it describes the wait. A run another session dispatches is the case this item
+      was filed for: the session in charge is then the one that started it, so the same sentence answers
+      it. review: not warranted — his own sentence, added as he worded it.

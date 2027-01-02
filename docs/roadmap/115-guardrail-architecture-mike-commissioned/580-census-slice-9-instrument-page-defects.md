@@ -89,3 +89,6 @@
       2026-10-05, so this was a defect, not a choice. The systemd timer no longer sets
       `Persistent=true`; the man page and the tool's own output say a missed run waits for the next
       day's. Tests hold it out.
+
+      Item 1's answer was confirmed the same day, with its cost shown in the box: *"Yes, rename both
+      (Recommended)"*.

@@ -14,6 +14,11 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   the tool was removed on 2026-09-18 and its history was still being read by every session. It is on `020/360`.
 - *Adopter action.* On Linux, run `ccarchive --install-schedule` again to replace the old timer.
 
+### Changed (2027-01-02 — the session-open prompt: a session in charge of the load can say start, `320/1220`)
+- The principal's prompt gains one sentence, in the words he settled: *"If I have put one session in charge of the
+  machine's load and it tells you to start, start."* `CONCURRENCY.md` says the same. Without it every other
+  session went on waiting for a quiet machine. *Adopter action.* None.
+
 ### Added (2026-12-27 — `secretscan` weighs what a credential opens: impact, the second axis, `020/140` E6d)
 *The defects.* `secretscan`'s `severity` field held how sure the rule was, not how much the find mattered. A
 home-grown credential that opens every machine, stored under a key name the scan does not know, was reported in

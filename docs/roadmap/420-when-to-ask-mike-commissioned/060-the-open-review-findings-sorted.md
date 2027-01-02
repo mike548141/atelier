@@ -376,3 +376,7 @@
       Claude wrote, not a ruling):** *"Fix all, serious first (Recommended)"*, to whether the plain faults found by
       reviews since 15 December, about 264 by one reader's count, may be fixed on the same terms. The table above
       has their ids. Nothing in it is built yet: it is the next run's first work, the serious column first.
+
+      💬 **Confirmed 2027-01-02**, because the explanation written for the question above never reached him
+      (`320/1240`). Asked again with the costs in the box (several sessions of Opus work, a re-check of each
+      repair, a repair can break something else): *"Yes, fix all (Recommended)"*.

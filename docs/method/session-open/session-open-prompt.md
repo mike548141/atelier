@@ -10,7 +10,8 @@ If it says the machine is busy with other sessions' work, don't start yet:
 check again at the interval it gives (`CCOPEN_RECHECK_MIN`, 30 minutes unless
 set) and start when it's quiet. Ask me anything that blocks the
 whole run before you wait, while I'm likely still here. If it's still busy
-after four hours, start with one worker at a time and say so.
+after four hours, start with one worker at a time and say so. If I have put
+one session in charge of the machine's load and it tells you to start, start.
 
 If it says this is atelier itself or a child repo, treat this as an
 **atelier orchestrated queue run**: read the *current*

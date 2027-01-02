@@ -138,3 +138,13 @@ is clear). It landed as filed, as `460/100`, in merge `59c41d91`. `420/080` gain
 Later the same day a private child's session passed on his answer to one of `460/100`'s two readings: one review
 after the build is enough (*"One review (Recommended)"*). Checked in that session's transcript and recorded on the
 item. The meaning of "clear" is still unconfirmed.
+
+## The questions, 2027-01-02
+
+The close first listed seven questions in prose and asked none through the device. The principal: *"have you asked
+me these and did you use doctrine?"* They were then asked in the device, and the explanation written before four of
+five questions never reached him (`320/1240`). Asked again with the costs in the boxes, he confirmed all four:
+fix all (`420/060`), rename both options (`115/580`), the prompt sentence with "tonight" taken out (`320/1220`),
+and "clear" with building as the default (`460/100`). One question should never have been put: whether
+`ccarchive` may run at login, which his words of 2026-10-05 had settled (`210/230`). On his order, what was left of
+`plainscan` came out of the rules and the tools page (`020/360`).
