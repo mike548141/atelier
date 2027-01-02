@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
+- [~] 🎯 (claimed 2027-01-02-1731, session 94708ddd, wt: atelier-qr-9470-ccapple) **Rule-4 cold pass queued: `ccapple whatsapp` and the port that
       brought `ccapple` level with the reader it came from (`210/780`).** The
       new subcommand reads another app's store of other people's messages,
       and the port changed how every subcommand's results, missing stores and
