@@ -56,3 +56,8 @@
       - Not landed, because `skills/review/brief.md` was in use by a running drain: RB2 RB3
         RB4 RB7 RB8 RB10 RB11. Each is a sentence in that file, as the verdict's checklist
         gives it.
+      - **Re-check briefed 2027-01-02 UTC, NOT run:** it joins the full re-run on `160/2250`, one
+        pass and one verdict
+        ([`2027-01-02-0416-full-rerun-ccfleet-modelguard-subject-skills-cold.md`](../../reviews/2027-01-02-0416-full-rerun-ccfleet-modelguard-subject-skills-cold.md),
+        § *The fix to confirm*). It covers `RB1`, and `RB5`, `RB6` and `RB9` with it. Waiting on the
+        principal's approval of the review tier. The findings listed above as not landed stay open.
