@@ -1285,7 +1285,8 @@ def _ignored(rel: str, globs: list[str]) -> bool:
 # git work tree gates the files `git ls-files` lists and counts the rest
 # (`.DS_Store`, build output) as "not gated"; a scan of a directory that is
 # not a git work tree gates every binary, failing closed. The staged plane
-# gates every binary the commit adds, modifies or renames.
+# gates every binary the commit adds, modifies or renames. A PDF counts as a
+# binary by its header, with a NUL byte or without one (160/1600 DR1).
 BINARY_MANIFEST = ".leakscanbinaries"
 BINARY_RULES = ("binary-unlisted", "binary-changed", "binary-metadata",
                 "binary-stale-entry")
@@ -1719,12 +1720,40 @@ def provenance_gaps(manifest: dict[str, BinaryEntry]) -> list[Finding]:
     return [gaps[n] for n in sorted(gaps)]
 
 
-def _looks_binary_file(path: Path) -> bool:
+# A PDF by its own header, whatever bytes follow. At the start of the file the
+# header is enough; lower in the first 1,024 bytes, where a reader still accepts
+# it, the file must also end as a PDF does, so that a page which quotes a header,
+# or a script that writes a small PDF, is text.
+_PDF_HEAD_RX = re.compile(rb"(?:\xef\xbb\xbf)?\s*%PDF-\d")
+_PDF_LATE_HEAD_RX = re.compile(rb"[\r\n]%PDF-\d")
+
+
+def _is_pdf(head: bytes, end: bytes) -> bool:
+    """By a file's first 1,024 bytes and its last."""
+    return (_PDF_HEAD_RX.match(head) is not None
+            or (_PDF_LATE_HEAD_RX.search(head) is not None and b"%%EOF" in end))
+
+
+def _gated_and_text(path: Path) -> tuple[bool, bool]:
+    """`(gated, text)`: does G3 gate this file, and is it read line by line? A
+    file with an early NUL is gated and not read; any other is read. A PDF is
+    both when it holds no early NUL, which a real writer often leaves out: judged
+    by the NUL alone it never reached the document reader, and its author read as
+    clean (160/1600 DR1)."""
     try:
         with open(path, "rb") as fh:
-            return _looks_binary(fh.read(8192))
+            head = fh.read(8192)
+            fh.seek(max(0, fh.seek(0, os.SEEK_END) - 1024))
+            end = fh.read(1024)
     except OSError:
-        return False
+        return False, True
+    nul = _looks_binary(head)
+    return nul or _is_pdf(head[:1024], end), not nul
+
+
+def _looks_binary_file(path: Path) -> bool:
+    """Is this a file G3 gates?"""
+    return _gated_and_text(path)[0]
 
 
 def _sha256_file(fh) -> str:
@@ -2482,20 +2511,26 @@ def _webp_metadata(fh, size: int, texts: list, found: list, fields: list) -> Non
 # blocks until a reasoned line keeps it, and every text value found is run
 # through the ordinary rules and term list, kept or not.
 #
+# WHICH FILES. A document is known by its own header, not by looking binary: a
+# PDF often has no NUL byte early on, so it is gated here and read line by line
+# as text too (`_gated_and_text`).
+#
 # OFFICE (zip of XML). The zip is untrusted input, so it is opened only inside
-# caps: the end-of-central-directory record is read first and a Zip64 archive,
-# more than `_ZIP_MAX_MEMBERS` members or a central directory over
-# `_ZIP_MAX_CD_BYTES` is `unknown` before `zipfile` builds its member list (a
-# list as long as the archive says, so the cap is what bounds memory). A zip
-# declaring more than `_ZIP_MAX_UNCOMPRESSED` bytes in all is `unknown` too.
-# Only the property and comment parts are inflated, each read through
-# `read(cap + 1)` so a member that inflates past `META_SEGMENT_CAP` is refused
-# at the cap whatever its header claims, and under a whole-file budget
-# (`_OOXML_MAX_PARTS`, `_OOXML_MAX_BYTES`). XML is parsed by expat as a stream,
-# never a tree, with a DOCTYPE, an entity declaration or an external entity
-# refused (`_xml_walk`), which closes entity expansion. A zip with no
-# `[Content_Types].xml` is not an Office file and is not read: archives are a
-# later rank of the census, and G3's file line still accepts them whole.
+# caps, each measured on the bytes `zipfile` will itself go by (`_zip_refusal`):
+# a Zip64 archive, more than `_ZIP_MAX_MEMBERS` entries counted in its directory,
+# or a directory over `_ZIP_MAX_CD_BYTES` is `unknown` before `zipfile` builds
+# its member list. A zip declaring more than `_ZIP_MAX_UNCOMPRESSED` bytes in all
+# is `unknown` too. Only the property and comment parts are inflated, and only
+# from a stored or deflated member: for those `read(cap + 1)` stops the inflater
+# at `META_SEGMENT_CAP` whatever the header claims, and for any other method it
+# does not, so such a member is refused unopened. The whole file is held to
+# `_OOXML_MAX_PARTS`, `_OOXML_MAX_BYTES`, `_OOXML_MAX_ELEMENTS` (the time an XML
+# part takes goes by its elements, not its bytes) and `_DOC_TEXT_BUDGET`. XML is
+# parsed by expat as a stream, never a tree, with a DOCTYPE, an entity
+# declaration or an external entity refused (`_xml_walk`), which closes entity
+# expansion. A zip with no `[Content_Types].xml` is not an Office file and is not
+# read: archives are a later rank of the census, and G3's file line still accepts
+# them whole.
 #
 # Which fields gate. The properties gate only where a person or organisation is
 # named (`OFFICE_PROP_FIELDS`), the parts the brief named: core creator and
@@ -2507,28 +2542,47 @@ def _webp_metadata(fh, size: int, texts: list, found: list, fields: list) -> Non
 # parts gate as one set with no fields, like a JPEG comment: a comment is
 # prose, and its authors are listed in it.
 #
-# PDF. Read in bounded windows, never whole: one pass finds the trailer's
-# `/Info` reference (the last one, which is the newest revision's), any
-# `/Encrypt`, object streams, XMP packets and compressed XML metadata streams;
-# a second finds the Info object, top level or inside an object stream. Object
-# and metadata streams are inflated with `zlib` only (FlateDecode with no
-# predictor), each to `META_SEGMENT_CAP` and all of them to `_PDF_INFLATE_BUDGET`.
+# PDF. Read in bounded windows, never whole: one pass finds the names that lead
+# to metadata (`_PDF_MARK_RX`), `#xx` spellings included, and the XMP packets; a
+# second finds the objects they refer to, and a third the strings an Info value
+# refers to. EVERY revision is read, not the newest: an edit saved onto the end
+# of a PDF leaves the old Info dictionary in the file, so the `pdf-info` set is
+# the union of every copy, at the top level and in object streams. Streams are
+# read plain or inflated with `zlib` (FlateDecode with no predictor), each to
+# `META_SEGMENT_CAP` and all of them, failed attempts included, to
+# `_PDF_INFLATE_BUDGET`. What the Python parser steps through is counted against
+# `_PDF_WORK_BUDGET`, so a small file cannot buy a minute of work, and the text
+# the rules then read against `_DOC_TEXT_BUDGET`.
 # Info's Author and every key outside the standard set gate as `pdf-info`
 # fields; Title, Subject, Keywords, Creator, Producer and the dates are text-
 # scanned only, for the reason the Office title is. An XMP packet is the
-# `xmp` set, read field by field exactly as an image's is. An encrypted PDF,
-# an Info reference that resolves to nothing readable, or a stream the reader
-# cannot decode is `unknown` (or `<set>:unknown`), never clean.
+# `xmp` set, read field by field exactly as an image's is. What the reader can
+# see is there and cannot read is `unknown` (or `<set>:unknown`), never clean: an
+# encrypted PDF, an Info or Metadata reference to nothing readable, an Info value
+# that is not a string or a name, a stream it cannot decode, any cap reached.
 #
 # What it cannot see: a document's body (the text of a page, a cell, a slide),
 # tracked changes, embedded files and images (a JPEG's Exif inside a PDF or a
-# docx), macros, external links, legacy `.doc`/`.xls`, OpenDocument, and PDF
-# strings in an encrypted file. Those stay the file line's human check.
+# docx), macros and external links. In a PDF also: a comment's author and text, a
+# signature's name, contact and place, form field values, attached files' names,
+# strings in an encrypted file, and everything when `%PDF-` is not in the first
+# 1,024 bytes. In an Office file also: `customXml/` (a document library's owner
+# and editor), `docMetadata/LabelInfo.xml` (a sensitivity label's tenant), a
+# workbook's `fileSharing` user name, and a comments part whose name and declared
+# type both look like something else. Nor is anything read from a password-
+# protected Office file (it is not a zip), legacy `.doc`/`.xls`, or OpenDocument.
+# Those stay the file line's human check.
 _ZIP_MAX_MEMBERS = 10_000
 _ZIP_MAX_CD_BYTES = 1 * 1024 * 1024
 _ZIP_MAX_UNCOMPRESSED = 1 * 1024 * 1024 * 1024
+# The only two methods an Office file is written with, and the only two whose
+# inflation `zipfile` can be held to a limit on.
+_ZIP_METHODS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_ZIP_END = b"PK\x05\x06"
 _OOXML_MAX_PARTS = 256
 _OOXML_MAX_BYTES = 16 * 1024 * 1024
+_OOXML_MAX_ELEMENTS = 200_000     # XML elements walked in one file, all parts
+_DOC_TEXT_BUDGET = 4 * 1024 * 1024   # text one document hands to the rules
 _OOXML_CORE = "docprops/core.xml"
 _OOXML_APP = "docprops/app.xml"
 _OOXML_CUSTOM = "docprops/custom.xml"
@@ -2547,9 +2601,11 @@ class _XmlRefused(Exception):
     pass
 
 
-def _xml_walk(data: bytes) -> tuple[list, str] | None:
-    """`(children, flat text)` of an XML part, or None when it does not parse
-    or declares a DOCTYPE or entity. `children` is the root's child elements
+def _xml_walk(data: bytes, budget: dict) -> tuple[list, str] | None:
+    """`(children, flat text)` of an XML part, or None when it does not parse,
+    declares a DOCTYPE or entity, or takes the file past `budget["elements"]`
+    (a part of empty elements is small and slow to walk, so the count is what
+    bounds the time). `children` is the root's child elements
     as `[local name, {attribute local name: value}, [text pieces]]`; the flat
     text is every character run plus the author-like attribute values, broken
     at paragraph-like elements. Streamed by expat, so nothing is built that
@@ -2563,6 +2619,9 @@ def _xml_walk(data: bytes) -> tuple[list, str] | None:
 
     def start(name, attrs):
         nonlocal depth
+        budget["elements"] -= 1
+        if budget["elements"] < 0:
+            refuse()
         depth += 1
         local = name.rpartition(" ")[2]
         a = {k.rpartition(" ")[2]: v for k, v in attrs.items()}
@@ -2586,6 +2645,7 @@ def _xml_walk(data: bytes) -> tuple[list, str] | None:
             kids[-1][2].append(text)
 
     p = _expat.ParserCreate(None, " ")
+    p.buffer_text = True          # one call per run of text, not one per line
     p.SetParamEntityParsing(_expat.XML_PARAM_ENTITY_PARSING_NEVER)
     p.StartDoctypeDeclHandler = refuse
     p.EntityDeclHandler = refuse
@@ -2600,24 +2660,63 @@ def _xml_walk(data: bytes) -> tuple[list, str] | None:
     return kids, "".join(flat)
 
 
+def _doc_text(label: str, text: str, budget: dict, texts: list) -> bool:
+    """Hand `text` to the rules if the document's text budget still covers it.
+    A line costs the rules about what eight bytes do, however short it is."""
+    budget["text"] -= len(text) + 8 * len(text.splitlines())
+    if budget["text"] < 0:
+        return False
+    texts.append((label, text))
+    return True
+
+
+def _zip_ends(fh, size: int) -> bool:
+    """Does the file end as a zip does? One with other bytes before its first
+    member is still a zip, and an Office program may open it (DR12)."""
+    fh.seek(max(0, size - 22 - 65535))
+    return _ZIP_END in fh.read()
+
+
 def _zip_refusal(fh, size: int) -> str | None:
-    """Why the zip's end-of-central-directory record puts it past the caps, or
-    None when it is inside them. Read before `zipfile` sees the file."""
+    """Why the zip is past the caps, or None when it is inside them. Everything
+    here is read from the bytes `zipfile` will itself go by, before it sees the
+    file: the last end-of-central-directory record, the 20 bytes before it (where
+    a Zip64 locator sits, however long the archive comment after the record is),
+    and the directory, whose entries are counted rather than taken from the
+    record's own count, a field `zipfile` never reads (160/1600 DR4)."""
     tail_len = min(size, 22 + 65535)
     fh.seek(size - tail_len)
     tail = fh.read(tail_len)
-    at = tail.rfind(b"PK\x05\x06")
+    at = tail.rfind(_ZIP_END)
     if at < 0 or at + 22 > len(tail):
         return "has no end-of-central-directory record"
+    # A record that sits inside the comment of an earlier one: two readers can
+    # take different ones, and so see different files (DR12).
+    other = tail.find(_ZIP_END)
+    while other < at:
+        if other + 22 + struct.unpack_from("<H", tail, other + 20)[0] == len(tail):
+            return "has two end-of-central-directory records"
+        other = tail.find(_ZIP_END, other + 1)
     _sig, _d, _cd, _nd, total, cd_size, cd_off, _c = struct.unpack(
         "<IHHHHIIH", tail[at:at + 22])
-    if (at >= 20 and tail[at - 20:at - 16] == b"PK\x06\x07") or total == 0xFFFF \
+    end = size - tail_len + at
+    fh.seek(max(0, end - 20))
+    if (end >= 20 and fh.read(4) == b"PK\x06\x07") or total == 0xFFFF \
             or cd_size == 0xFFFFFFFF or cd_off == 0xFFFFFFFF:
         return "is a Zip64 archive"
-    if total > _ZIP_MAX_MEMBERS:
-        return f"declares {total} members, past the {_ZIP_MAX_MEMBERS} cap"
     if cd_size > _ZIP_MAX_CD_BYTES:
         return f"has a central directory past the {_ZIP_MAX_CD_BYTES}-byte cap"
+    if cd_size > end:
+        return "has a central directory longer than the file"
+    fh.seek(end - cd_size)
+    directory = fh.read(cd_size)
+    pos = members = 0
+    while directory.startswith(b"PK\x01\x02", pos) and pos + 46 <= cd_size:
+        members += 1
+        pos += 46 + sum(struct.unpack_from("<HHH", directory, pos + 28))
+    if max(total, members) > _ZIP_MAX_MEMBERS:
+        return (f"holds {max(total, members)} members, past the "
+                f"{_ZIP_MAX_MEMBERS} cap")
     return None
 
 
@@ -2632,22 +2731,25 @@ def _ooxml_metadata(fh, size: int, texts: list, found: list, fields: list) -> st
     fh.seek(0)
     zf = zipfile.ZipFile(fh)
     infos = zf.infolist()
-    lower = [(i.filename.lower(), i) for i in infos]
+    # One spelling for a part's name: a writer's `\\` or leading `/` must not
+    # hide it (DR12).
+    lower = [(i.filename.replace("\\", "/").lstrip("/").lower(), i) for i in infos]
     ctypes = [i for n, i in lower if n == "[content_types].xml"]
     if not ctypes:
         return None
-    if len(infos) > _ZIP_MAX_MEMBERS:
-        found.append(("unknown", f"Office zip of {len(infos)} members, past the "
-                                 f"{_ZIP_MAX_MEMBERS} cap: not read"))
-        return "ooxml"
     if sum(i.file_size for i in infos) > _ZIP_MAX_UNCOMPRESSED:
         found.append(("unknown", "Office zip declaring past "
                                  f"{_ZIP_MAX_UNCOMPRESSED} bytes uncompressed: not read"))
         return "ooxml"
-    budget = {"parts": _OOXML_MAX_PARTS, "bytes": _OOXML_MAX_BYTES}
+    budget = {"parts": _OOXML_MAX_PARTS, "bytes": _OOXML_MAX_BYTES,
+              "elements": _OOXML_MAX_ELEMENTS, "text": _DOC_TEXT_BUDGET}
 
     def part(info) -> bytes | None:
-        if (info.flag_bits & 0x1 or info.file_size > META_SEGMENT_CAP
+        # The method first: `zipfile` passes a limit to the inflater for deflate
+        # alone, so for any other method `read(n)` inflates all it is given and
+        # then trims (DR3).
+        if (info.compress_type not in _ZIP_METHODS
+                or info.flag_bits & 0x1 or info.file_size > META_SEGMENT_CAP
                 or budget["parts"] <= 0 or budget["bytes"] <= 0):
             return None
         budget["parts"] -= 1
@@ -2655,6 +2757,7 @@ def _ooxml_metadata(fh, size: int, texts: list, found: list, fields: list) -> st
             with zf.open(info) as m:
                 data = m.read(META_SEGMENT_CAP + 1)
         except Exception:  # noqa: BLE001 — any refusal by zipfile reads as unread
+            budget["bytes"] -= META_SEGMENT_CAP       # a failed read is paid for too
             return None
         budget["bytes"] -= len(data)
         return data if len(data) <= META_SEGMENT_CAP else None
@@ -2662,15 +2765,16 @@ def _ooxml_metadata(fh, size: int, texts: list, found: list, fields: list) -> st
     # Parts are found by their usual names AND by the content types the
     # package declares, so a renamed properties or comments part is still read.
     kinds: dict[str, str] = {}
-    raw = part(ctypes[-1])
-    walked = _xml_walk(raw) if raw is not None else None
-    if walked is None:
-        found.append(("unknown", "Office [Content_Types].xml (unreadable, past the "
-                                 "cap or does not parse)"))
-    else:
+    for member in ctypes:              # every copy: the last is not the only one
+        raw = part(member)
+        walked = _xml_walk(raw, budget) if raw is not None else None
+        if walked is None:
+            found.append(("unknown", "Office [Content_Types].xml (unreadable, past "
+                                     "the cap or does not parse)"))
+            continue
         for local, attrs, _t in walked[0]:
             ctype = attrs.get("ContentType", "")
-            name = attrs.get("PartName", "").lstrip("/").lower()
+            name = attrs.get("PartName", "").replace("\\", "/").lstrip("/").lower()
             if local != "Override" or not name:
                 continue
             if ctype.endswith("core-properties+xml"):
@@ -2688,22 +2792,20 @@ def _ooxml_metadata(fh, size: int, texts: list, found: list, fields: list) -> st
             kind = "comments"
         if kind is None:
             continue
-        _ooxml_part(kind, info.filename, part(info), texts, found, fields)
+        _ooxml_part(kind, info.filename, part(info), budget, texts, found, fields)
     return "ooxml"
 
 
-def _ooxml_part(kind: str, member: str, data: bytes | None, texts: list,
-                found: list, fields: list) -> None:
+def _ooxml_part(kind: str, member: str, data: bytes | None, budget: dict,
+                texts: list, found: list, fields: list) -> None:
     """One properties or comments part: its set and fields, and its text."""
     label = f"Office {member}"
-    walked = _xml_walk(data) if data is not None else None
+    walked = _xml_walk(data, budget) if data is not None else None
     if kind == "comments":
         found.append(("office-comments", label))
-        if walked is None:
+        if walked is None or not _doc_text(label, walked[1], budget, texts):
             found.append(("unknown", f"{label} (unreadable, past the cap or does "
                                      "not parse)"))
-        else:
-            texts.append((label, walked[1]))
         return
     set_name = "office-custom" if kind == "custom" else "office-props"
     if walked is None:
@@ -2724,35 +2826,61 @@ def _ooxml_part(kind: str, member: str, data: bytes | None, texts: list,
         lines.append(f"{local}: {value}")
         if local in OFFICE_PROP_FIELDS:
             keys.append(f"office-props:{local}")
+    if lines and not _doc_text(label, "\n".join(lines), budget, texts):
+        keys.append(f"{set_name}:unknown")
     if keys:
         found.append((set_name, label))
         fields.append((set_name, label, sorted(set(keys))))
-    if lines:
-        texts.append((label, "\n".join(lines)))
 
 
 _PDF_WINDOW = 1 * 1024 * 1024
 _PDF_OVERLAP = 8 * 1024          # longest token a window match may need whole
 _PDF_OBJ_READ = 64 * 1024        # bytes read for one object's dictionary
+_PDF_LOOK_BACK = 4 * 1024        # bytes searched back for a mark's `N G obj`
 _PDF_MAX_OBJSTM = 4096
 _PDF_MAX_PACKETS = 64
-_PDF_INFLATE_BUDGET = 64 * 1024 * 1024
-_PDF_INFO_REF_RX = re.compile(rb"/Info\s*(\d{1,10})\s+(\d{1,5})\s+R")
-_PDF_ENCRYPT_RX = re.compile(rb"/Encrypt\s*(?:\d|<<)")
-_PDF_OBJSTM_RX = re.compile(rb"/Type\s*/ObjStm(?![A-Za-z0-9])")
-_PDF_XPACKET_RX = re.compile(rb"<\?xpacket\s+begin")
-_PDF_XMLSTREAM_RX = re.compile(rb"/Subtype\s*/XML(?![A-Za-z0-9])")
-_PDF_STREAM_RX = re.compile(rb">>\s*stream(?:\r\n|\n|\r)")
-_PDF_FLATE_RX = re.compile(rb"/Filter\s*(?:\[\s*)?/FlateDecode\s*\]?")
-_PDF_STANDARD_KEYS = frozenset({"Title", "Subject", "Keywords", "Creator",
-                                "Producer", "CreationDate", "ModDate", "Trapped"})
-_PDF_DATE_RX = re.compile(r"^D:\d{4,14}(?:[Zz+\-](?:\d{2}'?(?:\d{2}'?)?)?)?$")
+_PDF_MAX_MARKS = 4096            # of any other name looked for, and of copies of one object
+_PDF_INFLATE_BUDGET = 64 * 1024 * 1024   # stream bytes read or inflated, failures included
+_PDF_WORK_BUDGET = 8 * 1024 * 1024       # bytes stepped through by the Python parser
 _PDF_WS = frozenset(b" \t\r\n\f\x00")
 _PDF_DELIM = frozenset(b"()<>[]{}/%")
 _PDF_MAX_DEPTH = 64
-# A bare token (a number, true, false, null), with ` <gen> R` when it is an
-# indirect reference.
-_PDF_TOKEN_RX = re.compile(rb"[^\s()<>\[\]{}/%]+(?:\s+\d+\s+R(?![A-Za-z0-9]))?")
+_PDF_END = rb"(?![^\x00\t\n\f\r ()<>\[\]{}/%])"      # the token before this ends here
+# The names looked for. A name may spell any letter `#xx`, so one that does is
+# matched loosely here and decoded before it is compared.
+_PDF_MARK_RX = re.compile(
+    rb"/(?:(Info|Encrypt|ObjStm|XML|Metadata)"
+    rb"|([A-Za-z]{0,9}#[0-9A-Fa-f]{2}[A-Za-z0-9#]{0,24}))" + _PDF_END)
+_PDF_MARK_CAPS = {b"Info": _PDF_MAX_MARKS, b"Encrypt": _PDF_MAX_MARKS,
+                  b"Metadata": _PDF_MAX_MARKS, b"ObjStm": _PDF_MAX_OBJSTM,
+                  b"XML": _PDF_MAX_PACKETS}
+# An XMP packet's opening, or the word in either UTF-16 byte order (group 1),
+# which the field reader does not decode.
+_PDF_XPACKET_RX = re.compile(
+    rb"<\?xpacket\s+begin|(<\x00\?\x00x\x00p\x00a\x00c\x00k\x00e\x00t\x00)")
+_PDF_OBJ_RX = re.compile(rb"(?<![0-9])([0-9]{1,10})[\x00\t\n\f\r ]+([0-9]{1,5})"
+                         rb"[\x00\t\n\f\r ]+obj" + _PDF_END)
+_PDF_PAIR_RX = re.compile(rb"([0-9]+)[\x00\t\n\f\r ]+([0-9]+)")
+_PDF_REF_RX = re.compile(rb"([0-9]{1,10})[\x00\t\n\f\r ]+([0-9]{1,5})"
+                         rb"[\x00\t\n\f\r ]+R" + _PDF_END)
+_PDF_TOKEN_RX = re.compile(rb"[^\x00\t\n\f\r ()<>\[\]{}/%]+")
+_PDF_STREAM_RX = re.compile(rb"stream(?:\r\n|\n|\r)")
+_PDF_STANDARD_KEYS = frozenset({"Title", "Subject", "Keywords", "Creator",
+                                "Producer", "CreationDate", "ModDate", "Trapped"})
+_PDF_DATE_RX = re.compile(r"^D:\d{4,14}(?:[Zz+\-](?:\d{2}'?(?:\d{2}'?)?)?)?$")
+
+
+class _PastWorkCap(Exception):
+    """A PDF that takes more work to read than `_PDF_WORK_BUDGET` allows."""
+
+
+def _pdf_work(budget: dict, n: int, floor: int = 64) -> None:
+    """Charge `n` bytes stepped through, and never less than `floor`, so that a
+    great many tiny values are charged for too. Work is counted, not timed: the verdict on a file
+    must not turn on how busy the machine is."""
+    budget["work"] -= max(n, floor)
+    if budget["work"] < 0:
+        raise _PastWorkCap
 
 
 def _pdf_windows(fh, size: int):
@@ -2824,14 +2952,15 @@ def _pdf_literal(data: bytes, i: int) -> tuple[bytes | None, int]:
     return None, -1
 
 
+def _pdf_unescape(raw: bytes) -> bytes:
+    """A name's bytes with each `#xx` decoded."""
+    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda m: bytes([int(m.group(1), 16)]), raw)
+
+
 def _pdf_name(data: bytes, i: int) -> tuple[bytes, int]:
     """A `/Name` at `i`, `#xx` escapes decoded, and the index after it."""
-    j = i + 1
-    while j < len(data) and data[j] not in _PDF_WS and data[j] not in _PDF_DELIM:
-        j += 1
-    raw = data[i + 1:j]
-    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda m: bytes([int(m.group(1), 16)]),
-                  raw), j
+    m = _PDF_TOKEN_RX.match(data, i + 1)
+    return (_pdf_unescape(m.group(0)), m.end()) if m else (b"", i + 1)
 
 
 def _pdf_skip_container(data: bytes, i: int) -> int:
@@ -2866,216 +2995,391 @@ def _pdf_skip_container(data: bytes, i: int) -> int:
 
 
 def _pdf_text(raw: bytes) -> str:
-    """A PDF text string: UTF-16BE or UTF-8 by its byte-order mark, otherwise
+    """A PDF text string: UTF-16 or UTF-8 by its byte-order mark, otherwise
     PDFDocEncoding, read as Latin-1 (the two agree on what the rules match)."""
     if raw.startswith(b"\xfe\xff"):
         return raw[2:].decode("utf-16-be", errors="replace")
+    if raw.startswith(b"\xff\xfe"):         # not in the specification, and written
+        return raw[2:].decode("utf-16-le", errors="replace")
     if raw.startswith(b"\xef\xbb\xbf"):
         return raw[3:].decode("utf-8", errors="replace")
     return raw.decode("latin-1")
 
 
-def _pdf_value(data: bytes, i: int) -> tuple[str | None, int]:
-    """One value at `i`: its text when it is a string, None otherwise, and the
-    index after it (-1 when it cannot be read)."""
+def _pdf_value(data: bytes, i: int) -> tuple[str | None, object, int]:
+    """`(kind, value, index after it)` for the value at `i`: `string`, `name`
+    and `token` (a number, true, false) with their text, `ref` with `(object,
+    generation)`, `null`, or `container` (a dictionary or array) with its bytes.
+    Kind None when nothing there can be read."""
+    unread = (None, None, -1)
     if data.startswith(b"<<", i) or data[i:i + 1] == b"[":
-        return None, _pdf_skip_container(data, i)
+        j = _pdf_skip_container(data, i)
+        return ("container", data[i:j], j) if j > 0 else unread
     if data[i:i + 1] == b"(":
         raw, j = _pdf_literal(data, i)
-        return (_pdf_text(raw) if raw is not None else None), j
+        return ("string", _pdf_text(raw), j) if raw is not None else unread
     if data[i:i + 1] == b"<":
         j = data.find(b">", i)
         if j < 0:
-            return None, -1
+            return unread
         hexd = re.sub(rb"[^0-9A-Fa-f]", b"", data[i + 1:j])
-        return _pdf_text(bytes.fromhex((hexd + b"0" * (len(hexd) % 2)).decode())), j + 1
+        return ("string", _pdf_text(bytes.fromhex(
+            (hexd + b"0" * (len(hexd) % 2)).decode())), j + 1)
     if data[i:i + 1] == b"/":
-        return None, _pdf_name(data, i)[1]
+        name, j = _pdf_name(data, i)
+        return "name", _pdf_text(name), j
+    m = _PDF_REF_RX.match(data, i)
+    if m:
+        return "ref", (int(m.group(1)), int(m.group(2))), m.end()
     m = _PDF_TOKEN_RX.match(data, i)
-    return None, (m.end() if m else -1)
+    if not m:
+        return unread
+    if m.group(0) == b"null":
+        return "null", None, m.end()
+    return "token", m.group(0).decode("latin-1"), m.end()
 
 
-def _pdf_dict(data: bytes) -> dict[bytes, str | None] | None:
-    """The top-level keys of the first dictionary in `data`, each with its
-    text if it is a string; None when no dictionary parses whole."""
-    i = data.find(b"<<")
-    if i < 0:
-        return None
+def _pdf_dict(data: bytes, i: int) -> tuple[list | None, int]:
+    """Every `(key, kind, value)` of the dictionary opening at `i`, a key given
+    twice kept twice, and the index after it; `(None, -1)` when no dictionary
+    opens there or it does not parse whole."""
+    if not data.startswith(b"<<", i):
+        return None, -1
     i += 2
-    out: dict[bytes, str | None] = {}
+    out: list[tuple[bytes, str, object]] = []
     while True:
         i = _pdf_skip_ws(data, i)
-        if i >= len(data):
-            return None
         if data.startswith(b">>", i):
-            return out
+            return out, i + 2
         if data[i:i + 1] != b"/" or len(out) >= _FIELDS_PER_SET_CAP:
-            return None
+            return None, -1
         key, i = _pdf_name(data, i)
-        i = _pdf_skip_ws(data, i)
-        if i >= len(data):
-            return None
-        value, i = _pdf_value(data, i)
-        if i < 0:
-            return None
-        out[key] = value
+        kind, value, i = _pdf_value(data, _pdf_skip_ws(data, i))
+        if kind is None:
+            return None, -1
+        out.append((key, kind, value))
 
 
-def _pdf_stream_at(fh, size: int, off: int, budget: dict) -> tuple[bytes | None, bytes | None]:
-    """`(dictionary bytes, inflated stream)` for the stream object whose
-    dictionary holds byte `off`. The stream is None when it is not plain
-    FlateDecode, does not inflate, inflates past `META_SEGMENT_CAP`, or the
-    file's inflation budget is spent; the dictionary is None when the object
-    cannot be found around `off`."""
-    start = max(0, off - 4096)
+def _pdf_value_in(data: bytes, budget: dict, floor: int = 64) -> tuple[str | None, object]:
+    """The kind and value `data` starts with, charged for. A dictionary comes
+    back as kind `dict` with its entries, or as None when it does not parse
+    whole."""
+    i = _pdf_skip_ws(data, 0)
+    kind, value, end = _pdf_value(data, i)
+    if kind == "container" and data.startswith(b"<<", i):
+        value, _end = _pdf_dict(data, i)
+        kind = "dict" if value is not None else None
+    _pdf_work(budget, end if end > 0 else len(data), floor)
+    return kind, value
+
+
+def _pdf_value_at(fh, off: int, budget: dict) -> tuple[str | None, object]:
+    """`_pdf_value_in` for a place in the file, at most `_PDF_OBJ_READ` on."""
+    fh.seek(off)
+    return _pdf_value_in(fh.read(_PDF_OBJ_READ), budget, 512)
+
+
+def _pdf_object_of(fh, off: int) -> int | None:
+    """Where the object holding the byte at `off` starts (after its `obj`)."""
+    start = max(0, off - _PDF_LOOK_BACK)
     fh.seek(start)
-    buf = fh.read(off - start + _PDF_OBJ_READ)
-    rel = off - start
-    head = buf.rfind(b"obj", 0, rel)
-    m = _PDF_STREAM_RX.search(buf, rel)
-    if head < 0 or m is None:
-        return None, None
-    d = buf[head + 3:m.start() + 2]
-    if (not _PDF_FLATE_RX.search(d) or b"/DecodeParms" in d
-            or b"/Predictor" in d or budget["inflate"] <= 0):
-        return d, None
+    at = None
+    for m in _PDF_OBJ_RX.finditer(fh.read(off - start)):
+        at = start + m.end()
+    return at
+
+
+def _pdf_stream(fh, at: int, budget: dict) -> tuple[dict | None, bytes | None, int]:
+    """`(dictionary, data, the dictionary's end)` of the stream object at `at`. The
+    dictionary is None when none parses there; the data is None when there is no
+    stream, or it is neither plain nor plain FlateDecode, does not inflate, goes
+    past `META_SEGMENT_CAP`, or the file's stream budget is spent. Every attempt
+    is charged to that budget, a failed one included."""
+    fh.seek(at)
+    buf = fh.read(_PDF_OBJ_READ)
+    i = _pdf_skip_ws(buf, 0)
+    entries, end = _pdf_dict(buf, i)
+    _pdf_work(budget, end if end > 0 else len(buf))
+    if entries is None:
+        return None, None, -1
+    stop = at + end
+    d = {key: (kind, value) for key, kind, value in entries if kind != "null"}
+    m = _PDF_STREAM_RX.match(buf, _pdf_skip_ws(buf, end))
+    if m is None or budget["inflate"] <= 0:
+        return d, None, stop
+    fh.seek(at + m.end())
+    kind, value = d.get(b"Filter", (None, None))
+    if kind is None:
+        raw = fh.read(META_SEGMENT_CAP + 16)
+        n = raw.find(b"endstream")
+        budget["inflate"] -= n if n >= 0 else len(raw)
+        return d, (raw[:n] if n >= 0 else None), stop
+    filters = [value] if kind == "name" else [
+        _pdf_unescape(x).decode("latin-1")
+        for x in re.findall(rb"/([^\x00\t\n\f\r ()<>\[\]{}/%]+)", value)
+    ] if kind == "container" else []
+    if filters not in (["FlateDecode"], ["Fl"]) or b"DecodeParms" in d or b"DP" in d:
+        return d, None, stop
+    return d, _pdf_inflate(fh, budget), stop
+
+
+def _pdf_inflate(fh, budget: dict) -> bytes | None:
+    """The zlib stream at the file's position, or None; see `_pdf_stream`."""
     z = zlib.decompressobj()
     out = bytearray()
-    fh.seek(start + m.end())
+    limit = min(META_SEGMENT_CAP, budget["inflate"])
     tail = b""
-    while not z.eof:
-        chunk = tail or fh.read(64 * 1024)
-        if not chunk:
-            return d, None
-        room = min(META_SEGMENT_CAP, budget["inflate"]) + 1 - len(out)
-        try:
-            piece = z.decompress(chunk, room)
-        except zlib.error:
-            return d, None
-        out += piece
-        if len(out) > min(META_SEGMENT_CAP, budget["inflate"]):
-            budget["inflate"] = 0
-            return d, None
-        tail = z.unconsumed_tail
-        if tail and not piece:
-            return d, None
-    budget["inflate"] -= len(out)
-    return d, bytes(out)
+    taken = 0
+    try:
+        while not z.eof:
+            chunk = tail or fh.read(64 * 1024)
+            if not chunk:
+                return None
+            taken += len(chunk)
+            out += z.decompress(chunk, limit + 1 - len(out))
+            tail = z.unconsumed_tail
+            taken -= len(tail) + len(z.unused_data)
+            if len(out) > limit:
+                return None
+    except zlib.error:
+        taken = limit                 # what it made before it failed is not told
+        return None
+    finally:
+        budget["inflate"] -= max(taken, len(out))
+    return bytes(out)
 
 
-def _pdf_find_object(fh, size: int, num: int, gen: int, objstms: list,
-                     budget: dict) -> bytes | None:
-    """The bytes of object `num gen` (from its `obj` keyword on, at most
-    `_PDF_OBJ_READ`): the last top-level definition, else the last one in an
-    object stream. None when neither is found or readable."""
-    rx = re.compile(rb"(?<![0-9])%d\s+%d\s+obj(?![A-Za-z0-9])" % (num, gen))
-    at = -1
-    for base, buf, limit in _pdf_windows(fh, size):
-        for m in rx.finditer(buf):
-            if m.start() >= limit:
+def _pdf_defined(fh, size: int, wanted: set) -> dict[tuple[int, int], list[int]]:
+    """Where each `(object, generation)` of `wanted` is defined at the top
+    level: EVERY definition, since a save that only adds to a PDF leaves the old
+    ones in the file."""
+    at: dict[tuple[int, int], list[int]] = {}
+    if wanted:
+        for base, buf, limit in _pdf_windows(fh, size):
+            for m in _PDF_OBJ_RX.finditer(buf):
+                if m.start() >= limit:
+                    break
+                ref = (int(m.group(1)), int(m.group(2)))
+                if ref in wanted:
+                    at.setdefault(ref, []).append(base + m.end())
+    return at
+
+
+def _pdf_packed(fh, streams: list[int], wanted: set, budget: dict,
+                refs_out: set | None = None) -> tuple[dict, bool]:
+    """`({(object, 0): [(kind, value)]}, all read)` for the copies of `wanted`
+    that sit in the object streams at `streams`. `refs_out` collects every
+    `/Metadata` reference met inside them."""
+    got: dict[tuple[int, int], list] = {}
+    whole = True
+    for at in streams:
+        d, data, _stop = _pdf_stream(fh, at, budget)
+        first, count = ((d or {}).get(k, ("", ""))[1] for k in (b"First", b"N"))
+        if data is None or d.get(b"Type") != ("name", "ObjStm") \
+                or not str(first).isdigit() or not str(count).isdigit():
+            whole = False
+            continue
+        if refs_out is not None:
+            for m in _PDF_MARK_RX.finditer(data):
+                if (m.group(1) or _pdf_unescape(m.group(2))) == b"Metadata":
+                    kind, value = _pdf_value_in(
+                        data[m.end():m.end() + 64], budget)
+                    if kind == "ref":
+                        refs_out.add(value)
+        _pdf_work(budget, min(int(first), len(data)))
+        seen = set()
+        for k, m in enumerate(_PDF_PAIR_RX.finditer(data, 0, int(first))):
+            if k >= int(count):
                 break
-            at = base + m.end()
-    if at >= 0:
-        fh.seek(at)
-        return fh.read(_PDF_OBJ_READ)
-    hit = None
-    for off in objstms:
-        d, data = _pdf_stream_at(fh, size, off, budget)
-        if d is None or data is None:
-            continue
-        n_m = re.search(rb"/N\s+(\d{1,7})", d)
-        f_m = re.search(rb"/First\s+(\d{1,9})", d)
-        if not n_m or not f_m:
-            continue
-        first = int(f_m.group(1))
-        nums = [int(x) for x in re.findall(rb"\d+", data[:first])][:2 * int(n_m.group(1))]
-        it = iter(nums)
-        pairs = list(zip(it, it))          # (object number, offset)
-        for k, (obj, rel) in enumerate(pairs):
-            if obj == num:
-                end = first + pairs[k + 1][1] if k + 1 < len(pairs) else len(data)
-                hit = data[first + rel:end]
-    return hit
+            ref = (int(m.group(1)[-10:]), 0)
+            where = int(first) + int(m.group(2)[-10:])
+            if ref in wanted and where not in seen:
+                seen.add(where)
+                got.setdefault(ref, []).append(_pdf_value_in(
+                    data[where:where + _PDF_OBJ_READ], budget))
+    return got, whole
+
+
+def _pdf_info(copies: list, values: dict, unread: list[str], budget: dict,
+              texts: list, found: list, fields: list) -> None:
+    """The `pdf-info` set: the union of every copy of the Info dictionary in the
+    file, each value a string, or a reference `values` holds the targets of."""
+    label = "PDF Info dictionary"
+    if len(copies) > 1:
+        label += (f" ({len(copies)} copies: an edit saved onto the end of a PDF "
+                  "leaves the old one in it, so write the file out whole)")
+    keys: list[str] = []
+    lines: list[str] = []
+    for key, kind, value in (entry for copy in copies for entry in copy):
+        name = key.decode("latin-1")
+        gated = name == "Author" or name not in _PDF_STANDARD_KEYS
+        targets = values.get(value, [(None, None)]) if kind == "ref" else [(kind, value)]
+        for kind, value in targets:
+            if kind == "null":
+                continue
+            if kind not in ("string", "name", "token"):
+                # Something is there and it was not read: a gated key gates as
+                # itself, and any other says `unknown` rather than nothing.
+                keys.append(token_field("pdf-info", key) if gated
+                            else "pdf-info:unknown")
+                continue
+            # An empty string carries nothing, as an empty Office field.
+            if not value.strip():
+                continue
+            if gated:
+                keys.append(token_field("pdf-info", key))
+            # A well-formed PDF date is digits by the format, and its 14-digit
+            # run passes the card checksum often enough to be noise (measured on
+            # the estate's PDFs), so it is not scanned. Anything else in a date
+            # key is.
+            if not (name in ("CreationDate", "ModDate")
+                    and _PDF_DATE_RX.match(value.strip())):
+                lines.append(f"{name}: {value}")
+    if lines and not _doc_text(label, "\n".join(dict.fromkeys(lines)), budget, texts):
+        unread.append("more text than the reader's cap")
+    if unread:
+        keys.append("pdf-info:unknown")
+        label += "; " + "; ".join(unread[:5])
+        if len(unread) > 5:
+            label += f"; and {len(unread) - 5} more"
+    if keys:
+        found.append(("pdf-info", label))
+        fields.append(("pdf-info", label, sorted(set(keys))))
 
 
 def _pdf_metadata(fh, size: int, texts: list, found: list, fields: list) -> None:
-    info_ref = None
-    encrypted = False
-    objstms: list[int] = []
-    packets: list[int] = []
-    xml_streams: list[int] = []
-    over = []
+    budget = {"inflate": _PDF_INFLATE_BUDGET, "text": _DOC_TEXT_BUDGET,
+              "work": _PDF_WORK_BUDGET}
+    try:
+        _pdf_walk(fh, size, budget, texts, found, fields)
+    except _PastWorkCap:
+        found.append(("unknown", "PDF takes more work to read than the reader's "
+                                 "cap: not all of it was read"))
+
+
+def _pdf_walk(fh, size: int, budget: dict, texts: list, found: list,
+              fields: list) -> None:
+    marks: dict[bytes, list[tuple[int, int]]] = {name: [] for name in _PDF_MARK_CAPS}
+    packets: list[tuple[int, bool]] = []
+    over = False
     for base, buf, limit in _pdf_windows(fh, size):
-        for m in _PDF_INFO_REF_RX.finditer(buf):
-            if m.start() < limit:
-                info_ref = (int(m.group(1)), int(m.group(2)))
-        encrypted = encrypted or any(m.start() < limit
-                                     for m in _PDF_ENCRYPT_RX.finditer(buf))
-        for rx, into, cap in ((_PDF_OBJSTM_RX, objstms, _PDF_MAX_OBJSTM),
-                              (_PDF_XPACKET_RX, packets, _PDF_MAX_PACKETS),
-                              (_PDF_XMLSTREAM_RX, xml_streams, _PDF_MAX_PACKETS)):
-            for m in rx.finditer(buf):
-                if m.start() >= limit:
-                    break
-                if len(into) >= cap:
-                    over.append(rx)
-                    break
-                into.append(base + m.start())
-    if encrypted:
-        found.append(("unknown", "PDF is encrypted: its metadata strings cannot be read"))
-        return
+        for m in _PDF_MARK_RX.finditer(buf):
+            if m.start() >= limit:
+                break
+            name = m.group(1) or _pdf_unescape(m.group(2))
+            if name in marks:
+                if len(marks[name]) < _PDF_MARK_CAPS[name]:
+                    marks[name].append((base + m.start(), base + m.end()))
+                else:
+                    over = True
+        for m in _PDF_XPACKET_RX.finditer(buf):
+            if m.start() >= limit:
+                break
+            if len(packets) < _PDF_MAX_PACKETS:
+                packets.append((base + m.start(), m.group(1) is not None))
+            else:
+                over = True
+    for _start, end in marks[b"Encrypt"]:
+        kind, _value = _pdf_value_at(fh, end, budget)
+        if kind in ("ref", "dict"):
+            found.append(("unknown", "PDF is encrypted: its metadata strings cannot "
+                                     "be read"))
+            return
+        if kind is None:
+            found.append(("unknown", "PDF holds an /Encrypt value that cannot be read"))
     if over:
         found.append(("unknown", "PDF holds more object or metadata streams than the "
                                  "reader's caps: not all were read"))
-    budget = {"inflate": _PDF_INFLATE_BUDGET}
-    if info_ref is not None:
-        label = "PDF Info dictionary"
-        obj = _pdf_find_object(fh, size, *info_ref, objstms, budget)
-        info = _pdf_dict(obj) if obj is not None else None
-        if info is None:
-            found.append(("pdf-info", label))
-            fields.append(("pdf-info", label, ["pdf-info:unknown"]))
+
+    # The Info dictionary. Every trailer's reference and every copy of what it
+    # names are read, not the newest: an author removed by an edit saved onto the
+    # end of the file is still in the file (160/1600 DR2). A direct dictionary is
+    # read where it stands; any other value after the name is not a trailer's (an
+    # output intent's /Info is a string).
+    copies: list[list] = []
+    unread: list[str] = []
+    info_refs: set = set()
+    for _start, end in marks[b"Info"]:
+        kind, value = _pdf_value_at(fh, end, budget)
+        if kind == "ref":
+            info_refs.add(value)
+        elif kind == "dict":
+            copies.append(value)
+        elif kind is None:
+            unread.append("an /Info value that cannot be read")
+    meta_refs = {value for _start, end in marks[b"Metadata"]
+                 for kind, value in [_pdf_value_at(fh, end, budget)] if kind == "ref"}
+    streams: dict[int, None] = {}            # one entry a stream, however many marks
+    packed_whole = True
+    for start, _end in marks[b"ObjStm"]:
+        at = _pdf_object_of(fh, start)
+        if at is None:
+            packed_whole = False
         else:
-            keys, lines = [], []
-            for key, value in info.items():
-                name = key.decode("latin-1")
-                # An empty string carries nothing, as an empty Office field;
-                # a value that is not a string (a reference, a number, a
-                # dictionary) is unread, so it gates.
-                gated = name == "Author" or name not in _PDF_STANDARD_KEYS
-                if gated and (value is None or value.strip()):
-                    keys.append(token_field("pdf-info", key))
-                # A well-formed PDF date is digits by the format, and its
-                # 14-digit run passes the card checksum often enough to be
-                # noise (measured on the estate's PDFs), so it is not scanned.
-                # Anything else in a date key is.
-                if value and value.strip() and not (
-                        name in ("CreationDate", "ModDate")
-                        and _PDF_DATE_RX.match(value.strip())):
-                    lines.append(f"{name}: {value}")
-            if keys:
-                found.append(("pdf-info", label))
-                fields.append(("pdf-info", label, sorted(set(keys))))
-            if lines:
-                texts.append((label, "\n".join(lines)))
-    for off in packets:
+            streams[at] = None
+    packed, whole = _pdf_packed(fh, list(streams), info_refs, budget, meta_refs)
+    defined = _pdf_defined(fh, size, info_refs | meta_refs)
+    for ref in sorted(info_refs):
+        seen = packed.get(ref, []) + [_pdf_value_at(fh, at, budget)
+                                      for at in defined.get(ref, [])]
+        if not seen:
+            unread.append(f"object {ref[0]} {ref[1]} is not in the file")
+        for kind, value in seen:
+            if kind == "dict":
+                copies.append(value)
+            elif kind != "null":             # a freed object is written null
+                unread.append(f"object {ref[0]} {ref[1]} is not a dictionary")
+    if info_refs and not (whole and packed_whole):
+        unread.append("an object stream that cannot be read may hold another copy")
+    copies = [list(c) for c in dict.fromkeys(tuple(c) for c in copies)]
+    wanted = {value for copy in copies for _key, kind, value in copy if kind == "ref"}
+    values: dict = {}
+    if wanted:
+        values, _whole = _pdf_packed(fh, list(streams), wanted, budget)
+        for ref, places in _pdf_defined(fh, size, wanted).items():
+            values.setdefault(ref, []).extend(
+                _pdf_value_at(fh, at, budget) for at in places)
+    _pdf_info(copies, values, list(dict.fromkeys(unread)), budget, texts, found, fields)
+
+    def note(label: str, packet: bytes | None) -> None:
+        if packet is not None and not _doc_text(
+                label, packet.decode("utf-8", errors="replace"), budget, texts):
+            packet = None
+        _note_xmp(label, packet, found, fields)
+
+    done = 0                     # a start inside a packet already read is its text
+    for off, wide in packets:
+        if off < done:
+            continue
         fh.seek(off)
-        buf = fh.read(META_SEGMENT_CAP)
+        buf = b"" if wide else fh.read(META_SEGMENT_CAP)
         end = buf.find(b"<?xpacket end")
         close = buf.find(b"?>", end) if end >= 0 else -1
-        label = "PDF XMP packet"
-        packet = buf[:close + 2] if close >= 0 else None
-        _note_xmp(label, packet, found, fields)
-        if packet is not None:
-            texts.append((label, packet.decode("utf-8", errors="replace")))
-    for off in xml_streams:
-        d, data = _pdf_stream_at(fh, size, off, budget)
-        if d is None or b"/Filter" not in d or not re.search(rb"/Type\s*/Metadata", d):
-            continue                   # not a metadata stream, or uncompressed
-        label = "PDF XMP metadata stream"  # (an uncompressed one is a packet above)
-        _note_xmp(label, data, found, fields)
-        if data is not None:
-            texts.append((label, data.decode("utf-8", errors="replace")))
+        if close >= 0:
+            done = off + close + 2
+        note("PDF XMP packet", buf[:close + 2] if close >= 0 else None)
+    label = "PDF XMP metadata stream"
+    xml: dict[int, int] = {}      # the object, and the mark that led to it
+    for start, _end in marks[b"XML"]:
+        at = _pdf_object_of(fh, start)
+        if at is None:
+            note(label, None)
+        else:
+            xml[at] = start
+    for ref in sorted(meta_refs):
+        if ref not in defined:
+            note("PDF /Metadata reference to nothing in the file", None)
+        for at in defined.get(ref, []):
+            if _pdf_value_at(fh, at, budget)[0] != "null":
+                xml[at] = -1
+    for at, mark in xml.items():
+        d, data, stop = _pdf_stream(fh, at, budget)
+        if 0 <= mark < stop and d.get(b"Subtype") != ("name", "XML"):
+            continue                         # the name is some other key's value
+        if data is not None and b"Filter" not in d and any(
+                stop <= p < stop + len(data) for p, _w in packets):
+            continue                         # uncompressed, and read as a packet above
+        note(label, data)
 
 
 def inspect_media(fh) -> tuple[str | None, list[tuple[str, str]], list[tuple[str, str]]]:
@@ -3091,9 +3395,9 @@ def inspect_media_fields(fh) -> tuple[str | None, list, list, list]:
     [])` for anything else, a zip that is not an Office file included. Text segments are
     `(label, decoded text)` to be scanned; metadata found is `(set, label)`
     for every segment, text or opaque, with `set` a key of `METADATA_SETS`.
-    Every read is bounded (`META_SEGMENT_CAP`, or the format's own 64 KiB
-    segment limit for JPEG), so peak memory is independent of the file's
-    size. `fields` is `(set, label, keys)` per segment of a set whose fields are
+    Every read is bounded (`META_SEGMENT_CAP`, the format's own 64 KiB segment
+    limit for JPEG, or the document reader's caps, its zip directory's
+    included), so peak memory is independent of the file's size. `fields` is `(set, label, keys)` per segment of a set whose fields are
     read (Exif, GPS, IPTC, XMP, PNG text and the document sets, 020/450 and
     115/390), `keys` like `exif:Model`."""
     fh.seek(0, os.SEEK_END)
@@ -3109,7 +3413,8 @@ def inspect_media_fields(fh) -> tuple[str | None, list, list, list]:
         fmt, walker = "jpeg", _jpeg_metadata
     elif head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         fmt, walker = "webp", _webp_metadata
-    elif head.startswith(b"PK\x03\x04") or b"%PDF-" in head:
+    elif b"%PDF-" in head or head.startswith(b"PK\x03\x04") or (
+            b"PK\x03\x04" in head and _zip_ends(fh, size)):
         # 115/390. A document reader that raises fails CLOSED: what it could
         # not read is `unknown`, never clean.
         fmt = "pdf" if b"%PDF-" in head and not head.startswith(b"PK") else "zip"
@@ -3161,7 +3466,8 @@ def metadata_sets(found: list[tuple[str, str]]) -> dict[str, list[str]]:
 def check_binary(path: Path, rel: str, entry: BinaryEntry | None,
                  local_terms: list[tuple[str, "re.Pattern[str]"]],
                  disabled: frozenset[str], tally: Tally | None,
-                 by_digest: dict[str, str] | None = None) -> list[Finding]:
+                 by_digest: dict[str, str] | None = None,
+                 opened: bool = False) -> list[Finding]:
     """The G3 gate for ONE tracked binary: its text metadata scanned, each
     metadata set it carries and its unread body each blocking unless `entry`
     — a reasoned `.leakscanbinaries` file line whose digest matches these
@@ -3169,10 +3475,10 @@ def check_binary(path: Path, rel: str, entry: BinaryEntry | None,
     line naming a set these bytes lack is stale. `by_digest` (digest prefix
     → listed path) lets an unlisted file say "same bytes as the entry for
     <old path>", the rename case. An unreadable file blocks rather than
-    passing."""
+    passing. `opened` says the line scan already counted this file."""
     findings: list[Finding] = []
     if tally is not None:
-        tally.files_opened += 1
+        tally.files_opened += not opened
         tally.binaries_checked += 1
 
     def gate(rule: str, excerpt: str) -> None:
@@ -3514,15 +3820,18 @@ def scan_paths(paths: list[Path], root: Path,
         # G2: the path is scanned whatever the contents turn out to be — a
         # binary's NAME is readable even when its body is not.
         findings.extend(scan_path_name(rel, local_terms, disabled, tally))
-        if not _looks_binary_file(p):
+        binary, text = _gated_and_text(p)
+        if text:
             findings.extend(_scan_file(p, rel, local_terms, disabled, tally))
-        elif tracked is not None and rel not in tracked:
+        if not binary:
+            continue
+        if tracked is not None and rel not in tracked:
             if tally is not None:
                 tally.binaries_untracked += 1
         else:
             gated.add(rel)
             findings.extend(check_binary(p, rel, manifest.get(rel), local_terms,
-                                         disabled, tally, by_digest))
+                                         disabled, tally, by_digest, opened=text))
     # An entry this walk could have reached but did not gate accepts nothing.
     for entry in manifest.values():
         if entry.path in gated or not _under_any(root / entry.path, paths):
@@ -3725,6 +4034,22 @@ def _staged_manifest(root: Path, dest: Path) -> dict[str, BinaryEntry]:
     return load_binary_manifest(root, dest)
 
 
+def _staged_pdfs(paths: list[str]) -> set[str]:
+    """Those of `paths` whose staged copy holds a PDF header anywhere: the ones to
+    look at, since git calls a PDF with no early NUL text. One `git grep` over the
+    index a few hundred paths at a time, not a read of every staged blob."""
+    got: set[str] = set()
+    for i in range(0, len(paths), 500):
+        r = subprocess.run(
+            ["git", "grep", "--cached", "--full-name", "-z", "-l", "-a", "-F",
+             "-e", "%PDF-", "--", *(f":(top,literal){p}" for p in paths[i:i + 500])],
+            capture_output=True)
+        if r.returncode > 1:             # 1 is "no match"; past it, git failed
+            raise subprocess.CalledProcessError(r.returncode, "git grep", stderr=r.stderr)
+        got.update(report.nul_paths(r.stdout))
+    return got
+
+
 def _staged_blob(path: str, dest: Path) -> None:
     """Write the INDEX copy of `path` (what the commit will hold, not the
     working tree's) to `dest`, streamed by git rather than held in memory."""
@@ -3779,7 +4104,8 @@ def _where(f: Finding) -> str:
     # sequence (160/760 QP9).
     path = report.safe_text(f.path)
     if f.where:
-        return f"{path} ({f.where}" + (f", line {f.line})" if f.line else ")")
+        return f"{path} ({report.safe_text(f.where)}" + (
+            f", line {f.line})" if f.line else ")")
     if f.line:
         return f"{path}:{f.line}"
     return f"{path} (in the path name)"
@@ -3800,7 +4126,7 @@ def render_provenance(warns: list[Finding]) -> list[str]:
              "allowed them or when — WARNING ONLY:"]
     for f in warns[:PROVENANCE_LIST_CAP]:
         lines.append(report.with_id(
-            f"  {BINARY_MANIFEST}:{f.line}  [warn] {f.rule} → {f.excerpt}",
+            f"  {BINARY_MANIFEST}:{f.line}  [warn] {f.rule} → {report.safe_text(f.excerpt)}",
             "leakscan", f.rule))
     if n > PROVENANCE_LIST_CAP:
         lines.append(f"  …and {n - PROVENANCE_LIST_CAP} more, counted but not listed.")
@@ -3825,7 +4151,7 @@ def render_short_digests(warns: list[Finding]) -> list[str]:
              "nothing and its file blocks:"]
     for f in warns[:PROVENANCE_LIST_CAP]:
         lines.append(report.with_id(
-            f"  {BINARY_MANIFEST}:{f.line}  [warn] {f.rule} → {f.excerpt}",
+            f"  {BINARY_MANIFEST}:{f.line}  [warn] {f.rule} → {report.safe_text(f.excerpt)}",
             "leakscan", f.rule))
     if n > PROVENANCE_LIST_CAP:
         lines.append(f"  …and {n - PROVENANCE_LIST_CAP} more, counted but not listed.")
@@ -3860,7 +4186,7 @@ def render_advisory(advisory: list[Finding], over_cap: int = 0) -> list[str]:
              "   rather than dropped."]
     for f in sorted(advisory, key=lambda x: (x.path, x.line, x.rule)):
         lines.append(report.with_id(
-            f"     {_where(f)}  [advisory/{f.kind}] {f.rule} → {f.excerpt}",
+            f"     {_where(f)}  [advisory/{f.kind}] {f.rule} → {report.safe_text(f.excerpt)}",
             "leakscan", f.rule))
     if over_cap:
         lines.append(report.over_cap_line(over_cap, MAX_MATERIALIZED_FINDINGS,
@@ -3916,7 +4242,7 @@ def render_human(findings: list[Finding], warning: str | None,
                                       tail=" — commit blocked.\n"))
     for f in sorted(findings, key=lambda x: (x.path, x.line)):
         lines.append(report.with_id(
-            f"  {_where(f)}  [{f.severity}/{f.kind}] {f.rule} → {f.excerpt}",
+            f"  {_where(f)}  [{f.severity}/{f.kind}] {f.rule} → {report.safe_text(f.excerpt)}",
             "leakscan", f.rule))
     if over_cap:
         lines.append(report.over_cap_line(over_cap, MAX_MATERIALIZED_FINDINGS))
@@ -3936,7 +4262,8 @@ def render_human(findings: list[Finding], warning: str | None,
         lines.append("  reason — `leakscan --binary-entries` prints the lines, hash-bound, so a")
         lines.append("  changed file blocks again. Metadata: strip every set and field you do not")
         lines.append("  need; keep one only on its own '<digest>:<set>' or '<digest>:<set>:<Field>'")
-        lines.append("  line, reasoned with that need.")
+        lines.append("  line, reasoned with that need. Write a PDF out whole once it is clean: an")
+        lines.append("  edit saved onto its end leaves the old copy, and its author, in the file.")
         lines.append("  A stale entry: delete or re-path it.")
     lines.extend(render_advisory(advisory, advisory_over))
     return "\n".join(lines)
@@ -4009,7 +4336,7 @@ def _main(argv: list[str] | None = None) -> int:
         for line in lines:
             print(line)
         for note in notes:
-            print(f"leakscan: {note}", file=sys.stderr)
+            print(f"leakscan: {report.safe_text(note)}", file=sys.stderr)
         print(f"leakscan: {len(lines)} entr{'y' if len(lines) == 1 else 'ies'} to review. "
               f"Append to {BINARY_MANIFEST} with a reason — a '# reason' comment above "
               "the stanza or on the line — saying what each file is and that you looked, "
@@ -4131,9 +4458,13 @@ def _main(argv: list[str] | None = None) -> int:
                                      f"git cat-file failed for {BINARY_MANIFEST}: {e}")
             tally.provenance_warnings.extend(provenance_gaps(manifest))
             by_digest = _digest_index(manifest)
+            try:
+                pdfs = _staged_pdfs([p for p in ordered if p not in binary])
+            except (OSError, subprocess.CalledProcessError) as e:
+                return report.broken("leakscan", f"cannot look for staged PDFs: {e}")
             for path in ordered:
                 ignored = _ignored(path, globs)
-                if ignored and path not in binary:
+                if ignored and path not in binary and path not in pdfs:
                     tally.files_by_glob += 1
                     continue
                 if not ignored:
@@ -4149,27 +4480,29 @@ def _main(argv: list[str] | None = None) -> int:
                         tally.lines_read += len(staged[path])
                         findings.extend(scan_lines(path, staged[path], local_terms,
                                                      disabled, tally))
-                if path not in binary:
+                if path not in binary and path not in pdfs:
                     continue
                 try:
                     _staged_blob(path, blob)
                 except subprocess.CalledProcessError as e:
                     return report.broken("leakscan",
                                          f"git cat-file failed for {path}: {e}")
-                if ignored and not _looks_binary_file(blob):
+                gated, text = _gated_and_text(blob)
+                if ignored and not gated:
                     # G3 runs before the ignore file for a BINARY (GM9); a file
                     # git calls binary that is really text is only text, and
                     # the glob still skips it.
                     tally.files_by_glob += 1
                     continue
-                if _looks_binary_file(blob):
-                    findings.extend(check_binary(blob, path, manifest.get(path),
-                                                 local_terms, disabled, tally, by_digest))
-                else:
+                if text and path in binary and not ignored:
                     # git calls it binary (a `binary`/`-diff` attribute) but the
                     # bytes are text: the diff showed no lines, so read the
                     # whole staged copy rather than let the attribute hide it.
                     findings.extend(_scan_file(blob, path, local_terms, disabled, tally))
+                if gated:
+                    findings.extend(check_binary(
+                        blob, path, manifest.get(path), local_terms, disabled, tally,
+                        by_digest, opened=text and not ignored))
         for path in in_removed:
             entry = manifest.get(path)
             if entry is not None:
