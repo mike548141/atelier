@@ -10,6 +10,8 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
   that user logs in, so it made a missed run start there and then. A missed run now waits for the next day's.
 - `COMMUNICATION.md` loses a paragraph of figures a session wrote to justify a check that was later removed. No
   rule changes. The figures are on `020/300`.
+- The rest of that passage, and every other mention of `plainscan` in the rules and the tools page, is gone too:
+  the tool was removed on 2026-09-18 and its history was still being read by every session. It is on `020/360`.
 - *Adopter action.* On Linux, run `ccarchive --install-schedule` again to replace the old timer.
 
 ### Added (2026-12-27 — `secretscan` weighs what a credential opens: impact, the second axis, `020/140` E6d)

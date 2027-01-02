@@ -50,3 +50,12 @@
       to report them to the vendor, and whether the device should also carry the
       full account meanwhile, which the floor's "the device carries the choice
       alone" forbids today.
+
+      **Measured again 2027-01-02, in the session that landed this item (queue run 79165f65, Opus 5.6).**
+      It put five questions in the device, each with its account written first. Read from its own transcript
+      afterwards: one account of the five is there. For the other four nothing was stored at all, not
+      even a summary. The principal: *"It stopped after question 1 of 6 as you so often do"*. So he answered
+      four questions, one of them an approval of about 264 repairs, from the box alone. The one that arrived
+      was the first thing in its turn; the four that did not came after other tool calls in the same turn.
+      One session's count, so a lead and not a cause. Until this is settled: a session checks its
+      transcript for the account before it treats an answer as informed.

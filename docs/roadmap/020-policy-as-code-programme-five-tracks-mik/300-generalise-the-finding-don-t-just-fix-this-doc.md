@@ -1,4 +1,4 @@
-- [ ] 🎯 **Generalise the finding, don't just fix this doc.** The census in (a)
+- [x] **Generalise the finding, don't just fix this doc.** The census in (a)
       should treat "the rule declares itself unenforced" as a *search key* —
       this one was sitting in plain sight in a clause that reads as honesty.
       🛑 **The cold pass RAN 2026-08-15 and returned FAIL — 1 MAJOR / 5 MODERATE /
@@ -56,6 +56,5 @@
       never should have been there in the first place"*. So the paragraph is out of
       `COMMUNICATION.md`, not corrected in it. The figures stand above, as history. It was written by
       a session on 2026-08-09 to justify a check that he had removed on 2026-09-18 (`020/360`).
-      **Put to him and not answered yet:** cutting the rest of that bullet, about 65 lines on the same
-      removed tool, to the three rules a session can use, its history moved word for word to
-      `020/360`.
+      The rest of that bullet, on the same removed tool, went the same day on his order (`020/360` has his
+      words and the text). Nothing is left on this item.

@@ -35,8 +35,7 @@ needs to fire, say it once, in its home, and point at it.
    doctrine text, or a skill if it is a procedure worth a checklist. Check first
    that the enforcement point can deliver the *remedy*, not only detect the
    fault: a `Stop` hook fires after the reply has streamed, so it can detect a
-   bad reply and cannot retract it (`COMMUNICATION.md`, the reply plane that was
-   unwired).
+   bad reply and cannot retract it (`020/360`).
 2. **Does it intercept automatically, or get invoked deliberately?**
    A hook fires unasked, which is its value and its risk (wrong moment, as
    above). A command and most skills wait to be reached for, but "reached

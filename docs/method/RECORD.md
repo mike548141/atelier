@@ -354,11 +354,10 @@ to answer** (the principal's ruling, 2026-08-17; the rule was earned on
 2026-08-15 and had reached no doctrine surface until this).
 
 The grounding is a guard approved with several reservations, of which the record
-kept four words of approval and no objection; it was live for six days before the
-failure they described arrived (`COMMUNICATION.md` § *The meta-rules that make it
-work* keeps the instance). The reservations were not reconstructed afterwards
-either — reconstructing them from memory is the same error one level down, and
-the record says so instead.
+kept four words of approval and no objection; it was live for six days before
+the failure they described arrived (`020/360` keeps the instance). The
+reservations were not reconstructed afterwards either — reconstructing them from
+memory is the same error one level down, and the record says so instead.
 
 Two things follow, and the second is the one that bites:
 

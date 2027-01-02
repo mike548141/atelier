@@ -2285,15 +2285,6 @@ whole file. Scoped to one detector,
 that detector only (`115/080`); a scope naming none of them exempts everything,
 as it always did.
 
-## `plainscan.py` — removed 2026-09-18
-
-Removed on the principal's ruling (2026-09-18): the reply hook
-(`tools/hooks/plain-reply.py`) was already unwired, and the repo-plane gate was
-warn-only in every child and printed ~6,050 findings on every commit — judged
-more dangerous as noise than beneficial as a guard. Both the engine and its
-tests are archived, not deleted, at git tag `archive/plainscan-2026-09-18`
-(retrieve with `git show archive/plainscan-2026-09-18:tools/plainscan.py`).
-
 ## `pathscan.py` — a repo path named in prose still resolves (warn-only)
 
 A file rename breaks every **named** path reference outside the diff that
