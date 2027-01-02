@@ -87,6 +87,33 @@
         He has made the pick, *"Top-up live checks only"*; what is missing is a drain he orders
         that includes it. It is not a question to ask again. The findings here are carried by
         `420/080`.
+      - ⏳ **Top-up briefed 2027-01-02 UTC, review NOT run; waiting on the principal's approval of
+        the review tier, which a drain he orders gives:**
+        [`2027-01-02-1508-cclimitwatch-live-checks-topup-cold.md`](../../reviews/2027-01-02-1508-cclimitwatch-live-checks-topup-cold.md),
+        finding prefix `LU`, laptop only, the reviewer's effort named as `high` and read back from
+        its transcript. It covers only the checks the first pass's own file names as not run: one
+        real probe, what the CLI prints when a limit refuses it, the relay's tool boundary, a
+        terminal closed mid-relay, what real stops and real peer messages show over the whole
+        record, `ListAgents` from the default config, and `/security-review`. `LW1` is not judged
+        again. Nothing in it starts the watcher for real or messages a session. Its reviewer says
+        whether the top-up is enough or a full re-run is owed. Its held-back sibling is user-local,
+        outside the repo, every worktree and every scratchpad. Written by headless Opus 5.6
+        brief-writer `57d201af`, started by a fleet health sweep (orchestrator session
+        c569bb71-4321-4a72-949f-63b12b8cb34e). Neither may run it, nor may any session the brief
+        bars.
+      - **Correction, 2027-01-02 UTC, brief-writer `57d201af`: the reason given above for the
+        top-up is only partly true.** The first pass was on the API credit lane, but it ran on this
+        laptop, in an ordinary worktree, with a working shell. Its ledger records live reads of the
+        real session logs, the session registry and the tool's own `status`. Most of what it left
+        out was barred by its brief, not by the lane. So he was told the pass could not read live
+        systems or run commands, and it did both.
+        - 🎯 **For the principal, when he next orders a drain** (the same question as on
+          `160/1780`): his pick, *"Top-up live checks only"*, stands and the brief is written to it.
+          Knowing this, does he still want it? **Keep it** (seven small checks and a judgement on
+          the first pass), **drop it** (the first verdict stands, with those checks recorded as not
+          run), or **a full re-run** (the record shows no reason for one). *Counsel, the
+          brief-writer's:* keep it. By the record, nobody had run this build's relay boundary
+          or its probe for real, and both can be checked without waking a session.
       - **Review bar:** ordered · 2027-01-02 · by c569bb71 · at 27d5a61d
         - Covers: the top-up of live checks on cclimitwatch
         - Ordered by the principal: *"Top-up live checks only"*
