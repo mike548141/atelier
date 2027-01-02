@@ -235,9 +235,7 @@ class KillRule(Home):
                 self.assertTrue(any(t.decode() in program for t in words), program)
 
     def test_nested_past_reading_is_said_not_passed_over(self):
-        text = "pkill x"
-        for _ in range(9):
-            text = "eval " + guardengine.commandwords.shlex.quote(text)
+        text = "echo $(" * 200 + "pkill x" + ")" * 200
         said = self.hook(self.payload(text))["systemMessage"]
         self.assertIn("BROKEN (a command nested too deep", said)
 

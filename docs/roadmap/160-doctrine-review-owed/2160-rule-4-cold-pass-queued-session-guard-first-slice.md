@@ -67,3 +67,25 @@
         recommendation on form only; it formed no finding).
         Routing: the fixes he picks become build items under `320/990` (the guard's intent item);
         `KN8` touches the live `modelguard`; switching the guard on stays his, after the re-check.
+      - 🔧 **Repairs, 2027-01-02** (queue run 94708ddd; the principal approved the plain repairs).
+        In `tools/sessionguard.py`, `guardengine.py`, `guardstate.py`, their tests and README section:
+        - `KN1` (a), (d), (e): repaired. The house's rules are judged before any of the guard's files
+          is opened, the refusal is held from then on, and every file is left to a second process
+          that is waited for and then ended. A named pipe in place of the log, the standing
+          approvals, the rules, the typed approval and the spare log, each alone or all together:
+          deny, in under 5 seconds. The README's wiring gives the hook 30 seconds, not 10.
+        - `KN1` (b): left as it was, a choice. A command the guard cannot read goes through, loudly.
+        - `KN2`, `KN3`, `KN9`, `KN10`, `KN11`, `KN13`, `KN14`: repaired. Of `KN9`, a hook that
+          prints the log at the close is not built: the docs now say so. Of `KN13`, an approval
+          still does not bind the working folder; `guardstate.py` says when that would matter.
+        - `KN4`, `KN5`: the rule's half repaired (searches followed through files, `echo`, `set --`
+          and `xargs`; the two exemptions narrowed; names read without case; escapes in a payload).
+          Words built as the command runs stay unseen, listed in the README and pinned in the tests.
+        - Deferred: what needs `tools/commandwords.py` and `tools/modelguard.py`, held for another
+          review. That is `KN1` (c) and its recursion on wrappers, the other half of `KN4` and
+          `KN5`, and `KN8`'s wrapped import. `KN8`'s Python 3.9 check and README text are done.
+        - `KN6`, `KN7`: the principal's, not built. The README's list of threats names the programs
+          left out. `KN12`: nothing to do.
+        - Newly refused, from a replay as text of 504,382 past shell calls: 18 commands, 16 of them
+          written by sessions building or reviewing this guard (a script that names its files), and
+          two kills fed from a search.
