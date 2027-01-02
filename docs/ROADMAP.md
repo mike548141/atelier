@@ -60,12 +60,12 @@ line, so they overlap Open and Claimed.
 | [Review quality is never traded for budget (Mike commissioned, 2026-10-04)](roadmap/430-review-quality-is-never-traded-for-budget-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
 | [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 0 | 0 |
-| [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 0 | 0 | 0 |
+| [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 2 | 0 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 269 | 0 | 115 | 26 |
+| **All sections** | 270 | 0 | 115 | 26 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -477,6 +477,7 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md)*
 
 - [ ] [Enforce the bar where a machine can: refuse a review pointer that…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/030-gate-pointers-that-lack-the-grounds.md)
+- [ ] [When the direction is clear, build and test first and review after;…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/100-build-without-waiting-when-the-direction-is-clear.md)
 
 ## Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)
 
