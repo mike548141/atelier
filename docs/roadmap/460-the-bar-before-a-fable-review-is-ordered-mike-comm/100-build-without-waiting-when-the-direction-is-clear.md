@@ -114,3 +114,9 @@
     then the rest. Suggested by the filing session, not his.
   - Doctrine that adds a rule, so its own review is owed once it lands. By the rule
     itself, writing it does not wait for that review.
+  - **The pass is `160/2360`.** The bar, asked of the four rules written on 2027-01-02:
+    - Commitment: when every session builds, and which model and effort it uses.
+    - Worst failure: a session calls an unclear direction clear and builds the wrong thing,
+      or puts harmful work live on weak advice.
+    - Why the floor misses it: no check reads meaning, and a wrongly clear build looks like
+      normal progress.

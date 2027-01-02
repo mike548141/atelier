@@ -1,4 +1,4 @@
-- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) **Hand-up: "use the latest version of the model" is doctrine for
+- [ ] **Hand-up: "use the latest version of the model" is doctrine for
       reviews only, and the principal means it for every seat.**
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing
@@ -39,3 +39,12 @@
       - A check that a config naming a full model id names the newest of its
         tier, at the start of a drain or a sweep.
       - His last sentence, on effort, is `1270`.
+
+      **Written, 2027-01-02** (queue run 94708ddd): one paragraph in
+      `docs/method/ECONOMICS.md` § *Match the model to the job*, straight
+      after his 2026-09-19 rule: within the tier a job needs, the latest
+      version, in every seat, unless a reason is stated. His words are
+      quoted once and no version is named. The check on a config that names
+      a full model id is not built.
+      **Left open for that check only.** It belongs in `ccfleet`, which a queued review
+      is about to read (`160/2250`).

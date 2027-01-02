@@ -5,6 +5,14 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Added (2027-01-02 — the latest version of the model in every seat, and advice on effort, `320/1280`, `320/1270`)
+- `ECONOMICS.md`: within the tier a job needs, every session, helper and config uses the latest version of the model,
+  or states its reason. Until now only reviews had that rule.
+- `ECONOMICS.md` § *Then the effort*: how to set how hard a model works. Pick the model first; start at the maker's
+  suggested level; go up where a miss is costly or silent, down only where the result is checked anyway; name the
+  level where the model is named. It is advice, and says it has not been measured on building work.
+- *Adopter action.* None.
+
 ### Fixed (2027-01-02 — `sessionguard`: a refusal once decided can no longer be undone, `160/2160`)
 Still switched off, and still under review: do not rely on it yet.
 - A stalled log, a stalled rules file, an error or the clock could each turn a refusal into "broken, let through". The
