@@ -4,8 +4,8 @@
 Every repo is a fresh `git init` under a scratch directory, and every subprocess
 runs with a scrubbed environment (no global or system git config, HOME inside
 the scratch, no inherited GIT_*), so nothing here reads or touches a real
-clone's config. ATELIER_TOOLS points at a fake directory holding an empty
-floor.py. Carried over from the first-built copy's selftest: every case but its
+clone's config. ATELIER_TOOLS points at a fake directory holding a floor.py
+that knows `--plane` and passes everything. Carried over from the first-built copy's selftest: every case but its
 negative control, which ran that copy's own pre-fix revision from its own
 history and has no equivalent here."""
 from __future__ import annotations
@@ -20,8 +20,10 @@ from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent / "deadhook.py"
 FAKE_EMAIL = "selftest" + chr(64) + "example.invalid"
-HOOK = "#!/bin/sh\n# the primary checkout's copy\nexit 0\n"
 FLOOR = ("pre-commit", "pre-merge-commit", "commit-msg")
+SHIPPED = {n: (TOOL.parent / f"{n}.sample").read_text(encoding="utf-8") for n in FLOOR}
+HOOK = SHIPPED["pre-commit"]
+NOT_OURS = "#!/bin/sh\n# another tool's hook; floor.py --plane hook is not run\nexit 0\n"
 
 
 class Fix:
@@ -42,13 +44,13 @@ class Fix:
                    ATELIER_TOOLS=str(self.tools))
         self.env = env
         self.tools.mkdir(parents=True)
-        (self.tools / "floor.py").write_text("")
+        (self.tools / "floor.py").write_text("# stands in for the floor: takes --plane, finds nothing\n")
         self.main.mkdir()
         self.git(self.main, "init", "-q", "-b", "main")
         hooks = self.main / ".githooks"
         hooks.mkdir()
         for name in FLOOR:
-            (hooks / name).write_text(HOOK)
+            (hooks / name).write_text(SHIPPED[name])
             (hooks / name).chmod(0o755)
         self.git(self.main, "add", ".githooks")
         self.git(self.main, "commit", "-q", "-m", "init")
@@ -137,7 +139,8 @@ class Worktrees(Base):
         mark = f.dir / "which-hook-ran"
         for tree, label in ((f.main, "PRIMARY-COPY"), (f.wt, "WORKTREE-EDIT")):
             p = tree / ".githooks" / "pre-commit"
-            p.write_text(f'#!/bin/sh\necho {label} > "{mark}"\nexit 0\n')
+            p.write_text(f'#!/bin/sh\necho {label} > "{mark}"\n'
+                         'python3 "$ATELIER_TOOLS/floor.py" --plane hook\n')
             p.chmod(0o755)
         (f.wt / "change.txt").write_text("x\n")
         f.git(f.wt, "add", "change.txt")
@@ -176,7 +179,7 @@ class Worktrees(Base):
         elsewhere = f.dir / "elsewhere"
         elsewhere.mkdir()
         for name in FLOOR:
-            (elsewhere / name).write_text(HOOK)
+            (elsewhere / name).write_text(SHIPPED[name])
             (elsewhere / name).chmod(0o755)
         f.git(f.main, "config", "core.hooksPath", str(elsewhere))
         rc, out, _ = f.status(f.wt)
@@ -234,7 +237,7 @@ class Verdicts(Base):
         f.git(f.main, "config", "--unset", "core.hooksPath")
         legacy = f.main / ".git" / "hooks"
         for name in FLOOR:
-            (legacy / name).write_text(HOOK)
+            (legacy / name).write_text(SHIPPED[name])
             (legacy / name).chmod(0o755)
         for tree in (f.main, f.wt):
             rc, out, _ = f.status(tree)
@@ -322,6 +325,67 @@ class Verdicts(Base):
         self.assertEqual(rc, 0, out)
         self.assertIn("⚠️ no commit-msg hook", out)
         self.assertIn("but see ⚠️ above", out)
+
+    def put(self, f, name, text, mode=0o755):
+        p = f.main / ".githooks" / name
+        p.write_text(text)
+        p.chmod(mode)
+
+    def test_another_tools_pre_commit_is_not_a_scan(self):
+        # 160/1620 SG2: an executable `exit 0` under the right name, or an empty one.
+        for text in (NOT_OURS, "", "#!/bin/sh\nmake lint\n"):
+            with self.subTest(text=text):
+                f = self.fix(f"n{len(text)}")
+                self.put(f, "pre-commit", text)
+                for tree in (f.main, f.wt):
+                    rc, out, _ = f.status(tree)
+                    self.assertEqual(rc, 1, out)
+                    self.assertIn("NOT shown to be scanned", out)
+                    self.assertIn("NOT all set", out)
+                    self.assertNotIn("commits here are scanned", out)
+
+    def test_an_edited_copy_that_calls_the_floor_is_said_to_be_read(self):
+        f = self.fix()
+        self.put(f, "pre-commit", HOOK + "# edited\n")
+        rc, out, _ = f.status(f.main)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("is not the copy shipped with this tool", out)
+        self.assertIn("all set, read from its text", out)
+        self.assertNotIn("commits here are scanned", out)
+
+    def test_a_stub_or_empty_floor_is_no_scanner(self):
+        f = self.fix()
+        for text in ("", "import sys\nsys.exit(0)\n"):
+            (f.tools / "floor.py").write_text(text)
+            rc, out, _ = f.status(f.main)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("the floor.py there is not atelier's", out)
+
+    def test_the_other_two_hooks_must_run_to_count(self):
+        # Git ignores a hook it cannot execute, and another tool's runs no plane.
+        for name in FLOOR[1:]:
+            with self.subTest(name=name):
+                f = self.fix(name)
+                self.put(f, name, SHIPPED[name], 0o644)
+                rc, out, _ = f.status(f.main)
+                self.assertEqual(rc, 0, out)
+                self.assertIn(f"⚠️ the {name} hook in {f.main}/.githooks is not executable", out)
+                self.assertIn("but see ⚠️ above", out)
+                self.put(f, name, NOT_OURS)
+                rc, out, _ = f.status(f.main)
+                self.assertEqual(rc, 0, out)
+                self.assertIn(f"⚠️ the {name} hook in {f.main}/.githooks does not call", out)
+
+    def test_the_shipped_hook_really_runs_the_floor_it_finds(self):
+        # The claim "commits here are scanned" rests on: a refusing floor refuses.
+        f = self.fix()
+        self.assertIn("all set: commits here are scanned", f.status(f.main)[1])
+        (f.tools / "floor.py").write_text("import sys\nsys.exit('--plane' in sys.argv)\n")
+        (f.main / "x.txt").write_text("x\n")
+        f.git(f.main, "add", "x.txt")
+        r = subprocess.run(["git", "commit", "-q", "-m", "x"], cwd=f.main, env=f.env,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stderr)
 
     def test_warn_turns_1_into_0(self):
         f = self.fix()

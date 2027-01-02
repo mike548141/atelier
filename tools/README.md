@@ -3294,14 +3294,19 @@ runs it, but a reader looking for "the hook" finds it first. The legacy
 per-clone install leaves exactly that behind once a clone moves to a tracked
 `.githooks/`. `--status` answers "are my commits being scanned?", which no
 check inside the hook can (if the hook is off, nothing in it runs): the hooks
-directory git runs, whether its `pre-commit` is executable, whether the scanners
-resolve (`ATELIER_TOOLS`, then `hooks.atelierTools`, then in-repo `tools/`, as
-the hook resolves them), a missing `pre-merge-commit` or `commit-msg` (⚠️),
-and any dead hook (a non-floor one is named and fails nothing). It is
+directory git runs, whether its `pre-commit` is executable and runs atelier's
+floor, whether the scanners resolve (`ATELIER_TOOLS`, then `hooks.atelierTools`,
+then in-repo `tools/`, as the hook resolves them) to a `floor.py` that knows
+`--plane`, a `pre-merge-commit` or `commit-msg` that is missing, not executable
+or another tool's (⚠️), and any dead hook (a non-floor one is named and fails
+nothing). It says "commits here are scanned" only of the hook shipped beside it,
+byte for byte. An older or edited copy that calls `floor.py --plane` passes with
+"read from its text"; a hook that calls no floor exits 1, one that reaches it
+through another script included. It is
 worktree-safe: hooks are read from `git rev-parse --git-common-dir`, and when an
 absolute `core.hooksPath` arms another tree's copy it says so and compares this
-tree's copy byte for byte (a difference warns, never fails: commits are still
-scanned). `--warn` turns 1 into 0; `-C DIR` reads another clone; exit 2 outside
+tree's copy byte for byte (a difference warns, never fails: the armed copy is the
+one judged). `--warn` turns 1 into 0; `-C DIR` reads another clone; exit 2 outside
 a git work tree. `/atelier:repo hook` runs `--status` as its proof step.
 
 Not a floor check, by choice. The floor's checks judge tracked content on the
