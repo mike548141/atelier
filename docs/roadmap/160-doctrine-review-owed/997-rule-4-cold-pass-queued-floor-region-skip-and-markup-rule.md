@@ -54,9 +54,10 @@
         capturing what it captured before; `conflictscan` says its two opening shapes are a
         precaution with no incident on record, and the nearest closing tags it does not flag are
         pinned; a test holds what the floor skip hides to the one known path; the skip's
-        docstring names the file-name convention it rests on. Re-check owed, in a drain he
-        orders.
+        docstring names the file-name convention it rests on. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Correction, 2026-12-27 UTC, queue run 79165f65: the ask above for a start-blocking date
         (`FK2`) is met. `conflictscan`'s tool-markup rule has blocked since 2026-11-29
         (`320/780`). No decision of the principal's is left here, so the 🎯 is off the state
-        line. Owed: the re-check of `FK4` `FK5` `FK6` `FK8`, in a drain he orders.
+        line. Owed: no re-check of `FK4` `FK5` `FK6` `FK8`, since the pass returned no MAJOR
+        (`320/1290`).

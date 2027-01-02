@@ -55,7 +55,8 @@
             decide (rule 3); nothing was applied.
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LA2 — the same fault as
         `160/860` AV1, repaired once there: a second count line forged by a committed
-        name reads -1 (🔴), not zero. Re-check owed, in a drain he orders.
+        name reads -1 (🔴), not zero. No re-check owed: the pass's MAJOR, `LA1`, is not
+        fixed, and only its fix can earn one (`320/1290`).
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): LA3 — `pathscan`'s STATUS dates
         the registry promotion 2026-08-06 UTC (`166fa003`), not the rescope's 2026-08-05.
         LA5 — `tools/README.md`'s licenscan blind-spot bullet and `_TROVE_CLASSIFIERS`' comment
@@ -65,4 +66,5 @@
         declared). Running licenscan without `--expect` there is LA1's, a choice, not touched.
         LA8 — `licenscan.Finding` re-derives `response` when `severity` is set, so "can never
         disagree" holds after construction; a test pins it. LA1 LA4 LA9 LA11 are choices
-        (question 5), not built. Re-check owed, in a drain he orders.
+        (question 5), not built. No re-check owed: the pass's MAJOR, `LA1`, is not fixed,
+        and only its fix can earn one (`320/1290`).

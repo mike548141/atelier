@@ -53,6 +53,6 @@
         instead of a second list (CK6), says V5 is the fullest statement, not the only one
         (CK7), and names the review beside each bare finding id (CK8); § *What a review
         actually checks* points at §15 (CK13). A test fails when the review skill misses a
-        shared line (CK5). Re-check owed, in a drain he orders.
+        shared line (CK5). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Already fixed: CK2 — the child's reviews README tells the reviewer to run
         `tools/checklist.py`, which prints the shared lines (`200/060`).

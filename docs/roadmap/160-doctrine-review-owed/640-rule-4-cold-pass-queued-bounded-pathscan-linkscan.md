@@ -51,4 +51,4 @@
         BP10 (a) and (d) were already true at the code of the day (the
         docstring names the registry entry; BL3's dedupe landed at
         `368b8d17`), (b) and (c) are corrected in the README and `GUARDS.md`.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

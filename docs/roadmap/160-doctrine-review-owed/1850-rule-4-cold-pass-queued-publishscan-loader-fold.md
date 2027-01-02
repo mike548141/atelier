@@ -50,7 +50,8 @@
         docstring no longer claims every combination is pinned. PF6 — `strip_controls` and
         `publishscan._strip_controls` state the set (C0 and DEL only, narrower than
         `floor.py`'s) and name `report.broken` as what strips C1 and bidi on the error path.
-        PF4 is a choice, not built. Re-check owed, in a drain he orders.
+        PF4 is a choice, not built. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - **Briefed 2027-01-02 UTC, NOT run:** the full re-run of this subject at "high" effort is
         `160/2260`
         ([`2027-01-02-0447-full-rerun-publishscan-and-its-ignore-loader-cold.md`](../../reviews/2027-01-02-0447-full-rerun-publishscan-and-its-ignore-loader-cold.md)),

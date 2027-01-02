@@ -68,7 +68,7 @@
         notice "may" not reach the worker, in the block and the paragraph (DB7); the
         leaver's rule says it holds through the explicit add (DB8); "two days later" counts
         from the hook run (DB9); the triage counts an item once, first fit, idea-only first
-        (DB10). Re-check owed, in a drain he orders.
+        (DB10). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Not built 2026-12-20: DB4 — a choice. Which load figure gates adding a wave changes
         what is stopped, and the house's two gates differ (`ccfleet` reads the 1- and
         5-minute figures, `ccopen` the 5- and 15-minute); the rule's figure is his to set.

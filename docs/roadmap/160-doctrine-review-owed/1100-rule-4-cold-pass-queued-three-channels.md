@@ -64,7 +64,7 @@
         and what its record does not say (CN2); the 43.3% is dated, set beside the
         2026-11-22 figure, and no longer names system reminders (CN3); "three" is said
         of the transcript, and his words relayed by another session or typed after a
-        slash command are named (CN6). The two rules are unchanged. Re-check owed, in
-        a drain he orders.
+        slash command are named (CN6). The two rules are unchanged. No re-check owed: the
+        pass returned no MAJOR (`320/1290`).
       - CN4 is one date in a `CHANGELOG.md` heading (2026-11-09 to 2026-11-08, the
         commit's UTC day). Handed to the landing, which holds that file.

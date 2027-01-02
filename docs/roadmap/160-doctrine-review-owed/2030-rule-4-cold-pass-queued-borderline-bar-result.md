@@ -71,6 +71,6 @@
         date of his words as NZDT and gives the UTC one (BO6), and separates his words, his
         2026-12-05 answer and the repo's reading (BO7). `CONCURRENCY.md` and `ECONOMICS.md`
         carry the rule where they restate the bar (BO4); a test fails if the source loses it
-        (BO5). Re-check owed, in a drain he orders.
+        (BO5). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Not landed: BO4's third copy, `skills/review/brief.md` § on whether work earns a
         review, because that file was in use by a running drain.

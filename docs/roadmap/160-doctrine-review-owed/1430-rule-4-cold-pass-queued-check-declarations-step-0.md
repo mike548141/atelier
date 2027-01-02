@@ -49,11 +49,12 @@
         other four alone; a cited path is judged after symlinks, so none reads a file
         outside the repo; `quotescan`'s reason no longer says the field cannot hold two
         citations; the module docstring and `REPO-STANDARD.md` name the `declares` key.
-        Reported only: no exit code moved, and no registry entry changed state. Re-check
-        owed, in a drain he orders.
+        Reported only: no exit code moved, and no registry entry changed state. No re-check
+        owed: the pass returned no MAJOR (`320/1290`).
       - Already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): CD5 —
         `secretscan`'s entry cites `SECRETS.md` § *The boundary's posture* and resolves.
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders. `CD8` to `CD14` are notes nobody has compared
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).
+        `CD8` to `CD14` are notes nobody has compared
         with the code.

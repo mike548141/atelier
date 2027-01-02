@@ -61,4 +61,5 @@
         tier check is made there too (TR6). `ECONOMICS.md`: *Tier at open* replaces the
         retired "role check" name (TR4), "the dearer of its two seats" replaces "the expensive
         tier" (TR7), and the 90-column line is rewrapped (TR9). The 2026-09-19 session record
-        gains a dated correction (TR11). Re-check owed, in a drain he orders.
+        gains a dated correction (TR11). No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

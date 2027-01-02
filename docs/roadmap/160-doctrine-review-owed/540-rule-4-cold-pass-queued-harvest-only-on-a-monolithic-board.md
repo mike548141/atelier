@@ -52,3 +52,7 @@
         block points at; HM10 — an addendum under `010/040` names the two residues C3 fixed
         and HM4. Re-check owed, in a drain he orders.
       - Not built: HM2 and HM7 are choices (420/060).
+      - Noted 2027-01-02 UTC: `HM1`, the MAJOR, left the open list before the sort because `180/010`
+        restored the split-board wording in the session-open prompt on 2026-10-18 UTC (the
+        close list that held the line has since left the prompt, `210/480`), so the words
+        above are left as they stand (`320/1290`).

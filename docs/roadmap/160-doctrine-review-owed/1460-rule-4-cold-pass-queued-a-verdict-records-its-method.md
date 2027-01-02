@@ -121,7 +121,7 @@
         paragraph has back "written as the reviewer goes: checks and evidence, not a
         transcript of thought", without the vendor limit he had taken out (VM11); says that it
         is the definition and a prompt compresses it (VM12); and points at `EVIDENCE.md` §5
-        and §18 (VM14). Re-check owed, in a drain he orders.
+        and §18 (VM14). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Not landed: VM12's other half, a line in `skills/review/orchestrator-prompt.md`
         pointing at the paragraph, because that file was in use by a running drain. Held for
         the pin-bump batch: VM6's clause in the child's reviews README.

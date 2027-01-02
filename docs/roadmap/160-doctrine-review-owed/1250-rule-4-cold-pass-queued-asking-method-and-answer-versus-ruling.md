@@ -56,8 +56,8 @@
         called a ruling round or covered by the wrong source line (AQ5, AQ12); "one
         older reply" is "several" (AQ4); the "self-affirming" phrase is credited to
         the record, not to him (AQ9); what was tried in 2026-08 was a rule, not a
-        scanner (AQ11). `GLOSSARY.md` defines ruling and answer (AQ1). Re-check owed,
-        in a drain he orders.
+        scanner (AQ11). `GLOSSARY.md` defines ruling and answer (AQ1). No re-check owed: the
+        pass returned no MAJOR (`320/1290`).
       - Held: AQ1's other half, a clause in the asking bullet every child copies,
         waits for the pin-bump batch.
       - Nothing to change: AQ8 and AQ10. The verdict rates neither and gives no

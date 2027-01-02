@@ -87,8 +87,8 @@
         pin-bump batch.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FB6, `create.md`'s half — after
         the remote step it says to read both visibility slots against what now exists and
-        re-fill any made false; the step 5 order itself was fixed before. Re-check owed, in a
-        drain he orders.
+        re-fill any made false; the step 5 order itself was fixed before. No re-check owed:
+        the pass's MAJOR, `FB2`, is not fixed, and only its fix can earn one (`320/1290`).
       - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): FB6, the `AUTONOMY.md` half —
         a line in the making-public list is a line in the list of what always comes to him
         first, and FB4, open and his, is about that same text; the two settle together.
@@ -97,7 +97,8 @@
         out of the block and is never deleted; `PROPAGATION.md` states the limit of each
         visibility check and what a remote on another host uses; tests assert drift in the
         two-line form (a dropped Verify line, an empty fill, a fill past the bound, a reworded
-        literal). Re-check owed, in a drain he orders.
+        literal). No re-check owed: the pass's MAJOR, `FB2`, is not fixed, and only its fix
+        can earn one (`320/1290`).
       - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): FB9 — it reproduces, and it
         is a choice. Reading a fill past its first full stop means accepting more of a child's
         text as a fill, which widens the hole FB3 names (a fill that negates the check reads as

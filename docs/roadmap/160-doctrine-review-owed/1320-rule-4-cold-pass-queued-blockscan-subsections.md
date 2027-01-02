@@ -56,7 +56,7 @@
         marker. No finding, date or exit code moved. Seven tests, two of which fail on the
         old code (SU3, SU8); the rest close the gaps SU6 and SU7 name. Not built from SU8:
         keying by heading level, which would report a level change that passes today.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SU9 SU15 — records only.
         The 14 hits of 2026-11-09 reproduce; the 124 beside them names no commit set and
         cannot be rebuilt (183 commits touched a mapped file before the change, 130 of them
@@ -70,5 +70,5 @@
         section need no separate owner: a finding names the bullet that owns the heading.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): SU4 — the co-change step's
         name and comment in `.github/workflows/ci.yml` say that sub-section edits block from
-        2027-01-11 and that `--warn` does not soften that. Words only. Re-check owed, in a
-        drain he orders.
+        2027-01-11 and that `--warn` does not soften that. Words only. No re-check owed: the
+        pass returned no MAJOR (`320/1290`).

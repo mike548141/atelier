@@ -46,4 +46,5 @@
         addendum to ADR 2026-07-19-0100, which has nothing to say until TG1 is ruled. Held for
         the pin-bump batch, because `docs/build/templates/docs/reviews/README.md` is copied
         into every child: TG2 TG3 TG4 TG8 TG9. TG2's same words in `skills/review/brief.md` go
-        with them. Re-check owed, in a drain he orders.
+        with them. No re-check owed: the pass's MAJOR, `TG1`, is not fixed, and only its fix
+        can earn one (`320/1290`).

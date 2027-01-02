@@ -293,8 +293,9 @@
       drain he orders. The 205 choices and the 19 held are not covered.
       - **Progress, 2026-12-20 (queue run b961d970, Opus workers, no review run).** Landed on
         `main`, each checked against the code of the day first, each id's outcome on its own
-        160 item: 21 of the 22 serious repairs, and groups 1, 2, 3, 6, 8, 9 and 10. Every
-        repair's re-check is owed, in a drain he orders. Not landed, with the reason on the
+        160 item: 21 of the 22 serious repairs, and groups 1, 2, 3, 6, 8, 9 and 10.
+        A re-check is owed only where a MAJOR was repaired, not of every
+        repair (`320/1290`), and one runs only in a drain he orders. Not landed, with the reason on the
         item:
         - `1340` `PN2` (serious): the fix fails one child, whose list is an empty
           "nothing granted" list. 🎯 Owed ask, with `PN4`: is an empty list in a public
@@ -320,7 +321,8 @@
         the parts of group 5 that need neither `skills/review/` nor
         `ccfleet`; and groups 7 and 11, less what each item calls
         deferred.
-        Every repair's re-check is owed, in a drain he orders.
+        A re-check is owed only where a MAJOR was repaired, not of every
+        repair (`320/1290`), and one runs only in a drain he orders.
         - The repairs that edit `docs/method/REVIEW.md` (`230`, `710`, `780`, `999`, `1210`,
           `1280`, `1460`, `1490`, `2030`) waited on a branch until that night's review drain
           ended, and landed on 2026-12-28 UTC.

@@ -48,14 +48,14 @@
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL1 TL8 — `floorfleet` asks
         for the term list the way the commit hook does, so a set-but-empty or missing
         `ATELIER_LEAKSCAN_TERMS` reads as no cover and not "full cover"; the `publishscan`
-        case test now fails on a matcher that folds case on Windows. Re-check owed, in a
-        drain he orders.
+        case test now fails on a matcher that folds case on Windows. No re-check owed: the
+        pass returned no MAJOR (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL4 TL7 TL13, and TL3's
         `CLAUDE.md` half — text: eleven hand-ups stood open at once, the oldest two weeks
         (the three weeks was one other); a base64 body whose slashes leave no run of 32
         passes the entropy rule, credential key or not; a hand-up that opens a section also
         files its `README.md`; a cold reviewer skips the hand-up step (`CLAUDE.md` step 6
-        and `PROPAGATION.md`). Re-check owed, in a drain he orders.
+        and `PROPAGATION.md`). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - In part already fixed, found 2026-12-27 under 420/060 (approved 2026-12-15): TL5 —
         the false `GUARDS.md` citation was already gone; the sentence now cites the section
         that defines a rung.
@@ -66,9 +66,10 @@
         `tools/leakscan.py` no longer says the shipped workflows set the term-list variable; the
         refusal of an empty list says to add your terms, and to restore them if there were
         some. The verdict's other half, "or unset the list", is left out: under
-        `--require-terms` an absent list is refused too. No result moved. Re-check owed, in a
-        drain he orders.
+        `--require-terms` an absent list is refused too. No result moved. No re-check owed:
+        the pass returned no MAJOR (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): TL11 — where two public-key
         fingerprints sit on one line, `secretscan`'s line of places now says how many
         fingerprints are on how many lines, so the count no longer exceeds the list without
-        a word. What is flagged is unchanged. Re-check owed, in a drain he orders.
+        a word. What is flagged is unchanged. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

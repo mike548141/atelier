@@ -84,7 +84,7 @@
         line, and whose hand decides ordinary findings (PT13 b, c). "Short in ceremony" is now
         "short in what is handed over, never in scope or process", there and in `ECONOMICS.md`
         (PT10). The fleet brief-writer's skip rule spares a pass he ordered and the repair of
-        a degraded one (PT6). Re-check owed, in a drain he orders.
+        a degraded one (PT6). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Already fixed: PT11 (`REVIEW.md` now holds the pause's record and points at the run
         skill's Mode 2), and PT14's other half (that record names only the act reached and the
         reviewer). Held for the pin-bump batch: PT2's line in the child's decisions README and

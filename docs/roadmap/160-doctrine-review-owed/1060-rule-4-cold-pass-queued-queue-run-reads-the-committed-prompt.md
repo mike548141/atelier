@@ -69,7 +69,8 @@
         tests `ls-files --error-unmatch` and reads `HEAD:./`, so a symlinked, re-cased or
         nested root reads the committed copy (QC7, probed); leg 3 says a quiet `lsof` is no
         evidence for a subagent worker (QC8); the opening report names the prompt's commit
-        and whether `HEAD` is behind its upstream (QC10). Re-check owed, in a drain he orders.
+        and whether `HEAD` is behind its upstream (QC10). No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Fixed or moot on re-check, 2026-12-20, at 266177dc: QC5 — `CONCURRENCY.md` no longer
         says "in its closing paragraph"; QC9 — the README already describes `quotescan`.
         QC6 is a choice. Noted, not changed: `skills/session/close.md` carries the old
@@ -82,4 +83,5 @@
         in place of `rev-parse --show-toplevel` and `show HEAD:<path>`, read-only on the
         plugin's own checkout as before; `close.md` takes the same step 1, step 3 and
         reason (QC2, QC7); a new test fails if either action names a plugin-root git
-        command its router does not grant. Re-check owed, in a drain he orders.
+        command its router does not grant. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

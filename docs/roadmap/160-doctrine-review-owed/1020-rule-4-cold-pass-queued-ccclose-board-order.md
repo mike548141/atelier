@@ -42,7 +42,7 @@
         010/1000` (it fails with the list sort reverted to a text sort, CO1); the code
         comment no longer claims board.py's mechanism, only that the orders agree on the
         board's ids (CO2; the 2026-11 CHANGELOG entry is history and left as written).
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

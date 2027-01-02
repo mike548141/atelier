@@ -64,4 +64,5 @@
         onramp occurrences and names the third as a sweep (RW6); `COMMUNICATION.md` says a
         session has "no known way to see" the display mode (RW7); two `coldsweep` tests say
         they pin the outcome and not the guard (RW8). Already fixed: RW9, by `160/240` SW7 the
-        same day. Re-check owed, in a drain he orders.
+        same day. No re-check owed: the pass's MAJOR, `RW1`, is not fixed, and only its fix
+        can earn one (`320/1290`).

@@ -68,7 +68,7 @@
         `refuse_other_repo`. HS3 — `staged_paths` pinned `--no-relative` and
         `_diff_env()`; `ACMR` kept and the reason stated; a subdirectory test.
         HS5 — one test per surviving mutant (M1 to M4), each shown to fail on
-        the mutant. HS6 — the `filewalk.py` sentence. Re-check owed, in a
-        drain he orders.
+        the mutant. HS6 — the `filewalk.py` sentence. No re-check owed: the pass returned no
+        MAJOR (`320/1290`).
       - Not built 2026-12-20: HS4, a choice (whether staged mode reads ignore
         files from the index changes what is exempted at the hook).

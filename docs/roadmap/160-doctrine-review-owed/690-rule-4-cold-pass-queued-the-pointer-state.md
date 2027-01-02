@@ -56,3 +56,7 @@
       - Already fixed: PO9 — since `130/040` the index reads a glyph only in the state
         position, so a doubled backtick, an odd one and link text no longer lift one; each of
         the verdict's three cases was run on 2026-12-27.
+      - Noted 2027-01-02 UTC: `PO1`, the MAJOR, left the open list before the sort because the
+        legend now gives one count, the index's `⏳ Review` total (`010/210` replaced the
+        `- ⏳` lines wording, and `130/040` made `board.py` and `pointerscan` read a queued
+        state line the same way), so the words above are left as they stand (`320/1290`).

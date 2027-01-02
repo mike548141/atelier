@@ -63,5 +63,5 @@
         YB5 — the docstring says eight to fourteen, and why an even
         eight-digit run is safe. YB8 — `assigned,assigned-secret` counts as
         one rule disabled; the README's nested parenthesis is gone. YB10 — a
-        comment on the `test_allowmarker` case naming `320/840`. Re-check
-        owed, in a drain he orders.
+        comment on the `test_allowmarker` case naming `320/840`. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).

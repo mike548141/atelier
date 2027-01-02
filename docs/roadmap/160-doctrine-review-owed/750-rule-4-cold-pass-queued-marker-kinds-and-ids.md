@@ -49,4 +49,5 @@
         `sizescan` gives one kind per file and `indexscan`'s marker takes a scope; `pointerscan`
         reads a marker on its own line, before an item's lines are joined. The fleet's 8 live
         item markers read the same. Naming an inert marker in `licenscan`'s output is part of
-        MK3, a choice. Re-check owed, in a drain he orders.
+        MK3, a choice. No re-check owed: the pass's MAJOR, `MK1`, is not fixed, and only its
+        fix can earn one (`320/1290`).

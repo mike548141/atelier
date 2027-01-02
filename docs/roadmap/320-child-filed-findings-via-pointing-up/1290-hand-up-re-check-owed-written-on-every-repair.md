@@ -40,3 +40,13 @@
       `1290`'s `LV2` (cut-off `--json` output) also fails: it breaks loudly and its
       fix is one line. So 13 of the 18 are being briefed, in 10 briefs. `860` and
       `1400` are borderline, which counts as owed.
+      - **Built 2027-01-02 UTC (queue run 94708ddd).** The words are replaced on 78 items:
+        57 where the pass returned no MAJOR, and 21 where its MAJOR is still unfixed (the
+        replacement names it). The two lines on `420/060` are corrected. Left as they were:
+        `320` (`RC1`) and `660` (`LN1`), whose MAJOR `115/280` fixed, in a change the
+        `160/800` pass has since read and returned no MAJOR on; `540` (`HM1`) and `690`
+        (`PO1`), whose MAJOR was also fixed (a note on each says by what); the 18 judged above;
+        items carrying a `Review bar:` note; and `1600` `1620` `1640` `1730` `2020` `2090`
+        `2160`, which the same run was working on. `1510` (`GW1`) and `2080` (`BV1`) say in
+        other words that a fixed MAJOR earns a re-check, and are not changed. Whether `320`,
+        `660`, `540` and `690` still owe one is not settled here.

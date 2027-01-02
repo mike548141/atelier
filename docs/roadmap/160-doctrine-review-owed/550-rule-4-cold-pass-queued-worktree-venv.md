@@ -45,4 +45,5 @@
         `.claude/worktrees/` inside the primary) and keeps its index out of a synced folder
         (WV2), and the in-repo `.venv` norm carries STORAGE's synced-folder condition (WV3).
         The "or points at the primary's" clause (WV1), WV6 and WV7 are choices, not touched.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass's MAJOR, `WV1`, is not fixed, and only its fix can earn
+        one (`320/1290`).

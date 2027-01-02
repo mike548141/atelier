@@ -61,4 +61,4 @@
         says how an MCP server differs from an instrument (GEB8). `DATA-PROTECTION.md`
         is named as the write-then-rename convention's home (GEB5). `strip_controls`'
         docstring in `tools/floor.py` says it drops C1 too (GEB7; no code changed).
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

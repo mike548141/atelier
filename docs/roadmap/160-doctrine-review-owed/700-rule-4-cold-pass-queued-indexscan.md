@@ -60,4 +60,5 @@
         said); the README and docstring say a line that starts like a
         declaration must parse or blocks, with `.indexscanignore` as the
         escape (IX10). Probed 24 child repos with `--warn`: 24 exit the same
-        before and after. Re-check owed, in a drain he orders.
+        before and after. No re-check owed: the pass's MAJOR, `IX1`, is not fixed, and only
+        its fix can earn one (`320/1290`).

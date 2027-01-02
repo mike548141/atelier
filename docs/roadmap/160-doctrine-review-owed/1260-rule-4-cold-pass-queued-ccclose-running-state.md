@@ -56,4 +56,5 @@
         population, date and limits, and the code, man page and `cclive.design.md` point at
         it (LV3; the 2026-11 CHANGELOG entries are history and left as written); the 0 s
         floor, the 90 s switch to minutes and a fresh foreground agent with no result are
-        pinned (LV4). LV2 stays a choice. Re-check owed, in a drain he orders.
+        pinned (LV4). LV2 stays a choice. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

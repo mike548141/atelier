@@ -54,7 +54,8 @@
         rule*. `GUARDS.md` says what an onramp and rule 2 really keep a reader from,
         and drops the unsourced count of three. `00-APEX.md`: the waiver paragraph
         opens on the duty it follows, not on the floor exception. `REVIEW.md` rule 4
-        says which orchestrator it means. Re-check owed, in a drain he orders.
+        says which orchestrator it means. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - Not landed: RR5's second half, the brief-writer's tier. No rule names one, so
         writing one would set who may write a brief: his call.
       - Noted 2026-12-27 UTC, queue run 79165f65: `RR14`, the findings of 2026-08-17 that no

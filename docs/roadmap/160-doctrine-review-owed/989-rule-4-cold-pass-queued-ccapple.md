@@ -82,7 +82,8 @@
         locked note's body is not selected), AX14 (the manual, ADR 0006 and `ci.yml`; the
         changelog entry stays as written), AX15 (the test sets its own zone), AX16 (the pages
         say 3.8 is from reading the syntax), AX18 (coordinates only with `--near` or the new
-        `--gps`; `--json` gains `has_gps`). Re-check owed, in a drain he orders.
+        `--gps`; `--json` gains `has_gps`). No re-check owed: the pass's MAJOR, `AX1`, is
+        not fixed, and only its fix can earn one (`320/1290`).
       - Not landed 2026-12-27 under 420/060: AX19 — the two records still name different
         builders. The commit's trailer says Opus 5.5 and the session file says Sonnet 5.5; a
         commit cannot be edited and nothing in the repo settles which is right.

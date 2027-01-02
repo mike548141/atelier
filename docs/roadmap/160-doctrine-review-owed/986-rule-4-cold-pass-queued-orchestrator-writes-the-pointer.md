@@ -54,4 +54,4 @@
         says the orchestrator writes the pointer and runs `pointerscan` on it (OP6); the
         rule has its CHANGELOG line, late (OP7); the grounding says three of four were
         corrected (OP9). OP1 is a choice, not touched, and OP2's wider form waits on it.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

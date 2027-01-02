@@ -61,9 +61,10 @@
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): FV6 FV9 — `tools/README.md` and
         the repo-creation skill say the floor copy is never narrowed (the template's comment,
         which every child copies, is held for the pin-bump batch); a NUL byte in `source=` is
-        the config error `missing-source`, exit 2, not a traceback. Re-check owed, in a drain he
-        orders.
+        the config error `missing-source`, exit 2, not a traceback. No re-check owed: the
+        pass returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders. The template half of `FV6` also waits for the
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).
+        The template half of `FV6` also waits for the
         shared-text batch.

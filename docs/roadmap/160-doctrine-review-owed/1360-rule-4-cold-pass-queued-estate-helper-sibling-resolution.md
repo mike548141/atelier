@@ -63,7 +63,8 @@
         ignored-path disagreement is named in `estate.py` and on `320/180` (SB8); folder
         names on `pins`'s stderr cannot forge a line (SB9); `pins` takes its group-folder
         test from `estate.is_group_folder` (SB12); the two `main_checkout` wrappers name
-        their behaviour change (SB13). Re-check owed, in a drain he orders.
+        their behaviour change (SB13). No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - Not built 2026-12-20: SB1 and SB10, choices as sorted. Left open inside SB5: which
         of the other `--git-common-dir` readers want the main checkout, which the verdict
         left to the applier and the text does not settle.
