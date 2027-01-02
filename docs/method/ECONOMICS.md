@@ -485,7 +485,10 @@ on top of unreviewed tooling or doctrine* — a gate is only as trustworthy as t
 thing behind it, so that thing earns its review first (why a new scanner is
 reviewed before it is wired into CI). It is **not** a ban on doing several
 related, already-grounded things in one session. The trigger is an *unreviewed
-dependency* between two pieces of work; mere sequence is not one.
+dependency* between two pieces of work; mere sequence is not one. Nor does
+it make a build wait for a review of its own design: where the direction is
+clear, build and test first, and one review covers the design and the result
+(`460/100`). What waits for the review is relying on the gate, not building it.
 
 ## Session hygiene (both models)
 
