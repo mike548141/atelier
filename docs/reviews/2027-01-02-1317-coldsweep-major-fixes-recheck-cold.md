@@ -185,8 +185,10 @@ Judge the fixes against these, and judge separately whether each was the right f
   searched.
 - **The pages and the code say the same thing.**
 
-The principal's ruling of 2026-08-17 was to build a guard, so that the correct exclusion is the
-default. The approval of 2026-12-15 was for plain repairs. The design of each fix is the runs' own.
+The tool was commissioned on 2026-08-17 by the option the principal picked, *"Build a guard"*, which
+its board item (`290/040`, barred until act 2) records as ruled. The repairs were approved on
+2026-12-15, in an answer to a session's question, as plain repairs (`420/060`, barred likewise). The
+design of each fix is the runs' own, not his words.
 
 ## Why it earns a re-check
 
