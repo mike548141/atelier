@@ -877,6 +877,10 @@ def render_human(rep: Report) -> str:
                 "licenscan", f"nothing blocks a publish — repo licence {lic}; "
                              "see the advisory findings below.",
                 rep.accepted_parts()))
+        # The "all accepted" headline carries no detail, so name the licence
+        # here: it is where a person sees a body read wrongly (160/1730 LC11).
+        if any(n for n, _ in rep.accepted_parts()):
+            lines.append(f"  repo licence {lic}")
         lines.append(_suppression_line(rep))
         lines.append(rep.deferment_report())
         lines.append(rep.coverage())

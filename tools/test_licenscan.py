@@ -749,6 +749,21 @@ class TwoResponses(unittest.TestCase):
         self.assertIn("none of these blocked anything", out)
 
 
+class PassNamesTheLicence(unittest.TestCase):
+    """160/1730 LC11: the "all accepted" headline drops the licence, which was
+    the one place a person could see a body read as the wrong one."""
+
+    def test_an_excused_run_still_names_it(self):
+        rep = lc.scan_repo(lc.Path("."), [
+            ("LICENSE", APACHE),
+            ("vendor/z.py", f"# {_HDR}GPL-3.0  # {_MARK}: dual-licensed\n")], None)
+        self.assertIn("repo licence Apache-2.0", lc.render_human(rep))
+
+    def test_a_clean_run_names_it_once(self):
+        out = lc.render_human(lc.scan_repo(lc.Path("."), [("LICENSE", APACHE)], None))
+        self.assertEqual(1, out.count("repo licence Apache-2.0"))
+
+
 class CoverageLine(unittest.TestCase):
     """115/130 - the tally is followed by a coverage line; counted from the
     pure engine so the numbers are exact, and rendered by the real CLI."""
