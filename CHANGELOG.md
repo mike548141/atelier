@@ -5,6 +5,19 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `ccapple` tells WhatsApp group senders apart, `160/2020`)
+- On the store layout the app uses today, two people in a group could read as one, and a name a stranger chose for
+  themselves could read as a saved contact. Each row now carries the sender's id. A chosen name is printed as
+  `calls themselves "…"`, and a sender with no name as `unidentified sender`.
+- A chat is resolved across both apps' stores, and refused if the name means two people. Status posts are marked. A
+  phone number says which chats it cannot find.
+- `messages --person` with no readable Contacts store exits 1, which completes the repair the 2026-12-02 entry claimed.
+  `calendar` takes `YYYYMMDD`. Python 3.9 is the floor, in the tool and its man page.
+- The test module fails if any test opens a store outside its temporary folder.
+- *Adopter action.* `--json` rows for `whatsapp` gain `sender_id`, `name_source`, `chat_id`, `kind` and
+  `message_type`, and `from` is no longer a bare name for an unsaved sender. Since 2026-12-02, and not said then:
+  `status` exits 1 on a Mac without WhatsApp, and a missing Contacts or Reminders store exits 1.
+
 ### Fixed (2027-01-02 — `leakscan`: documents it never opened, and addresses it took for browser versions, `160/1600`, `160/1640`)
 *Can newly block.* The reader of Office and PDF metadata landed on 2026-11-16 (`115/390`) with no entry here, and has
 blocked since 2026-11-20.

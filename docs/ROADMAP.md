@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 161 | 2 | 92 | 29 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 163 | 1 | 92 | 30 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 267 | 6 | 114 | 29 |
+| **All sections** | 269 | 5 | 114 | 30 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -277,7 +277,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: the memory-store measurement and its…](roadmap/160-doctrine-review-owed/1990-rule-4-cold-pass-queued-memory-store-measurement.md)
 - [ ] ⏳ [Rule-4 cold pass queued: /atelier:fleet plan, which sizes and prices…](roadmap/160-doctrine-review-owed/2000-rule-4-cold-pass-queued-fleet-plan-and-ccfleet-close.md)
 - [ ] 🎯 [Rule-4 cold pass queued: cclimitwatch, which wakes the sessions a…](roadmap/160-doctrine-review-owed/2010-rule-4-cold-pass-queued-cclimitwatch.md)
-- [~] 🎯 (claimed 2027-01-02-1731, session 94708ddd, wt: atelier-qr-9470-ccapple) [Rule-4…](roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md)
+- [ ] 🎯 [Rule-4 cold pass queued: ccapple whatsapp and the port that brought…](roadmap/160-doctrine-review-owed/2020-rule-4-cold-pass-queued-ccapple-whatsapp-and-the-port.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a borderline result on the review bar counts…](roadmap/160-doctrine-review-owed/2030-rule-4-cold-pass-queued-borderline-bar-result.md)
 - [ ] ⏳ [Rule-4 cold pass queued: quotescan passes a floor copy that is exact…](roadmap/160-doctrine-review-owed/2040-rule-4-cold-pass-queued-quotescan-pin-exact-recopy.md)
 - [ ] 🎯 [Rule-4 cold pass queued: a declared, dated ci-off lets the…](roadmap/160-doctrine-review-owed/2050-rule-4-cold-pass-queued-floorfleet-ruled-off.md)
@@ -309,6 +309,7 @@ line, so they overlap Open and Claimed.
 - [ ] ⏳ [Rule-4 cold pass queued: whether a review is owed is answered once,…](roadmap/160-doctrine-review-owed/2310-rule-4-cold-pass-queued-the-bar-answered-once.md)
 - [ ] ⏳ [Rule-4 cold re-check queued: secretguard excuses only the read a…](roadmap/160-doctrine-review-owed/2320-rule-4-re-check-queued-secretguard-and-deadhook.md)
 - [ ] ⏳ [Rule-4 cold re-check queued: leakscan reads every PDF and every…](roadmap/160-doctrine-review-owed/2330-rule-4-re-check-queued-leakscan-documents-and-browser-versions.md)
+- [ ] ⏳ [Rule-4 cold re-check queued: ccapple whatsapp tells group senders…](roadmap/160-doctrine-review-owed/2340-rule-4-re-check-queued-ccapple-whatsapp-senders.md)
 
 ## build/ layer — open strands
 

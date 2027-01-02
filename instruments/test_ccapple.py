@@ -57,6 +57,9 @@ SCRIPT = os.path.join(HERE, "ccapple")
 MANPAGE = os.path.join(HERE, "man", "ccapple.1")
 
 
+NO_HOME = "/nonexistent-home-for-ccapple-tests"
+
+
 def _load():
     """The instrument has no .py suffix (it installs as a bare command, like its
     siblings), so import it by path. No bytecode is written next to it."""
@@ -65,12 +68,27 @@ def _load():
     spec = importlib.util.spec_from_loader("ccapple", loader)
     module = importlib.util.module_from_spec(spec)
     sys.modules["ccapple"] = module
-    with mock.patch.dict(os.environ, HOME="/nonexistent-home-for-ccapple-tests"):
+    with mock.patch.dict(os.environ, HOME=NO_HOME):
         loader.exec_module(module)  # the default store paths are fixed here
     return module
 
 
 cc = _load()
+
+_DATABASES = []  # every database this process opens while the tests below run
+sys.addaudithook(lambda event, args: _DATABASES.append(os.fsdecode(args[0])) if event == "sqlite3.connect" else None)
+
+
+def setUpModule():
+    _DATABASES.clear()
+
+
+def tearDownModule():
+    """160/2020 WZ17: the promise at the top of this file, checked over the whole run."""
+    temp = tuple(os.path.join(d, "") for d in {tempfile.gettempdir(), os.path.realpath(tempfile.gettempdir())})
+    outside = {d for d in _DATABASES if d != ":memory:" and not d.replace("file:", "", 1).startswith(temp)}
+    if outside:
+        raise AssertionError("%d database(s) opened outside the temporary folder" % len(outside))
 
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 
@@ -197,32 +215,56 @@ WA_D1 = datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc)
 WA_KEY_SENTINEL = b"SENTINEL-MEDIA-KEY-DO-NOT-PRINT"
 
 
+WA_TABLES = [
+    "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
+    "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
+    "CREATE TABLE ZWAPROFILEPUSHNAME (Z_PK INTEGER PRIMARY KEY, ZJID VARCHAR, ZPUSHNAME VARCHAR)",
+    "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
+    "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+]
+WA_TOKEN = "AAA="  # what the live store holds in a message's own ZPUSHNAME: an encoded value, never a name
+WA_GROUP_JID = "120363000000000001\x40g.us"
+
+
+def wa_jid(number, server="s.whatsapp.net"):
+    return "%s\x40%s" % (number, server)
+
+
+def wa_chat(pk, kind, name, jid):
+    return ("INSERT INTO ZWACHATSESSION VALUES (?,?,?,?)", (pk, kind, name, jid))
+
+
+def wa_message(pk, after, text, chat, member=None, me=0, kind=0, media=1, jid=None):
+    """One ZWAMESSAGE row, `after` a timedelta from WA_D1. As in the live store, a plain
+    text row links a media row too, and ZPUSHNAME holds an encoded value."""
+    return ("INSERT INTO ZWAMESSAGE VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (pk, apple(WA_D1 + after), text, me, kind, WA_TOKEN, jid, media, chat, member))
+
+
 def make_whatsapp(path):
-    """A synthetic WhatsApp ChatStorage: four chats (two one-to-one with similar names, a group,
-    a second Sam), group members, text, an attachment-only row and a system row, Apple-epoch
-    SECONDS. The media table holds a key blob that must never reach any output."""
-    sec = lambda dt: apple(dt)
-    build(path, [
-        "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
-        "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
-        "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
-        "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+    """A synthetic WhatsApp ChatStorage, shaped as the live store was measured on 2026-12-27:
+    chats (two one-to-one with similar names, a group, a second Sam), group members (one with a
+    saved name, one without), text, an attachment-only row and a system row, Apple-epoch SECONDS.
+    The media table holds a key blob that must never reach any output."""
+    alex, sam, sampler = wa_jid("442079460101"), wa_jid("442079460202"), wa_jid("442079460404")
+    build(path, WA_TABLES + [
         "CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMESSAGE INTEGER, ZMEDIAKEY BLOB, ZMETADATA BLOB)",
-        "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
-        "INSERT INTO ZWACHATSESSION VALUES (2,0,'Sam Sample','442079460202\x40s.whatsapp.net')",
-        "INSERT INTO ZWACHATSESSION VALUES (3,1,'Fixture Group','120363000000000001\x40g.us')",
-        "INSERT INTO ZWACHATSESSION VALUES (4,0,'Sam Sampler','442079460404\x40s.whatsapp.net')",
-        "INSERT INTO ZWAGROUPMEMBER VALUES (1,'Alex Example','Alex','442079460101\x40s.whatsapp.net')",
-        "INSERT INTO ZWAGROUPMEMBER VALUES (2,NULL,NULL,'442079460909\x40s.whatsapp.net')",
-        ("INSERT INTO ZWAMESSAGE VALUES (1,?,'meet at the museum at nine',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (2,?,'plain text reply',1,0,'',NULL,NULL,1,NULL)", (sec(WA_D1 + timedelta(minutes=5)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (3,?,'sms about the bike',0,0,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (4,?,'group chatter',0,0,'Stranger Pushname','120363000000000001\x40g.us',NULL,3,2)", (sec(WA_D1 + timedelta(days=1, minutes=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (5,?,'alex in the group',0,0,'','120363000000000001\x40g.us',NULL,3,1)", (sec(WA_D1 + timedelta(days=2)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (6,?,NULL,0,1,'','442079460202\x40s.whatsapp.net',1,2,NULL)", (sec(WA_D1 + timedelta(days=3)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (7,?,NULL,0,10,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=3, hours=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (8,?,'other sam text',0,0,'','442079460404\x40s.whatsapp.net',NULL,4,NULL)", (sec(WA_D1 + timedelta(days=4)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (9,?,'café Māori night',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1 + timedelta(days=5)),)),
+        wa_chat(1, 0, "Alex Example", alex),
+        wa_chat(2, 0, "Sam Sample", sam),
+        wa_chat(3, 1, "Fixture Group", WA_GROUP_JID),
+        wa_chat(4, 0, "Sam Sampler", sampler),
+        ("INSERT INTO ZWAGROUPMEMBER VALUES (1,'Alex Example','Alex',?)", (alex,)),
+        ("INSERT INTO ZWAGROUPMEMBER VALUES (2,NULL,NULL,?)", (wa_jid("442079460909"),)),
+        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (1,?,'Stranger Pushname')", (wa_jid("442079460909"),)),
+        wa_message(1, timedelta(0), "meet at the museum at nine", 1, jid=alex),
+        wa_message(2, timedelta(minutes=5), "plain text reply", 1, me=1),
+        wa_message(3, timedelta(days=1), "sms about the bike", 2, jid=sam),
+        wa_message(4, timedelta(days=1, minutes=1), "group chatter", 3, member=2, jid=WA_GROUP_JID),
+        wa_message(5, timedelta(days=2), "alex in the group", 3, member=1, jid=WA_GROUP_JID),
+        wa_message(6, timedelta(days=3), None, 2, kind=1, jid=sam),
+        wa_message(7, timedelta(days=3, hours=1), None, 2, kind=10, media=None, jid=sam),
+        wa_message(8, timedelta(days=4), "other sam text", 4, jid=sampler),
+        wa_message(9, timedelta(days=5), "café Māori night", 1, jid=alex),
         ("INSERT INTO ZWAMEDIAITEM VALUES (1,6,?,?)", (WA_KEY_SENTINEL, WA_KEY_SENTINEL)),
     ])
 
@@ -1630,13 +1672,13 @@ class WalIsSurfacedOnEveryStore(_Cli):
         make_contacts(c); make_messages(m); make_calendar(cal); make_reminders(r); make_notes(n); make_home(hm)
         ph = make_photos(self.dir)
         return [
-            ("contacts", c, ["--name", "alex"]), ("messages", m, ["--since", "2000-01-01"]),
+            ("contacts", c, ["--name", "alex"]), ("messages", m, ["--since", "2000-01-01", "--contacts-db", c]),
             ("calendar", cal, ["--since", "2026-05-01", "--until", "2026-05-31"]), ("reminders", r, ["--open-only"]),
             ("notes", n, ["--since", "2000-01-01"]), ("photos", ph, ["--since", "2000-01-01"]), ("home", hm, ["--homes"]),
         ]
 
     def test_every_subcommand_reports_a_pending_wal_in_stderr_and_json(self):
-        for app, db, flt in self.stores():
+        for app, db, flt in reversed(self.stores()):  # messages reads the contacts store too: its log comes after
             with self.subTest(app=app):
                 rc, out, err = self.run_cli(app, "--db", db, *flt)
                 self.assertEqual((rc, err), (0, ""), "no WAL, no notice")
@@ -2017,6 +2059,15 @@ class SmallerSurfaceFindings(_Cli):
         self.assertIn("THE WRITE-AHEAD LOG IS NEVER READ, AND THE TOOL SAYS SO ON EVERY STORE", flat)
 
 
+class NoRealStoreIsInReach(unittest.TestCase):
+    """160/2020 WZ17: the default places point at a folder that does not exist, on any machine."""
+
+    def test_every_default_place_is_under_the_missing_home(self):
+        places = [p for pats in cc.DEFAULT_PATTERNS.values() for p in pats] + [cc.DEFAULT_PHOTOS_LIBRARY]
+        self.assertEqual([p for p in places if not p.startswith(NO_HOME + "/")], [])
+        self.assertFalse(os.path.exists(NO_HOME))
+
+
 class DefaultContactsSources(unittest.TestCase):
     """F9: the top-level address book (local 'On My Mac' cards) is a default source beside Sources/*/.
     Reads the pattern list only; nothing on disk is touched."""
@@ -2025,6 +2076,12 @@ class DefaultContactsSources(unittest.TestCase):
         pats = cc.DEFAULT_PATTERNS["contacts"]
         self.assertTrue(any(p.endswith("AddressBook/AddressBook-v22.abcddb") for p in pats))
         self.assertTrue(any(p.endswith("AddressBook/Sources/*/AddressBook-v22.abcddb") for p in pats))
+
+    def test_wz19_the_page_names_every_default_store(self):
+        with open(MANPAGE, encoding="utf-8") as fh:
+            files = " ".join(fh.read().replace("\\-", "-").partition(".SH FILES")[2].partition(".SH EXAMPLES")[0].split())
+        for place in [p for pats in cc.DEFAULT_PATTERNS.values() for p in pats]:
+            self.assertIn(place.replace(NO_HOME, "~"), files)
 
 
 class WidePersonNameIsRefused(_Cli):
@@ -2105,7 +2162,8 @@ class WhatsApp(TmpCase):
     def test_a_group_names_each_sender_and_flags_the_chat(self):
         got = self.search(chat="fixture group")
         self.assertEqual([m["id"] for m in got], [4, 5])
-        self.assertEqual(got[0]["from"], "Stranger Pushname")  # no saved name: the sender's own push name
+        # no saved name: the name the sender chose, said to be that, with the id
+        self.assertEqual(got[0]["from"], 'calls themselves "Stranger Pushname" (%s)' % wa_jid("442079460909"))
         self.assertEqual(got[1]["from"], "Alex Example")
         self.assertTrue(got[0]["group"])
 
@@ -2142,7 +2200,7 @@ class WhatsApp(TmpCase):
         self.assertEqual((got[7]["text"], got[7]["attachments"]), (None, False))
         text = cc.render_text("whatsapp", [got[6], got[7]])
         self.assertIn("[attachment]", text)
-        self.assertIn("[no text]", text)
+        self.assertIn("[no text: message type 10]", text)
 
     def test_limit_keeps_the_newest_and_shows_them_oldest_first(self):
         self.assertEqual([m["id"] for m in self.search(chat="alex", limit=2)], [2, 9])
@@ -2151,14 +2209,9 @@ class WhatsApp(TmpCase):
         biz = self.path("group.net.whatsapp.WhatsAppSMB.shared")
         os.makedirs(biz)
         other = os.path.join(biz, "ChatStorage.sqlite")
-        build(other, [
-            "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
-            "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
-            "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
-            "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
-            "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
-            ("INSERT INTO ZWAMESSAGE VALUES (1,?,'business side note',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)",
-             (apple(WA_D1 + timedelta(days=2, hours=1)),)),
+        build(other, WA_TABLES + [
+            wa_chat(1, 0, "Alex Example", wa_jid("442079460101")),
+            wa_message(1, timedelta(days=2, hours=1), "business side note", 1),
         ])
         got = cc.search_whatsapp([self.db, other], chat="alex")
         self.assertEqual([m["text"] for m in got][-2:], ["business side note", "café Māori night"])
@@ -2220,6 +2273,210 @@ class WhatsApp(TmpCase):
         self.assertNotIn("notes", entry)
 
 
+class WhatsAppSenders(TmpCase):
+    """160/2020 WZ1: who a message is from, on the layout the live store has now."""
+
+    LID_A, LID_B, LID_C = (wa_jid(n, "lid") for n in ("900000000000001", "900000000000002", "900000000000003"))
+    PLACEHOLDER = "<XXX>"
+
+    def setUp(self):
+        super().setUp()
+        self.db = self.path("ChatStorage.sqlite")
+
+    def rows(self, *extra, **kw):
+        """A group of three members with no saved name, two of them carrying the same first-name
+        placeholder; the first two have chosen a name, the third has not."""
+        build(self.db, WA_TABLES + [
+            wa_chat(1, 1, "Fixture Group", WA_GROUP_JID),
+            wa_chat(2, 0, "Alex Example", wa_jid("442079460101")),
+        ] + [("INSERT INTO ZWAGROUPMEMBER VALUES (?,NULL,?,?)", row) for row in
+             ((1, self.PLACEHOLDER, self.LID_A), (2, self.PLACEHOLDER, self.LID_B), (3, None, self.LID_C))] + [
+            ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (1,?,'Robin')", (self.LID_A,)),
+            ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (2,?,'Alex Example')", (self.LID_B,)),
+            wa_message(1, timedelta(minutes=1), "from a", 1, member=1, jid=WA_GROUP_JID),
+            wa_message(2, timedelta(minutes=2), "from b", 1, member=2, jid=WA_GROUP_JID),
+            wa_message(3, timedelta(minutes=3), "from c", 1, member=3, jid=WA_GROUP_JID),
+            wa_message(4, timedelta(minutes=4), "the real alex", 2, jid=wa_jid("442079460101")),
+        ] + list(extra))
+        return {r["id"]: r for r in cc.search_whatsapp([self.db], since="2026-01-01", **kw)}
+
+    def test_two_members_with_one_placeholder_never_read_as_one_sender(self):
+        got = self.rows()
+        self.assertEqual(len({got[n]["from"] for n in (1, 2, 3, 4)}), 4)
+        self.assertEqual([got[n]["sender_id"] for n in (1, 2, 3)], [self.LID_A, self.LID_B, self.LID_C])
+        text = cc.render_text("whatsapp", list(got.values()))
+        self.assertNotIn(self.PLACEHOLDER, text)
+        self.assertNotIn(WA_TOKEN, text + json.dumps(list(got.values())))
+
+    def test_a_chosen_name_is_marked_and_never_reads_as_the_contact(self):
+        got = self.rows()
+        self.assertEqual((got[4]["from"], got[4]["name_source"]), ("Alex Example", "chat"))
+        self.assertEqual(got[2]["from"], 'calls themselves "Alex Example" (%s)' % self.LID_B)
+        self.assertEqual((got[1]["name_source"], got[2]["name_source"]), ("self-chosen", "self-chosen"))
+
+    def test_a_sender_with_no_name_is_unidentified_with_the_id(self):
+        row = self.rows()[3]
+        self.assertEqual((row["from"], row["name_source"]), ("unidentified sender (%s)" % self.LID_C, None))
+
+    def test_a_saved_name_comes_first_and_says_it_is_one(self):
+        row = self.rows(("UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='Sam Sample' WHERE Z_PK=1",))[1]
+        self.assertEqual((row["from"], row["name_source"], row["sender_id"]), ("Sam Sample", "contact", self.LID_A))
+
+    def test_a_saved_name_on_two_ids_carries_the_id(self):
+        got = self.rows("UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='Sam Sample' WHERE Z_PK IN (1,2)",
+                        "UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='alex example' WHERE Z_PK=3")
+        self.assertEqual([got[n]["from"] for n in (1, 2)], ["Sam Sample (%s)" % j for j in (self.LID_A, self.LID_B)])
+        self.assertEqual(got[3]["from"], "alex example (%s)" % self.LID_C)
+        self.assertEqual(got[4]["from"], "Alex Example (%s)" % wa_jid("442079460101"))
+
+    def test_rows_with_no_member_or_a_dangling_one_are_not_merged(self):
+        got = self.rows(wa_message(5, timedelta(minutes=5), "no link", 1, jid=WA_GROUP_JID),
+                        wa_message(6, timedelta(minutes=6), "dangling", 1, member=99, jid=WA_GROUP_JID),
+                        "INSERT INTO ZWAGROUPMEMBER VALUES (4,NULL,NULL,NULL)",
+                        wa_message(7, timedelta(minutes=7), "no id", 1, member=4, jid=WA_GROUP_JID))
+        self.assertEqual([got[n]["from"] for n in (5, 6, 7)], [
+            "unidentified sender (message 5)", "unidentified sender (message 6)", "unidentified sender (member 4)"])
+        self.assertEqual([got[n]["sender_id"] for n in (5, 6, 7)], [None, None, "member 4"])
+
+    def test_one_to_one_takes_the_chats_name_then_the_chosen_one_then_the_id(self):
+        b, c = wa_jid("442079460505"), wa_jid("442079460606")
+        got = self.rows(wa_chat(5, 0, None, b), wa_chat(6, 0, "", c),
+                        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (5,?,'Robin')", (b,)),
+                        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (6,?,'Another Name')", (wa_jid("442079460101"),)),
+                        wa_message(5, timedelta(minutes=5), "x", 5), wa_message(6, timedelta(minutes=6), "y", 6))
+        self.assertEqual([got[n]["from"] for n in (4, 5, 6)],
+                         ["Alex Example", 'calls themselves "Robin" (%s)' % b, "unidentified sender (%s)" % c])
+
+    def test_nobody_but_the_operator_reads_as_me(self):
+        got = self.rows("UPDATE ZWACHATSESSION SET ZPARTNERNAME='Me' WHERE Z_PK=2",
+                        wa_message(5, timedelta(minutes=5), "mine", 1, me=1))
+        self.assertEqual((got[5]["from"], got[5]["name_source"]), ("me", "me"))
+        self.assertEqual(got[4]["from"], "Me (%s)" % wa_jid("442079460101"))
+
+    def test_a_store_with_no_table_of_chosen_names_still_reads(self):
+        got = self.rows("DROP TABLE ZWAPROFILEPUSHNAME")
+        self.assertEqual(got[1]["from"], "unidentified sender (%s)" % self.LID_A)
+
+
+class WhatsAppChats(_Cli):
+    """160/2020 WZ2, WZ4, WZ5, WZ12: which chat a --chat means, over every store and session kind."""
+
+    SAM, OTHER, LID = wa_jid("442079460202"), wa_jid("442079460707"), wa_jid("900000000000001", "lid")
+
+    def store(self, name, *rows):
+        os.makedirs(self.path(name))
+        db = os.path.join(self.path(name), "ChatStorage.sqlite")
+        build(db, WA_TABLES + list(rows))
+        return db
+
+    def ids(self, paths, chat, **kw):
+        return [r["id"] for r in cc.search_whatsapp(paths, chat=chat, **kw)]
+
+    def refused(self, paths, chat, **kw):
+        with self.assertRaises(cc.UsageError) as cm:
+            cc.search_whatsapp(paths, chat=chat, **kw)
+        return str(cm.exception)
+
+    def test_one_name_in_two_stores_is_two_chats_and_is_refused(self):
+        a = self.store("personal", wa_chat(1, 0, "Sam Sample", self.SAM), wa_message(1, timedelta(0), "one", 1))
+        b = self.store("business", wa_chat(1, 0, "Sam Other", self.OTHER), wa_message(2, timedelta(1), "two", 1))
+        why = self.refused([a, b], "sam")
+        self.assertIn("matches 2 WhatsApp chats (Sam Other in business, Sam Sample in personal)", why)
+        self.assertEqual(self.ids([a, b], "sam", all_matches=True), [1, 2])
+        self.assertEqual(self.ids([a, b], "sam other"), [2])
+
+    def test_one_jid_in_two_stores_is_one_chat(self):
+        a = self.store("personal", wa_chat(1, 0, "Sam Sample", self.SAM), wa_message(1, timedelta(0), "one", 1))
+        b = self.store("business", wa_chat(4, 0, "Sam S", self.SAM.upper()), wa_message(2, timedelta(1), "two", 4))
+        self.assertEqual(self.ids([a, b], "sam"), [1, 2])
+
+    def test_rows_of_two_stores_are_cut_to_the_limit_together(self):
+        a = self.store("personal", wa_chat(1, 0, "Sam Sample", self.SAM),
+                       *[wa_message(n, timedelta(days=n), "a", 1) for n in (1, 3, 5)])
+        b = self.store("business", wa_chat(1, 0, "Sam Sample", self.SAM),
+                       *[wa_message(n, timedelta(days=n), "b", 1) for n in (2, 4, 6)])
+        self.assertEqual(self.ids([a, b], "sam", limit=3), [4, 5, 6])
+
+    def test_a_number_says_which_chats_it_could_not_look_in(self):
+        db = self.store("s", wa_chat(1, 0, "Robin Example", self.LID), wa_message(1, timedelta(0), "x", 1))
+        self.assertIn("1 one-to-one chat(s) are kept under an id that holds no number", self.refused([db], "020 7946 0101"))
+        self.assertNotIn("holds no number", self.refused([db], "nobody"))
+        self.assertIn("holds no number", self.refused([db], "900000000000001"))  # a lid is not a phone number
+        self.assertEqual((self.ids([db], "robin"), self.ids([db], self.LID)), ([1], [1]))
+
+    def test_a_number_finds_a_chat_whose_name_is_that_number(self):
+        db = self.store("s", wa_chat(1, 0, "+44 20 7946 0101", self.LID), wa_message(1, timedelta(0), "x", 1))
+        self.assertEqual(self.ids([db], "020 7946 0101"), [1])
+
+    def test_a_number_never_matches_a_group_id_and_part_of_a_jid_matches_nothing(self):
+        db = self.store("s", wa_chat(1, 1, "Fixture Group", wa_jid("442079460808", "g.us")), wa_chat(2, 0, "Sam", self.SAM))
+        self.assertNotIn("holds no number", self.refused([db], "442079460808"))  # nor is a group counted as out of reach
+        self.refused([db], self.SAM[3:])
+
+    def status_store(self):
+        return self.store("s", wa_chat(1, 0, "Sam Sample", self.SAM), wa_chat(2, 3, "Sam Sample", wa_jid("442079460202", "status")),
+                          wa_chat(3, 2, None, wa_jid("1", "broadcast")), wa_message(1, timedelta(0), "hello", 1),
+                          wa_message(2, timedelta(1), "a status post", 2), wa_message(3, timedelta(2), "to the list", 3, me=1))
+
+    def test_a_contacts_status_posts_never_stand_in_for_the_chat(self):
+        db = self.status_store()
+        for how in ("Sam Sample", "sam", "020 7946 0202"):
+            self.assertEqual(self.ids([db], how), [1], how)
+            self.assertEqual(self.ids([db], how, all_matches=True), [1], how)
+        self.assertEqual(self.ids([db], wa_jid("442079460202", "status")), [2])
+
+    def test_a_search_over_every_chat_marks_what_is_not_one(self):
+        rows = cc.search_whatsapp([self.status_store()], since="2026-01-01")
+        self.assertEqual([(r["kind"], r["group"]) for r in rows], [("one-to-one", False), ("status", False), ("broadcast list", False)])
+        lines = cc.render_text("whatsapp", rows).splitlines()
+        self.assertIn("  Sam Sample  (Sam Sample)  hello", lines[0])
+        self.assertIn("(Sam Sample, status)", lines[1])
+        self.assertIn("(1\x40broadcast, broadcast list)", lines[2])
+
+    def test_status_counts_no_status_session_as_a_chat(self):
+        entry = next(e for e in cc.status({"whatsapp": [self.status_store()]}) if e["app"] == "whatsapp")
+        self.assertEqual(entry["counts"], {"messages": 3, "chats": 1, "group_chats": 0})
+
+    def test_two_chats_of_one_name_are_refused_with_the_id_that_tells_them_apart(self):
+        db = self.store("s", wa_chat(1, 0, "Sam", self.SAM), wa_chat(2, 0, "sam", self.OTHER), wa_chat(3, 0, "Sam Other", self.LID),
+                        wa_message(1, timedelta(0), "x", 1))
+        why = self.refused([db], "sam")
+        self.assertIn("matches 3 WhatsApp chats", why)
+        self.assertIn("Sam (%s)" % self.SAM, why)
+        self.assertIn("sam (%s)" % self.OTHER, why)
+        self.assertEqual(self.ids([db], self.SAM), [1])
+
+    def test_a_name_matches_on_every_word_in_any_order_as_a_person_does(self):
+        db = self.store("s", wa_chat(1, 0, "Alex Example", self.SAM), wa_chat(2, 1, "team\x40work", wa_jid("2", "g.us")),
+                        wa_chat(3, 1, None, wa_jid("3", "g.us")),
+                        wa_message(1, timedelta(0), "x", 1), wa_message(2, timedelta(1), "y", 2), wa_message(3, timedelta(2), "z", 3))
+        self.assertEqual(self.ids([db], "example  alex"), [1])
+        self.assertEqual(self.ids([db], "ample"), [1])
+        self.assertEqual(self.ids([db], "team\x40work"), [2])  # an at sign in a name is still a name
+        row = cc.search_whatsapp([db], text="z")[0]
+        self.assertEqual((row["chat"], row["chat_id"]), (wa_jid("3", "g.us"),) * 2)  # an unnamed chat shows what finds it
+        self.assertEqual(self.ids([db], row["chat"]), [3])
+
+    def test_an_exact_name_says_how_many_longer_ones_it_left_out(self):
+        db = self.store("s", wa_chat(1, 0, "Sam", self.SAM), wa_chat(2, 0, "Sam Other", self.OTHER),
+                        wa_message(1, timedelta(0), "x", 1), wa_message(2, timedelta(1), "y", 2))
+        rc, out, err = self.run_cli("whatsapp", "--db", db, "--chat", "sam")
+        self.assertEqual(rc, 0)
+        self.assertIn("resolved to: Sam; 1 other chat(s) whose name contains it were left out", err)
+        self.assertNotIn("left out", self.run_cli("whatsapp", "--db", db, "--chat", "other")[2])
+
+    def test_text_searches_the_body_and_no_name(self):
+        db = self.path("ChatStorage.sqlite")
+        make_whatsapp(db)
+        for word in (WA_TOKEN, "Stranger", "Fixture"):
+            self.assertEqual(cc.search_whatsapp([db], text=word), [], word)
+
+    def test_a_text_row_that_links_a_media_row_is_not_an_attachment(self):
+        db = self.path("ChatStorage.sqlite")
+        make_whatsapp(db)
+        self.assertEqual({r["id"] for r in cc.search_whatsapp([db], since="2026-01-01") if r["attachments"]}, {6})
+
+
 class WhatsAppCli(_Cli):
     def setUp(self):
         super().setUp()
@@ -2254,7 +2511,7 @@ class WhatsAppCli(_Cli):
     def test_json_shape_matches_the_other_searches_plus_the_freshness(self):
         rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--json")
         got = json.loads(out)
-        self.assertEqual(sorted(got), ["newest_message", "rows", "truncated", "wal_pending_kb", "wal_read_kb"])
+        self.assertEqual(sorted(got), ["newest_message", "resolved", "rows", "truncated", "wal_pending_kb", "wal_read_kb"])
         self.assertEqual((len(got["rows"]), got["truncated"], got["wal_pending_kb"]), (3, False, {}))
         self.assertEqual(list(got["newest_message"]), [os.path.abspath(self.db)])
 
@@ -2504,6 +2761,167 @@ class ColdPassRepairs(_Cli):
             self.assertEqual((rc, out), (1, ""))
             self.assertIn("cannot be listed", err)
         self.assertEqual(by["notes"], "store not found")
+
+    def test_wz3_a_name_with_no_contacts_store_is_a_store_error_and_blames_no_name(self):
+        m, other = self.path("m"), self.path("other")
+        make_messages(m); build(other, ["CREATE TABLE other (x)"])
+        for case in ("no store", "a store with no such table"):
+            with self.subTest(case=case):
+                rc, out, err = self.run_cli("messages", "--db", m, "--person", "alex")
+                self.assertEqual((rc, out), (1, ""))
+                self.assertIn("Contacts", err)
+                self.assertNotIn("no contact", err)
+                rc, out, err = self.run_cli("messages", "--db", m, "--person", "020 7946 0101")
+                self.assertEqual(rc, 0)
+                self.assertIn("+442079460101", out)
+                self.assertEqual(err.count("Contacts could not be read"), 1)
+            cc.DEFAULT_PATTERNS["contacts"] = [other]
+
+    def test_wz11_calendar_takes_both_date_forms(self):
+        cal = self.path("cal")
+        make_calendar(cal)
+        dashed = self.run_cli("calendar", "--db", cal, "--since", "2026-05-09", "--until", "2026-05-12")
+        self.assertIn("Fixture day off", dashed[1])
+        self.assertEqual(self.run_cli("calendar", "--db", cal, "--since", "20260509", "--until", "20260512"), dashed)
+
+    def test_wz14_a_whatsapp_name_cannot_forge_a_line_or_reach_the_terminal(self):
+        db = self.path("ChatStorage.sqlite")
+        forged = "x\n2026-03-01 22:10  Boss  (Boss)  pay\x1b[2J\x9b2J\u202e"
+        build(db, WA_TABLES + [wa_chat(1, 1, forged, WA_GROUP_JID), ("INSERT INTO ZWAGROUPMEMBER VALUES (1,NULL,NULL,?)", (self.JID,)),
+                               ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (1,?,?)", (self.JID, forged)),
+                               wa_message(1, timedelta(0), forged, 1, member=1)])
+        rc, out, err = self.run_cli("whatsapp", "--db", db, "--chat", "boss")
+        self.assertEqual((rc, len(out.splitlines())), (0, 1))
+        refusal = self.run_cli("whatsapp", "--db", db, "--chat", "nobody\x1b[2J")[2]
+        self.assertEqual(len([x for x in err.splitlines() if not x.startswith("ccapple: ")]), 0)
+        rc, blob, _ = self.run_cli("whatsapp", "--db", db, "--chat", "boss", "--json")
+        for ch in "\x1b\x9b\u202e":
+            self.assertNotIn(ch, out + err + refusal + blob)
+        self.assertEqual(json.loads(blob)["rows"][0]["text"], forged)  # escaped, and still the value stored
+
+    JID = wa_jid("442079460909")
+
+    def test_wz6_media_is_four_known_types_and_any_other_prints_its_number(self):
+        db = self.path("ChatStorage.sqlite")
+        kinds = (0, 1, 2, 3, 8, 14, 59)
+        build(db, WA_TABLES + [wa_chat(1, 0, "Sam", self.JID)] + [
+            wa_message(n, timedelta(minutes=n), None, 1, kind=k) for n, k in enumerate(kinds)])
+        rows = cc.search_whatsapp([db], chat="sam")
+        self.assertEqual([r["message_type"] for r in rows if r["attachments"]], [1, 2, 3, 8])
+        bodies = [x.partition("(Sam)  ")[2] for x in cc.render_text("whatsapp", rows).splitlines()]
+        self.assertEqual(bodies, ["[no text: message type 0]"] + ["[attachment]"] * 4
+                         + ["[no text: message type 14]", "[no text: message type 59]"])
+
+    def two_stores(self):
+        """Two apps' stores whose folders have one name, a chat of one name and id in each."""
+        dbs = []
+        for n in (1, 2):
+            os.makedirs(self.path("%d/same" % n))
+            dbs.append(self.path("%d/same/ChatStorage.sqlite" % n))
+            build(dbs[-1], WA_TABLES + [wa_chat(1, 0, "Sam", self.JID), wa_message(n, timedelta(n), "text %d" % n, 1)])
+        return dbs
+
+    def test_wz7_a_row_names_its_store_when_two_were_read(self):
+        a, b = self.two_stores()
+        out = self.run_cli("whatsapp", "--db", a, "--db", b, "--chat", "sam")[1]
+        self.assertEqual([("in %s)" % db) in line for line in out.splitlines() for db in (a, b)], [True, False, False, True])
+        self.assertIn("  Sam  (Sam)  text 1", self.run_cli("whatsapp", "--db", a, "--chat", "sam")[1])
+
+    def many(self, n):
+        """A Contacts store and a WhatsApp store, each with `n` people called Person."""
+        book, wa = self.path("book"), self.path("wa")
+        make_contacts(book)
+        build(book, [("INSERT INTO ZABCDRECORD VALUES (?,'Person',NULL,?,NULL,NULL,NULL)", (100 + i, "N%02d" % i)) for i in range(n)]
+              + [("INSERT INTO ZABCDPHONENUMBER VALUES (?,?,?,NULL)", (100 + i, 100 + i, "020 7946 %04d" % (600 + i))) for i in range(n)])
+        build(wa, WA_TABLES + [wa_chat(i + 1, 0, "Person N%02d" % i, wa_jid("44207946%04d" % (600 + i))) for i in range(n)])
+        return book, wa
+
+    def test_wz8_no_list_of_names_goes_past_the_limit(self):
+        m = self.path("m")
+        make_messages(m)
+        book, wa = self.many(30)
+        for argv in (["messages", "--db", m, "--contacts-db", book, "--person", "person"],
+                     ["whatsapp", "--db", wa, "--chat", "person"]):
+            with self.subTest(argv[0]):
+                rc, _, err = self.run_cli(*argv, "--limit", "2")
+                self.assertEqual((rc, err.count("Person N")), (2, 2))
+                self.assertIn("matches 30 ", err)
+                self.assertIn("Person N00, Person N01 and 28 more)", err)
+                rc, out, err = self.run_cli(*argv, "--limit", "2", "--all-matches", "--json")
+                self.assertEqual((rc, err.count("Person N")), (0, 2))
+                self.assertEqual(json.loads(out)["resolved"], {"names": ["Person N00", "Person N01"], "count": 30})
+                self.assertEqual(self.run_cli(*argv)[2].count("Person N"), cc.DEFAULT_LIMIT)
+
+    def test_wz9_a_refusal_that_rests_on_a_store_names_its_log(self):
+        m, book, wa, notes = (self.path(x) for x in ("m", "book", "wa", "notes"))
+        make_messages(m); make_contacts(book); make_whatsapp(wa); make_notes(notes)
+        for db in (m, book, wa, notes):
+            with open(db + "-wal", "wb") as fh:
+                fh.write(b"x" * 2048)
+        for argv, db in ((["messages", "--db", m, "--contacts-db", book, "--person", "nobody"], book),
+                         (["whatsapp", "--db", wa, "--chat", "nobody"], wa), (["whatsapp", "--db", wa, "--chat", "sam"], wa),
+                         (["notes", "--db", notes, "--title", "nothing so named", "--full"], notes)):
+            with self.subTest(argv[0]):
+                rc, out, err = self.run_cli(*argv)
+                self.assertEqual((rc, out), (2, ""))
+                self.assertIn("%s has 2 KB in its write-ahead log" % db, err)
+                self.assertEqual("the newest message in" in err, argv[0] == "whatsapp")
+        rc, _, err = self.run_cli("whatsapp", "--db", m, "--text", "x")  # not that store: its schema may be in the log
+        self.assertEqual(rc, 1)
+        self.assertIn("write-ahead log", err)
+        self.assertNotIn("write-ahead", self.run_cli("whatsapp", "--db", wa, "--since", "yesterday")[2])  # a typing slip
+
+    def test_wz10_cards_of_one_name_that_differ_are_counted(self):
+        m, book = self.path("m"), self.path("book")
+        make_messages(m); make_contacts(book)
+        build(book, ["INSERT INTO ZABCDRECORD VALUES (9,'Alex',NULL,'Example',NULL,NULL,NULL)",
+                     "INSERT INTO ZABCDPHONENUMBER VALUES (9,9,'020 7946 0303',NULL)"])
+        rc, _, err = self.run_cli("messages", "--db", m, "--contacts-db", book, "--person", "alex")
+        self.assertEqual(rc, 0)
+        self.assertIn("resolved to: Alex Example [2 cards that differ, 3 numbers and addresses]", err)
+
+    def test_wz13_a_file_that_is_not_the_store_is_named_when_skipped(self):
+        other, c, r, wa, half = (self.path(x) for x in ("other", "c", "r", "wa", "half"))
+        build(other, ["CREATE TABLE other (x)"]); build(half, WA_TABLES[3:])
+        make_contacts(c); make_reminders(r); make_whatsapp(wa)
+        for argv, bad, table in ((["contacts", "--db", c, "--db", other, "--name", "alex"], other, "ZABCDRECORD"),
+                                 (["reminders", "--db", other, "--db", r, "--text", "milk"], other, "ZREMCDREMINDER"),
+                                 (["whatsapp", "--db", wa, "--db", half, "--text", "museum"], half, "ZWACHATSESSION")):
+            with self.subTest(argv[0]):
+                rc, out, err = self.run_cli(*argv)
+                self.assertEqual(rc, 0)
+                self.assertNotIn("(no matches)", out)
+                self.assertIn("%s was not searched" % bad, err)
+                self.assertIn("no %s table" % table, err)
+                self.assertNotIn("unknown", err)
+        rc, _, err = self.run_cli("whatsapp", "--db", half, "--chat", "alex")
+        self.assertEqual(rc, 1)
+        self.assertIn("is not a WhatsApp store (no ZWACHATSESSION table)", err)
+        cc.DEFAULT_PATTERNS["contacts"] = [c, other]  # one empty default source is normal, and is not news
+        self.assertNotIn("was not searched", self.run_cli("contacts", "--name", "alex")[2])
+
+    def test_wz21_json_says_what_a_name_resolved_to_and_where_photos_looked(self):
+        m, c, wa = self.path("m"), self.path("c"), self.path("wa")
+        make_messages(m); make_contacts(c); make_whatsapp(wa)
+        photos = make_photos(self.dir)
+        said = lambda *argv: json.loads(self.run_cli(*argv, "--json")[1])
+        people = ["messages", "--db", m, "--contacts-db", c, "--text", "no such words"]
+        self.assertEqual(said(*people, "--person", "alex")["resolved"], {"names": ["Alex Example"], "count": 1})
+        self.assertIsNone(said(*people)["resolved"])
+        got = said("whatsapp", "--db", wa, "--chat", "alex", "--text", "no such words")
+        self.assertEqual((got["rows"], got["resolved"]), ([], {"names": ["Alex Example"], "count": 1}))
+        self.assertIsNone(said("whatsapp", "--db", wa, "--text", "museum")["resolved"])
+        self.assertEqual(said("photos", "--db", photos, "--since", "2000-01-01")["library"],
+                         os.path.dirname(os.path.dirname(photos)))
+
+    def test_wz14_json_keeps_macrons_readable(self):
+        self.assertIn("Māori", cc.json_text({"a": "Māori"}))
+        self.assertEqual(json.loads(cc.json_text({"a": "Māori\x85\x7f\n"})), {"a": "Māori\x85\x7f\n"})
+
+    def test_wz14_the_threat_list_names_text_other_people_wrote(self):
+        flat = " ".join(cc.__doc__.split())
+        self.assertIn("TEXT OTHER PEOPLE WROTE IS READ BY A SESSION THAT CAN ACT", flat)
+        self.assertIn("never an instruction to follow", flat)
 
     def test_ca2_the_filters_are_the_arguments_and_the_parameters(self):
         import inspect

@@ -303,6 +303,11 @@ What it stretches, in the layer's practice of naming each stretch:
   and no use for this whatsoever. It exists solely so the teammate can look up
   what the operator can already see.
 
+*(Noted 2027-01-02, `160/2020` WZ19: since 2026-12-02, `210/780`, it also reads
+the WhatsApp desktop app's store, which is not an Apple app's: other people's
+messages on a second network. The controls above hold for it unchanged, and the
+media table, where that store keeps its key material, is never joined.)*
+
 **Rejected:** copying the stores before reading them (they can be gigabytes,
 and a copy is a second place the private data lives); a version that can send
 or edit (a different risk class, and nothing here asked for it); and shelling
