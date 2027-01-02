@@ -75,3 +75,19 @@
         by drain session 6c31d9bd-5900-4cce-9a86-bbf09fc0defb (off-tier, formed no finding);
         sibling and review log folded into the brief:
         [verdict, reconcile, folded sibling and review log](../../reviews/2026-11-29-1944-ipv4-user-agent-and-grace-removal-cold.md).
+      - **Repaired 2027-01-02 UTC (queue run 94708ddd, worker, Opus 5.6).** `UA4` first: the hidden
+        class is `BinaryGateCore`, its 12 tests run and pass, and `test_scanner_rules` fails on a name
+        defined twice in any test module. `UA1` the skip passes only a named browser's token and the
+        reduced version (three digits, then `.0.0.0`); every line and path name in the verdict's table
+        reports again, and `115/460`'s case still passes. `UA2` each skip is counted on the `suppressed:`
+        line, in `--json` and by `--messages`. `UA3` the text no longer says a cost was accepted;
+        `115/460` records that nobody was asked. `UA5` every excluded neighbour, end character and part
+        of the version is pinned, and `--selftest` has a case each way. `UA6` the line that never
+        matched is replaced, and each skipped line is checked to match without the skip. `UA7`
+        `board --check` counts its dated notice, and the three texts say so. `UA8` the README names
+        what the skip can miss. `UA10` three comments state the rule without the stale example;
+        deferred: needs `tools/pins.py` (two comments), held for its review. `UA11`, `UA13` the
+        corrected figures go in this landing's changelog entry. `UA14` recorded in `010/190`.
+        *Not done:* `UA9` belongs to another repo; `UA12` was withdrawn.
+        *Newly stopped:* read-only over 31 repos, none but atelier itself, on one line of this
+        pass's own folded review log, which now carries a reasoned marker.

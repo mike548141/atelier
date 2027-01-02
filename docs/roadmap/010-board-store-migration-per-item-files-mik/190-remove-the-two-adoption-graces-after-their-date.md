@@ -56,3 +56,10 @@
       board, 0 red on `board --check`; 29 sibling repos leak-scanned, 2 red
       on the binary rules (33 findings, the same before and after). The
       per-repo list is in the run's scratch only.
+      - Correction, 2027-01-02 UTC (queue run 94708ddd, `160/1640` UA14): this item made two steps
+        conditions of the removal, and neither is recorded as met. The run's log gives counts (0 of
+        17 boards red; 2 repos red on the binary rules, as they already were) and does not say the
+        list, or the "one release" question, reached the principal. Both dates had passed when the
+        item was claimed, so neither step can still be taken. Also (UA10): the comments that cited
+        `BINARY_GRACE_UNTIL` were pointed at a constant that has since lost the shape they cited
+        it for; three now state the rule without an example, and `tools/pins.py` waits for its review.

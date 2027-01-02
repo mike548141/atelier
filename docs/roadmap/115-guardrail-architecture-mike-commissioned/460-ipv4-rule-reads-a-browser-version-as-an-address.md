@@ -24,3 +24,9 @@
       scan before and after the change otherwise matches.
       - Correction, 2026-12-27 UTC, queue run 79165f65: 2027-01-18 is out of date. The document
         reader has blocked since 2026-11-20 (`115/480`).
+      - Correction, 2027-01-02 UTC (queue run 94708ddd, `160/1640` UA1, UA3, UA11): "Accepted cost"
+        above was the worker's own acceptance; the principal was never asked. The skip also hid far
+        more than it says: a service principal, a proxy log field, any `Host/address` label. It now
+        passes only a named browser's token with the version form `1xx.0.0.0` or higher, and counts
+        each skip. "14 findings removed" re-derives as 12 (5 browser versions, 7 clause numbers);
+        a clause number of that form would report again.

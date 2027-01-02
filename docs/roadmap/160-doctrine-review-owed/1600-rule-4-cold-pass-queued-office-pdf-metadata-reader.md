@@ -84,3 +84,25 @@
         warns until 2027-01-18. It has **blocked since 2026-11-20**, on his answer *"Move both
         to blocking from today"* (`115/480`; `DOCUMENT_UNTIL` in `tools/leakscan.py`). So `DR1`
         to `DR3` are faults in a check that is live.
+      - **Repaired 2027-01-02 UTC (queue run 94708ddd, worker, Opus 5.6), in `tools/leakscan.py`,
+        `tools/test_leakscan.py` and `tools/README.md`.** Each finding was shown on the old code first,
+        and each repair was removed in turn to see a test fail.
+        `DR1` a PDF is known by its header on both planes, NUL byte or none, and its text lines are
+        still scanned. `DR2` every copy of the Info dictionary is read and the set is their union; the
+        report and README say that stripping means writing the whole file out. `DR3` only a stored or
+        deflated zip member is opened. `DR4` the Zip64 locator is read from the file and the
+        directory's entries are counted. `DR5` each stream, copy and packet is worked once, with
+        budgets for parsing, XML elements and text; no clock deadline, because a busy machine would
+        then give a different verdict. The 68 s file takes 0.05 s; the worst shape found, about 9 s.
+        `DR6` what is seen and not read is `unknown`; strings an Info value refers to are followed,
+        because macOS writes them so and `unknown` would have stopped every such PDF. `DR7` a part's
+        name is printed without controls. `DR8` a test per cap, refusal and fail-closed branch.
+        `DR9` texts corrected, here and in `115/390`. `DR10` the changelog entry goes in at this
+        landing. `DR11` the unread carriers are named. `DR12` every content-types part, either slash,
+        a leading slash, bytes before the zip, and an end record inside another's comment.
+        `DR15` the counting unit is stated. `DR16` a test ties the README's figures to the code.
+        *Left, the principal's to choose:* `DR13` and `DR17`; in `DR11`, reading a PDF comment's author;
+        in `DR12`, `unknown` for an Office file with no properties part. `DR14` needs nothing.
+        *Newly stopped:* read-only over 31 repos with each one's floor arguments, 1 goes from passing
+        to blocked (`binary-metadata`, `binary-unlisted` and `email`, one each), on two PDFs the old
+        reader passed in silence: so `DR1` and `DR6` each had a live instance.
