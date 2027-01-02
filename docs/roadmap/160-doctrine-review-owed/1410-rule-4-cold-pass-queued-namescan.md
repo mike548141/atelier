@@ -73,6 +73,19 @@
         sees shapes, not names; the check's declaration cites `PROPAGATION.md` § *The route*,
         whose rule 2 keeps a private repo's names off branches, titles and bodies. Re-check
         owed, in a drain he orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run; waiting on the principal's approval of
+        the review tier:**
+        [`2027-01-02-1230-namescan-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1230-namescan-major-fixes-recheck-cold.md),
+        finding prefix `NR`. It covers `NS1`, the wording half of `NS2`, and every other repair
+        recorded above, as they stand at `6350adee`. Its held-back sibling is user-local, outside
+        the repo, every worktree and every scratchpad. Written by headless Opus 5.6 brief-writer
+        `d293351f`, started by a fleet health sweep (orchestrator session
+        c569bb71-4321-4a72-949f-63b12b8cb34e). Neither may run it, nor may any session this item
+        names or any that wrote part of the subject.
+        - It names the reviewer's effort as `high` and gives the command that reads it back from
+          the reviewer's transcript. A verdict at any other effort is not accepted.
+        - Outside it: whether to read the places `NS2` names, his open choice (`420/080`), and how
+          the message plane decides which lines git keeps (`160/1390`, briefed on its own).
       - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
         - Covers: namescan's fixes NS1 and NS2
         - Commitment: no private name in a public repo's branches and titles
