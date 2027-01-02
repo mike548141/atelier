@@ -98,3 +98,9 @@
         and its brief-writer kept the questions from the reviewer, so the line in this
         pointer stays as the record of what was queued; the rule it missed (`REVIEW.md` rule
         4) already says refs only.
+      - **Re-check briefed 2027-01-02 UTC, NOT run:** it joins the full re-run on `160/2270`, one
+        pass and one verdict
+        ([`2027-01-02-0454-full-rerun-ci-off-and-floorfleet-cold.md`](../../reviews/2027-01-02-0454-full-rerun-ci-off-and-floorfleet-cold.md),
+        § *The repairs to confirm*). It covers `CO1`, `CO3`, `CO4` and `CO6` to `CO11`, and says
+        whether `CO2`, `CO5` and the held template halves still stand. Waiting on the principal's
+        approval of the review tier. This item records no decision on `CO2`, so it stays his.
