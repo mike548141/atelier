@@ -8,33 +8,48 @@ get one value, which put every credential in it into the session transcript.
 A masked reader existed, but it was optional, and a rule that relies on memory
 had already failed twice. A hook does not rely on memory.
 
-What it blocks: a printing verb (cat, head, tail, less, more, strings, xxd, od,
-hexdump, awk, sed, grep, egrep, rg, tac, nl, bat, base64, jq, yq) whose stage
-names a secret path, anywhere in that stage's text (so `ssh h 'sudo cat x'` and
-`bash -c "cat x"` are judged too).
+What it blocks: a stage that runs a printing verb and names a secret path.
+
+  - cat, head, tail, less, more, most, strings, xxd, od, hexdump, awk, gawk, sed,
+    grep, egrep, fgrep, rg, tac, nl, bat, base32, base64, jq and yq, anywhere in
+    the stage's text, so `ssh h 'sudo cat x'` and `bash -c "cat x"` are judged
+    too; by path (`/bin/cat`) and as `\\cat` as well;
+  - sort, uniq, cut, paste, column, fold, rev, tr, diff, comm, fmt, pr, expand,
+    zcat, tee and dd only where the stage runs one, through `sudo`, `ssh h`,
+    `docker exec` or `sh -c`, since their names are also everyday words and `git`
+    subcommands. Not where it prints no contents: `cut -d= -f1`, `sort -o f`,
+    `diff -q`, a file `tee` or `dd of=` writes;
+  - a name the shell would make from a glob or braces outside quotes: `.env*`,
+    `/x/*.env*`, `~/.aws/*`, `.env{,.local}`. A glob that names only a kind (`*`,
+    `*.pem`) is judged as its own text, or every `grep x *` would be refused;
+  - the word in `${1:-/x/a.env}`, `:=`, `-` and `=`.
 
 A path held in a shell variable is judged on the values the SAME command gave
 that variable, as if each had been written out (board 320/1130):
 
   - `D=/x/a.env; cat "$D"`, with or without `export`, `local` and kin, quoted
     or not, and `cat "$D/b"` or `cat /x/$F` built from parts;
-  - `for f in /x/*.env; do cat "$f"; done`, a glob being read as its own text;
+  - `for f in /x/*.env; do cat "$f"; done`, a glob being read as its own text
+    and as above;
   - `${D}`, and `${f%x}` `${f%%x}` `${f#x}` `${f##x}` with the trim applied; any
     other `${D...}` form is judged on the variable's whole value;
   - a value that holds an earlier variable, resolved in order.
 
-A later plain assignment replaces the value. One inside `if`, `case` or a loop,
-or after `&&` or `||`, may not have run, so its value is judged beside the
-earlier ones. A test that steers round the secret (`[ "$f" = .env ] && continue`)
-is not followed, so such a loop is refused. EXPAND_CHARS bounds the work; past
-it a variable is not judged. A variable the command never set is not judged.
+It is read from the verb on, or where `<` feeds it in. A later assignment replaces
+the value only where it is sure to have run in this shell: a stage of its own, or
+a `for` list, outside `if`, `case`, a loop, a function, `( )`, a pipe, quotes and a
+comment, and not after `&&` or `||`. Any other value is judged beside the earlier
+ones. A test that steers round the secret (`[ "$f" = .env ] && continue`) is not
+followed, so such a loop is refused. EXPAND_CHARS bounds the text the variables
+may make and the text their trims may read; past it a variable is not judged. A
+variable the command never set is not judged.
 
 A separator inside quotes, an escaped `|` or `&`, or a line ending in a backslash
-does not end a stage (board 320/1180), so `grep -E 'A|B' /x/a.env` is one read. A command is judged on two splits and
-refused if either refuses: the plain one, at every separator, and one that knows
-quotes (`unquoted_split`), where a quoted script or pattern is an argument and
-the text of `ssh h '...'` or `bash -c "..."` is commands of its own. Where a
-quote has no partner, only the plain split is used.
+does not end a stage (board 320/1180), so `grep -E 'A|B' /x/a.env` is one read. A
+command is judged on two splits and refused if either refuses: the plain one, at
+every separator, and one that knows quotes (`unquoted_split`), where a quoted
+script or pattern is an argument and the text of `ssh h '...'` or `bash -c "..."`
+is commands of its own. Where a quote has no partner, only the plain split is used.
 
 What it lets through, deliberately:
   - a read inside command substitution, `$(cat /run/secrets/x)`, which feeds a
@@ -46,24 +61,38 @@ What it lets through, deliberately:
     one past a `tee` or a stdout redirect, which show or store the value first. A
     bare `shasum` computes SHA-1, which the house does not use
     (`docs/method/PRINCIPLES.md` §5), so it is not one of them;
-  - `grep`/`rg` with -c, -l or -q, and `sed -i`, which print no contents;
+  - `grep`/`rg` with -c, -l or -q (or the long forms), and `sed -i`, which print
+    no contents. The flag is read as one, not found in a pattern or a value;
+  - the message a `git` or `gh` command is given (`-m`, `--body`, `--title`),
+    which is prose, unless it holds a substitution;
   - `ls`, `stat` and the like, which show names and modes, never contents;
-  - heredoc bodies that are data (a commit message, a file). One a shell reads
-    (`bash <<EOF`, `cat <<EOF | sh`) is commands, and is judged;
+  - heredoc bodies that are data (a commit message, a file, the input of a named
+    script: `bash a.sh <<EOF`). One a shell reads (`bash <<EOF`, `cat <<EOF | sh`,
+    `ssh h <<EOF`, `sudo -i <<EOF`, `bash -c "$(cat <<EOF`) is commands, and is
+    judged;
   - a stage that RUNS a configured masked reader (`reader:` below), judged on
     the stage's own program after `sudo`, `env`, `nice`, `VAR=x` and a Python
     interpreter, never on the reader's name appearing somewhere in the text.
 
 What it blocks on a masked reader itself: a configured raw-value flag
-(`reveal:` below) whose next stage displays or stores the value (`| cat`,
-`| tee`, `| less`, ... REVEAL_SINKS) or whose stdout is redirected (`>`, `>&2`,
-`>(...)`). The reader can see only that its stdout is a pipe; this hook can see
-what the pipe feeds.
+(`reveal:` below; `--reveal=key` counts) whose next stage displays or stores the
+value (`| cat`, `| tee`, `| less`, ... REVEAL_SINKS), whose stdout is redirected
+(`>`, `>&2`, `>(...)`), or which no pipe follows, since its stdout is then the
+transcript. The reader can see only that its stdout is a pipe, which here it
+always is; this hook can see what the pipe feeds. A consumer that is not on the
+list is trusted, `| python3 -c '...'` included.
 
-It is a pattern match on command text: a seatbelt, not a wall. A determined
-`python -c "print(open(...).read())"` is not caught. Nor is a variable filled by
-anything but a plain assignment or a `for` list: `while read f`, command
-substitution (`F=$(ls *.env)`), `eval`, an array, `+=`, or a function's `$1`.
+It is a pattern match on command text: a seatbelt, not a wall. Not caught:
+
+  - a program that is not listed: `python -c "print(open(...).read())"`, `perl`,
+    `git diff -- .env`, `source .env; env`, `vim`;
+  - a file reached without its name: `grep -r KEY .`, `cat *`, `ls *.env | xargs
+    cat`, `while read f`, a copy made first (`cp .env x; cat x`);
+  - a variable filled by anything but a plain assignment or a `for` list: command
+    substitution (`F=$(ls *.env)`), `read`, an array, `+=`, a function's `$1`; or
+    used by another road: `${!D}`, `${D%$E}`, a verb in a variable (`$CAT .env`),
+    a name spelt with escapes (`$'.e\\x6ev'`).
+
 The point is to stop the reflex `cat`, which is what caused the exposures.
 
 CONFIG. Secret paths come from config, never from paths typed into this file.
@@ -105,7 +134,9 @@ Tests: tools/test_secretguard.py.
 """
 from __future__ import annotations
 
+import bisect
 import fnmatch
+import functools
 import itertools
 import json
 import os
@@ -132,9 +163,16 @@ DEFAULT_POINTER = ("Read only the value you need, through a tool that masks "
                    "credentials, or pipe the value into sha256sum to compare it.")
 REPO_FILE = os.path.join(".atelier", "secret-paths")
 
+# A printing verb anywhere in a stage, bare, `\cat`, or by the path of a `bin/`. A
+# word that only starts like one (`head-notes.md`, `cat-file`) is not it.
 PRINT_VERB = re.compile(
-    r"(?:^|[\s;&|('\"`])(cat|head|tail|less|more|strings|xxd|od|hexdump|awk|sed|"
-    r"grep|egrep|rg|tac|nl|bat|base64|jq|yq)\b([^;&|]*)")
+    r"(?:^|[\s;&|('\"`])\\?(?:[^\s;&|()<>='\"`]*bin/)?"
+    r"(cat|head|tail|less|more|strings|xxd|od|hexdump|awk|sed|"
+    r"grep|egrep|rg|tac|nl|bat|base64|jq|yq|fgrep|gawk|most|base32)(?![\w.:=/-])([^;&|]*)")
+# Programs that print the file they are given too, but whose names are everyday
+# words or `git` subcommands: judged only where the stage runs one.
+DISPLAY = re.compile(r"(?<![\w.-])(sort|uniq|cut|paste|column|fold|rev|tr|diff|comm|fmt|pr|expand|zcat|tee|dd)"
+                     r"(?![\w.:=/-])")
 # A stage that turns what it is fed into a digest or a count. `shasum` computes
 # SHA-1 unless `-a` names a SHA-2 size.
 SINK = re.compile(r"\s*(?:(?:sha256sum|sha512sum|wc)\b|shasum(?=\s)(?=.*\s"
@@ -148,13 +186,13 @@ SEGMENT = re.compile(r"\|\||\|&?|&&|;|\n|[\x03\x04]")
 PIPE = ("|", "|&")
 # Characters that end a path inside a stage's text.
 PATH_SPLIT = re.compile(r"[\s'\"`;|&()<>=,:\x03\x04]+")
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-# A heredoc whose reader is a shell: `bash <<EOF`, `ssh h 'bash -s' <<EOF`,
-# `cat <<EOF | sh`. Its body is commands. A script named before it
-# (`bash a.sh <<EOF`) reads the body as data.
-_SHELL = r"(?:ba|z|da|k)?sh"
-FED = re.compile(r"(?:^|[\s/'\"(])" + _SHELL + r"(?:\s+-s(?:\s+[^\s|;&<>'\"]+)*|\s+-\S+)*['\"]?\s*(?<!<)<<(?!<)"
-                 r"|(?<!<)<<(?!<)[^|]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:[^\s|]*/)?" + _SHELL + r"(?=[\s;&|)]|$)")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*\\?(['\"]?)([A-Za-z_][A-Za-z0-9_.-]*)\1")
+# The line that ends one. A quote or a bracket may close on it: `EOF'`, `EOF)`.
+TERMINATOR = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_.-]*)(?=\s*$|['\")])")
+# A heredoc handed on as a script's text: `bash -c "$(cat <<EOF`, `eval "$(cat <<EOF`,
+# `bash < <(cat <<EOF`.
+AS_SCRIPT = re.compile(r"(?:\beval|(?<![\w.-])(?:ba|z|da|k)?sh(?:\s+-\S+)*?\s+-[a-zA-Z]*c)\s+[\"']?\$\(\s*cat\s*$"
+                       r"|(?<![\w.-])(?:ba|z|da|k)?sh(?:\s+-\S+)*\s*<\s*<\(\s*cat\s*$")
 
 # --- variables the command itself sets ---
 _QUOTED = r"""'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]"""
@@ -168,15 +206,25 @@ WORD = re.compile(r"(?:" + _QUOTED + r"|[^\s'\"\\])+")
 # `$D`, `${D}`, `${D%x}`; a leading backslash is how a remote command defers it.
 REF = re.compile(r"\\?\$(?:(" + _NAME + r")|\{(" + _NAME + r")(?:(%%?|##?)([^{}$'\"]*)|[^{}A-Za-z0-9_][^{}]*)?\})")
 PIECE = re.compile(r"""'([^']*)'|"((?:[^"\\]|\\[\s\S])*)"|\\([\s\S])""")
-# The shell keyword a stage starts with, past `do`, `then` and kin.
-KEYWORD = re.compile(r"\s*(?:(?:do|then|else|\{|\(|!)\s+)*(if|case|while|until|for|fi|esac|done)\b")
+# A stage that only sets variables. Anything else holding a `D=x` (an argument, one
+# command's own environment) leaves the shell's value as it was.
+ONLY_SETS = re.compile(r"\s*(?:(?:export|local|declare|readonly|typeset)\s+(?:-\S+\s+)*)?(?:" + _NAME + r"=(?:"
+                       + _QUOTED + r"|[^\s;&|()<>'\"`\\])*(?:\s+|$))+$")
+# `${1:-/x/a.env}`: the word used when the name has no value.
+DEFAULT = re.compile(r"\$\{(?:\w+|[@*]):?[-=]((?:[^{}]|\$\{[^{}]*\})*)\}")
+BRACES = re.compile(r"(?<!\$)\{([^{}\s]*,[^{}\s]*)\}")
+GLOB = re.compile(r"[*?\[]")
 # A `>` target is written, not read: `cat > "$F"`.
-WRITE_TARGET = re.compile(r">>?\s*(?:" + _QUOTED + r"|[^\s;&|()<>'\"\\])+")
+WRITE_TARGET = re.compile(_QUOTED + r"|(>>?\s*(?:" + _QUOTED + r"|[^\s;&|()<>'\"\\])+)")
 SUBST_TOKEN = re.compile(_QUOTED + r"|[()]")
+INPUT = re.compile(r"(?<!<)<(?![<(&])\s*((?:" + _QUOTED + r"|[^\s;&|()<>'\"\\])+)")
 # Stands in for a command substitution's unknown output inside a value.
 UNKNOWN = "\x01"
-# The most text the variables of one command may expand to. A list of some
-# hundreds of paths fits; a value that doubles itself does not run away.
+# Stands for the text a pattern's `*` covers, in a name no one typed.
+ANY = "\x05"
+# The most text the variables of one command may expand to, and their trims may
+# read. A list of some hundreds of paths fits; a value that doubles itself, or a
+# loop of trims that leave nothing, does not run away.
 EXPAND_CHARS = 50_000
 
 # --- separators inside quotes ---
@@ -184,9 +232,15 @@ EXPAND_CHARS = 50_000
 TOKEN = re.compile(r"\\[\s\S]|(?<![^\s;&|()])#[^\n]*|\$'(?:[^'\\]|\\[\s\S])*'|'[^']*'"
                    r"|\"(?:[^\"\\]|\\[\s\S])*\"|['\"]|[;&|\n]")
 SEPARATOR = re.compile(r"[;&|\n]")
-# Holds the place of quoted text, so offsets still fit the text it came from.
-# Taken out again before a stage is read.
+# Holds the place of quoted text, so offsets still fit the text it came from. Before
+# a stage is read each run of it becomes one character, still a word of its own
+# (`-e 'a|b' -c`), and HOLE, which stands for a dropped backslash, goes (`readable`).
 FILL = "\x02"
+HOLE = "\x06"
+# A flag whose quoted value is a command: `--command="..."`.
+COMMAND_FLAG = re.compile(r"(?:^|\s)--[\w-]*(?:command|cmd|exec)=$")
+# A flag of `git` or `gh` whose quoted value is prose.
+PROSE_FLAG = re.compile(r"(?:^|\s)(?:-[a-zA-Z]*m|--message|-b|--body|-t|--title|-n|--notes|--subject)(?:\s+|=)?$")
 # How deep a quoted command inside a quoted command is opened.
 DEEPEST = 3
 
@@ -201,6 +255,13 @@ CLOSES = {"}": ("{",), "fi": ("if",), "esac": ("case",), "done": ("while", "unti
 # stage, or an unquoted stdout redirect.
 SHOWN = re.compile(r">\s*['\"]?(?:&2|/dev/(?:stderr|tty|fd/2))")
 LONE_AMP = re.compile(r"(?<![<>&|])&(?![>&])")
+
+# Redirections and the heredoc mark, which are no words of the command.
+NOT_WORDS = re.compile(r"(?:\d|&)?(?:<<<?-?|>>?|<)\s*&?\s*(?:" + _QUOTED + r"|[^\s;&|()<>'\"\\])+|&\s*$")
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "ash"}
+# ssh's options that leave their value to the next word.
+SSH_VALUED = set("BbcDEeFIiJLlmOoPpQRSWw")
+CONTAINERS = {"docker", "podman", "nerdctl", "kubectl", "docker-compose"}
 
 # Programs that, as the stage after a reveal flag, show or store the raw value.
 # A seatbelt list, not a proof: anything not here is a consumer the reader trusts.
@@ -317,6 +378,8 @@ def _matches(token: str, pattern: str) -> bool:
 
 def secret_in(text: str, cfg: Config) -> tuple[str, str, str] | None:
     """(path, pattern, source) for the first secret path named in text, else None."""
+    if "${" in text:        # `${1:-/x/a.env}` read with its default in place
+        text += " " + DEFAULT.sub(r"\1", text)
     for token in PATH_SPLIT.split(text):
         if not token or token[0] in "-!":   # a flag, or a negated glob (`--glob '!*.env'`)
             continue
@@ -326,52 +389,252 @@ def secret_in(text: str, cfg: Config) -> tuple[str, str, str] | None:
     return None
 
 
+def braces(word: str) -> list[str]:
+    """`.env{,.local}` as the words the shell makes of it, up to 64."""
+    done, todo = [], [word]
+    while todo and len(done) + len(todo) < 64:
+        w = todo.pop()
+        m = BRACES.search(w)
+        if m:
+            todo += [w[:m.start()] + part + w[m.end():] for part in reversed(m.group(1).split(","))]
+        else:
+            done.append(w)
+    return done + todo
+
+
+def glob_secret(word: str, cfg: Config) -> tuple[str, str, str, str] | None:
+    """(word, pattern, source, path) for the secret a glob the shell expands could
+    stand for: `.env*` is `.env`.
+
+    A name is made from each pattern and put to the glob. One that names only a
+    kind (`*`, `*.pem`) is judged as its own text and no further, or every
+    `grep x *` would be refused; so is `.*key`, which is a regular expression far
+    oftener than a glob, and one whose glob is in another part of the path. As in the shell, a leading `*` takes no dot file."""
+    have = word.rstrip("/").split("/")
+    for pattern, source in cfg.include:
+        want = [p for p in pattern.split("/") if p] + ["*"] * pattern.endswith("/")
+        want = want[1:] if want[0] == "*" and len(want) > 1 else want
+        tail = have[-len(want):]
+        text = "/".join(tail)
+        literal = re.sub(r"\[[^\]]*\]?|[*?/]", "", text)
+        if (len(tail) < len(want) or not GLOB.search(text) or re.fullmatch(r"\*(?:\.\w+)?|\.\*.*", text)
+                or len(literal) < 2 or not re.search(r"\w", literal)):
+            continue
+        for fill in ("", ANY):
+            name = [w.replace("*", fill).replace("?", ANY) for w in want]
+            if all((n[:1] != "." or not GLOB.match(h)) and _fnmatch(n, h) for n, h in zip(name, tail)):
+                path = "/".join(have[:-len(want)] + name)
+                if not any(_matches(path, p) for p, _ in cfg.exclude):
+                    return word, pattern, source, path.replace(ANY, "*")
+    return None
+
+
+def _fnmatch(name: str, pattern: str) -> bool:
+    try:
+        return fnmatch.fnmatchcase(name, pattern)
+    except re.error:        # `[z-a]`, which Python 3.9 will not compile and the shell takes as text
+        return False
+
+
+def expanded_secret(text: str, cfg: Config) -> tuple[str, str, str] | None:
+    """A secret named only once the shell expands the globs and braces in text.
+    Neither is expanded inside quotes, so a quoted pattern is left out, one cut
+    short by the plain split included."""
+    if not GLOB.search(text) and "{" not in text:
+        return None
+    for w in re.split("['\"]", SPAN.sub(" ", text), maxsplit=1)[0].split():
+        for word in braces(w):
+            if word[0:1] not in ("-", "!", ""):
+                for token in PATH_SPLIT.split(word):
+                    hit = glob_secret(token, cfg) if GLOB.search(token) else (
+                        secret_in(token, cfg) if word != w else None)
+                    if hit:
+                        return hit[:3]
+    return None
+
+
 def strip_heredocs(cmd: str) -> str:
     """Drop heredoc bodies: their text is data, not commands. A body a shell
-    reads (FED) is commands, so it stays, less any data heredocs inside it."""
-    lines, out, i = cmd.split("\n"), [], 0
-    while i < len(lines):
-        line = lines[i]
-        out.append(line)
-        i += 1
-        fed = FED.search(line) is not None
-        for _q, tag in HEREDOC.findall(line):
-            start = i
-            while i < len(lines) and lines[i].strip() != tag:
-                i += 1
-            if fed:
-                out.append(strip_heredocs("\n".join(lines[start:i])))
-            i += 1  # the terminator line
-    return "\n".join(out)
+    reads is commands, so it stays, less any data heredocs inside it. A `<<`
+    whose last line never comes is text (`echo "use <<EOF"`, `$((1 << n))`) and
+    hides nothing after it."""
+    lines, ends = cmd.split("\n"), {}
+    for n, line in enumerate(lines):
+        m = TERMINATOR.match(line)
+        if m:
+            ends.setdefault(m.group(1), []).append(n)
+    out, late = [], []
+    todo = [(0, len(lines), out)]       # stretches of lines still to read, the next one last
+    while todo:
+        i, stop, into = todo.pop()
+        while i < stop:
+            first = i
+            while lines[i].endswith("\\") and i + 1 < stop:
+                i += 1      # lines the shell joins: `bash \` and then `<<EOF`
+            i += 1
+            into += lines[first:i]
+            line = " ".join(x[:-1] if x.endswith("\\") else x for x in lines[first:i])
+            bodies = []
+            for count, m in enumerate(HEREDOC.finditer(line)):
+                at = ends.get(m.group(2), [])
+                k = bisect.bisect_left(at, i)
+                if k == len(at) or at[k] >= stop:
+                    continue
+                # Past the fiftieth on one line none is looked up: each is judged.
+                reader = heredoc_reader(line, m.start()) if count < 50 else "shell"
+                if reader:      # a script's text is read where no quote is open round it
+                    bodies.append((i, at[k], late if reader == "script" else into))
+                i = at[k] + 1
+                tail = lines[at[k]].strip()[len(m.group(2)):]
+                if tail:
+                    into.append(tail)
+            if bodies:
+                todo.append((i, stop, into))
+                todo += reversed(bodies)
+                break
+    return "\n".join(out + late)
 
 
-def program(segment: str) -> str:
-    """The base name of the program a stage runs: past `VAR=x`, wrappers and
-    their flags, and a Python interpreter (`python3 -I tools/x.py` -> `x.py`)."""
+@functools.lru_cache(maxsize=4)
+def line_stages(line: str) -> tuple[list[Stage], set[Stage]]:
+    stages = layout(unquoted_split(line, DEEPEST))
+    return stages, set(excused(stages))
+
+
+def heredoc_reader(line: str, at: int) -> str | None:
+    """"shell" when a shell reads the heredoc at that place in line as its commands,
+    "script" when it is handed to one as text, None when it is data, or when all
+    that the shell prints goes into a digest or a count.
+
+    `commandwords.py` answers the same question for the hooks that look for a
+    program. This is a second reading on purpose: that one follows words, and
+    what it does not follow (`ssh h` under `sudo`, `bash -o pipefail`) it leaves
+    out, where here a miss prints a secret."""
+    before = line[:at]
+    if AS_SCRIPT.search(before):
+        return "script"
+    open_quote = None
+    for t in TOKEN.finditer(before):        # `ssh h 'bash -s <<EOF`: inside the quote
+        if t.group() in ("'", '"'):
+            open_quote = t.end()
+            break
+    line, at = (line[open_quote:], at - open_quote) if open_quote else (line, at)
+    stages, counted = line_stages(line)
+    n = next((k for k, st in enumerate(stages) if st.start <= at <= st.end), None)
+    if n is None or stages[n] in counted:
+        return None
+    while True:
+        st = stages[n]
+        if shell_on_stdin(line[st.start:st.end]):
+            return "shell"
+        n += 1
+        if st.after not in PIPE or n == len(stages):
+            return None
+
+
+@functools.lru_cache(maxsize=4096)
+def shell_on_stdin(segment: str) -> bool:
+    """Whether a stage is a shell that reads its commands from stdin: one with no
+    script and no `-c`, or a login shell on another host or for another user."""
+    words = runs(NOT_WORDS.sub(" ", segment))
+    base = os.path.basename(words[0]) if words else ""
+    if base in ("source", "."):
+        return words[1:2] == ["/dev/stdin"]
+    if base == "busybox":
+        words = words[1:]
+        base = words[0] if words else ""
+    if base not in SHELLS:
+        return False
+    i = 1
+    while i < len(words) and words[i][:1] in ("-", "+") and words[i] not in ("-", "--"):
+        if words[i][0] == "-" and words[i][1:2] != "-" and "s" in words[i]:
+            return True
+        # `-o pipefail`, `-euo pipefail`, `--rcfile f`: the flag's own word.
+        i += 2 if re.fullmatch(r"[-+][a-zA-Z]*[oO]|--(?:rcfile|init-file)", words[i]) else 1
+    i += words[i:i + 1] == ["--"]
+    return i >= len(words) or words[i] in ("-", "/dev/stdin")
+
+
+def words_in(segment: str) -> list[str]:
     try:
-        words = shlex.split(segment, comments=False)
+        return shlex.split(segment, comments=False)
     except ValueError:
-        words = segment.split()
+        return segment.split()
+
+
+def past_lead(segment: str) -> str:
+    """segment from its command on: past `do`, `then`, `{`, `(` and kin."""
+    m = LEAD.match(segment)
+    while m:
+        segment = segment[m.end():]
+        m = LEAD.match(segment)
+    return segment
+
+
+def past_wrappers(words: list[str]) -> list[str]:
+    """words from the real program on: past `VAR=x`, and wrappers with their flags."""
     i, n = 0, len(words)
     while i < n:
-        w = words[i]
-        base = os.path.basename(w)
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", w):
+        base = os.path.basename(words[i])
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i]):
             i += 1
         elif base in _WRAPPERS:
             i += 1
             while i < n and (words[i].startswith("-") or re.fullmatch(r"\d+(?:\.\d+)?[smhd]?", words[i])
                              or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i])):
                 i += 2 if words[i] in _TAKES_ARG.get(base, ()) else 1
-        elif re.fullmatch(r"python[0-9.]*", base):
-            i += 1
-            while i < n and words[i].startswith("-"):
-                if words[i] in ("-c", "-m"):
-                    return "python " + words[i]     # inline code or a module: not a file we know
-                i += 2 if words[i] in ("-X", "-W") else 1
         else:
-            return base
-    return ""
+            break
+    return words[i:]
+
+
+def program(segment: str) -> str:
+    """The base name of the program a stage runs: past a keyword, `VAR=x`, wrappers
+    and their flags, and a Python interpreter (`python3 -I tools/x.py` -> `x.py`)."""
+    words = past_wrappers(words_in(past_lead(segment)))
+    while words and re.fullmatch(r"python[0-9.]*", os.path.basename(words[0])):
+        i = 1
+        while i < len(words) and words[i].startswith("-"):
+            if words[i] in ("-c", "-m"):
+                return "python " + words[i]     # inline code or a module: not a file we know
+            i += 2 if words[i] in ("-X", "-W") else 1
+        words = past_wrappers(words[i:])
+    return os.path.basename(words[0]) if words else ""
+
+
+def runs(segment: str) -> list[str]:
+    """The words a stage runs in the end, through wrappers, `ssh h`, `su`,
+    `docker exec` and `sh -c`; `["sh"]` for a login shell nothing was given to
+    (`ssh h`, `sudo -i`, `su - app`)."""
+    words = words_in(past_lead(segment))
+    for _ in range(10):
+        rest = past_wrappers(words)
+        if not rest:
+            return ["sh"] if any(re.match(r"-[a-zA-Z]*[is]|--(?:login|shell)", w) for w in words
+                                 ) and "sudo" in map(os.path.basename, words) else []
+        base, i = os.path.basename(rest[0]), 1
+        if base in ("ssh", "autossh"):
+            while i < len(rest) and rest[i].startswith("-"):
+                i += 2 if len(rest[i]) == 2 and rest[i][1] in SSH_VALUED else 1
+            inner = " ".join(rest[i + 1:]).strip()
+        elif base == "su" or base in SHELLS:
+            at = next((k for k, w in enumerate(rest) if re.fullmatch(r"-[a-zA-Z]*c", w)), None)
+            if at is None and base != "su":
+                return rest
+            inner = rest[at + 1] if at is not None and at + 1 < len(rest) else ""
+        elif base in CONTAINERS and "exec" in rest:
+            i = rest.index("exec") + 1
+            while i < len(rest) and rest[i].startswith("-"):
+                i += 2 if re.fullmatch(r"-[a-z]*[uewnc]|--(?:user|env|workdir|namespace|container)", rest[i]) else 1
+            words = [w for w in rest[i + 1:] if w != "--"]
+            continue
+        else:
+            return rest
+        if not inner:
+            return ["sh"]
+        # Of several commands the last is the one whose stdin is still to be read.
+        words = words_in([c for c in SEGMENT.split(inner) if c.strip()][-1:][0] if inner.strip(";&| \n") else "")
+    return []
 
 
 def masked_reader(segment: str, cfg: Config) -> bool:
@@ -384,37 +647,108 @@ def masked_reader(segment: str, cfg: Config) -> bool:
     return False
 
 
-def reveal_refusal(segments: list[str], cfg: Config) -> str | None:
-    """A raw-value flag into a display or a file is printing it, pipe or no pipe."""
-    if not cfg.reveal:
-        return None
-    for i, seg in enumerate(segments):
-        flags = cfg.reveal.intersection(seg.split())
+def reveal_refusal(split: str, cfg: Config, quotes_read: bool) -> str | None:
+    """A raw-value flag into a display, a file or no pipe at all is printing it. The
+    last is judged only where the split has read the quotes: a plain one ends a stage
+    inside a quoted argument, where no pipe can follow."""
+    stages = layout(split) if cfg.reveal else []
+    for i, st in enumerate(stages):
+        seg = readable(st.text)
+        flags = cfg.reveal.intersection(w.split("=", 1)[0] for w in seg.split())
         if not flags or not masked_reader(seg, cfg):
             continue
         flag = sorted(flags)[0]
         if STDOUT_REDIRECT.search(seg):
             return (f"Refused: `{flag}` with stdout redirected writes or shows the raw value. "
                     "Pipe it into its consumer, or into sha256sum to compare it.")
-        nxt = program(segments[i + 1].lstrip("&")) if i + 1 < len(segments) else ""
-        if nxt in REVEAL_SINKS:
-            return (f"Refused: `{flag} | {nxt}` prints or stores the raw value; the reader "
-                    "cannot see where its pipe goes, so this hook does. Pipe it into its "
-                    "consumer, or into sha256sum to compare it.")
+        last = st       # the stage whose pipe takes the output: its own, or its group's
+        while last.after not in PIPE and last.exit is not None:
+            last = last.exit
+        if last.after in PIPE:
+            onward = (x for x in stages[stages.index(last) + 1:] if not x.blank)
+            nxt = program(readable(next(onward, last).text))
+            if nxt in REVEAL_SINKS:
+                return (f"Refused: `{flag} | {nxt}` prints or stores the raw value; the reader "
+                        "cannot see where its pipe goes, so this hook does. Pipe it into its "
+                        "consumer, or into sha256sum to compare it.")
+        elif quotes_read and last.after != OPEN:
+            return (f"Refused: `{flag}` with no pipe after it prints the raw value here. "
+                    "Pipe it into its consumer, or into sha256sum to compare it.")
     return None
 
 
-def print_stage(segment: str) -> re.Match | None:
-    """The printing verb a stage runs, or None where that verb prints no contents."""
+def without_writes(text: str) -> str:
+    """text less its `>` targets. A `>` inside quotes (`grep -e '->'`) starts none."""
+    return WRITE_TARGET.sub(lambda m: " " if m.group(1) else m.group(), text)
+
+
+# The short flags that leave their value to the rest of the word or the next one.
+VALUED = {"rg": "efgjmtTABCEMr", "grep": "efmABCdD", "sed": "ef"}
+LONG_VALUED = {"regexp", "file", "expression"}
+
+
+def flags_in(args: str, valued: str) -> Iterator[tuple[str, int]]:
+    """(flag, how many words that are no flag came before it) for each flag in args,
+    a cluster letter by letter. A flag's value is no flag: `-e -c` looks for `-c`."""
+    plain, skip = 0, False
+    for w in map(unquote, WORD.findall(args)):
+        if skip:
+            skip = False
+        elif w == "--":
+            return
+        elif w.startswith("--"):
+            name, eq, _ = w[2:].partition("=")
+            skip = not eq and name in LONG_VALUED
+            yield name, plain
+        elif w[0:1] == "-" and len(w) > 1:
+            for k, letter in enumerate(w[1:], 2):
+                yield letter, plain
+                if letter in valued:
+                    skip = k == len(w)
+                    break
+        else:
+            plain += 1
+
+
+def names_only(verb: str, args: str) -> bool:
+    """Whether these flags make a printing verb print no contents."""
+    if verb in ("grep", "egrep", "fgrep", "rg"):
+        return any(f in ("c", "l", "q", "count", "files-with-matches", "quiet", "silent")
+                   for f, _ in flags_in(args, VALUED["rg" if verb == "rg" else "grep"]))
+    if verb == "sed":       # after a file name, BSD sed takes `-i` for another file and prints the first
+        script = 1
+        for f, plain in flags_in(args, VALUED["sed"]):
+            if f in ("i", "in-place"):
+                return plain <= script
+            script = 0 if f in ("e", "f", "expression", "file") else script
+        return False
+    words = " ".join(words_in(args))
+    if verb == "cut":           # `cut -d= -f1`: the names in a `NAME=value` file
+        return re.search(r"(?:^| )-d ?=", words) is not None and re.search(r"(?:^| )-f ?1(?: |$)", words) is not None
+    if verb == "sort":          # written to a file
+        return re.search(r"(?:^| )(?:-[a-zA-Z]*o|--output)", words) is not None
+    if verb == "diff":
+        return re.search(r"(?:^| )(?:-[a-zA-Z]*q|--brief)", words) is not None
+    return verb == "dd" and re.search(r"(?:^| )of=", words) is not None
+
+
+def print_stage(segment: str) -> tuple[str, int, str] | None:
+    """(verb, where it starts, the text that names what it reads) for the printing
+    verb a stage runs, or None where that verb prints no contents."""
     m = PRINT_VERB.search(segment)
-    if not m:
-        return None
-    verb, args = m.group(1), m.group(2)
-    if verb in ("grep", "egrep", "rg") and re.search(r"\s-[a-zA-Z]*[clq]", " " + args):
-        return None
-    if verb == "sed" and re.search(r"(?:^|\s)(?:-[a-zA-Z]*i|--in-place)", args):
-        return None
-    return m
+    if m:
+        verb, args, named = m.group(1), m.group(2), segment
+    else:
+        m = DISPLAY.search(segment)
+        if not m or os.path.basename((runs(segment) or [""])[0]) != m.group(1):
+            return None
+        verb, args = m.group(1), segment[m.end():]
+        named = " ".join(INPUT.findall(segment))        # `tr a b < F`, `tee < F`
+        if verb == "dd":
+            named += " " + " ".join(re.findall(r"(?:^|\s)if=(\S+)", args))
+        elif verb not in ("tr", "tee"):                 # whose words are sets, and files it writes
+            named += " " + without_writes(args)
+    return None if names_only(verb, args) else (verb, m.start(1), named)
 
 
 def blank_substitutions(text: str) -> str:
@@ -442,6 +776,25 @@ def blank_substitutions(text: str) -> str:
     return re.sub(r"`[^`]*`", UNKNOWN, "".join(out) + text[pos:])
 
 
+def without_prose(text: str) -> str:
+    """text with the messages given to `git` and `gh` (`-m`, `--body`) filled in:
+    they are never commands. One holding a substitution is left to be judged, and so
+    is a text with a quote that has no partner."""
+    out, pos, stage = [], 0, 0
+    for t in TOKEN.finditer(text):
+        token = t.group()
+        if token in ("'", '"'):
+            return text
+        if len(token) == 1:
+            stage = t.end()
+        elif (token[0] in "'\"" and re.match(r"\s*(?:\w+=\S*\s+)*(?:git|gh)\s", text[stage:stage + 200])
+                and PROSE_FLAG.search(text, max(stage, t.start() - 40), t.start())
+                and (token[0] == "'" or not re.search(r"`|\$\(", re.sub(r"\\.", "", token)))):
+            out += [text[pos:t.start()], FILL * len(token)]
+            pos = t.end()
+    return "".join(out) + text[pos:]
+
+
 def unquoted_split(text: str, level: int = 0) -> str:
     """text, length unchanged, with only the separators that end a stage left in.
 
@@ -466,28 +819,36 @@ def unquoted_split(text: str, level: int = 0) -> str:
         elif len(token) == 1:
             verb = False
         elif SEPARATOR.search(token):
-            if verb or text[t.start() - 1:t.start()] == "=" or level == DEEPEST:
+            if level == DEEPEST or verb or (text[t.start() - 1:t.start()] == "="
+                                            and not COMMAND_FLAG.search(text, max(0, t.start() - 40), t.start())):
                 token = FILL * len(token)
             else:
                 body = token[1:-1]
                 if token[0] == '"':
-                    body = re.sub(r'\\(["\\`])', FILL + r"\1", body)
+                    # Kept side by side, so that `\\\"` is still `\"` one level down.
+                    body = re.sub(r'(?:\\["\\`])+', lambda m: HOLE * (len(m.group()) // 2)
+                                  + re.sub(r"\\(.)", r"\1", m.group()), body)
                 token, verb = OPEN + unquoted_split(body, level + 1) + CLOSE, False
         out.append(token)
     return "".join(out) + text[pos:]
 
 
+def readable(text: str) -> str:
+    return re.sub(FILL + "+", FILL, text).replace(HOLE, "")
+
+
 class Stage:
     """One stage of a split text: its text and place, the separators round it
     (`before` is carried over blank stages, so `a |\\n b` is one pipeline)."""
-    __slots__ = ("text", "start", "end", "before", "after", "bare", "blank", "exit")
+    __slots__ = ("text", "start", "end", "before", "after", "bare", "blank", "exit", "sure")
 
     def __init__(self, split: str, start: int, end: int, before: str, after: str):
         self.text, self.start, self.end = split[start:end], start, end
         self.before, self.after = before, after
         self.bare = SPAN.sub(" ", self.text)        # quoted spans out
-        self.blank = not self.text.strip(" \t\r" + FILL)
+        self.blank = not self.text.strip(" \t\r" + FILL + HOLE)
         self.exit = None    # the last stage of the innermost group it is in
+        self.sure = False   # it runs, once, in this shell: no `if`, loop, `&&`, `( )`, function or quotes
 
     def leaks(self) -> bool:
         """Whether its output is shown or stored before a pipe could take it."""
@@ -512,7 +873,7 @@ def layout(split: str) -> list[Stage]:
     def close(kinds: tuple, last: Stage) -> None:
         while any(k in kinds for k, _ in groups):
             kind, inside = groups.pop()
-            for st in inside:
+            for st in filter(None, inside):
                 if st is not last:
                     st.exit = st.exit or last
             if groups:          # what holds the group holds its last stage
@@ -526,10 +887,17 @@ def layout(split: str) -> list[Stage]:
         if st.before == OPEN:
             groups.append((OPEN, []))
         m, pos = LEAD.match(st.text), 0
+        st.sure = (not groups or groups[-1][1][:1] == [None]) and st.before not in ("&&", "||", *PIPE)
         while m:
             pos = m.end()
             if m.group(1) or m.group(2):
-                groups.append((m.group(1) or m.group(2), []))
+                kind = m.group(1) or m.group(2)
+                # None marks a group that is sure to run here: a plain `{ }`. The
+                # list of a `for` is read once, whatever its body does.
+                groups.append((kind, [None] if kind == "{" and st.sure else []))
+                st.sure = st.sure and kind in ("{", "for")
+            elif m.group(3):
+                st.sure = False     # `f()`: its body is for later
             m = LEAD.match(st.text, pos)
         if groups:
             groups[-1][1].append(st)
@@ -589,7 +957,7 @@ def trim(value: str, op: str, pattern: str) -> str:
     if op in ("%", "##"):           # shortest suffix, longest prefix: the cut nearest the end
         cuts = reversed(cuts)
     for i in cuts:
-        if fnmatch.fnmatchcase(value[i:] if op[0] == "%" else value[:i], pattern):
+        if _fnmatch(value[i:] if op[0] == "%" else value[:i], pattern):
             return value[:i] if op[0] == "%" else value[i:]
     return value
 
@@ -597,7 +965,8 @@ def trim(value: str, op: str, pattern: str) -> str:
 class Variables:
     """The values one command gives its own variables, as far as its text shows."""
 
-    def __init__(self):
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
         self.values: dict[str, list[str]] = {}
         self.left = EXPAND_CHARS
 
@@ -612,10 +981,14 @@ class Variables:
             for m in refs:
                 value = now[m.group(1) or m.group(2)]
                 if m.group(3) and len(value) < 1000:
+                    self.left -= len(value)     # a trim costs the value it reads, whatever it leaves
+                    if self.left < 0:
+                        self.left = 0
+                        return
                     value = trim(value, m.group(3), m.group(4))
                 parts += [text[pos:m.start()], value]
                 pos = m.end()
-            size = sum(map(len, parts)) + len(text) - pos + 1
+            size = sum(map(len, parts)) + len(refs) + len(text) - pos + 1
             if size > self.left:
                 self.left = 0
                 return
@@ -625,49 +998,64 @@ class Variables:
     def set(self, m: re.Match, may_not_run: bool) -> None:
         if m.group("var"):
             name = m.group("var")
-            new = [v for w in WORD.findall(m.group("list")) for e in self.expand(unquote(w))
-                   for v in e.split()]
+            new = []
+            for w in WORD.findall(m.group("list")):
+                bare = SPAN.sub("", w)      # the shell expands braces and globs outside quotes only
+                for part in braces(w) if "{" in bare else [w]:
+                    for v in (v for e in self.expand(unquote(part)) for v in e.split()):
+                        hit = glob_secret(v, self.cfg) if GLOB.search(bare) else None
+                        new += [v, hit[3]] if hit else [v]
         else:
             name, new = m.group("name"), list(self.expand(unquote(m.group("value"))))
         old = self.values.get(name, []) if may_not_run else []
         self.values[name] = list(dict.fromkeys(old + new))
 
 
-def variable_refusal(text: str, split: str, cfg: Config) -> tuple[str, str, tuple[str, str, str]] | None:
+def replacing(text: str, stages: list[Stage]) -> set[int]:
+    """Where in text an assignment stands that is sure to replace the value before
+    it: a whole stage, or a `for` list, that runs in this shell."""
+    sure, k = set(), 0
+    for m in SETS.finditer(text):
+        while k < len(stages) and stages[k].end < m.start():
+            k += 1
+        if k < len(stages) and stages[k].sure and stages[k].after not in PIPE and (
+                m.group("var") or ONLY_SETS.match(past_lead(stages[k].text).replace(FILL, "_"))):
+            sure.add(m.start())
+    return sure
+
+
+def variable_refusal(text: str, split: str, sure: set[int], cfg: Config
+                     ) -> tuple[str, str, tuple[str, str, str]] | None:
     """(verb, word, hit) for the first printing stage whose path is secret once the
     variables this command set are filled in, else None. The values are read from
-    text; the stages from split, the same text or its unquoted_split."""
+    text; the stages from split, the same text or its unquoted_split. An assignment
+    at a place not in sure may not have run, or not here: its value joins the
+    earlier ones."""
     if "$" not in split:
         return None
-    stages, start, before = [], 0, ""
+    stages, start = [], 0
     for sep in itertools.chain(SEGMENT.finditer(split), [None]):
         end = sep.start() if sep else len(split)
-        segment = split[start:end].replace(FILL, "")
-        stages.append((segment, end, before, print_stage(segment)))
+        segment = readable(split[start:end])
+        stages.append((segment, end, print_stage(segment)))
         if sep:
-            start, before = sep.end(), sep.group()
-    if not any(m and REF.search(s, m.start(1)) for s, _, _, m in stages):
+            start = sep.end()
+    if not any(m and REF.search(s) for s, _, m in stages):
         return None
-    sets = list(SETS.finditer(text))
-    known, depth, seen, i = Variables(), 0, set(), 0
-    for segment, end, before, m in stages:
+    sets, known, seen, i = list(SETS.finditer(text)), Variables(cfg), set(), 0
+    for segment, end, m in stages:
         if not known.left:
             return None
-        k = KEYWORD.match(segment)
-        word = k.group(1) if k else ""
-        if word in ("fi", "esac", "done"):
-            depth = max(0, depth - 1)
-        elif word and word != "for":
-            depth += 1
         while i < len(sets) and sets[i].start() < end:
-            known.set(sets[i], depth > 0 or before in ("&&", "||"))
+            known.set(sets[i], sets[i].start() not in sure)
             i += 1
-        if word == "for":
-            depth += 1          # after its own variable: the list itself always runs
         if not m or not known.values:
             continue
-        # From the verb on: `case "$f" in a) cat b` reads b, not "$f".
-        args = WRITE_TARGET.sub(" ", segment[m.start(1):])
+        # From the verb on, and what is fed in by `<` before it: `case "$f" in a) cat b`
+        # reads b, not "$f".
+        args = m[2]
+        if args is segment:
+            args = " ".join(INPUT.findall(segment[:m[1]])) + " " + without_writes(segment[m[1]:])
         for w in args.split():
             if not REF.search(w):
                 continue
@@ -675,11 +1063,12 @@ def variable_refusal(text: str, split: str, cfg: Config) -> tuple[str, str, tupl
                 if reading == w or reading in seen:
                     continue
                 # `"$D"/b` is one path, so judged with its quotes out as well.
-                hit = secret_in(reading, cfg) or secret_in(re.sub("['\"]", "", reading), cfg)
+                hit = (secret_in(reading, cfg) or secret_in(re.sub("['\"]", "", reading), cfg)
+                       or expanded_secret(reading, cfg))
                 if not hit:
                     seen.add(reading)
                 elif not masked_reader(next(known.expand(segment), segment), cfg):
-                    return m.group(1), w, hit
+                    return m[0], w, hit
     return None
 
 
@@ -687,43 +1076,41 @@ def written_refusal(text: str, cfg: Config) -> str | None:
     """A refusal for a path written out in text, split at every separator in it.
     The stages that feed a digest or a count are already blank (`excused`)."""
     segments = SEGMENT.split(text)
-    if not secret_in(text, cfg):
-        return None
     for segment in segments:
         if masked_reader(segment, cfg):
             continue        # the stage RUNS the masked reader; its arguments are paths, not output
         m = print_stage(segment)
-        hit = secret_in(segment, cfg) if m else None
+        hit = (secret_in(m[2], cfg) or expanded_secret(segment[m[1]:] if m[2] is segment else m[2], cfg)) if m else None
         if hit:
-            return refusal(m.group(1), hit, "", cfg)
+            return refusal(m[0], hit, "", cfg)
     return None
 
 
 def verdict(cmd: str, cfg: Config) -> str | None:
     """Return a refusal reason, or None to allow."""
-    cmd = strip_heredocs(cmd)
+    cmd = without_prose(strip_heredocs(cmd))
     # A read fed to a program inside $( ) does not print; remove those spans
     # before judging what remains.
     plain, text = SUBST.sub(" ", cmd), blank_substitutions(cmd)
     split = unquoted_split(text)
-    why = reveal_refusal(SEGMENT.split(plain), cfg)
-    if cfg.reveal and not why and split != text:
-        why = (reveal_refusal(SEGMENT.split(split.replace(FILL, "")), cfg)
-               # `--key 'a|b' --reveal f | cat`: no quoted text opened
-               or reveal_refusal(SEGMENT.split(unquoted_split(text, DEEPEST).replace(FILL, "")), cfg))
+    why = reveal_refusal(plain, cfg, False)
+    if cfg.reveal and not why:      # the second: `--key 'a|b' --reveal f | cat`, no quoted text opened
+        why = reveal_refusal(split, cfg, True) or reveal_refusal(unquoted_split(text, DEEPEST), cfg, True)
     if why:
         return why
     # A read whose own pipeline ends in a digest or a count is taken out of both
     # splits; which pipeline that is, only the quote-aware one can say.
-    why = written_refusal(blank_out(plain, excused(layout(unquoted_split(plain)))), cfg)
-    counted = excused(layout(split))
+    why = written_refusal(readable(blank_out(plain, excused(layout(unquoted_split(plain))))), cfg)
+    stages = layout(split)
+    counted = excused(stages)
     judged = dict.fromkeys(blank_out(t, counted) for t in (text, split))
     if why is None and split != text:
-        why = written_refusal(blank_out(split, counted).replace(FILL, ""), cfg)
+        why = written_refusal(readable(blank_out(split, counted)), cfg)
     if why:
         return why
+    sure = replacing(text, stages)
     for s in judged:
-        found = variable_refusal(text, s, cfg)
+        found = variable_refusal(text, s, sure, cfg)
         if found:
             verb, word, hit = found
             return refusal(verb, hit, f", from `{word}`,", cfg)
