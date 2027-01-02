@@ -22,3 +22,6 @@
     - `160/740`'s owed re-check joins it (that item's `PF1`, with its `PF2`, `PF3`, `PF6`, `PF7`,
       `PF8`, `PF12`, `PF13` and `PF14`), confirmed in act 2. So are the repairs on `160/1850`.
     - Both earlier passes used the prefix `PF`, so the brief writes the item number with each.
+  - **Review bar:** ordered · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: the full re-run of publishscan and its loader
+    - Ordered by the principal: *"The 4 plus floorfleet"*

@@ -64,3 +64,9 @@
         `MP2` (whether a message check that exits clean without its count line should fail). It
         needs a recommendation first (`420/080`). The re-check is owed as well, in a drain he
         orders.
+      - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the commit-message plane's fix MP1
+        - Commitment: a gate that starts blocking commits in May
+        - Worst failure: a title it never read lands
+        - Why the floor misses it: an unread line prints nothing
+        - Unclear, so it runs: whether the new tests cover every way git keeps such a line

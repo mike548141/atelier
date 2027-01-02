@@ -73,3 +73,8 @@
         (`skills/review/brief.md` item 1 names the sweep command and its `--also-exclude`
         lines). Not landed: the line in the reviews template README, which every child copies;
         it waits for the pin-bump batch. Re-check owed, in a drain he orders.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: coldsweep's fixes SW2 and SW3
+        - Commitment: every cold reviewer's independence rests on this command
+        - Worst failure: a barred record is shown, and the output says it was not
+        - Why the floor misses it: the reviewer cannot tell what it was not meant to see

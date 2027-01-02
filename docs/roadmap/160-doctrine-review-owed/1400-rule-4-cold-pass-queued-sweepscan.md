@@ -72,3 +72,7 @@
         recount beside it (SV5); a worktree whose directory is gone does not count, locked
         or not, with a test (SV6). SV3 and SV4 are choices. Re-check owed, in a drain he
         orders.
+      - **Review bar:** not-owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: sweepscan's fix SV1
+        - Caught by: it only warns, and a test runs the conflict, continue and fresh-commit
+          sequence that failed

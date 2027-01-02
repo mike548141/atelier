@@ -25,3 +25,8 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1952-decision-statuses-scan-wording-skill-lists-cold.md`](../../reviews/2026-11-29-1952-decision-statuses-scan-wording-skill-lists-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: decision records moved to accepted by a session
+        - Commitment: an accepted record freezes its substance for every later session
+        - Worst failure: a substance he never approved now binds
+        - Why the floor misses it: a status line looks the same whoever moved it

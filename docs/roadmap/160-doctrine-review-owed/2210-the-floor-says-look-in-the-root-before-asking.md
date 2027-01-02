@@ -16,3 +16,9 @@
         Delta pinned to `7b1aedc7`, which both closes `320/590` and lands this pointer. Queued,
         waiting on the principal's approval of the review tier; the held sibling is outside the
         tree.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the floor sentence: look in the estate root for access first
+        - Commitment: every repo copies this sentence and acts on it
+        - Worst failure: a session takes access it was not given
+        - Why the floor misses it: the rule changes what a session may reach for, and no
+          check reads that

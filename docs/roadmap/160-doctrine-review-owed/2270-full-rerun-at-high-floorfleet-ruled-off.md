@@ -20,3 +20,6 @@
       reviewer's transcript. A verdict at any other effort is not accepted.
     - The re-checks owed on `160/2050`'s repairs of 2026-12-27 join it, confirmed in act 2, so
       they need no pass of their own.
+  - **Review bar:** ordered · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: the full re-run of ci-off and floorfleet
+    - Ordered by the principal: *"The 4 plus floorfleet"*

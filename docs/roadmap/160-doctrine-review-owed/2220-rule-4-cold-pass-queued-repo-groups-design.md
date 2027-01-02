@@ -13,3 +13,8 @@
         Delta: the design as it stands at HEAD, from `7aa2b450` (adds it) through `77b6b868` (a
         correction landed after this pointer). Queued, waiting on the principal's approval of the
         review tier; the held sibling is outside the tree.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the repo-groups design
+        - Commitment: every grouped repo's records will follow it
+        - Worst failure: a repo's record is joined to the wrong home
+        - Why the floor misses it: no test reads a design

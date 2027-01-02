@@ -20,3 +20,7 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1955-atelier-menu-statusline-prefixhook-cold.md`](../../reviews/2026-11-29-1955-atelier-menu-statusline-prefixhook-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - **Review bar:** not-owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the /atelier menu, the status badge and the prefix tripwire
+        - Caught by: each shows its output on screen every time it is used, and all three
+          have been in daily use since 18 November

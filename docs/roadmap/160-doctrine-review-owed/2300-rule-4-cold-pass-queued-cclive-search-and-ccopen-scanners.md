@@ -12,3 +12,9 @@
       - Worst failure: a false "no match", or a false "current".
       - Why it would not surface: each looks like the true answer. The bar was borderline
         for both, so the pass is owed (`REVIEW.md`: a borderline result counts as owed).
+      - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: cclive --search and ccopen's hook reading
+        - Commitment: he is told that something is recorded nowhere
+        - Worst failure: a false no match
+        - Why the floor misses it: it looks like the true answer
+        - Unclear, so it runs: whether a reader would search another way and find it

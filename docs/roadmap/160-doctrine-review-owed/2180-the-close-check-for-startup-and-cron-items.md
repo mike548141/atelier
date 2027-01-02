@@ -16,3 +16,8 @@
         Delta pinned to `93afa05e`, and the `ccclose` lines of `da7c3036` and `d2c36bee` (the
         pointer commits `64ff241a` and `cc620409` are board only). Queued, waiting on the
         principal's approval of the review tier; the held sibling is outside the tree.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: ccclose finding a startup or cron item left behind
+        - Commitment: his rule that nothing is left starting by itself
+        - Worst failure: an item is left and the close says none
+        - Why the floor misses it: the next sign is the item running weeks later

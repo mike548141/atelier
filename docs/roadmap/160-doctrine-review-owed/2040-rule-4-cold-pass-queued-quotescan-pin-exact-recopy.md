@@ -38,3 +38,9 @@
       `5ceec9c9`); neither wrote any part of the subject, and both are
       barred from running the pass. No pass run: queued, waiting on the
       principal's approval of the review tier.
+  - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: quotescan passes an exact rules re-copy
+    - Commitment: an edit to an agent's grant asks for his words
+    - Worst failure: a changed grant passes as a plain re-copy
+    - Why the floor misses it: it narrows a check, and a missed case prints nothing
+    - Unclear, so it runs: whether the exact-text comparison leaves any case to miss

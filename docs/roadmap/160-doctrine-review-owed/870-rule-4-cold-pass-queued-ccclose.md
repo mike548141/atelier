@@ -88,3 +88,9 @@
       - Not built 2026-12-20 under 420/060: CL10's resolution order — a choice: running
         atelier's board.py before the repo's own changes whose code a check executes;
         the order is documented and left for his ruling.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: ccclose's fixes CL1, CL2, LE1, CW1 and FA1, one brief for four items
+        - Commitment: a session is told it may close on this report
+        - Worst failure: lost work or a rerouted delete is not named
+        - Why the floor misses it: the report reads clean, and refusal wordings are
+          open-ended

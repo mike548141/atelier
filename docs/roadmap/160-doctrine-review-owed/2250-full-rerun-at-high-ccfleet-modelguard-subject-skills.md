@@ -33,3 +33,6 @@
     `160/2230`. The first two sit almost wholly inside it. His to say: whether this pass's verdict
     closes those two, or they still run. *Recommended:* run this pass first, then decide from
     its verdict.
+  - **Review bar:** ordered · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: the full re-run of ccfleet, modelguard and the skills
+    - Ordered by the principal: *"The 4 plus floorfleet"*

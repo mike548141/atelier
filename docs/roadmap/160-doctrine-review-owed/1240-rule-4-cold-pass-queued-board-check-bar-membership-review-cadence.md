@@ -98,3 +98,8 @@
         date, the state cleared, the option used) across saves and key rolls, and `--verify`
         prints them without failing. CB3 not touched: held for one re-signing. Re-check of
         these and of CB2 and CB4 owed, in a drain he orders.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: ccarchive's fix CB1, a rolled-back archive believed
+        - Commitment: the archive's own claim that nothing was removed
+        - Worst failure: a rolled-back copy is accepted as current
+        - Why the floor misses it: both checks exit clean on it

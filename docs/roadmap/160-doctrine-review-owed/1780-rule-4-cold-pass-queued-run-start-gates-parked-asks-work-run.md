@@ -81,3 +81,6 @@
         He has made the pick, *"Top-up live checks only"*; what is missing is a drain he orders
         that includes it. It is not a question to ask again. The findings here are carried by
         `420/080`.
+      - **Review bar:** ordered · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the top-up of live checks on the run-start gates
+        - Ordered by the principal: *"Top-up live checks only"*

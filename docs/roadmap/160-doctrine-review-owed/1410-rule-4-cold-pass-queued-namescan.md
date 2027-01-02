@@ -73,3 +73,8 @@
         sees shapes, not names; the check's declaration cites `PROPAGATION.md` § *The route*,
         whose rule 2 keeps a private repo's names off branches, titles and bodies. Re-check
         owed, in a drain he orders.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: namescan's fixes NS1 and NS2
+        - Commitment: no private name in a public repo's branches and titles
+        - Worst failure: a private name is published and cannot be taken back
+        - Why the floor misses it: names take open-ended shapes, and a miss prints clean

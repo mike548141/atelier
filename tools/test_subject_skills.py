@@ -356,15 +356,17 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         sweep = self.flat("skills/fleet/sweep.md")
         self.assertIn("Before step 5 starts any session, `/atelier:fleet plan` shows", sweep)
 
-    def test_fleet_briefs_writes_briefs_only_and_the_writer_applies_the_bar(self):
+    def test_fleet_briefs_writes_briefs_only_and_the_bar_is_answered_first(self):
         """210/820: the principal's briefs-only fleet command. It is the one
-        home of fleet briefing (the sweep runs its steps), starts no review,
-        and its writers send back only a clear fail of REVIEW.md's bar."""
+        home of fleet briefing (the sweep runs its steps), and starts no
+        review. The bar is answered before a writer starts and never by one
+        (460/110: judged by each writer, it was paid for before it was asked)."""
         flat = self.flat("skills/fleet/briefs.md")
         self.assertIn("It starts no review, no review-tier model and no cold pass", flat)
         self.assertIn("the one finder", flat)
-        self.assertIn("A borderline row is briefed.", flat)
-        self.assertIn("A pass the principal ordered is briefed whatever the answers.", flat)
+        self.assertIn("The bar is answered before a writer starts", flat)
+        self.assertIn("The writer does not judge the bar again.", flat)
+        self.assertIn("The principal can order any row answered not owed", flat)
         self.assertIn("--serial-per-repo", flat)
         sweep = self.flat("skills/fleet/sweep.md")
         self.assertIn("run the steps of `/atelier:fleet briefs`", sweep)
@@ -373,15 +375,18 @@ class TheActionsTextsAndManifests(unittest.TestCase):
         self.assertIn("`max_concurrent`, the adopter's own ceiling", sweep)
         self.assertIn("the ceiling is live in `<kit_dir>/max`", sweep)
         prompt = self.flat("skills/fleet/brief-prompt.md")
-        self.assertIn("(d) the work clearly fails the bar", prompt)
-        self.assertIn("never for a pass the principal ordered", prompt)
-        self.assertIn("A borderline result is owed: write the brief.", prompt)
+        self.assertIn("Do not judge it again", prompt)
+        self.assertNotIn("(d)", prompt)
         # The rule's own home: the copies must not outlive it (160/2030 BO5).
         self.assertIn("**A borderline result counts as owed.**",
                       self.flat("docs/method/REVIEW.md"))
         plan = self.flat("skills/review/plan.md")
         self.assertIn("is **sent back**: listed in step 5, never briefed or ranked", plan)
-        self.assertIn("SKIPPED (<a|b|c|d>:", prompt)
+        self.assertIn("**Answer the bar once, here, for every row that has no answer**", plan)
+        self.assertIn("until the item holds a `Review bar` note that says owed",
+                      self.flat("skills/review/brief.md"))
+        self.assertIn("**Answered once, before any brief, and written on the item.**",
+                      self.flat("docs/method/REVIEW.md"))
 
     def test_review_run_plans_every_run(self):
         flat = self.flat("skills/review/run.md")

@@ -60,3 +60,7 @@
       neither wrote any part of the subject, and both are barred from
       running the pass. No pass run: queued, waiting on the principal's
       approval of the review tier.
+  - **Review bar:** not-owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: fleet plan, fleet briefs and ccfleet close
+    - Caught by: the ordered full pass 160/2250 reads the whole of ccfleet and the fleet
+      skills as they stand today

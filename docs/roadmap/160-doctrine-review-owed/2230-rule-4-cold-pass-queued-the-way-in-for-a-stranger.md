@@ -16,3 +16,9 @@
         `4817868d` and its workers. Delta pinned to `9154e9c0` (with its `instruments/README.md`
         needs table, `SKILL.md` row and changelog entry read as in scope) and the `ADOPT.md`
         hunk of `54f3ffa5`. Queued, waiting on the principal's approval of the review tier.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: ADOPT.md, the page a stranger's session follows
+        - Commitment: a stranger's computer is changed on this page's word
+        - Worst failure: it damages a setting it should have kept
+        - Why the floor misses it: the person affected is outside the house, and we would
+          not hear

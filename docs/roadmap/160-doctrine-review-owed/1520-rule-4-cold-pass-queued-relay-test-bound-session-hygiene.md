@@ -31,3 +31,9 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1929-relay-test-bound-session-hygiene-cold.md`](../../reviews/2026-11-29-1929-relay-test-bound-session-hygiene-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: a relay never overrides a direct order, and bounded test runs
+        - Commitment: how every session weighs a peer's message against his order
+        - Worst failure: a session follows a relay over his own words
+        - Why the floor misses it: the rule binds in a session's judgement, where no check
+          looks

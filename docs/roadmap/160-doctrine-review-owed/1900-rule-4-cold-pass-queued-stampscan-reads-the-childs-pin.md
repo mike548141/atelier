@@ -18,3 +18,10 @@
         Briefed 2026-11-29 by an Opus 5.5 subagent worker of headless brief-writer
         8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the 2026-11-30 drain; Fable-gated, it runs only
         in Mike's drain.
+      - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: stampscan reading a child at its own pin
+        - Commitment: each child's CI says whether its rules copy is current
+        - Worst failure: a stale or altered copy reads as current
+        - Why the floor misses it: it warns only, and a clean line looks the same either way
+        - Unclear, so it runs: whether pins.py and the session-start hook already catch the
+          same drift

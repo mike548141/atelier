@@ -19,3 +19,8 @@
         Briefed 2026-11-29 by an Opus 5.5 subagent worker of headless brief-writer
         8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the 2026-11-30 drain; Fable-gated, it runs only
         in Mike's drain.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the floor's "warns until" state
+        - Commitment: every repo reads from this board which gates hold
+        - Worst failure: a gate that only warns reads as enforced
+        - Why the floor misses it: the board is the only place the state shows

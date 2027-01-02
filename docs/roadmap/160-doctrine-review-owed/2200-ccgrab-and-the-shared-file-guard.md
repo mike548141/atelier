@@ -16,3 +16,10 @@
         scope beside the paths named (the pointer commit `7b1aedc7` is board only). Queued,
         waiting on the principal's approval of the review tier; the held sibling is outside the
         tree.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: ccgrab and the shared private-file guard
+        - Commitment: a tool that fetches untrusted pages, and the guard on every private
+          file written
+        - Worst failure: a private file is written where others read it, or a page steers a
+          write
+        - Why the floor misses it: it reads untrusted input and prints a normal success line

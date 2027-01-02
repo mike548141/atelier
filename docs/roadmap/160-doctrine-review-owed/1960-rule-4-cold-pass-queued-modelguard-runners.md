@@ -28,3 +28,7 @@
       🔀 2026-12-13 (queue run 7191800f): `⏳` put on the state line. The pass is
       briefed and has not run, so the index owed it in the review count and left
       it out. No other word changed.
+      - **Review bar:** not-owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: modelguard reading multiplexer runners
+        - Caught by: the ordered full pass 160/2250 reads the whole of modelguard as it
+          stands today, this change included

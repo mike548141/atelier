@@ -40,3 +40,8 @@
       `e2724741`); neither wrote any part of the subject, and both are
       barred from running the pass. No pass run: queued, waiting on the
       principal's approval of the review tier.
+  - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: ccci wait, pins and the fleet tooling
+    - Commitment: every session calls a commit green on this command's word
+    - Worst failure: a failed or missing run reads as passed
+    - Why the floor misses it: a false green looks like a true one

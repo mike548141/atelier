@@ -14,3 +14,9 @@
         looks live and matches nothing.
       - Why it would not surface: both print a clean line; the probe of 25 repos covers
         only repos that declare nothing.
+      - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: secretscan weighing what a credential opens, with XK1 and XK2
+        - Commitment: the credential gate of every repo
+        - Worst failure: a live key is let through with a clean line
+        - Why the floor misses it: both halves print clean, and the probed repos declare
+          nothing

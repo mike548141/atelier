@@ -41,3 +41,8 @@
       `5ceec9c9`); neither wrote any part of the subject, and both are
       barred from running the pass. No pass run: queued, waiting on the
       principal's approval of the review tier.
+  - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+    - Covers: the memory-store measurement
+    - Commitment: his ruling for every repo, and a clean-up of about 950 memories
+    - Worst failure: the only copy of his words is deleted on a wrong class
+    - Why the floor misses it: a deleted memory leaves no trace

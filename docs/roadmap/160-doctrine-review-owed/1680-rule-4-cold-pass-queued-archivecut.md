@@ -51,3 +51,10 @@
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain. Covers the folded
         `160/1700` scope.
+      - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: archivecut and the session-log cut
+        - Commitment: the record stores of every repo were cut with it
+        - Worst failure: an entry is dropped and the proof still passes
+        - Why the floor misses it: a missing old entry is noticed by nobody
+        - Unclear, so it runs: whether git history makes a loss recoverable enough not to
+          matter

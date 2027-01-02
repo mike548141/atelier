@@ -25,3 +25,9 @@
       - [ ] ⏳ **Review:** brief [`2026-11-29-1950-evidence-18-to-21-cold.md`](../../reviews/2026-11-29-1950-evidence-18-to-21-cold.md) — BRIEF ONLY, not yet run.
         Briefed 2026-11-29 by headless brief-writer 8a554ca5-9e8d-4f37-a7ac-bef9bda0cc3d for the
         2026-11-30 drain; Fable-gated, it runs only in Mike's drain.
+      - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: EVIDENCE.md section 18 extended and sections 19 to 21
+        - Commitment: every repo's rule for what counts as evidence
+        - Worst failure: a rule that lets a weak claim pass as proven
+        - Why the floor misses it: doctrine is read, not run, so nothing reds
+        - Unclear, so it runs: whether these sections bind or only advise

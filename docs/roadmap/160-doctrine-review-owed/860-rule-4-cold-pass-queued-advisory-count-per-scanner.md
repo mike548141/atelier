@@ -63,3 +63,7 @@
         checks that can) equal to the registry, so a new check on neither list fails; the
         refusal test reads the reason; the test's docstring no longer calls a botched harvest
         unsoftenable, and the README drops a wrong count. Re-check owed, in a drain he orders.
+      - **Review bar:** not-owed · 2027-01-02 · by c569bb71 · at 27d5a61d
+        - Covers: the floor's advisory-count fix AV1
+        - Caught by: more than one count line now reads as an error in red, and a test
+          forges the second line
