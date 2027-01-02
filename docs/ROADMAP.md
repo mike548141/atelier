@@ -46,7 +46,7 @@ line, so they overlap Open and Claimed.
 | [Ruling round 2026-08-17 — the cold-run findings (Mike)](roadmap/290-ruling-round-2026-08-17-the-cold-run-find/README.md) | 2 | 0 | 1 | 0 |
 | [Posture — strength is what you are free to do (Mike commissioned 2026-08-17)](roadmap/300-posture-recover-cheaply-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Pointing up — the child-to-parent route (Mike commissioned 2026-08-18)](roadmap/310-pointing-up-the-child-to-parent-route/README.md) | 1 | 0 | 0 | 0 |
-| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 25 | 1 | 8 | 0 |
+| [Findings filed from a child via § *Pointing up* (2026-08-18)](roadmap/320-child-filed-findings-via-pointing-up/README.md) | 22 | 4 | 8 | 0 |
 | ✅ [🔐 SHA-2 or better for every hash — Mike-commissioned, 2026-08-22](roadmap/330-sha-2-or-better-for-every-hash-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [⏳ Long-running operations need a way back — Mike-commissioned, 2026-08-22](roadmap/340-long-running-operations-need-a-way-back-mike-comm/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [🔐 Where the failure is data loss, verification must be exact — Mike-commissioned, 2026-08-23](roadmap/350-verification-must-be-exact-not-probable-mike-comm/README.md) | 0 | 0 | 0 | 0 |
@@ -60,12 +60,12 @@ line, so they overlap Open and Claimed.
 | [Review quality is never traded for budget (Mike commissioned, 2026-10-04)](roadmap/430-review-quality-is-never-traded-for-budget-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | [Economics: effective first, then efficient — budgets and real spend counted (Mike commissioned, 2026-11-12)](roadmap/440-economics-effective-then-efficient-mike-commissioned/README.md) | 1 | 0 | 0 | 0 |
 | [One home and one command prefix for the collaboration's tooling (Mike commissioned, 2026-11-18)](roadmap/450-one-home-and-one-command-prefix-mike-commissioned/README.md) | 2 | 0 | 0 | 0 |
-| [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 2 | 0 | 0 | 0 |
+| [The bar work must clear before a Fable review is ordered (Mike commissioned, 2026-11-24)](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md) | 1 | 1 | 0 | 0 |
 | [Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)](roadmap/470-claude-memory-files-ineffective-mike-commissioned/README.md) | 2 | 0 | 1 | 0 |
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 265 | 7 | 114 | 27 |
+| **All sections** | 261 | 11 | 114 | 27 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -426,12 +426,12 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [A hand-up from a private child carried the filer's messaging name,…](roadmap/320-child-filed-findings-via-pointing-up/950-a-hand-up-named-its-private-filer.md)
 - [ ] 🎯 [Hand-up: the house assumes every repo keeps its own record, so one…](roadmap/320-child-filed-findings-via-pointing-up/960-a-primary-repo-cannot-hold-the-record-for-satellite-repos.md)
 - [ ] 🎯 [Hand-up: the principal ruled that the session safety guard is the…](roadmap/320-child-filed-findings-via-pointing-up/990-hand-up-the-session-guard-is-the-houses-to-build.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] 🔎 [A review's effort setting is never named or read back, so a review…](roadmap/320-child-filed-findings-via-pointing-up/1200-hand-up-a-reviews-effort-setting-is-never-named-or-read-back.md)
+- [~] 🔎 (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) [A review's…](roadmap/320-child-filed-findings-via-pointing-up/1200-hand-up-a-reviews-effort-setting-is-never-named-or-read-back.md)
 - [ ] 🎯 [Hand-up: in the editor's chat view the principal no longer sees the…](roadmap/320-child-filed-findings-via-pointing-up/1240-hand-up-the-ask-and-its-account-are-collapsed-in-the-editor.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
 - [ ] [Hand-up: a review drain pushes security findings in the public tools…](roadmap/320-child-filed-findings-via-pointing-up/1250-hand-up-a-drain-publishes-security-findings-before-the-ruling.md)
 - [ ] [Hand-up: the floor block tells a private repo not to name itself in a…](roadmap/320-child-filed-findings-via-pointing-up/1260-hand-up-the-floor-names-the-commit-subject-and-not-the-body.md) <!-- wrapscan:allow: a state line carries the whole state in one line so the index reads true -->
-- [ ] [Hand-up: doctrine says which model to pick and nothing on how hard it…](roadmap/320-child-filed-findings-via-pointing-up/1270-hand-up-doctrine-has-no-advice-on-setting-effort.md)
-- [ ] [Hand-up: "use the latest version of the model" is doctrine for…](roadmap/320-child-filed-findings-via-pointing-up/1280-hand-up-the-latest-version-rule-covers-only-reviews.md)
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) [Hand-up:…](roadmap/320-child-filed-findings-via-pointing-up/1270-hand-up-doctrine-has-no-advice-on-setting-effort.md)
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) [Hand-up:…](roadmap/320-child-filed-findings-via-pointing-up/1280-hand-up-the-latest-version-rule-covers-only-reviews.md)
 - [~] (claimed 2027-01-02-1745, session 94708ddd, wt: atelier-qr-9470-recheck) [Hand-up:…](roadmap/320-child-filed-findings-via-pointing-up/1290-hand-up-re-check-owed-written-on-every-repair.md)
 - [ ] [Hand-up: headless fleet workers leave their scratch folders behind,…](roadmap/320-child-filed-findings-via-pointing-up/1300-hand-up-fleet-workers-leave-their-scratch-folders.md)
 
@@ -479,7 +479,7 @@ line, so they overlap Open and Claimed.
 *[Narrative](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/README.md)*
 
 - [ ] [Enforce the bar where a machine can: refuse a review pointer that…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/030-gate-pointers-that-lack-the-grounds.md)
-- [ ] [When the direction is clear, build and test first and review after;…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/100-build-without-waiting-when-the-direction-is-clear.md)
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) [When…](roadmap/460-the-bar-before-a-fable-review-is-ordered-mike-comm/100-build-without-waiting-when-the-direction-is-clear.md)
 
 ## Claude's memory files: do they work, and what should replace them? (Mike commissioned, 2026-11-30)
 

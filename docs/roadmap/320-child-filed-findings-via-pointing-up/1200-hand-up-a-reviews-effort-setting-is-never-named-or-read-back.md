@@ -1,4 +1,4 @@
-- [ ] 🔎 **A review's effort setting is never named or read back, so a review can run
+- [~] 🔎 (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) **A review's effort setting is never named or read back, so a review can run
       weaker than the last one and say nothing** `[M][doctrine][tool]`. A hand-up from a
       private child, 2026-12-15.
   - **The gap.** `REVIEW.md` names the reviewer's tier and the newest version within it.

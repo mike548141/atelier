@@ -1,4 +1,4 @@
-- [ ] **When the direction is clear, build and test first and review after; wait for
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) **When the direction is clear, build and test first and review after; wait for
       a design review only when it is not, or when the work ahead is very large**
       `[S][doctrine]`. A hand-up from a private child: the principal's typed words to
       a session there, 2026-12-28 (afternoon, NZDT), verbatim except the two square

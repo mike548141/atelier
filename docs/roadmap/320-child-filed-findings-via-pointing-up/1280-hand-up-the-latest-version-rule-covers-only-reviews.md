@@ -1,4 +1,4 @@
-- [ ] **Hand-up: "use the latest version of the model" is doctrine for
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) **Hand-up: "use the latest version of the model" is doctrine for
       reviews only, and the principal means it for every seat.**
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing
