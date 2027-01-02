@@ -5,6 +5,18 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `sessionguard`: a refusal once decided can no longer be undone, `160/2160`)
+Still switched off, and still under review: do not rely on it yet.
+- A stalled log, a stalled rules file, an error or the clock could each turn a refusal into "broken, let through". The
+  house's rules are now judged before any of the guard's files is opened, and everything that needs a file runs in a
+  second process that is ended in time. `pkill -f "<words>" -u <user>`, the command that ended every session on one
+  machine twice, is refused with every one of those files stalled.
+- One approval lets one call through. A command that names the guard's own files passes only if it is known to read.
+- Searched kills are followed through files, `echo`, `set --` and `xargs`, and program names are read in any case.
+- The README lists the threats it does and does not cover, and gives the hook 30 seconds where it said 10.
+- *Unchanged.* A command it cannot read at all still goes through, loudly.
+- *Adopter action.* None: nothing installs it.
+
 ### Fixed (2027-01-02 — `ccapple` tells WhatsApp group senders apart, `160/2020`)
 - On the store layout the app uses today, two people in a group could read as one, and a name a stranger chose for
   themselves could read as a saved contact. Each row now carries the sender's id. A chosen name is printed as

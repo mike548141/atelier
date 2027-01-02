@@ -9,16 +9,17 @@ session can forget is not a guard.
 
 WHAT IT BLOCKS today, one family (`guardengine.py` holds the rules):
 
-  - `pkill` and `killall`, in any form;
+  - `pkill` and `killall`, whatever their options and in any case (`PKILL`);
   - `kill` whose targets come from a search of the process table: `kill $(pgrep
     x)`, `pgrep x | xargs kill`, `lsof -t ... | xargs kill`, and a variable the
     same command filled from one (`p=$(pgrep x); kill $p`, `for p in $(...)`,
-    `... | while read p`);
+    `... | while read p`), or a file it did (`pgrep x > f; kill $(cat f)`);
   - `kill -1`, `kill 0`, and a negative target (a process group);
   - any of these through `sudo`, `env`, `nice`, `timeout`, `bash -c`, `eval`,
     `trap`, `ssh`, `docker exec|run`, `find -exec`, `xargs`, `$( )`, or a heredoc
     or `echo` fed to a shell;
-  - a tool call that writes to the guard's own files (its approvals above all).
+  - a tool call that may write to the guard's own files (its approvals above all):
+    a command that names them passes only if it is one of a short list that read.
 
 What passes: `kill` of PIDs written out, of `$variables` the session recorded
 (`$!`, a pid file) and of `%jobs`; `kill -0`; `pgrep`, `ps` and `lsof` to list;
@@ -33,18 +34,20 @@ only the principal edits.
 
 IF THE GUARD ITSELF BREAKS the call goes through, unchecked, and it says so
 loudly: a warning in the session, a notice on the principal's screen, and a
-`broken` line in the log, so that it shows at the session's close. That is the
+`broken` line in the log. NOT BUILT YET: nothing reads that log at a session's
+close, so a refusal or a breakage shows there only if the session, which is told
+to, says so. Letting a call through when the guard breaks is the
 principal's ruling (*"Let through, warn loudly"*). Once a rule HAS fired, though,
-trouble with the log, an approval or the dialog never lets the command run.
+nothing that goes wrong afterwards lets the command run: not the log, an approval,
+the dialog, an error or the clock. The house's rules are judged before any of the
+guard's files is opened, and those files are then left to a second process, so a
+disk that stalls cannot hold the refusal back (`guardengine.pre`).
 
-LIMITS, honestly. It reads command text, so it is a seatbelt and not a wall. It
-does not see a kill inside a script file, a program (`python3 -c
-"os.kill(...)"`), an alias, or a variable set in an earlier call. A process
-group the session itself started is blocked like any other. And the approval
-files belong to the same user the sessions run as: the guard refuses the tool
-calls that would write them, but a session set on it could have a script do so,
-or unwire the hook. What stops that going unseen is the log and the close, not
-the file system.
+LIMITS, honestly. It reads command text, so it is a seatbelt and not a wall: a
+kill inside a script file, a program's own code, an alias, or a word put together
+as the command runs is not seen, and a session set on getting past it can. The one
+list of what it does and does not stop, threat by threat, is in tools/README.md.
+A process group the session itself started is blocked like any other.
 
 COST. It sits in front of every command, so the usual call is a search of the
 payload's bytes for a word some rule cares about and nothing more: no JSON, no
@@ -77,8 +80,12 @@ def passes(raw):
     if not (text[:1] == b"{" and text[-1:] == b"}" and b'"tool_name"' in text
             and b'"tool_input"' in text):
         return False            # not what the harness sends: the engine says so
-    # Quotes and backslashes out, so `p"kil"l` is still the word.
-    text = text.translate(None, b"'\"\\").lower()
+    # A letter spelled as an escape (`\u006b`) hides the word from a reader of bytes.
+    if any(b"\\u00" + d in text for d in (b"4", b"5", b"6", b"7")):
+        return False
+    # A line carried on inside the word, then quotes and backslashes, come out, so
+    # `p"kil"l` is still the word.
+    text = text.replace(b"\\\\\\n", b"").translate(None, b"'\"\\").lower()
     home = os.environ.get("SESSIONGUARD_HOME")
     if not home:
         home = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR")
@@ -89,12 +96,23 @@ def passes(raw):
     if not os.path.lexists(rules):
         return True
     import json
+    import signal
+
+    def late(_signal, _frame):
+        raise TimeoutError
+    clock = getattr(signal, "setitimer", None)
     try:
+        if clock:
+            signal.signal(signal.SIGALRM, late)
+            clock(signal.ITIMER_REAL, 1)
         with open(rules, "rb") as f:
             return not any(p.lower().encode() in text
                            for r in json.load(f)["rules"] for p in r["programs"])
     except Exception:
-        return False            # the engine says what is wrong with it
+        return False            # the engine says what is wrong with it, or that it stalls
+    finally:
+        if clock:
+            clock(signal.ITIMER_REAL, 0)
 
 
 def broken(error, raw):
@@ -105,18 +123,22 @@ def broken(error, raw):
     while at is not None and at.tb_next is not None:
         at = at.tb_next
     # Never the message of an unexpected error: it may quote the command.
-    what = str(error) if type(error).__name__ == "Broken" else "%s at %s:%s" % (
+    ours = any(c.__name__ == "Broken" for c in type(error).__mro__)
+    what = str(error) if ours else "%s at %s:%s" % (
         type(error).__name__, os.path.basename(at.tb_frame.f_code.co_filename) if at else "?",
         at.tb_lineno if at else "?")
     text = ("Session guard is BROKEN (%s). This call was NOT checked and went ahead, and no "
             "safety rule holds until it is fixed." % what)
+
+    def record(say):
+        say(guardstate.log("broken", detail=what,
+                           session=session.group(1).decode() if session else "unknown"))
+        guardstate.notice(what, text)
     try:
         import guardstate
-        trouble = guardstate.log("broken", detail=what,
-                                 session=session.group(1).decode() if session else "unknown")
-        if trouble:
-            text += " Also: %s." % trouble
-        guardstate.notice(what, text)
+        trouble, fault = guardstate.aside(record, 2)
+        if trouble or fault:
+            text += " Also: %s." % (trouble or "the part that writes the log " + fault)
     except Exception:
         text += " It could not be logged either."
     return {"systemMessage": text, "hookSpecificOutput": {
@@ -133,7 +155,7 @@ def pre():
             return 0
         sys.path.insert(0, HERE)        # `-I` leaves it out
         import guardengine
-        reply = guardengine.in_time(raw)
+        reply = guardengine.pre(raw)
     except Exception as e:
         reply = broken(e, raw)
     if reply:
@@ -160,18 +182,28 @@ def main(argv):
             print("allowed")
         return 1 if any(r["action"] == "deny" for r, _ in hits) else 0
     if argv in (["--self-test"], ["session-start"]):
+        note = None
         try:
             import guardengine
+            note = guardengine.unasked()
             faults = guardengine.self_test()
         except Exception as e:
             faults = ["it cannot start (%s)" % type(e).__name__]
         if argv == ["--self-test"]:
             print("\n".join("fault: " + f for f in faults) or "session guard: self-test passed")
+            if note:
+                print("note: " + note)
             return 1 if faults else 0
+        text = ""
         if faults:
-            import json
             text = "Session guard FAILED its self-test: %s. Until it is fixed it may let " \
-                   "through what it should block." % "; ".join(faults)
+                   "through what it should block. " % "; ".join(faults)
+        # Off macOS there is never a dialog, which needs no saying at every start.
+        if note and sys.platform == "darwin":
+            text += "Session guard: %s." % note
+        if text:
+            import json
+            text = text.strip()
             print(json.dumps({"systemMessage": text, "hookSpecificOutput": {
                 "hookEventName": "SessionStart", "additionalContext": text}}))
         return 0

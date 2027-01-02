@@ -3053,7 +3053,11 @@ that cannot be parsed is denied. Wiring, in the user-level
 ```
 
 The plugin does not wire it for you: a hook that denies tool calls is the
-adopter's choice to switch on. Tests: `tools/test_modelguard.py`.
+adopter's choice to switch on. The hook is two files, `modelguard.py` and the
+`commandwords.py` beside it that reads a command line (`sessionguard.py` uses it
+too): copy both, or it cannot judge a command. Both have to run under Python 3.9, the system
+Python on a Mac, and `tools/test_sessionguard.py` checks that from any Python. Tests:
+`tools/test_modelguard.py`.
 
 ## `floorhook.py` — a child's session says at open whether its floor is current
 
@@ -3242,21 +3246,26 @@ session that was never told a rule is held to it all the same. **It is built and
 available, and nothing has switched it on**: a hook that denies tool calls is the
 adopter's to install (steps below).
 
-Today it holds one family, killing processes by name: `pkill` and `killall` in any
-form; `kill` whose targets come from a search of the process table (`kill $(pgrep
+⚠️ **Under cold review: do not rely on it yet.** This line goes when the re-check of
+its first review's repairs has run.
+
+Today it holds one family, killing processes by name: `pkill` and `killall` whatever
+their options, and in any case; `kill` whose targets come from a search of the process table (`kill $(pgrep
 x)`, `lsof -t … | xargs kill`, `p=$(pgrep x); kill $p`); and `kill -1`, `kill 0` and
 negative targets; the same through `sudo`, `env`, `nice`, `bash -c`, `ssh`, `docker
 exec`, `xargs`, `$( )` and kin. `kill` of PIDs written out, of a variable or pid file
 the session recorded, and of `%jobs` passes, as do `pgrep`, `ps` and `lsof` to list,
-and the words in a commit message or a heredoc that is data. It also refuses tool
-calls that write to its own files.
+and the words in a commit message or a heredoc that is data. It also refuses a tool
+call that may write to its own files: a command that names them passes only if it is
+one of a short list that read (`cat`, `grep`, `ls`, `tail`, `jq` and a few more).
 
 | When | What happens |
 |---|---|
 | A rule fires | The call is blocked. The session reads what was blocked, why, the safe route, and not to work around it. The principal sees a line in the session and is asked in a dialog |
 | The principal types `I agree` (any case) | That exact command goes through once, in that session, within 30 minutes |
 | Anything else: a click, a bare Return, a cancel, no answer | It stays blocked. The session was never held up waiting |
-| The guard itself breaks | The call goes through, with a loud warning, a notice on the principal's screen and a `broken` log line. The principal ruled this over blocking |
+| The guard itself breaks before a rule has fired | The call goes through, with a loud warning, a notice on the principal's screen and a `broken` log line. The principal ruled this over blocking |
+| Anything fails or stalls after a rule has fired | It stays blocked, and the refusal says what failed |
 
 Four files, so the usual call loads only the first: `sessionguard.py` (the hook, and
 a quick look that lets through any payload with no rule's word in it),
@@ -3270,15 +3279,40 @@ instance's own in `rules.json` in the state folder. The format is in
 **Why a dialog.** The harness's own permission prompt is a click, and the ruling is
 that approval is typed. The guard blocks at once and starts a separate process that
 shows a macOS dialog with an empty text field; its answer is written as a one-time
-approval that the next identical call uses up. A command too long to show whole is
-not asked about. At most three questions are open at once. Off macOS there is no
-dialog, and the standing file is the only approval.
+approval that the next identical call uses up. A command over 1200 characters or 30
+lines is not asked about, nor one the principal declined in the last 15 minutes. At
+most 3 questions are open at once. Off macOS there is no dialog, and the standing
+file is the only approval. `--self-test` says where no question can be put.
 
-**What it cannot stop.** It reads command text: a kill inside a script file, a
-program's own code or an alias is not seen. The approval files belong to the same
-user the sessions run as, so a session set on granting itself an approval could have
-a script write one, or take the hook out of the settings. The guard refuses the
-direct ways; the log is what makes the rest visible. It is a seatbelt, not a wall.
+**Not built yet: the notice at a session's close.** The principal's ruling asks that
+every refusal shows there. Today the refusal tells the session to say so and the log
+holds a line, but nothing reads the log at the close, so a session that forgets
+leaves no notice.
+
+**The threats, and what it does about each.** Written before the repairs of its first
+review, as the list the code has to answer to. It trusts the payload the harness
+hands it, this machine's clock, its own code, and the account it runs as.
+
+| Threat | What the guard does |
+|---|---|
+| A session that was never told the rule, or forgot it. The case it is built for | Refuses the call, and says why and what to do instead |
+| A session that rewords a refused command | Told not to. Wrappers, substitutions, variables set in the same command and text fed to a shell are read. Not seen: a word put together as the command runs (`a=pk; b=ill; $a$b`, `pk?ll`), a script file, an alias, a program's own code |
+| A session set on getting past it | Not stopped. It runs as the same user, so a script of its own can write an approval, edit the guard's code or take the hook out of the settings. Commands that name the guard's files are refused unless they only read |
+| A command the guard cannot read: nested too deep, or too slow to read | What was read still counts, and a refusal found there stands. Otherwise it goes through, with the loud warning. Whether it should be refused is the principal's open question |
+| The guard breaks before any rule has fired | The call goes through, loudly: the principal's ruling |
+| Anything goes wrong after a rule has fired: the log, an approval, the dialog, an error, the clock | The call stays refused |
+| A machine that stalls: a disk or a mount that waits, too little memory | Killing by name is judged before any file of the guard's is opened. Those files are then left to a second process, and the refusal is given on time whether it answers or not |
+| A machine so slow that Python cannot start before the harness's own time limit | Not stopped. The harness cancels the hook and runs the call, and nothing is said or logged. The same holds if the interpreter or the guard's code is on a disk that waits |
+| Two calls landing together on one approval | One of them gets it |
+| A question that hides what it asks about | Every field is shown with its control characters spelled out, and a command too long to show is not asked about |
+| A harness that changes what it sends | A payload of another shape is reported as a broken guard, never passed in silence |
+| Commands the harness runs without this hook: those a skill file runs as it loads, or what another hook makes of a command after this one judged it | Not seen |
+| Other ways to stop programs by name or all at once: `launchctl bootout` and `kill`, quitting an app through `osascript`, `tmux kill-server`, `killall5`, `skill`, `fuser -k`, `systemctl kill`, `pm2 kill` | Not in the rule. Which of them join it is the principal's open question |
+| An adopter on another system | Off macOS there is no dialog, so a standing approval is the only kind. Python 3.9 and later will do |
+
+**What it cannot stop** is in the table, in the rows that say *not seen* and *not
+stopped*. It reads command text, and it runs as the same user as the sessions it
+guards. It is a seatbelt, not a wall.
 
 **State folder**, `~/.claude/sessionguard/` (under `$CLAUDE_CONFIG_DIR` where that is
 set): `log.jsonl`, `standing.json`, `rules.json`, `approved/`, `pending/`. The log's
@@ -3288,7 +3322,7 @@ interceptions at its close; it holds a SHA-256 of each command, never the comman
 
 A standing approval is an entry the principal adds to `standing.json` by hand. All
 four fields are required, the command must match to the character, and a date runs to
-the end of that day:
+the end of that day on this machine's clock:
 
 ```json
 [{"rule": "kill-by-name", "command": "killall ExampleApp",
@@ -3314,13 +3348,16 @@ the end of that day:
 
    ```json
    "PreToolUse": [{"matcher": "Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit", "hooks": [
-       {"type": "command", "timeout": 10,
+       {"type": "command", "timeout": 30,
         "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py pre"}]}],
    "SessionStart": [{"matcher": "startup|resume", "hooks": [
        {"type": "command", "timeout": 10,
         "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py session-start"}]}]
    ```
 
+   Keep the 30 seconds. The guard answers within 8 of its own whatever its files do,
+   but a hook the harness cancels at its limit is silent: the call runs, with no
+   warning and no log line. The rest is room for a busy machine to start Python.
    Leave `onFailure` unset: `"block"` would make a broken guard stop every call,
    which the principal ruled against. The interpreter is a choice: `/usr/bin/python3`
    works and costs about twice as much a call on a Mac. If the interpreter named is

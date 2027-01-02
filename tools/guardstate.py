@@ -9,8 +9,10 @@ FILES, all in the state folder (`home()`, mode 0700; files 0600):
 
   log.jsonl       every interception, approval and breakage (format below)
   standing.json   standing approvals. ONLY the principal edits it, by hand
-  approved/       one-time approvals the dialog wrote, each used up by one call
-  pending/        which questions are on screen now, and which notices were shown
+  approved/       one-time approvals the dialog wrote, each used up by one call,
+                  and a `.used` mark for each that was
+  pending/        which questions are on screen now, which commands were declined
+                  a short while ago, and which notices were shown
   rules.json      an instance's own rules (`guardengine.py` has the format)
 
 LOG FORMAT, for anything that lists a session's interceptions at its close. One
@@ -47,21 +49,29 @@ a macOS dialog with an empty text field: the approval is the words `I agree`
 (any case), and a click, a bare Return, a cancel or no answer all leave it
 blocked. The session is not held up while it waits. Typing it writes a one-time
 approval for that rule, that exact command and that session, good for
-APPROVAL_MINUTES, which the next identical call uses up.
+APPROVAL_MINUTES, which the next identical call uses up. A command the
+principal declined is not asked about again for ASK_MINUTES.
 
 The question is never put where the answer could not be an informed one: a
-command too long to show whole (SHOWN_CHARS) is not asked about, and characters
-that do not print are shown as escapes. At most QUESTIONS are open at once, and
+command too long to show whole (SHOWN_CHARS, SHOWN_LINES) is not asked about, and
+in every field characters that do not print are shown as escapes. At most QUESTIONS are open at once, and
 one per command, so a burst of blocked calls is a few dialogs and a full log.
 
 A state folder named by `$SESSIONGUARD_HOME` is a trial: it logs and reads
-approvals there, and never opens a dialog. Every test runs that way.
+approvals there, and never opens a dialog. Every test runs that way. Set by
+accident where sessions run, it would close the asking, so the session-start check
+says when it is.
+
+An approval binds the rule, the session and the exact command, and not the working
+folder the question shows. That is enough for killing processes; a rule about files
+would have to bind the folder too.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import signal
 import sys
 import time
 
@@ -72,7 +82,105 @@ APPROVAL_MINUTES = 30
 NOTICE_MINUTES = 60         # one breakage notice of a kind in this long
 QUESTIONS = 3
 SHOWN_CHARS = 1200
+SHOWN_LINES = 30
 FIELDS = ("rule", "command", "expires", "words")
+STEP = 1                    # the longest one file is waited for, in seconds
+
+
+# --- files that may not answer ------------------------------------------------
+
+_stalled = set()
+
+
+def promptly(name, work):
+    """work(), or TimeoutError (an OSError) when it takes longer than STEP: a file
+    that waits is a file that cannot be used. One that has stalled is not tried
+    again, so many lines for one dead log cost one wait."""
+    if name in _stalled:
+        raise TimeoutError
+    if not hasattr(signal, "SIGALRM"):
+        return work()
+
+    def late(_signal, _frame):
+        _stalled.add(name)
+        raise TimeoutError
+    began = time.monotonic()
+    handler = signal.signal(signal.SIGALRM, late)
+    outer = signal.setitimer(signal.ITIMER_REAL, STEP)[0]
+    try:
+        return work()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, handler)
+        if outer:
+            signal.setitimer(signal.ITIMER_REAL, max(0.01, outer - (time.monotonic() - began)))
+
+
+def here(work, _seconds):
+    """aside(), in this process and with no limit."""
+    said, fault = [None], None
+    try:
+        work(said.append)
+    except Exception as e:
+        fault = "failed (%s)" % type(e).__name__
+    return said[-1], fault
+
+
+def aside(work, seconds):
+    """Run `work(say)` in a process of its own for at most `seconds`. Returns (the
+    last thing it said, None or a phrase for why it did not finish).
+
+    A process and not only a timer: a disk that waits can hold whoever asked it
+    until it answers, signals and all. So the process that owes the harness a
+    reply in time is never the one that asks."""
+    if not hasattr(os, "fork"):
+        return here(work, seconds)
+    try:
+        r, w = os.pipe()
+        pid = os.fork()
+    except OSError as e:
+        return None, "could not be started (%s)" % type(e).__name__
+    if not pid:
+        try:
+            def say(what, kind="said"):
+                line = json.dumps([kind, what]).encode() + b"\n"
+                while line:
+                    line = line[os.write(w, line):]
+            os.close(r)
+            # The harness waits for everyone who holds the hook's output.
+            null = os.open(os.devnull, os.O_RDWR)
+            for fd in range(3):
+                os.dup2(null, fd)
+            # If the parent is gone and cannot end this, it ends itself.
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.setitimer(signal.ITIMER_REAL, seconds + 1)
+            said, fault = here(lambda _say: work(say), seconds)
+            say(fault, "end")
+        finally:
+            os._exit(0)
+    import select
+    os.close(w)
+    data, until, fault = b"", time.monotonic() + seconds, None
+    while True:
+        left = until - time.monotonic()
+        if left <= 0 or not select.select([r], [], [], left)[0]:
+            fault = "did not answer in time"
+            break
+        got = os.read(r, 65536)
+        if not got:
+            break
+        data += got
+    os.close(r)
+    lines = [json.loads(line) for line in data.split(b"\n")[:-1]]
+    if not fault:
+        fault = lines.pop()[1] if lines and lines[-1][0] == "end" else "stopped half way"
+    try:
+        if fault:
+            os.kill(pid, signal.SIGKILL)    # by the number fork() gave
+        os.waitpid(pid, os.WNOHANG)
+    except OSError:
+        pass
+    return (lines[-1][1] if lines else None), fault
 
 
 # --- the folder and the log -------------------------------------------------
@@ -117,15 +225,22 @@ def log(event, **fields):
     record.update((k, v) for k, v in fields.items() if v)
     line = (json.dumps(record) + "\n").encode()
     try:
-        _append(os.path.join(folder(), "log.jsonl"), line)
+        promptly("log", lambda: _append(os.path.join(folder(), "log.jsonl"), line))
         return None
     except OSError as e:
         why = "the log folder cannot be written (%s)" % type(e).__name__
     try:
-        _append(fallback_log(), line)
+        promptly("fallback log", lambda: _append(fallback_log(), line))
         return why + "; logged to %s" % fallback_log()
     except OSError:
         return why + ", nor can %s: this was NOT logged" % fallback_log()
+
+
+def read_json(path):
+    def read():
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return promptly(path, read)
 
 
 # --- approvals --------------------------------------------------------------
@@ -144,24 +259,37 @@ def _write_new(path, record):
 
 def grant(rule, command, session):
     """Write the one-time approval. Called only by the dialog's process."""
-    _write_new(os.path.join(folder("approved"), key(rule, command, session)),
+    place = folder("approved")
+    for n in os.listdir(place):         # marks of approvals long since used up
+        if n.endswith(".used") and not _fresh(os.path.join(place, n), 2 * APPROVAL_MINUTES):
+            _drop(os.path.join(place, n))
+    _write_new(os.path.join(place, key(rule, command, session)),
                {"rule": rule, "session": session, "sha256": sha(command),
                 "until": time.time() + APPROVAL_MINUTES * 60})
 
 
 def take(rule, command, session):
+    return promptly("approvals", lambda: _take(rule, command, session))
+
+
+def _take(rule, command, session):
     """Use up the one-time approval for this exact call; True if there was one.
-    The unlink decides: of two calls landing together, one gets it."""
+    Of two calls landing together one gets it: the one that creates the mark,
+    which is named for this very approval and outlives it. Not the one that
+    unlinks the file, because macOS tells several at once that they did."""
     path = os.path.join(home(), "approved", key(rule, command, session))
     try:
         with open(path, encoding="utf-8") as f:
-            until = float(json.load(f)["until"])
+            text = f.read()
     except FileNotFoundError:
         return False
+    until = float(json.loads(text)["until"])
     try:
-        os.unlink(path)
-    except FileNotFoundError:
+        os.close(os.open("%s.%s.used" % (path, sha(text)[:16]),
+                         os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except FileExistsError:
         return False
+    _drop(path)
     return time.time() < until
 
 
@@ -180,8 +308,7 @@ def standing():
     cannot be read, approves nothing and is a problem to be said out loud."""
     path = os.path.join(home(), "standing.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            entries = json.load(f)
+        entries = read_json(path)
     except FileNotFoundError:
         return [], []
     except (OSError, ValueError) as e:
@@ -223,6 +350,10 @@ def _fresh(path, minutes):
 
 
 def _mark(name, minutes):
+    return promptly("pending", lambda: _claim(name, minutes))
+
+
+def _claim(name, minutes):
     """Claim pending/<name>; False if it is already claimed and still fresh."""
     path = os.path.join(folder("pending"), name)
     if os.path.exists(path) and not _fresh(path, minutes):
@@ -258,14 +389,20 @@ def ask(rule, title, command, session, cwd):
     why = closed()
     if why:
         return why
-    if len(command) > SHOWN_CHARS:
+    if len(command) > SHOWN_CHARS or len(command.splitlines()) > SHOWN_LINES:
         return "the command is too long to show whole"
     name = key(rule, command, session)
-    pending = folder("pending")
-    if _fresh(os.path.join(pending, name), ASK_MINUTES):
+
+    def open_now():
+        pending = folder("pending")
+        return [n for n in os.listdir(pending) if not n.startswith("notice-")
+                and _fresh(os.path.join(pending, n), ASK_MINUTES)]
+    waiting = promptly("pending", open_now)
+    if "declined-" + name in waiting:
+        return "the principal declined this very command less than %d minutes ago" % ASK_MINUTES
+    waiting = [n for n in waiting if not n.startswith("declined-")]
+    if name in waiting:
         return None             # this very question is on screen
-    waiting = [n for n in os.listdir(pending) if not n.startswith("notice-")
-               and _fresh(os.path.join(pending, n), ASK_MINUTES)]
     if len(waiting) >= QUESTIONS:
         return "%d questions are already waiting" % len(waiting)
     if _mark(name, ASK_MINUTES):
@@ -284,8 +421,8 @@ def notice(kind, text):
         pass
 
 
-def visible(text):
-    return "".join(c if c.isprintable() or c in "\n\t" else "\\x%02x" % ord(c) for c in text)
+def visible(text, keep="\n\t"):
+    return "".join(c if c.isprintable() or c in keep else "\\x%02x" % ord(c) for c in text)
 
 
 def _literal(text):
@@ -298,8 +435,9 @@ def question(request):
             "Rule: %s (%s)\nSession: %s, in %s\n\nCommand:\n%s\n\n"
             "To let this exact command run once, within %d minutes, type: I agree\n"
             "Anything else, or no answer, leaves it blocked." % (
-                request["rule"], request["title"], request["session"][:8],
-                os.path.basename(request["cwd"].rstrip("/")) or "/",
+                visible(request["rule"], ""), visible(request["title"], ""),
+                visible(request["session"][:8], ""),
+                visible(os.path.basename(request["cwd"].rstrip("/")) or "/", ""),
                 visible(request["command"]), APPROVAL_MINUTES))
 
 
@@ -352,7 +490,10 @@ def answer(request, dialog=None):
     except Exception as e:
         event, said["detail"] = "broken", "the approval dialog failed (%s)" % type(e).__name__
     log(event, **said)
-    _drop(os.path.join(home(), "pending", key(rule, command, session)))
+    name = key(rule, command, session)
+    _drop(os.path.join(home(), "pending", name))
+    if event == "declined":
+        _mark("declined-" + name, ASK_MINUTES)
     return event
 
 
