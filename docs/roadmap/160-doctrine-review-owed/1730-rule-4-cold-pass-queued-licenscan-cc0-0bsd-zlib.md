@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
+- [~] 🎯 (claimed 2027-01-02-1649, session 94708ddd, wt: atelier-qr-9470-licenscan) **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
       from ISC, and reads Zlib (`320/890`).** A guard's recognition table
       changed, and a wrong signature is a silent misread (a licence named
       as another), so the change earns its own pass. The authoring session
