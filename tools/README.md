@@ -3017,7 +3017,7 @@ that cannot be parsed is denied. Wiring, in the user-level
 The plugin does not wire it for you: a hook that denies tool calls is the
 adopter's choice to switch on. The hook is two files, `modelguard.py` and the
 `commandwords.py` beside it that reads a command line (`sessionguard.py` uses it
-too): copy both, or it refuses nothing. Both have to run under Python 3.9, the system
+too): copy both, or it cannot judge a command. Both have to run under Python 3.9, the system
 Python on a Mac, and `tools/test_sessionguard.py` checks that from any Python. Tests:
 `tools/test_modelguard.py`.
 
