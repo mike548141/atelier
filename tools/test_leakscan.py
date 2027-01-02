@@ -2498,7 +2498,7 @@ class _TreeCase(unittest.TestCase):
         return sorted(f.rule for f in self.scan(**kw))
 
 
-class BinaryGate(_TreeCase):
+class BinaryGateCore(_TreeCase):
     """The ruling's core: an unread binary BLOCKS until a reasoned, hash-bound
     entry accepts these exact bytes — and only these."""
 
