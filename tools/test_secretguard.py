@@ -291,6 +291,67 @@ QUOTED = [
 ]
 
 
+# A digest or a count excuses the read its own pipeline holds, and no other (160/1620
+# SG1, 160/2090 GV3). Built-in set alone.
+SINKS = [
+    # an unrelated count or digest excuses nothing
+    (True, "cat .env; ls | wc -l"),
+    (True, "cat .env && echo --- && ls -la | wc -l"),
+    (True, "ls | wc -l; cat .env"),
+    (True, "git status --short | wc -l; head -20 .env"),
+    (True, "ls | wc -l\ncat .env"),
+    (True, "cat .env || ls | wc -l"),
+    (True, "cat .env & ls | wc -l"),
+    (True, "D=.env; ls | wc -l; cat \"$D\""),
+    (True, "D=.env; cat \"$D\"; ls | wc -l"),
+    (True, "D=.env; cat \"$D\" | sha256sum; cat \"$D\""),
+    (True, "for f in *.env; do echo \"== $f\"; cat \"$f\"; done; ls | wc -l"),
+    (True, "cat .env; cat .env | wc -l"),
+    (True, "{ cat .env; }; ls | wc -l"),
+    (True, "if true; then cat .env; fi; ls | wc -l"),
+    (True, "ssh h 'cat .env; ls | wc -l'"),
+    (True, "ssh h 'cat .env; ls'; ls | wc -l"),
+    # one that is text, or a comment, is no sink
+    (True, "echo '| wc'; cat .env"),
+    (True, "cat .env; : '| wc'"),
+    (True, "cat .env # | wc"),
+    (True, "cat .env; bash <<EOF\nls | wc -l\nEOF"),
+    # shown or stored on the way to the sink
+    (True, "cat .env | tee /dev/stderr | wc -l"),
+    (True, "cat .env | sudo tee /tmp/x | sha256sum"),
+    (True, "cat .env | sort | wc -l | cat; head .env | sort"),
+    (True, "{ cat .env | tee /dev/tty; } | wc -l"),
+    (True, "cat .env >&2 | wc -l"),
+    (True, "cat .env > /tmp/x | wc -l"),
+    (True, "{ cat .env; } >&2 | wc -l"),
+    (True, "awk '{print > \"/dev/stderr\"}' .env | wc -l"),
+    # the read's own pipeline ends in one, at any distance and through any group
+    (False, "cat .env | wc -l"),
+    (False, "cat .env |& wc -l"),
+    (False, "cat .env 2>/dev/null | sha256sum | cut -c1-8"),
+    (False, "cat .env 2>&1 | sha256sum"),
+    (False, "cat .env | tr -d '\\n' | sha256sum"),
+    (False, "grep KEY .env | sort -u | wc -l; ls"),
+    (False, "ls; cat .env | wc -l; ls"),
+    (False, "cat .env |\n  wc -l"),
+    (False, "cat .env \\\n  | wc -l"),
+    (False, "cat .env | # how long\n  wc -l"),
+    (False, "awk '$1 > 0' .env | wc -l"),
+    (False, "{ cat .env; echo x; } | sha256sum"),
+    (False, "(cd /x; cat .env; ls) | sha256sum"),
+    (False, "{ (cat .env; ls); ls; } | wc -l"),
+    (False, "for f in *.env; do cat \"$f\"; done | sha256sum"),
+    (False, "for f in *.env; do cat \"$f\" | sha256sum; done"),
+    (False, "if [ -f .env ]; then cat .env; else echo none; fi | wc -l"),
+    (False, "case $1 in a) cat .env;; *) ls;; esac | wc -l"),
+    (False, "while true; do cat .env; break; done | wc -l"),
+    (False, "ssh h 'cat .env; ls' | sha256sum"),
+    (False, "ssh h 'cat .env | sha256sum; ls'"),
+    (False, "cat .env | ssh h 'cat | wc -l'"),
+    (False, "D=.env; cat \"$D\" | tr a b | wc -l; ls"),
+]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -368,6 +429,9 @@ class BuiltInDefaults(Base):
 
     def test_ordinary_commands_pass(self):
         self.assert_cases([(False, cmd) for cmd in ORDINARY])
+
+    def test_a_sink_excuses_only_its_own_pipeline(self):
+        self.assert_cases(SINKS)
 
     def test_defaults_off(self):
         self.write("repo/.atelier/secret-paths", "defaults: off\n/run/secrets/\n")

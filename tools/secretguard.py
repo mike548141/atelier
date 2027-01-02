@@ -39,9 +39,12 @@ quote has no partner, only the plain split is used.
 What it lets through, deliberately:
   - a read inside command substitution, `$(cat /run/secrets/x)`, which feeds a
     value to a program and does not print it;
-  - output piped into a digest or a count (sha256sum, sha512sum, wc, or shasum
-    with `-a 224` or higher), which is how a secret is compared without being
-    shown. A bare `shasum` computes SHA-1, which the house does not use
+  - a read whose OWN pipeline ends in a digest or a count (sha256sum, sha512sum,
+    wc, or shasum with `-a 224` or higher), which is how a secret is compared
+    without being shown, or a read in a group, loop or quoted command that is piped
+    into one. A `| wc` elsewhere in the command excuses nothing, and neither does
+    one past a `tee` or a stdout redirect, which show or store the value first. A
+    bare `shasum` computes SHA-1, which the house does not use
     (`docs/method/PRINCIPLES.md` §5), so it is not one of them;
   - `grep`/`rg` with -c, -l or -q, and `sed -i`, which print no contents;
   - `ls`, `stat` and the like, which show names and modes, never contents;
@@ -132,15 +135,19 @@ REPO_FILE = os.path.join(".atelier", "secret-paths")
 PRINT_VERB = re.compile(
     r"(?:^|[\s;&|('\"`])(cat|head|tail|less|more|strings|xxd|od|hexdump|awk|sed|"
     r"grep|egrep|rg|tac|nl|bat|base64|jq|yq)\b([^;&|]*)")
-# `shasum` computes SHA-1 unless `-a` names a SHA-2 size.
-SAFE_SINKS = re.compile(r"\|\s*(?:(?:sha256sum|sha512sum|wc)\b|shasum(?=\s)(?=[^|;&\n]*\s"
-                        r"(?:-[a-zA-Z]*a|--algorithm)[\s=]*(?:224|256|384|512(?:224|256)?)\b))")
+# A stage that turns what it is fed into a digest or a count. `shasum` computes
+# SHA-1 unless `-a` names a SHA-2 size.
+SINK = re.compile(r"\s*(?:(?:sha256sum|sha512sum|wc)\b|shasum(?=\s)(?=.*\s"
+                  r"(?:-[a-zA-Z]*a|--algorithm)[\s=]*(?:224|256|384|512(?:224|256)?)\b))")
 SUBST = re.compile(r"\$\([^()]*\)")
 # Splits a command into pipeline stages and command-list members. `|&` and a
-# newline count; `||` is one separator, not two pipes.
-SEGMENT = re.compile(r"\|\||\|&?|&&|;|\n")
+# newline count; `||` is one separator, not two pipes. OPEN and CLOSE stand where
+# the quotes of a quoted command stood (`ssh h '...'`).
+OPEN, CLOSE = "\x03", "\x04"
+SEGMENT = re.compile(r"\|\||\|&?|&&|;|\n|[\x03\x04]")
+PIPE = ("|", "|&")
 # Characters that end a path inside a stage's text.
-PATH_SPLIT = re.compile(r"[\s'\"`;|&()<>=,:]+")
+PATH_SPLIT = re.compile(r"[\s'\"`;|&()<>=,:\x03\x04]+")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 # A heredoc whose reader is a shell: `bash <<EOF`, `ssh h 'bash -s' <<EOF`,
 # `cat <<EOF | sh`. Its body is commands. A script named before it
@@ -182,6 +189,18 @@ SEPARATOR = re.compile(r"[;&|\n]")
 FILL = "\x02"
 # How deep a quoted command inside a quoted command is opened.
 DEEPEST = 3
+
+# --- where a stage's output goes ---
+SPAN = re.compile(_QUOTED)
+# What may stand before a stage's command: a keyword, a bracket, `f()`.
+LEAD = re.compile(r"\s*(?:(?:do|then|else|elif|!|time)(?=\s|$)|(\{|if|while|until|for|select|case)(?=\s|$)"
+                  r"|(\()|((?:function\s+)?[\w.-]+\s*\(\)))")
+CLOSER = re.compile(r"\s*(\}|fi|done|esac)(?=\s|$)")
+CLOSES = {"}": ("{",), "fi": ("if",), "esac": ("case",), "done": ("while", "until", "for", "select")}
+# Output that reaches the screen or a file before any pipe: these anywhere in the
+# stage, or an unquoted stdout redirect.
+SHOWN = re.compile(r">\s*['\"]?(?:&2|/dev/(?:stderr|tty|fd/2))")
+LONE_AMP = re.compile(r"(?<![<>&|])&(?![>&])")
 
 # Programs that, as the stage after a reveal flag, show or store the raw value.
 # A seatbelt list, not a proof: anything not here is a consumer the reader trusts.
@@ -453,8 +472,105 @@ def unquoted_split(text: str, level: int = 0) -> str:
                 body = token[1:-1]
                 if token[0] == '"':
                     body = re.sub(r'\\(["\\`])', FILL + r"\1", body)
-                token, verb = ";" + unquoted_split(body, level + 1) + ";", False
+                token, verb = OPEN + unquoted_split(body, level + 1) + CLOSE, False
         out.append(token)
+    return "".join(out) + text[pos:]
+
+
+class Stage:
+    """One stage of a split text: its text and place, the separators round it
+    (`before` is carried over blank stages, so `a |\\n b` is one pipeline)."""
+    __slots__ = ("text", "start", "end", "before", "after", "bare", "blank", "exit")
+
+    def __init__(self, split: str, start: int, end: int, before: str, after: str):
+        self.text, self.start, self.end = split[start:end], start, end
+        self.before, self.after = before, after
+        self.bare = SPAN.sub(" ", self.text)        # quoted spans out
+        self.blank = not self.text.strip(" \t\r" + FILL)
+        self.exit = None    # the last stage of the innermost group it is in
+
+    def leaks(self) -> bool:
+        """Whether its output is shown or stored before a pipe could take it."""
+        return (STDOUT_REDIRECT.search(self.bare) is not None or LONE_AMP.search(self.bare) is not None
+                or SHOWN.search(self.text) is not None
+                or re.match(r"\s*(?:sudo\s+)?tee(?=\s|$)", self.text) is not None)
+
+
+def layout(split: str) -> list[Stage]:
+    """The stages of a split text, each told which group it belongs to: `{ }`,
+    `( )`, `if`, a loop, `case`, or a quoted command."""
+    stages, start, before = [], 0, ""
+    for sep in itertools.chain(SEGMENT.finditer(split), [None]):
+        end, after = (sep.start(), sep.group()) if sep else (len(split), "")
+        st = Stage(split, start, end, before, after)
+        stages.append(st)
+        if sep:
+            start = sep.end()
+            before = before if st.blank and after == "\n" else after
+    groups: list[tuple[str, list[Stage]]] = []       # the open ones: (kind, its stages)
+
+    def close(kinds: tuple, last: Stage) -> None:
+        while any(k in kinds for k, _ in groups):
+            kind, inside = groups.pop()
+            for st in inside:
+                if st is not last:
+                    st.exit = st.exit or last
+            if groups:          # what holds the group holds its last stage
+                groups[-1][1].append(last)
+            if kind in kinds:
+                return
+
+    for st in stages:
+        if st.before == CLOSE:
+            close((OPEN,), st)
+        if st.before == OPEN:
+            groups.append((OPEN, []))
+        m, pos = LEAD.match(st.text), 0
+        while m:
+            pos = m.end()
+            if m.group(1) or m.group(2):
+                groups.append((m.group(1) or m.group(2), []))
+            m = LEAD.match(st.text, pos)
+        if groups:
+            groups[-1][1].append(st)
+        m = CLOSER.match(st.text)
+        if m:
+            close(CLOSES[m.group(1)], st)
+        depth = 0
+        for b in re.findall(r"[()]", SPAN.sub(" ", st.text[pos:])):
+            depth += 1 if b == "(" else -1
+            if depth < 0:       # `a)` in a `case` closes nothing
+                depth = 0
+                if groups and groups[-1][0] == "(":
+                    close(("(",), st)
+    return stages
+
+
+def excused(stages: list[Stage]) -> list[Stage]:
+    """The stages whose output all goes into a digest or a count, through their own
+    pipe or the pipe of a group they are in."""
+    fed, out, following = {}, {}, None      # by id: a stage fed output digests it; its output is digested
+    for st in reversed(stages):
+        if not (st.blank and st.before in PIPE and st.after == "\n"):      # `a |` carried on to the next line
+            if st.after in PIPE:
+                out[id(st)] = not st.leaks() and fed.get(id(following), False)
+            else:
+                out[id(st)] = (st.exit is not None and not st.leaks() and not st.exit.leaks()
+                               and out.get(id(st.exit), False))
+            fed[id(st)] = SINK.match(st.text) is not None or (
+                # `ssh h '...'`: what it is fed, its first quoted stage reads.
+                fed.get(id(following), False) and PRINT_VERB.search(st.text) is None
+                if st.after == OPEN else out[id(st)])
+            following = st
+    return [st for st in stages if out.get(id(st))]
+
+
+def blank_out(text: str, stages: list[Stage]) -> str:
+    """text with those stages' places blank. Its length is unchanged."""
+    out, pos = [], 0
+    for st in stages:
+        out += [text[pos:st.start], " " * (st.end - st.start)]
+        pos = st.end
     return "".join(out) + text[pos:]
 
 
@@ -521,7 +637,7 @@ def variable_refusal(text: str, split: str, cfg: Config) -> tuple[str, str, tupl
     """(verb, word, hit) for the first printing stage whose path is secret once the
     variables this command set are filled in, else None. The values are read from
     text; the stages from split, the same text or its unquoted_split."""
-    if "$" not in split or SAFE_SINKS.search(split.replace(FILL, "")):
+    if "$" not in split:
         return None
     stages, start, before = [], 0, ""
     for sep in itertools.chain(SEGMENT.finditer(split), [None]):
@@ -568,13 +684,11 @@ def variable_refusal(text: str, split: str, cfg: Config) -> tuple[str, str, tupl
 
 
 def written_refusal(text: str, cfg: Config) -> str | None:
-    """A refusal for a path written out in text, split at every separator in it."""
+    """A refusal for a path written out in text, split at every separator in it.
+    The stages that feed a digest or a count are already blank (`excused`)."""
     segments = SEGMENT.split(text)
-    why = reveal_refusal(segments, cfg)
-    # Piped onward into a digest or a count: judged on the whole command,
-    # since the sink sits in a later segment.
-    if why or not secret_in(text, cfg) or SAFE_SINKS.search(text):
-        return why
+    if not secret_in(text, cfg):
+        return None
     for segment in segments:
         if masked_reader(segment, cfg):
             continue        # the stage RUNS the masked reader; its arguments are paths, not output
@@ -590,18 +704,25 @@ def verdict(cmd: str, cfg: Config) -> str | None:
     cmd = strip_heredocs(cmd)
     # A read fed to a program inside $( ) does not print; remove those spans
     # before judging what remains.
-    why = written_refusal(SUBST.sub(" ", cmd), cfg)
-    if why:
-        return why
-    text = blank_substitutions(cmd)
+    plain, text = SUBST.sub(" ", cmd), blank_substitutions(cmd)
     split = unquoted_split(text)
-    if split != text:
-        why = written_refusal(split.replace(FILL, ""), cfg)
-        if cfg.reveal and not why:      # `--key 'a|b' --reveal f | cat`: no quoted text opened
-            why = reveal_refusal(SEGMENT.split(unquoted_split(text, DEEPEST).replace(FILL, "")), cfg)
+    why = reveal_refusal(SEGMENT.split(plain), cfg)
+    if cfg.reveal and not why and split != text:
+        why = (reveal_refusal(SEGMENT.split(split.replace(FILL, "")), cfg)
+               # `--key 'a|b' --reveal f | cat`: no quoted text opened
+               or reveal_refusal(SEGMENT.split(unquoted_split(text, DEEPEST).replace(FILL, "")), cfg))
     if why:
         return why
-    for s in dict.fromkeys((text, split)):
+    # A read whose own pipeline ends in a digest or a count is taken out of both
+    # splits; which pipeline that is, only the quote-aware one can say.
+    why = written_refusal(blank_out(plain, excused(layout(unquoted_split(plain)))), cfg)
+    counted = excused(layout(split))
+    judged = dict.fromkeys(blank_out(t, counted) for t in (text, split))
+    if why is None and split != text:
+        why = written_refusal(blank_out(split, counted).replace(FILL, ""), cfg)
+    if why:
+        return why
+    for s in judged:
         found = variable_refusal(text, s, cfg)
         if found:
             verb, word, hit = found
