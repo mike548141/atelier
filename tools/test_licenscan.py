@@ -166,6 +166,55 @@ class NamesAnotherLicence(unittest.TestCase):
         self.assertEqual(lc.identify_license_text(MPL2_TEXT + gpl2), "GPL-2.0")
 
 
+_GRANT = ("Permission to use, copy, modify, and/or distribute this software "
+          "for any purpose with or without fee is hereby granted")
+
+
+class MustNotRead(unittest.TestCase):
+    """160/1730 LC2, LC4: bodies that must NOT take a licence's name. A suite of
+    positives alone passes over a signature that matches too much."""
+
+    def test_a_conditioned_grant_is_not_0bsd(self):
+        # LC2: ISC's grant with a condition that is not ISC's exact clause. It
+        # read as 0BSD, the one licence in the table with no condition at all.
+        for tail in (
+                ", provided that the above copyright notice and this "
+                "permission notice are included in all copies.",
+                ", provided that the above copyright notice and this "
+                "permission notice appears in all copies.",
+                ", provided that it is not used for commercial purposes."):
+            with self.subTest(tail=tail):
+                self.assertIsNone(lc.identify_license_text(_GRANT + tail))
+                rep = lc.scan_repo(lc.Path("."), [("LICENSE", _GRANT + tail)],
+                                   "0BSD")
+                self.assertIn("expect-mismatch", kinds(rep))
+
+    def test_half_a_signature_is_not_a_licence(self):
+        for body in (
+                "This software is provided 'as-is', without any express or "
+                "implied warranty.",
+                "Altered source versions must be plainly marked as such.",
+                "Provided as-is. Altered source versions must be plainly "
+                "marked as such.",
+                "The sample data is cc0.",
+                "provided that the above copyright notice and this permission "
+                "notice appear in all copies",
+                _GRANT):
+            with self.subTest(body=body):
+                self.assertIsNone(lc.identify_license_text(body))
+
+    def test_a_quoted_notice_does_not_take_over_the_file(self):
+        for first, want in ((MIT, "MIT"), (APACHE, "Apache-2.0")):
+            for notice in (CC0, ZLIB):
+                with self.subTest(want=want, notice=notice[:20]):
+                    self.assertEqual(
+                        lc.identify_license_text(notice + "\n\n" + first), want)
+
+    def test_no_id_sits_in_two_families(self):
+        sets = (lc.PERMISSIVE, lc.WEAK_COPYLEFT, lc.STRONG_COPYLEFT)
+        self.assertEqual(sum(map(len, sets)), len(lc.KNOWN_SPDX))
+
+
 class Normalise(unittest.TestCase):
     def test_cc0_spellings(self):
         # 320/890: the SPDX id, its common short forms, and PyPI's classifier,

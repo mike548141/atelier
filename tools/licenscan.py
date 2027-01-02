@@ -204,8 +204,10 @@ _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
              "obtaining a copy",)),
     ("Unlicense", ("this is free and unencumbered software released into the "
                    "public domain",)),
+    # The full stop ends 0BSD's sentence: without it this needle also took any
+    # ISC-style grant going on to a condition (160/1730 LC2).
     ("0BSD", ("permission to use, copy, modify, and/or distribute this software "
-              "for any purpose with or without fee is hereby granted",)),
+              "for any purpose with or without fee is hereby granted.",)),
     ("Zlib", ("provided 'as-is', without any express or implied warranty",
               "altered source versions must be plainly marked as such")),
     # Public-domain dedications (320/890). The CC0 legal code names itself in
