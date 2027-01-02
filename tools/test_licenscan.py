@@ -41,7 +41,8 @@ ZERO_BSD = ("BSD Zero Clause License\n\nPermission to use, copy, modify, "
             "and/or distribute this software for any purpose with or without "
             "fee is hereby granted.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\"")
 ZLIB = ("This software is provided 'as-is', without any express or implied\n"
-        "warranty. ... 2. Altered source versions must be plainly marked as "
+        "warranty. ... an acknowledgment in the product documentation would be\n"
+        "appreciated but is not required. 2. Altered source versions must be plainly marked as "
         "such, and must not be misrepresented as being the original software.")
 CC0 = ("Creative Commons Legal Code\n\nCC0 1.0 Universal\n\n"
        "    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM")
@@ -93,6 +94,14 @@ class IdentifyText(unittest.TestCase):
     def test_zlib(self):
         self.assertEqual(lc.identify_license_text(ZLIB), "Zlib")
 
+    def test_a_required_acknowledgment_is_not_zlib(self):
+        # 160/1730 LC6: zlib-acknowledgement shares Zlib's other two phrases
+        # and adds a duty Zlib does not have.
+        body = ZLIB.replace("would be\nappreciated but is not required",
+                            "is required")
+        self.assertNotEqual(body, ZLIB)
+        self.assertIsNone(lc.identify_license_text(body))
+
     def test_cc0(self):
         # 320/890: a child declaring CC0-1.0 failed --expect, the text unread.
         self.assertEqual(lc.identify_license_text(CC0), "CC0-1.0")
@@ -102,11 +111,170 @@ class IdentifyText(unittest.TestCase):
         self.assertIsNone(lc.identify_license_text("all rights reserved, no really"))
 
 
+# Short, exact passages from the publishers' own texts: each licence's title,
+# and the sentence in it that names ANOTHER licence. A title-only stub cannot
+# see that second half, which is where 160/1730 LC1 hid.
+GPL3_TEXT = (
+    "                    GNU GENERAL PUBLIC LICENSE\n"
+    "                       Version 3, 29 June 2007\n\n"
+    "  13. Use with the GNU Affero General Public License.\n\n"
+    "  Notwithstanding any other provision of this License, you have\n"
+    "permission to link or combine any covered work with a work licensed\n"
+    "under version 3 of the GNU Affero General Public License into a single\n")
+MPL2_TEXT = (
+    "Mozilla Public License Version 2.0\n"
+    "==================================\n\n"
+    '1.12. "Secondary License"\n'
+    "    means either the GNU General Public License, Version 2.0, the GNU\n"
+    "    Lesser General Public License, Version 2.1, the GNU Affero General\n"
+    "    Public License, Version 3.0, or any later versions of those\n"
+    "    licenses.\n")
+EPL2_TEXT = (
+    "Eclipse Public License - v 2.0\n\n"
+    '"Secondary License" means either the GNU General Public License,\n'
+    "Version 2.0, or any later versions of that license, including any\n"
+    "exceptions or additional permissions as identified by the initial\n"
+    "Contributor.\n")
+# SPDX's LGPL-3.0 appends the whole GPL-3.0, Affero section and all.
+LGPL3_TEXT = (
+    "GNU LESSER GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\n"
+    "This version of the GNU Lesser General Public License incorporates the "
+    "terms and conditions of version 3 of the GNU General Public License, "
+    "supplemented by the additional permissions listed below.\n\n") + GPL3_TEXT
+
+
+class NamesAnotherLicence(unittest.TestCase):
+    """160/1730 LC1: a text is read by its own title, not by a licence it names."""
+
+    def test_each_reads_as_itself(self):
+        for want, body in (("GPL-3.0", GPL3_TEXT), ("MPL-2.0", MPL2_TEXT),
+                           ("EPL-2.0", EPL2_TEXT), ("LGPL-3.0", LGPL3_TEXT)):
+            with self.subTest(want):
+                self.assertEqual(lc.identify_license_text(body), want)
+                self.assertTrue(
+                    lc.scan_repo(lc.Path("."), [("LICENSE", body)], want).clean)
+
+    def test_a_markdown_heading_still_titles_the_text(self):
+        body = GPL3_TEXT.replace(
+            "GNU GENERAL PUBLIC LICENSE\n                       Version 3",
+            "GNU GENERAL PUBLIC LICENSE\n===================\n## Version 3")
+        self.assertEqual(lc.identify_license_text(body), "GPL-3.0")
+
+    def test_the_how_to_apply_notice_is_still_read(self):
+        # No title beside its version: the loose phrases still answer.
+        notice = ("you can redistribute it under the terms of the GNU General "
+                  "Public License as published by the Free Software "
+                  "Foundation, either version 3 of the License")
+        self.assertEqual(lc.identify_license_text(notice), "GPL-3.0")
+
+    def test_two_titles_keep_the_stronger_one(self):
+        # A title decides only among copyleft licences: a permissive title
+        # above a GPL text does not make the file permissive.
+        gpl2 = "\n\nGNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991\n"
+        self.assertEqual(lc.identify_license_text(APACHE + gpl2), "GPL-2.0")
+        self.assertEqual(lc.identify_license_text(MPL2_TEXT + gpl2), "GPL-2.0")
+
+    def test_an_apache_file_naming_a_bundled_mpl_part_stays_apache(self):
+        # It read as Apache-2.0 before titles, and --expect passed; keep that.
+        for name in ("Mozilla Public License Version 2.0",
+                     "Eclipse Public License - v 2.0"):
+            with self.subTest(name):
+                self.assertEqual(lc.identify_license_text(
+                    APACHE + "\nThe bundled parser is under the " + name + "."),
+                    "Apache-2.0")
+
+
+_GRANT = ("Permission to use, copy, modify, and/or distribute this software "
+          "for any purpose with or without fee is hereby granted")
+
+
+class MustNotRead(unittest.TestCase):
+    """160/1730 LC2, LC4: bodies that must NOT take a licence's name. A suite of
+    positives alone passes over a signature that matches too much."""
+
+    def test_a_conditioned_grant_is_not_0bsd(self):
+        # LC2: ISC's grant with a condition that is not ISC's exact clause. It
+        # read as 0BSD, the one licence in the table with no condition at all.
+        for tail in (
+                ", provided that the above copyright notice and this "
+                "permission notice are included in all copies.",
+                ", provided that the above copyright notice and this "
+                "permission notice appears in all copies.",
+                ", provided that it is not used for commercial purposes."):
+            with self.subTest(tail=tail):
+                self.assertIsNone(lc.identify_license_text(_GRANT + tail))
+                rep = lc.scan_repo(lc.Path("."), [("LICENSE", _GRANT + tail)],
+                                   "0BSD")
+                self.assertIn("expect-mismatch", kinds(rep))
+
+    def test_half_a_signature_is_not_a_licence(self):
+        for body in (
+                "This software is provided 'as-is', without any express or "
+                "implied warranty.",
+                "Altered source versions must be plainly marked as such.",
+                "Provided as-is. A credit is appreciated but is not required. "
+                "Altered source versions must be plainly marked as such.",
+                "The sample data is cc0.",
+                "provided that the above copyright notice and this permission "
+                "notice appear in all copies",
+                _GRANT):
+            with self.subTest(body=body):
+                self.assertIsNone(lc.identify_license_text(body))
+
+    def test_zlib_needs_every_one_of_its_phrases(self):
+        # Each phrase broken alone, the other two left standing.
+        for old, new in (("'as-is'", "as it stands"),
+                         ("appreciated but is not required", "welcome"),
+                         ("plainly marked", "marked")):
+            with self.subTest(without=old):
+                body = ZLIB.replace("\n", " ")
+                self.assertIn(old, body)
+                self.assertIsNone(
+                    lc.identify_license_text(body.replace(old, new)))
+
+    def test_a_quoted_notice_does_not_take_over_the_file(self):
+        for first, want in ((MIT, "MIT"), (APACHE, "Apache-2.0")):
+            for notice in (CC0, ZLIB):
+                with self.subTest(want=want, notice=notice[:20]):
+                    self.assertEqual(
+                        lc.identify_license_text(notice + "\n\n" + first), want)
+
+    def test_no_id_sits_in_two_families(self):
+        sets = (lc.PERMISSIVE, lc.WEAK_COPYLEFT, lc.STRONG_COPYLEFT)
+        self.assertEqual(sum(map(len, sets)), len(lc.KNOWN_SPDX))
+
+# One short, exact passage for every id the table claims to know.
+OWN_TEXT = {
+    "Apache-2.0": APACHE, "MIT": MIT, "BSD-2-Clause": BSD2,
+    "BSD-3-Clause": BSD3, "ISC": ISC, "0BSD": ZERO_BSD, "Zlib": ZLIB,
+    "CC0-1.0": CC0, "MPL-2.0": MPL2_TEXT, "EPL-2.0": EPL2_TEXT,
+    "GPL-3.0": GPL3_TEXT, "LGPL-3.0": LGPL3_TEXT,
+    "Unlicense": ("This is free and unencumbered software released into the "
+                  "public domain."),
+    "BSL-1.0": "Boost Software License - Version 1.0 - August 17th, 2003",
+    "GPL-2.0": "GNU GENERAL PUBLIC LICENSE\n   Version 2, June 1991",
+    "LGPL-2.1": "GNU LESSER GENERAL PUBLIC LICENSE\n\nVersion 2.1, February 1999",
+    "AGPL-3.0": ("GNU AFFERO GENERAL PUBLIC LICENSE\n"
+                 "Version 3, 19 November 2007"),
+}
+
+
+class EveryId(unittest.TestCase):
+    def test_every_known_id_reads_its_own_text(self):
+        self.assertEqual(set(OWN_TEXT), set(lc.KNOWN_SPDX))
+        for want, body in OWN_TEXT.items():
+            with self.subTest(want):
+                self.assertEqual(lc.identify_license_text(body), want)
+
+
 class Normalise(unittest.TestCase):
     def test_cc0_spellings(self):
         # 320/890: the SPDX id, its common short forms, and PyPI's classifier,
         # which sits outside "OSI Approved".
+        # 160/1730 LC7 adds SPDX's full name and shields.io's badge spellings.
         for raw in ("CC0-1.0", "cc0", "CC0 1.0", "CC0 1.0 Universal",
+                    "Creative Commons Zero v1.0 Universal", "CC0_1.0",
+                    "CC0--1.0",
                     "License :: CC0 1.0 Universal (CC0 1.0) Public Domain "
                     "Dedication"):
             with self.subTest(raw=raw):
@@ -298,6 +466,18 @@ class ScanRepo(unittest.TestCase):
         mismatch = [f for f in rep.findings if f.kind == "mismatch"]
         self.assertTrue(mismatch)
         self.assertEqual(mismatch[0].severity, "high")
+
+    def test_the_cc0_classifier_is_read_from_a_pyproject(self):
+        # 160/1730 LC7: it sits outside "OSI Approved", so the extractor never
+        # saw it and an MIT LICENSE beside it drew nothing.
+        files = ("pyproject.toml",
+                 'classifiers = [\n  "License :: CC0 1.0 Universal (CC0 1.0) '
+                 'Public Domain Dedication",\n]\n')
+        bad = lc.scan_repo(lc.Path("."), [("LICENSE", MIT), files], None)
+        self.assertEqual([("mismatch", "high")],
+                         [(f.kind, f.severity) for f in bad.findings])
+        self.assertTrue(
+            lc.scan_repo(lc.Path("."), [("LICENSE", CC0), files], None).clean)
 
     def test_ambiguous_classifier_still_warns(self):
         rep = lc.scan_repo(lc.Path("."), [
@@ -587,6 +767,21 @@ class TwoResponses(unittest.TestCase):
         self.assertNotIn("✗", out)
         self.assertNotIn("Publish blocked", out)
         self.assertIn("none of these blocked anything", out)
+
+
+class PassNamesTheLicence(unittest.TestCase):
+    """160/1730 LC11: the "all accepted" headline drops the licence, which was
+    the one place a person could see a body read as the wrong one."""
+
+    def test_an_excused_run_still_names_it(self):
+        rep = lc.scan_repo(lc.Path("."), [
+            ("LICENSE", APACHE),
+            ("vendor/z.py", f"# {_HDR}GPL-3.0  # {_MARK}: dual-licensed\n")], None)
+        self.assertIn("repo licence Apache-2.0", lc.render_human(rep))
+
+    def test_a_clean_run_names_it_once(self):
+        out = lc.render_human(lc.scan_repo(lc.Path("."), [("LICENSE", APACHE)], None))
+        self.assertEqual(1, out.count("repo licence Apache-2.0"))
 
 
 class CoverageLine(unittest.TestCase):

@@ -5,6 +5,16 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `licenscan` reads the common copyleft licences as themselves, `160/1730`)
+- The publishers' GPL-3.0, LGPL-3.0 and MPL-2.0 texts read as AGPL-3.0, and EPL-2.0 as GPL-2.0, because each names
+  the other in its body. So a repo that declared GPL-3.0 correctly was blocked, and declaring the wrong licence
+  passed. Each is now read by its own title. Over the 831 SPDX texts, every changed reading is a correction.
+- An ISC-style grant with a condition no longer reads as 0BSD, nor a text that requires an acknowledgment as Zlib.
+- CC0's classifier is read from `pyproject.toml`, three more CC0 spellings are known, and a run that excused
+  something names the licence it read.
+- *Adopter action.* If you declared a licence that is not yours to get a pass, correct it. A 0BSD or Zlib `LICENSE`
+  with reworded text may now read as unrecognised.
+
 ### Changed (2027-01-02 — whether a review is owed is answered once, before a brief is paid for, `460/110`)
 *The defects.* The bar for a review was judged again by every session that met an item (the author, the plan, the
 brief-writer, the drain), and only a "no" was ever written down, so one item got different answers on different days.

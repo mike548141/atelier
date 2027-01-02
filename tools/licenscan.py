@@ -177,10 +177,10 @@ def family(spdx: str) -> str:
     return "unknown"
 
 
-# Signature phrases that identify a full LICENSE body → SPDX id. Ordered: the
-# more specific string first (AGPL/LGPL contain "GENERAL PUBLIC LICENSE", so they
-# must be tested before GPL; BSD-3 before BSD-2 since 3-clause is 2-clause + a
-# clause). All matched case-insensitively against whitespace-collapsed text.
+# Signature phrases that identify a full LICENSE body → SPDX id, tried after
+# `_TITLES` below. Ordered: the more specific string first (AGPL/LGPL contain
+# "GENERAL PUBLIC LICENSE", so they must be tested before GPL; BSD-3 before
+# BSD-2 since 3-clause is 2-clause + a clause). All matched case-insensitively against whitespace-collapsed text.
 _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
     ("AGPL-3.0", ("gnu affero general public license", "version 3")),
     ("LGPL-3.0", ("gnu lesser general public license", "version 3")),
@@ -204,9 +204,14 @@ _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
              "obtaining a copy",)),
     ("Unlicense", ("this is free and unencumbered software released into the "
                    "public domain",)),
+    # The full stop ends 0BSD's sentence: without it this needle also took any
+    # ISC-style grant going on to a condition (160/1730 LC2).
     ("0BSD", ("permission to use, copy, modify, and/or distribute this software "
-              "for any purpose with or without fee is hereby granted",)),
+              "for any purpose with or without fee is hereby granted.",)),
+    # The middle phrase is what keeps off the licences that share the other two
+    # and REQUIRE the acknowledgment (160/1730 LC6).
     ("Zlib", ("provided 'as-is', without any express or implied warranty",
+              "appreciated but is not required",
               "altered source versions must be plainly marked as such")),
     # Public-domain dedications (320/890). The CC0 legal code names itself in
     # its title line; the Unlicense is matched above.
@@ -214,9 +219,42 @@ _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+# 160/1730 LC1: the copyleft texts NAME one another (GPL-3.0 the Affero licence;
+# MPL-2.0 and EPL-2.0 the GNU ones), so phrases found anywhere read three of
+# them as a licence they merely mention. A title is the name with its version
+# straight after it: only spaces or heading markup between, where every one of
+# those mentions has a comma or other words. Titles are tried first, in the
+# table's order; a text with none (a how-to-apply notice) falls to the phrases.
+# Copyleft only, so a title can never turn a copyleft reading permissive.
+_SEP = r"[ #*_=\-]*"
+_TITLES: list[tuple[str, "re.Pattern[str]"]] = [
+    (spdx, re.compile(re.escape(name) + _SEP + re.escape(version)))
+    for spdx, name, version in (
+        ("AGPL-3.0", "gnu affero general public license", "version 3"),
+        ("LGPL-3.0", "gnu lesser general public license", "version 3"),
+        ("LGPL-2.1", "gnu lesser general public license", "version 2.1"),
+        ("GPL-3.0", "gnu general public license", "version 3"),
+        ("GPL-2.0", "gnu general public license", "version 2"),
+        ("MPL-2.0", "mozilla public license", "version 2.0"),
+        ("EPL-2.0", "eclipse public license", "v 2.0"),
+    )
+]
+
+
+_APACHE_TITLE = re.compile("apache license" + _SEP + "version 2.0")
+
+
 def identify_license_text(text: str) -> str | None:
     """Best-effort SPDX id for a full licence body, or None if unrecognised."""
     hay = re.sub(r"\s+", " ", text).lower()
+    # MPL and EPL sit below Apache in the table, and an Apache file may name
+    # either for a bundled part: after an Apache title, theirs is a mention.
+    apache = _APACHE_TITLE.search(hay)
+    for spdx, title in _TITLES:
+        m = title.search(hay)
+        if m and not (apache and apache.start() < m.start()
+                      and spdx in ("MPL-2.0", "EPL-2.0")):
+            return spdx
     for spdx, needles in _TEXT_SIGNATURES:
         if all(n in hay for n in needles):
             return spdx
@@ -239,6 +277,10 @@ _SPDX_ALIASES = {
     "0bsd": "0BSD", "zlib": "Zlib",
     "cc0-1.0": "CC0-1.0", "cc0": "CC0-1.0", "cc0 1.0": "CC0-1.0",
     "cc0 1.0 universal": "CC0-1.0",
+    # SPDX's full name, and the two ways a shields.io badge writes the id or
+    # its short form (`_` is a space, `--` a hyphen): 160/1730 LC7.
+    "creative commons zero v1.0 universal": "CC0-1.0",
+    "cc0_1.0": "CC0-1.0", "cc0--1.0": "CC0-1.0",
     "mpl-2.0": "MPL-2.0", "mpl 2.0": "MPL-2.0", "mozilla public license 2.0": "MPL-2.0",
     "epl-2.0": "EPL-2.0",
     # No -only/-or-later entries here: normalise_spdx strips those suffixes
@@ -320,8 +362,11 @@ def normalise_spdx(raw: str) -> str | None:
 
 _PYPROJECT_LICENSE = re.compile(
     r"""(?im)^\s*license\s*=\s*(?:\{[^}]*?(?:text|expression)\s*=\s*)?["']([^"']+)["']""")
+# The OSI classifiers (the name is captured), and CC0's, which is not under
+# "OSI Approved" and is captured whole to meet `_TROVE_CLASSIFIERS`.
 _PYPROJECT_CLASSIFIER = re.compile(
-    r"""(?im)["']\s*License\s*::\s*OSI Approved\s*::\s*([^"']+?)["']""")
+    r"""(?im)["']\s*(?:License\s*::\s*OSI Approved\s*::\s*"""
+    r"""|(?=License\s*::\s*CC0 ))([^"']+?)["']""")
 _JSON_LICENSE = re.compile(r'(?im)(?:^|[{,])\s*"license"\s*:\s*"([^"]+)"')
 _TOML_LICENSE = re.compile(r"""(?im)^\s*license\s*=\s*["']([^"']+)["']""")
 _SETUPCFG_LICENSE = re.compile(r"""(?im)^\s*license\s*=\s*([^\n#]+)""")
@@ -840,6 +885,10 @@ def render_human(rep: Report) -> str:
                 "licenscan", f"nothing blocks a publish — repo licence {lic}; "
                              "see the advisory findings below.",
                 rep.accepted_parts()))
+        # The "all accepted" headline carries no detail, so name the licence
+        # here: it is where a person sees a body read wrongly (160/1730 LC11).
+        if any(n for n, _ in rep.accepted_parts()):
+            lines.append(f"  repo licence {lic}")
         lines.append(_suppression_line(rep))
         lines.append(rep.deferment_report())
         lines.append(rep.coverage())
@@ -947,6 +996,28 @@ def _selftest() -> int:
     checks.append(("id mit", identify_license_text(mit) == "MIT"))
     checks.append(("id gpl3", identify_license_text(gpl3) == "GPL-3.0"))
     checks.append(("id junk", identify_license_text("hello world") is None))
+
+    # 160/1730 LC4: the bodies that share words with, or name, another licence.
+    grant = ("Permission to use, copy, modify, and/or distribute this software "
+             "for any purpose with or without fee is hereby granted")
+    gnu_mention = ("either the GNU General Public License, Version 2.0, the GNU "
+                   "Affero General Public License, Version 3.0")
+    for want, body in (
+            ("ISC", grant + ", provided that the above copyright notice and "
+                    "this permission notice appear in all copies."),
+            ("0BSD", grant + "."),
+            (None, grant + ", provided that it is not sold."),
+            ("Zlib", "This software is provided 'as-is', without any express or "
+                     "implied warranty. An acknowledgment would be appreciated "
+                     "but is not required. Altered source versions must be "
+                     "plainly marked as such."),
+            ("CC0-1.0", "Creative Commons Legal Code\n\nCC0 1.0 Universal"),
+            ("GPL-3.0", gpl3 + "\n13. Use with the GNU Affero General Public "
+                        "License."),
+            ("MPL-2.0", "Mozilla Public License Version 2.0\n" + gnu_mention),
+            ("EPL-2.0", "Eclipse Public License - v 2.0\n" + gnu_mention)):
+        checks.append((f"id {want or 'nothing'}: {body[:24]!r}",
+                       identify_license_text(body) == want))
 
     # normalisation
     checks.append(("norm gplv3", normalise_spdx("GPLv3") == "GPL-3.0"))

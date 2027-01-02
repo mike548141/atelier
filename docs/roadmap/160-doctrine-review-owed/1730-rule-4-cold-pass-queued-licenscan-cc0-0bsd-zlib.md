@@ -1,4 +1,4 @@
-- [~] 🎯 (claimed 2027-01-02-1649, session 94708ddd, wt: atelier-qr-9470-licenscan) **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
+- [ ] 🎯 **Rule-4 cold pass queued: `licenscan` reads CC0-1.0, tells 0BSD
       from ISC, and reads Zlib (`320/890`).** A guard's recognition table
       changed, and a wrong signature is a silent misread (a licence named
       as another), so the change earns its own pass. The authoring session
@@ -51,3 +51,22 @@
         notes `LC10`–`LC12`.
         **Routing:** a fix session for whatever he accepts, then a rule-4 re-check scoped to
         those fixes; the item stays open until he rules.
+      - **Plain repairs, 2027-01-02 UTC** (queue run 94708ddd, Sonnet 5.6), `tools/licenscan.py` and its
+        tests. Repaired: `LC1` (a copyleft text is read by its title, the name with its version
+        straight after it, before any loose phrase), `LC2` (0BSD's sentence now ends at its full
+        stop), `LC4` (every id has a passage in the tests; `--selftest` covers the look-alikes;
+        whole third-party texts are not vendored, short exact passages instead), `LC6` (Zlib also
+        needs "appreciated but is not required"; the `Cube` text, which asks no more than Zlib in
+        that sentence, still reads as Zlib), `LC7` (CC0's classifier is read from a pyproject;
+        three spellings added), `LC11` (a run that excused something names the licence). `LC8`:
+        the changelog entry is added at the landing. Left as the principal's choices: `LC3`, `LC5`,
+        `LC9`. Nothing to do: `LC10`, `LC12`. Not seen: a licence with a clause added or removed
+        outside the phrases matched still takes the licence's name (part of `LC5`).
+      - **Review bar:** not-owed · 2027-01-02 · by 94708ddd · at 8af4b298
+        - Covers: the licenscan repairs of 2027-01-02, LC1 first
+        - Commitment: a repo's declared licence is checked against its text before it is
+          published
+        - Worst failure: a licence text is read as another and a wrong declaration passes
+        - Caught by: the tests hold a passage for every claimed licence and its look-alikes;
+          the orchestrator re-ran old against new over all 831 SPDX texts and every changed
+          reading is a correction; each run prints the licence it read
