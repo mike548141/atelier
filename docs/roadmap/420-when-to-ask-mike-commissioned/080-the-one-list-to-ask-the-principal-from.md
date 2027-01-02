@@ -146,7 +146,7 @@
       2. Set the automation access in three repos to read-only unless a job asks for more. **Yes.** (`160/1760` FL2)
       3. Accept in writing that the Mac permission the Apple-data tool needs lets every session in that app read the same data. **Accept, and say so plainly.** (`160/989` AX1 AX2)
       4. "20% of the weekly budget" for a review drain means the overall weekly figure; both figures are shown, and a running review always finishes. **Yes.** (`160/2070` SL1 SL5 SL10 N7, `160/1980` DG11 DG12)
-      5. When you put one session in charge of the machine's load, its "start" replaces the other sessions' own wait. **Yes, for that session, that night.** (`320/1220`)
+      5. ✅ Answered 2027-01-02, struck: *"Yes, for that night only (Recommended)"*. (`320/1220`)
       6. The guard against killing programs also covers quitting apps and shutting down whole terminal or service groups, and a session lists before it stops things in its own folder. **Yes.** (`160/2160` KN6 KN7)
       7. The check on Word, Excel and PDF files also reads titles; the text inside is a later job. **Yes.** (`160/1600` DR13 DR17)
       8. Old notes naming a file that has since moved are counted apart from real dead links. **Yes.** (`320/880`, `320/010`)
@@ -158,11 +158,8 @@
       14. When reading from an outside service, print only the fields needed. **Yes.** (`160/999` DC3)
       15. A message from an author to a reviewer mid-review is recorded word for word, and you judge whether it mattered. **Yes.** (`160/999` DC1 DC2 DC9 DC10)
 
-      **The next round, same form.** Recommended *yes*: leave dated data without an automatic check, as measured (`115/070`); two options in the review-drain tool that reuse another tool's word with a different meaning are renamed, by his
-      one-word-one-meaning rule (`115/580` item 1); on Linux the archive's timer no longer catches up a missed run at login, as he
-      objected to one (`115/580` item 9); a build whose direction is clear does not wait for a review, "clear" meaning the goal is fixed, the
-      options are weighed and no open question would change what is built (`460/100`; that one review after it is enough is answered there); worktree command as `/a:work tree` (`450/040`); four measured figures,
-      trend claim dropped (`020/300`); a block-only check may start with a dated warning on his word (`020/410`); a cloud session
+      **The next round, same form.** Recommended *yes*: a build whose direction is clear does not wait for a review, "clear" meaning the goal is fixed, the
+      options are weighed and no open question would change what is built (`460/100`; that one review after it is enough is answered there); worktree command as `/a:work tree` (`450/040`); a block-only check may start with a dated warning on his word (`020/410`); a cloud session
       may commit on the partial privacy check, labelled (`115/350`); a repo's own rules go below the copied block (`320/130`); a
       design's failure plan in a dated section (`320/450`); new decision records need a review line (`320/770`); 60 days before
       two board repairs can fail a repo (`160/1670` BI4 BI5); reviewers run with saved memory off (`1210` RW2); let-pass dates in

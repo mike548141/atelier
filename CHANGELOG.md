@@ -5,6 +5,13 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `ccarchive`'s Linux schedule never runs at login, and a paragraph that was not a rule leaves `COMMUNICATION.md`, `115/580`, `020/300`)
+- On Linux the timer `--install-schedule` writes no longer sets `Persistent=true`. A user's timers start when
+  that user logs in, so it made a missed run start there and then. A missed run now waits for the next day's.
+- `COMMUNICATION.md` loses a paragraph of figures a session wrote to justify a check that was later removed. No
+  rule changes. The figures are on `020/300`.
+- *Adopter action.* On Linux, run `ccarchive --install-schedule` again to replace the old timer.
+
 ### Added (2026-12-27 — `secretscan` weighs what a credential opens: impact, the second axis, `020/140` E6d)
 *The defects.* `secretscan`'s `severity` field held how sure the rule was, not how much the find mattered. A
 home-grown credential that opens every machine, stored under a key name the scan does not know, was reported in

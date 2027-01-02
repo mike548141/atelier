@@ -149,16 +149,6 @@ Grounded in the live instance, not invented to fill a heading:
   where none does — until 2026-09-18, when his opening position is what
   happened.
 
-  **Why the correction was owed rather than optional.** The unenforced half was
-  measured on 2026-08-09 across 6,704 replies in 1,094 transcripts. The rules
-  above were broken in 37% to 67% of replies depending on the rule, and the
-  rate did **not** fall after they were written down — reference-code density
-  rose over the month while the rule against it sat in this file. That is the
-  same shape `floor.py` opens with: a policy nobody could reach was assumed to
-  be working because it was written. Writing a rule is not a control, and a doc
-  that claims write-time discipline is the only available one should first
-  check whether the rule is machine-decidable.
-
   **What stays judgement, honestly.** Ordering, dosage of tone, whether an icon
   is apt or noise, whether a survey should have been a recommendation — none of
   that is checkable, and no scanner should pretend otherwise. At HEAD no gate

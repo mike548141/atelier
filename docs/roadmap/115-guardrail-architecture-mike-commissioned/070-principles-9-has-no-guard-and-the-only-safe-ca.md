@@ -1,4 +1,4 @@
-- [ ] **`PRINCIPLES.md` §9 has no guard, and the only safe candidate is scoped
+- [x] **`PRINCIPLES.md` §9 has no guard, and the only safe candidate is scoped
       to structured data.** §9 says data carries the time dimension its domain
       implies; nothing checks it, in any repo. `datescan` is not that guard and
       was never trying to be — it enforces `EVIDENCE.md` §7 over written prose,
@@ -33,3 +33,6 @@
       owners' to fix. If a check is wanted anyway, the note gives its shape: a
       list declared in the repo's own floor config, warnings only. **Open:** the
       note's two questions for the principal.
+
+      **2027-01-02** (queue run 79165f65): not built, as the measurement recommends. Nothing is asked of
+      the principal; *What would reopen this* in the design note says when to look again.

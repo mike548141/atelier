@@ -2702,8 +2702,10 @@ function withLock(keyPath, destRoot, mode, fn) {
 // --install-schedule sets up a REAL calendar schedule: a clock time each day, never a
 // run at login. macOS uses a launchd user agent with StartCalendarInterval (launchd
 // runs a missed slot once on wake, unlike cron); Linux uses a systemd user timer with
-// OnCalendar and Persistent=true (a missed run is caught up). Neither platform's
-// installer ever runs an archive itself.
+// OnCalendar and nothing else. Persistent=true is left out on purpose: a user's timers
+// start when that user logs in, and it makes one fire there and then after a missed
+// slot, which is a run at login (115/580 item 9). Neither platform's installer ever
+// runs an archive itself.
 //
 // SAFETY: every launchctl / systemctl call in this file goes through ONE function,
 // runScheduler(). When $CCARCHIVE_SCHEDULER_LOG is set it records the argv it WOULD
@@ -2813,7 +2815,6 @@ Description=ccarchive: daily archive run
 
 [Timer]
 OnCalendar=*-*-* ${hh}:${mm}:00
-Persistent=true
 Unit=${SYSTEMD_UNIT}.service
 
 [Install]
@@ -2961,7 +2962,7 @@ function installSystemd(c, t, extraArgs, hhmm, cron) {
       c.run('systemctl', ['--user', 'enable', '--now', `${SYSTEMD_UNIT}.timer`]).status === 0;
     throw new CcError(failed + putBack(again), 'ESCHEDULE');
   }
-  out(`Scheduled: ${SYSTEMD_UNIT}.timer runs daily at ${hhmm} local time; a run missed while the machine was off is caught up.\n` +
+  out(`Scheduled: ${SYSTEMD_UNIT}.timer runs daily at ${hhmm} local time (and not at login). A run missed while the machine was off, or you were logged out, waits for the next day's.\n` +
     `  files: ${timerPath}\n         ${servicePath}\n` +
     `  runs:  ${[c.nodePath, c.scriptPath, ...extraArgs].join(' ')}\n` +
     `  log:   journalctl --user -u ${SYSTEMD_UNIT}.service\n` +

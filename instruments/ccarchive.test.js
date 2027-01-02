@@ -354,14 +354,15 @@ test('launchdPlist escapes every value (paths with & < > quotes cannot break the
   assert.doesNotMatch(xml.replace(/<[^>]+>/g, ''), /[<>]/, 'no raw angle bracket survives in text content');
 });
 
-test('systemd units: Type=oneshot service with a quoted absolute ExecStart; timer with OnCalendar and Persistent=true', () => {
+test('systemd units: Type=oneshot service with a quoted absolute ExecStart; timer with OnCalendar and no catch-up at login', () => {
   const svc = cc.systemdService({ nodePath: SCHED_NODE, scriptPath: SCHED_SCRIPT, extraArgs: ['--dest', '/a b/c'] });
   assert.match(svc, /^\[Service\]$/m);
   assert.match(svc, /^Type=oneshot$/m);
   assert.match(svc, /^ExecStart="\/opt\/node bin\/node" "\/opt\/cc tools\/ccarchive" "--dest" "\/a b\/c"$/m);
   const timer = cc.systemdTimer({ hour: 3, minute: 5 });
   assert.match(timer, /^OnCalendar=\*-\*-\* 03:05:00$/m);
-  assert.match(timer, /^Persistent=true$/m);
+  // A user's timers start at login, and Persistent=true fires a missed slot there and then.
+  assert.doesNotMatch(timer, /Persistent/);
   assert.match(timer, /^Unit=ccarchive\.service$/m);
   assert.match(timer, /^WantedBy=timers\.target$/m);
 });
@@ -533,9 +534,10 @@ test('Linux install: writes service + timer, then daemon-reload and enable --now
   const { timerPath, servicePath } = cc.schedulePaths(e.home);
   assert.equal(timerPath, path.join(e.home, '.config', 'systemd', 'user', 'ccarchive.timer'));
   assert.match(fs.readFileSync(timerPath, 'utf8'), /^OnCalendar=\*-\*-\* 01:20:00$/m);
-  assert.match(fs.readFileSync(timerPath, 'utf8'), /^Persistent=true$/m);
+  assert.doesNotMatch(fs.readFileSync(timerPath, 'utf8'), /Persistent/);
   assert.match(fs.readFileSync(servicePath, 'utf8'), /^Type=oneshot$/m);
-  assert.match(stdout, /caught up/);
+  assert.match(stdout, /and not at login\)/);
+  assert.match(stdout, /waits for the next day's/);
   assert.match(stdout, /loginctl enable-linger\); this did not enable it/);
   assert.ok(!e.argvs().some((a) => a.includes('enable-linger') || a[0] === 'loginctl'), 'lingering is never enabled');
 });
@@ -702,7 +704,7 @@ test('--help lists the schedule options briefly; the man page documents them, SC
   const help = execFileSync('node', [SCRIPT, '-h'], { encoding: 'utf8' });
   assert.match(help, /--install-schedule \[--at HH:MM\] \| --schedule-status \| --uninstall-schedule/);
   const page = fs.readFileSync(path.join(__dirname, 'man', 'ccarchive.1'), 'utf8').replace(/\\-/g, '-');
-  for (const needle of ['.SH SCHEDULING', '.SH DESIGN', 'StartCalendarInterval', 'Persistent=true', 'OnCalendar',
+  for (const needle of ['.SH SCHEDULING', '.SH DESIGN', 'StartCalendarInterval', 'Persistent=', 'OnCalendar',
     'loginctl enable-linger', 'Allow in the Background', 'CCARCHIVE_SCHEDULER_LOG', 'launchctl bootout']) {
     assert.ok(page.includes(needle), `man page mentions ${needle}`);
   }

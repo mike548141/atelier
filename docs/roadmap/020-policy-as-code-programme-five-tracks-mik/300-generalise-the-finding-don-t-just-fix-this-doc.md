@@ -49,3 +49,13 @@
       that file before the measurement, so it shows no trend.
       🎯 **The ask:** may the sentence give the four figures and drop the trend
       claim? Recommended: yes. Nothing a session must do changes.
+
+      💬 **The principal, 2027-01-02** (queue run 79165f65, close walk-through, decision device, his own typed words): *"correct it but this does not
+      sound like something that should be written into doctrine at all"*, then, asked nothing: *"I
+      want to know what this is because it sounds like crap has been written into the doctrine that
+      never should have been there in the first place"*. So the paragraph is out of
+      `COMMUNICATION.md`, not corrected in it. The figures stand above, as history. It was written by
+      a session on 2026-08-09 to justify a check that he had removed on 2026-09-18 (`020/360`).
+      **Put to him and not answered yet:** cutting the rest of that bullet, about 65 lines on the same
+      removed tool, to the three rules a session can use, its history moved word for word to
+      `020/360`.

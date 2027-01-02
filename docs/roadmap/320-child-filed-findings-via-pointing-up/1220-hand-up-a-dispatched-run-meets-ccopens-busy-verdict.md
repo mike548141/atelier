@@ -59,3 +59,10 @@
       run the principal starts himself on a night when another session owns the
       load. The question for him is one line: when a session he has put in charge
       of the machine's load says "start", does that replace the wait on `ccopen`?
+
+      💬 **The principal's answer, 2027-01-02** (queue run 79165f65, close walk-through, decision device; an option's label, so an answer and not a
+      ruling): *"Yes, for that night only (Recommended)"*. When he has put one session in charge of
+      the machine's load, its "start" replaces another session's own wait, for that night. **Owed:**
+      one sentence in the session-open prompt, which is his text, so he sees the wording first. Draft:
+      *"If I have put one session in charge of the machine's load tonight and it tells you to start,
+      start."* And a line in `session-open/dispatch-brief.md` for a dispatched run.

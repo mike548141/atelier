@@ -593,9 +593,10 @@ timer and service under
 .I ccarchive.timer
 with
 .BR "OnCalendar=*-*-* HH:MM:00" .
-.B Persistent=true
-is set, so a run missed because the machine was off or asleep is caught up the
-next time the timer is active. It is enabled with
+.B Persistent=
+is not set: it would make a missed run start as soon as you log in. A run missed
+because the machine was off, or you were logged out, waits for the next day's,
+which saves everything not saved yet. It is enabled with
 .B systemctl \-\-user daemon-reload
 and then
 .BR "systemctl \-\-user enable \-\-now ccarchive.timer" ;

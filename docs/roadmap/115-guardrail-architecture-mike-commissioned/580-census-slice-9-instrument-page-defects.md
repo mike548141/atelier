@@ -77,3 +77,15 @@
       **Left:** 6, and `instruments/ccfleet`'s own two lines that still say Python 3.8 (its
       `--help` and `--doc`), both waiting for that file to be free; 1 and 9, which are the
       principal's.
+
+      💬 **Item 1, answered 2027-01-02** (queue run 79165f65, close walk-through, decision device; an option's label): *"Rename both (Recommended)"*. Owed:
+      new names in `ccfleet` for `--since` and `--fresh`, the old ones refused by an error that names
+      the new, with its man page, README and tests.
+
+      ✅ **Item 9, fixed 2027-01-02, and it should not have been asked.** His words, verbatim: *"IVE
+      TOLD YOU MANY TIMES IT HAS NOTHING TO DO WITH USER LOGIN EVENTS SO IT SHOULD NOT EVEN BE A
+      QUESTION, CCARCHIVE HAS NO RELATIONSHIP TO USER LOGINS. STOP ACTING LIKE IT DOES."* and *"ccarchive
+      runs on schedule and or timers but not user login event"*. `210/230` already held them from
+      2026-10-05, so this was a defect, not a choice. The systemd timer no longer sets
+      `Persistent=true`; the man page and the tool's own output say a missed run waits for the next
+      day's. Tests hold it out.

@@ -50,3 +50,10 @@
       LaunchAgents were checked clean after the merge. Review widened into
       `⏳ 160/670`. Record:
       [`2026-10-04-2329-ccarchive-hardening.md`](../../sessions/2026-10-04-2329-ccarchive-hardening.md).
+
+      🛑 **2027-01-02, his words again:** *"ccarchive runs on schedule and or timers but not user login
+      event for fuck sake. The only event I can imagine ccarchive would relate to would be when a
+      session is closed"*. The `Persistent=true` named above was this item's choice and not his, and on
+      Linux it did run at login after a missed slot; it is gone (`115/580` item 9). **Never ask him
+      about logins and `ccarchive` again.** The session-close event is a thought of his, not a
+      commission.
