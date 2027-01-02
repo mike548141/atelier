@@ -57,6 +57,9 @@ SCRIPT = os.path.join(HERE, "ccapple")
 MANPAGE = os.path.join(HERE, "man", "ccapple.1")
 
 
+NO_HOME = "/nonexistent-home-for-ccapple-tests"
+
+
 def _load():
     """The instrument has no .py suffix (it installs as a bare command, like its
     siblings), so import it by path. No bytecode is written next to it."""
@@ -65,12 +68,27 @@ def _load():
     spec = importlib.util.spec_from_loader("ccapple", loader)
     module = importlib.util.module_from_spec(spec)
     sys.modules["ccapple"] = module
-    with mock.patch.dict(os.environ, HOME="/nonexistent-home-for-ccapple-tests"):
+    with mock.patch.dict(os.environ, HOME=NO_HOME):
         loader.exec_module(module)  # the default store paths are fixed here
     return module
 
 
 cc = _load()
+
+_DATABASES = []  # every database this process opens while the tests below run
+sys.addaudithook(lambda event, args: _DATABASES.append(os.fsdecode(args[0])) if event == "sqlite3.connect" else None)
+
+
+def setUpModule():
+    _DATABASES.clear()
+
+
+def tearDownModule():
+    """160/2020 WZ17: the promise at the top of this file, checked over the whole run."""
+    temp = tuple(os.path.join(d, "") for d in {tempfile.gettempdir(), os.path.realpath(tempfile.gettempdir())})
+    outside = {d for d in _DATABASES if d != ":memory:" and not d.replace("file:", "", 1).startswith(temp)}
+    if outside:
+        raise AssertionError("%d database(s) opened outside the temporary folder" % len(outside))
 
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 
@@ -2039,6 +2057,15 @@ class SmallerSurfaceFindings(_Cli):
         self.assertIn("a wide filter with a high --limit is a bulk read", flat)
         self.assertNotIn("Whole-store extraction is not a feature", flat)
         self.assertIn("THE WRITE-AHEAD LOG IS NEVER READ, AND THE TOOL SAYS SO ON EVERY STORE", flat)
+
+
+class NoRealStoreIsInReach(unittest.TestCase):
+    """160/2020 WZ17: the default places point at a folder that does not exist, on any machine."""
+
+    def test_every_default_place_is_under_the_missing_home(self):
+        places = [p for pats in cc.DEFAULT_PATTERNS.values() for p in pats] + [cc.DEFAULT_PHOTOS_LIBRARY]
+        self.assertEqual([p for p in places if not p.startswith(NO_HOME + "/")], [])
+        self.assertFalse(os.path.exists(NO_HOME))
 
 
 class DefaultContactsSources(unittest.TestCase):
