@@ -88,6 +88,20 @@
       - Not built 2026-12-20 under 420/060: CL10's resolution order — a choice: running
         atelier's board.py before the repo's own changes whose code a check executes;
         the order is documented and left for his ruling.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run; waiting on the principal's approval of
+        the review tier:**
+        [`2027-01-02-1042-ccclose-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1042-ccclose-major-fixes-recheck-cold.md),
+        finding prefix `KR`. One brief, one pass and one verdict for four items: `CL1` and `CL2`
+        here, `LE1` (`160/996`), `CW1` (`160/1010`) and `FA1` (`160/1350`), each answered in its own
+        right, with every other repair those items record. It judges `ccclose` as it stands at
+        `7229ec69`. Its held-back sibling is user-local, outside the repo, every worktree and every
+        scratchpad. Written by headless Opus 5.6 brief-writer `88a03737`, started by a fleet health
+        sweep (orchestrator session c569bb71-4321-4a72-949f-63b12b8cb34e). Neither may run it, nor
+        may any session these items name or any that wrote part of the subject.
+        - It names the reviewer's effort as `high` and gives the command that reads it back from
+          the reviewer's transcript. A verdict at any other effort is not accepted.
+        - Outside it: the open choices `CL4`, `CL8`, `CL25` and `CL10`'s resolution order, and the
+          passes of `160/1950` and `160/2180`.
       - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
         - Covers: ccclose's fixes CL1, CL2, LE1, CW1 and FA1, one brief for four items
         - Commitment: a session is told it may close on this report

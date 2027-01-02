@@ -64,3 +64,9 @@
         CHANGELOG entry says sixth state (FA4); the failed line names a transcript ending on
         `end_turn` or a launch result (FA6). FA7, FA8, FA9 stay choices. Re-check owed, in a
         drain he orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run:** it joins `160/870`, one pass and one
+        verdict for four items
+        ([`2027-01-02-1042-ccclose-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1042-ccclose-major-fixes-recheck-cold.md),
+        § *The fixes to confirm*). It covers `FA1`, and `FA2` to `FA6` and `FA10`
+        with it. Waiting on the principal's approval of the review tier. `FA7`, `FA8` and `FA9` stay
+        open as his choices.

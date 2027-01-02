@@ -71,3 +71,9 @@
         is not built); `AUTONOMY.md` gives the no-device fallback the other two sections
         give (LE8); the design note points at `DELETE_ROUTES` and `REFUSAL`, the man page
         marks its copy (N1). LE2 stays a choice. Re-check owed, in a drain he orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run:** it joins `160/870`, one pass and one
+        verdict for four items
+        ([`2027-01-02-1042-ccclose-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1042-ccclose-major-fixes-recheck-cold.md),
+        § *The fixes to confirm*). It covers `LE1`, and `LE3`, `LE4`, `LE5`, `LE8`
+        and `N1` with it. Waiting on the principal's approval of the review tier. `LE2` stays open
+        as his choice.

@@ -58,3 +58,8 @@
         page give the full excluded-character list and the list item's indentation (CW7; the
         2026-11 CHANGELOG entry is history and left as written). CW8 stays a choice.
         Re-check owed, in a drain he orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run:** it joins `160/870`, one pass and one
+        verdict for four items
+        ([`2027-01-02-1042-ccclose-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1042-ccclose-major-fixes-recheck-cold.md),
+        § *The fixes to confirm*). It covers `CW1`, and `CW2` to `CW7` with it. Waiting on the
+        principal's approval of the review tier. `CW8` stays open as his choice.
