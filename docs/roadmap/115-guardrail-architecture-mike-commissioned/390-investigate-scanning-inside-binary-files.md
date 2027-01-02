@@ -52,3 +52,6 @@
       *review: Fable cold pass to be queued by the orchestrator.*
       - Correction, 2026-12-27 UTC, queue run 79165f65: 2027-01-18 is out of date. The document
         reader has blocked since 2026-11-20 (`115/480`).
+      - Correction, 2027-01-02 UTC (queue run 94708ddd, `160/1600` DR9): "every read capped" in the
+        built note was not true. A zip part in any method but deflate was inflated without limit,
+        and the caps held bytes and not work. Both are repaired; see `160/1600`.

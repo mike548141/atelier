@@ -13,11 +13,18 @@ control shape written down once: every rule table is run on boundary-rich lines
 at two sizes and must scale about linearly. A regex that is known to be
 quadratic and not yet fixed is listed in KNOWN_QUADRATIC with its reason; the
 test fails when an entry has become linear, so the list cannot go stale.
+
+UA4 (`160/1640`). A test module that defines one name twice keeps the second and
+drops the first without a word, because `unittest` collects by name: a rename
+once took twelve of leakscan's gate tests out of the suite, which stayed green.
 """
 
+import ast
+import collections
 import re
 import time
 import unittest
+from pathlib import Path
 
 import leakscan as ls
 import pathscan
@@ -26,6 +33,37 @@ import secretscan as ss
 
 def _plain(rx):
     return getattr(rx, "original", rx)
+
+
+def repeated_names(source):
+    """Class and function names defined twice in one body of `source`, a module
+    or a class: the later one replaces the earlier and nothing says so."""
+    tree = ast.parse(source)
+    out = []
+    for scope in [tree, *(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef))]:
+        names = collections.Counter(
+            n.name for n in scope.body
+            if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            # a property's setter repeats the property's name on purpose
+            and not any(getattr(d, "attr", "") in ("setter", "deleter")
+                        for d in n.decorator_list))
+        out += [f"{getattr(scope, 'name', 'module')}.{k}"
+                for k, n in names.items() if n > 1]
+    return out
+
+
+class TestNamesAreUnique(unittest.TestCase):
+    def test_no_test_module_defines_a_name_twice(self):
+        modules = sorted(Path(__file__).resolve().parent.glob("test_*.py"))
+        self.assertGreater(len(modules), 1)
+        self.assertEqual({}, {
+            p.name: got for p in modules
+            if (got := repeated_names(p.read_text(encoding="utf-8")))})
+
+    def test_a_shadowed_class_or_method_is_seen(self):
+        self.assertEqual(["module.A"], repeated_names("class A: pass\nclass A: pass\n"))
+        self.assertEqual(["A.test_x"], repeated_names(
+            "class A:\n def test_x(self): pass\n @patch.x()\n def test_x(self): pass\n"))
 
 
 class SharedRuleParity(unittest.TestCase):

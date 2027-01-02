@@ -604,8 +604,8 @@ class ItemParagraph(unittest.TestCase):
 
 class AdvisoryCount(unittest.TestCase):
     """160/970 PP5: every `--check` prints one `board advisory: N finding(s)`
-    line, which `floor.py` reads into the floor's board. N is always 0 (every
-    board finding blocks). A missing line would read as -1 (a drifted
+    line, which `floor.py` reads into the floor's board. N is 0 unless a dated
+    notice printed (`GlyphGrace` holds that case, 160/1640 UA7). A missing line would read as -1 (a drifted
     contract), so it prints on the not-in-scope path too."""
 
     def run_main(self, root: Path, *args: str) -> tuple[int, str]:
@@ -1071,6 +1071,21 @@ class GlyphGrace(unittest.TestCase):
         self.assertIn("older glyph reading", out)
         self.assertIn(self.FROM.isoformat(), out)
         self.assertNotIn("✗", out)
+
+    def test_the_notice_is_counted_on_the_advisory_line(self):
+        # 160/1640 UA7: a notice under a count of 0 shows as a plain green tick
+        # on the floor's summary. Both planes, and 0 again once it blocks.
+        self._legacy(True)
+        for today, args, want in ((self.BEFORE, (), (0, 1)),
+                                  (self.BEFORE, ("--from-index",), (0, 1)),
+                                  (self.FROM, (), (1, 0))):
+            out = io.StringIO()
+            with self.subTest(today=today, args=args), \
+                    mock.patch.object(board, "_utc_today", lambda: today), \
+                    contextlib.redirect_stdout(out):
+                rc = board.main(["--check", "--root", str(self.root), *args])
+                self.assertEqual(want[0], rc)
+                self.assertIn(f"board advisory: {want[1]} finding(s)", out.getvalue())
 
     def test_worktree_plane_blocks_from_the_date(self):
         self._legacy(False)

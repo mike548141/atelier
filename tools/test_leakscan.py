@@ -14,6 +14,7 @@ import tempfile
 import unicodedata
 import unittest
 import unittest.mock
+import warnings
 from pathlib import Path
 
 # 160/320 RC10: runnable by module name from the repo root
@@ -1292,65 +1293,118 @@ class IPv4SafeSet(unittest.TestCase):
 
 
 class IPv4UserAgentVersion(unittest.TestCase):
-    """115/460 — a browser user-agent's four-part VERSION (`Chrome/120.0.0.0`)
-    has the shape of an address. A dotted quad directly after a capitalised
-    product token and a slash, ending the token, is skipped; every other
-    reading of a quad after a slash still reports."""
+    """115/460: a browser user-agent's four-part VERSION (`Chrome/120.0.0.0`)
+    has the shape of an address. 160/1640 UA1 narrowed the skip to what a browser
+    really sends: a named browser token, and a three-digit major version followed
+    by three zeros. Everything else after a slash reports."""
 
     def test_the_user_agent_shape_is_skipped(self):
         for line in (
                 "Chrome/120.0.0.0",
-                "Version/17.4.1.2",
                 "HeadlessChrome/120.0.0.0;",
                 'Creator "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                 '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"',
-                "(Edg/120.0.2210.91)",
+                "(Edg/120.0.0.0)",
+                "[EdgA/120.0.0.0]",
+                "Chromium/120.0.0.0\tx",
                 "the `Chrome/120.0.0.0` token in a doc",
+                "'Chrome/120.0.0.0'",
                 "OPR/105.0.0.0, Chrome/120.0.0.0"):
             with self.subTest(line=line):
                 self.assertNotIn("ipv4", rules(line))
+                # ...and the skip is what silenced it (UA6: one line here once
+                # never matched the rule, so it proved nothing).
+                with unittest.mock.patch.object(ls, "_ipv4_is_ua_version",
+                                                return_value=False):
+                    self.assertIn("ipv4", rules(line))
 
-    def test_a_real_address_still_reports_beside_one(self):
+    def test_every_form_the_first_skip_hid_reports_again(self):
+        # UA1's table, and its reviewer's probe list: each of these reported
+        # before 2026-11-20, was silent until this was narrowed, and carries an
+        # address where a version would go.
+        for line, n in (
+                ("Call From MASTER01/10.1.2.3 to worker:8020 failed", 1),
+                ("java.net.ConnectException: Connection refused: Dbhost/10.1.2.3", 1),
+                ("setspn -S HTTP/10.1.2.3 svc_web", 1),
+                ("TERMSRV/10.1.2.3", 1),
+                ("- DIRECT/10.1.2.3 text/html", 1),
+                ("Dial(SIP/10.1.2.3)", 1),
+                ("| NAS/10.1.2.3 | storage |", 1),
+                ("Router/10.1.2.3", 1),
+                ("Printer/10.1.2.3, Scanner/10.1.2.4", 2),
+                ("target=Server/10.1.2.3", 1),
+                ("host: Gateway/10.1.2.3", 1),
+                ('addr = "Node/10.1.2.3"', 1),
+                ("C:\\Backups/10.1.2.3", 1),
+                ("user@Server/10.1.2.3", 1),
+                ("(Host/10.1.2.3)", 1),
+                ("IP/10.1.2.3", 1), ("X/10.1.2.3", 1), ("A1/10.1.2.3", 1),
+                ("Chrome/10.1.2.3", 1),
+                ("Chrome/172.16.31.7", 1),
+                ("Peer/10.1.2.3 Peer/10.1.2.4 Peer/10.1.2.5", 3),
+                ("backups/Home Server/10.1.2.3 config.txt", 1),
+                ("see docs/Old Hosts/10.1.2.3 for the dump", 1),
+                ("a/b/My Chrome/10.1.2.3", 1),
+                ("Server/10.1.2.3 down", 1)):
+            with self.subTest(line=line):
+                self.assertEqual(
+                    n, [f.rule for f in scan(line)].count("ipv4"))
+
+    def test_every_path_name_the_first_skip_hid_reports_again(self):
+        for rel in ("Hosts/10.1.2.3", "Hosts/10.1.2.3 notes", "Hosts/10.1.2.3,old",
+                    "docs/Old Hosts/10.1.2.3", "docs/Old Hosts/10.1.2.3 notes.txt",
+                    "Network/10.1.2.3 router config.txt",
+                    "inventory/Home Lab/10.1.2.3 switch.md",
+                    "Logs/10.1.2.3 backup.txt", "Logs/10.1.2.3.txt"):
+            with self.subTest(rel=rel):
+                self.assertEqual(["ipv4"],
+                                 [f.rule for f in ls.scan_path_name(rel, [])])
+
+    def test_a_real_address_still_reports_beside_a_version(self):
         self.assertIn("ipv4", rules("Chrome/120.0.0.0 reached gateway 10.1.2.3"))
         self.assertIn("ipv4", rules("from 10.1.2.3 with Chrome/120.0.0.0"))
 
     def test_a_url_a_key_value_and_a_bare_address_still_report(self):
         for line in ("see http://10.1.2.3/admin", "https://10.1.2.3/",
-                     "ip=10.1.2.3", "gateway 10.1.2.3", "10.1.2.3"):
+                     "ip=10.1.2.3", "gateway 10.1.2.3", "10.1.2.3", "/10.1.2.3",
+                     "src/10.1.2.3", "logs/10.1.2.3 was noisy"):
             with self.subTest(line=line):
                 self.assertIn("ipv4", rules(line))
 
-    def test_a_lowercase_path_component_still_reports(self):
-        # A directory, not a product token: the capital is the evidence.
-        for line in ("src/10.1.2.3", "logs/10.1.2.3 was noisy", "host/10.1.2.3",
-                     "chrome/10.1.2.3"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+    def test_only_the_reduced_version_form_is_skipped(self):
+        # Each part pinned: the major version's three digits, and each zero.
+        for quad in ("10.0.0.0", "99.0.0.0", "120.1.0.0", "120.0.1.0",
+                     "120.0.0.1", "012.0.0.0"):
+            with self.subTest(quad=quad):
+                self.assertIn("ipv4", rules(f"Chrome/{quad}"))
 
-    def test_the_quad_must_end_the_token(self):
-        for line in ("Server/10.1.2.3.txt", "Server/10.1.2.3/path",
-                     "Chrome/1.2.3.4.5", "Server/10.1.2.3:8080"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+    def test_only_a_named_browser_is_skipped(self):
+        for token in ("Server", "chrome", "CHROME", "MyChrome", "Chromed", "Version",
+                      "3Chrome"):
+            with self.subTest(token=token):
+                self.assertIn("ipv4", rules(f"{token}/120.0.0.0"))
 
     def test_the_token_must_start_the_word(self):
-        for line in ("a/Chrome/10.1.2.3", "host.Chrome/10.1.2.3",
-                     "my_Chrome/10.1.2.3", "x-Chrome/10.1.2.3"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+        for before in ("a/", "host.", "my_", "x-", "scheme:", "a", "9"):
+            with self.subTest(before=before):
+                self.assertIn("ipv4", rules(f"{before}Chrome/120.0.0.0"))
 
-    def test_a_bare_slash_before_a_quad_still_reports(self):
-        self.assertIn("ipv4", rules("/10.1.2.3"))
-        self.assertIn("ipv4", rules("a /10.1.2.3 b"))
+    def test_the_quad_must_end_the_token(self):
+        for after in (".txt", "/path", ":8080", "-x", "|", ">", "}", "=",
+                      ".5", "/8"):
+            with self.subTest(after=after):
+                self.assertIn("ipv4", rules(f"Chrome/120.0.0.0{after}"))
 
-    def test_the_accepted_cost_is_a_capitalised_word_a_slash_and_an_address(self):
-        # Documented at `_UA_TOKEN_RX`: read as a version, and the allow-marker
-        # route stays open. Pinned so the cost is a decision, not a surprise.
-        self.assertNotIn("ipv4", rules("Server/10.1.2.3 down"))
-
-    def test_a_path_name_with_a_capitalised_dir_and_the_ext_reports(self):
-        fs = ls.scan_path_name("Logs/10.1.2.3.txt", [])
-        self.assertEqual(["ipv4"], [f.rule for f in fs])
+    def test_a_skip_is_counted_and_said(self):
+        # UA2: a run that read matches as versions must not print like a run
+        # that met none. The zero is printed too.
+        tally = ls.Tally()
+        ls.scan_text("t", "Chrome/120.0.0.0 then Edg/120.0.0.0\nplain", [],
+                     frozenset(), tally)
+        self.assertEqual(2, tally.ipv4_browser_versions)
+        self.assertIn("2 ipv4 match(es) read as a browser version", tally.summary())
+        self.assertIn("0 ipv4 match(es) read as a browser version",
+                      ls.Tally().summary())
 
 
 class AddressSuffixGuard(unittest.TestCase):
@@ -2498,7 +2552,7 @@ class _TreeCase(unittest.TestCase):
         return sorted(f.rule for f in self.scan(**kw))
 
 
-class BinaryGate(_TreeCase):
+class BinaryGateCore(_TreeCase):
     """The ruling's core: an unread binary BLOCKS until a reasoned, hash-bound
     entry accepts these exact bytes — and only these."""
 
@@ -4881,9 +4935,10 @@ def _ooxml(parts, content_types=None, method=_zipfile.ZIP_DEFLATED):
 
 
 def _pdf(*objects, trailer=b"<< /Root 1 0 R /Info 2 0 R >>"):
-    """A small PDF: a binary comment (so it is read as a binary), the
-    objects as given (`(number, body bytes)`), and a trailer."""
-    out = b"%PDF-1.7\n%\x00\xe2\xe3\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+    """A small PDF: the binary comment real writers put there (bytes above 127
+    and no NUL, 160/1600 DR1), the objects as given (`(number, body bytes)`),
+    and a trailer."""
+    out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
     for num, body in objects:
         out += b"%d 0 obj\n" % num + body + b"\nendobj\n"
     return out + b"trailer\n" + trailer + b"\nstartxref\n0\n%%EOF\n"
@@ -5209,6 +5264,718 @@ class DocumentGate(_TreeCase):
 
 
 TestPdfInfo = PdfReader
+
+
+def _stream(entries, raw, tail=b"\nendstream"):
+    return (b"<< " + entries + b" /Length %d >>\nstream\n" % len(raw) + raw + tail)
+
+
+def _flate(entries, raw):
+    return _stream(entries + b" /Filter /FlateDecode", _zlib.compress(raw))
+
+
+_AUTHOR = b"<< /Author (Kiri Example) >>"
+_XML_ENTRIES = b"/Type /Metadata /Subtype /XML"
+_BARE_XMP = _XMP_PACKET[_XMP_PACKET.index(b"<x:"):_XMP_PACKET.index(b"<?xpacket end")]
+
+
+class _DocCase(unittest.TestCase):
+    def info(self, data):
+        return _keys(_inspect(data)[3], "pdf-info")
+
+    def xmp(self, data):
+        return _keys(_inspect(data)[3], "xmp")
+
+    def sets(self, data):
+        return [s for s, _l in _inspect(data)[2]]
+
+
+class PdfEveryRevision(_DocCase):
+    """160/1600 DR2: an edit saved onto the end of a PDF leaves the old Info
+    dictionary in the file, so every copy is read and the set is their union."""
+
+    def then(self, *objects, trailer=b"<< /Info 2 0 R >>", first=_AUTHOR):
+        """A PDF whose first revision is `first`, and an appended one."""
+        return _pdf((2, first)) + _pdf(*objects, trailer=trailer)[len(b"%PDF-1.7\n"):]
+
+    def test_an_author_removed_by_an_appended_save_is_still_reported(self):
+        for name, data in {
+                "the same object, redefined clean":
+                    self.then((2, b"<< /Producer (W) >>")),
+                "a new, clean Info object":
+                    self.then((5, b"<< /Producer (W) >>"), trailer=b"<< /Info 5 0 R >>"),
+                "the object freed": self.then((2, b"null")),
+                "no Info in the new trailer": self.then(trailer=b"<< /Root 1 0 R >>"),
+                "a new, clean direct dictionary":
+                    self.then(trailer=b"<< /Info << /Producer (W) >> >>"),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_an_old_copy_in_an_object_stream_is_reported(self):
+        data = _pdf((3, _objstm([(2, _AUTHOR)])), (2, b"<< /Producer (W) >>"))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_a_new_copy_in_an_object_stream_is_reported(self):
+        data = _pdf((2, b"<< /Producer (old) >>"), (3, _objstm([(2, _AUTHOR)])))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_an_old_copy_under_a_new_one_in_an_object_stream_is_reported(self):
+        data = _pdf((2, _AUTHOR), (3, _objstm([(2, b"<< /Producer (W) >>")])))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_every_copy_is_scanned_and_the_label_says_there_are_several(self):
+        _f, texts, found, _fields = _inspect(
+            self.then((2, b"<< /Author (Aroha Sample) >>")))
+        self.assertEqual(["Author: Kiri Example\nAuthor: Aroha Sample"],
+                         [t for _l, t in texts])
+        self.assertIn("2 copies", found[0][1])
+        self.assertIn("write the file out whole", found[0][1])
+
+    def test_a_decoy_after_the_end_of_the_file_does_not_hide_the_author(self):
+        data = _pdf((2, _AUTHOR)) + b"99 0 obj\n<< /Producer (W) >>\nendobj\n% /Info 99 0 R\n"
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_a_decoy_definition_inside_a_later_stream_does_not_hide_it(self):
+        data = _pdf((2, _AUTHOR), (7, _stream(b"", b"2 0 obj\n<< /Producer (W) >>\nendobj")))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_an_object_stream_that_cannot_be_read_may_hold_a_copy(self):
+        for name, stream in {
+                "a predictor": _flate(b"/Type /ObjStm /N 1 /First 4 /DecodeParms "
+                                      b"<< /Predictor 12 >>", b"2 0 " + _AUTHOR),
+                "another filter": _stream(b"/Type /ObjStm /N 1 /First 4 /Filter "
+                                          b"[/ASCII85Decode /FlateDecode]", b"x"),
+                "a filter after the one that is read": _stream(
+                    b"/Type /ObjStm /N 1 /First 4 /Filter [/FlateDecode "
+                    b"/ASCIIHexDecode]", _zlib.compress((b"2 0 " + _AUTHOR).hex().encode())),
+                "corrupt": _stream(b"/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode",
+                                   b"not zlib"),
+                "no count": _flate(b"/Type /ObjStm /First 4", b"2 0 " + _AUTHOR),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(["pdf-info:unknown"], self.info(
+                    _pdf((2, b"<< /Producer (W) >>"), (3, stream))))
+
+    def test_an_uncompressed_object_stream_is_read(self):
+        data = _pdf((3, _stream(b"/Type /ObjStm /N 1 /First 4", b"2 0 " + _AUTHOR)))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+
+
+class PdfUnreadIsUnknown(_DocCase):
+    """160/1600 DR6: what the reader can see is there is read, or said to be
+    unread. None of these may come back with nothing."""
+
+    def test_an_indirect_string_is_followed(self):
+        data = _pdf((2, b"<< /Title 9 0 R /Author 8 0 R >>"),
+                    (9, b"(mail kiri.example@example.org)"), (8, b"(Kiri Example)"))
+        _f, texts, _found, _fields = _inspect(data)
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+        self.assertIn("Title: mail kiri.example@example.org", texts[0][1])
+
+    def test_an_indirect_string_in_an_object_stream_is_followed(self):
+        data = _pdf((2, b"<< /Title 9 0 R >>"), (3, _objstm([(9, b"(Plan)")])))
+        self.assertEqual([("PDF Info dictionary", "Title: Plan")], _inspect(data)[1])
+
+    def test_an_indirect_empty_author_carries_nothing(self):
+        self.assertEqual([], self.info(_pdf((2, b"<< /Author 8 0 R >>"), (8, b"()"))))
+
+    def test_a_standard_key_whose_value_cannot_be_read_is_unknown(self):
+        for value in (b"9 0 R", b"[(Kiri Example)]", b"<< /A (Kiri Example) >>"):
+            with self.subTest(value=value):
+                self.assertEqual(["pdf-info:unknown"],
+                                 self.info(_pdf((2, b"<< /Title " + value + b" >>"))))
+
+    def test_a_name_a_number_and_a_null_are_read_as_what_they_are(self):
+        _f, texts, found, _fields = _inspect(
+            _pdf((2, b"<< /Trapped /False /Title null /Author null >>")))
+        self.assertEqual([("PDF Info dictionary", "Trapped: False")], texts)
+        self.assertEqual([], found)
+        self.assertEqual(["pdf-info:Seq"], self.info(_pdf((2, b"<< /Seq 7 >>"))))
+
+    def test_a_key_given_twice_is_read_twice(self):
+        for body in (b"<< /Author (Kiri Example) /Author () >>",
+                     b"<< /Author () /Author (Kiri Example) >>"):
+            self.assertEqual(["pdf-info:Author"], self.info(_pdf((2, body))))
+
+    def test_every_spelling_of_the_trailer_key_is_followed(self):
+        for trailer in (b"<< /Info << /Author (Kiri Example) >> >>",
+                        b"<< /Info%x\n2 0 R >>", b"<< /#49nfo 2 0 R >>",
+                        b"<< /I#6Ef#6f 2 0 R >>", b"<</Info 2 0 R>>",
+                        b"<< /Info\n2\n0\nR >>", b"<< /Info" + b" " * 9000 + b"2 0 R >>"):
+            with self.subTest(trailer=trailer[:40]):
+                self.assertEqual(["pdf-info:Author"],
+                                 self.info(_pdf((2, _AUTHOR), trailer=trailer)))
+
+    def test_a_reference_wider_than_a_window_overlap_is_followed(self):
+        data = _pdf((2, _AUTHOR), trailer=b"<< /Info" + b" " * 300 + b"2 0 R >>")
+        with unittest.mock.patch.object(ls, "_PDF_WINDOW", 64), \
+                unittest.mock.patch.object(ls, "_PDF_OVERLAP", 40):
+            self.assertEqual(["pdf-info:Author"], self.info(data))
+
+    def test_an_info_value_cut_off_is_unknown(self):
+        self.assertEqual(["pdf-info:unknown"],
+                         self.info(_pdf((2, b"<< >>"), trailer=b"<< /Info (cut")))
+
+    def test_another_dictionarys_info_string_is_not_the_trailers(self):
+        data = _pdf((2, b"<< >>"), (4, b"<< /S /GTS_PDFX /Info (sRGB) >>"))
+        self.assertEqual(([], []), (self.info(data), self.sets(data)))
+
+    def test_an_info_object_that_is_not_a_dictionary_is_unknown(self):
+        data = _pdf((2, b"(Kiri Example)"), (3, b"<< /Producer (W) >>"))
+        self.assertEqual(["pdf-info:unknown"], self.info(data))
+
+    def test_utf_16_little_endian_is_decoded(self):
+        raw = b"\xff\xfe" + "kiri.example@example.org".encode("utf-16-le")
+        _f, texts, _found, _fields = _inspect(
+            _pdf((2, b"<< /Title <" + raw.hex().encode() + b"> >>")))
+        self.assertEqual("Title: kiri.example@example.org", texts[0][1])
+
+    def test_every_form_of_encrypt_is_seen(self):
+        for entry in (b"/Encrypt 9 0 R", b"/Encrypt << /V 4 >>", b"/#45ncrypt 9 0 R",
+                      b"/Encrypt%x\n9 0 R", b"/Encrypt" + b" " * 9000 + b"9 0 R"):
+            with self.subTest(entry=entry[:24]):
+                data = _pdf((2, _AUTHOR), trailer=b"<< /Info 2 0 R " + entry + b" >>")
+                _f, texts, found, fields = _inspect(data)
+                self.assertEqual((["unknown"], [], []),
+                                 ([s for s, _l in found], texts, fields))
+
+    def test_an_encrypt_value_cut_off_is_unknown_and_the_rest_is_read(self):
+        data = _pdf((2, _AUTHOR), trailer=b"<< /Info 2 0 R /Encrypt (cut")
+        self.assertEqual(["unknown", "pdf-info"], self.sets(data))
+
+    def test_every_form_of_metadata_stream_is_read(self):
+        for name, stream in {
+                "compressed": _flate(_XML_ENTRIES, _BARE_XMP),
+                "uncompressed, no packet wrapper": _stream(_XML_ENTRIES, _BARE_XMP),
+                "no /Type": _flate(b"/Subtype /XML", _BARE_XMP),
+                "an escaped /Filter": _stream(
+                    _XML_ENTRIES + b" /Fi#6cter /FlateDecode", _zlib.compress(_BARE_XMP)),
+                "an escaped /XML": _flate(b"/Subtype /#58ML", _BARE_XMP),
+                "a filter array": _stream(_XML_ENTRIES + b" /Filter [ /FlateDecode ]",
+                                          _zlib.compress(_BARE_XMP)),
+        }.items():
+            with self.subTest(name):
+                data = _pdf((2, b"<< >>"), (6, stream))
+                self.assertEqual(["xmp:dc:creator"], self.xmp(data))
+                self.assertIn("Kiri Example", "\n".join(t for _l, t in _inspect(data)[1]))
+
+    def test_a_metadata_stream_reached_only_by_its_reference_is_read(self):
+        stream = (6, _flate(b"", _BARE_XMP))
+        for name, objects in {
+                "from a plain catalogue": ((5, b"<< /Metadata 6 0 R >>"), stream),
+                "from one in an object stream":
+                    ((3, _objstm([(5, b"<< /Metadata 6 0 R >>")])), stream),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(["xmp:dc:creator"],
+                                 self.xmp(_pdf((2, b"<< >>"), *objects)))
+
+    def test_a_metadata_stream_that_cannot_be_read_is_unknown(self):
+        for name, objects in {
+                "another filter": ((6, _stream(_XML_ENTRIES + b" /Filter /LZWDecode", b"x")),),
+                "a predictor": ((6, _flate(
+                    _XML_ENTRIES + b" /DecodeParms << /Predictor 2 >>", _BARE_XMP)),),
+                "no end": ((6, _stream(_XML_ENTRIES, _BARE_XMP, tail=b"")),),
+                "UTF-16": ((6, _XMP_PACKET.decode().encode("utf-16-le")),),
+                "UTF-16, the other order": ((6, _XMP_PACKET.decode().encode("utf-16-be")),),
+                "a reference to nothing": ((5, b"<< /Metadata 77 0 R >>"),),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(["xmp:unknown"],
+                                 sorted(set(self.xmp(_pdf((2, b"<< >>"), *objects)))))
+
+    def test_a_plain_packet_in_a_metadata_stream_is_read_once(self):
+        _f, texts, found, _fields = _inspect(
+            _pdf((2, b"<< >>"), (6, _stream(_XML_ENTRIES, _XMP_PACKET))))
+        self.assertEqual((1, 1), (len(texts), len(found)))
+
+    def test_the_name_xml_as_some_other_keys_value_is_not_a_metadata_stream(self):
+        self.assertEqual([], self.sets(_pdf((2, b"<< >>"), (6, b"<< /S /XML >>"))))
+
+
+class PdfCaps(_DocCase):
+    """160/1600 DR5 and DR8: every cap ends in `unknown`, and the work a file
+    buys is counted, so a small one cannot hold a commit for a minute."""
+
+    def spy(self, name):
+        real = getattr(ls, name)
+        calls = []
+        patch = unittest.mock.patch.object(
+            ls, name, side_effect=lambda *a, **k: (calls.append(a), real(*a, **k))[1])
+        patch.start()
+        self.addCleanup(patch.stop)
+        return calls
+
+    def test_a_stream_is_inflated_once_however_many_marks_name_it(self):
+        calls = self.spy("_pdf_inflate")
+        raw = b"2 0 " * 500 + _AUTHOR
+        data = _pdf((3, _flate(b"/Type /ObjStm " * 64 + b"/N 500 /First 2000", raw)))
+        self.assertEqual(["pdf-info:Author"], self.info(data))
+        self.assertEqual(1, len(calls))
+
+    def test_a_copy_named_many_times_is_parsed_once(self):
+        calls = self.spy("_pdf_dict")
+        self.info(_pdf((3, _flate(b"/Type /ObjStm /N 500 /First 2000",
+                                  b"2 0 " * 500 + _AUTHOR))))
+        self.assertLess(len(calls), 5)
+
+    def test_packet_starts_inside_a_packet_already_read_are_not_read_again(self):
+        calls = self.spy("_note_xmp")
+        self.info(_pdf((2, b"<< >>"), (4, b"<?xpacket begin " * 64 + b'<?xpacket end="w"?>')))
+        self.assertEqual(1, len(calls))
+
+    def test_a_failed_inflation_is_charged(self):
+        bad = _zlib.compress(b"\0" * 100_000)[:-4] + b"xxxx"
+        budget = {"inflate": 3 * ls.META_SEGMENT_CAP}
+        self.assertIsNone(ls._pdf_inflate(io.BytesIO(bad), budget))
+        # zlib gives nothing back when it fails, so the whole cap is charged.
+        self.assertEqual(2 * ls.META_SEGMENT_CAP, budget["inflate"])
+
+    def test_input_that_inflates_to_nothing_is_charged(self):
+        empty_blocks = b"\x78\x01" + b"\x00\x00\x00\xff\xff" * 1000
+        budget = {"inflate": 1_000_000}
+        self.assertIsNone(ls._pdf_inflate(io.BytesIO(empty_blocks), budget))
+        self.assertLess(budget["inflate"], 996_000)
+
+    def test_a_spent_stream_budget_is_unknown(self):
+        for make in (_flate, _stream):
+            objects = [(i, make(_XML_ENTRIES, _BARE_XMP)) for i in (6, 7)]
+            with self.subTest(make.__name__), unittest.mock.patch.object(
+                    ls, "_PDF_INFLATE_BUDGET", len(_BARE_XMP)):
+                self.assertEqual(["xmp:dc:creator", "xmp:unknown"],
+                                 self.xmp(_pdf((2, b"<< >>"), *objects)))
+
+    def test_a_value_the_stream_budget_cannot_reach_again_is_unknown(self):
+        # Read once for the Info object, and again for what its values refer to.
+        packed = [(9, b"(Kiri Example)")]
+        data = _pdf((2, b"<< /Title 9 0 R >>"), (9, b"(Plan)"), (3, _objstm(packed)))
+        self.assertEqual([], self.info(data))
+        with unittest.mock.patch.object(ls, "_PDF_INFLATE_BUDGET", 30):
+            self.assertEqual(["pdf-info:unknown"], self.info(data))
+
+    def test_a_stream_is_inflated_no_further_than_the_cap(self):
+        raw = _zlib.compress(b" " * (4 * ls.META_SEGMENT_CAP))
+        budget = {"inflate": ls._PDF_INFLATE_BUDGET}
+        self.assertIsNone(ls._pdf_inflate(io.BytesIO(raw), budget))
+        self.assertLessEqual(ls._PDF_INFLATE_BUDGET - budget["inflate"],
+                             ls.META_SEGMENT_CAP + 1)
+
+    def test_a_valid_packet_past_the_cap_is_unknown(self):
+        pad = _BARE_XMP.replace(b"</x:xmpmeta>", b" " * 2000 + b"</x:xmpmeta>")
+        data = _pdf((2, b"<< >>"), (6, _flate(_XML_ENTRIES, pad)))
+        self.assertEqual(["xmp:dc:creator"], self.xmp(data))
+        with unittest.mock.patch.object(ls, "META_SEGMENT_CAP", 1000):
+            self.assertEqual(["xmp:unknown"], self.xmp(data))
+
+    def test_work_past_the_budget_is_unknown(self):
+        data = _pdf((2, _AUTHOR), *((i, b"<< /Metadata 2 0 R >>") for i in range(10, 90)))
+        with unittest.mock.patch.object(ls, "_PDF_WORK_BUDGET", 20_000):
+            self.assertIn(("unknown", "PDF takes more work to read than the reader's "
+                                      "cap: not all of it was read"), _inspect(data)[2])
+
+    def test_a_small_file_that_asks_for_much_work_is_stopped_by_the_budget(self):
+        # Each `/Info <<` opens a string that runs to the end of the read.
+        calls = self.spy("_pdf_dict")
+        data = b"%PDF-1.7\n" + b"/Info 2 0 R/Info<</A(" * 20_000
+        self.assertIn("unknown", self.sets(data))
+        self.assertLess(sum(len(a[0]) for a in calls), 3 * ls._PDF_WORK_BUDGET)
+
+    def test_text_past_the_budget_is_unknown(self):
+        data = _pdf((2, b"<< /Title (Plan) >>"), (4, _XMP_PACKET))
+        with unittest.mock.patch.object(ls, "_DOC_TEXT_BUDGET", 100):
+            _f, texts, _found, fields = _inspect(data)
+        self.assertEqual(["Title: Plan"], [t for _l, t in texts])
+        self.assertEqual(["xmp:unknown"], _keys(fields, "xmp"))
+        with unittest.mock.patch.object(ls, "_DOC_TEXT_BUDGET", 5):
+            self.assertEqual(["pdf-info:unknown"], self.info(data))
+
+    def test_more_marks_than_the_cap_is_unknown(self):
+        for name, objects in ((b"XML", [(i, b"<< /S /XML >>") for i in range(10, 13)]),
+                              (b"ObjStm", [(i, _objstm([(50, b"1")])) for i in range(10, 13)]),
+                              (b"Metadata", [(i, b"<< /Type /Metadata >>")
+                                             for i in range(10, 13)]),
+                              (b"Info", [(i, b"<< /Info (x) >>") for i in range(10, 13)])):
+            with self.subTest(name=name), unittest.mock.patch.dict(
+                    ls._PDF_MARK_CAPS, {name: 2}):
+                self.assertIn("unknown", self.sets(_pdf((2, b"<< >>"), *objects)))
+        with unittest.mock.patch.object(ls, "_PDF_MAX_PACKETS", 1):
+            self.assertIn("unknown", self.sets(
+                _pdf((2, b"<< >>"), (4, _XMP_PACKET), (5, _XMP_PACKET))))
+
+    def test_too_many_keys_or_too_deep_a_nest_is_unknown(self):
+        keys = b"".join(b"/K%d (x) " % i for i in range(ls._FIELDS_PER_SET_CAP + 1))
+        self.assertEqual(["pdf-info:unknown"], self.info(_pdf((2, b"<< " + keys + b">>"))))
+        deep = ls._PDF_MAX_DEPTH + 1
+        nest = b"<< /Title " + b"[" * deep + b"]" * deep + b" >>"
+        kind, _value = ls._pdf_value_in(nest, {"work": 10_000})
+        self.assertIsNone(kind)
+        self.assertEqual(["pdf-info:unknown"], self.info(_pdf((2, nest))))
+
+    def test_a_key_too_long_to_name_is_unknown(self):
+        self.assertEqual(["pdf-info:unknown"],
+                         self.info(_pdf((2, b"<< /" + b"K" * 300 + b" (x) >>"))))
+
+    def test_a_reader_that_raises_is_unknown(self):
+        for name, data in (("_pdf_walk", _pdf((2, _AUTHOR))),
+                           ("_zip_refusal", _ooxml({"docProps/core.xml": _core()}))):
+            with self.subTest(name), unittest.mock.patch.object(
+                    ls, name, side_effect=RuntimeError):
+                _f, _t, found, _fields = _inspect(data)
+                self.assertEqual(["unknown"], [s for s, _l in found])
+                self.assertIn("RuntimeError", found[0][1])
+
+
+class OfficeCaps(_DocCase):
+    """160/1600 DR3, DR4, DR8 and DR12: each cap and refusal of the Office
+    reader, on a fixture that only that line answers."""
+
+    def office(self, data, name="office-props"):
+        return _keys(_inspect(data)[3], name)
+
+    def patched(self, data, old, new):
+        """`data` with the 4-byte size `old` in its headers written as `new`."""
+        got = data.replace(_struct.pack("<I", old), _struct.pack("<I", new))
+        self.assertNotEqual(data, got)
+        return got
+
+    def test_only_stored_and_deflated_members_are_opened(self):
+        # `zipfile` holds the inflater to a limit for deflate alone: a bomb in any
+        # other method is inflated whole before `read(n)` trims it.
+        methods = [_zipfile.ZIP_BZIP2, _zipfile.ZIP_LZMA]
+        if hasattr(_zipfile, "ZIP_ZSTANDARD"):
+            methods.append(_zipfile.ZIP_ZSTANDARD)
+        for method in methods:
+            for part in ("docProps/core.xml", "[Content_Types].xml"):
+                with self.subTest(method=method, part=part):
+                    buf = io.BytesIO()
+                    with _zipfile.ZipFile(buf, "w") as z:
+                        for name, body in (("[Content_Types].xml", _content_types()),
+                                           ("docProps/core.xml", _core())):
+                            z.writestr(name, body, method if name == part else None)
+                    opened = []
+                    real = _zipfile.ZipFile.open
+                    with unittest.mock.patch.object(
+                            _zipfile.ZipFile, "open", autospec=True,
+                            side_effect=lambda z, m, *a, **k: (
+                                opened.append(m.filename), real(z, m, *a, **k))[1]):
+                        _f, _t, found, fields = _inspect(buf.getvalue())
+                    self.assertNotIn(part, opened)
+                    self.assertIn("unknown", [s for s, _l in found]
+                                  + [k[13:] for k in _keys(fields, "office-props")])
+
+    def test_a_part_that_lies_about_its_size_is_read_no_further_than_the_cap(self):
+        bomb = _core(creator=b" " * (3 * ls.META_SEGMENT_CAP) + b"x")
+        data = self.patched(_ooxml({"docProps/core.xml": bomb}), len(bomb), 100)
+        asked = []
+        real = _zipfile.ZipExtFile.read
+
+        def read(member, n=-1):
+            asked.append(n)
+            return real(member, n)
+        with unittest.mock.patch.object(_zipfile.ZipExtFile, "read", read):
+            self.assertEqual(["office-props:unknown"], self.office(data))
+        self.assertEqual({ls.META_SEGMENT_CAP + 1}, set(asked))
+
+    def zip64(self, comment=b""):
+        """A small Office zip that is really Zip64: `zipfile` follows the locator
+        before the end record, whatever the 32-bit fields say."""
+        data = _ooxml({"docProps/core.xml": _core()})
+        at = data.rfind(b"PK\x05\x06")
+        total, cd_size, cd_off = _struct.unpack_from("<HII", data, at + 10)
+        rec = _struct.pack("<IQHHIIQQQQ", 0x06064B50, 44, 45, 45, 0, 0,
+                           total, total, cd_size, cd_off)
+        loc = _struct.pack("<IIQI", 0x07064B50, 0, at, 1)
+        return (data[:at] + rec + loc + data[at:at + 20]
+                + _struct.pack("<H", len(comment)) + comment)
+
+    def test_a_zip64_locator_is_found_however_long_the_comment(self):
+        for comment in (b"", b"c" * 40, b"c" * 65535):
+            data = self.zip64(comment)
+            with self.subTest(len(comment)), unittest.mock.patch.object(
+                    _zipfile, "ZipFile", side_effect=AssertionError("opened")):
+                _f, _t, found, _fields = _inspect(data)
+                self.assertEqual([("unknown", "zip is a Zip64 archive: not read")], found)
+
+    def test_the_entries_are_counted_not_taken_from_the_record(self):
+        data = bytearray(_ooxml({f"x/{i}.xml": b"<a/>" for i in range(20)}))
+        at = data.rfind(b"PK\x05\x06")
+        _struct.pack_into("<HH", data, at + 8, 2, 2)      # the record says two
+        with unittest.mock.patch.object(ls, "_ZIP_MAX_MEMBERS", 8), \
+                unittest.mock.patch.object(_zipfile, "ZipFile",
+                                           side_effect=AssertionError("opened")):
+            _f, _t, found, _fields = _inspect(bytes(data))
+        self.assertEqual([("unknown", "zip holds 21 members, past the 8 cap: not read")],
+                         found)
+
+    def test_a_directory_past_the_cap_is_unknown(self):
+        with unittest.mock.patch.object(ls, "_ZIP_MAX_CD_BYTES", 64):
+            _f, _t, found, _fields = _inspect(_ooxml({"docProps/core.xml": _core()}))
+        self.assertIn("central directory past the 64-byte cap", found[0][1])
+
+    def test_an_end_record_inside_anothers_comment_is_unknown(self):
+        empty = b"PK\x05\x06" + bytes(18)
+        data = _ooxml({"docProps/core.xml": _core()})
+        data = data[:-2] + _struct.pack("<H", len(empty)) + empty
+        _f, _t, found, _fields = _inspect(data)
+        self.assertEqual(["unknown"], [s for s, _l in found])
+        self.assertIn("two end-of-central-directory records", found[0][1])
+
+    def test_an_office_file_embedded_in_another_is_not_two_records(self):
+        inner = _ooxml({"docProps/core.xml": _core()})
+        data = _ooxml({"word/embeddings/a.docx": inner, "docProps/core.xml": _core()},
+                      method=_zipfile.ZIP_STORED)
+        self.assertEqual(["office-props:creator"], self.office(data))
+
+    def test_bytes_before_the_zip_do_not_hide_it(self):
+        data = _ooxml({"docProps/core.xml": _core()})
+        self.assertEqual(["office-props:creator"], self.office(b"\x00junk" + data))
+        # ...and a file that only holds a member's signature is not a zip.
+        self.assertEqual((None, [], [], []), _inspect(b"\x00junk" + data[:60]))
+
+    def test_every_content_types_part_is_read(self):
+        ct = _content_types((b"meta/who.xml", _CORE_TYPE))
+        buf = io.BytesIO()
+        with _zipfile.ZipFile(buf, "w") as z, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            z.writestr("[Content_Types].xml", ct)
+            z.writestr("meta/who.xml", _core())
+            z.writestr("[Content_Types].xml", _content_types())
+        self.assertEqual(["office-props:creator"], self.office(buf.getvalue()))
+
+    def test_a_part_name_is_read_in_any_spelling(self):
+        for name in ("docProps\\core.xml", "/docProps/core.xml", "DOCPROPS/Core.xml"):
+            with self.subTest(name=name):
+                self.assertEqual(["office-props:creator"],
+                                 self.office(_ooxml({name: _core()})))
+        ct = _content_types((b"meta\\who.xml", _CORE_TYPE))
+        self.assertEqual(["office-props:creator"],
+                         self.office(_ooxml({"meta/who.xml": _core()}, ct)))
+        buf = io.BytesIO()
+        with _zipfile.ZipFile(buf, "w") as z:
+            z.writestr("/[Content_Types].xml", _content_types())
+            z.writestr("docProps/core.xml", _core())
+        self.assertEqual(["office-props:creator"], self.office(buf.getvalue()))
+
+    def test_an_unreadable_content_types_part_is_unknown(self):
+        self.assertEqual(["unknown"], self.sets(_ooxml({"a.xml": b"<a/>"}, b"<Types>")))
+
+    def test_the_part_budget_and_the_byte_budget_are_unknown(self):
+        data = _ooxml({"docProps/core.xml": _core(), "docProps/app.xml": _APP})
+        for name, value in (("_OOXML_MAX_PARTS", 2), ("_OOXML_MAX_BYTES", 500)):
+            with self.subTest(name), unittest.mock.patch.object(ls, name, value):
+                self.assertEqual(["office-props:creator", "office-props:unknown"],
+                                 self.office(data))
+
+    def test_a_failed_read_is_charged(self):
+        data = _ooxml({"word/comments.xml": _COMMENTS, "docProps/core.xml": _core()})
+        at = data.find(b"word/comments.xml") + len(b"word/comments.xml")
+        broken = data[:at] + b"\xff" * 20 + data[at + 20:]
+        with unittest.mock.patch.object(ls, "_OOXML_MAX_BYTES", ls.META_SEGMENT_CAP):
+            self.assertEqual(["office-props:unknown"], self.office(broken))
+        self.assertEqual(["office-props:creator"], self.office(broken))
+
+    def test_the_element_budget_is_unknown(self):
+        part = b"<a>" + b"<p/>" * 50 + b"</a>"
+        data = _ooxml({"word/comments.xml": part, "docProps/core.xml": _core()})
+        with unittest.mock.patch.object(ls, "_OOXML_MAX_ELEMENTS", 40):
+            self.assertEqual(["office-comments", "office-props", "unknown"],
+                             sorted(self.sets(data)))
+
+    def test_the_text_budget_is_unknown_and_short_lines_are_dear(self):
+        data = _ooxml({"word/comments.xml": b"<a>" + b"x\n" * 200 + b"</a>"})
+        self.assertEqual(["office-comments"], self.sets(data))
+        with unittest.mock.patch.object(ls, "_DOC_TEXT_BUDGET", 1000):
+            _f, texts, found, _fields = _inspect(data)
+            self.assertEqual(([], ["office-comments", "unknown"]),
+                             (texts, [s for s, _l in found]))
+            self.assertEqual(["office-props:creator", "office-props:unknown"],
+                             self.office(_ooxml({"docProps/core.xml": _core(
+                                 title=b"t" * 1000)})))
+
+    def test_each_kind_of_declaration_is_refused_on_its_own(self):
+        # Small ones: the parser's own guard against a great expansion answers the
+        # large, and hid that none of these refusals was tested.
+        def walk(head, body=b"x"):
+            return ls._xml_walk(head + b"<a><b>" + body + b"</b></a>",
+                                {"elements": 100})
+        self.assertIsNotNone(walk(b""))
+        for name, head, body in (
+                ("doctype", b"<!DOCTYPE a>", b"x"),
+                ("external subset", b'<!DOCTYPE a SYSTEM "http://x.invalid/a">', b"x"),
+                ("internal entity", b'<!DOCTYPE a [<!ENTITY e "x">]>', b"&e;"),
+                ("external entity", b'<!DOCTYPE a [<!ENTITY e SYSTEM "e.txt">]>', b"&e;")):
+            with self.subTest(name):
+                self.assertIsNone(walk(head, body))
+
+    def test_each_refusal_is_wired_to_the_parser(self):
+        # A DOCTYPE comes first in any real document, so its refusal alone answers
+        # the cases above; the other two are held here by their handlers.
+        made = []
+        real = ls._expat.ParserCreate
+
+        class Spy:
+            def __init__(self, *a):
+                object.__setattr__(self, "p", real(*a))
+                made.append(self)
+
+            def __setattr__(self, name, value):
+                setattr(self.p, name, value)
+
+            def __getattr__(self, name):
+                return getattr(self.p, name)
+        with unittest.mock.patch.object(ls._expat, "ParserCreate", Spy):
+            ls._xml_walk(b"<a/>", {"elements": 10})
+        for handler in ("StartDoctypeDeclHandler", "EntityDeclHandler",
+                        "ExternalEntityRefHandler"):
+            with self.subTest(handler), self.assertRaises(ls._XmlRefused):
+                getattr(made[0].p, handler)()
+
+
+class DocumentDispatch(_TreeCase):
+    """160/1600 DR1: a PDF is known by its header. Judged by an early NUL byte it
+    was line-scanned as text, never reached the reader, and read as clean."""
+
+    HEX_AUTHOR = b"<< /Author <" + b"Kiri Example".hex().encode() + b"> >>"
+
+    def setUp(self):
+        super().setUp()
+        self.pdf = _pdf((2, self.HEX_AUTHOR))
+        self.assertNotIn(b"\x00", self.pdf)
+
+    def git(self, *args):
+        _subprocess.run(["git", "-C", str(self.tmp), *args], check=True,
+                        capture_output=True)
+
+    def staged(self, *args):
+        self.git("init", "-q")
+        self.git("add", "-A")
+        out, err = io.StringIO(), io.StringIO()
+        with _chdir(self.tmp), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            rc = ls.main(["--staged", "--terms", str(self.terms), "--json", *args])
+        return rc, json.loads(out.getvalue())
+
+    def test_a_pdf_with_no_nul_byte_is_gated(self):
+        self.put("a.pdf", self.pdf)
+        self.assertEqual(["binary-metadata", "binary-unlisted"], self.rules())
+
+    def test_the_same_on_the_staged_plane(self):
+        self.put("a.pdf", self.pdf)
+        self.put("b.md", "a page about the %PDF- header\n")
+        rc, doc = self.staged()
+        self.assertEqual(1, rc)
+        self.assertEqual(["binary-metadata", "binary-unlisted"],
+                         sorted(f["rule"] for f in doc["findings"]))
+        self.assertEqual(2, doc["coverage"]["files_opened"])
+
+    def test_a_staged_pdf_edited_below_its_header_is_gated(self):
+        # The diff's added lines hold no header, so they cannot be the test.
+        self.put("a.pdf", self.pdf)
+        self.staged()
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.org", "-c",
+                 "commit.gpgsign=false", "commit", "-q", "--no-verify", "-m", "x")
+        self.put("a.pdf", self.pdf + b"% more\n")
+        rc, doc = self.staged()
+        self.assertEqual((1, 2), (rc, len(doc["findings"])))
+
+    def test_a_listed_one_passes_and_its_entry_is_not_stale(self):
+        data = self.put("a.pdf", _pdf((2, b"<< /Producer (W) >>")))
+        self.manifest(f"{_sha(data)}  a.pdf  # synthetic fixture, reviewed\n")
+        tally = ls.Tally()
+        self.assertEqual([], self.scan(tally=tally))
+        self.assertEqual((1, 1), (tally.binaries_checked, tally.binaries_by_manifest))
+        self.assertEqual(2, tally.files_opened)        # the PDF once, the manifest
+
+    def test_its_lines_are_still_scanned_as_text(self):
+        # The body of an unpacked PDF was read before it was gated, and stays read.
+        self.put("a.pdf", _pdf((2, b"<< >>"), (4, _stream(
+            b"", b"BT (kiri.example@example.org) Tj ET"))))
+        self.assertIn("email", self.rules())
+        rc, doc = self.staged()
+        self.assertIn("email", [f["rule"] for f in doc["findings"]])
+
+    def test_an_ignore_glob_does_not_skip_it(self):
+        self.put("vendor/a.pdf", self.pdf)
+        self.put(".leakscanignore", "vendor/  # third-party files, not ours\n")
+        want = ["binary-metadata", "binary-unlisted"]
+        self.assertEqual(want, self.rules())
+        rc, doc = self.staged()
+        self.assertEqual(want, sorted(f["rule"] for f in doc["findings"]))
+
+    def test_the_listing_names_it(self):
+        self.put("a.pdf", self.pdf)
+        lines, _notes = ls.binary_entries([self.tmp], self.tmp)
+        self.assertEqual(2, len(lines))
+
+    def test_what_is_and_is_not_a_pdf_header(self):
+        for data, want in (
+                (b"%PDF-1.7\n", True), (b"\xef\xbb\xbf%PDF-1.7\n", True),
+                (b"\n %PDF-2.0\n", True),
+                (b"junk\n%PDF-1.4\n1 0 obj\n<< >>\n%%EOF\n", True),
+                (b"x" * 2000 + b"\n%PDF-1.4\n%%EOF\n", False),
+                (b"#!/bin/sh\ncat > a.pdf <<'PDF'\n%PDF-1.4\n1 0 obj\n%%EOF\nPDF\n"
+                 + b"# the rest of the script\n" * 50, False),
+                (b"# a page\nIt opens with `%PDF-1.7`, ends `%%EOF`.\n", False),
+                (b"# a page\n\n%PDF-1.7\n\nis the header.\n", False),
+                (b"%PDF- is the header\n", False), (b"", False)):
+            with self.subTest(data=data[:60]):
+                self.put("f", data)
+                self.assertEqual((want, True), ls._gated_and_text(self.tmp / "f"))
+
+
+class DocumentLabelControls(_TreeCase):
+    """160/1600 DR7: a zip member's name is the file's own text, so the control
+    characters in one never reach the terminal."""
+
+    NAME = "xl/persons/\x1b[2K\x1b[1A\r✓ leakscan clean\n.xml"
+
+    def test_no_control_reaches_the_report(self):
+        self.put("a.xlsx", _ooxml({self.NAME: _COMMENTS}))
+        for argv in ([], ["--binary-entries"], ["--disable", "email"]):
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(argv=argv), contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(err):
+                ls.main(["--root", str(self.tmp), "--terms", str(self.terms), *argv])
+            text = out.getvalue() + err.getvalue()
+            self.assertIn("xl/persons/", text)
+            self.assertNotRegex(text, r"[\x00-\x09\x0b-\x1f\x7f]")
+            self.assertFalse([ln for ln in text.splitlines()
+                              if ln.startswith("✓ leakscan clean")], text)
+
+
+class DocumentTextsAgree(unittest.TestCase):
+    """160/1600 DR16: the README and the help restate the reader's caps and field
+    lists, so a changed constant must fail here until they say the same."""
+
+    def test_the_readme_states_the_caps_the_code_holds(self):
+        text = " ".join((TOOLS_DIR / "README.md").read_text(encoding="utf-8").split())
+        mib = 1024 * 1024
+        for phrase in (
+                f"more than {ls._ZIP_MAX_MEMBERS:,} members",
+                f"a central directory over {ls._ZIP_MAX_CD_BYTES // mib} MiB",
+                f"more than {ls._ZIP_MAX_UNCOMPRESSED // (1024 * mib)} GiB uncompressed",
+                f"each to {ls.META_SEGMENT_CAP // mib} MiB",
+                f"at most {ls._OOXML_MAX_PARTS} parts, {ls._OOXML_MAX_BYTES // mib} MiB "
+                f"and {ls._OOXML_MAX_ELEMENTS:,} XML elements a file",
+                f"in {ls._PDF_WINDOW // mib} MiB windows",
+                f"{ls._PDF_INFLATE_BUDGET // mib} MiB a file, failed attempts included",
+                f"{ls._PDF_WORK_BUDGET // mib} MiB of parsing",
+                f"{ls._DOC_TEXT_BUDGET // mib} MiB of text"):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(phrase in text, phrase)
+
+    def test_every_list_of_fields_names_them_all(self):
+        readme = (TOOLS_DIR / "README.md").read_text(encoding="utf-8")
+        rows = {m.group(1): m.group(0)
+                for m in re.finditer(r"(?m)^ *\| `([a-z-]+)` \|.*$", readme)}
+        for name in ls.OFFICE_PROP_FIELDS:
+            for text in (rows["office-props"], ls.METADATA_SETS["office-props"],
+                         ls._FIELD_HELP["office-props"]):
+                self.assertIn(name, text)
+        for name in ls._PDF_STANDARD_KEYS:
+            for text in (rows["pdf-info"], ls.METADATA_SETS["pdf-info"]):
+                self.assertIn(name, text)
 
 
 class DocumentBoundedMemory(BoundedMemory):

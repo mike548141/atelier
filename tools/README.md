@@ -30,10 +30,15 @@ standing residual, the classes each scan *structurally* cannot catch:
   sqlite, images) is invisible as text. A file with a NUL byte in its first
   8 KiB is not read as text (`secretscan` and `conflictscan` skip it; `leakscan`
   gates it as a binary); a NUL later in a file does not stop it being read.
+  `leakscan` also gates a PDF that has no such byte, and reads it as text too.
 - **leakscan** matches literal terms and NZ-tuned structural shapes: a
   **paraphrased** personal fact ("the dog", "the house we bought last year"),
   a term not on the machine-local list, or a non-NZ address/phone shape sails
-  through. The term list is only as good as its curation.
+  through. The term list is only as good as its curation. One address form is
+  skipped on purpose: a three-digit number and `.0.0.0` straight after a browser's
+  name and a slash (`Chrome/120.0.0.0`) is read as the browser's version, so a
+  network written that way is missed. Each skip is counted on the `suppressed:`
+  line (`N ipv4 match(es) read as a browser version`).
 - **secretscan** no longer trades single-case hex away entirely — since E6b
   (2026-08-06) a **hex-encoded token outside a secret-named assignment** is
   REPORTED as an advisory finding rather than passing in silence. It still does
@@ -151,8 +156,9 @@ shows; flags still read the state line alone, and a code span is read across the
 joined paragraph, so an odd backtick pairs with one on a later line. Until
 2026-11-18 `--check` also accepted an index in the previous first-line form;
 that grace is removed (`010/190`) and the old form is stale like any other
-mismatch. `--check` still prints a `board advisory: 0 finding(s)` line, which
-`floor.py` reads into its summary (every board finding blocks, so it is 0).
+mismatch. `--check` always prints a `board advisory: N finding(s)` line, which
+`floor.py` reads into its summary: 1 while a dated notice is printed (until
+2027-01-31, an index built under the older glyph reading), otherwise 0.
 
 **reviewscan** (a records-hygiene check) proves only **presence**: a decision
 record carries *a* review line. Whether "not warranted" was the honest call —
@@ -649,30 +655,53 @@ c81d07a2e4f9b613:icc  docs/img/site.jpg  # keeps the brand colours true on wide-
   date (`D:` and digits): its 14-digit run passes the card checksum often
   enough to be noise, so it is not scanned; any other value there is.
   Parts are found by their usual paths and by the content types the package
-  declares. A zip with no `[Content_Types].xml` is not an Office file and is
-  not read; the file line still accepts it whole.
+  declares, every copy of each, in any case and with either slash. A zip with no
+  `[Content_Types].xml` is not an Office file and is not read; the file line
+  still accepts it whole.
 
-  The reader is untrusted-input code, so it is capped. A zip's
-  end-of-central-directory record is read before `zipfile` opens it: a Zip64
-  archive, more than 10,000 members, or a central directory over 1 MiB is
-  `unknown`, and so is a zip declaring more than 1 GiB uncompressed. Only the
-  properties and comment parts are inflated, each to 1 MiB (a part that
-  inflates further is `<set>:unknown`, whatever its header claims), at most
-  256 parts and 16 MiB a file. XML is parsed as a stream by expat with any
+  **A PDF is known by its header**, not by looking binary: many writers put no
+  NUL byte in the first 8 KiB, and such a PDF is gated like any other and read
+  line by line as text as well (`160/1600` DR1). **Every revision of its Info
+  dictionary is read**, not the newest: an edit saved onto the end of a PDF
+  leaves the old author in the file, where anyone can read it. So to strip a
+  PDF, write the whole file out again; an edit that only adds to it still blocks.
+
+  The reader is untrusted-input code, so it is capped, and what it sees and
+  cannot read is `unknown` or `<set>:unknown`, which blocks until named. A zip's
+  own end record and directory are read before `zipfile` opens it: a Zip64
+  archive, more than 10,000 members, a central directory over 1 MiB, or two
+  end records are `unknown`, and so is a zip declaring more than 1 GiB uncompressed.
+  Only the properties and comment parts are inflated, each to 1 MiB (a part that
+  inflates further is `<set>:unknown`, whatever its header claims), and only from
+  a stored or deflated member: nothing holds the inflater of any other method to
+  a limit, so a part in one is not opened. The reader takes at most 256 parts, 16 MiB and
+  200,000 XML elements a file. XML is parsed as a stream by expat with any
   DOCTYPE, entity declaration or external entity refused, so no entity is ever
-  expanded. A PDF is read in 1 MiB windows, never whole: the newest trailer's
-  `/Info` reference, then the Info object, top level or inside a FlateDecode
-  object stream; streams are inflated to 1 MiB each and 64 MiB a file. An
-  encrypted PDF, an Info reference that resolves to nothing readable, malformed
-  XML or a dictionary that does not parse is `unknown` or `<set>:unknown`, which
-  blocks until named. It is never clean.
+  expanded. A PDF is read in 1 MiB windows, never whole: every `/Info` and
+  `/Metadata` reference, then every copy of what it names, top level or inside a
+  plain or FlateDecode object stream, and the strings an Info value refers to.
+  Streams are read to 1 MiB each and 64 MiB a file, failed attempts included. A
+  PDF gets 8 MiB of parsing, and either kind of document 4 MiB of text for the
+  rules; both count work and not time, so a busy machine gives the same answer
+  as an idle one. An encrypted PDF, a reference that resolves to nothing
+  readable, an Info value that is not a string or a name, a stream in another
+  filter, malformed XML, a dictionary that does not parse, or any cap reached is
+  one of those unknowns.
 - **What it can't see.** The pixels: no OCR, so the reason *is* the human
   check. Metadata in any other format (GIF, TIFF, HEIC/AVIF, fonts, archives,
   legacy `.doc`/`.xls`, OpenDocument), where the file line accepts the whole
   file, metadata included. In an Office or PDF file, everything but the
   metadata above: the body (page, cell and slide text), tracked changes,
   embedded files and images (a photo's Exif inside a docx or PDF), macros and
-  external links. Two guards are weaker than they may read: a set line's reason may
+  external links. Some of what is not read names people. In a PDF: a comment's
+  author and text, a signature's name, contact and place, form field values, the
+  names of attached files, every string of an encrypted file, and everything when
+  the header is not in the first 1,024 bytes. In an Office file: `customXml/` (a
+  document library's owner and editor), `docMetadata/LabelInfo.xml` (a
+  sensitivity label's tenant), a workbook's `fileSharing` user name, and a
+  comments part whose name and declared type both look like something else. A
+  password-protected Office file is not a zip, so nothing in it is read. Two
+  guards are weaker than they may read: a set line's reason may
   not repeat the file line's, but that is textual equality, so a one-character
   difference loads, and whether a reason is specific stays the person's call;
   and the JPEG walker's cost is linear in a run of degenerate markers (a
@@ -736,7 +765,7 @@ longer is, above.) leakscan's floor entry still has no advisory form.
 **The document reader warned first, until 2026-11-20, and now blocks.**
 Children run this floor at `@main`, so a reader that blocked on landing would
 have turned a child red the day it shipped; its findings warned until
-`DOCUMENT_UNTIL` (2026-11-20, UTC). From that date they block like any other:
+2026-11-20 (UTC). From that date they block like any other:
 a `binary-metadata` finding for a document's sets (the five above, and
 `unknown`), and a rule's hit in a document's metadata. The file's own gate is
 not the reader's, so `binary-unlisted`, `binary-changed` and
@@ -744,7 +773,8 @@ not the reader's, so `binary-unlisted`, `binary-changed` and
 grace ended. The date was first the queue run's pick, 2027-01-18; the principal
 moved it, with the type-level cut-off, to 2026-11-20: *"Move both to blocking
 from today"* (`115/480`), told that 48 document findings in three siblings
-would block from it. The warning path is removed (`115/490`), with its `--json`
+would block from it (one finding per set per file, plus each rule's hit in a
+document's text). The warning path is removed (`115/490`), with its `--json`
 block `binary_documents` and its summary count; nothing in the estate read
 either key.
 

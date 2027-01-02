@@ -1069,9 +1069,9 @@ def advisory_count_line(n: int) -> str:
     """The one line that always says how many findings this run reported
     without blocking, zero included (the reasoning is
     `secretscan.advisory_count_line`'s; `floor.py` reads this line off the run
-    into its board, 160/970 PP5). Every board finding blocks, so for the board
-    the count is always 0; the line stays so `floor.py` reads a 0, not a
-    missing line (which reads as -1)."""
+    into its board, 160/970 PP5). Every board finding blocks but a dated notice
+    (today the glyph one, `BOARD_GLYPH_WARN_UNTIL`), which counts here so that
+    the floor's summary shows it; a missing line would read as -1, not 0."""
     return f"  {ADVISORY_COUNT_PREFIX} {n} finding(s) — reported, not blocking."
 
 
@@ -1097,8 +1097,10 @@ def _coverage_line(sections: "list[_Section] | None") -> str:
                                 noun="item file(s) read", unit="index(es) compared")
 
 
-def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
-    """`source=INDEX` is the hook's plane (`--staged` / `--from-index`): the
+def run_check(root: Path, fix: bool, source: str = WORKTREE,
+              notices: list[str] | None = None) -> int:
+    """`notices`, when given, collects each notice printed that does not block,
+    for the advisory count. `source=INDEX` is the hook's plane (`--staged` / `--from-index`): the
     scope check, the built `want`, and (when not fixing) the `have` it is
     compared against are ALL read from the git index rather than the disk —
     reading the index for one side and the disk for the other would just move
@@ -1174,6 +1176,8 @@ def run_check(root: Path, fix: bool, source: str = WORKTREE) -> int:
         print(f"⚠ board: {INDEX_REL} was built under the older glyph reading "
               f"(a glyph anywhere on the state line) — run: {remedy}   "
               f"(this blocks from {BOARD_GLYPH_WARN_UNTIL.isoformat()}, 130/040)")
+        if notices is not None:
+            notices.append("older glyph reading")
         return 1 if problems else 0
     if have != want:
         print(f"✗ board: {INDEX_REL} is stale against {plane}{BOARD_DIR}/ — "
@@ -1568,11 +1572,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"✗ board: root {args.root} does not exist", file=sys.stderr)
         return 2
     source = INDEX if args.from_index else WORKTREE
-    rc = run_check(root, fix=want_rebuild, source=source)
+    notices: list[str] = []
+    rc = run_check(root, fix=want_rebuild, source=source, notices=notices)
     if not want_rebuild:
         # Always printed, zero included, on every `--check`: `floor.py` reads
         # it (`advisory_count`), and a missing line reads as -1, not as 0.
-        print(advisory_count_line(0))
+        print(advisory_count_line(len(notices)))
     return rc
 
 

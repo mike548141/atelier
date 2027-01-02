@@ -763,6 +763,7 @@ class TestScannerLinePins(unittest.TestCase):
                                       "not blocking · "
                                       f"0 beyond {CAP} · "
                                       "0 marker(s) naming no rule · "
+                                      "0 ipv4 match(es) read as a browser version · "
                                       "0 file(s) under a pruned directory")
         self.assertEqual(m.render_human([], None, True, t).splitlines()[0],
                          "✓ leakscan clean (structural + local).")

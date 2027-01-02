@@ -1361,7 +1361,7 @@ per tree. Probe addresses are RFC 1918 10.x (not in the safe set), so a silence 
 `scan_text(path, line, [])`), `probe2.py` (ipv4 finding counts; `scan_path_name`).
 
 Claim 1 (UA shape skipped) — after and HEAD silent, before REPORT, for: `Chrome/120.0.0.0`,
-`Version/17.4.1.2`, `HeadlessChrome/120.0.0.0;`, the backticked form, `OPR/105.0.0.0, Chrome/120.0.0.0`,
+`Version/17.4.1.2`, `HeadlessChrome/120.0.0.0;`, the backticked form, `OPR/105.0.0.0, Chrome/120.0.0.0`, <!-- leakscan:allow:ipv4: a made-up browser version, quoted from a test -->
 the full Mozilla line. CONFIRMED.
   - `(Edg/120.0.2210.91)`: silent BEFORE as well as after. The ipv4 regex takes 1-3 digits per part and
     `2210` has four, so nothing matches. That subTest of `test_the_user_agent_shape_is_skipped` passes with

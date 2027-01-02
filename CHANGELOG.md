@@ -5,6 +5,22 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `leakscan`: documents it never opened, and addresses it took for browser versions, `160/1600`, `160/1640`)
+*Can newly block.* The reader of Office and PDF metadata landed on 2026-11-16 (`115/390`) with no entry here, and has
+blocked since 2026-11-20.
+- A PDF with no NUL byte near its start was taken for text, so its author was never read. A PDF is now known by its
+  header. An author removed by an edit saved onto the end of the file still sits in it, and now reports: to strip a
+  PDF, write the whole file out again.
+- What the reader sees and cannot read is `unknown`, never clean. Zip parts packed any other way than stored or
+  deflated are not opened, and the work one document can cost is capped as well as its size.
+- The `ipv4` rule skipped an address after any capitalised word and a slash. It now skips only a named browser's
+  `Chrome/120.0.0.0` form, and counts each skip. An earlier entry called the wider skip an accepted cost: nobody had
+  accepted it. Its "14 findings gone" re-derives as 12, of which 7 were not browser versions.
+- Twelve gate tests that a class rename had hidden run again, and a test fails on any name defined twice.
+- `board --check` counts its dated notice, so the floor shows it.
+- *Adopter action.* Run the floor once. A PDF that passed before may need writing out whole, or a manifest line. Over
+  31 repos, one besides atelier newly blocks, on two PDFs that had passed in silence.
+
 ### Fixed (2027-01-02 — `secretguard` and `deadhook`: two ways each said yes wrongly, `160/1620`, `160/2090`)
 - **`secretguard`.** One harmless count or digest anywhere in a command (`cat .env; ls | wc -l`) excused every read in
   it. It now excuses only the read whose own pipeline ends in it, with no `tee` or redirect on the way. Also caught: a
