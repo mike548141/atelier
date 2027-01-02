@@ -125,3 +125,12 @@ session's context is long. The queue is not empty.
   deleted, local and remote.
 - **Agents**: 19 Opus 5.6 subagents, all reported. Background commands: all ended.
 - **Other repos**: none written to.
+
+*The block above is as of the first close, 2026-12-28 01:17 UTC.*
+
+## Addendum, 2027-01-02 UTC
+
+The principal reopened the session with `/atelier:session close`. One pull request had opened since: #177, a
+private child's hand-up carrying his words of 2026-12-28 (build without waiting for a review when the direction
+is clear). It landed as filed, as `460/100`, in merge `59c41d91`. `420/080` gained three lines: the two asks on
+`115/580` and the two readings `460/100` needs confirmed. Nothing else changed.

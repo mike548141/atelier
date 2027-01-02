@@ -158,7 +158,11 @@
       14. When reading from an outside service, print only the fields needed. **Yes.** (`160/999` DC3)
       15. A message from an author to a reviewer mid-review is recorded word for word, and you judge whether it mattered. **Yes.** (`160/999` DC1 DC2 DC9 DC10)
 
-      **The next round, same form.** Recommended *yes*: leave dated data without an automatic check, as measured (`115/070`); worktree command as `/a:work tree` (`450/040`); four measured figures,
+      **The next round, same form.** Recommended *yes*: leave dated data without an automatic check, as measured (`115/070`); two options in the review-drain tool that reuse another tool's word with a different meaning are renamed, by his
+      one-word-one-meaning rule (`115/580` item 1); on Linux the archive's timer no longer catches up a missed run at login, as he
+      objected to one (`115/580` item 9); a build whose direction is clear does not wait for a review, "clear" meaning the goal is fixed, the
+      options are weighed and no open question would change what is built, and the one review after it covers design and build
+      together (`460/100`, its two unconfirmed readings); worktree command as `/a:work tree` (`450/040`); four measured figures,
       trend claim dropped (`020/300`); a block-only check may start with a dated warning on his word (`020/410`); a cloud session
       may commit on the partial privacy check, labelled (`115/350`); a repo's own rules go below the copied block (`320/130`); a
       design's failure plan in a dated section (`320/450`); new decision records need a review line (`320/770`); 60 days before
