@@ -208,7 +208,10 @@ _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
     # ISC-style grant going on to a condition (160/1730 LC2).
     ("0BSD", ("permission to use, copy, modify, and/or distribute this software "
               "for any purpose with or without fee is hereby granted.",)),
+    # The middle phrase is what keeps off the licences that share the other two
+    # and REQUIRE the acknowledgment (160/1730 LC6).
     ("Zlib", ("provided 'as-is', without any express or implied warranty",
+              "appreciated but is not required",
               "altered source versions must be plainly marked as such")),
     # Public-domain dedications (320/890). The CC0 legal code names itself in
     # its title line; the Unlicense is matched above.

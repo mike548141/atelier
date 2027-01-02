@@ -41,7 +41,8 @@ ZERO_BSD = ("BSD Zero Clause License\n\nPermission to use, copy, modify, "
             "and/or distribute this software for any purpose with or without "
             "fee is hereby granted.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\"")
 ZLIB = ("This software is provided 'as-is', without any express or implied\n"
-        "warranty. ... 2. Altered source versions must be plainly marked as "
+        "warranty. ... an acknowledgment in the product documentation would be\n"
+        "appreciated but is not required. 2. Altered source versions must be plainly marked as "
         "such, and must not be misrepresented as being the original software.")
 CC0 = ("Creative Commons Legal Code\n\nCC0 1.0 Universal\n\n"
        "    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM")
@@ -92,6 +93,14 @@ class IdentifyText(unittest.TestCase):
 
     def test_zlib(self):
         self.assertEqual(lc.identify_license_text(ZLIB), "Zlib")
+
+    def test_a_required_acknowledgment_is_not_zlib(self):
+        # 160/1730 LC6: zlib-acknowledgement shares Zlib's other two phrases
+        # and adds a duty Zlib does not have.
+        body = ZLIB.replace("would be\nappreciated but is not required",
+                            "is required")
+        self.assertNotEqual(body, ZLIB)
+        self.assertIsNone(lc.identify_license_text(body))
 
     def test_cc0(self):
         # 320/890: a child declaring CC0-1.0 failed --expect, the text unread.
