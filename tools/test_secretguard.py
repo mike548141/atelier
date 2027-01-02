@@ -653,6 +653,7 @@ HOSTILE = [
     ("repeated -s -a", "cat .env; bash" + " -s -a" * 12 + " x", True),
     ("trims that leave nothing", _nested_loops(8, 50), False),
     ("long trims", "D=" + "a" * 990 + "; cat " + "${D%%*b} " * 2000, False),
+    ("long trims that leave nothing", "D=" + "a" * 990 + "b; cat " + "${D#*b} " * 9000, False),
     ("unended shell heredocs", "cat .env\n" + "sh <<A\n" * 1100, True),
     ("nested shell heredocs", "sh <<A\n" * 1100 + "cat .env\n" + "A\n" * 1100, True),
     ("heredocs on one line", "cat " + "<<A " * 1500 + "\n" + "A\n" * 1500, False),
@@ -931,6 +932,12 @@ class NeverBlocksOnBadInput(Base):
         os.makedirs(os.path.join(self.repo, ".atelier", "secret-paths"))   # a dir, not a file
         os.makedirs(os.path.join(self.ud, "secretguard-paths"))
         self.assertIn('"deny"', self.bash("cat .env"))                     # defaults still hold
+
+    def test_one_bad_byte_does_not_drop_the_config(self):
+        # 160/1620 SG19: the file was dropped whole, and its paths stopped refusing.
+        with open(self.write("claude/secretguard-paths", ""), "wb") as f:
+            f.write(b"# caf\xe9\n*.vault\n")
+        self.assertIn('"deny"', self.bash("cat x/app.vault"))
 
     def test_payload_cwd_missing_on_disk(self):
         self.assertEqual(self.bash("ls", payload_cwd=os.path.join(self.root, "gone")), "")

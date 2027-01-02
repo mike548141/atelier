@@ -1522,6 +1522,14 @@ not, so it runs offline (in CI, check atelier out with full history).
 child asking for its own verdict asked to be told now. `--child .` resolves
 to the child's own name. The fleet report and `--check` are unchanged.
 
+What it does not do, and a child's own verifier did, so a child that retires one
+knows what goes with it: compare with the mainline before a pin bump, hold each
+fill to a pattern (here a fill is free text, shown in the fleet report and not
+judged), search for any other token shaped like a placeholder, and print a line
+diff. `skipped` is in the table because the tool still lists the state; no floor
+stamp can reach it since `stampscan` ignores an allow marker inside one, so a
+verbatim copy that carries a marker reads `identical` and an edited one `drift`.
+
 Discovery walks one level under each search root (default: the estate root when
 one is set, else atelier's parent dir; see below for group folders)
 for git repos whose `CLAUDE.md` carries a pin; atelier itself is excluded. An

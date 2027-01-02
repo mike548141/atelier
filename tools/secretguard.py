@@ -292,9 +292,10 @@ class Config:
 
 def _parse(path: str) -> dict | None:
     try:
-        with open(path, encoding="utf-8") as f:
+        # One byte that is not UTF-8 spoils its own line, not the whole file.
+        with open(path, encoding="utf-8", errors="replace") as f:
             text = f.read()
-    except (OSError, UnicodeDecodeError):
+    except OSError:
         return None
     out = {"include": [], "exclude": [], "readers": [], "reveal": [], "pointer": None,
            "defaults": True}
