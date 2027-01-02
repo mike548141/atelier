@@ -52,7 +52,9 @@ owed reviews; a second copy is a defect to fold back in here.
 ## The steps
 
 Read-only from start to finish: no claim, no worktree, no session started, no
-commit, no seal. A plan is never a seal.
+commit, no seal. A plan is never a seal. When `review run` or `review brief`
+calls this plan, step 1a's answers are written and landed before that run spends
+anything; they are its only writes.
 
 1. **Read every owed review, briefed or not**, in every repo: `ccfleet plan
    --json` where a config exists (add `--fetch` to read each repo's remote
@@ -68,12 +70,23 @@ commit, no seal. A plan is never a seal.
    deserves a review do not make one owed: those are **review candidates**,
    which go to the principal as a list (step 5), never into a brief. An owed
    review with no brief goes on the unbriefed list (step 5), never into the
-   ranking. A row whose item carries a `Not owed, for the principal` line he
+   ranking. A row that says it is owed still
+   needs its answer (step 1a). A row whose item carries a `Not owed, for the principal` line he
    has not ruled on (a brief-writer or a bar check sent it back as a clear
    fail of REVIEW.md's bar) is **sent back**: listed in step 5, never briefed
    or ranked, until he rules. Where the adopter's `queue.owed` finds the owed reviews, it applies
    this definition; a difference between the two is a defect to report, and
    this file governs until it is fixed.
+1a. **Answer the bar once, here, for every row that has no answer**, briefed or
+   not (`REVIEW.md` § *Whether work earns a review at all*, *Answered once*).
+   `tools/reviewbar.py check <item>` reads the note: `owed` and `not-owed` are
+   final, and you do not judge them again. For `undecided`, read the work itself
+   (the delta, the fix and its tests, never the item's words alone), then apply
+   the three questions and the never list. For a re-check, ask them of the fix.
+   Write it with `tools/reviewbar.py record` when a run or a brief follows; a plan
+   that only shows the queue lists its answers and writes nothing. Only `owed`
+   rows go into the ranking or the unbriefed list. Judge them yourself, in one
+   sitting, so one standard is applied to all; never leave it to a brief-writer.
 2. **Rank the briefed ones by judgement.** The principal's direction first
    (his words for the next run, if given after the command, then standing
    words on an item); then importance, urgency (a real date first), the risk
@@ -120,7 +133,8 @@ commit, no seal. A plan is never a seal.
    budget used. Where his words for the next run name an amount to spend (a
    share of the weekly budget, or dollars), that amount is what is left: show
    where the line falls in the ranking. Then the **owed, not yet briefed**
-   list: what each guards and why it is owed. Then the **review candidates**
+   list: what each guards and why it is owed. Then the **not owed** rows answered
+in step 1a, one line each: what it is and what catches the failure. Then the **review candidates**
    from step 1: what each is, why it might deserve a review, and that it waits
    on the principal's word before anyone briefs it (or "none"). Then the
    **sent back** rows from step 1: what each guards, the bar answer that

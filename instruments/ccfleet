@@ -455,8 +455,9 @@ resume, or one recorded in the worktree to launch into, still runs) or a
 release refused
 (pass, resume, run --item) · 3 reset reached · 4 queue empty (a drain that
 started nothing) · 6 a spend limit left room for no pass (a drain that started
-nothing) · 5 refused by the private-name guard or an unfilled
-placeholder (check: a template has one) · 64 usage (incl. an unreadable or
+nothing) · 5 refused by the private-name guard, an unfilled
+placeholder (check: a template has one), or a brief-prompt.md job whose item
+has no Review bar note saying owed (tools/reviewbar.py, read on the mainline) · 64 usage (incl. an unreadable or
 malformed config, a repeated jobs label, --set with no '=', a repo given as a
 path, a fold whose template is pass_prompt). See `man ccfleet`, THREATS, for
 what can steer an unattended session.
@@ -483,6 +484,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -1595,6 +1597,41 @@ def guard_instructions(cfg, repo, visibility):
                               f"it, or set instructions_guard to warn to append it anyway (man ccfleet, THREATS)")
 
 
+# The prompt that writes a review brief. Its jobs need a recorded answer to
+# "is a review owed?" first (REVIEW.md, the bar; 460/110).
+BRIEF_PROMPT = "brief-prompt.md"
+
+
+def refuse_unanswered_brief(cfg, repo, facts, template, extra):
+    """No brief-writer starts for an item whose review bar is unanswered or
+    answered no. Read from the mainline, the same copy the writer will get, by
+    atelier's tools/reviewbar.py, the one reader. Anything that stops the read
+    refuses too: the alternative is paying for a writer to find out."""
+    if os.path.basename(template) != BRIEF_PROMPT:
+        return
+    what = f"{repo}:{extra.get('ITEM', '?')}"
+    atelier = expand(cfg["vars"].get("ATELIER") or os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    tool = os.path.join(atelier, "tools", "reviewbar.py")
+    source = extra.get("SOURCE", "")
+    if not os.path.isfile(tool) or not source:
+        raise Refusal(EXIT_GUARD, f"no brief for {what}: its review bar cannot be read "
+                                  f"({'no SOURCE given' if not source else 'no ' + tool})")
+    r = subprocess.run(["git", "show", f"{facts['defref']}:{source}"], cwd=facts["primary"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise Refusal(EXIT_GUARD, f"no brief for {what}: {source} is not on {facts['defref']}")
+    with tempfile.TemporaryDirectory(prefix="ccfleet-bar-") as d:
+        item = os.path.join(d, os.path.basename(source))
+        with open(item, "w", encoding="utf-8") as f:
+            f.write(r.stdout)
+        c = subprocess.run([sys.executable, tool, "check", item], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
+    if c.returncode != 0:
+        said = (c.stdout or c.stderr).strip().splitlines()
+        raise Refusal(EXIT_GUARD, f"no brief for {what}: {said[-1] if said else 'the check said nothing'}. Answer "
+                                  f"the bar first, from the work itself: {tool} record <item> (REVIEW.md, the bar)")
+
+
 # ---------- one session ----------
 
 def config_dir():
@@ -2453,6 +2490,7 @@ def run_one(cfg, repo, template, label=None, model=None, extra=None, by="unknown
         # name as unique as the directory.
         tail = re.fullmatch(re.escape(label) + r"-\d{6}(-\d+)", os.path.basename(os.path.dirname(wt)))
         branch_name = f"fleet/{label}-{now_utc().strftime('%H%M%S')}{tail.group(1) if tail else ''}"
+    refuse_unanswered_brief(cfg, repo, facts, template, extra)
     sid0 = str(uuid.uuid4())
     template_text = read_template(template)
     values = base_values(cfg, repo, facts, wt, by, {**extra, "SESSION": sid0}, template_text, branch_name)

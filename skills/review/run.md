@@ -142,7 +142,8 @@ Writing a brief is not review work, so a review that "needs a brief" is a
 defect to fix on Opus between drains, not a state to report. The plan's
 **owed, not yet briefed** list is where those are found (one finder, so no
 other copy of the check lives here); `/atelier:review brief` takes its work
-from that list. Every brief has a `.deferred.md` sibling, even one that only
+from that list. A briefed review whose item holds no `Review bar` note saying
+owed is not run either: the plan's step 1a answers it before the seal. Every brief has a `.deferred.md` sibling, even one that only
 says nothing is deferred, and the queue finds a brief by it. The sibling is
 held user-local from the moment it is written: in the adopter's held directory
 (`vars.HELD_DIR`), outside the repo, every worktree and any scratchpad, and

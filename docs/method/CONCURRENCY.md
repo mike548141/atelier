@@ -1231,7 +1231,8 @@ it writes `review: not warranted — <grounds>` there instead; a result it canno
 settle counts as owed; and where the
 subject already has an open pass with no brief, it widens that pointer rather
 than opening a second (`REVIEW.md` § *Whether work earns a review at all*,
-`460/020`).
+`460/020`). It then writes that answer on the board item with
+`tools/reviewbar.py record`: an item without the note gets no brief (`460/110`).
 
 **Tier at open — state it, don't ask.** An orchestrating session **names the
 tier it is on in its opening report and proceeds** (`ECONOMICS.md` — the

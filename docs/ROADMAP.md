@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 160 | 0 | 92 | 26 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 161 | 0 | 92 | 27 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 269 | 0 | 114 | 26 |
+| **All sections** | 270 | 0 | 114 | 27 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -306,6 +306,7 @@ line, so they overlap Open and Claimed.
 - [ ] [The review drain's reviewer prompt leaves out one rule on reading…](roadmap/160-doctrine-review-owed/2280-the-drains-reviewer-prompt-omits-the-non-scalar-clause.md)
 - [ ] ⏳ [Rule-4 cold pass queued: secretscan weighs what a credential opens…](roadmap/160-doctrine-review-owed/2290-rule-4-cold-pass-queued-secretscan-impact-axis-and-cap.md)
 - [ ] ⏳ [Rule-4 cold pass queued: cclive --search (320/640) and ccopen's Hook…](roadmap/160-doctrine-review-owed/2300-rule-4-cold-pass-queued-cclive-search-and-ccopen-scanners.md)
+- [ ] ⏳ [Rule-4 cold pass queued: whether a review is owed is answered once,…](roadmap/160-doctrine-review-owed/2310-rule-4-cold-pass-queued-the-bar-answered-once.md)
 
 ## build/ layer — open strands
 

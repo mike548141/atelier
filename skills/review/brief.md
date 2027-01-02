@@ -27,7 +27,16 @@ branch), brief that. With none, run `/atelier:review plan` ([`plan.md`](plan.md)
 and take the work from its **owed, not yet briefed** list: the plan is the one
 finder of owed reviews (the principal, 2026-11-24, verbatim: *"Also I think
 /atelier:review brief should use /atelier:review plan to find the work that
-requires a brief to be written"*). Never brief a review of work this session
+requires a brief to be written"*).
+
+**No brief is started, by you or by a writer you launch, until the item holds a
+`Review bar` note that says owed.** With no subject named, the plan's step 1a
+writes those notes. With a subject named, answer the bar on its item yourself
+with `tools/reviewbar.py record`, or write the brief on the principal's word
+with `--result ordered`. Show him what was answered not owed in the same table
+as what will be briefed, before the first writer starts.
+
+Never brief a review of work this session
 built; leave that one on the list and say so.
 
 ## First: does the work even earn a review?

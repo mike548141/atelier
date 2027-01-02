@@ -184,7 +184,7 @@ words the one question to put first (board `210/750`).
      ([`briefs.md`](briefs.md)), the one home of fleet briefing: the plan's
      *owed, not yet briefed* list as the worklist, one headless Opus
      brief-writer per brief ([`brief-prompt.md`](brief-prompt.md)), one
-     writer at a time per repo, the review bar applied by each writer, held
+     writer at a time per repo, the review bar answered on each item before its writer starts, held
      siblings straight to `HELD_DIR`. Its typed-command go-ahead is the
      sweep's, given before step 5. Never brief work this session built.
    - **6b. Asks de-duplicated** (item 5), in three phases and a check. Per

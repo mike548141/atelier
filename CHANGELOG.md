@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Changed (2027-01-02 — whether a review is owed is answered once, before a brief is paid for, `460/110`)
+*The defects.* The bar for a review was judged again by every session that met an item (the author, the plan, the
+brief-writer, the drain), and only a "no" was ever written down, so one item got different answers on different days.
+The fleet action gave the judgement to each brief-writer, after it had been started and paid for. "Re-check owed",
+written on an item by habit, read as owed.
+*The repairs.*
+- `REVIEW.md`: the answer is one `**Review bar:**` note on the board item, and it is final. Only a changed subject or
+  the principal's word reopens it. It covers a re-check of fixes too, asked of the fix itself. No note, no brief and no pass.
+- `tools/reviewbar.py` writes and reads the note.
+- `ccfleet` refuses to start a `brief-prompt.md` job whose item has no note saying owed on the repo's mainline (exit 5).
+- `/atelier:review plan` answers every unanswered row in one sitting (step 1a). `review brief`, `fleet briefs` and
+  `fleet sweep` start writers from those answers only, and the writer no longer judges.
+*Adopter action.* An open review with no note needs one before its brief is written. An adopter's own review queue
+should run `reviewbar.py check` on the item before it offers a brief to a drain.
+
 ### Fixed (2027-01-02 — `ccarchive`'s Linux schedule never runs at login, and a paragraph that was not a rule leaves `COMMUNICATION.md`, `115/580`, `020/300`)
 - On Linux the timer `--install-schedule` writes no longer sets `Persistent=true`. A user's timers start when
   that user logs in, so it made a missed run start there and then. A missed run now waits for the next day's.

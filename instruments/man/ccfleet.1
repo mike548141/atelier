@@ -772,6 +772,18 @@ With a remote: pull with rebase from the default branch, then push to it
 (unless the repo's own instructions require a pull request).
 With none: rebase onto the mainline and fast-forward the primary checkout,
 never pushing.
+.IP
+A job on
+.B brief\-prompt.md
+starts only when its item (the
+.B SOURCE
+value, read on the repo's mainline) holds a
+.B Review bar
+note that says owed, as
+.B tools/reviewbar.py check
+reads it in the atelier checkout.
+With no note, a note that says not owed, or a note that cannot be read, it is
+refused with exit 5 and nothing is started.
 .TP
 .BI drive " jobs"
 Run a jobs file.

@@ -4280,6 +4280,57 @@ RECORD_MISSING = ("session-record", "Session record written", "fail",
 TREE_DIRTY = ("tree", "Working tree clean", "fail", "2 uncommitted change(s)")
 
 
+class ReviewBar(unittest.TestCase):
+    """460/110: no brief-writer starts for an item whose bar is unanswered or
+    answered no, read from the mainline, not the checkout."""
+    ITEM = "docs/roadmap/010-now/020-item.md"
+    OWED = "  - **Review bar:** owed · 2027-01-02 · by abc12345\n"
+
+    # EndToEnd's fixture without its tests, which a subclass would run again.
+    write_cfg, cli, calls, tearDown = EndToEnd.write_cfg, EndToEnd.cli, EndToEnd.calls, EndToEnd.tearDown
+
+    def setUp(self):
+        EndToEnd.setUp(self)
+        self.brief = os.path.join(self.tmp, "brief-prompt.md")
+        wr(self.brief, "Brief {ITEM} of {REPO} from {SOURCE}. {LANDING}\n")
+
+    def item(self, text, push=True):
+        prim = os.path.join(self.tmp, "src", "beta")
+        os.makedirs(os.path.dirname(os.path.join(prim, self.ITEM)), exist_ok=True)
+        wr(os.path.join(prim, self.ITEM), text)
+        if push:
+            sh("git", "add", self.ITEM, cwd=prim)
+            sh("git", *GIT_ID, "commit", "-q", "-m", "item", cwd=prim)
+            sh("git", "push", "-q", "origin", "HEAD:main", cwd=prim)
+
+    def brief_run(self, *more):
+        return self.cli("run", "beta", "--prompt", more[0] if more else self.brief,
+                        "--set", "ITEM=010/020", "--set", "SOURCE=" + self.ITEM)
+
+    def test_an_item_with_no_answer_or_a_no_starts_nothing(self):
+        for text, said in (("- [ ] **A gate**\n  - Re-check owed.\n", "no answer recorded"),
+                           ("- [ ] **A gate**\n  - **Review bar:** not-owed · 2027-01-02\n", "not-owed")):
+            self.item(text)
+            r = self.brief_run()
+            self.assertEqual(r.returncode, cf.EXIT_GUARD, r.stdout + r.stderr)
+            self.assertIn(said, r.stdout + r.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_an_owed_answer_starts_the_writer(self):
+        self.item("- [ ] **A gate**\n" + self.OWED)
+        self.assertEqual(self.brief_run().returncode, 0)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_an_answer_not_yet_on_the_mainline_does_not_count(self):
+        self.item("- [ ] **A gate**\n")
+        self.item("- [ ] **A gate**\n" + self.OWED, push=False)
+        self.assertEqual(self.brief_run().returncode, cf.EXIT_GUARD)
+        self.assertEqual(self.calls(), [])
+
+    def test_other_prompts_are_not_asked(self):
+        self.assertEqual(self.brief_run(self.prompt).returncode, 0)
+
+
 class FleetClose(unittest.TestCase):
     """`ccfleet close`: walk <kit_dir>/logs, run ccclose per session, print one
     table. Three sessions in two throwaway repos, a stub ccclose. Names are

@@ -4355,6 +4355,20 @@ An `--also-exclude` that matches no file prints a warning on stderr and changes
 nothing else: a bar that bars nothing is how a brief once named a path that never
 existed while the prose declared the bar (160/450, DK9).
 
+## `reviewbar.py` — is a review owed? One recorded answer, before a brief
+
+```sh
+python3 tools/reviewbar.py check <item.md> [...]      # owed · not-owed · undecided; exit 0 only if all are owed
+python3 tools/reviewbar.py record <item.md> --result owed --by <session> --subject "..." \\
+    --commitment "..." --failure "..." --missed "..."  # also: borderline, ordered, not-owed
+```
+
+`REVIEW.md` § *Whether work earns a review at all* holds the bar; this writes and reads its one answer, a
+`**Review bar:**` note on the board item. `record` refuses a second answer unless the subject changed or the
+principal says so. A pass that ran after the note (RAN in capitals below it) uses it up. `ccfleet` runs `check`
+before it starts a brief-writer, and an adopter's review queue should before it offers a brief. It cannot tell
+whether an answer is a good one. Not a floor check. `460/110`.
+
 ## `checklist.py` — the one list a reviewer works through, assembled for this change
 
 ```sh

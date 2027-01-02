@@ -27,7 +27,8 @@ action narrows the run to that repo.
 
 ## Steps
 
-1. **Find the owed briefs** with `/atelier:review plan`, the one finder
+1. **Find the owed briefs, and answer the bar on each,** with
+   `/atelier:review plan` and its step 1a, the one finder
    ([`../review/plan.md`](../review/plan.md) step 1 holds the definition of
    *owed*; nothing here restates it). Its **owed, not yet briefed** list is
    the worklist. Its **review candidates** are not: they go to the principal
@@ -60,29 +61,31 @@ action narrows the run to that repo.
    brief now sits in the briefed queue, and the owed, not yet briefed list
    holds only the rows reported in step 6.
 6. **Report**, outcome first: how many briefs are ready for the next drain,
-   then a table per repo (written, sent back, skipped, blocked, each with
+   then a table per repo (written, skipped, blocked, each with
    its path or reason, and the hook refusals each writer met with what it then
    did, from its `HOOK REFUSALS:` line, `none` stated where there were none).
    A writer a hook refused on content ended `BLOCKED` and quoted the refusal:
    `sweep.md` step 6d says what the orchestrator does with it. Under its
-   own heading, every row a writer sent back as failing the bar, with the
-   answer that failed and what catches the failure, for the principal to
+   own heading, every row step 1a answered not owed, with what catches the
+   failure, for the principal to
    accept or to order the pass anyway (his order outranks the test). Then
    the review candidates from step 1, and the rows this session built.
 7. **Close** as `sweep.md` step 8 does: the session record names every
    writer session id and commit and every hook refusal a writer met, and no
    job worktree is left unaccounted.
 
-## The bar is the writer's to apply
+## The bar is answered before a writer starts
 
-Each writer reads the subject in full before it writes, so the writer, not
-this orchestrator, applies REVIEW.md's bar (§ *Whether work earns a review at
-all*) to its row: `brief-prompt.md` method step 2 says how. A pass the
-principal ordered is briefed whatever the answers. A borderline row is
-briefed. Only a clear fail, a third answer that names what catches the
-failure or a change on the never-a-pass-of-its-own list, is sent back: the
-writer writes no brief, adds a `🎯 Not owed, for the principal` line under
-the item's pointer with its grounds (the form the 2026-11-30 bar check
-used), and reports it. A row sent back keeps its pointer until the principal
-rules; `/atelier:review plan` lists it as **sent back**, not owed, while
-that line waits on him, so no later run briefs it again.
+Plan step 1a answers it, in this session, for every row, and writes the answer
+on the item. This section used to give that to each writer, which had read the
+subject in full. It cost a paid session per wrong row, and each writer applied
+its own standard (`460/110`). So the order is now: answer every row, land the
+notes, then write the jobs file from the `owed` rows alone. `ccfleet` refuses a
+writer whose item has no such note, or one that says not owed, read from the
+repo's mainline.
+
+The writer does not judge the bar again. If, once it has read the subject, it
+finds the note rests on something untrue, it writes no brief, names the fact
+and ends `BLOCKED`, and this session reopens the note or restarts the writer.
+The principal can order any row answered not owed: `reviewbar.py record
+--result ordered --words "<his words>" --reopen "principal: <his words>"`.

@@ -745,6 +745,36 @@ good one.
 grounds, as declining always did (*Review the design* below), so neither is the
 path of least resistance.
 
+**Answered once, before any brief, and written on the item.** The answer is one
+`**Review bar:**` note on the board item, written by `tools/reviewbar.py record`:
+owed, borderline, ordered (with the principal's words) or not owed (with what
+catches the failure). Whoever queues the work writes it; where an item says a
+review is owed and holds no note, the review plan reads the work and writes one
+before anything else is spent on it. From then on the note **is** the answer.
+The brief-writer, the drain and every later session read it and do not judge
+again. Two things reopen it: the subject changed since, or the principal says
+so. A second reading of the same facts is neither. With no note there is no
+brief and no pass: `ccfleet` refuses to start a brief-writer, and an adopter's
+queue offers no such brief to a drain. The words "review owed" or "re-check
+owed" on an item are a lead to answer, never an answer.
+
+It covers **every** review, a re-check of fixes included. A re-check needs both
+the section below (the pass being fixed returned a MAJOR fixed before use) and
+an answer to the third question about **the fix itself**: a fix that is a
+wording correction, or whose own failure is loud in a test, is on the list that
+follows and gets no pass, whatever the finding's severity was. A pass that runs
+uses the note up, so the re-check after it needs a note of its own.
+
+The principal's words, 2026-11-24, commissioning the bar: work must meet it
+*"before a fable review is ordered"*. And on 2027-01-02, when 34 brief-writers
+had been lined up and 10 paid for before anyone asked: *"Why are you not
+checking if it meets the bar of needing a review before spending all my time and
+money writing a brief and running a review. I have ruled on this multiple times
+before"* · *"It needs to be fixed properly so it actually works in future,
+everytime I run briefs and reviews I get mixed answers on if it meets the bar
+for a review"*. The note, who writes it and what reopens it are the repo's
+design for those words (`460/110`).
+
 **Never a pass of its own,** whatever file it touches: a wording or factual
 correction that adds or changes no rule; a sync of a copy to a source already
 reviewed or queued; a fix whose failure is loud (a sort, a format, an output
@@ -811,9 +841,10 @@ covers a third answer that may or may not hold, and a narrowing whose ways of
 being wrong the session cannot call loud or silent. Only a clear fail is
 recorded as `review: not warranted` or sent back as not owed: a third answer
 that names what catches the failure, a change on the never list, a narrowing
-loud both ways, or a re-check that the next section does not owe. *Sent back* is
-a brief-writer's or a bar check's act: a `Not owed, for the principal` line
-under the pointer, which stays until he rules (`skills/fleet/briefs.md`). The
+loud both ways, or a re-check that the next section does not owe. A borderline
+note names the answer that could not be settled. An older item may carry a `Not
+owed, for the principal` line instead of a note; it reads as not owed until he
+rules. The
 principal's words, 2026-11-30 NZDT (2026-11-29 UTC), of a brief checked against
 this bar as "borderline but leans fail": *"if its borderline between it meets
 the bar to need a review or not, then run the review"*. Joining the open pass
@@ -897,7 +928,9 @@ clarify we now have a better definition than just "are there any major
 findings""*. So a MAJOR is no longer enough on its own: a pass whose MAJORs are
 all plain risks earns no re-check, whatever is fixed. The fixes of a pass with
 no such MAJOR close by lifecycle step 5, each fix exercised, with no further
-pass. Where a re-check is owed, it is one pass, scoped to the fixes, on the
+pass. The fix must also meet the bar itself (*Answered once* above). So a note
+that says "re-check owed" of every repair is wrong on most of them (`320/1290`).
+Where a re-check is owed, it is one pass, scoped to the fixes, on the
 subject's one open pointer. The chain stops at the first pass that returns no
 such MAJOR; if their count is not falling from one pass to the next, stop and
 ask the principal. That is the 2026-07-13 stop, kept for code as he picked,
