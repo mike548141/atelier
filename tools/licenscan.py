@@ -241,11 +241,19 @@ _TITLES: list[tuple[str, "re.Pattern[str]"]] = [
 ]
 
 
+_APACHE_TITLE = re.compile("apache license" + _SEP + "version 2.0")
+
+
 def identify_license_text(text: str) -> str | None:
     """Best-effort SPDX id for a full licence body, or None if unrecognised."""
     hay = re.sub(r"\s+", " ", text).lower()
+    # MPL and EPL sit below Apache in the table, and an Apache file may name
+    # either for a bundled part: after an Apache title, theirs is a mention.
+    apache = _APACHE_TITLE.search(hay)
     for spdx, title in _TITLES:
-        if title.search(hay):
+        m = title.search(hay)
+        if m and not (apache and apache.start() < m.start()
+                      and spdx in ("MPL-2.0", "EPL-2.0")):
             return spdx
     for spdx, needles in _TEXT_SIGNATURES:
         if all(n in hay for n in needles):

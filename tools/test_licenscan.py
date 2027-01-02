@@ -174,6 +174,15 @@ class NamesAnotherLicence(unittest.TestCase):
         self.assertEqual(lc.identify_license_text(APACHE + gpl2), "GPL-2.0")
         self.assertEqual(lc.identify_license_text(MPL2_TEXT + gpl2), "GPL-2.0")
 
+    def test_an_apache_file_naming_a_bundled_mpl_part_stays_apache(self):
+        # It read as Apache-2.0 before titles, and --expect passed; keep that.
+        for name in ("Mozilla Public License Version 2.0",
+                     "Eclipse Public License - v 2.0"):
+            with self.subTest(name):
+                self.assertEqual(lc.identify_license_text(
+                    APACHE + "\nThe bundled parser is under the " + name + "."),
+                    "Apache-2.0")
+
 
 _GRANT = ("Permission to use, copy, modify, and/or distribute this software "
           "for any purpose with or without fee is hereby granted")
