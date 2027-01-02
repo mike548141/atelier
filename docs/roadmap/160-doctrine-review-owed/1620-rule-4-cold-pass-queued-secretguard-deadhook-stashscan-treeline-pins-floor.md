@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `secretguard`, `deadhook`, `stashscan`,
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-secretguard) **Rule-4 cold pass queued: `secretguard`, `deadhook`, `stashscan`,
       `treeline` and `pins.py --floor` (`450/010` rows 6–10).** A hook that
       denies Bash commands, a line every child's floor run now prints, and a
       new verdict mode on the pin tool, built by workers of session

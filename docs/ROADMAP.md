@@ -30,7 +30,7 @@ line, so they overlap Open and Claimed.
 | ✅ [A CLOSED cycle can keep its `⏳`, and pointerscan's order rule cannot see it (found 2026-08-09)](roadmap/130-a-closed-cycle-can-keep-its-and-pointers/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [AP1 ruled and half-applied — the `@main` control is in force (Mike, 2026-08-09)](roadmap/140-ap1-ruled-and-half-applied-the-main-cont/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [The residue ruling round runs in a FRESH SESSION (Mike, 2026-08-09)](roadmap/150-the-residue-ruling-round-runs-in-a-fresh/README.md) | 0 | 0 | 0 | 0 |
-| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 161 | 0 | 92 | 27 |
+| [Doctrine — review-owed](roadmap/160-doctrine-review-owed/README.md) | 157 | 4 | 92 | 27 |
 | [build/ layer — open strands](roadmap/170-build-layer-open-strands/README.md) | 1 | 0 | 0 | 0 |
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 271 | 0 | 114 | 27 |
+| **All sections** | 267 | 4 | 114 | 27 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -250,10 +250,10 @@ line, so they overlap Open and Claimed.
 - [ ] [Rule-4 cold pass queued: the floor's drift check finds atelier by the…](roadmap/160-doctrine-review-owed/1540-rule-4-cold-pass-queued-floor-drift-by-setting-and-record-rotation.md)
 - [ ] ⏳ [Rule-4 cold pass queued: tools around the authority surface —…](roadmap/160-doctrine-review-owed/1570-rule-4-cold-pass-queued-authority-surface-tools.md)
 - [ ] 🎯 [Rule-4 cold pass queued: the floor bundle — the visibility check…](roadmap/160-doctrine-review-owed/1590-rule-4-cold-pass-queued-floor-bundle-visibility-slot-estate-root.md)
-- [ ] 🎯 [Rule-4 cold pass queued: leakscan's G3 reads Office and PDF metadata,…](roadmap/160-doctrine-review-owed/1600-rule-4-cold-pass-queued-office-pdf-metadata-reader.md)
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-leakscan) [Rule-4…](roadmap/160-doctrine-review-owed/1600-rule-4-cold-pass-queued-office-pdf-metadata-reader.md)
 - [ ] ⏳ [Rule-4 cold pass queued: the /atelier menu, ccstatusline, prefixhook,…](roadmap/160-doctrine-review-owed/1610-rule-4-cold-pass-queued-one-prefix-menu-statusline-prefixhook.md)
-- [ ] 🎯 [Rule-4 cold pass queued: secretguard, deadhook, stashscan, treeline…](roadmap/160-doctrine-review-owed/1620-rule-4-cold-pass-queued-secretguard-deadhook-stashscan-treeline-pins-floor.md)
-- [ ] 🎯 [Rule-4 cold pass queued: leakscan's ipv4 rule skips a user-agent…](roadmap/160-doctrine-review-owed/1640-rule-4-cold-pass-queued-ipv4-user-agent-and-grace-removal.md)
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-secretguard) [Rule-4…](roadmap/160-doctrine-review-owed/1620-rule-4-cold-pass-queued-secretguard-deadhook-stashscan-treeline-pins-floor.md)
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-leakscan) [Rule-4…](roadmap/160-doctrine-review-owed/1640-rule-4-cold-pass-queued-ipv4-user-agent-and-grace-removal.md)
 - [ ] 🎯 [Rule-4 cold pass queued: the generated board index becomes a summary…](roadmap/160-doctrine-review-owed/1670-rule-4-cold-pass-queued-index-summary-and-open-only.md)
 - [ ] ⏳ [Rule-4 cold pass queued: tools/archivecut.py and atelier's cut of its…](roadmap/160-doctrine-review-owed/1680-rule-4-cold-pass-queued-archivecut.md)
 - [ ] 🎯 [Rule-4 cold pass queued: the repo template scaffolds the per-item…](roadmap/160-doctrine-review-owed/1690-rule-4-cold-pass-queued-template-scaffolds-the-store-board.md)
@@ -291,7 +291,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🎯 [Rule-4 cold re-check queued: pointerscan asks for a recognised fixed…](roadmap/160-doctrine-review-owed/2130-rule-4-re-check-queued-a-fixed-bound-and-a-briefed-pass-are-read-as-facts.md)
 - [ ] 🎯 [Rule-4 cold pass queued: attribscan decides what counts as a claim…](roadmap/160-doctrine-review-owed/2140-rule-4-cold-pass-queued-attribscan-says-what-counts-as-a-claim.md)
 - [ ] 🎯 [Rule-4 cold pass queued: leakscan compares a binary's whole digest,…](roadmap/160-doctrine-review-owed/2150-rule-4-cold-pass-queued-whole-digests-and-a-pin-read-as-a-commit.md)
-- [ ] 🎯 [Rule-4 cold pass queued: sessionguard, the hook that refuses…](roadmap/160-doctrine-review-owed/2160-rule-4-cold-pass-queued-session-guard-first-slice.md)
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-sessionguard) [Rule-4…](roadmap/160-doctrine-review-owed/2160-rule-4-cold-pass-queued-session-guard-first-slice.md)
 - [ ] 🎯 [Rule-4 cold pass queued: .secretscanvalues, the digest that vouches…](roadmap/160-doctrine-review-owed/2170-the-value-allowlist-in-secretscan.md)
 - [ ] ⏳ [Rule-4 cold pass queued: ccclose's check for a startup, login or cron…](roadmap/160-doctrine-review-owed/2180-the-close-check-for-startup-and-cron-items.md)
 - [ ] 🎯 [Rule-4 cold pass queued: the one list a reviewer works through, and…](roadmap/160-doctrine-review-owed/2190-one-review-checklist-and-a-repos-own-lines.md)

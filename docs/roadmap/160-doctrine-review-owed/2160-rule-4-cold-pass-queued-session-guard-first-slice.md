@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `sessionguard`, the hook that refuses kill-by-name, and
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-sessionguard) **Rule-4 cold pass queued: `sessionguard`, the hook that refuses kill-by-name, and
       the tokeniser it shares with `modelguard` (`320/990`, first slice).** Authored
       2026-12-14 by queue run 4817868d (Opus 5.5 orchestrating an Opus 5.5 worker), which
       queues this and neither briefs nor takes it. Owed reviews run in the next drain.

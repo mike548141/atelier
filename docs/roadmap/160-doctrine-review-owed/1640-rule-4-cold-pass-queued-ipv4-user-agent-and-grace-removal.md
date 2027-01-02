@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `leakscan`'s ipv4 rule skips a
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-leakscan) **Rule-4 cold pass queued: `leakscan`'s ipv4 rule skips a
       user-agent version (`115/460`), and the two adoption graces removed
       from `board` and `leakscan` (`010/190`).** A narrowed detection rule is
       a silent-failure surface: a real address the new shape skips reports

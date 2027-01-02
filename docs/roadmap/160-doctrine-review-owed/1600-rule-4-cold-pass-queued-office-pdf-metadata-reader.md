@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
+- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-leakscan) **Rule-4 cold pass queued: leakscan's G3 reads Office and PDF
       metadata, warning until 2027-01-18 (`115/390`).** The authoring session
       (queue run 78ca9153, Opus 5.5, principal-opened, 2026-11-16 UTC, which
       dispatched the worker that wrote it) queues this and does not take it.

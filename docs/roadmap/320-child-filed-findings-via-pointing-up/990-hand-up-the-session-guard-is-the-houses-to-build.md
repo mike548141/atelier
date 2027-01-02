@@ -172,3 +172,15 @@
         can still run. So by his answer above it stays off: `KN1` is fixed and re-checked before
         switching on is put to him again. What the guard does with a command it cannot read is
         question 4 of `420/080`; its reach is line 6 of part 2 there.
+      - 🔥 **It happened again, 2027-01-02T14:06Z** (reported by a private child's
+        session over the channel, recorded here by queue run 94708ddd, class only). A helper agent
+        ran `pkill -f "<its own test command>" -u <user>`. macOS reads the words after the first
+        pattern as more patterns, so every agent session and editor window of that user ended at
+        once, with work in flight. It is `320/970`'s failure, 36 days on.
+        - The helper's written bounds said never to use `pkill`, and it had read them. So the
+          dispatch brief's rule has now failed twice, and a third reminder is not the fix.
+        - `tools/sessionguard.py --try` on that exact command line answers BLOCKED by
+          `kill-by-name` (the reporter's run). The guard was off: his answer above, and `KN1`.
+        - So `KN1`'s repair and its re-check stand between the house and a third time. The reporter
+          is putting the fact to the principal as new information on his own answer. No setting
+          was changed.
