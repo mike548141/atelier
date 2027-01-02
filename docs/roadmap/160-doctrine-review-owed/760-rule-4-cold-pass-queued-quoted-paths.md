@@ -58,3 +58,7 @@
         through `report.safe_text`, so a staged name's control bytes never
         reach the terminal; a test per guard. QP6 not built: a choice.
         Re-check owed, in a drain he orders.
+      - 🎯 **Not owed, for the principal** (bar check 2027-01-02 by brief-writing session
+        c569bb71): `QP2` was already closed by `39a74b93` under another item; the repair
+        here is its missing test. `QP5` and `QP9` are minor, each with a test that fails on
+        the old code. He rules whether it runs, joins another pass, or closes.

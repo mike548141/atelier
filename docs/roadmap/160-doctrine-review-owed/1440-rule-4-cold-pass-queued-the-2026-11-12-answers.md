@@ -72,3 +72,7 @@
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
         Owed: the re-check, in a drain he orders. The template half of `AN7` also waits for the
         shared-text batch.
+      - 🎯 **Not owed, for the principal** (bar check 2027-01-02 by brief-writing session
+        c569bb71): the repairs are wording that records his own answer and, in the item's
+        words, "adds no ruling". A correction that changes no rule gets no pass of its own.
+        He rules whether it runs, joins another pass, or closes.

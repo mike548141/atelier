@@ -77,3 +77,8 @@
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
         Owed: the re-check, in a drain he orders.
+      - 🎯 **Not owed, for the principal** (bar check 2027-01-02 by brief-writing session
+        c569bb71): `HP1` was slowness, which shows itself, and a test counts the index
+        builds. The one change to what is caught, `HP4`'s threshold, is pinned by the
+        self-test for every size from 1 to 10,000. He rules whether it runs, joins another
+        pass, or closes.

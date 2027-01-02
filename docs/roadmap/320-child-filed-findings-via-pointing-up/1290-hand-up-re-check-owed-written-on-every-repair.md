@@ -33,3 +33,10 @@
       repair (each fix exercised, lifecycle step 5), or name the MAJOR that
       earns the re-check; correct the line on `420/060`. Removing the words
       settles no finding: the open ones stay open.
+
+      **Corrected the same day, by the same session.** A MAJOR being fixed is not
+      enough either; each of the 18 was then read against the bar. Four clearly fail
+      and carry a `Not owed, for the principal` line: `400`, `760`, `820`, `1440`.
+      `1290`'s `LV2` (cut-off `--json` output) also fails: it breaks loudly and its
+      fix is one line. So 13 of the 18 are being briefed, in 10 briefs. `860` and
+      `1400` are borderline, which counts as owed.

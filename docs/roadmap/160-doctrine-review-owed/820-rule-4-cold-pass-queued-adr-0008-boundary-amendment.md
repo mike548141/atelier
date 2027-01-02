@@ -76,3 +76,8 @@
         with `-c gpg.ssh.program=ssh-keygen`, the program its docstring names, so a signing-only
         helper no longer reads every good signature as bad; a test with a throwaway key pins
         it. Re-check owed, in a drain he orders.
+      - 🎯 **Not owed, for the principal** (bar check 2027-01-02 by brief-writing session
+        c569bb71): the repairs correct what ADR 0008 and `SIGNING.md` say and change no
+        rule, and `BY7` is a tool fix that failed loudly and has a test. `REVIEW.md` puts
+        both on its never-a-pass-of-its-own list. He rules whether it runs, joins another
+        pass, or closes.
