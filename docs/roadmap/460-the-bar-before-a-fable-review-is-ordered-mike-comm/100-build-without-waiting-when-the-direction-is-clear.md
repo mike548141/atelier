@@ -78,11 +78,17 @@
     > This covers only work that owes a review; the rest goes live as it does now. So
     > does switching off something found faulty, which `AUTONOMY.md` already settles.
 
-  - **Beyond his words.** He was told of 1 and 2 on 2026-12-28 and has not answered them,
-    so confirm them before the rule lands:
+  - **Beyond his words.** He was told of 1 and 2 on 2026-12-28. 2 is answered; 1 is not, so
+    confirm it before the rule lands:
     1. *Clear* as defined above, and the default (no reason named, no wait).
     2. One review in place of two. He asked for a review after the build; he did not
        say it replaces the design pass.
+       ✅ **Answered 2027-01-02.** Asked whether one Fable review after the build is enough to
+       cover both the design and the built work. 💬 *"One review (Recommended)"* (decision
+       device, a private child's session `3b2d6908`; an option's label, so an answer and not a
+       ruling). The option read: *"One pass after building and testing covers the design and the
+       result. Half the Fable cost; a design mistake is found only after the build is paid
+       for."* Read in that session's transcript before it was written here.
     3. ✅ **Going live before the review: answered the same day.** Asked whether built and
        tested work may go live before its review (decision device), his own words, not
        an option:

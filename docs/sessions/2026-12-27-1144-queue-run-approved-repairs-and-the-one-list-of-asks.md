@@ -134,3 +134,7 @@ The principal reopened the session with `/atelier:session close`. One pull reque
 private child's hand-up carrying his words of 2026-12-28 (build without waiting for a review when the direction
 is clear). It landed as filed, as `460/100`, in merge `59c41d91`. `420/080` gained three lines: the two asks on
 `115/580` and the two readings `460/100` needs confirmed. Nothing else changed.
+
+Later the same day a private child's session passed on his answer to one of `460/100`'s two readings: one review
+after the build is enough (*"One review (Recommended)"*). Checked in that session's transcript and recorded on the
+item. The meaning of "clear" is still unconfirmed.
