@@ -214,6 +214,29 @@ class MustNotRead(unittest.TestCase):
         sets = (lc.PERMISSIVE, lc.WEAK_COPYLEFT, lc.STRONG_COPYLEFT)
         self.assertEqual(sum(map(len, sets)), len(lc.KNOWN_SPDX))
 
+# One short, exact passage for every id the table claims to know.
+OWN_TEXT = {
+    "Apache-2.0": APACHE, "MIT": MIT, "BSD-2-Clause": BSD2,
+    "BSD-3-Clause": BSD3, "ISC": ISC, "0BSD": ZERO_BSD, "Zlib": ZLIB,
+    "CC0-1.0": CC0, "MPL-2.0": MPL2_TEXT, "EPL-2.0": EPL2_TEXT,
+    "GPL-3.0": GPL3_TEXT, "LGPL-3.0": LGPL3_TEXT,
+    "Unlicense": ("This is free and unencumbered software released into the "
+                  "public domain."),
+    "BSL-1.0": "Boost Software License - Version 1.0 - August 17th, 2003",
+    "GPL-2.0": "GNU GENERAL PUBLIC LICENSE\n   Version 2, June 1991",
+    "LGPL-2.1": "GNU LESSER GENERAL PUBLIC LICENSE\n\nVersion 2.1, February 1999",
+    "AGPL-3.0": ("GNU AFFERO GENERAL PUBLIC LICENSE\n"
+                 "Version 3, 19 November 2007"),
+}
+
+
+class EveryId(unittest.TestCase):
+    def test_every_known_id_reads_its_own_text(self):
+        self.assertEqual(set(OWN_TEXT), set(lc.KNOWN_SPDX))
+        for want, body in OWN_TEXT.items():
+            with self.subTest(want):
+                self.assertEqual(lc.identify_license_text(body), want)
+
 
 class Normalise(unittest.TestCase):
     def test_cc0_spellings(self):

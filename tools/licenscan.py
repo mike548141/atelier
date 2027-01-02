@@ -975,6 +975,28 @@ def _selftest() -> int:
     checks.append(("id gpl3", identify_license_text(gpl3) == "GPL-3.0"))
     checks.append(("id junk", identify_license_text("hello world") is None))
 
+    # 160/1730 LC4: the bodies that share words with, or name, another licence.
+    grant = ("Permission to use, copy, modify, and/or distribute this software "
+             "for any purpose with or without fee is hereby granted")
+    gnu_mention = ("either the GNU General Public License, Version 2.0, the GNU "
+                   "Affero General Public License, Version 3.0")
+    for want, body in (
+            ("ISC", grant + ", provided that the above copyright notice and "
+                    "this permission notice appear in all copies."),
+            ("0BSD", grant + "."),
+            (None, grant + ", provided that it is not sold."),
+            ("Zlib", "This software is provided 'as-is', without any express or "
+                     "implied warranty. An acknowledgment would be appreciated "
+                     "but is not required. Altered source versions must be "
+                     "plainly marked as such."),
+            ("CC0-1.0", "Creative Commons Legal Code\n\nCC0 1.0 Universal"),
+            ("GPL-3.0", gpl3 + "\n13. Use with the GNU Affero General Public "
+                        "License."),
+            ("MPL-2.0", "Mozilla Public License Version 2.0\n" + gnu_mention),
+            ("EPL-2.0", "Eclipse Public License - v 2.0\n" + gnu_mention)):
+        checks.append((f"id {want or 'nothing'}: {body[:24]!r}",
+                       identify_license_text(body) == want))
+
     # normalisation
     checks.append(("norm gplv3", normalise_spdx("GPLv3") == "GPL-3.0"))
     checks.append(("norm classifier",
