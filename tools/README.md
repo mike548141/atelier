@@ -156,8 +156,9 @@ shows; flags still read the state line alone, and a code span is read across the
 joined paragraph, so an odd backtick pairs with one on a later line. Until
 2026-11-18 `--check` also accepted an index in the previous first-line form;
 that grace is removed (`010/190`) and the old form is stale like any other
-mismatch. `--check` still prints a `board advisory: 0 finding(s)` line, which
-`floor.py` reads into its summary (every board finding blocks, so it is 0).
+mismatch. `--check` always prints a `board advisory: N finding(s)` line, which
+`floor.py` reads into its summary: 1 while a dated notice is printed (until
+2027-01-31, an index built under the older glyph reading), otherwise 0.
 
 **reviewscan** (a records-hygiene check) proves only **presence**: a decision
 record carries *a* review line. Whether "not warranted" was the honest call —
