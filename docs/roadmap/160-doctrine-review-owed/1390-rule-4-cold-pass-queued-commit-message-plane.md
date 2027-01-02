@@ -64,6 +64,18 @@
         `MP2` (whether a message check that exits clean without its count line should fail). It
         needs a recommendation first (`420/080`). The re-check is owed as well, in a drain he
         orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run; waiting on the principal's approval of
+        the review tier:**
+        [`2027-01-02-1144-commit-message-plane-fixes-recheck-cold.md`](../../reviews/2027-01-02-1144-commit-message-plane-fixes-recheck-cold.md),
+        finding prefix `GK`. It covers `MP1` and every other repair recorded above, as they stand at
+        `e4f7e9dc`. Its held-back sibling is user-local, outside the repo, every worktree and every
+        scratchpad. Written by headless Opus 5.6 brief-writer `200fb17f`, started by a fleet health
+        sweep (orchestrator session c569bb71-4321-4a72-949f-63b12b8cb34e). Neither may run it, nor
+        may any session this item names or any that wrote part of the subject.
+        - It names the reviewer's effort as `high` and gives the command that reads it back from
+          the reviewer's transcript. A verdict at any other effort is not accepted.
+        - Outside it: the second half of `MP2`, his open choice, and `namescan`'s own repairs in
+          the shared commit (`160/1410`).
       - **Review bar:** borderline · 2027-01-02 · by c569bb71 · at 27d5a61d
         - Covers: the commit-message plane's fix MP1
         - Commitment: a gate that starts blocking commits in May
