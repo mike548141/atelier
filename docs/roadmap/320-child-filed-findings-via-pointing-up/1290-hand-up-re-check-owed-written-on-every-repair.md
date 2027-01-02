@@ -1,4 +1,4 @@
-- [ ] **Hand-up: 100 review items say "Re-check owed" of every repair, and on
+- [~] (claimed 2027-01-02-1745, session 94708ddd, wt: atelier-qr-9470-recheck) **Hand-up: 100 review items say "Re-check owed" of every repair, and on
       about 80 of them `REVIEW.md` owes none.**
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing
