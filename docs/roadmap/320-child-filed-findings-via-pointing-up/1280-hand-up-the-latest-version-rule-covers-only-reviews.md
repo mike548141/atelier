@@ -39,3 +39,10 @@
       - A check that a config naming a full model id names the newest of its
         tier, at the start of a drain or a sweep.
       - His last sentence, on effort, is `1270`.
+
+      **Written, 2027-01-02** (queue run 94708ddd): one paragraph in
+      `docs/method/ECONOMICS.md` § *Match the model to the job*, straight
+      after his 2026-09-19 rule: within the tier a job needs, the latest
+      version, in every seat, unless a reason is stated. His words are
+      quoted once and no version is named. The check on a config that names
+      a full model id is not built.

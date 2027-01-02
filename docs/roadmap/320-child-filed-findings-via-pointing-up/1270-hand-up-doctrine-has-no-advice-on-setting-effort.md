@@ -54,3 +54,22 @@
 
       **Worth testing before it binds:** a few finished building jobs run
       again one level down, compared on defects as well as cost.
+
+      **Written, 2027-01-02** (queue run 94708ddd): six lines of advice in
+      `docs/method/ECONOMICS.md` § *Then the effort: how hard the model
+      works*, marked as the repo's advice and as unmeasured for building
+      work. The maker's two pages were fetched and read again that day. What
+      the list above says of them holds, with three things to add:
+
+      - The two pages disagree on Fable 5.2. The API page says start at
+        high, which is also the API's default; Claude Code's own default for
+        it is medium. So a review with no level set runs below the maker's
+        suggested start.
+      - `CLAUDE_CODE_EFFORT_LEVEL` outranks every other way of choosing a
+        level, but a `maxEffortLevel` cap still limits the result.
+      - The maker warns against the top level by habit: above high, gains on
+        Fable 5.2 are *"uneven and depend on the task"*.
+
+      "Code that ships" became "code whose tests would not catch the miss",
+      because the first would send nearly all building up a level. The
+      trial, a few finished jobs run again one level down, is not done.

@@ -88,6 +88,12 @@ do a good job" is the first, and "cheapest" is the second, for the whole job
 and never per token. Read "most capable available" anywhere in this house as
 shorthand for *the cheapest that does this job well at this job's stakes*.
 
+**Within that tier, the latest version of the model, in every seat.** The
+principal, 2026-12-28: *"We use the latest version of each model at all times
+unless we have a good reason to do something else"*. So a session, helper or
+config on an older version states its reason, or takes the latest at its next
+start (`320/1280`; `REVIEW.md` rule 4 already has this for reviews).
+
 **This is a standing default, not a question.** A session picks its own tier
 and any sub-agents' tiers from the rule above — cheapest-drawing tier that
 genuinely does the building, the named tier for review, capability for the
@@ -98,6 +104,42 @@ override** a run's own brief sets (`CONCURRENCY.md` § Orchestrated queue
 runs) — absent one, apply the default. (Mike, 2026-09-16: this question has
 reached him from well over a hundred sessions across every repo; the answer
 was never supposed to be one he gives per session.)
+
+### Then the effort: how hard the model works
+
+*This is the repo's advice, not a ruling. The principal asked for it,
+2026-12-28: "we should set advice about how to set the effort level of the
+model" (`320/1270`). It rests on the maker's guidance, on [levels][effort-levels]
+and on [settings][effort-settings], read 2027-01-02. **Unmeasured here:** no
+building job has been run at two levels and compared on defects and cost.*
+
+Effort is a setting beside the model. It changes how much the model thinks,
+uses its tools and checks its work, so it moves quality, cost and time together.
+
+1. **Pick the model first, then the effort.** More effort does not make a model
+   fit for a job it cannot do.
+2. **Start at the level the maker suggests for that model and version.** Look it
+   up again when the version changes: the same level name means different things
+   on different models, and a tool's default can sit below the maker's
+   suggestion.
+3. **Go up a level where a miss is costly or silent:** security, money, work
+   that cannot be undone, code whose tests would not catch the miss, or a job
+   that has already failed at the lower level. Do not jump to the top level by
+   habit: the maker warns that it can overthink, often for little gain.
+4. **Go down a level only where the result is checked anyway,** such as
+   fetching, sorting or formatting. At a low level a model makes fewer tool
+   calls and may check its own work less.
+5. **Name the level wherever you name the model, helpers included.** A helper on
+   another model does not take its session's level, and a new version can ignore
+   a general setting and run at its own default. Where the result has to be
+   trusted, read the level back from the transcript.
+6. **Never run a review at a lower level to save budget** (`REVIEW.md` § *When
+   to review — inline or batched*, the paragraph *Budget decides how many
+   reviews run and when, never how a review is run*). Which level a review needs
+   is the principal's to say.
+
+[effort-levels]: https://platform.claude.com/docs/en/build-with-claude/effort
+[effort-settings]: https://code.claude.com/docs/en/model-config
 
 ## Sub-agents — isolation, not savings
 
