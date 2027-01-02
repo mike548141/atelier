@@ -50,8 +50,10 @@
         `licenscan` cells from ❌ to 🟡, and says why the tool's `n/5` reads lower than the
         reader's count. The counsel's "let 56 of 80 move" does not follow: that figure
         counts every cell without a ✅, so it stands. The registry's own `licenscan` entry
-        already carried a rule and a replay. Re-check owed, in a drain he orders.
+        already carried a rule and a replay. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): EW5 EW10 — `AUTONOMY.md`
         gives each setting its own cause (fork-PR approval cannot be set on a private repo
         on any plan; branch protection cannot on the free plan) and names the endpoint that
-        reads classic branch protection. Re-check owed, in a drain he orders.
+        reads classic branch protection. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

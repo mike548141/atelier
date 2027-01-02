@@ -58,9 +58,9 @@
         with `--stage` and names an unmerged item once, and an empty (`add -N`) staged item as
         such; SG5 — `harvestscan.git_show` decodes UTF-8; SG6 — a failing `git ls-files` exits
         2, never "not in scope"; SG9 — `test_floor` asserts `--staged` on `board`'s hook line.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).
       - SG7 fixed or moot on re-check, 2026-12-20, at 0d03955a: the 2026-11-09 `010/160`
         CHANGELOG entry logs the 2026-09-20 `--staged` work under BA5.
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

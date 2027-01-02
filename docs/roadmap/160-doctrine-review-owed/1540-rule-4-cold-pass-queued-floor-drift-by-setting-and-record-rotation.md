@@ -84,8 +84,8 @@
           pulled, which can be old, with the measurement (FS3), and points here for
           its open residual (FS9). The parent-only paragraph claims no more than the
           workflows do (FS8). The missing changelog entry goes in at the landing
-          (FS10). §17's open question is listed on `020/460` (FS14). Re-check owed, in
-          a drain he orders.
+          (FS10). §17's open question is listed on `020/460` (FS14). No re-check owed: the
+          pass returned no MAJOR (`320/1290`).
         - Held for the pin-bump batch, as text every child copies: FS2's rewire line
           in the CONTRIBUTING template, FS6 and FS7 in the floor bullet, FS11 in the
           trust note of `tools/pre-commit.sample`.
@@ -105,11 +105,12 @@
           the plugin's copy, where the drift check gives no result; `skills/repo/hook.md`
           keeps a value that already serves that check in a repo that pins a commit, which is
           the second of the verdict's two counsels. FS6: `skills/repo/create.md` no longer
-          gives the drift check as the reason for a sibling-relative path. Re-check owed, in
-          a drain he orders.
+          gives the drift check as the reason for a sibling-relative path. No re-check owed:
+          the pass returned no MAJOR (`320/1290`).
         - Left: FS4's three other changes (the environment carrier, the `/..`, the quotes)
           have no test; the verdict asks for the two above.
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders; the copied text waits for the shared-text
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`);
+        the copied text waits for the shared-text
         batch.

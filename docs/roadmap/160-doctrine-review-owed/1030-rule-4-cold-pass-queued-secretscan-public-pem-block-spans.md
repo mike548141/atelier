@@ -90,6 +90,6 @@
         (d) a BEGIN with text before it; each shown to fail on its mutant.
         PM6, PM7, PM8 — README carve-out sentence, the docstring's hot-path
         claim, and the widened `by public-key line` count said in the README.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Not built 2026-12-20: PM1 and PM5, choices (whether the carve-out
         stands, and whether its covered shapes widen).

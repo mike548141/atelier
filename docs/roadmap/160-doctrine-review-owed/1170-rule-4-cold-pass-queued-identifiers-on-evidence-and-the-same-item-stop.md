@@ -67,7 +67,7 @@
         tracked, so a quoted commit command is no evidence wherever its quote opens (IDS3);
         the 2026-09-25 CHANGELOG entry names the edits made (IDS4); `CONCURRENCY.md` gives
         the claim's order (IDS7); `board.py`'s docstring spells `--rebuild --from-index`
-        (IDS8). Re-check owed, in a drain he orders.
+        (IDS8). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - IDS5, 2026-12-20: repaired in `CONCURRENCY.md` (the backstop bullet points at the
         claim's one touch). Not built in `docs/build/templates/CLAUDE.md`: that sentence is
         stamped into every repo, so it joins the held shared-text batch (one pin bump), the

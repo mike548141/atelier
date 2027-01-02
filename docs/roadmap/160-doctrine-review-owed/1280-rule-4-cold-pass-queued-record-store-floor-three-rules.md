@@ -55,7 +55,8 @@
         shared tree, a third met another pass's material and ran nothing (RC8).
         `PRINCIPLES.md`: the lateral route's date is 2026-11-08, its UTC day (RC5).
         `CONCURRENCY.md` § *Orchestrated queue runs* points at lens 4 (RC3, part).
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass's MAJOR, `RC1`, is not fixed, and only its fix can earn
+        one (`320/1290`).
       - Held: RC3's line in the reviews README template waits for the pin-bump batch,
         as text every child copies.
       - Not landed: RC3's line in `skills/review/`, off limits while review passes
@@ -69,4 +70,5 @@
         and 20 by the new, all three more from *Always confirm*. That report is a warning
         and stays one. The sub-section check, which blocks from 2027-01-11, finds the same
         6 with either map: neither heading has a sub-heading today, so it gains something
-        to watch only if one is written there. Re-check owed, in a drain he orders.
+        to watch only if one is written there. No re-check owed: the pass's MAJOR, `RC1`, is
+        not fixed, and only its fix can earn one (`320/1290`).

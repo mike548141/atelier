@@ -70,5 +70,5 @@
         token, context or `ref`; that a line break is not counted as space inside a string; that
         the file always ends in a newline, written by the helper; and that `disabled` carries an
         expiry too. The changelog entry for this repair names the 2026-11-09 redraft, which had
-        none. ERD1, ERD3, ERD5, ERD6, ERD9 and ERD11 are his to decide. Re-check owed, in a
-        drain he orders.
+        none. ERD1, ERD3, ERD5, ERD6, ERD9 and ERD11 are his to decide. No re-check owed:
+        the pass's MAJOR, `ERD1`, is not fixed, and only its fix can earn one (`320/1290`).

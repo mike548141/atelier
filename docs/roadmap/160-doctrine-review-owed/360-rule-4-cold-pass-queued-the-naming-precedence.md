@@ -54,4 +54,4 @@
         subject slug and the item's file name as surfaces; `HHMM` is the UTC time of filing; a
         repeat finding is shown by the number of the item it repeats. The branch form is
         unchanged, with no date added: a new form would change what is asked of every child.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

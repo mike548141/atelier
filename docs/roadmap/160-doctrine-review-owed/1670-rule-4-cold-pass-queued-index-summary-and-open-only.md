@@ -63,7 +63,8 @@
         says; BI4, legend half — `roadmap/README.md` says an item in the glyph columns may
         also count under open or claimed, or neither; BI6 — the docstring drops the line
         count and the CHANGELOG reads 818 to 472; BI7 — the legend, its template and the
-        docstring say "in its section's folder". Re-check owed, in a drain he orders.
+        docstring say "in its section's folder". No re-check owed: the pass returned no
+        MAJOR (`320/1290`).
       - BI4, generated half, not built 2026-12-20: changing the index's summary sentence
         makes every committed index stale; 23 of 24 child repos carry it and would newly
         fail `board --check` until rebuilt, so it needs a grace whose date is his.

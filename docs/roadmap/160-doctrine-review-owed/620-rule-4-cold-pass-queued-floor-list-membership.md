@@ -47,4 +47,5 @@
         names four of its classes as examples, so it no longer reads as the full list;
         nothing joined or left the list, so this stands whatever is answered to the
         first of the ten questions (FM2). `GLOSSARY.md` names the three uses of
-        "floor" (FM7). Re-check owed, in a drain he orders.
+        "floor" (FM7). No re-check owed: the pass's MAJOR, `FM1`, is not fixed, and only its
+        fix can earn one (`320/1290`).

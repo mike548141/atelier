@@ -46,8 +46,8 @@
         root, is not needed with it. CP3 — a path with a
         newline in it is asked for alone, so it can neither go missing nor print a line
         that reads as another file's. CP5 — a test drives `sessionRecord` with a hand-built
-        flag map, both ways. CP6 — the missing changelog entry is written. Re-check owed, in
-        a drain he orders.
+        flag map, both ways. CP6 — the missing changelog entry is written. No re-check owed:
+        the pass returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

@@ -63,8 +63,8 @@
         included. HD13 (a) — INTEGRITY states it. HD14 — `stat` takes `--` (with `160/440`
         CP2), a key that is not all hex is refused, a path with a line break is refused for
         systemd and cron, installing says when the test seam is on, and the doubled prefix
-        is gone. HD15 — the version line names transcripts `--force` replaced. Re-check
-        owed, in a drain he orders.
+        is gone. HD15 — the version line names transcripts `--force` replaced. No re-check
+        owed: the pass returned no MAJOR (`320/1290`).
       - Already fixed: HD11 — the reserved list has one home, `ccstore.js`; the missing
         `cctranscript` test is added. Not landed: HD13 (b), one look at a real evicted
         mirror, because this run may not touch the real archive; the assumption is stated
@@ -73,5 +73,6 @@
         a 2 GiB ceiling.
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders. Also owed, a task and not a decision: `HD13`
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).
+        Also owed, a task and not a decision: `HD13`
         (b), one look at a real evicted file.

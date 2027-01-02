@@ -56,8 +56,8 @@
         (SDB4), and a login is named by role and host, never by value (SDB7).
         `COMMUNICATION.md`: two paraphrases of his words lose their quotation marks
         (SDB5), and an ask stops the run because the device waits, not because the
-        turn ends (SDB6). The five approval lines say the date is his (SDB8). Re-check
-        owed, in a drain he orders.
+        turn ends (SDB6). The five approval lines say the date is his (SDB8). No re-check
+        owed: the pass returned no MAJOR (`320/1290`).
       - Not landed: SDB9. It asks whether an existing public record may keep what it
         says about a private repo, which is the fourth of the ten questions on
         `420/060`: his call.

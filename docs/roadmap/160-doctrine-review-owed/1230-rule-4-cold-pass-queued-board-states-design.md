@@ -65,5 +65,6 @@
         field and a maybe-later item gets no mark; BT6 — the design says its census method
         was not recorded and points at the verdict's re-run; BT8 — one word-grammar table,
         and Shape A's "fails loud" matches step 4's warning; BT9 — step 1 names the pin lag
-        of a local checkout behind `main`. Re-check owed, in a drain he orders.
+        of a local checkout behind `main`. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - Not built: BT1, BT2, BT3, BT7 and BT10 are choices (420/060).

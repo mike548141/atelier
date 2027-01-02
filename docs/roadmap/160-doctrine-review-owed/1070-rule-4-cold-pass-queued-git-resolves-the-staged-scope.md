@@ -62,8 +62,8 @@
         floor line). GS4 — docstring and README: the repo git's environment
         selects. GS5 — one clause in the `CONTRIBUTING.md` template. GS6 —
         the residual stated beside `nul_paths`. GS7 — a failed scope read says
-        "git failed resolving the --staged scope". Re-check owed, in a drain
-        he orders.
+        "git failed resolving the --staged scope". No re-check owed: the pass returned no
+        MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

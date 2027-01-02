@@ -71,8 +71,8 @@
         restating 8 KiB with a story would be the fitted number dressed up.
         BL8 — `signfleet` reports an oversized `floor.yml` as an error, not a
         skip. BL13 — the overlap fixtures it asks for are in the suite under
-        SP4 and BL3; the truncation-tail fixture goes with BL1. Re-check owed,
-        in a drain he orders.
+        SP4 and BL3; the truncation-tail fixture goes with BL1. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Repaired in part 2026-12-20 under 420/060 (approved 2026-12-15): BL1 —
         `datescan` and `wrapscan` fail closed on a content line past the
         8 KiB read cap (a finding of its own in `datescan`, a wrap finding in
@@ -87,9 +87,9 @@
         a region with a truncated line still compares on the prefix). BL12
         not built: a choice — both counsels change when the suite goes red on
         a timeout (a skip in place of a failure, or a ceiling that moves with
-        the host). Re-check owed, in a drain he orders.
+        the host). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Repaired 2026-12-20 under 420/060 (approved 2026-12-15): BL3's
         `linkscan` half, left above — its reader now gives each window's
         offset in the line, and `iter_links_from_path` yields a link in the
         overlap once; a test fails on the old code (3 listed for 2 links).
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

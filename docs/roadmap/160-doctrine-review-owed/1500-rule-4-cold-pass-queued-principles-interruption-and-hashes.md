@@ -70,7 +70,8 @@
         measurement (PH16). §11: neither §10 nor §11 is a rung (PH12); a `Forbidden`
         row is registered, not watched (PH11), and is a prevention chosen on purpose
         (PH18); the teaching case is a paraphrase (PH15); the promise about the
-        child's record is gone (PH13). Re-check owed, in a drain he orders.
+        child's record is gone (PH13). No re-check owed: the pass returned no MAJOR
+        (`320/1290`).
       - Choices found while building, not built: PH6 (d), the bullet's heading bars
         MD5 and SHA-1 outright while its body bars them "by default", and either way
         of matching them changes what is asked; PH6 (c), whether a non-cryptographic
@@ -85,4 +86,4 @@
         history (777 distinct commands naming `shasum`, 36 that leaned on a bare one), no
         command is newly refused, and 34 everyday commands pass, as a test. The other
         findings on this hook (`160/1620`, `160/2090`) are not approved and not touched.
-        Re-check owed, in a drain he orders.
+        No re-check owed: the pass returned no MAJOR (`320/1290`).

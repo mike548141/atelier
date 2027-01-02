@@ -56,13 +56,14 @@
         named file counts itself, not its folder; the docstring no longer says every
         numbered record is old. Both zero-record outputs are pinned whole. Exit codes did
         not move. DE8's walk into `.git` and nested worktrees was already gone (`160/410`
-        LW1); the third directory walk stays, as cost only. Re-check owed, in a drain he
-        orders.
+        LW1); the third directory walk stays, as cost only. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DE6 DE10 — `floorfleet`
         keeps a malformed `review-by` and calls it unreadable, where it read "no end date",
         and says when a reason is missing; the floor line marks an undated `disabled` check
-        🟡 as the board does, and drops a board number no child can resolve. Re-check owed,
-        in a drain he orders. DE10's third part, a `disabled` example in the adopter's
+        🟡 as the board does, and drops a board number no child can resolve. No re-check
+        owed: the pass returned no MAJOR (`320/1290`).
+        DE10's third part, a `disabled` example in the adopter's
         CONTRIBUTING template, is held: a child copies that text, so it waits for the
         pin-bump batch.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): DE13 — `320/800` marks the

@@ -70,9 +70,10 @@
         *The route* and § *Report without harming the parent* name the whole commit message,
         body included; atelier's `CLAUDE.md` binds the session here that files or lands a
         private repo's report; step 1 promises a format and rebuild step, not a numbering rule,
-        and says the incident is told as its class. Re-check owed, in a drain he orders.
+        and says the incident is told as its class. No re-check owed: the pass returned no
+        MAJOR (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): HU2 — the 2026-11-08 changelog
         sentence is corrected by a new entry, the old text left as written: a stale copy does
         not red in a child. `tools/pins.py` compares it from atelier, at the child's own pin,
-        and `stampscan`, in the child's CI since 2026-11-27, only warns. Re-check owed, in a
-        drain he orders.
+        and `stampscan`, in the child's CI since 2026-11-27, only warns. No re-check owed:
+        the pass returned no MAJOR (`320/1290`).

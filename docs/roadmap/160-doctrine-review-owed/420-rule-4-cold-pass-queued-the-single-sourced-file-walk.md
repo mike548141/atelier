@@ -61,7 +61,8 @@
         the skip names at the call and refuses a bare string, so a used-up iterator no longer
         prunes nothing in silence; `reviewscan` and `linkscan`'s suggestion index go through the
         shared walk (`filewalk.dirs_named`, `160/410` LW1 LW4). `reviewscan` reads the same
-        briefs and records in 25 repos as before. Re-check owed, in a drain he orders.
+        briefs and records in 25 repos as before. No re-check owed: the pass returned no
+        MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

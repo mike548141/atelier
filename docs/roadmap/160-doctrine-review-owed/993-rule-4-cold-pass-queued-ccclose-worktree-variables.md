@@ -54,5 +54,5 @@
         subshell and prefix assignments are out of the add's scope, an `if` branch's still
         counts (WT3); the snapshot is pinned end to end (WT5); the design note, man page and
         code comment reword the "same reading", the committer date and `$HOME`/`${NAME:-x}`
-        (WT6, WT7, WT8). WT1 and WT4 stay the principal's choices. Re-check owed, in a drain
-        he orders.
+        (WT6, WT7, WT8). WT1 and WT4 stay the principal's choices. No re-check owed: the
+        pass's MAJOR, `WT1`, is not fixed, and only its fix can earn one (`320/1290`).

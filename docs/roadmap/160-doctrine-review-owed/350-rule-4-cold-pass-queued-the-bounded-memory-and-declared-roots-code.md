@@ -68,7 +68,7 @@
         the same before and after; `secretscan` exits the same in 23, and one
         goes from exit 1 to exit 0, its 974 "blocking" findings all
         allow-marked hits past the cap (SP3's phantom block; none listed then
-        or now). Re-check owed, in a drain he orders.
+        or now). No re-check owed: the pass returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).

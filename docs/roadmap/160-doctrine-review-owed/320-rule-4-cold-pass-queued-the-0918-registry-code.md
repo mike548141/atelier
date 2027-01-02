@@ -57,8 +57,9 @@
         README's term-list section and the module comment. RC10 — the three
         test files run by module name from the repo root. RC12 — `220/060`
         now speaks of `plainscan` in the past tense; `115/080` and `020/260`
-        are closed, so moot. Re-check owed, in a drain he orders.
+        are closed, so moot. No re-check owed: `RC1`, the MAJOR, was fixed by
+        `115/280`, and the pass on that change (`160/800`) returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders. `RC4` was re-rated minor by its own reviewer,
+        `RC4` was re-rated minor by its own reviewer,
         and the cost it names was measured and accepted before the merge.

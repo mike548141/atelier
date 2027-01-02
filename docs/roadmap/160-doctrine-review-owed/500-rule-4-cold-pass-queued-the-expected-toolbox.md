@@ -53,4 +53,5 @@
         `COMMUNICATION.md` states its own split instead of citing one `TOOLBOX.md` no
         longer has (TB14). The 2026-10-03 change has its changelog entry, back-dated
         (TB13). TB3's other counsel, a release-binary route, was not taken: it would
-        widen what is installed without asking. Re-check owed, in a drain he orders.
+        widen what is installed without asking. No re-check owed: the pass's MAJOR, `TB1`,
+        is not fixed, and only its fix can earn one (`320/1290`).

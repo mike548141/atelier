@@ -66,8 +66,8 @@
         binary read. WM9 — README and `GUARDS.md` say the fields are checked
         for form, not truth. WM10 — the README's old-line sentence names the
         `by=` corner. Probed 24 child repos read-only, before and after: 24
-        give the same exit code and the same finding count. Re-check owed, in
-        a drain he orders.
+        give the same exit code and the same finding count. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Not built 2026-12-20: WM1's second half (refusing an `on=` later than
         today) — a choice: it would newly refuse a manifest the text does not
         say is wrong. WM3 stays a choice, with `160/650`.

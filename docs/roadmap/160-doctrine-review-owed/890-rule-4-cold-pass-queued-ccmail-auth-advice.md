@@ -69,8 +69,8 @@
         the `--status --json` object is documented once and `optional` is on every route.
         MA8 — `--fallback` without `--auth` is refused. MA11 — the untested rows have tests.
         MA13 — one home for the predicate. MA14 — neutral wording, no count. When "not
-        needed" is said is unchanged: that is the choice in MA1. Re-check owed, in a drain
-        he orders.
+        needed" is said is unchanged: that is the choice in MA1. No re-check owed: the
+        pass's MAJOR, `MA1`, is not fixed, and only its fix can earn one (`320/1290`).
       - MA10, a correction to this record: the content of PR #108 reached `main` as a
         separately authored direct push, and the PR itself was closed unmerged. "The commit
         that landed PR #108" above means that push.

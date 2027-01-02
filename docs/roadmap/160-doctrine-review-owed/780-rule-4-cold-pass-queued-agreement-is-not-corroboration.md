@@ -53,7 +53,8 @@
         that is not promoted, a decision `200/090` already holds (EC6); and says one child was
         meant and where the exchange is kept (EC7). The 2026-10-16 minting gets its missing
         changelog entry, back-dated (EC5). The paragraph's rule is untouched: EC1 to EC3 are
-        his choices. Re-check owed, in a drain he orders.
+        his choices. No re-check owed: the pass's MAJOR, `EC1`, is not fixed, and only its
+        fix can earn one (`320/1290`).
       - Not landed: EC9 — it belongs in the brief-writer's text, `skills/review/brief.md`,
         which was in use by a running drain. The repair: confirm that nothing touched a file
         since the landing by comparing content (`git diff --stat <sha> HEAD -- <path>`), which

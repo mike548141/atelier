@@ -52,7 +52,17 @@
         (PO6), and say the 768 count's unit was not kept and what the re-drive gave (PO12).
         The legend's over-long lines are rewrapped (PO11; its date was already right). On
         atelier's own board one false warning goes and no new one appears; no child repo was
-        probed. Re-check owed, in a drain he orders.
+        probed. No re-check owed: see the bar below.
       - Already fixed: PO9 — since `130/040` the index reads a glyph only in the state
         position, so a doubled backtick, an odd one and link text no longer lift one; each of
         the verdict's three cases was run on 2026-12-27.
+      - Noted 2027-01-02 UTC: `PO1`, the MAJOR, left the open list before the sort because the
+        legend now gives one count, the index's `⏳ Review` total (`010/210` replaced the
+        `- ⏳` lines wording, and `130/040` made `board.py` and `pointerscan` read a queued
+        state line the same way) (`320/1290`).
+      - **Review bar:** not-owed · 2027-01-02 · by 94708ddd · at 998f8e61
+        - Covers: PO1's fix, the board legend's one review count
+        - Commitment: sessions read how many reviews wait from one figure
+        - Worst failure: the count is misread and a queued review is missed
+        - Caught by: board.py generates the figure, pointerscan reads the state line the
+          same way, and both have tests

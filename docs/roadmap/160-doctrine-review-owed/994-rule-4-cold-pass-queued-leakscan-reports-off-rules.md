@@ -69,4 +69,4 @@
         structural rule to be pinned. LO8 — neither figure was wrong: 2,662 is
         the design note's 2,652 plus 10 `diagnosis-key` in the same repo, and
         `115/090` now says so beside its figure. LO1 not built: a choice
-        (question 7). Re-check owed, in a drain he orders.
+        (question 7). No re-check owed: the pass returned no MAJOR (`320/1290`).

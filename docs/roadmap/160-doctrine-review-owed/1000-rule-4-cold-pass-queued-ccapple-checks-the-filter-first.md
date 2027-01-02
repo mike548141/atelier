@@ -57,9 +57,10 @@
         each search function), CA3 (a subcommand with no row there is refused, and one wired to
         no search is an error; the tests take the list of subcommands from the parser), CA4 (the
         test file says which tests run the script and how each is kept off the real stores),
-        CA5 (the test looks for the store error's own words). Re-check owed, in a drain he
-        orders.
+        CA5 (the test looks for the store error's own words). No re-check owed: the pass
+        returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders. `CA1` is answered (2026-12-02), but the later
+        Owed: no re-check, since the pass returned no MAJOR (`320/1290`).
+        `CA1` is answered (2026-12-02), but the later
         review on `160/2020` found that fix partial; its repair is there.

@@ -87,5 +87,5 @@
         them labelled); `GUARDS.md` condition 4 says the end date is always required at the
         check and repo levels, and the lowering table has the three repo rows; the README states
         the colon limit, the one-line code span and `outside-root`. SML2's run-time count is
-        moot since 2026-12-14. SML3 and SML10 are his to decide. Re-check owed, in a drain he
-        orders.
+        moot since 2026-12-14. SML3 and SML10 are his to decide. No re-check owed: the pass
+        returned no MAJOR (`320/1290`).

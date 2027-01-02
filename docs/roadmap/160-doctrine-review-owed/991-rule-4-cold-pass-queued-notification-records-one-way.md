@@ -58,4 +58,5 @@
         `--json` (`queuedNotShown`). TN8 — the test comment says one role, not one reading;
         the old changelog heading stays as history and the new entry corrects it. Whether
         the origin check stays (the second half of TN6) changes what is read, so it is left
-        with the choices TN1, TN7 and TN9. Re-check owed, in a drain he orders.
+        with the choices TN1, TN7 and TN9. No re-check owed: the pass returned no MAJOR
+        (`320/1290`).

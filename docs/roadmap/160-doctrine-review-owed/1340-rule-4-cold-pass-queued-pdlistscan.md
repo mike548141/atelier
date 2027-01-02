@@ -64,16 +64,20 @@
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN3 — the `tools/` and
         `instruments/` exemption covers markers only and is keyed on `pins.looks_like_atelier`,
         not on one file by `leakscan`'s name, so a listed string there is a finding; the
-        docstring and README say what atelier's own test checks and this does not. Re-check
-        owed, in a drain he orders.
+        docstring and README say what atelier's own test checks and this does not. No
+        re-check owed: the pass's MAJORs, `PN1` and `PN2`, are not fixed, and only their
+        fixes can earn one (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN5 — the README's stale fleet
         sentence is gone. The dated probe it asked for already stands on `320/810` (*What
-        remains: the flips and their probes*, 2027-03-08). Re-check owed, in a drain he orders.
+        remains: the flips and their probes*, 2027-03-08). No re-check owed: the pass's
+        MAJORs, `PN1` and `PN2`, are not fixed, and only their fixes can earn one
+        (`320/1290`).
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN6, in part — the marker is
         read by `leakscan.parse_allow`, so a mention in a code span is not one, and an unscoped
         marker over a blocking personal-data shape in a file no entry names is counted and named
         on every run. Probed over 24 child repos by exit code, today and with the date patched
-        past the flip: no change. Re-check owed, in a drain he orders.
+        past the flip: no change. No re-check owed: the pass's MAJORs, `PN1` and `PN2`, are
+        not fixed, and only their fixes can earn one (`320/1290`).
       - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): PN6, making that unscoped
         marker a finding — a choice. It would fail atelier itself from 2027-03-08 on two lines
         that hold no person's data (a placeholder address and GitHub's own public one), and one
@@ -83,12 +87,14 @@
         `350/020`); the fixture list wraps a field, so a broken continuation reader fails the
         suite; an unknown `visibility` exits 2; a finding's path is printed through
         `report.safe_text`, a symbolic link is read as its target path, and undecodable names no
-        longer raise; each finding carries its namespaced ID. Re-check owed, in a drain he
-        orders.
+        longer raise; each finding carries its namespaced ID. No re-check owed: the pass's
+        MAJORs, `PN1` and `PN2`, are not fixed, and only their fixes can earn one
+        (`320/1290`).
       - Not landed 2026-12-27 under 420/060 (approved 2026-12-15): PN14 — the docstring and
         README now say that a file any entry names may carry any personal-data marker. Narrowing
         that changes what is stopped, so it is a choice.
       - Repaired 2026-12-27 under 420/060 (approved 2026-12-15): PN13 — `pdlistscan --staged`,
         which the floor's hook line now passes, judges every tracked file and the list as the
-        commit will hold them, reading from the index where the working copy differs. Re-check
-        owed, in a drain he orders.
+        commit will hold them, reading from the index where the working copy differs. No
+        re-check owed: the pass's MAJORs, `PN1` and `PN2`, are not fixed, and only their
+        fixes can earn one (`320/1290`).
