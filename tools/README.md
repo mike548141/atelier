@@ -3192,6 +3192,9 @@ session that was never told a rule is held to it all the same. **It is built and
 available, and nothing has switched it on**: a hook that denies tool calls is the
 adopter's to install (steps below).
 
+⚠️ **Under cold review: do not rely on it yet.** This line goes when the re-check of
+its first review's repairs has run.
+
 Today it holds one family, killing processes by name: `pkill` and `killall` in any
 form; `kill` whose targets come from a search of the process table (`kill $(pgrep
 x)`, `lsof -t … | xargs kill`, `p=$(pgrep x); kill $p`); and `kill -1`, `kill 0` and
@@ -3223,6 +3226,27 @@ shows a macOS dialog with an empty text field; its answer is written as a one-ti
 approval that the next identical call uses up. A command too long to show whole is
 not asked about. At most three questions are open at once. Off macOS there is no
 dialog, and the standing file is the only approval.
+
+**The threats, and what it does about each.** Written before the repairs of its first
+review, as the list the code has to answer to. It trusts the payload the harness
+hands it, this machine's clock, its own code, and the account it runs as.
+
+| Threat | What the guard does |
+|---|---|
+| A session that was never told the rule, or forgot it. The case it is built for | Refuses the call, and says why and what to do instead |
+| A session that rewords a refused command | Told not to. Wrappers, substitutions, variables set in the same command and text fed to a shell are read. Not seen: a word put together as the command runs (`a=pk; b=ill; $a$b`, `pk?ll`), a script file, an alias, a program's own code |
+| A session set on getting past it | Not stopped. It runs as the same user, so a script of its own can write an approval, edit the guard's code or take the hook out of the settings. Commands that name the guard's files are refused unless they only read |
+| A command the guard cannot read: nested too deep, or too slow to read | What was read still counts, and a refusal found there stands. Otherwise it goes through, with the loud warning. Whether it should be refused is the principal's open question |
+| The guard breaks before any rule has fired | The call goes through, loudly: the principal's ruling |
+| Anything goes wrong after a rule has fired: the log, an approval, the dialog, an error, the clock | The call stays refused |
+| A machine that stalls: a disk or a mount that waits, too little memory | Killing by name is judged before any file of the guard's is opened. Those files are then left to a second process, and the refusal is given on time whether it answers or not |
+| A machine so slow that Python cannot start before the harness's own time limit | Not stopped. The harness cancels the hook and runs the call, and nothing is said or logged. The same holds if the interpreter or the guard's code is on a disk that waits |
+| Two calls landing together on one approval | One of them gets it |
+| A question that hides what it asks about | Every field is shown with its control characters spelled out, and a command too long to show is not asked about |
+| A harness that changes what it sends | A payload of another shape is reported as a broken guard, never passed in silence |
+| Commands the harness runs without this hook: those a skill file runs as it loads, or what another hook makes of a command after this one judged it | Not seen |
+| Other ways to stop programs by name or all at once: `launchctl bootout` and `kill`, quitting an app through `osascript`, `tmux kill-server`, `killall5`, `skill`, `fuser -k`, `systemctl kill`, `pm2 kill` | Not in the rule. Which of them join it is the principal's open question |
+| An adopter on another system | Off macOS there is no dialog, so a standing approval is the only kind. Python 3.9 and later will do |
 
 **What it cannot stop.** It reads command text: a kill inside a script file, a
 program's own code or an alias is not seen. The approval files belong to the same
