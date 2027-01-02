@@ -1292,65 +1292,118 @@ class IPv4SafeSet(unittest.TestCase):
 
 
 class IPv4UserAgentVersion(unittest.TestCase):
-    """115/460 — a browser user-agent's four-part VERSION (`Chrome/120.0.0.0`)
-    has the shape of an address. A dotted quad directly after a capitalised
-    product token and a slash, ending the token, is skipped; every other
-    reading of a quad after a slash still reports."""
+    """115/460: a browser user-agent's four-part VERSION (`Chrome/120.0.0.0`)
+    has the shape of an address. 160/1640 UA1 narrowed the skip to what a browser
+    really sends: a named browser token, and a three-digit major version followed
+    by three zeros. Everything else after a slash reports."""
 
     def test_the_user_agent_shape_is_skipped(self):
         for line in (
                 "Chrome/120.0.0.0",
-                "Version/17.4.1.2",
                 "HeadlessChrome/120.0.0.0;",
                 'Creator "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                 '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"',
-                "(Edg/120.0.2210.91)",
+                "(Edg/120.0.0.0)",
+                "[EdgA/120.0.0.0]",
+                "Chromium/120.0.0.0\tx",
                 "the `Chrome/120.0.0.0` token in a doc",
+                "'Chrome/120.0.0.0'",
                 "OPR/105.0.0.0, Chrome/120.0.0.0"):
             with self.subTest(line=line):
                 self.assertNotIn("ipv4", rules(line))
+                # ...and the skip is what silenced it (UA6: one line here once
+                # never matched the rule, so it proved nothing).
+                with unittest.mock.patch.object(ls, "_ipv4_is_ua_version",
+                                                return_value=False):
+                    self.assertIn("ipv4", rules(line))
 
-    def test_a_real_address_still_reports_beside_one(self):
+    def test_every_form_the_first_skip_hid_reports_again(self):
+        # UA1's table, and its reviewer's probe list: each of these reported
+        # before 2026-11-20, was silent until this was narrowed, and carries an
+        # address where a version would go.
+        for line, n in (
+                ("Call From MASTER01/10.1.2.3 to worker:8020 failed", 1),
+                ("java.net.ConnectException: Connection refused: Dbhost/10.1.2.3", 1),
+                ("setspn -S HTTP/10.1.2.3 svc_web", 1),
+                ("TERMSRV/10.1.2.3", 1),
+                ("- DIRECT/10.1.2.3 text/html", 1),
+                ("Dial(SIP/10.1.2.3)", 1),
+                ("| NAS/10.1.2.3 | storage |", 1),
+                ("Router/10.1.2.3", 1),
+                ("Printer/10.1.2.3, Scanner/10.1.2.4", 2),
+                ("target=Server/10.1.2.3", 1),
+                ("host: Gateway/10.1.2.3", 1),
+                ('addr = "Node/10.1.2.3"', 1),
+                ("C:\\Backups/10.1.2.3", 1),
+                ("user@Server/10.1.2.3", 1),
+                ("(Host/10.1.2.3)", 1),
+                ("IP/10.1.2.3", 1), ("X/10.1.2.3", 1), ("A1/10.1.2.3", 1),
+                ("Chrome/10.1.2.3", 1),
+                ("Chrome/172.16.31.7", 1),
+                ("Peer/10.1.2.3 Peer/10.1.2.4 Peer/10.1.2.5", 3),
+                ("backups/Home Server/10.1.2.3 config.txt", 1),
+                ("see docs/Old Hosts/10.1.2.3 for the dump", 1),
+                ("a/b/My Chrome/10.1.2.3", 1),
+                ("Server/10.1.2.3 down", 1)):
+            with self.subTest(line=line):
+                self.assertEqual(
+                    n, [f.rule for f in scan(line)].count("ipv4"))
+
+    def test_every_path_name_the_first_skip_hid_reports_again(self):
+        for rel in ("Hosts/10.1.2.3", "Hosts/10.1.2.3 notes", "Hosts/10.1.2.3,old",
+                    "docs/Old Hosts/10.1.2.3", "docs/Old Hosts/10.1.2.3 notes.txt",
+                    "Network/10.1.2.3 router config.txt",
+                    "inventory/Home Lab/10.1.2.3 switch.md",
+                    "Logs/10.1.2.3 backup.txt", "Logs/10.1.2.3.txt"):
+            with self.subTest(rel=rel):
+                self.assertEqual(["ipv4"],
+                                 [f.rule for f in ls.scan_path_name(rel, [])])
+
+    def test_a_real_address_still_reports_beside_a_version(self):
         self.assertIn("ipv4", rules("Chrome/120.0.0.0 reached gateway 10.1.2.3"))
         self.assertIn("ipv4", rules("from 10.1.2.3 with Chrome/120.0.0.0"))
 
     def test_a_url_a_key_value_and_a_bare_address_still_report(self):
         for line in ("see http://10.1.2.3/admin", "https://10.1.2.3/",
-                     "ip=10.1.2.3", "gateway 10.1.2.3", "10.1.2.3"):
+                     "ip=10.1.2.3", "gateway 10.1.2.3", "10.1.2.3", "/10.1.2.3",
+                     "src/10.1.2.3", "logs/10.1.2.3 was noisy"):
             with self.subTest(line=line):
                 self.assertIn("ipv4", rules(line))
 
-    def test_a_lowercase_path_component_still_reports(self):
-        # A directory, not a product token: the capital is the evidence.
-        for line in ("src/10.1.2.3", "logs/10.1.2.3 was noisy", "host/10.1.2.3",
-                     "chrome/10.1.2.3"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+    def test_only_the_reduced_version_form_is_skipped(self):
+        # Each part pinned: the major version's three digits, and each zero.
+        for quad in ("10.0.0.0", "99.0.0.0", "120.1.0.0", "120.0.1.0",
+                     "120.0.0.1", "012.0.0.0"):
+            with self.subTest(quad=quad):
+                self.assertIn("ipv4", rules(f"Chrome/{quad}"))
 
-    def test_the_quad_must_end_the_token(self):
-        for line in ("Server/10.1.2.3.txt", "Server/10.1.2.3/path",
-                     "Chrome/1.2.3.4.5", "Server/10.1.2.3:8080"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+    def test_only_a_named_browser_is_skipped(self):
+        for token in ("Server", "chrome", "CHROME", "MyChrome", "Chromed", "Version",
+                      "3Chrome"):
+            with self.subTest(token=token):
+                self.assertIn("ipv4", rules(f"{token}/120.0.0.0"))
 
     def test_the_token_must_start_the_word(self):
-        for line in ("a/Chrome/10.1.2.3", "host.Chrome/10.1.2.3",
-                     "my_Chrome/10.1.2.3", "x-Chrome/10.1.2.3"):
-            with self.subTest(line=line):
-                self.assertIn("ipv4", rules(line))
+        for before in ("a/", "host.", "my_", "x-", "scheme:", "a", "9"):
+            with self.subTest(before=before):
+                self.assertIn("ipv4", rules(f"{before}Chrome/120.0.0.0"))
 
-    def test_a_bare_slash_before_a_quad_still_reports(self):
-        self.assertIn("ipv4", rules("/10.1.2.3"))
-        self.assertIn("ipv4", rules("a /10.1.2.3 b"))
+    def test_the_quad_must_end_the_token(self):
+        for after in (".txt", "/path", ":8080", "-x", "|", ">", "}", "=",
+                      ".5", "/8"):
+            with self.subTest(after=after):
+                self.assertIn("ipv4", rules(f"Chrome/120.0.0.0{after}"))
 
-    def test_the_accepted_cost_is_a_capitalised_word_a_slash_and_an_address(self):
-        # Documented at `_UA_TOKEN_RX`: read as a version, and the allow-marker
-        # route stays open. Pinned so the cost is a decision, not a surprise.
-        self.assertNotIn("ipv4", rules("Server/10.1.2.3 down"))
-
-    def test_a_path_name_with_a_capitalised_dir_and_the_ext_reports(self):
-        fs = ls.scan_path_name("Logs/10.1.2.3.txt", [])
-        self.assertEqual(["ipv4"], [f.rule for f in fs])
+    def test_a_skip_is_counted_and_said(self):
+        # UA2: a run that read matches as versions must not print like a run
+        # that met none. The zero is printed too.
+        tally = ls.Tally()
+        ls.scan_text("t", "Chrome/120.0.0.0 then Edg/120.0.0.0\nplain", [],
+                     frozenset(), tally)
+        self.assertEqual(2, tally.ipv4_browser_versions)
+        self.assertIn("2 ipv4 match(es) read as a browser version", tally.summary())
+        self.assertIn("0 ipv4 match(es) read as a browser version",
+                      ls.Tally().summary())
 
 
 class AddressSuffixGuard(unittest.TestCase):

@@ -33,7 +33,11 @@ standing residual, the classes each scan *structurally* cannot catch:
 - **leakscan** matches literal terms and NZ-tuned structural shapes: a
   **paraphrased** personal fact ("the dog", "the house we bought last year"),
   a term not on the machine-local list, or a non-NZ address/phone shape sails
-  through. The term list is only as good as its curation.
+  through. The term list is only as good as its curation. One address form is
+  skipped on purpose: a three-digit number and `.0.0.0` straight after a browser's
+  name and a slash (`Chrome/120.0.0.0`) is read as the browser's version, so a
+  network written that way is missed. Each skip is counted on the `suppressed:`
+  line (`N ipv4 match(es) read as a browser version`).
 - **secretscan** no longer trades single-case hex away entirely — since E6b
   (2026-08-06) a **hex-encoded token outside a secret-named assignment** is
   REPORTED as an advisory finding rather than passing in silence. It still does

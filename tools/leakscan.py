@@ -489,6 +489,8 @@ class Tally:
     # exist, which are silently inert (the finding they were written for still
     # reports). Counted so a typo is visible on a clean run too.
     unknown_scope_markers: int = 0
+    # 160/1640 UA2: ipv4 matches read as a browser's version and not reported.
+    ipv4_browser_versions: int = 0
     # 160/980 GM5: manifest lines that record no who/when, as warnings that
     # never block. Kept out of the findings for the same reason.
     provenance_warnings: list = field(default_factory=list, compare=False)
@@ -588,6 +590,8 @@ class Tally:
                  "digest warned, not blocking",
                  report.cap_part(self.findings_over_cap, MAX_MATERIALIZED_FINDINGS),
                  f"{self.unknown_scope_markers} marker(s) naming no rule",
+                 f"{self.ipv4_browser_versions} ipv4 match(es) read as a browser "
+                 "version",
                  report.pruned_part(self.pruned.as_json())]
         return report.suppressed_line(parts, breakdown=self.by_marker,
                                       disabled=self.disabled_rules)
@@ -629,31 +633,32 @@ def _ipv4_is_safe(text: str) -> bool:
 
 
 # 115/460: a browser's user-agent carries a four-part VERSION that has the shape
-# of an address (`Chrome/120.0.0.0`). The shape of the user-agent product token
-# is the evidence, and it is kept narrow so a real address still reports:
-#   * the quad sits directly after `Token/`, and `Token` is ONE capitalised
-#     alphanumeric run (`Chrome`, `Version`, `HeadlessChrome`, `OPR`). A
-#     lowercase directory (`src/192.0.2.3`, `logs/192.0.2.3.txt`), a URL
-#     (`http://192.0.2.1/`: the `/` follows another `/`, not a token), a
-#     `key=value` or a bare address all keep reporting;
-#   * the token starts the word: not preceded by a word character, `.`, `/`,
-#     `:` or `-`, so `a/Chrome/192.0.2.4` and `host.Chrome/192.0.2.4` still
-#     report;
+# of an address (`Chrome/120.0.0.0`). Narrowed 2027-01-02 (160/1640 UA1): the
+# first form skipped a quad after ANY capitalised word and a slash, so a service
+# principal, a proxy log field or a `Host/address` label passed in silence. What
+# is skipped now is only what a browser really sends, and no host can have:
+#   * the product token is a named browser's (`_UA_TOKEN_RX`), and it starts the
+#     word: not preceded by a word character, `.`, `/`, `:` or `-`;
+#   * the version is the reduced form those browsers have sent since release
+#     100, a three-digit major version and then `.0.0.0`. An address of that
+#     form names a network, never a host, so `Chrome/` before a real host's
+#     address still reports;
 #   * the quad ends the token: only whitespace, a closing bracket, `;`, `,`, a
-#     quote or a backtick (or the end of the line) may follow, so
-#     `Server/192.0.2.3.txt` and `Server/192.0.2.3/path` still report, and so
-#     does a five-part number.
-# The cost is accepted: `Server/192.0.2.3 down` in prose, a capitalised word, a
-# slash and an address, is read as a version. The rule is `medium` and the
-# marker route stays open for that one.
-_UA_TOKEN_RX = re.compile(r"(?<![\w./:-])[A-Z][A-Za-z0-9]*/$")
+#     quote or a backtick (or the end of the line) may follow.
+# What it can still miss: a network written `1xx.0.0.0` or `2xx.0.0.0` straight
+# after one of those browser names and a slash. Every skip is counted on the
+# `suppressed:` line (`Tally.ipv4_browser_versions`), so a run that read a match
+# as a version never prints like a run that met none (UA2).
+_UA_TOKEN_RX = re.compile(
+    r"(?<![\w./:-])(?:HeadlessChrome|Chrome|Chromium|Edg|EdgA|OPR)/$")
+_UA_VERSION_RX = re.compile(r"[1-9]\d\d\.0\.0\.0")
 _UA_VERSION_END = frozenset(" \t)];,\"'`")
 
 
 def _ipv4_is_ua_version(m: "re.Match[str]") -> bool:
-    """Is this dotted quad the version of a user-agent product token?"""
+    """Is this dotted quad the version of a browser's user-agent token?"""
     line, start, end = m.string, m.start(), m.end()
-    if start < 2 or line[start - 1] != "/":
+    if _UA_VERSION_RX.fullmatch(m.group(0)) is None:
         return False
     if end < len(line) and line[end] not in _UA_VERSION_END:
         return False
@@ -818,7 +823,7 @@ def _phone_inside_hex_byte_field(m: "re.Match[str]") -> bool:
 # rather than accreting as special cases inside the scan loop. A rule with no
 # entry here keeps every match.
 VALIDATORS: dict[str, "object"] = {
-    "ipv4": lambda m: not (_ipv4_is_safe(m.group(0)) or _ipv4_is_ua_version(m)),
+    "ipv4": lambda m: not _ipv4_is_safe(m.group(0)),
     "payment-card": lambda m: _luhn_ok(m.group(0)),
     "iban": lambda m: _iban_ok(m.group(0)),
     "nz-phone": lambda m: not (_phone_inside_hex_digest(m)
@@ -1077,6 +1082,11 @@ def scan_lines(path: str, numbered_lines: list[tuple[int, str]],
                 # The shape matched; now the rule's own exclusions (safe IP
                 # ranges, a failed checksum, a placeholder value) get a say.
                 if validator is not None and not validator(m):
+                    continue
+                # A skip by judgement, not by a decided-safe value, is counted.
+                if pat.name == "ipv4" and _ipv4_is_ua_version(m):
+                    if tally is not None:
+                        tally.ipv4_browser_versions += 1
                     continue
                 if any(s < m.end() and m.start() < e for s, e in claimed):
                     continue
@@ -4231,6 +4241,7 @@ def _main(argv: list[str] | None = None) -> int:
                 "by_allow_marker": tally.marker_total,
                 "by_allow_marker_rule": tally.by_marker,
                 "markers_naming_no_rule": tally.unknown_scope_markers,
+                "ipv4_read_as_browser_version": tally.ipv4_browser_versions,
                 "files_by_ignore_glob": tally.files_by_glob,
                 "disabled_rules": list(tally.disabled_rules),
                 "binaries_by_manifest": tally.binaries_by_manifest,
@@ -4295,6 +4306,7 @@ def report_messages(root: Path, revs: str,
     if as_json:
         print(json.dumps({"clean": not findings, "messages": read,
                           "messages_with_findings": hit,
+                          "ipv4_read_as_browser_version": tally.ipv4_browser_versions,
                           "scanned_local_terms": bool(local_terms),
                           "warning": warning,
                           "findings": report.finding_dicts(
@@ -4303,7 +4315,8 @@ def report_messages(root: Path, revs: str,
     if warning:
         print(f"leakscan: {warning}")
     print(f"leakscan --messages: {len(findings)} finding(s) in {hit} of {read} "
-          "commit message(s). Read-only: this never blocks.")
+          "commit message(s). Read-only: this never blocks. "
+          f"{tally.ipv4_browser_versions} ipv4 match(es) read as a browser version.")
     for f in findings[:40]:
         print(f"  {f.path}:{f.line}  [{f.rule}] {report.safe_text(f.excerpt)}")
     if len(findings) > 40:
@@ -4318,6 +4331,9 @@ def _selftest() -> int:
         ("contact me at jane.doe@example.com", "email", True),      # leakscan:allow: selftest fixture
         ("gateway 172.16.31.7 is the igw", "ipv4", True),           # leakscan:allow: selftest fixture
         ("example host 192.0.2.10 in docs", None, False),      # TEST-NET is safe
+        ("agent Chrome/120.0.0.0 seen", None, False),         # a browser version
+        ("agent Chrome/10.1.2.3 seen", "ipv4", True),               # leakscan:allow: selftest fixture
+        ("principal HTTP/10.1.2.3 added", "ipv4", True),            # leakscan:allow: selftest fixture
         ("mac aa:bb:cc:dd:ee:ff", "mac-address", True),            # leakscan:allow: selftest fixture
         ("version 1.2.3 released", None, False),              # semver, not an IP
         ("secret@host.com  # leakscan:allow: doc example", None, False),
