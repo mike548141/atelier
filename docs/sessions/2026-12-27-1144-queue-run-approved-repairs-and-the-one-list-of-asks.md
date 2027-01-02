@@ -148,3 +148,7 @@ fix all (`420/060`), rename both options (`115/580`), the prompt sentence with "
 and "clear" with building as the default (`460/100`). One question should never have been put: whether
 `ccarchive` may run at login, which his words of 2026-10-05 had settled (`210/230`). On his order, what was left of
 `plainscan` came out of the rules and the tools page (`020/360`).
+
+**A slip of this run, found by another session (`320/1290`, PR #178).** This run's brief told every worker to end
+each repair note with "Re-check owed". `REVIEW.md` owes one only where a MAJOR was fixed before use: about 18 of
+the 100 items that carry the words. Nobody writes briefs from those words until `320/1290` is done.

@@ -1,0 +1,35 @@
+- [ ] **Hand-up: 100 review items say "Re-check owed" of every repair, and on
+      about 80 of them `REVIEW.md` owes none.**
+
+      A hand-up from a private child, under `PROPAGATION.md` § *Pointing
+      up*. Filed 2027-01-02 UTC by a brief-writing session (Opus 5.6), from a
+      script over section 160 and a read of the items it was unsure of.
+
+      **What the board says.** The two runs that built the repairs approved on
+      `420/060` ended each repair note with *"Re-check owed, in a drain he
+      orders."*, and `420/060` says *"Every repair's re-check is owed"*. His
+      answer there was to an option saying *"The re-checks it earns run only in
+      a drain he orders"*.
+
+      **What the house says.** `REVIEW.md` § *When a finding is fixed before
+      use, and when fixes earn a re-check*: a re-check is owed only when the
+      pass being fixed returned a MAJOR that the section fixes before use, and
+      the fixes of any other pass close with no further pass.
+
+      **Counted.** 100 items carry the words. On 18 a MAJOR was repaired:
+      `240` `400` `580` `740` `760` `820` `860` `870` `996` `1010` `1040`
+      `1240` `1290` `1350` `1390` `1400` `1410` `1440`. Those are being
+      briefed now, as 15 briefs. On the other 82 the pass returned no MAJOR, or its
+      MAJOR is still unfixed or a choice waiting for him. Two of the 82 want a
+      look first, `540` (`HM1`) and `690` (`PO1`): each had a MAJOR that left
+      the open list before the sort, and the item does not say how.
+
+      **Why it matters.** The reader of owed reviews takes an item at its
+      word. It lists about half of the 82 as owed and sets the rest aside, so
+      the next session to write briefs could queue some 80 passes on the review
+      tier that no rule asks for, or skip real ones among them.
+
+      **Owed:** on each of the 82, replace the words with what closes the
+      repair (each fix exercised, lifecycle step 5), or name the MAJOR that
+      earns the re-check; correct the line on `420/060`. Removing the words
+      settles no finding: the open ones stay open.
