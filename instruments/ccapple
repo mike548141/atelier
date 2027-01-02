@@ -102,8 +102,9 @@ Usage:
   Dates are YYYY-MM-DD (or YYYYMMDD) in local time; --until is inclusive of that day.
   --json prints {"rows": [...], "truncated": bool, "wal_pending_kb": {store: KB},
   "wal_read_kb": {store: KB}} (the second: what --wal read) for every search (status prints a list of per-store dicts).
-  Runtime: Python 3.8 or later, standard library only (exercised on 3.9 and 3.14;
-  3.8 is from reading the syntax, never a run). It loads tools/report.py beside it.
+  messages and whatsapp add "resolved" ({"names": [...], "count": N}, or null where no name was looked up),
+  whatsapp "newest_message" ({store: time}), and photos "library" (where the files were looked for).
+  Runtime: Python 3.9 or later, standard library only (run on 3.9 and 3.14). It loads tools/report.py beside it.
   Full manual: man ccapple.
 
 HOW EACH STORE IS READ (observed on macOS 26, not assumed; the layouts are
@@ -130,8 +131,10 @@ guess -- every decoder below returns None or raises rather than invent a value)
              --person is resolved through Contacts to phone/email handles; a
              value containing '@' or mostly digits is used as a handle as-is.
              A name that matches more than one distinct contact is refused
-             (exit 2, the names listed) unless --all-matches says to union
-             their threads; one match is named on stderr.
+             (exit 2, the names listed up to --limit and the rest counted) unless --all-matches says to union
+             their threads; one match is named on stderr,
+             with a count where cards of one name that hold different numbers
+             were joined: they may be two people.
              One-to-one chats plus that person's own messages in groups are
              returned; other people's messages in a group are not.
              Handles match on the last 9 digits of a phone number (so +44 20...
@@ -335,9 +338,11 @@ guess -- every decoder below returns None or raises rather than invent a value)
              container can hold only a Library folder: `status` names a
              container that holds no store and never assumes either way).
              ZWAMESSAGE: ZTEXT (NULL for media and system rows), ZISFROMME,
-             ZMESSAGEDATE (Apple-epoch SECONDS, floats), ZMESSAGETYPE (0 is
-             text; the non-text types are not decoded, only whether a media row
-             is linked: ZMEDIAITEM), ZFROMJID, ZCHATSESSION, ZGROUPMEMBER.
+             ZMESSAGEDATE (Apple-epoch SECONDS, floats), ZMESSAGETYPE (0
+             text, 1 image, 2 video, 3 voice message, 8 file, as published
+             forensic write-ups give them; any other is not decoded, and is
+             printed as its number. A link to a media row says nothing: nearly
+             every plain text row has one), ZFROMJID, ZCHATSESSION, ZGROUPMEMBER.
              ZWACHATSESSION: ZPARTNERNAME (the chat's name), ZCONTACTJID,
              ZSESSIONTYPE (0 one-to-one, 1 group, 2 a broadcast list, 3 one
              contact's status posts, under that contact's name). Every row says
@@ -354,7 +359,9 @@ guess -- every decoder below returns None or raises rather than invent a value)
              name at all prints as `unidentified sender` with the id, or with
              the message's own number where the store links no member. A name
              more than one JID carries prints with the id too. `name_source` in
-             --json says which it was: contact, chat, self-chosen, me or null.
+             --json says which it was: contact, chat, self-chosen, me or null. `chat`
+             is the one-to-one chat's own name as the app shows it; the store
+             does not say whether that is a saved contact's.
              NOT READ for a name: ZFIRSTNAME, one placeholder shared by several
              members, and the message's own ZPUSHNAME, an encoded value.
              --chat is the first filter, as --person is for Messages: a
@@ -366,10 +373,12 @@ guess -- every decoder below returns None or raises rather than invent a value)
              in both apps' stores is one chat. The app keys some one-to-one
              chats by a `lid`, which holds no number: a number finds such a
              chat only if the number is its name, and a refusal counts the rest.
-             Find those by name or JID. Media shows as [attachment], system rows as
-             [no text]; a caption is not searched. NEVER READ: the media table
-             (ZWAMEDIAITEM, which holds ZMEDIAKEY and ZMETADATA key material)
-             is not joined and no column of it is selected.
+             Find those by name or JID.
+             The four media types show as [attachment], any other row with no
+             text as [no text: message type N]; a caption is not searched. NEVER
+             READ: the media table (ZWAMEDIAITEM, which holds ZMEDIAKEY and
+             ZMETADATA key material) is not joined and no column of it is
+             selected.
              FRESHNESS. The desktop app syncs only while it runs, so the store's
              newest message can be hours or days behind the phone. Every search
              reports the newest message time in each store it opened (stderr,
@@ -433,6 +442,25 @@ IMAGE_SUFFIXES = (".jpeg", ".jpg", ".heic", ".png", ".tiff", ".gif")  # what cou
 
 class UsageError(Exception):
     """A bad invocation (exit 2): no filter given, bad date, unknown person."""
+
+
+def name_list(names: Sequence[str], limit: int) -> str:
+    """Names on one line, `limit` of them at most and the rest counted."""
+    return ", ".join(names[:limit]) + (" and %d more" % (len(names) - limit) if len(names) > limit else "")
+
+
+class StoreRefusal(UsageError):
+    """A refusal that rests on what the stores hold: nobody of that name, or
+    several. What they cannot show (a log, a late sync) belongs beside it. The
+    names that matched go between `head` and `tail`, `limit` of them at most."""
+    limit = DEFAULT_LIMIT
+
+    def __init__(self, head: str, names: Sequence[str] = (), tail: str = ""):
+        super().__init__(head, names, tail)
+        self.head, self.names, self.tail = head, names, tail
+
+    def __str__(self) -> str:
+        return self.head + (" (%s)" % name_list(self.names, self.limit) if self.names else "") + self.tail
 
 
 # What each search accepts as its filter: (flag, name). The name is both the
@@ -881,11 +909,14 @@ def resolve_person_detail(person: str, contact_paths: Sequence[str], all_matches
     (never a silent 'no messages'). A name that matches MORE THAN ONE distinct
     contact is also a usage error unless `all_matches`: otherwise "sam" would
     quietly return three people's threads. The same name in two
-    address-book sources is one person, not an ambiguity."""
+    address-book sources is one person, not an ambiguity; where its cards hold
+    different numbers or addresses they may be two people, so the name returned
+    says how many cards were joined."""
     if looks_like_handle(person):
         return [], [handle_key(person)]
     by_name: Dict[str, set] = {}
     shown: Dict[str, str] = {}
+    cards: Dict[str, List[set]] = {}
     for p in load_contacts(contact_paths):
         if _name_matches(p, person):
             ks = {handle_key(x["number"]) for x in p["phones"]} | {handle_key(x["address"]) for x in p["emails"]}
@@ -894,12 +925,14 @@ def resolve_person_detail(person: str, contact_paths: Sequence[str], all_matches
                 key = fold(p["name"])
                 by_name.setdefault(key, set()).update(ks)
                 shown.setdefault(key, p["name"])
+                cards.setdefault(key, []).append(ks)
     if not by_name:
-        raise UsageError("no contact with a phone or email matches %r" % person)
-    names = sorted(shown.values())
+        raise StoreRefusal("no contact with a phone or email matches %r" % person)
+    names = sorted(name + (" [%d cards that differ, %d numbers and addresses]" % (len(cards[key]), len(by_name[key]))
+                           if any(ks != cards[key][0] for ks in cards[key]) else "") for key, name in shown.items())
     if len(by_name) > 1 and not all_matches:
-        raise UsageError("%r matches %d contacts (%s); narrow --person, or pass --all-matches to search all of them"
-                         % (person, len(by_name), ", ".join(names)))
+        raise StoreRefusal("%r matches %d contacts" % (person, len(by_name)), names,
+                           "; narrow --person, or pass --all-matches to search all of them")
     return names, sorted(set().union(*by_name.values()))
 
 
@@ -1009,6 +1042,7 @@ def _wa_store_labels(paths: Sequence[str]) -> Dict[str, str]:
     return {path: f if list(folders.values()).count(f) == 1 else os.path.abspath(path) for path, f in folders.items()}
 
 
+WA_MEDIA = (1, 2, 3, 8)  # ZWAMESSAGE.ZMESSAGETYPE: image, video, voice message, file
 WA_ONE_PERSON = (0, 3)  # the session types with one other person in them: a chat, and a contact's status posts
 
 
@@ -1083,7 +1117,7 @@ def resolve_chats(paths: Sequence[str], chat: str, all_matches: bool = False):
                 hits.append((path, r["Z_PK"], jid or (path, r["Z_PK"]), _wa_chat_label(r["ZPARTNERNAME"], r["ZCONTACTJID"]),
                              exact, r["ZSESSIONTYPE"]))
     if not hits:
-        raise UsageError("no WhatsApp chat matches %r%s" % (chat, "" if not no_number else (
+        raise StoreRefusal("no WhatsApp chat matches %r%s" % (chat, "" if not no_number else (
             "; %d one-to-one chat(s) are kept under an id that holds no number, so a number cannot find them: give the "
             "chat's name" % no_number)))
     hits = [h for h in hits if h[5] not in WA_NOT_CHATS] or hits
@@ -1099,8 +1133,8 @@ def resolve_chats(paths: Sequence[str], chat: str, all_matches: bool = False):
     labels = sorted({h[3] + (" (%s)" % h[2] if len(named[fold(h[3])]) > 1 and isinstance(h[2], str) else "")
                      + (" in %s" % stores[h[0]] if len(paths) > 1 else "") for h in hits})
     if len(chats) > 1 and not all_matches:
-        raise UsageError("%r matches %d WhatsApp chats (%s); narrow --chat, or pass --all-matches to search all of them"
-                         % (chat, len(chats), ", ".join(labels)))
+        raise StoreRefusal("%r matches %d WhatsApp chats" % (chat, len(chats)), labels,
+                           "; narrow --chat, or pass --all-matches to search all of them")
     ids: Dict[str, List[int]] = {}
     for h in hits:
         ids.setdefault(h[0], []).append(h[1])
@@ -1131,7 +1165,7 @@ def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=D
             if "ZWAMESSAGE" not in _tables(con):
                 continue
             sql = ("SELECT m.Z_PK, m.ZMESSAGEDATE, m.ZTEXT, m.ZISFROMME, m.ZMESSAGETYPE, m.ZFROMJID, "
-                   "m.ZMEDIAITEM, m.ZGROUPMEMBER, c.ZPARTNERNAME, c.ZCONTACTJID, c.ZSESSIONTYPE "
+                   "m.ZGROUPMEMBER, c.ZPARTNERNAME, c.ZCONTACTJID, c.ZSESSIONTYPE "
                    "FROM ZWAMESSAGE m "
                    "LEFT JOIN ZWACHATSESSION c ON c.Z_PK=m.ZCHATSESSION")
             where, args = [], []
@@ -1164,7 +1198,8 @@ def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=D
                     "chat_id": r["ZCONTACTJID"],
                     "kind": WA_KINDS.get(r["ZSESSIONTYPE"], "session type %s" % r["ZSESSIONTYPE"]),
                     "group": r["ZSESSIONTYPE"] == WA_GROUP_SESSION,
-                    "attachments": bool(r["ZMEDIAITEM"] is not None and r["ZMESSAGETYPE"]),
+                    "attachments": r["ZMESSAGETYPE"] in WA_MEDIA,
+                    "message_type": r["ZMESSAGETYPE"],
                     "text": body,
                     "store": stores[path],
                 }))
@@ -1592,7 +1627,7 @@ def search_notes(path, title=None, text=None, folder=None, since=None, until=Non
                 break
         if full:
             if len(rows) != 1:
-                raise UsageError("--full prints one note: this search matched %d (narrow it, or use --id)" % len(rows))
+                raise StoreRefusal("--full prints one note: this search matched %d (narrow it, or use --id)" % len(rows))
             if rows[0]["locked"]:
                 raise UsageError("that note is locked; it is never decrypted here")
         return rows[:limit]
@@ -2142,7 +2177,9 @@ def json_text(payload) -> str:
     return "".join(c if c == "\n" or strip_controls(c) else "\\u%04x" % ord(c) for c in text)
 
 
-def render_text(app: str, rows: List[dict]) -> str:
+def render_text(app: str, rows: List[dict], name_store: bool = False) -> str:
+    """The text output. `name_store` ends each whatsapp row with its store, for
+    a search that read more than one."""
     if not rows:
         return "(no matches)"
     lines: List[str] = []
@@ -2163,9 +2200,11 @@ def render_text(app: str, rows: List[dict]) -> str:
             body = clip(r["text"]) if r["text"] else ("[attachment]" if r["attachments"] else "[no text decoded]")
             lines.append("%s  %s  (%s)  %s" % (r["when"], r["from"], r["chat"] or "?", body))
         elif app == "whatsapp":
-            body = clip(r["text"]) if r["text"] else ("[attachment]" if r["attachments"] else "[no text]")
+            body = clip(r["text"]) if r["text"] else (
+                "[attachment]" if r["attachments"] else "[no text: message type %s]" % r["message_type"])
             kind = "" if r["kind"] in ("one-to-one", "group") else ", %s" % r["kind"]
-            lines.append("%s  %s  (%s%s)  %s" % (r["when"], r["from"], r["chat"] or "?", kind, body))
+            lines.append("%s  %s  (%s%s%s)  %s" % (r["when"], r["from"], r["chat"] or "?", kind,
+                                                   ", in %s" % r["store"] if name_store else "", body))
         elif app == "calendar":
             span = r["start"] if r["start"] == r["end"] or not r["end"] else "%s -> %s" % (r["start"], r["end"])
             extra = "".join((" @ %s" % r["location"] if r["location"] else "", " [repeats]" if r["repeats"] else ""))
@@ -2365,21 +2404,28 @@ def _glue_negative_near(argv: Sequence[str]) -> List[str]:
     return argv
 
 
-def require_store(paths: Sequence[str], table: str, label: str) -> None:
-    """The CLI's guard for contacts and reminders, where a store with no such
-    table is skipped as 'empty' (right for the default sources, one of which
-    is empty): at least one file given must really be that store, or it is a
-    store error (exit 1), never '(no matches)'."""
+def require_store(paths: Sequence[str], tables: Sequence[str], label: str, say_skipped: bool = False) -> List[str]:
+    """The CLI's guard where an app has several store files: the ones that hold
+    the app's tables. None at all is a store error (exit 1), never '(no
+    matches)'. One without them beside one with is normal for the default
+    Contacts and Reminders sources, one of which is empty; `say_skipped` names
+    it on stderr, for a file the caller asked for by name."""
     if not paths:
         raise sqlite3.OperationalError("%s %s" % (label, why_no_store(label.lower())))
+    good, bad = [], []
     for path in paths:
         con = open_ro(path)
         try:
-            if table in _tables(con):
-                return
+            have = _tables(con)
         finally:
             con.close()
-    raise sqlite3.OperationalError("%s is not a %s store (no %s table)" % (", ".join(paths), label, table))
+        lacks = [t for t in tables if t not in have]
+        (bad if lacks else good).append((path, lacks))
+    if not good:
+        raise sqlite3.OperationalError("%s is not a %s store (no %s table)" % (", ".join(paths), label, bad[0][1][0]))
+    for path, lacks in bad if say_skipped else ():
+        print("ccapple: %s was not searched: it is not a %s store (no %s table)" % (path, label, lacks[0]), file=sys.stderr)
+    return [path for path, _ in good]
 
 
 def _cap(app: str, rows: List[dict], limit: int):
@@ -2401,8 +2447,42 @@ def main(argv: Optional[Sequence[str]] = None, out=None) -> int:
     return run(args, out)
 
 
+def say_logs(opened: Sequence[str]):
+    """Name every write-ahead log beside a store this search opened, whether it
+    answered or refused. Returns what --json carries: (pending, read)."""
+    read = dict(_WAL.read_kb) if _WAL is not None else {}
+    pending = {store: kb for store, kb in wal_pending_kb(opened).items() if store not in read}
+    for store, kb in read.items():
+        print("ccapple: read %s with the %d KB in its write-ahead log, from a temporary copy" % (store, kb),
+              file=sys.stderr)
+    for store, kb in pending.items():
+        print(wal_notice(store, kb), file=sys.stderr)
+    return pending, read
+
+
+def say_newest(stores: Sequence[str]) -> Dict[str, Optional[str]]:
+    """Name the newest message in each WhatsApp store searched."""
+    newest = whatsapp_newest(stores)
+    for store, when in newest.items():
+        print("ccapple: the newest message in %s is %s; the desktop app syncs only while it runs, so a newer "
+              "message may not be here" % (store, when or "unknown"), file=sys.stderr)
+    return newest
+
+
 def run(args, out) -> int:
     opened: List[str] = []  # every store file this search opens, so none can hide a pending WAL
+    searched: List[str] = []  # the WhatsApp ones among them that are WhatsApp stores
+    extra: dict = {}  # what one subcommand adds to --json
+
+    def resolved(flag, asked):
+        """What a name resolved to, said on stderr and kept for --json."""
+        def say(names, left_out=0):
+            extra["resolved"] = {"names": names[:args.limit], "count": len(names)}
+            print("ccapple: %s %r resolved to: %s%s" % (
+                flag, asked, printable(name_list(names, args.limit)),
+                "; %d other chat(s) whose name contains it were left out" % left_out if left_out else ""), file=sys.stderr)
+        return say
+
     try:
         if args.cmd == "status":
             report = status()
@@ -2414,31 +2494,31 @@ def run(args, out) -> int:
         want = args.limit + 1
         if args.cmd == "contacts":
             opened = resolve_paths("contacts", args.db)
-            require_store(opened, "ZABCDRECORD", "Contacts")
-            rows = search_contacts(opened, args.name, args.phone, args.email, args.org, want)
+            stores = require_store(opened, ("ZABCDRECORD",), "Contacts", say_skipped=bool(args.db))
+            rows = search_contacts(stores, args.name, args.phone, args.email, args.org, want)
         elif args.cmd == "messages":
             store = _one("messages", args.db)
+            extra["resolved"] = None
             contact_paths = resolve_paths("contacts", args.contacts_db)
+            opened = [store] + contact_paths
             try:
-                require_store(contact_paths, "ZABCDRECORD", "Contacts")
+                contact_paths = require_store(contact_paths, ("ZABCDRECORD",), "Contacts", say_skipped=bool(args.contacts_db))
             except sqlite3.Error as exc:
                 if args.contacts_db or (args.person and not looks_like_handle(args.person)):
                     raise  # a name cannot be looked up, which is not "no contact matches"
                 print("ccapple: Contacts could not be read, so senders show as the number or address stored: %s"
                       % printable(str(exc)), file=sys.stderr)
                 contact_paths = []
-            opened = [store] + contact_paths
             rows = search_messages(
                 store, contact_paths, args.person, args.since, args.until, args.text, want, args.all_matches,
-                on_resolved=lambda who: print("ccapple: --person %r resolved to: %s" % (args.person, printable(", ".join(who))), file=sys.stderr))
+                on_resolved=resolved("--person", args.person))
         elif args.cmd == "whatsapp":
             opened = resolve_paths("whatsapp", args.db)
-            require_store(opened, "ZWAMESSAGE", "WhatsApp")
+            extra["resolved"] = None
+            searched = require_store(opened, ("ZWAMESSAGE", "ZWACHATSESSION", "ZWAGROUPMEMBER"), "WhatsApp", say_skipped=True)
             rows = search_whatsapp(
-                opened, args.chat, args.since, args.until, args.text, want, args.all_matches,
-                on_resolved=lambda who, left_out: print("ccapple: --chat %r resolved to: %s%s" % (
-                    args.chat, printable(", ".join(who)),
-                    "; %d other chat(s) whose name contains it were left out" % left_out if left_out else ""), file=sys.stderr))
+                searched, args.chat, args.since, args.until, args.text, want, args.all_matches,
+                on_resolved=resolved("--chat", args.chat))
         elif args.cmd == "calendar":
             opened = [_one("calendar", args.db)]
             rows = search_calendar(opened[0], args.since, args.until, args.calendar, args.text, want)
@@ -2455,6 +2535,7 @@ def run(args, out) -> int:
         elif args.cmd == "photos":
             store = _one("photos", args.db)
             library, library_note = photos_library(store, args.library)
+            extra["library"] = library
             if library_note:
                 print("ccapple: %s" % library_note, file=sys.stderr)
             opened = [store] + ([os.path.join(os.path.dirname(os.path.abspath(store)), "search", "psi.sqlite")] if args.text else [])
@@ -2462,37 +2543,34 @@ def run(args, out) -> int:
                                  args.album, args.uuid, args.include_deleted, want, library=library, show_gps=args.gps)
         elif args.cmd == "reminders":
             opened = resolve_paths("reminders", args.db)
-            require_store(opened, "ZREMCDREMINDER", "Reminders")
-            rows = search_reminders(opened, args.list_name, args.text, args.open_only, want)
+            stores = require_store(opened, ("ZREMCDREMINDER",), "Reminders", say_skipped=bool(args.db))
+            rows = search_reminders(stores, args.list_name, args.text, args.open_only, want)
         else:
             raise UsageError("%s is not wired to a search" % args.cmd)
     except UsageError as exc:
+        if isinstance(exc, StoreRefusal):
+            exc.limit = args.limit
         print("ccapple: %s" % printable(str(exc)), file=sys.stderr)
+        if isinstance(exc, StoreRefusal):
+            say_logs(opened)
+            say_newest(searched)
         return 2
     except (sqlite3.Error, sqlite3.Warning) as exc:  # Warning is not an Error subclass: a crafted store can raise it
         print("ccapple: cannot read store: %s" % printable(str(exc)), file=sys.stderr)
+        say_logs(opened)
         return 1
     rows, truncated = _cap(args.cmd, rows, args.limit)
-    wal_read = dict(_WAL.read_kb) if _WAL is not None else {}
-    wal = {store: kb for store, kb in wal_pending_kb(opened).items() if store not in wal_read}
-    for store, kb in wal_read.items():
-        print("ccapple: read %s with the %d KB in its write-ahead log, from a temporary copy" % (store, kb),
-              file=sys.stderr)
-    for store, kb in wal.items():
-        print(wal_notice(store, kb), file=sys.stderr)
+    wal, wal_read = say_logs(opened)
     if truncated:
         print("ccapple: showing %d result(s); more matched and were cut at --limit (raise --limit, or narrow the filter)"
               % args.limit, file=sys.stderr)
-    payload = {"rows": rows, "truncated": truncated, "wal_pending_kb": wal, "wal_read_kb": wal_read}
+    payload = {"rows": rows, "truncated": truncated, "wal_pending_kb": wal, "wal_read_kb": wal_read, **extra}
     if args.cmd == "whatsapp":
-        payload["newest_message"] = whatsapp_newest(opened)
-        for store, when in payload["newest_message"].items():
-            print("ccapple: the newest message in %s is %s; the desktop app syncs only while it runs, so a newer "
-                  "message may not be here" % (store, when or "unknown"), file=sys.stderr)
+        payload["newest_message"] = say_newest(searched)
     if args.json:
         print(json_text(payload), file=out)
     else:
-        print(render_text(args.cmd, rows), file=out)
+        print(render_text(args.cmd, rows, name_store=len(searched) > 1), file=out)
     return 0
 
 

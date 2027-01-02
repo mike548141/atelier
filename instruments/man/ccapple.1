@@ -1,4 +1,4 @@
-.TH CCAPPLE 1 "2026-12-02" "atelier instruments" "User Commands"
+.TH CCAPPLE 1 "2027-01-02" "atelier instruments" "User Commands"
 .SH NAME
 ccapple \- read\-only search of the Apple apps' local stores on a Mac
 .SH SYNOPSIS
@@ -101,7 +101,13 @@ Every search subcommand also takes
 .RI [ \-\-limit
 .IR n ]
 .RI [ \-\-json ]
+.RI [ \-\-wal ]
 .RI [ \-\-db
+.IR path ],
+and
+.B messages
+takes
+.RI [ \-\-contacts\-db
 .IR path ].
 .SH DESCRIPTION
 The data a person keeps in the Apple apps \(em the address book, the calendar,
@@ -220,7 +226,8 @@ if the
 app is mid\-write. That is acceptable for search; re\-check a value that
 matters.
 So that this is never silent, every search that opens a store with a non\-empty
-log beside it says so on standard error, once per store, and
+log beside it says so on standard error, once per store, whether it answers,
+refuses a name or fails, and
 .B \-\-json
 carries the sizes in
 .IR wal_pending_kb .
@@ -254,7 +261,9 @@ content. The first thing to run on a new machine: a store that cannot be opened
 is reported as
 .I CANNOT OPEN
 with the reason, and the exit
-status is 1 if any store cannot be. A folder macOS will not let the terminal
+status is 1 if any store cannot be: on a Mac without the WhatsApp desktop app
+that is always so, since its store is one of those asked for. A folder macOS
+will not let the terminal
 list (usually no Full Disk Access) is named as that;
 .I store not found
 means the folders could be listed and the file is not there. The difference was
@@ -283,7 +292,9 @@ and
 .B \-\-text
 (words in the body). A person's one\-to\-one chat is returned, plus that
 person's
-own messages in group chats; other people's group messages are not. A name that
+own messages in group chats; other people's group messages are not. Where
+contacts of one name hold different numbers or addresses they are joined, and
+standard error says how many cards that was: they may be two people. A name that
 matches no contact with a phone number or email is a usage error, never a silent
 \(lqno messages\(rq; a name when Contacts cannot be read is a store error (exit
 status 1). With no name given, the search still runs without Contacts, shows
@@ -322,10 +333,16 @@ use the name or the JID. Then
 and
 .B \-\-text
 (words in the body, matched in the tool; a media caption is not searched).
-Media shows as
-.IR [attachment] ,
-and rows with no text and no media (system events) as
-.IR [no text] .
+An image, a
+video, a voice message or a file shows as
+.IR [attachment] ;
+any other row with no text (a system event, say) as
+.I [no text: message type N]
+with the number the store gives it, which
+.B \-\-json
+carries as
+.IR message_type .
+Each row ends its chat's name with the store when more than one was searched.
 .PP
 The store also holds sessions that are not chats: one contact's status posts,
 under that contact's name, and broadcast lists. A
@@ -359,7 +376,8 @@ says which it was:
 .I contact
 (saved),
 .I chat
-(the one\-to\-one chat's own name, as the app shows it),
+(the one\-to\-one chat's own name as the app shows it; the store does not say
+whether that is a saved contact's),
 .IR self\-chosen ,
 .I me
 or null.
@@ -367,8 +385,9 @@ or null.
 .B Freshness.
 The desktop app syncs only while it runs, so the store can lag the phone by
 hours
-or days. Every search prints the newest message time of each store it opened on
-standard error and carries it in
+or days. Every search, and a refusal of a chat's name, prints the
+newest message time of
+each store it opened on standard error and carries it in
 .B \-\-json
 as
 .IR newest_message ;
@@ -504,7 +523,12 @@ is required (exactly one), and
 .B \-\-room
 and
 .B \-\-text
-narrow it. It never controls anything: it cannot switch a light or run a
+narrow it
+.RB ( \-\-homes
+takes
+.B \-\-home
+alone, and refuses the other two). It never controls anything:
+it cannot switch a light or run a
 scene, and
 the store holds no live state, so it cannot say whether a light is on.
 Scenes are
@@ -515,19 +539,35 @@ The output is a map of a home's devices. Keep it for the operator's own use.
 .SH OPTIONS
 .TP
 .B \-\-limit \fIn\fR
-Maximum results (default 20, at least 1). Applies to every search.
+Maximum results (default 20, at least 1). Applies to every search, and to the
+names listed when a person or a chat matches several.
 .TP
 .B \-\-json
 Machine\-readable output: for a search, an object
 .RI { rows ,
 .IR truncated ,
 .IR wal_pending_kb ,
-.IR wal_read_kb }
-(and
-.I newest_message
-for
-.BR whatsapp );
-for
+.IR wal_read_kb }.
+.B messages
+and
+.B whatsapp
+add
+.I resolved
+(the
+.I names
+a person or a chat resolved to, up to
+.BR \-\-limit ,
+and their
+.IR count ;
+null when no name was looked up),
+.B whatsapp
+adds
+.IR newest_message ,
+and
+.B photos
+adds
+.I library
+(where it looked for the files). For
 .BR status ,
 an array of per\-store reports. Never styled.
 .TP
@@ -548,7 +588,8 @@ Read this store file instead of the default location. Repeatable for
 .B whatsapp
 and
 .BR reminders ,
-which span several files. For
+which span several files; a file given that is not that app's store is named on
+standard error and skipped, and if none is, the search exits 1. For
 .B photos
 it is the
 .I Photos.sqlite
@@ -632,6 +673,7 @@ tool:
 .RS
 .nf
 ~/Library/Application Support/AddressBook/Sources/*/AddressBook\-v22.abcddb
+~/Library/Application Support/AddressBook/AddressBook\-v22.abcddb
 ~/Library/Messages/chat.db
 ~/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb
 ~/Library/Group
@@ -736,9 +778,11 @@ A store could not be read: missing, locked by macOS privacy (no Full Disk
 Access),
 or not the layout the tool expects. This holds for every subcommand, Contacts
 and Reminders included: a missing or wrong store is never answered as
-\(lqno matches\(rq. For
+\(lqno matches\(rq. A search that
+needs no name from Contacts still answers without it, and says so. For
 .BR status ,
-at least one store cannot be opened.
+at least one store cannot be opened, the store of an app that is not installed
+included.
 .TP
 .B 2
 Usage: no filter given, a blank filter, a bad date or coordinate, an unknown or
@@ -757,10 +801,9 @@ open the
 Apple apps themselves; it exists so that the teammate can look up what the
 operator is already able to see, with the narrowest reach that works. It is the
 layer's first command written in standard\-library Python, and needs only a
-Python 3.8 or later on
+Python 3.9 or later on
 .B PATH
-(it has been exercised on 3.9 and 3.14; 3.8 is from reading the syntax, not from
-a run) and the atelier checkout it is linked from.
+(it has been run on 3.9 and 3.14) and the atelier checkout it is linked from.
 .PP
 Full Disk Access is granted to the application that runs the command (the
 terminal, or the editor hosting it), in System Settings under Privacy &

@@ -2077,6 +2077,12 @@ class DefaultContactsSources(unittest.TestCase):
         self.assertTrue(any(p.endswith("AddressBook/AddressBook-v22.abcddb") for p in pats))
         self.assertTrue(any(p.endswith("AddressBook/Sources/*/AddressBook-v22.abcddb") for p in pats))
 
+    def test_wz19_the_page_names_every_default_store(self):
+        with open(MANPAGE, encoding="utf-8") as fh:
+            files = " ".join(fh.read().replace("\\-", "-").partition(".SH FILES")[2].partition(".SH EXAMPLES")[0].split())
+        for place in [p for pats in cc.DEFAULT_PATTERNS.values() for p in pats]:
+            self.assertIn(place.replace(NO_HOME, "~"), files)
+
 
 class WidePersonNameIsRefused(_Cli):
     """F18: --person sam used to union every matching contact's threads, silently."""
@@ -2194,7 +2200,7 @@ class WhatsApp(TmpCase):
         self.assertEqual((got[7]["text"], got[7]["attachments"]), (None, False))
         text = cc.render_text("whatsapp", [got[6], got[7]])
         self.assertIn("[attachment]", text)
-        self.assertIn("[no text]", text)
+        self.assertIn("[no text: message type 10]", text)
 
     def test_limit_keeps_the_newest_and_shows_them_oldest_first(self):
         self.assertEqual([m["id"] for m in self.search(chat="alex", limit=2)], [2, 9])
@@ -2505,7 +2511,7 @@ class WhatsAppCli(_Cli):
     def test_json_shape_matches_the_other_searches_plus_the_freshness(self):
         rc, out, _ = self.run_cli("whatsapp", "--db", self.db, "--chat", "alex", "--json")
         got = json.loads(out)
-        self.assertEqual(sorted(got), ["newest_message", "rows", "truncated", "wal_pending_kb", "wal_read_kb"])
+        self.assertEqual(sorted(got), ["newest_message", "resolved", "rows", "truncated", "wal_pending_kb", "wal_read_kb"])
         self.assertEqual((len(got["rows"]), got["truncated"], got["wal_pending_kb"]), (3, False, {}))
         self.assertEqual(list(got["newest_message"]), [os.path.abspath(self.db)])
 
@@ -2794,6 +2800,119 @@ class ColdPassRepairs(_Cli):
         self.assertEqual(json.loads(blob)["rows"][0]["text"], forged)  # escaped, and still the value stored
 
     JID = wa_jid("442079460909")
+
+    def test_wz6_media_is_four_known_types_and_any_other_prints_its_number(self):
+        db = self.path("ChatStorage.sqlite")
+        kinds = (0, 1, 2, 3, 8, 14, 59)
+        build(db, WA_TABLES + [wa_chat(1, 0, "Sam", self.JID)] + [
+            wa_message(n, timedelta(minutes=n), None, 1, kind=k) for n, k in enumerate(kinds)])
+        rows = cc.search_whatsapp([db], chat="sam")
+        self.assertEqual([r["message_type"] for r in rows if r["attachments"]], [1, 2, 3, 8])
+        bodies = [x.partition("(Sam)  ")[2] for x in cc.render_text("whatsapp", rows).splitlines()]
+        self.assertEqual(bodies, ["[no text: message type 0]"] + ["[attachment]"] * 4
+                         + ["[no text: message type 14]", "[no text: message type 59]"])
+
+    def two_stores(self):
+        """Two apps' stores whose folders have one name, a chat of one name and id in each."""
+        dbs = []
+        for n in (1, 2):
+            os.makedirs(self.path("%d/same" % n))
+            dbs.append(self.path("%d/same/ChatStorage.sqlite" % n))
+            build(dbs[-1], WA_TABLES + [wa_chat(1, 0, "Sam", self.JID), wa_message(n, timedelta(n), "text %d" % n, 1)])
+        return dbs
+
+    def test_wz7_a_row_names_its_store_when_two_were_read(self):
+        a, b = self.two_stores()
+        out = self.run_cli("whatsapp", "--db", a, "--db", b, "--chat", "sam")[1]
+        self.assertEqual([("in %s)" % db) in line for line in out.splitlines() for db in (a, b)], [True, False, False, True])
+        self.assertIn("  Sam  (Sam)  text 1", self.run_cli("whatsapp", "--db", a, "--chat", "sam")[1])
+
+    def many(self, n):
+        """A Contacts store and a WhatsApp store, each with `n` people called Person."""
+        book, wa = self.path("book"), self.path("wa")
+        make_contacts(book)
+        build(book, [("INSERT INTO ZABCDRECORD VALUES (?,'Person',NULL,?,NULL,NULL,NULL)", (100 + i, "N%02d" % i)) for i in range(n)]
+              + [("INSERT INTO ZABCDPHONENUMBER VALUES (?,?,?,NULL)", (100 + i, 100 + i, "020 7946 %04d" % (600 + i))) for i in range(n)])
+        build(wa, WA_TABLES + [wa_chat(i + 1, 0, "Person N%02d" % i, wa_jid("44207946%04d" % (600 + i))) for i in range(n)])
+        return book, wa
+
+    def test_wz8_no_list_of_names_goes_past_the_limit(self):
+        m = self.path("m")
+        make_messages(m)
+        book, wa = self.many(30)
+        for argv in (["messages", "--db", m, "--contacts-db", book, "--person", "person"],
+                     ["whatsapp", "--db", wa, "--chat", "person"]):
+            with self.subTest(argv[0]):
+                rc, _, err = self.run_cli(*argv, "--limit", "2")
+                self.assertEqual((rc, err.count("Person N")), (2, 2))
+                self.assertIn("matches 30 ", err)
+                self.assertIn("Person N00, Person N01 and 28 more)", err)
+                rc, out, err = self.run_cli(*argv, "--limit", "2", "--all-matches", "--json")
+                self.assertEqual((rc, err.count("Person N")), (0, 2))
+                self.assertEqual(json.loads(out)["resolved"], {"names": ["Person N00", "Person N01"], "count": 30})
+                self.assertEqual(self.run_cli(*argv)[2].count("Person N"), cc.DEFAULT_LIMIT)
+
+    def test_wz9_a_refusal_that_rests_on_a_store_names_its_log(self):
+        m, book, wa, notes = (self.path(x) for x in ("m", "book", "wa", "notes"))
+        make_messages(m); make_contacts(book); make_whatsapp(wa); make_notes(notes)
+        for db in (m, book, wa, notes):
+            with open(db + "-wal", "wb") as fh:
+                fh.write(b"x" * 2048)
+        for argv, db in ((["messages", "--db", m, "--contacts-db", book, "--person", "nobody"], book),
+                         (["whatsapp", "--db", wa, "--chat", "nobody"], wa), (["whatsapp", "--db", wa, "--chat", "sam"], wa),
+                         (["notes", "--db", notes, "--title", "nothing so named", "--full"], notes)):
+            with self.subTest(argv[0]):
+                rc, out, err = self.run_cli(*argv)
+                self.assertEqual((rc, out), (2, ""))
+                self.assertIn("%s has 2 KB in its write-ahead log" % db, err)
+                self.assertEqual("the newest message in" in err, argv[0] == "whatsapp")
+        rc, _, err = self.run_cli("whatsapp", "--db", m, "--text", "x")  # not that store: its schema may be in the log
+        self.assertEqual(rc, 1)
+        self.assertIn("write-ahead log", err)
+        self.assertNotIn("write-ahead", self.run_cli("whatsapp", "--db", wa, "--since", "yesterday")[2])  # a typing slip
+
+    def test_wz10_cards_of_one_name_that_differ_are_counted(self):
+        m, book = self.path("m"), self.path("book")
+        make_messages(m); make_contacts(book)
+        build(book, ["INSERT INTO ZABCDRECORD VALUES (9,'Alex',NULL,'Example',NULL,NULL,NULL)",
+                     "INSERT INTO ZABCDPHONENUMBER VALUES (9,9,'020 7946 0303',NULL)"])
+        rc, _, err = self.run_cli("messages", "--db", m, "--contacts-db", book, "--person", "alex")
+        self.assertEqual(rc, 0)
+        self.assertIn("resolved to: Alex Example [2 cards that differ, 3 numbers and addresses]", err)
+
+    def test_wz13_a_file_that_is_not_the_store_is_named_when_skipped(self):
+        other, c, r, wa, half = (self.path(x) for x in ("other", "c", "r", "wa", "half"))
+        build(other, ["CREATE TABLE other (x)"]); build(half, WA_TABLES[3:])
+        make_contacts(c); make_reminders(r); make_whatsapp(wa)
+        for argv, bad, table in ((["contacts", "--db", c, "--db", other, "--name", "alex"], other, "ZABCDRECORD"),
+                                 (["reminders", "--db", other, "--db", r, "--text", "milk"], other, "ZREMCDREMINDER"),
+                                 (["whatsapp", "--db", wa, "--db", half, "--text", "museum"], half, "ZWACHATSESSION")):
+            with self.subTest(argv[0]):
+                rc, out, err = self.run_cli(*argv)
+                self.assertEqual(rc, 0)
+                self.assertNotIn("(no matches)", out)
+                self.assertIn("%s was not searched" % bad, err)
+                self.assertIn("no %s table" % table, err)
+                self.assertNotIn("unknown", err)
+        rc, _, err = self.run_cli("whatsapp", "--db", half, "--chat", "alex")
+        self.assertEqual(rc, 1)
+        self.assertIn("is not a WhatsApp store (no ZWACHATSESSION table)", err)
+        cc.DEFAULT_PATTERNS["contacts"] = [c, other]  # one empty default source is normal, and is not news
+        self.assertNotIn("was not searched", self.run_cli("contacts", "--name", "alex")[2])
+
+    def test_wz21_json_says_what_a_name_resolved_to_and_where_photos_looked(self):
+        m, c, wa = self.path("m"), self.path("c"), self.path("wa")
+        make_messages(m); make_contacts(c); make_whatsapp(wa)
+        photos = make_photos(self.dir)
+        said = lambda *argv: json.loads(self.run_cli(*argv, "--json")[1])
+        people = ["messages", "--db", m, "--contacts-db", c, "--text", "no such words"]
+        self.assertEqual(said(*people, "--person", "alex")["resolved"], {"names": ["Alex Example"], "count": 1})
+        self.assertIsNone(said(*people)["resolved"])
+        got = said("whatsapp", "--db", wa, "--chat", "alex", "--text", "no such words")
+        self.assertEqual((got["rows"], got["resolved"]), ([], {"names": ["Alex Example"], "count": 1}))
+        self.assertIsNone(said("whatsapp", "--db", wa, "--text", "museum")["resolved"])
+        self.assertEqual(said("photos", "--db", photos, "--since", "2000-01-01")["library"],
+                         os.path.dirname(os.path.dirname(photos)))
 
     def test_wz14_json_keeps_macrons_readable(self):
         self.assertIn("Māori", cc.json_text({"a": "Māori"}))
