@@ -679,6 +679,15 @@ class OnceFired(Home):
                                       guardengine.HOUSE_RULES + [later]):
                 self.assertEqual(self.decision(self.call(INCIDENT)), "deny")
 
+    def test_an_approval_holds_through_trouble_in_the_judging(self):
+        text = INCIDENT + "; echo $(" + "echo $(" * 200 + "x" + ")" * 201
+        self.assertEqual(self.decision(self.hook(self.payload(text))), "deny")
+        guardstate.grant("kill-by-name", text, "s-1")
+        reply = self.hook(self.payload(text))
+        self.assertIsNone(self.decision(reply))
+        self.assertIn("typed approval", reply["systemMessage"])
+        self.assertNotIn("BROKEN", reply["systemMessage"])
+
     def test_what_was_read_before_the_trouble_counts(self):
         real = guardengine.commandwords.Walk.text
         for trouble in (lambda: time.sleep(30), lambda: {}["x"]):

@@ -344,7 +344,8 @@ def writes_own_files(cmds, walk, cwd=""):
             (holds.add if prints_it(c.made_by(value)) else holds.discard)(var)
         # `>|` reaches here as a word.
         if named([t for op, t in c.redirs if ">" in op] + [
-                after for op, after in zip(c.words, args) if re.fullmatch(r"[<>&|]*>[<>&|]*", op)]):
+                after for op, after in zip(c.words, args)
+                if ">" in op and re.fullmatch(r"[<>&|]*>[<>&|]*", op)]):
             return "guard-files"
         if c.opened and name != "find":
             continue                    # a wrapper; the command it runs comes next
@@ -517,7 +518,8 @@ def judge(command, rules, hits=None, cwd=""):
     tests = [(r, lambda r=r: r["match"](cmds) if "match" in r else verb_match(r, cmds))
              for r in wanted]
     if own:
-        tests.insert(0, (GUARD_FILES, lambda: writes_own_files(cmds, walk, cwd)))
+        # Last, because it is the slower one and the clock may be running out.
+        tests.append((GUARD_FILES, lambda: writes_own_files(cmds, walk, cwd)))
     for rule, test in tests:
         try:
             shape = test()
@@ -766,7 +768,9 @@ def pre(raw, apart=state.aside):
     elif fault:
         reply["systemMessage"] = "\n".join(filter(None, [
             reply.get("systemMessage"), "Session guard is PARTLY BROKEN: %s." % fault]))
-    if trouble and "permissionDecision" not in reply.get("hookSpecificOutput", {}):
+    # Nothing fired in what could be read. (Where something did and there is no
+    # refusal, the principal approved it, and the reply says so.)
+    if trouble and not hits and "permissionDecision" not in reply.get("hookSpecificOutput", {}):
         raise trouble
     return reply or None
 
