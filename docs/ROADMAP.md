@@ -35,7 +35,7 @@ line, so they overlap Open and Claimed.
 | [Orchestrated queue runs — from hand-carried prompt to doctrine (Mike, 2026-07-22)](roadmap/180-orchestrated-queue-runs-from-hand-carrie/README.md) | 1 | 0 | 0 | 0 |
 | ✅ [Security doctrine vs public good practice — gap analysis (Mike, 2026-07-22)](roadmap/190-security-doctrine-vs-public-good-practic/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Anti-slop invariant registry — promote recurring review findings to always-on checks (Mike, 2026-07-21)](roadmap/200-anti-slop-invariant-registry-promote-rec/README.md) | 0 | 0 | 0 | 0 |
-| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 13 | 0 | 1 | 0 |
+| [instruments/ — open features](roadmap/210-instruments-open-features/README.md) | 14 | 0 | 1 | 0 |
 | [Observability of the collaboration itself (2026-07-30)](roadmap/220-observability-of-the-collaboration-itsel/README.md) | 4 | 0 | 0 | 0 |
 | [File-size hygiene (new 2026-07-14)](roadmap/230-file-size-hygiene-new-2026-07-14/README.md) | 1 | 0 | 0 | 0 |
 | [North star — context follows the person, work follows anywhere](roadmap/240-north-star-context-follows-the-person-wo/README.md) | 2 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ line, so they overlap Open and Claimed.
 | [Adoption from the URL alone (Mike commissioned, 2026-12-02)](roadmap/480-adoption-from-the-url-alone-mike-commissioned/README.md) | 1 | 0 | 1 | 0 |
 | ✅ [One module per need: code is never repeated (Mike commissioned, 2026-12-05)](roadmap/490-one-module-per-need-mike-commissioned/README.md) | 0 | 0 | 0 | 0 |
 | ✅ [Done before the split](roadmap/990-done-before-the-split/README.md) | 0 | 0 | 0 | 0 |
-| **All sections** | 270 | 0 | 114 | 27 |
+| **All sections** | 271 | 0 | 114 | 27 |
 
 ## Board store migration — per-item files (Mike ruled 2026-08-15)
 
@@ -337,6 +337,7 @@ line, so they overlap Open and Claimed.
 - [ ] 🔎 [ccrepo's Actual column does not show real spend](roadmap/210-instruments-open-features/770-ccrepo-actual-column-is-not-real-spend.md)
 - [ ] [Measure ccfleet's governor on the first real drain or sweep that uses…](roadmap/210-instruments-open-features/850-measure-the-ccfleet-governor-on-a-real-drain.md)
 - [ ] [ccarchive protects every Claude channel, not only Claude Code's…](roadmap/210-instruments-open-features/860-ccarchive-protects-every-claude-channel.md)
+- [ ] [ccarchive keeps Claude's rules and settings, not only its…](roadmap/210-instruments-open-features/870-ccarchive-keeps-claudes-rules-and-settings.md)
 
 ## Observability of the collaboration itself (2026-07-30)
 
