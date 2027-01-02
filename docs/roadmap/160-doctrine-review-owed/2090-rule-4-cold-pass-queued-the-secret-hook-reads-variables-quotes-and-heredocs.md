@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
+- [~] 🎯 (claimed 2027-01-02-1641, session 94708ddd, wt: atelier-qr-9470-secretguard) **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
       `tools/secretguard.py` judges every Bash command a session runs on a
       machine that wires it. Authored 2026-12-13 by queue run 7191800f (Opus 5.5
       orchestrating an Opus 5.5 worker), which queues this and does not take it.
