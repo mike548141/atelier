@@ -328,11 +328,24 @@ guess -- every decoder below returns None or raises rather than invent a value)
              ZWAMESSAGE: ZTEXT (NULL for media and system rows), ZISFROMME,
              ZMESSAGEDATE (Apple-epoch SECONDS, floats), ZMESSAGETYPE (0 is
              text; the non-text types are not decoded, only whether a media row
-             is linked: ZMEDIAITEM), ZFROMJID, ZPUSHNAME, ZCHATSESSION,
-             ZGROUPMEMBER. ZWACHATSESSION: ZPARTNERNAME (the chat's name),
-             ZCONTACTJID, ZSESSIONTYPE (1 = group). ZWAGROUPMEMBER:
-             ZCONTACTNAME, ZFIRSTNAME, ZMEMBERJID, which name a group message's
-             sender. --chat is the first filter, as --person is for Messages: a
+             is linked: ZMEDIAITEM), ZFROMJID, ZCHATSESSION, ZGROUPMEMBER.
+             ZWACHATSESSION: ZPARTNERNAME (the chat's name), ZCONTACTJID,
+             ZSESSIONTYPE (1 = group).
+             WHO SENT A GROUP MESSAGE. The member row it links (ZWAGROUPMEMBER)
+             gives the sender's ZMEMBERJID, and that id, never a name, is what
+             tells two senders apart: every row carries it as `sender_id`.
+             ZCONTACTNAME is a saved name where it is set; the current app was
+             measured leaving it empty on every member (2026-12-27). Then the
+             only name is the one that person chose for themselves
+             (ZWAPROFILEPUSHNAME, by JID), which anyone may set to anything, so
+             it is printed as `calls themselves "..."` with the id beside it. No
+             name at all prints as `unidentified sender` with the id, or with
+             the message's own number where the store links no member. A name
+             more than one JID carries prints with the id too. `name_source` in
+             --json says which it was: contact, chat, self-chosen, me or null.
+             NOT READ for a name: ZFIRSTNAME, one placeholder shared by several
+             members, and the message's own ZPUSHNAME, an encoded value.
+             --chat is the first filter, as --person is for Messages: a
              name (accent- and case-insensitive; a chat named exactly as asked
              wins over longer names that contain it), a phone number (last nine
              digits) or a full JID; a name matching several chats is refused
@@ -963,6 +976,46 @@ def _wa_chat_label(partner: Optional[str], jid: Optional[str]) -> str:
     return partner or _wa_user(jid) or "?"
 
 
+WA_ONE_PERSON = (0, 3)  # the session types with one other person in them: a chat, and a contact's status posts
+
+
+def _wa_people(con):
+    """What one store knows of who its people are, as (members, chosen, shared):
+    member row -> (saved name or None, JID or "member N" when it has none);
+    JID -> the name that person chose for themselves; and the folded names that
+    cannot stand alone, because more than one JID carries them or it is "me"."""
+    members, jids = {}, {}
+    for r in con.execute("SELECT Z_PK, ZCONTACTNAME, ZMEMBERJID FROM ZWAGROUPMEMBER"):
+        who = r["ZMEMBERJID"] or "member %d" % r["Z_PK"]
+        members[r["Z_PK"]] = (r["ZCONTACTNAME"], who)
+        jids.setdefault(fold(r["ZCONTACTNAME"]).strip(), set()).add(who.lower())
+    for r in con.execute("SELECT ZPARTNERNAME, ZCONTACTJID FROM ZWACHATSESSION WHERE ZSESSIONTYPE=0"):
+        jids.setdefault(fold(r["ZPARTNERNAME"]).strip(), set()).add((r["ZCONTACTJID"] or "").lower())
+    chosen = {}
+    if "ZWAPROFILEPUSHNAME" in _tables(con):
+        chosen = {(r[0] or "").lower(): r[1] for r in con.execute("SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME ORDER BY Z_PK")}
+    return members, chosen, {"me"} | {name for name, who in jids.items() if len(who) > 1}
+
+
+def _wa_sender(r, people):
+    """(the sender as shown, where the name came from, the sender's id) for one
+    message. Two senders never read alike and a name is never guessed: what is
+    not a saved name says so, and carries the id."""
+    members, chosen, shared = people
+    if r["ZISFROMME"]:
+        return "me", "me", None
+    if r["ZGROUPMEMBER"] is None and r["ZSESSIONTYPE"] in WA_ONE_PERSON:
+        name, who, source = r["ZPARTNERNAME"], r["ZCONTACTJID"] or r["ZFROMJID"], "chat"
+    else:
+        (name, who), source = members.get(r["ZGROUPMEMBER"], (None, None)), "contact"
+    if fold(name).strip():
+        return ("%s (%s)" % (name, who) if who and fold(name).strip() in shared else name), source, who
+    own = chosen.get((who or "").lower())
+    if who and own:
+        return 'calls themselves "%s" (%s)' % (own, who), "self-chosen", who
+    return "unidentified sender (%s)" % (who or "message %d" % r["Z_PK"]), None, who
+
+
 def _wa_matching_chats(con, chat: str, all_matches: bool):
     """A chat filter -> (labels, chat ids) in one store. A name matches a chat's
     name accent- and case-insensitively; a phone number matches a one-to-one
@@ -1020,12 +1073,10 @@ def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=D
                     continue
                 labels.extend(who)
             matched_store = True
-            sql = ("SELECT m.Z_PK, m.ZMESSAGEDATE, m.ZTEXT, m.ZISFROMME, m.ZMESSAGETYPE, m.ZPUSHNAME, m.ZFROMJID, "
-                   "m.ZMEDIAITEM, c.ZPARTNERNAME, c.ZCONTACTJID, c.ZSESSIONTYPE, "
-                   "g.ZCONTACTNAME, g.ZFIRSTNAME, g.ZMEMBERJID "
+            sql = ("SELECT m.Z_PK, m.ZMESSAGEDATE, m.ZTEXT, m.ZISFROMME, m.ZMESSAGETYPE, m.ZFROMJID, "
+                   "m.ZMEDIAITEM, m.ZGROUPMEMBER, c.ZPARTNERNAME, c.ZCONTACTJID, c.ZSESSIONTYPE "
                    "FROM ZWAMESSAGE m "
-                   "LEFT JOIN ZWACHATSESSION c ON c.Z_PK=m.ZCHATSESSION "
-                   "LEFT JOIN ZWAGROUPMEMBER g ON g.Z_PK=m.ZGROUPMEMBER")
+                   "LEFT JOIN ZWACHATSESSION c ON c.Z_PK=m.ZCHATSESSION")
             where, args = [], []
             if ids is not None:
                 where.append("m.ZCHATSESSION IN (%s)" % ",".join("?" * len(ids)))
@@ -1040,24 +1091,21 @@ def search_whatsapp(paths, chat=None, since=None, until=None, text=None, limit=D
                 sql += " WHERE " + " AND ".join(where)
             sql += " ORDER BY m.ZMESSAGEDATE DESC"
             store = os.path.basename(os.path.dirname(os.path.abspath(path)))
+            people = _wa_people(con)
             kept = 0
             for r in con.execute(sql, args):
                 body = r["ZTEXT"]
                 if needle is not None and needle not in fold(body):
                     continue
-                group = r["ZSESSIONTYPE"] == WA_GROUP_SESSION
-                if r["ZISFROMME"]:
-                    who = "me"
-                elif group:
-                    who = (r["ZCONTACTNAME"] or r["ZFIRSTNAME"] or r["ZPUSHNAME"] or _wa_user(r["ZMEMBERJID"]) or "unknown")
-                else:
-                    who = (r["ZPARTNERNAME"] or r["ZPUSHNAME"] or _wa_user(r["ZFROMJID"]) or "unknown")
+                who, source, sender_id = _wa_sender(r, people)
                 found.append((r["ZMESSAGEDATE"] or 0, {
                     "id": r["Z_PK"],
                     "when": fmt_when(r["ZMESSAGEDATE"]),
                     "from": who,
+                    "sender_id": sender_id,
+                    "name_source": source,
                     "chat": _wa_chat_label(r["ZPARTNERNAME"], r["ZCONTACTJID"]),
-                    "group": group,
+                    "group": r["ZSESSIONTYPE"] == WA_GROUP_SESSION,
                     "attachments": bool(r["ZMEDIAITEM"] is not None and r["ZMESSAGETYPE"]),
                     "text": body,
                     "store": store,

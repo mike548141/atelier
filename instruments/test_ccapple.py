@@ -197,32 +197,56 @@ WA_D1 = datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc)
 WA_KEY_SENTINEL = b"SENTINEL-MEDIA-KEY-DO-NOT-PRINT"
 
 
+WA_TABLES = [
+    "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
+    "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
+    "CREATE TABLE ZWAPROFILEPUSHNAME (Z_PK INTEGER PRIMARY KEY, ZJID VARCHAR, ZPUSHNAME VARCHAR)",
+    "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
+    "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+]
+WA_TOKEN = "AAA="  # what the live store holds in a message's own ZPUSHNAME: an encoded value, never a name
+WA_GROUP_JID = "120363000000000001\x40g.us"
+
+
+def wa_jid(number, server="s.whatsapp.net"):
+    return "%s\x40%s" % (number, server)
+
+
+def wa_chat(pk, kind, name, jid):
+    return ("INSERT INTO ZWACHATSESSION VALUES (?,?,?,?)", (pk, kind, name, jid))
+
+
+def wa_message(pk, after, text, chat, member=None, me=0, kind=0, media=1, jid=None):
+    """One ZWAMESSAGE row, `after` a timedelta from WA_D1. As in the live store, a plain
+    text row links a media row too, and ZPUSHNAME holds an encoded value."""
+    return ("INSERT INTO ZWAMESSAGE VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (pk, apple(WA_D1 + after), text, me, kind, WA_TOKEN, jid, media, chat, member))
+
+
 def make_whatsapp(path):
-    """A synthetic WhatsApp ChatStorage: four chats (two one-to-one with similar names, a group,
-    a second Sam), group members, text, an attachment-only row and a system row, Apple-epoch
-    SECONDS. The media table holds a key blob that must never reach any output."""
-    sec = lambda dt: apple(dt)
-    build(path, [
-        "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
-        "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
-        "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
-        "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
+    """A synthetic WhatsApp ChatStorage, shaped as the live store was measured on 2026-12-27:
+    chats (two one-to-one with similar names, a group, a second Sam), group members (one with a
+    saved name, one without), text, an attachment-only row and a system row, Apple-epoch SECONDS.
+    The media table holds a key blob that must never reach any output."""
+    alex, sam, sampler = wa_jid("442079460101"), wa_jid("442079460202"), wa_jid("442079460404")
+    build(path, WA_TABLES + [
         "CREATE TABLE ZWAMEDIAITEM (Z_PK INTEGER PRIMARY KEY, ZMESSAGE INTEGER, ZMEDIAKEY BLOB, ZMETADATA BLOB)",
-        "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
-        "INSERT INTO ZWACHATSESSION VALUES (2,0,'Sam Sample','442079460202\x40s.whatsapp.net')",
-        "INSERT INTO ZWACHATSESSION VALUES (3,1,'Fixture Group','120363000000000001\x40g.us')",
-        "INSERT INTO ZWACHATSESSION VALUES (4,0,'Sam Sampler','442079460404\x40s.whatsapp.net')",
-        "INSERT INTO ZWAGROUPMEMBER VALUES (1,'Alex Example','Alex','442079460101\x40s.whatsapp.net')",
-        "INSERT INTO ZWAGROUPMEMBER VALUES (2,NULL,NULL,'442079460909\x40s.whatsapp.net')",
-        ("INSERT INTO ZWAMESSAGE VALUES (1,?,'meet at the museum at nine',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (2,?,'plain text reply',1,0,'',NULL,NULL,1,NULL)", (sec(WA_D1 + timedelta(minutes=5)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (3,?,'sms about the bike',0,0,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (4,?,'group chatter',0,0,'Stranger Pushname','120363000000000001\x40g.us',NULL,3,2)", (sec(WA_D1 + timedelta(days=1, minutes=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (5,?,'alex in the group',0,0,'','120363000000000001\x40g.us',NULL,3,1)", (sec(WA_D1 + timedelta(days=2)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (6,?,NULL,0,1,'','442079460202\x40s.whatsapp.net',1,2,NULL)", (sec(WA_D1 + timedelta(days=3)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (7,?,NULL,0,10,'','442079460202\x40s.whatsapp.net',NULL,2,NULL)", (sec(WA_D1 + timedelta(days=3, hours=1)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (8,?,'other sam text',0,0,'','442079460404\x40s.whatsapp.net',NULL,4,NULL)", (sec(WA_D1 + timedelta(days=4)),)),
-        ("INSERT INTO ZWAMESSAGE VALUES (9,?,'café Māori night',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)", (sec(WA_D1 + timedelta(days=5)),)),
+        wa_chat(1, 0, "Alex Example", alex),
+        wa_chat(2, 0, "Sam Sample", sam),
+        wa_chat(3, 1, "Fixture Group", WA_GROUP_JID),
+        wa_chat(4, 0, "Sam Sampler", sampler),
+        ("INSERT INTO ZWAGROUPMEMBER VALUES (1,'Alex Example','Alex',?)", (alex,)),
+        ("INSERT INTO ZWAGROUPMEMBER VALUES (2,NULL,NULL,?)", (wa_jid("442079460909"),)),
+        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (1,?,'Stranger Pushname')", (wa_jid("442079460909"),)),
+        wa_message(1, timedelta(0), "meet at the museum at nine", 1, jid=alex),
+        wa_message(2, timedelta(minutes=5), "plain text reply", 1, me=1),
+        wa_message(3, timedelta(days=1), "sms about the bike", 2, jid=sam),
+        wa_message(4, timedelta(days=1, minutes=1), "group chatter", 3, member=2, jid=WA_GROUP_JID),
+        wa_message(5, timedelta(days=2), "alex in the group", 3, member=1, jid=WA_GROUP_JID),
+        wa_message(6, timedelta(days=3), None, 2, kind=1, jid=sam),
+        wa_message(7, timedelta(days=3, hours=1), None, 2, kind=10, media=None, jid=sam),
+        wa_message(8, timedelta(days=4), "other sam text", 4, jid=sampler),
+        wa_message(9, timedelta(days=5), "café Māori night", 1, jid=alex),
         ("INSERT INTO ZWAMEDIAITEM VALUES (1,6,?,?)", (WA_KEY_SENTINEL, WA_KEY_SENTINEL)),
     ])
 
@@ -2105,7 +2129,8 @@ class WhatsApp(TmpCase):
     def test_a_group_names_each_sender_and_flags_the_chat(self):
         got = self.search(chat="fixture group")
         self.assertEqual([m["id"] for m in got], [4, 5])
-        self.assertEqual(got[0]["from"], "Stranger Pushname")  # no saved name: the sender's own push name
+        # no saved name: the name the sender chose, said to be that, with the id
+        self.assertEqual(got[0]["from"], 'calls themselves "Stranger Pushname" (%s)' % wa_jid("442079460909"))
         self.assertEqual(got[1]["from"], "Alex Example")
         self.assertTrue(got[0]["group"])
 
@@ -2151,14 +2176,9 @@ class WhatsApp(TmpCase):
         biz = self.path("group.net.whatsapp.WhatsAppSMB.shared")
         os.makedirs(biz)
         other = os.path.join(biz, "ChatStorage.sqlite")
-        build(other, [
-            "CREATE TABLE ZWACHATSESSION (Z_PK INTEGER PRIMARY KEY, ZSESSIONTYPE INTEGER, ZPARTNERNAME VARCHAR, ZCONTACTJID VARCHAR)",
-            "CREATE TABLE ZWAGROUPMEMBER (Z_PK INTEGER PRIMARY KEY, ZCONTACTNAME VARCHAR, ZFIRSTNAME VARCHAR, ZMEMBERJID VARCHAR)",
-            "CREATE TABLE ZWAMESSAGE (Z_PK INTEGER PRIMARY KEY, ZMESSAGEDATE TIMESTAMP, ZTEXT VARCHAR, ZISFROMME INTEGER, "
-            "ZMESSAGETYPE INTEGER, ZPUSHNAME VARCHAR, ZFROMJID VARCHAR, ZMEDIAITEM INTEGER, ZCHATSESSION INTEGER, ZGROUPMEMBER INTEGER)",
-            "INSERT INTO ZWACHATSESSION VALUES (1,0,'Alex Example','442079460101\x40s.whatsapp.net')",
-            ("INSERT INTO ZWAMESSAGE VALUES (1,?,'business side note',0,0,'','442079460101\x40s.whatsapp.net',NULL,1,NULL)",
-             (apple(WA_D1 + timedelta(days=2, hours=1)),)),
+        build(other, WA_TABLES + [
+            wa_chat(1, 0, "Alex Example", wa_jid("442079460101")),
+            wa_message(1, timedelta(days=2, hours=1), "business side note", 1),
         ])
         got = cc.search_whatsapp([self.db, other], chat="alex")
         self.assertEqual([m["text"] for m in got][-2:], ["business side note", "café Māori night"])
@@ -2218,6 +2238,91 @@ class WhatsApp(TmpCase):
         entry = [e for e in cc.status() if e["app"] == "whatsapp"][0]
         self.assertEqual((entry["opens_read_only"], entry["error"]), (False, "store not found"))
         self.assertNotIn("notes", entry)
+
+
+class WhatsAppSenders(TmpCase):
+    """160/2020 WZ1: who a message is from, on the layout the live store has now."""
+
+    LID_A, LID_B, LID_C = (wa_jid(n, "lid") for n in ("900000000000001", "900000000000002", "900000000000003"))
+    PLACEHOLDER = "<XXX>"
+
+    def setUp(self):
+        super().setUp()
+        self.db = self.path("ChatStorage.sqlite")
+
+    def rows(self, *extra, **kw):
+        """A group of three members with no saved name, two of them carrying the same first-name
+        placeholder; the first two have chosen a name, the third has not."""
+        build(self.db, WA_TABLES + [
+            wa_chat(1, 1, "Fixture Group", WA_GROUP_JID),
+            wa_chat(2, 0, "Alex Example", wa_jid("442079460101")),
+        ] + [("INSERT INTO ZWAGROUPMEMBER VALUES (?,NULL,?,?)", row) for row in
+             ((1, self.PLACEHOLDER, self.LID_A), (2, self.PLACEHOLDER, self.LID_B), (3, None, self.LID_C))] + [
+            ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (1,?,'Robin')", (self.LID_A,)),
+            ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (2,?,'Alex Example')", (self.LID_B,)),
+            wa_message(1, timedelta(minutes=1), "from a", 1, member=1, jid=WA_GROUP_JID),
+            wa_message(2, timedelta(minutes=2), "from b", 1, member=2, jid=WA_GROUP_JID),
+            wa_message(3, timedelta(minutes=3), "from c", 1, member=3, jid=WA_GROUP_JID),
+            wa_message(4, timedelta(minutes=4), "the real alex", 2, jid=wa_jid("442079460101")),
+        ] + list(extra))
+        return {r["id"]: r for r in cc.search_whatsapp([self.db], since="2026-01-01", **kw)}
+
+    def test_two_members_with_one_placeholder_never_read_as_one_sender(self):
+        got = self.rows()
+        self.assertEqual(len({got[n]["from"] for n in (1, 2, 3, 4)}), 4)
+        self.assertEqual([got[n]["sender_id"] for n in (1, 2, 3)], [self.LID_A, self.LID_B, self.LID_C])
+        text = cc.render_text("whatsapp", list(got.values()))
+        self.assertNotIn(self.PLACEHOLDER, text)
+        self.assertNotIn(WA_TOKEN, text + json.dumps(list(got.values())))
+
+    def test_a_chosen_name_is_marked_and_never_reads_as_the_contact(self):
+        got = self.rows()
+        self.assertEqual((got[4]["from"], got[4]["name_source"]), ("Alex Example", "chat"))
+        self.assertEqual(got[2]["from"], 'calls themselves "Alex Example" (%s)' % self.LID_B)
+        self.assertEqual((got[1]["name_source"], got[2]["name_source"]), ("self-chosen", "self-chosen"))
+
+    def test_a_sender_with_no_name_is_unidentified_with_the_id(self):
+        row = self.rows()[3]
+        self.assertEqual((row["from"], row["name_source"]), ("unidentified sender (%s)" % self.LID_C, None))
+
+    def test_a_saved_name_comes_first_and_says_it_is_one(self):
+        row = self.rows(("UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='Sam Sample' WHERE Z_PK=1",))[1]
+        self.assertEqual((row["from"], row["name_source"], row["sender_id"]), ("Sam Sample", "contact", self.LID_A))
+
+    def test_a_saved_name_on_two_ids_carries_the_id(self):
+        got = self.rows("UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='Sam Sample' WHERE Z_PK IN (1,2)",
+                        "UPDATE ZWAGROUPMEMBER SET ZCONTACTNAME='alex example' WHERE Z_PK=3")
+        self.assertEqual([got[n]["from"] for n in (1, 2)], ["Sam Sample (%s)" % j for j in (self.LID_A, self.LID_B)])
+        self.assertEqual(got[3]["from"], "alex example (%s)" % self.LID_C)
+        self.assertEqual(got[4]["from"], "Alex Example (%s)" % wa_jid("442079460101"))
+
+    def test_rows_with_no_member_or_a_dangling_one_are_not_merged(self):
+        got = self.rows(wa_message(5, timedelta(minutes=5), "no link", 1, jid=WA_GROUP_JID),
+                        wa_message(6, timedelta(minutes=6), "dangling", 1, member=99, jid=WA_GROUP_JID),
+                        "INSERT INTO ZWAGROUPMEMBER VALUES (4,NULL,NULL,NULL)",
+                        wa_message(7, timedelta(minutes=7), "no id", 1, member=4, jid=WA_GROUP_JID))
+        self.assertEqual([got[n]["from"] for n in (5, 6, 7)], [
+            "unidentified sender (message 5)", "unidentified sender (message 6)", "unidentified sender (member 4)"])
+        self.assertEqual([got[n]["sender_id"] for n in (5, 6, 7)], [None, None, "member 4"])
+
+    def test_one_to_one_takes_the_chats_name_then_the_chosen_one_then_the_id(self):
+        b, c = wa_jid("442079460505"), wa_jid("442079460606")
+        got = self.rows(wa_chat(5, 0, None, b), wa_chat(6, 0, "", c),
+                        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (5,?,'Robin')", (b,)),
+                        ("INSERT INTO ZWAPROFILEPUSHNAME VALUES (6,?,'Another Name')", (wa_jid("442079460101"),)),
+                        wa_message(5, timedelta(minutes=5), "x", 5), wa_message(6, timedelta(minutes=6), "y", 6))
+        self.assertEqual([got[n]["from"] for n in (4, 5, 6)],
+                         ["Alex Example", 'calls themselves "Robin" (%s)' % b, "unidentified sender (%s)" % c])
+
+    def test_nobody_but_the_operator_reads_as_me(self):
+        got = self.rows("UPDATE ZWACHATSESSION SET ZPARTNERNAME='Me' WHERE Z_PK=2",
+                        wa_message(5, timedelta(minutes=5), "mine", 1, me=1))
+        self.assertEqual((got[5]["from"], got[5]["name_source"]), ("me", "me"))
+        self.assertEqual(got[4]["from"], "Me (%s)" % wa_jid("442079460101"))
+
+    def test_a_store_with_no_table_of_chosen_names_still_reads(self):
+        got = self.rows("DROP TABLE ZWAPROFILEPUSHNAME")
+        self.assertEqual(got[1]["from"], "unidentified sender (%s)" % self.LID_A)
 
 
 class WhatsAppCli(_Cli):

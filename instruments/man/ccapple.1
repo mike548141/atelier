@@ -305,10 +305,36 @@ is given; the chats resolved to are named on standard error. Then
 and
 .B \-\-text
 (words in the body, matched in the tool; a media caption is not searched).
-Group messages name their sender. Media shows as
+Media shows as
 .IR [attachment] ,
 and rows with no text and no media (system events) as
 .IR [no text] .
+.PP
+.B Who sent a group message.
+What tells two senders apart is the id the store keeps for each group member,
+not a name:
+.B \-\-json
+carries it in every row as
+.IR sender_id .
+A saved contact's name is shown where the store has one. The current app was
+measured leaving that empty, and then the only name is one the sender chose,
+which anyone can set to anything, a contact's name included. It is shown as
+.I calls themselves \(dqname\(dq
+with the id beside it, never as a contact. A sender with no name is an
+.IR "unidentified sender" ,
+with the id, or the message's own number where the store links no member. A name
+that more than one id carries is shown with the id.
+.I name_source
+in
+.B \-\-json
+says which it was:
+.I contact
+(saved),
+.I chat
+(the one\-to\-one chat's own name, as the app shows it),
+.IR self\-chosen ,
+.I me
+or null.
 .PP
 .B Freshness.
 The desktop app syncs only while it runs, so the store can lag the phone by
