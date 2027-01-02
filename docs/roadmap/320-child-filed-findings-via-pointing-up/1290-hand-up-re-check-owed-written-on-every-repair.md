@@ -1,4 +1,4 @@
-- [~] (claimed 2027-01-02-1745, session 94708ddd, wt: atelier-qr-9470-recheck) **Hand-up: 100 review items say "Re-check owed" of every repair, and on
+- [x] **Hand-up: 100 review items say "Re-check owed" of every repair, and on
       about 80 of them `REVIEW.md` owes none.**
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing
@@ -48,5 +48,5 @@
         (`PO1`), whose MAJOR was also fixed (a note on each says by what); the 18 judged above;
         items carrying a `Review bar:` note; and `1600` `1620` `1640` `1730` `2020` `2090`
         `2160`, which the same run was working on. `1510` (`GW1`) and `2080` (`BV1`) say in
-        other words that a fixed MAJOR earns a re-check, and are not changed. Whether `320`,
-        `660`, `540` and `690` still owe one is not settled here.
+        other words that a fixed MAJOR earns a re-check, and are not changed. The orchestrator then
+        settled `320`, `660`, `540` and `690`: none owes one, and each says why.

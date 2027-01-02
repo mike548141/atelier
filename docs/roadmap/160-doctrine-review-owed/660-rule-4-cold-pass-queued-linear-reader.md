@@ -47,8 +47,7 @@
         "at least" to "more than" mutant now fails in all three), seeded
         random inputs, a later NUL, a byte-order mark, lone CRs, and a
         linearity check across many chunks. LN9 — the README says a NUL in the
-        first 8 KiB, and what each guard then does. Re-check owed, in a drain
-        he orders.
+        first 8 KiB, and what each guard then does. No re-check owed: `LN1`, the MAJOR, was fixed by
+        `115/280`, and the pass on that change (`160/800`) returned no MAJOR (`320/1290`).
       - Noted 2026-12-27 UTC, queue run 79165f65: no decision of the principal's is left here,
         so the 🎯 is off the state line (the board's legend keeps it for a ruling that is owed).
-        Owed: the re-check, in a drain he orders.
