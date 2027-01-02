@@ -73,6 +73,21 @@
         (`skills/review/brief.md` item 1 names the sweep command and its `--also-exclude`
         lines). Not landed: the line in the reviews template README, which every child copies;
         it waits for the pin-bump batch. Re-check owed, in a drain he orders.
+      - **Re-check briefed 2027-01-02 UTC, review NOT run; waiting on the principal's approval of
+        the review tier:**
+        [`2027-01-02-1317-coldsweep-major-fixes-recheck-cold.md`](../../reviews/2027-01-02-1317-coldsweep-major-fixes-recheck-cold.md),
+        finding prefix `KS`. It covers `SW2` and `SW3`, the MAJORs, and every other repair recorded
+        above, as they stand at `4834d18e`. Its held-back sibling is user-local, outside the repo,
+        every worktree and every scratchpad. Written by headless Opus 5.6 brief-writer `dc29e22f`,
+        started by a fleet health sweep (orchestrator session
+        c569bb71-4321-4a72-949f-63b12b8cb34e). Neither may run it, nor may any session this item
+        names or any that wrote part of the subject.
+        - It tells the reviewer that it relies on this tool too, and gives checks by git and by
+          planted files that do not rest on it, to be run first.
+        - It names the reviewer's effort as `high` and gives the command that reads it back from
+          the reviewer's transcript. A verdict at any other effort is not accepted.
+        - Outside it: the guards `--commit` already had, which paths rule 2 bars (`SW4`), and
+          whether plain `grep` should be blocked, which are his to decide.
       - **Review bar:** owed · 2027-01-02 · by c569bb71 · at 27d5a61d
         - Covers: coldsweep's fixes SW2 and SW3
         - Commitment: every cold reviewer's independence rests on this command
