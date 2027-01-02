@@ -41,9 +41,12 @@ Tests: tools/test_sessionguard.py.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import signal
+import time
 
 import commandwords
 import guardstate as state
@@ -51,12 +54,25 @@ import guardstate as state
 SHELL_TOOLS = ("Bash", "Monitor")
 FILE_TOOLS = {"Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path",
               "NotebookEdit": "notebook_path"}
-SECONDS = 5     # the longest one call is judged for
+# The harness cancels a hook at its own time limit and then runs the call in
+# silence, so all of this has to be over well before the limit in the README's
+# wiring. The difference is room for a busy machine to start Python.
+SECONDS = 5     # the longest a call is judged for
+FILES = 4       # the longest the guard's own files are waited for
+TOTAL = 8       # the longest for both
 
 
 class Broken(Exception):
     """The guard cannot do its job on this call. The text is a fixed phrase:
     it is logged, so it never quotes the payload."""
+
+
+class Unread(Broken):
+    """Part of the command could not be read, and nothing fired in the rest."""
+
+
+class Late(Broken):
+    """The clock ran out."""
 
 
 # --- killing processes by name ------------------------------------------------
@@ -205,12 +221,13 @@ def writes_own_files(cmds, walk):
     return None
 
 
-def is_own_file(path, cwd):
-    if not isinstance(path, str) or not path:
+def is_own_file(path, cwd, real=os.path.realpath):
+    """`real` follows links, so it touches the disk; os.path.normpath does not."""
+    if not path:
         return False
-    home = os.path.realpath(state.home()).casefold()
-    real = os.path.realpath(os.path.join(cwd, os.path.expanduser(path))).casefold()
-    return real == home or real.startswith(home + os.sep)
+    home = real(state.home()).casefold()
+    path = real(os.path.join(cwd, os.path.expanduser(path))).casefold()
+    return path == home or path.startswith(home + os.sep)
 
 
 # --- the rules ------------------------------------------------------------------
@@ -266,8 +283,7 @@ def load_rules():
     path = os.path.join(state.home(), "rules.json")
     rules, problems = list(HOUSE_RULES), []
     try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
+        data = state.read_json(path)
     except FileNotFoundError:
         if os.path.islink(path):
             return rules, ["rules.json points at a file that is not there, so only the house "
@@ -313,25 +329,50 @@ def verb_match(rule, cmds):
     return None
 
 
-def judge(command, rules):
-    """[(rule, shape)] for every rule this shell command matches."""
+def read(command):
+    """(the commands in it, the Walk, why it was not all read or None). What was
+    read before the trouble is still judged."""
+    walk, cmds, trouble = commandwords.Walk(), [], None
+    try:
+        for c in walk.text(command):
+            cmds.append(c)
+    except Late as e:
+        trouble = e
+    except Exception as e:      # RecursionError: wrappers within wrappers
+        trouble = Unread("a command the guard could not read (%s)" % type(e).__name__)
+    if walk.unread and not trouble:
+        trouble = Unread("a command nested too deep for the guard to read")
+    return cmds, walk, trouble
+
+
+def judge(command, rules, hits=None):
+    """[(rule, shape)] for every rule this shell command matches. Each is put in
+    `hits` as it is found, so that a caller whose clock runs out, or who meets an
+    error in a later rule, still holds the refusals made before that."""
+    hits = [] if hits is None else hits
     plain = command.translate({ord(c): None for c in "'\"\\"})
     wanted = [r for r in rules if any(p in plain for p in r["programs"])]
-    own = os.path.basename(state.home()).lower() in plain.lower() or "guardstate" in plain
+    own = GUARD_FILES in rules and (
+        os.path.basename(state.home()).lower() in plain.lower() or "guardstate" in plain)
     if not wanted and not own:
-        return []
-    cmds, walk = commandwords.commands(command)
-    hits = []
+        return hits
+    cmds, walk, trouble = read(command)
+    tests = [(r, lambda r=r: r["match"](cmds) if "match" in r else verb_match(r, cmds))
+             for r in wanted]
     if own:
-        shape = writes_own_files(cmds, walk)
-        if shape:
-            hits.append((GUARD_FILES, shape))
-    for rule in wanted:
-        shape = rule["match"](cmds) if "match" in rule else verb_match(rule, cmds)
+        tests.insert(0, (GUARD_FILES, lambda: writes_own_files(cmds, walk)))
+    for rule, test in tests:
+        try:
+            shape = test()
+        except Late:
+            raise
+        except Exception as e:
+            trouble = trouble or e
+            continue
         if shape:
             hits.append((rule, shape))
-    if walk.unread and not hits:
-        raise Broken("a command nested too deep for the guard to read")
+    if trouble and not hits:
+        raise trouble
     return hits
 
 
@@ -357,23 +398,39 @@ def told(rule, shape, asked):
                 rule["id"], SHAPES.get(shape, "`%s`" % shape), rule["why"], rule["route"], asks))
 
 
-def call(payload):
-    """(tool, session, cwd, hits, command) for a payload, or Broken."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("tool_name"), str):
-        raise Broken("the payload is not the shape this guard knows")
-    tool, given = payload["tool_name"], payload.get("tool_input")
-    if tool not in SHELL_TOOLS and tool not in FILE_TOOLS:
-        return tool, "", "", None, ""
-    if not isinstance(given, dict):
-        raise Broken("the tool input is not the shape this guard knows")
-    if tool == "Monitor" and "command" not in given and "ws" in given:
-        return tool, "", "", None, ""       # it opens a socket and runs no command
-    field = "command" if tool in SHELL_TOOLS else FILE_TOOLS[tool]
-    if not isinstance(given.get(field), str):
-        raise Broken("the tool input has no %s" % field)
-    session, cwd = payload.get("session_id"), payload.get("cwd")
-    return (tool, session if isinstance(session, str) and session else "unknown",
-            cwd if isinstance(cwd, str) and cwd else os.getcwd(), True, given[field])
+class Call:
+    """What a payload asks for. `text` is the command, or the file's path."""
+
+    def __init__(self, raw):
+        try:
+            payload = json.loads(raw.decode("utf-8", "surrogatepass"))
+        except ValueError:
+            raise Broken("the payload is not JSON")
+        if not isinstance(payload, dict) or not isinstance(payload.get("tool_name"), str):
+            raise Broken("the payload is not the shape this guard knows")
+        self.tool, given = payload["tool_name"], payload.get("tool_input")
+        self.ours = self.tool in SHELL_TOOLS or self.tool in FILE_TOOLS
+        if not self.ours:
+            return
+        if not isinstance(given, dict):
+            raise Broken("the tool input is not the shape this guard knows")
+        if self.tool == "Monitor" and "command" not in given and "ws" in given:
+            self.ours = False       # it opens a socket and runs no command
+            return
+        field = "command" if self.tool in SHELL_TOOLS else FILE_TOOLS[self.tool]
+        self.text = given.get(field)
+        if not isinstance(self.text, str):
+            raise Broken("the tool input has no %s" % field)
+        session, cwd = payload.get("session_id"), payload.get("cwd")
+        self.session = session if isinstance(session, str) and session else "unknown"
+        self.cwd = cwd if isinstance(cwd, str) and cwd else "/"
+
+    def house(self, hits):
+        """Put what the house's rules refuse in `hits`, and open no file to do it."""
+        if self.tool in SHELL_TOOLS:
+            judge(self.text, HOUSE_RULES, hits)
+        elif is_own_file(self.text, self.cwd, os.path.normpath):
+            hits.append((GUARD_FILES, "guard-files"))
 
 
 def approval(rule, command, session):
@@ -392,85 +449,168 @@ def approval(rule, command, session):
     return None, faults
 
 
-def in_time(raw):
-    """pre(), given up after SECONDS: a guard that hangs is a broken guard, and
-    the harness would let the call by in silence."""
-    import signal
-    if not hasattr(signal, "SIGALRM"):
-        return pre(raw)
+class Reply:
+    """What the hook answers, as it is built up."""
 
-    def late(_signal, _frame):
-        raise Broken("it took longer than %d seconds" % SECONDS)
-    signal.signal(signal.SIGALRM, late)
-    signal.alarm(SECONDS)
-    try:
-        return pre(raw)
-    finally:
-        signal.alarm(0)
+    def __init__(self):
+        self.refusals, self.notes, self.problems = [], [], []
+
+    def refuse(self, rule, shape, why):
+        self.refusals.append(told(rule, shape, why))
+        self.notes.append("Session guard BLOCKED a command: %s (rule `%s`). It did not run."
+                          % (SHAPES.get(shape, shape), rule["id"]))
+
+    def problem(self, text):
+        if text and text not in self.problems:
+            self.problems.append(text)
+
+    def broken(self):
+        return "Session guard is PARTLY BROKEN: %s." % "; ".join(self.problems)
+
+    def json(self):
+        out, notes = {}, list(self.notes)
+        if self.problems:
+            notes.append(self.broken())
+            out["hookSpecificOutput"] = {
+                "hookEventName": "PreToolUse", "additionalContext":
+                    self.broken() + " Tell the principal in your reply and at your close."}
+        if self.refusals:
+            out["hookSpecificOutput"] = {
+                "hookEventName": "PreToolUse", "permissionDecision": "deny",
+                "permissionDecisionReason": "\n\n".join(self.refusals)}
+        if notes:
+            out["systemMessage"] = "\n".join(notes)
+        return out
 
 
-def pre(raw):
-    """Judge one PreToolUse payload (bytes). Returns the hook's reply, or None to
-    let the call through without a word."""
-    try:
-        payload = json.loads(raw.decode("utf-8", "surrogatepass"))
-    except ValueError:
-        raise Broken("the payload is not JSON")
-    tool, session, cwd, ours, text = call(payload)
-    if ours is None:
-        return None
-    rules, problems = load_rules()
-    if tool in FILE_TOOLS:
-        hits = [(GUARD_FILES, "guard-files")] if is_own_file(text, cwd) else []
-    else:
-        hits = judge(text, rules)
-    said = {"tool": tool, "session": session, "sha256": state.sha(text)}
-    notes, refusals = [], []
-    for problem in problems:
-        state.log("broken", detail=problem, **said)
+def refused(hits, problem=None):
+    """The bare refusal of `hits`, made from nothing but what is in hand."""
+    reply = Reply()
     for rule, shape in hits:
+        if rule["action"] == "deny":
+            reply.refuse(rule, shape, "its own files did not answer")
+    reply.problem(problem)
+    return reply.json()
+
+
+def settle(call, hits, say):
+    """Everything that needs a file: approvals, the log, the question, and the
+    instance's own rules. Each answer is said as soon as it is known, and the last
+    one said counts, so what stalls or fails later takes nothing back."""
+    reply, text = Reply(), call.text
+    said = {"tool": call.tool, "session": call.session, "sha256": state.sha(text)}
+
+    def act(rule, shape):
         about = dict(said, rule=rule["id"], shape=shape)
         if rule["action"] == "observe":
-            problems += filter(None, [state.log("observed", **about)])
-            continue
+            return reply.problem(state.log("observed", **about))
         if rule.get("ask", True):
-            event, faults = approval(rule["id"], text, session)
+            event, faults = approval(rule["id"], text, call.session)
             for fault in faults:
-                if fault not in problems:
+                if fault not in reply.problems:
                     state.log("broken", detail=fault, **said)
-                    problems.append(fault)
+                    reply.problem(fault)
             if event:
-                problems += filter(None, [state.log(event, **about)])
-                notes.append("Session guard: let through `%s` on the principal's %s approval."
-                             % (rule["id"], "standing" if event == "allowed-standing" else "typed"))
-                continue
-        problems += filter(None, [state.log("blocked", **about)])
+                reply.problem(state.log(event, **about))
+                reply.notes.append(
+                    "Session guard: let through `%s` on the principal's %s approval."
+                    % (rule["id"], "standing" if event == "allowed-standing" else "typed"))
+                return None
+        reply.problem(state.log("blocked", **about))
         why = None
         if rule.get("ask", True):
             try:
-                why = state.ask(rule["id"], SHAPES.get(shape, shape), text, session, cwd)
+                why = state.ask(rule["id"], SHAPES.get(shape, shape), text, call.session, call.cwd)
             except Exception as e:
                 why = "the dialog could not be started: %s" % type(e).__name__
-                problems.append("the approval dialog could not be started (%s)" % type(e).__name__)
+                reply.problem("the approval dialog could not be started (%s)" % type(e).__name__)
             state.log("not-asked" if why else "asked", detail=why, **about)
-        refusals.append(told(rule, shape, why))
-        notes.append("Session guard BLOCKED a command: %s (rule `%s`). It did not run."
-                     % (SHAPES.get(shape, shape), rule["id"]))
-    reply = {}
-    if refusals:
-        reply["hookSpecificOutput"] = {
-            "hookEventName": "PreToolUse", "permissionDecision": "deny",
-            "permissionDecisionReason": "\n\n".join(refusals)}
-    if problems:
-        text = "Session guard is PARTLY BROKEN: %s." % "; ".join(problems)
-        state.notice(";".join(problems), text)
-        notes.append(text)
-        if not refusals:
-            reply["hookSpecificOutput"] = {
-                "hookEventName": "PreToolUse",
-                "additionalContext": text + " Tell the principal in your reply and at your close."}
-    if notes:
-        reply["systemMessage"] = "\n".join(notes)
+        return reply.refuse(rule, shape, why)
+
+    for hit in hits:
+        act(*hit)
+    if hits:
+        say(reply.json())
+    rules, faults = load_rules()
+    for fault in faults:
+        state.log("broken", detail=fault, **said)
+        reply.problem(fault)
+    more = []
+    try:
+        if call.tool in SHELL_TOOLS:
+            judge(text, rules[len(HOUSE_RULES):], more)
+        elif not hits and is_own_file(text, call.cwd):
+            more.append((GUARD_FILES, "guard-files"))
+    except Unread:
+        pass                        # the house's rules met the same text and said so
+    except Exception as e:
+        reply.problem("a rule could not be judged (%s)" % type(e).__name__)
+    if any(rule["action"] == "deny" for rule, _ in more):
+        say(refused(hits + more))
+    for hit in more:
+        act(*hit)
+    say(reply.json())
+    if reply.problems:
+        state.notice(";".join(reply.problems), reply.broken())
+
+
+@contextlib.contextmanager
+def limit(seconds):
+    """Raise Late after `seconds`, and once more a second later: the first ends the
+    reading, and what had been read by then is still judged."""
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+    times = []
+
+    def late(_signal, _frame):
+        times.append(1)
+        if len(times) > 1:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        raise Late("it took longer than %d seconds" % seconds)
+    handler = signal.signal(signal.SIGALRM, late)
+    signal.setitimer(signal.ITIMER_REAL, seconds, 1)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, handler)
+
+
+def pre(raw, apart=state.aside):
+    """Judge one PreToolUse payload (bytes). Returns the hook's reply, or None to
+    let the call through without a word.
+
+    The house's rules come first and open no file. From the moment one has fired
+    this process holds the refusal and touches nothing that could stall: the files
+    are left to `apart`, and only an approval read there takes the refusal back."""
+    began, call, hits, trouble = time.monotonic(), None, [], None
+    try:
+        with limit(SECONDS):
+            call = Call(raw)
+            if call.ours:
+                call.house(hits)
+    except Exception as e:
+        if not hits and not isinstance(e, Unread):
+            raise
+        trouble = e
+    if not call.ours:
+        return None
+    try:
+        reply, fault = apart(lambda say: settle(call, hits, say),
+                             max(1, min(FILES, TOTAL - (time.monotonic() - began))))
+    except Exception as e:
+        reply, fault = None, "failed (%s)" % type(e).__name__
+    if fault:
+        fault = "the part that reads its files %s, so the log and the instance's own rules may " \
+                "have missed this" % fault
+    if reply is None:
+        reply = refused(hits, fault)
+    elif fault:
+        reply["systemMessage"] = "\n".join(filter(None, [
+            reply.get("systemMessage"), "Session guard is PARTLY BROKEN: %s." % fault]))
+    if trouble and "permissionDecision" not in reply.get("hookSpecificOutput", {}):
+        raise trouble
     return reply or None
 
 
@@ -494,9 +634,9 @@ def self_test():
     for blocked, tool, text in CANNED:
         field = FILE_TOOLS.get(tool, "command")
         try:
-            call({"tool_name": tool, "tool_input": {field: text}})
-            got = bool(is_own_file(text, "/") if tool in FILE_TOOLS
-                       else judge(text, HOUSE_RULES))
+            hits = []
+            Call(json.dumps({"tool_name": tool, "tool_input": {field: text}}).encode()).house(hits)
+            got = bool(hits)
         except Exception as e:
             got = type(e).__name__
         if got is not blocked:

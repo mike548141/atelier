@@ -3209,7 +3209,8 @@ calls that write to its own files.
 | A rule fires | The call is blocked. The session reads what was blocked, why, the safe route, and not to work around it. The principal sees a line in the session and is asked in a dialog |
 | The principal types `I agree` (any case) | That exact command goes through once, in that session, within 30 minutes |
 | Anything else: a click, a bare Return, a cancel, no answer | It stays blocked. The session was never held up waiting |
-| The guard itself breaks | The call goes through, with a loud warning, a notice on the principal's screen and a `broken` log line. The principal ruled this over blocking |
+| The guard itself breaks before a rule has fired | The call goes through, with a loud warning, a notice on the principal's screen and a `broken` log line. The principal ruled this over blocking |
+| Anything fails or stalls after a rule has fired | It stays blocked, and the refusal says what failed |
 
 Four files, so the usual call loads only the first: `sessionguard.py` (the hook, and
 a quick look that lets through any payload with no rule's word in it),
@@ -3288,13 +3289,16 @@ the end of that day:
 
    ```json
    "PreToolUse": [{"matcher": "Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit", "hooks": [
-       {"type": "command", "timeout": 10,
+       {"type": "command", "timeout": 30,
         "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py pre"}]}],
    "SessionStart": [{"matcher": "startup|resume", "hooks": [
        {"type": "command", "timeout": 10,
         "command": "/usr/local/bin/python3.14 -I <atelier>/tools/sessionguard.py session-start"}]}]
    ```
 
+   Keep the 30 seconds. The guard answers within 8 of its own whatever its files do,
+   but a hook the harness cancels at its limit is silent: the call runs, with no
+   warning and no log line. The rest is room for a busy machine to start Python.
    Leave `onFailure` unset: `"block"` would make a broken guard stop every call,
    which the principal ruled against. The interpreter is a choice: `/usr/bin/python3`
    works and costs about twice as much a call on a Mac. If the interpreter named is

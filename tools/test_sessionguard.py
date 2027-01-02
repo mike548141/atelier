@@ -12,6 +12,7 @@ name, host and path is fictional."""
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -127,13 +128,14 @@ class Home(unittest.TestCase):
                            "hook_event_name": "PreToolUse", "tool_input": {field: text}}).encode()
 
     def call(self, text, **kw):
-        return guardengine.pre(self.payload(text, **kw))
+        return guardengine.pre(self.payload(text, **kw), guardstate.here)
 
     def decision(self, reply):
         return ((reply or {}).get("hookSpecificOutput") or {}).get("permissionDecision")
 
-    def hook(self, raw, python=sys.executable, script=HOOK):
-        r = subprocess.run([python, "-I", script, "pre"], input=raw, capture_output=True, timeout=60)
+    def hook(self, raw, python=sys.executable, script=HOOK, timeout=60):
+        r = subprocess.run([python, "-I", script, "pre"], input=raw, capture_output=True,
+                           timeout=timeout)
         self.assertEqual((r.returncode, r.stderr), (0, b""))
         return json.loads(r.stdout) if r.stdout else None
 
@@ -185,7 +187,8 @@ class KillRule(Home):
         text = "pkill x"
         for _ in range(9):
             text = "eval " + guardengine.commandwords.shlex.quote(text)
-        self.assertIn("BROKEN", self.hook(self.payload(text))["systemMessage"])
+        said = self.hook(self.payload(text))["systemMessage"]
+        self.assertIn("BROKEN (a command nested too deep", said)
 
 
 class Refusal(Home):
@@ -220,7 +223,7 @@ class Refusal(Home):
     def test_monitor_is_a_shell_too_but_not_with_a_socket(self):
         self.assertEqual(self.decision(self.call("pkill x", tool="Monitor")), "deny")
         raw = json.dumps({"tool_name": "Monitor", "tool_input": {"ws": {"url": "wss://kill"}}})
-        self.assertIsNone(guardengine.pre(raw.encode()))
+        self.assertIsNone(guardengine.pre(raw.encode(), guardstate.here))
 
     @unittest.skipUnless(os.path.exists("/usr/bin/python3"), "no system python")
     def test_the_system_python_gives_the_same_verdicts(self):
@@ -426,7 +429,7 @@ class Broken(Home):
         with mock.patch.object(guardengine, "SECONDS", 1), \
                 mock.patch.object(guardengine, "judge", side_effect=lambda *_: time.sleep(30)):
             with self.assertRaises(guardengine.Broken):
-                guardengine.in_time(self.payload("pkill x"))
+                self.call("pkill x")
 
     def test_an_error_inside_the_judging_never_quotes_the_command(self):
         with mock.patch.object(guardengine, "judge", side_effect=KeyError("pkill hidden")), \
@@ -462,6 +465,147 @@ class Broken(Home):
             self.assertIn("blocked", [json.loads(line)["event"] for line in f])
 
 
+# The shape that has twice ended every session on a machine; the words are made up.
+INCIDENT = 'pkill -f "some made-up test words" -u someone'
+PYTHONS = sorted({sys.executable} | ({"/usr/bin/python3"} if os.path.exists("/usr/bin/python3")
+                                     else set()))
+
+
+class OnceFired(Home):
+    """Nothing that goes wrong after a rule has fired lets the command run."""
+    WITHIN = 10         # seconds; the README's wiring gives the hook longer
+
+    def stall(self, *names):
+        """A named pipe nobody reads or writes stands in for a file on a disk that
+        waits: opening it neither works nor fails."""
+        for n in names:
+            path = os.path.join(self.home, n)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if os.path.exists(path):
+                os.unlink(path)
+            os.mkfifo(path)
+
+    def denied(self, command=INCIDENT, **kw):
+        reply = self.hook(self.payload(command), timeout=self.WITHIN, **kw)
+        self.assertEqual(self.decision(reply), "deny")
+        self.assertIn("did NOT run", reply["hookSpecificOutput"]["permissionDecisionReason"])
+        return reply["systemMessage"]
+
+    def test_the_incident_itself(self):
+        for python in PYTHONS:
+            with self.subTest(python):
+                self.assertNotIn("BROKEN", self.denied(python=python))
+        self.assertEqual(self.events(), ["blocked", "not-asked"] * len(PYTHONS))
+
+    def test_each_file_that_stalls(self):
+        approval = "approved/" + guardstate.key("kill-by-name", INCIDENT, "s-1")
+        spare = "../" + os.path.basename(guardstate.fallback_log())
+        for names in (["log.jsonl"], ["standing.json"], ["rules.json"], [approval],
+                      ["log.jsonl", spare], ["log.jsonl", spare, "standing.json", "rules.json",
+                                             approval]):
+            self.stall(*names)
+            for python in PYTHONS:
+                with self.subTest(names=names, python=python):
+                    self.assertIn("BROKEN", self.denied(python=python))
+            for n in names:
+                os.unlink(os.path.join(self.home, n))
+
+    def test_a_stalled_log_goes_to_the_spare_one(self):
+        self.stall("log.jsonl")
+        self.denied()
+        with open(guardstate.fallback_log()) as f:
+            self.assertEqual([json.loads(line)["event"] for line in f], ["blocked", "not-asked"])
+
+    def test_a_wait_no_signal_can_end(self):
+        """What a real disk does: whoever asked is held, alarm or no alarm."""
+        import signal
+
+        def held(*_a, **_k):
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM, signal.SIGTERM})
+            time.sleep(30)
+        for what in ("log", "standing", "take", "ask"):
+            with self.subTest(what), mock.patch.object(guardstate, what, held), \
+                    mock.patch.object(guardengine, "FILES", 1):
+                began = time.monotonic()
+                reply = guardengine.pre(self.payload(INCIDENT))
+                self.assertLess(time.monotonic() - began, 5)
+                self.assertEqual(self.decision(reply), "deny")
+                self.assertIn("did not answer in time", reply["systemMessage"])
+
+    def test_errors_of_every_kind(self):
+        for where, what in ((guardengine, "settle"), (guardengine, "load_rules"),
+                            (guardengine, "approval"), (guardstate, "log"), (guardstate, "ask"),
+                            (guardstate, "standing"), (guardstate, "sha"), (os, "fork"),
+                            (os, "pipe")):
+            for error in (OSError, MemoryError, RecursionError, KeyError):
+                if where is os and error is not OSError:
+                    continue
+                with self.subTest(what=what, error=error), \
+                        mock.patch.object(where, what, side_effect=error("hidden")):
+                    reply = guardengine.pre(self.payload(INCIDENT))
+                    self.assertEqual(self.decision(reply), "deny")
+                    self.assertNotIn("hidden", json.dumps(reply))
+
+    def test_trouble_in_the_judging_after_the_rule_fired(self):
+        def late(*_):
+            time.sleep(30)
+        for then in (KeyError("x"), late):
+            later = dict(guardengine.HOUSE_RULES[1], id="later", match=mock.Mock(side_effect=then))
+            with self.subTest(then), mock.patch.object(guardengine, "SECONDS", 1), \
+                    mock.patch.object(guardengine, "HOUSE_RULES",
+                                      guardengine.HOUSE_RULES + [later]):
+                self.assertEqual(self.decision(self.call(INCIDENT)), "deny")
+
+    def test_what_was_read_before_the_trouble_counts(self):
+        real = guardengine.commandwords.Walk.text
+        for trouble in (lambda: time.sleep(30), lambda: {}["x"]):
+            def text(walk, cmd, *a):
+                for c in real(walk, cmd, *a):
+                    yield c
+                trouble()
+            with mock.patch.object(guardengine.commandwords.Walk, "text", text), \
+                    mock.patch.object(guardengine, "SECONDS", 1):
+                self.assertEqual(self.decision(self.call(INCIDENT)), "deny")
+                with self.assertRaises(guardengine.Broken):
+                    self.call("kill 4242")
+
+    def test_a_stalled_rule_file_and_an_ordinary_command(self):
+        self.stall("rules.json")
+        began = time.monotonic()
+        reply = self.hook(self.payload("git status"), timeout=self.WITHIN)
+        self.assertLess(time.monotonic() - began, self.WITHIN)
+        self.assertIsNone(self.decision(reply))
+        self.assertIn("rules.json", reply["systemMessage"])
+
+    def test_a_stalled_log_and_a_broken_payload(self):
+        self.stall("log.jsonl", "../" + os.path.basename(guardstate.fallback_log()))
+        self.assertIn("BROKEN", self.hook(b"{}", timeout=self.WITHIN)["systemMessage"])
+
+    def test_the_second_process_is_ended_with_the_wait(self):
+        r, w = os.pipe()
+
+        def work(_say):
+            os.write(w, b"%d" % os.getpid())
+            time.sleep(30)
+        self.assertEqual(guardstate.aside(work, 0.5), (None, "did not answer in time"))
+        pid = int(os.read(r, 20))
+        os.close(r)
+        os.close(w)
+        try:
+            self.assertTrue(os.WIFSIGNALED(os.waitpid(pid, 0)[1]))
+        except ChildProcessError:
+            pass                        # aside() had already collected it
+
+    def test_the_wiring_leaves_the_guard_its_time(self):
+        with open(os.path.join(HERE, "README.md"), encoding="utf-8") as f:
+            given = [int(n) for n in re.findall(
+                r'"timeout": (\d+),\s+"command": "[^"]*sessionguard\.py pre"', f.read())]
+        self.assertEqual(len(given), 1)
+        self.assertGreaterEqual(given[0], guardengine.TOTAL + 10)
+        self.assertLess(guardengine.TOTAL, self.WITHIN)
+        self.assertLess(guardengine.SECONDS, guardengine.TOTAL)
+
+
 class InstanceRules(Home):
     RULES = {"rules": [
         {"id": "example-delete", "action": "deny", "programs": ["examplecloud"],
@@ -482,6 +626,13 @@ class InstanceRules(Home):
             with self.subTest(text):
                 self.assertEqual(self.decision(self.hook(self.payload(text))), want)
         self.assertIn("observed", self.events())
+
+    def test_a_refusal_by_one_stands_as_the_houses_does(self):
+        self.put("rules.json", self.RULES)
+        with mock.patch.object(guardstate, "log", lambda *_a, **_k: time.sleep(30)), \
+                mock.patch.object(guardengine, "FILES", 1):
+            reply = guardengine.pre(self.payload("examplefs destroy x"))
+        self.assertEqual(self.decision(reply), "deny")
 
 
 class Burst(Home):

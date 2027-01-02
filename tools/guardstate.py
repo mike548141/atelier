@@ -62,6 +62,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import signal
 import sys
 import time
 
@@ -73,6 +74,103 @@ NOTICE_MINUTES = 60         # one breakage notice of a kind in this long
 QUESTIONS = 3
 SHOWN_CHARS = 1200
 FIELDS = ("rule", "command", "expires", "words")
+STEP = 1                    # the longest one file is waited for, in seconds
+
+
+# --- files that may not answer ------------------------------------------------
+
+_stalled = set()
+
+
+def promptly(name, work):
+    """work(), or TimeoutError (an OSError) when it takes longer than STEP: a file
+    that waits is a file that cannot be used. One that has stalled is not tried
+    again, so many lines for one dead log cost one wait."""
+    if name in _stalled:
+        raise TimeoutError
+    if not hasattr(signal, "SIGALRM"):
+        return work()
+
+    def late(_signal, _frame):
+        _stalled.add(name)
+        raise TimeoutError
+    began = time.monotonic()
+    handler = signal.signal(signal.SIGALRM, late)
+    outer = signal.setitimer(signal.ITIMER_REAL, STEP)[0]
+    try:
+        return work()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, handler)
+        if outer:
+            signal.setitimer(signal.ITIMER_REAL, max(0.01, outer - (time.monotonic() - began)))
+
+
+def here(work, _seconds):
+    """aside(), in this process and with no limit."""
+    said, fault = [None], None
+    try:
+        work(said.append)
+    except Exception as e:
+        fault = "failed (%s)" % type(e).__name__
+    return said[-1], fault
+
+
+def aside(work, seconds):
+    """Run `work(say)` in a process of its own for at most `seconds`. Returns (the
+    last thing it said, None or a phrase for why it did not finish).
+
+    A process and not only a timer: a disk that waits can hold whoever asked it
+    until it answers, signals and all. So the process that owes the harness a
+    reply in time is never the one that asks."""
+    if not hasattr(os, "fork"):
+        return here(work, seconds)
+    try:
+        r, w = os.pipe()
+        pid = os.fork()
+    except OSError as e:
+        return None, "could not be started (%s)" % type(e).__name__
+    if not pid:
+        try:
+            def say(what, kind="said"):
+                line = json.dumps([kind, what]).encode() + b"\n"
+                while line:
+                    line = line[os.write(w, line):]
+            os.close(r)
+            # The harness waits for everyone who holds the hook's output.
+            null = os.open(os.devnull, os.O_RDWR)
+            for fd in range(3):
+                os.dup2(null, fd)
+            # If the parent is gone and cannot end this, it ends itself.
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.setitimer(signal.ITIMER_REAL, seconds + 1)
+            said, fault = here(lambda _say: work(say), seconds)
+            say(fault, "end")
+        finally:
+            os._exit(0)
+    import select
+    os.close(w)
+    data, until, fault = b"", time.monotonic() + seconds, None
+    while True:
+        left = until - time.monotonic()
+        if left <= 0 or not select.select([r], [], [], left)[0]:
+            fault = "did not answer in time"
+            break
+        got = os.read(r, 65536)
+        if not got:
+            break
+        data += got
+    os.close(r)
+    lines = [json.loads(line) for line in data.split(b"\n")[:-1]]
+    if not fault:
+        fault = lines.pop()[1] if lines and lines[-1][0] == "end" else "stopped half way"
+    try:
+        if fault:
+            os.kill(pid, signal.SIGKILL)    # by the number fork() gave
+        os.waitpid(pid, os.WNOHANG)
+    except OSError:
+        pass
+    return (lines[-1][1] if lines else None), fault
 
 
 # --- the folder and the log -------------------------------------------------
@@ -117,15 +215,22 @@ def log(event, **fields):
     record.update((k, v) for k, v in fields.items() if v)
     line = (json.dumps(record) + "\n").encode()
     try:
-        _append(os.path.join(folder(), "log.jsonl"), line)
+        promptly("log", lambda: _append(os.path.join(folder(), "log.jsonl"), line))
         return None
     except OSError as e:
         why = "the log folder cannot be written (%s)" % type(e).__name__
     try:
-        _append(fallback_log(), line)
+        promptly("fallback log", lambda: _append(fallback_log(), line))
         return why + "; logged to %s" % fallback_log()
     except OSError:
         return why + ", nor can %s: this was NOT logged" % fallback_log()
+
+
+def read_json(path):
+    def read():
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return promptly(path, read)
 
 
 # --- approvals --------------------------------------------------------------
@@ -150,6 +255,10 @@ def grant(rule, command, session):
 
 
 def take(rule, command, session):
+    return promptly("approvals", lambda: _take(rule, command, session))
+
+
+def _take(rule, command, session):
     """Use up the one-time approval for this exact call; True if there was one.
     The unlink decides: of two calls landing together, one gets it."""
     path = os.path.join(home(), "approved", key(rule, command, session))
@@ -180,8 +289,7 @@ def standing():
     cannot be read, approves nothing and is a problem to be said out loud."""
     path = os.path.join(home(), "standing.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            entries = json.load(f)
+        entries = read_json(path)
     except FileNotFoundError:
         return [], []
     except (OSError, ValueError) as e:
@@ -223,6 +331,10 @@ def _fresh(path, minutes):
 
 
 def _mark(name, minutes):
+    return promptly("pending", lambda: _claim(name, minutes))
+
+
+def _claim(name, minutes):
     """Claim pending/<name>; False if it is already claimed and still fresh."""
     path = os.path.join(folder("pending"), name)
     if os.path.exists(path) and not _fresh(path, minutes):
@@ -261,11 +373,14 @@ def ask(rule, title, command, session, cwd):
     if len(command) > SHOWN_CHARS:
         return "the command is too long to show whole"
     name = key(rule, command, session)
-    pending = folder("pending")
-    if _fresh(os.path.join(pending, name), ASK_MINUTES):
+
+    def open_now():
+        pending = folder("pending")
+        return [n for n in os.listdir(pending) if not n.startswith("notice-")
+                and _fresh(os.path.join(pending, n), ASK_MINUTES)]
+    waiting = promptly("pending", open_now)
+    if name in waiting:
         return None             # this very question is on screen
-    waiting = [n for n in os.listdir(pending) if not n.startswith("notice-")
-               and _fresh(os.path.join(pending, n), ASK_MINUTES)]
     if len(waiting) >= QUESTIONS:
         return "%d questions are already waiting" % len(waiting)
     if _mark(name, ASK_MINUTES):

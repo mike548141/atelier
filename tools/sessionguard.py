@@ -35,7 +35,10 @@ IF THE GUARD ITSELF BREAKS the call goes through, unchecked, and it says so
 loudly: a warning in the session, a notice on the principal's screen, and a
 `broken` line in the log, so that it shows at the session's close. That is the
 principal's ruling (*"Let through, warn loudly"*). Once a rule HAS fired, though,
-trouble with the log, an approval or the dialog never lets the command run.
+nothing that goes wrong afterwards lets the command run: not the log, an approval,
+the dialog, an error or the clock. The house's rules are judged before any of the
+guard's files is opened, and those files are then left to a second process, so a
+disk that stalls cannot hold the refusal back (`guardengine.pre`).
 
 LIMITS, honestly. It reads command text, so it is a seatbelt and not a wall. It
 does not see a kill inside a script file, a program (`python3 -c
@@ -89,12 +92,23 @@ def passes(raw):
     if not os.path.lexists(rules):
         return True
     import json
+    import signal
+
+    def late(_signal, _frame):
+        raise TimeoutError
+    clock = getattr(signal, "setitimer", None)
     try:
+        if clock:
+            signal.signal(signal.SIGALRM, late)
+            clock(signal.ITIMER_REAL, 1)
         with open(rules, "rb") as f:
             return not any(p.lower().encode() in text
                            for r in json.load(f)["rules"] for p in r["programs"])
     except Exception:
-        return False            # the engine says what is wrong with it
+        return False            # the engine says what is wrong with it, or that it stalls
+    finally:
+        if clock:
+            clock(signal.ITIMER_REAL, 0)
 
 
 def broken(error, raw):
@@ -105,18 +119,22 @@ def broken(error, raw):
     while at is not None and at.tb_next is not None:
         at = at.tb_next
     # Never the message of an unexpected error: it may quote the command.
-    what = str(error) if type(error).__name__ == "Broken" else "%s at %s:%s" % (
+    ours = any(c.__name__ == "Broken" for c in type(error).__mro__)
+    what = str(error) if ours else "%s at %s:%s" % (
         type(error).__name__, os.path.basename(at.tb_frame.f_code.co_filename) if at else "?",
         at.tb_lineno if at else "?")
     text = ("Session guard is BROKEN (%s). This call was NOT checked and went ahead, and no "
             "safety rule holds until it is fixed." % what)
+
+    def record(say):
+        say(guardstate.log("broken", detail=what,
+                           session=session.group(1).decode() if session else "unknown"))
+        guardstate.notice(what, text)
     try:
         import guardstate
-        trouble = guardstate.log("broken", detail=what,
-                                 session=session.group(1).decode() if session else "unknown")
-        if trouble:
-            text += " Also: %s." % trouble
-        guardstate.notice(what, text)
+        trouble, fault = guardstate.aside(record, 2)
+        if trouble or fault:
+            text += " Also: %s." % (trouble or "the part that writes the log " + fault)
     except Exception:
         text += " It could not be logged either."
     return {"systemMessage": text, "hookSpecificOutput": {
@@ -133,7 +151,7 @@ def pre():
             return 0
         sys.path.insert(0, HERE)        # `-I` leaves it out
         import guardengine
-        reply = guardengine.in_time(raw)
+        reply = guardengine.pre(raw)
     except Exception as e:
         reply = broken(e, raw)
     if reply:
