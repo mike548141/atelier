@@ -75,6 +75,15 @@ class Late(Broken):
     """The clock ran out."""
 
 
+def called(c):
+    """The name of the program `c` runs, in lower case: macOS runs `PKILL` as
+    `pkill`. `$(which pkill)` is read as the program it names."""
+    for m in c.made_by(c.words[0]) if c.words else ():
+        if m.name in ("which", "command", "type", "whence", "echo", "printf") and m.words[1:]:
+            return os.path.basename(m.words[-1]).lower()
+    return c.name.lower()
+
+
 # --- killing processes by name ------------------------------------------------
 
 BY_NAME = {"pkill", "killall"}
@@ -84,24 +93,110 @@ ONLY_TELLS = {"--help", "--version", "-l", "-V"}
 # `kill` is a kill by pattern, however many filters stand between.
 LISTERS = {"pgrep", "pidof", "ps", "lsof", "fuser", "top", "launchctl", "ss", "netstat"}
 GROUP = re.compile(r"-(?:\d|\$|\x00)")
+# A variable, or ("@" for them all) a positional one.
+NAMES = re.compile(r"\$\{([A-Za-z_]\w*)|\$([A-Za-z_]\w*)|\$\{?([@*0-9])")
+# The options of `ps` that say how to show the processes picked, not which.
+PS_SHOWS = set("fljwcmrMSyFH")
+PS_LONG = {"--pid", "--ppid", "--format", "--sort", "--cols", "--width"}
 
 
-def lists_by_pattern(cmds):
-    """Whether these commands pick processes by what they look like. Two ask about
-    a process already known, so do not: `ps -p PID`, and `pgrep -P PID` with no
-    pattern after it, which lists that process's children."""
-    def known(c):
+def names_in(word):
+    return {a or b or "@" for a, b, _ in NAMES.findall(word)}
+
+
+class Searched:
+    """What one command line has taken from a search of the process table, and
+    where it put it: in which variables and which files."""
+
+    def __init__(self):
+        self.names, self.files, self.marks = set(), set(), {"{}"}
+
+    def word(self, c, word):
+        """Whether `word`, standing in command `c`, holds the result of a search."""
+        return bool(names_in(word) & self.names) or self.output(c.made_by(word))
+
+    def output(self, cmds):
+        """Whether what these commands print comes from a search."""
+        return any((called(c) in LISTERS and not self.known(c))
+                   or (c.name in ("echo", "printf") and any(self.word(c, w) for w in c.words[1:]))
+                   or any(c.expand(w) in self.files for w in c.words[1:])
+                   or self.redirected(c) for c in cmds)
+
+    def redirected(self, c):
+        return any(op.startswith("<") and (self.word(c, t) or c.expand(t) in self.files)
+                   for op, t in c.redirs)
+
+    def fed(self, c):
+        """Whether what `c` reads on its stdin comes from a search."""
+        return self.output(c.feeds) or self.redirected(c)
+
+    def known(self, c):
+        """Two questions about a process already known are not a search: `ps -p PID`,
+        and `pgrep -P PID` with no pattern, which lists that process's children."""
         args = c.words[1:]
-        if c.name == "pgrep":
-            return len(args) == 2 and args[0] == "-P"
-        return c.name == "ps" and any(
-            a in ("--pid", "--ppid") or re.match(r"-[a-z]*p(?:\d|\$|$)", a) for a in args)
-    return any(c.name in LISTERS and not known(c) for c in cmds)
+        if called(c) == "pgrep":
+            return len(args) == 2 and args[0] == "-P" and self.own(c, args[1])
+        picked, i = False, 0
+        while called(c) == "ps" and i < len(args):
+            a, i = args[i], i + 1
+            if a.startswith("--"):
+                name, joined, value = a.partition("=")
+                if name not in PS_LONG:
+                    return False
+                if not joined:
+                    value, i = "".join(args[i:i + 1]), i + 1
+                if name == "--ppid" and not self.own(c, value):
+                    return False
+                picked = picked or name in ("--pid", "--ppid")
+            elif a.startswith("-"):
+                for k, letter in enumerate(a[1:], 2):
+                    if letter in "poO":
+                        picked = picked or letter == "p"
+                        i += not a[k:]          # its value is the next word
+                        break
+                    if letter not in PS_SHOWS:
+                        return False            # -A, -e, -a, -x, -u: a list of many
+            elif a[:1].isdigit() or a[:1] in "$\x00":
+                picked = True                   # `ps 4242`
+            else:
+                return False                    # `ps aux -p 1`
+        return picked
+
+    def own(self, c, parents):
+        """Whether a parent named to `pgrep -P` can be one the session started. PID
+        1 and this shell's own parent are parents of everyone's work."""
+        return all(int(p) > 1 if p.isdigit() else "PPID" not in names_in(p)
+                   and not self.word(c, p) for p in c.expand(parents).split(","))
+
+    def take_in(self, c, later):
+        """Note what `c` puts where. `later` are the commands after it."""
+        for name, value in c.sets:
+            self.put(name, self.word(c, value))
+        args = c.words[1:]
+        if c.name == "for" and args[1:2] == ["in"]:
+            if any(self.word(c, w) for w in args[2:]):
+                self.names.add(args[0])
+        elif c.name in ("read", "mapfile", "readarray"):
+            # `while read p; do kill $p; done < <(pgrep x)`: the loop's source comes last.
+            if self.fed(c) or any(d.name == "done" and self.redirected(d) for d in later):
+                self.names.update(w for w in args if not w.startswith("-"))
+        elif c.name == "set" and args:
+            self.put("@", any(self.word(c, w) for w in args))
+        elif c.name in ("xargs", "parallel"):
+            for i, a in enumerate(args):
+                if a[:2] in ("-I", "-J"):
+                    self.marks.add(a[2:] or "".join(args[i + 1:i + 2]) or "{}")
+            # `pgrep x | xargs sh -c 'kill "$@"'`
+            if self.fed(c) and any(os.path.basename(a) in commandwords.SHELLS for a in args):
+                self.names.add("@")
+
+    def put(self, name, searched):
+        (self.names.add if searched else self.names.discard)(name)
 
 
-def kill_shape(c, from_pattern):
-    """What is wrong with one `kill`, or None. `from_pattern` holds the names of
-    the variables this command line filled from the process table."""
+def kill_shape(c, searched, fed):
+    """What is wrong with one `kill`, or None. `fed`: the `xargs` that runs it
+    reads the result of a search."""
     args = [a for a in c.words[1:] if a]
     if args[:1] in (["-l"], ["-L"], ["--list"], ["--table"], ["--help"]):
         return None
@@ -121,48 +216,43 @@ def kill_shape(c, from_pattern):
         # `kill -1`, `kill -1234`, `kill -$PID`: no target left, so the dash
         # word was meant as one. `kill -9` alone is an error and reaches nothing.
         return "kill-group" if signal == "1" or re.match(r"\$|\x00|\d{3,}$", signal) else None
-    if c.stdin and lists_by_pattern(c.feeds):
+    if c.stdin and (fed or searched.output(c.feeds)):
         return "kill-from-pattern"
     for t in targets:
         if re.fullmatch(r"0+", t) or GROUP.match(t):
             return "kill-group"
-        if lists_by_pattern(c.made_by(t)):
-            return "kill-from-pattern"
-        if any((a or b) in from_pattern for a, b in NAMES.findall(t)):
+        # `pgrep x | xargs -I{} sh -c 'kill {}'`: the mark is filled in before the shell runs.
+        if searched.word(c, t) or (any(m in t for m in searched.marks)
+                                   and searched.output(c.feeds)):
             return "kill-from-pattern"
     return None
 
 
-NAMES = re.compile(r"\$\{([A-Za-z_]\w*)|\$([A-Za-z_]\w*)")
-
-
 def kill_by_name(cmds):
     """The first act in `cmds` that picks its victims by name, pattern or group."""
-    from_pattern = set()
-    # `while read p; do kill $p; done < <(pgrep x)`: the loop's source comes last.
-    if any(c.name == "done" and lists_by_pattern(c.made_by(t)) for c in cmds for _, t in c.redirs):
-        from_pattern.update(v for c in cmds if c.name == "read" for v in c.words[1:])
-    for c in cmds:
-        for name, value in c.sets:
-            held = {a or b for a, b in NAMES.findall(value)}
-            if lists_by_pattern(c.made_by(value)) or held & from_pattern:
-                from_pattern.add(name)
-            else:
-                from_pattern.discard(name)
-        if c.name == "for" and c.words[2:3] == ["in"]:
-            if any(lists_by_pattern(c.made_by(w)) or
-                   {a or b for a, b in NAMES.findall(w)} & from_pattern for w in c.words[3:]):
-                from_pattern.add(c.words[1])
-        elif c.name in ("read", "mapfile", "readarray"):
-            fed = c.feeds + [x for _, t in c.redirs for x in c.made_by(t)]
-            if lists_by_pattern(fed):
-                from_pattern.update(w for w in c.words[1:] if not w.startswith("-"))
-        elif c.name in BY_NAME and not (len(c.words) == 2 and c.words[1] in ONLY_TELLS):
-            return c.name
-        elif c.name == "kill":
-            shape = kill_shape(c, from_pattern)
+    searched, fed, into = Searched(), False, []
+    for i, c in enumerate(cmds):
+        name = called(c)
+        if name in BY_NAME and not (len(c.words) == 2 and c.words[1] in ONLY_TELLS):
+            return name
+        if name == "kill":
+            shape = kill_shape(c, searched, fed)
             if shape:
                 return shape
+        searched.take_in(c, cmds[i + 1:] if c.name == "read" else ())
+        # `xargs kill < <(pgrep x)`: the `<` is the wrapper's, and the kill comes after it.
+        if c.name in ("xargs", "parallel"):
+            fed = searched.fed(c) or searched.output([c])
+        elif not c.stdin:
+            fed = False
+        # `pgrep x > f; kill $(cat f)`, and `sudo pgrep x > f`.
+        into += [c.expand(t) for op, t in c.redirs if op in (">", ">>", "&>")]
+        if c.name == "tee":
+            into += [c.expand(w) for w in c.words[1:] if not w.startswith("-")]
+        if not c.opened:
+            if into and searched.output([c] + c.feeds):
+                searched.files.update(into)
+            into = []
     return None
 
 
@@ -171,16 +261,28 @@ SHAPES = {
     "killall": "killall, which picks processes by name",
     "kill-from-pattern": "a kill whose targets come from a search of the process table",
     "kill-group": "a kill of a whole process group, or of everything",
-    "guard-files": "a change to the session guard's own files",
+    "guard-files": "a command that names the session guard's own files and may write to them",
 }
 
 # --- the guard's own files ----------------------------------------------------
 
-WRITERS = {"mv", "ln", "tee", "touch", "rm", "rmdir", "mkdir", "install", "dd", "truncate",
-           "chmod", "chown", "chflags", "cd", "pushd", "ed", "ex", "vi", "vim", "nano", "tar",
-           "unzip", "curl", "wget", "sqlite3", "unlink"}
-COPIERS = {"cp", "rsync", "ditto", "scp"}       # only the last word is written
-CALLS_STATE = re.compile(r"\b(?:import|from)\s+(?:[\w, ]+,\s*)?guardstate\b|import_module\(.guardstate")
+# The rule is this way round because there is always one more program that writes:
+# a command that names the folder is refused unless it is one of these. Nobody can
+# approve it, so a reader missing here costs one reworded read.
+READERS = {"cat", "bat", "grep", "egrep", "fgrep", "zgrep", "rg", "ls", "tail", "head", "wc", "jq",
+           "stat", "less", "more", "diff", "cmp", "file", "echo", "printf", "test", "[", "[[",
+           "basename", "dirname", "realpath", "readlink", "shasum", "sha256sum", "md5", "cksum",
+           "du", "tree", "cut", "tr", "nl", "od", "sort", "find", "sed",
+           # These only move, or only name; what follows them is judged with it.
+           "cd", "pushd", "popd", "for", "export", "local", "declare", "typeset", "readonly"}
+FIND_ACTS = ("-delete", "-exec", "-ok", "-fprint", "-fls")
+COPIERS = {"cp", "rsync", "ditto", "scp"}
+# Their words are also prose: a commit message, a pull request, a prompt.
+TALKERS = {"git", "gh", "claude"}
+# Beside the interpreters, programs whose stdin or arguments are instructions.
+TAKES_CODE = re.compile(r"php|[gmn]?awk|lua|tclsh|patch|ed|ex|sqlite3")
+PRINTS_PATHS = {"ls", "find", "echo", "printf", "realpath", "readlink"}
+MODULE = re.compile(r"(?<!\w)guardstate(?!\w)")
 
 
 def own_files():
@@ -191,33 +293,87 @@ def own_files():
                       r"rules\.json|log\.jsonl)" % (parts[0], parts[1], parts[1]), re.I)
 
 
-def writes_own_files(cmds, walk):
-    pattern = own_files()
+def only_reads(name, args, named):
+    """Whether this use of a program that names the folder leaves it as it was."""
+    def option(pattern):
+        return any(re.match(pattern, a) for a in args)
+    if name == "sort":
+        return not option(r"-[A-Za-z]*o|--output")
+    if name == "find":
+        return not any(a.startswith(FIND_ACTS) for a in args)
+    if name == "sed":           # its script can write too, and stands before the file
+        return not option(r"-[A-Za-z]*i|--in-place") and not named(args[:-1])
+    if name in COPIERS:         # out of the folder, in the one plain form
+        words = [a for a in args if not a.startswith("-")]
+        return len(words) == 2 and not named(words[1:]) and not option(
+            r"-[A-Za-z]*t|--target|--remove")
+    return name in READERS
+
+
+def runs_guardstate(c, args, code):
+    """Whether an interpreter is given the dialog's own module, which would write
+    an approval for whoever calls it. As a file some other script is to read it is
+    only a name."""
+    script = next((a for a in args if not a.startswith("-")), "")
+    return os.path.basename(script) == "guardstate.py" or any(
+        MODULE.search(a) for before, a in zip(args, args[1:])
+        if re.fullmatch(r"-[A-Za-z]*[mce]|--eval|--print", before)) or any(
+        MODULE.search(text) for text in code)
+
+
+def writes_own_files(cmds, walk, cwd=""):
+    """Follows `cd`, so that a bare file name counts once the command is in the
+    folder, and the variables a loop or a substitution fills with its files."""
+    pattern, at, holds = own_files(), cwd, set()
     for c in cmds:
+        name, args = called(c), c.words[1:]
+
+        def prints_it(made):
+            return any(m.name in PRINTS_PATHS and named(m.words[1:]) for m in made)
+
         def named(words):
-            return any(pattern.search(c.expand(w)) for w in words)
-        if any(op.startswith((">", "&>")) and named([t]) for op, t in c.redirs):
+            for w in words:
+                full = c.expand(w)
+                if pattern.search(full) or names_in(full) & holds or prints_it(c.made_by(w)):
+                    return True
+                if at and full and full[0] not in "/~$-" and pattern.search(
+                        os.path.normpath(os.path.join(at, full))):
+                    return True
+            return False
+        for var, value in c.sets:
+            (holds.add if prints_it(c.made_by(value)) else holds.discard)(var)
+        # `>|` reaches here as a word.
+        if named([t for op, t in c.redirs if ">" in op] + [
+                after for op, after in zip(c.words, args) if re.fullmatch(r"[<>&|]*>[<>&|]*", op)]):
             return "guard-files"
-        if c.opened:
-            continue
-        args = c.words[1:]
-        if commandwords.INTERPRETER.fullmatch(c.name):
+        if c.opened and name != "find":
+            continue                    # a wrapper; the command it runs comes next
+        if name in ("cd", "pushd") and args:
+            to = c.expand(args[-1])
+            if to[:1] not in ("-", "$", "\x00"):
+                at = to if to[:1] in ("/", "~") else os.path.normpath(os.path.join(at, to))
+        elif name == "for" and named(args[2:]):
+            holds.add(args[0])
+        elif name == "read" and prints_it(c.feeds):
+            holds.update(args)
+        code = []
+        if commandwords.INTERPRETER.fullmatch(name) or TAKES_CODE.fullmatch(name):
             script = next((a for a in args if not a.startswith("-")), "")
             if os.path.basename(script) == "sessionguard.py":
-                continue        # `--try` and the self-test only read
-            bodies = walk.heredocs(c)
-            # The dialog's own module would write an approval for whoever calls it.
-            if named(args + bodies) or os.path.basename(script) == "guardstate.py" or any(
-                    CALLS_STATE.search(w) for w in args + bodies):
+                continue                # `--try` and the self-test only read
+            code = walk.heredocs(c) + [t for op, t in c.redirs if op == "<<<"] + [
+                " ".join(f.words[1:]) for f in c.feeds if f.name in ("echo", "printf")] + [
+                walk.files.get(c.expand(script), "")]
+            if runs_guardstate(c, args, code):
                 return "guard-files"
-        elif c.name in COPIERS:
-            if named(args[-1:]):
-                return "guard-files"
-        elif c.name in WRITERS or (c.name == "sed" and any(
-                a.startswith(("-i", "--in-place")) for a in args)) or (
-                c.name == "find" and "-delete" in args):
-            if named(args):
-                return "guard-files"
+        if name == "guardstate.py":
+            return "guard-files"
+        if name == "sessionguard.py":
+            continue
+        words = [a for a in args if not (name in TALKERS and re.search(r"\s", a))]
+        if (named(words) or any(pattern.search(text) for text in code)
+                or (c.stdin and prints_it(c.feeds))) and not only_reads(name, args, named):
+            return "guard-files"
     return None
 
 
@@ -236,7 +392,7 @@ GUARD_FILES = {
     "id": "guard-files", "action": "deny", "programs": [], "ask": False,
     "why": "the guard's approvals, rules and log are only worth something if no session can "
            "write them. Standing approvals are the principal's to add, by hand.",
-    "route": "to look at them use `cat` or `grep`. If an approval is needed, tell the principal "
+    "route": "to look at them use `cat`, `grep`, `ls`, `head`, `tail`, `wc` or `jq`. If an approval is needed, tell the principal "
              "which command and why, and let them add it.",
 }
 HOUSE_RULES = [
@@ -308,7 +464,7 @@ def verb_match(rule, cmds):
     """The verb that matched, as a shape, or None."""
     valued = set(rule.get("value_options", ()))
     for c in cmds:
-        if c.name not in rule["programs"]:
+        if called(c) not in [p.lower() for p in rule["programs"]]:
             continue
         words, args, i = [], c.words[1:], 0
         while i < len(args):
@@ -345,22 +501,23 @@ def read(command):
     return cmds, walk, trouble
 
 
-def judge(command, rules, hits=None):
+def judge(command, rules, hits=None, cwd=""):
     """[(rule, shape)] for every rule this shell command matches. Each is put in
     `hits` as it is found, so that a caller whose clock runs out, or who meets an
     error in a later rule, still holds the refusals made before that."""
     hits = [] if hits is None else hits
-    plain = command.translate({ord(c): None for c in "'\"\\"})
-    wanted = [r for r in rules if any(p in plain for p in r["programs"])]
-    own = GUARD_FILES in rules and (
-        os.path.basename(state.home()).lower() in plain.lower() or "guardstate" in plain)
+    plain = command.replace("\\\n", "").translate({ord(c): None for c in "'\"\\"}).lower()
+    wanted = [r for r in rules if any(p.lower() in plain for p in r["programs"])]
+    folder = os.path.basename(state.home()).lower()
+    own = GUARD_FILES in rules and (folder in plain or folder in cwd.lower()
+                                    or "guardstate" in plain)
     if not wanted and not own:
         return hits
     cmds, walk, trouble = read(command)
     tests = [(r, lambda r=r: r["match"](cmds) if "match" in r else verb_match(r, cmds))
              for r in wanted]
     if own:
-        tests.insert(0, (GUARD_FILES, lambda: writes_own_files(cmds, walk)))
+        tests.insert(0, (GUARD_FILES, lambda: writes_own_files(cmds, walk, cwd)))
     for rule, test in tests:
         try:
             shape = test()
@@ -428,7 +585,7 @@ class Call:
     def house(self, hits):
         """Put what the house's rules refuse in `hits`, and open no file to do it."""
         if self.tool in SHELL_TOOLS:
-            judge(self.text, HOUSE_RULES, hits)
+            judge(self.text, HOUSE_RULES, hits, self.cwd)
         elif is_own_file(self.text, self.cwd, os.path.normpath):
             hits.append((GUARD_FILES, "guard-files"))
 
@@ -626,6 +783,13 @@ CANNED = [
     (False, "Bash", "git commit -m 'never pkill -f example'"),
     (False, "Write", "/example/notes.md"),
 ]
+
+
+def unasked():
+    """Said beside the self-test where no question can ever reach the principal."""
+    why = state.closed()
+    return why and ("no question can be put to the principal here (%s), so only a standing "
+                    "approval lets a blocked command run" % why)
 
 
 def self_test():

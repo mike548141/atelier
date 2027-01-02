@@ -9,8 +9,10 @@ FILES, all in the state folder (`home()`, mode 0700; files 0600):
 
   log.jsonl       every interception, approval and breakage (format below)
   standing.json   standing approvals. ONLY the principal edits it, by hand
-  approved/       one-time approvals the dialog wrote, each used up by one call
-  pending/        which questions are on screen now, and which notices were shown
+  approved/       one-time approvals the dialog wrote, each used up by one call,
+                  and a `.used` mark for each that was
+  pending/        which questions are on screen now, which commands were declined
+                  a short while ago, and which notices were shown
   rules.json      an instance's own rules (`guardengine.py` has the format)
 
 LOG FORMAT, for anything that lists a session's interceptions at its close. One
@@ -47,15 +49,22 @@ a macOS dialog with an empty text field: the approval is the words `I agree`
 (any case), and a click, a bare Return, a cancel or no answer all leave it
 blocked. The session is not held up while it waits. Typing it writes a one-time
 approval for that rule, that exact command and that session, good for
-APPROVAL_MINUTES, which the next identical call uses up.
+APPROVAL_MINUTES, which the next identical call uses up. A command the
+principal declined is not asked about again for ASK_MINUTES.
 
 The question is never put where the answer could not be an informed one: a
-command too long to show whole (SHOWN_CHARS) is not asked about, and characters
-that do not print are shown as escapes. At most QUESTIONS are open at once, and
+command too long to show whole (SHOWN_CHARS, SHOWN_LINES) is not asked about, and
+in every field characters that do not print are shown as escapes. At most QUESTIONS are open at once, and
 one per command, so a burst of blocked calls is a few dialogs and a full log.
 
 A state folder named by `$SESSIONGUARD_HOME` is a trial: it logs and reads
-approvals there, and never opens a dialog. Every test runs that way.
+approvals there, and never opens a dialog. Every test runs that way. Set by
+accident where sessions run, it would close the asking, so the session-start check
+says when it is.
+
+An approval binds the rule, the session and the exact command, and not the working
+folder the question shows. That is enough for killing processes; a rule about files
+would have to bind the folder too.
 """
 from __future__ import annotations
 
@@ -73,6 +82,7 @@ APPROVAL_MINUTES = 30
 NOTICE_MINUTES = 60         # one breakage notice of a kind in this long
 QUESTIONS = 3
 SHOWN_CHARS = 1200
+SHOWN_LINES = 30
 FIELDS = ("rule", "command", "expires", "words")
 STEP = 1                    # the longest one file is waited for, in seconds
 
@@ -249,7 +259,11 @@ def _write_new(path, record):
 
 def grant(rule, command, session):
     """Write the one-time approval. Called only by the dialog's process."""
-    _write_new(os.path.join(folder("approved"), key(rule, command, session)),
+    place = folder("approved")
+    for n in os.listdir(place):         # marks of approvals long since used up
+        if n.endswith(".used") and not _fresh(os.path.join(place, n), 2 * APPROVAL_MINUTES):
+            _drop(os.path.join(place, n))
+    _write_new(os.path.join(place, key(rule, command, session)),
                {"rule": rule, "session": session, "sha256": sha(command),
                 "until": time.time() + APPROVAL_MINUTES * 60})
 
@@ -260,17 +274,22 @@ def take(rule, command, session):
 
 def _take(rule, command, session):
     """Use up the one-time approval for this exact call; True if there was one.
-    The unlink decides: of two calls landing together, one gets it."""
+    Of two calls landing together one gets it: the one that creates the mark,
+    which is named for this very approval and outlives it. Not the one that
+    unlinks the file, because macOS tells several at once that they did."""
     path = os.path.join(home(), "approved", key(rule, command, session))
     try:
         with open(path, encoding="utf-8") as f:
-            until = float(json.load(f)["until"])
+            text = f.read()
     except FileNotFoundError:
         return False
+    until = float(json.loads(text)["until"])
     try:
-        os.unlink(path)
-    except FileNotFoundError:
+        os.close(os.open("%s.%s.used" % (path, sha(text)[:16]),
+                         os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except FileExistsError:
         return False
+    _drop(path)
     return time.time() < until
 
 
@@ -370,7 +389,7 @@ def ask(rule, title, command, session, cwd):
     why = closed()
     if why:
         return why
-    if len(command) > SHOWN_CHARS:
+    if len(command) > SHOWN_CHARS or len(command.splitlines()) > SHOWN_LINES:
         return "the command is too long to show whole"
     name = key(rule, command, session)
 
@@ -379,6 +398,9 @@ def ask(rule, title, command, session, cwd):
         return [n for n in os.listdir(pending) if not n.startswith("notice-")
                 and _fresh(os.path.join(pending, n), ASK_MINUTES)]
     waiting = promptly("pending", open_now)
+    if "declined-" + name in waiting:
+        return "the principal declined this very command less than %d minutes ago" % ASK_MINUTES
+    waiting = [n for n in waiting if not n.startswith("declined-")]
     if name in waiting:
         return None             # this very question is on screen
     if len(waiting) >= QUESTIONS:
@@ -399,8 +421,8 @@ def notice(kind, text):
         pass
 
 
-def visible(text):
-    return "".join(c if c.isprintable() or c in "\n\t" else "\\x%02x" % ord(c) for c in text)
+def visible(text, keep="\n\t"):
+    return "".join(c if c.isprintable() or c in keep else "\\x%02x" % ord(c) for c in text)
 
 
 def _literal(text):
@@ -413,8 +435,9 @@ def question(request):
             "Rule: %s (%s)\nSession: %s, in %s\n\nCommand:\n%s\n\n"
             "To let this exact command run once, within %d minutes, type: I agree\n"
             "Anything else, or no answer, leaves it blocked." % (
-                request["rule"], request["title"], request["session"][:8],
-                os.path.basename(request["cwd"].rstrip("/")) or "/",
+                visible(request["rule"], ""), visible(request["title"], ""),
+                visible(request["session"][:8], ""),
+                visible(os.path.basename(request["cwd"].rstrip("/")) or "/", ""),
                 visible(request["command"]), APPROVAL_MINUTES))
 
 
@@ -467,7 +490,10 @@ def answer(request, dialog=None):
     except Exception as e:
         event, said["detail"] = "broken", "the approval dialog failed (%s)" % type(e).__name__
     log(event, **said)
-    _drop(os.path.join(home(), "pending", key(rule, command, session)))
+    name = key(rule, command, session)
+    _drop(os.path.join(home(), "pending", name))
+    if event == "declined":
+        _mark("declined-" + name, ASK_MINUTES)
     return event
 
 

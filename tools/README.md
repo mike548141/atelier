@@ -3015,7 +3015,11 @@ that cannot be parsed is denied. Wiring, in the user-level
 ```
 
 The plugin does not wire it for you: a hook that denies tool calls is the
-adopter's choice to switch on. Tests: `tools/test_modelguard.py`.
+adopter's choice to switch on. The hook is two files, `modelguard.py` and the
+`commandwords.py` beside it that reads a command line (`sessionguard.py` uses it
+too): copy both, or it refuses nothing. Both have to run under Python 3.9, the system
+Python on a Mac, and `tools/test_sessionguard.py` checks that from any Python. Tests:
+`tools/test_modelguard.py`.
 
 ## `floorhook.py` — a child's session says at open whether its floor is current
 
@@ -3195,14 +3199,15 @@ adopter's to install (steps below).
 ⚠️ **Under cold review: do not rely on it yet.** This line goes when the re-check of
 its first review's repairs has run.
 
-Today it holds one family, killing processes by name: `pkill` and `killall` in any
-form; `kill` whose targets come from a search of the process table (`kill $(pgrep
+Today it holds one family, killing processes by name: `pkill` and `killall` whatever
+their options, and in any case; `kill` whose targets come from a search of the process table (`kill $(pgrep
 x)`, `lsof -t … | xargs kill`, `p=$(pgrep x); kill $p`); and `kill -1`, `kill 0` and
 negative targets; the same through `sudo`, `env`, `nice`, `bash -c`, `ssh`, `docker
 exec`, `xargs`, `$( )` and kin. `kill` of PIDs written out, of a variable or pid file
 the session recorded, and of `%jobs` passes, as do `pgrep`, `ps` and `lsof` to list,
-and the words in a commit message or a heredoc that is data. It also refuses tool
-calls that write to its own files.
+and the words in a commit message or a heredoc that is data. It also refuses a tool
+call that may write to its own files: a command that names them passes only if it is
+one of a short list that read (`cat`, `grep`, `ls`, `tail`, `jq` and a few more).
 
 | When | What happens |
 |---|---|
@@ -3224,9 +3229,15 @@ instance's own in `rules.json` in the state folder. The format is in
 **Why a dialog.** The harness's own permission prompt is a click, and the ruling is
 that approval is typed. The guard blocks at once and starts a separate process that
 shows a macOS dialog with an empty text field; its answer is written as a one-time
-approval that the next identical call uses up. A command too long to show whole is
-not asked about. At most three questions are open at once. Off macOS there is no
-dialog, and the standing file is the only approval.
+approval that the next identical call uses up. A command over 1200 characters or 30
+lines is not asked about, nor one the principal declined in the last 15 minutes. At
+most 3 questions are open at once. Off macOS there is no dialog, and the standing
+file is the only approval. `--self-test` says where no question can be put.
+
+**Not built yet: the notice at a session's close.** The principal's ruling asks that
+every refusal shows there. Today the refusal tells the session to say so and the log
+holds a line, but nothing reads the log at the close, so a session that forgets
+leaves no notice.
 
 **The threats, and what it does about each.** Written before the repairs of its first
 review, as the list the code has to answer to. It trusts the payload the harness
@@ -3249,11 +3260,9 @@ hands it, this machine's clock, its own code, and the account it runs as.
 | Other ways to stop programs by name or all at once: `launchctl bootout` and `kill`, quitting an app through `osascript`, `tmux kill-server`, `killall5`, `skill`, `fuser -k`, `systemctl kill`, `pm2 kill` | Not in the rule. Which of them join it is the principal's open question |
 | An adopter on another system | Off macOS there is no dialog, so a standing approval is the only kind. Python 3.9 and later will do |
 
-**What it cannot stop.** It reads command text: a kill inside a script file, a
-program's own code or an alias is not seen. The approval files belong to the same
-user the sessions run as, so a session set on granting itself an approval could have
-a script write one, or take the hook out of the settings. The guard refuses the
-direct ways; the log is what makes the rest visible. It is a seatbelt, not a wall.
+**What it cannot stop** is in the table, in the rows that say *not seen* and *not
+stopped*. It reads command text, and it runs as the same user as the sessions it
+guards. It is a seatbelt, not a wall.
 
 **State folder**, `~/.claude/sessionguard/` (under `$CLAUDE_CONFIG_DIR` where that is
 set): `log.jsonl`, `standing.json`, `rules.json`, `approved/`, `pending/`. The log's
@@ -3263,7 +3272,7 @@ interceptions at its close; it holds a SHA-256 of each command, never the comman
 
 A standing approval is an entry the principal adds to `standing.json` by hand. All
 four fields are required, the command must match to the character, and a date runs to
-the end of that day:
+the end of that day on this machine's clock:
 
 ```json
 [{"rule": "kill-by-name", "command": "killall ExampleApp",
