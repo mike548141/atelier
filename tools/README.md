@@ -1522,6 +1522,14 @@ not, so it runs offline (in CI, check atelier out with full history).
 child asking for its own verdict asked to be told now. `--child .` resolves
 to the child's own name. The fleet report and `--check` are unchanged.
 
+What it does not do, and a child's own verifier did, so a child that retires one
+knows what goes with it: compare with the mainline before a pin bump, hold each
+fill to a pattern (here a fill is free text, shown in the fleet report and not
+judged), search for any other token shaped like a placeholder, and print a line
+diff. `skipped` is in the table because the tool still lists the state; no floor
+stamp can reach it since `stampscan` ignores an allow marker inside one, so a
+verbatim copy that carries a marker reads `identical` and an edited one `drift`.
+
 Discovery walks one level under each search root (default: the estate root when
 one is set, else atelier's parent dir; see below for group folders)
 for git repos whose `CLAUDE.md` carries a pin; atelier itself is excluded. An
@@ -3119,31 +3127,42 @@ The plugin does not wire it for you. Tests: `tools/test_titlehook.py`.
 
 Not a commit gate: a Claude Code `PreToolUse` hook (board `450/010` row 6; first
 built in an estate child repo, homed here). It denies a Bash command whose stage
-runs a printing verb (`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq`
-and kin) and names a secret path, because reading a whole config file for one
-value puts every credential in it into the transcript. It lets through a read
-inside `$( )` (a value fed to a program), output piped into `sha256sum`, `wc` or
-`shasum -a 256` (a bare `shasum` is SHA-1, so it does not count),
-`grep`/`rg` with `-c`/`-l`/`-q`, `sed -i`, `ls`/`stat`, a heredoc body that is
-data (one a shell reads, `bash <<EOF`, is judged as commands), and a stage that
-runs a configured masked reader. It is a pattern match on command
-text: a seatbelt against the reflex `cat`, not a wall
-(`python -c "print(open(...).read())"` passes). A malformed payload or an
-unreadable config never blocks.
+runs a printing verb and names a secret path, because reading a whole config file
+for one value puts every credential in it into the transcript. The verbs are
+`cat`, `head`, `tail`, `less`, `grep`, `sed`, `awk`, `jq` and kin anywhere in a
+stage, by path too (`/bin/cat`), and `sort`, `cut`, `diff`, `tr`, `dd` and kin
+where the stage runs one. The path may be one the shell would make: a glob
+(`.env*`, `~/.aws/*`), braces (`.env{,.local}`) or a default (`${1:-.env}`). A
+glob that names only a kind (`*`, `*.pem`) is judged as its own text.
+
+It lets through a read inside `$( )` (a value fed to a program); a read whose own
+pipeline, or whose group's, ends in `sha256sum`, `wc` or `shasum -a 256` (a bare
+`shasum` is SHA-1, so it does not count; a `| wc` elsewhere in the command, or one
+past a `tee`, excuses nothing); `grep`/`rg` with `-c`/`-l`/`-q`, `sed -i` before
+the file, `cut -d= -f1`, `diff -q`; `ls`/`stat`; the message given to `git` or
+`gh`; a heredoc body that is data; and a stage that runs a configured masked
+reader. A heredoc a shell reads (`bash <<EOF`, `ssh h <<EOF`, `cat <<EOF | sh`,
+`bash -c "$(cat <<EOF`) is judged as commands, and a `<<` that no line ends hides
+nothing. It is a pattern match on command text: a seatbelt against the reflex
+`cat`, not a wall. Not caught, as the docstring lists: a program it does not know
+(`python -c "print(open(...).read())"`, `git diff -- .env`), and a file reached
+without its name (`grep -r KEY .`, `cat *`, `| xargs cat`, a copy made first). A
+malformed payload or an unreadable config never blocks.
 
 A path held in a shell variable is judged on the values the same command gave
 that variable, as if each had been written out (board `320/1130`). So
 `D=/x/a.env; cat "$D"`, `F=a.env; cat /x/$F` and
 `for f in /x/*.env; do cat "$f"; done` are refused, and a loop that only counts,
 lists, copies or names the files is not. Read: plain assignments (with `export`,
-`local` and kin too), `for` lists with a glob taken as its own text, values that
-hold earlier variables, and the trims `${f%x}`, `${f%%x}`, `${f#x}`, `${f##x}`.
-Not read: `while read`, command substitution, `eval`, arrays, `+=`, a function's
-`$1`, and anything past a fixed amount of expanded text. A loop that tests the
-name and skips the secret one is refused all the same: the hook does not follow
-tests.
+`local` and kin too), `for` lists, values that hold earlier variables, and the
+trims `${f%x}`, `${f%%x}`, `${f#x}`, `${f##x}`. A later value replaces an earlier
+one only where it is sure to have run in the same shell; any other, such as one
+inside `{ }` after `||`, in a function or in a comment, is judged beside it. Not
+read: `while read`, command substitution, arrays, `+=`, a function's `$1`, and
+anything past a fixed amount of expanded text. A loop that tests the name and
+skips the secret one is refused all the same: the hook does not follow tests.
 
-A `|`, `;` or `&` inside quotes does not end a stage (board `320/1180`), so
+A `|`, `;` or `&&` inside quotes does not end a stage (board `320/1180`), so
 `grep -E 'A|B' /x/a.env` is refused. The text of `ssh h '...'` and
 `bash -c "..."` is judged as commands of its own. The plain split at every
 separator is judged too, and the command is refused if either refuses. A quote
@@ -3152,7 +3171,7 @@ with no partner, such as an apostrophe in prose, leaves only the plain split.
 Secret paths come from config, never from the script. A small built-in set of
 universally secret shapes (`.env` and `.env.*` but not `.env.example` and kin,
 `*.env`, the four `id_*` private-key names, `*.key`, `privkey*.pem`,
-`*-key.pem`, `.netrc`, `.pgpass`, `.git-credentials`, `.aws/credentials`,
+`*-key.pem`, `*_key.pem`, `.netrc`, `.pgpass`, `.git-credentials`, `.aws/credentials`,
 `/run/secrets/`) is deliberately small: `*.pem` and `credentials.json` are left
 out because each is as often harmless. Then a user-level file
 (`$SECRETGUARD_PATHS`, else `$CLAUDE_CONFIG_DIR/secretguard-paths`, default
@@ -3167,7 +3186,8 @@ forwarding.secret            # no /: the base name
 pointer: Use tools/config-read.py, which masks credentials.
 reader: config-read.py       # a masked reader: a stage running it is exempt
 reader: gamectl.py config show   # ... only with these words after it
-reveal: --reveal             # the reader's raw-value flag: refused into a display or a file
+reveal: --reveal             # the reader's raw-value flag: refused into a display or a file,
+                             # or with no pipe after it
 defaults: off                # drop the built-in set
 ```
 
@@ -3293,14 +3313,19 @@ runs it, but a reader looking for "the hook" finds it first. The legacy
 per-clone install leaves exactly that behind once a clone moves to a tracked
 `.githooks/`. `--status` answers "are my commits being scanned?", which no
 check inside the hook can (if the hook is off, nothing in it runs): the hooks
-directory git runs, whether its `pre-commit` is executable, whether the scanners
-resolve (`ATELIER_TOOLS`, then `hooks.atelierTools`, then in-repo `tools/`, as
-the hook resolves them), a missing `pre-merge-commit` or `commit-msg` (⚠️),
-and any dead hook (a non-floor one is named and fails nothing). It is
+directory git runs, whether its `pre-commit` is executable and runs atelier's
+floor, whether the scanners resolve (`ATELIER_TOOLS`, then `hooks.atelierTools`,
+then in-repo `tools/`, as the hook resolves them) to a `floor.py` that knows
+`--plane`, a `pre-merge-commit` or `commit-msg` that is missing, not executable
+or another tool's (⚠️), and any dead hook (a non-floor one is named and fails
+nothing). It says "commits here are scanned" only of the hook shipped beside it,
+byte for byte. An older or edited copy that calls `floor.py --plane` passes with
+"read from its text"; a hook that calls no floor exits 1, one that reaches it
+through another script included. The last line names the tree it answers for. It is
 worktree-safe: hooks are read from `git rev-parse --git-common-dir`, and when an
 absolute `core.hooksPath` arms another tree's copy it says so and compares this
-tree's copy byte for byte (a difference warns, never fails: commits are still
-scanned). `--warn` turns 1 into 0; `-C DIR` reads another clone; exit 2 outside
+tree's copy byte for byte (a difference warns, never fails: the armed copy is the
+one judged). `--warn` turns 1 into 0; `-C DIR` reads another clone; exit 2 outside
 a git work tree. `/atelier:repo hook` runs `--status` as its proof step.
 
 Not a floor check, by choice. The floor's checks judge tracked content on the
@@ -3320,13 +3345,16 @@ dir, so the primary checkout and every worktree share one stack, and a bare
 *Stashes* row asks for none unexpected). It lists any entry whose committer date
 is before today on the machine's local calendar, flags `autostash` entries, and
 says to look with `git stash show -p` and never to pop, apply or drop another
-session's work. It only reads: `rev-parse` and `stash list`.
+session's work. It only reads: `rev-parse` and `stash list`. The hook names each
+entry by selector, age and sha, and never quotes its subject, which by default
+carries a commit's subject and so, in a cloned repository, someone else's text.
 
 `stashscan.py [--repo DIR] [--now ISO] [-v]` exits 0 (none older than today,
 the count printed), 1 (residue, every entry listed) or 2 (could not check), and
 prints the tree line. `--hook` is the session-open form: one JSON object when
 there is residue, a `no result` line to the model when git fails inside a
-checkout, nothing otherwise; always exit 0. Not on the floor: a CI clone's stack
+checkout or is too slow (its calls share a limit inside the wiring's 10 s),
+nothing otherwise; always exit 0. Not on the floor: a CI clone's stack
 is always empty, and on the commit hook a peer's stash would nag every commit
 for work that is not the committer's. Wiring, user-level:
 
@@ -3352,11 +3380,13 @@ tools=None)` returns one line, two spaces in like the `coverage:` line:
 naming the root the check actually read (passed in by the caller, never derived
 from the cwd), its `branch@sha` or `detached@sha` or `no commits yet`, and
 `worktree`, `REBASE IN PROGRESS`, `not a git checkout` or `⚠ not the git root:
-<top>` where true; with `tools`, `tools in-tree` or the tools checkout and its
-head. It never raises and never changes an exit. `ATELIER_NO_TREE_LINE=1` turns
+<top>` where true, and `git gave no answer` where git was too slow to say; with
+`tools`, `tools in-tree` or the tools checkout and its head. `treeline.line()`
+never raises and never changes an exit. Run by hand with no argument,
+`treeline.py` names the directory the shell is in. `ATELIER_NO_TREE_LINE=1` turns
 it off. The floor prints it after its coverage line (`floor.py`'s `--root`
 defaults to the cwd, so that is where a drifted shell shows); `stashscan.py`
-prints it too. Other scanners do not yet. No Node twin: no instrument is yet a
+and `deadhook.py --status` print it too. Other scanners do not yet. No Node twin: no instrument is yet a
 check whose verdict a wrong tree falsifies. Tests: `tools/test_treeline.py`.
 
 ## `blockscan.py` — a ruling that moves doctrine moves the child block too (advisory, atelier-only)

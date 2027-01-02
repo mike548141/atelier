@@ -401,10 +401,10 @@ session's shell invocations. On Claude Code that is false: a `PreToolUse` hook
 is handed the command text a session gives Bash, before it runs, and two
 atelier tools read it. `tools/modelguard.py` denies a `claude` start that names
 no model (it also reads the Agent tool's `model` field). `tools/secretguard.py`
-denies a command whose printing stage names a secret file. Each judges one
-command for one fixed pattern. Neither looks for a check chained to the act it
-guards, and nothing else does, so this rule still has no forcing function and
-is still counted as the kind `020/220` exists to count.
+denies a command in which a printing program it knows names a secret file. Each
+judges one command for one fixed pattern. Neither looks for a check chained to
+the act it guards, and nothing else does, so this rule still has no forcing
+function and is still counted as the kind `020/220` exists to count.
 
 What is open is whether a warn-only hook should read for `<check> && <act>`, `;`
 and pipes (listed for ranking on `020/460`). The costs are real: it would fire

@@ -9,11 +9,11 @@ Board 450/010 row 8; first built in an estate child repo, homed here. Two jobs:
                                directory while `core.hooksPath` points git
                                somewhere else, so git never runs it.
   tools/deadhook.py --status   "are hooks on?". Says which hooks directory git
-                               runs, whether its pre-commit is there and
-                               executable, whether the hook will find atelier's
-                               scanners, and whether a dead hook is present.
-                               Read-only; exits 1 if commits here would not be
-                               scanned.
+                               runs, whether its pre-commit is there,
+                               executable and one that runs atelier's floor,
+                               whether the hook will find atelier's scanners,
+                               and whether a dead hook is present. Read-only;
+                               exits 1 if commits here would not be scanned.
 
 Why the status mode is separate: a check that runs inside the hook can never
 report that the hook is off. If nothing arms the hook, nothing here runs. So
@@ -31,13 +31,22 @@ are ignored. A non-floor hook left behind (a `post-checkout`, say) is named by
 `--status` and fails nothing: it is dead too, but no reader mistakes it for the
 commit gate.
 
+An executable file named `pre-commit` proves nothing: another tool's hook that
+scans nothing has the same name (160/1620 SG2). So `--status` reads the armed
+file. Byte for byte the copy shipped beside this tool, it says commits here are
+scanned. Otherwise a line of it, not a comment, must call `floor.py --plane`: an
+older or edited copy, and the verdict says that it was read from the text. With
+neither, commits are not shown to be scanned, and it exits 1; a hook that reaches
+the floor through another script reads that way too. The `floor.py` it finds must
+know `--plane` as well, so an empty or stub file is no scanner.
+
 Worktrees: hooks live in the common git directory every worktree shares
 (`git rev-parse --git-common-dir`; in a worktree `.git` is a file), and repo
 config is shared too, so a `core.hooksPath` set to an ABSOLUTE path points
 every tree at one copy of the hook. A worktree that edits `.githooks/pre-commit`
 is then not running its own edit. `--status` says when the armed hook is another
 tree's copy and compares this tree's copy with it byte for byte. A differing
-copy is a warning, not a failure: commits are still scanned (by the armed copy),
+copy is a warning, not a failure: the armed copy is the one that runs and is judged,
 and the difference can as well be this branch behind a hook edit on main as
 this branch editing the hook.
 
@@ -52,11 +61,18 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 FLOOR_HOOKS = ("pre-commit", "pre-merge-commit", "commit-msg")
+# What a line of each hook must call for that plane to run. `pre-merge-commit`
+# only hands over to the `pre-commit` beside it.
+CALLS_FLOOR = re.compile(rb"^(?!\s*#).*\bfloor\.py\b.*--plane\b", re.M)
+CALLS = {"pre-commit": CALLS_FLOOR, "commit-msg": CALLS_FLOOR,
+         "pre-merge-commit": re.compile(rb"^(?!\s*#)\s*(?:exec|sh|\.|[\"'$/]).*\bpre-commit\b|"
+                                        + CALLS_FLOOR.pattern, re.M)}
 CWD = Path.cwd()
 
 
@@ -179,14 +195,45 @@ def worktree_lines(root: Path, hook: Path) -> tuple[list[str], bool]:
 
 def tools_dir(root: Path) -> tuple[str, str]:
     """(dir, where it came from), resolved as atelier's pre-commit hook does:
-    ATELIER_TOOLS, then `git config hooks.atelierTools`, then in-repo tools/."""
+    ATELIER_TOOLS, then `git config hooks.atelierTools`, then in-repo tools/. A
+    relative one is relative to the top of the work tree, where git runs the hook."""
     env = os.environ.get("ATELIER_TOOLS")
     if env:
-        return env, "ATELIER_TOOLS"
+        return str(root / env), "ATELIER_TOOLS"
     cfg = git("config", "--get", "hooks.atelierTools")
     if cfg:
-        return cfg, "hooks.atelierTools"
+        return str(root / cfg), "hooks.atelierTools"
     return str(root / "tools"), "in-repo tools/"
+
+
+def reading(hook: Path) -> str:
+    """"shipped" for the copy this tool ships, "calls" for another that calls
+    atelier's floor by its text, "other" for one that does not, else "off"
+    (git runs no hook that is missing or not executable)."""
+    if not (hook.is_file() and os.access(hook, os.X_OK)):
+        return "off"
+    try:
+        text = hook.read_bytes()
+    except OSError:
+        return "other"
+    shipped = Path(__file__).resolve().parent / f"{hook.name}.sample"
+    if shipped.is_file() and shipped.read_bytes() == text:
+        return "shipped"
+    return "calls" if CALLS[hook.name].search(text) else "other"
+
+
+def tree_line(root: Path) -> None:
+    """The tree this answer is about, which depends on the shell's directory."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:        # `python3 -I` leaves the script dir off
+        sys.path.insert(0, here)
+    try:
+        import treeline
+    except ImportError:     # a copy without it: the verdict is already printed
+        return
+    text = treeline.line(root)
+    if text:
+        print(text)
 
 
 def status(root: Path) -> int:
@@ -195,8 +242,17 @@ def status(root: Path) -> int:
     live = armed_dir(root)
     hook = live / "pre-commit"
     where = f"core.hooksPath = {hp}" if hp else f"core.hooksPath unset (git runs {live})"
-    if hook.is_file() and os.access(hook, os.X_OK):
+    armed = reading(hook)
+    if armed != "off":
         print(f"✅ {where}  ({show(hook, root)} is executable)")
+        if armed == "other":
+            ok = False
+            print(f"❌ that pre-commit does not call atelier's floor (no line of it runs "
+                  f"floor.py --plane), so commits here are NOT shown to be scanned.\n"
+                  f"   Fix: /atelier:repo hook   (ask first if the hook is another tool's)")
+        elif armed == "calls":
+            print("ℹ️  that pre-commit calls atelier's floor, but is not the copy shipped with "
+                  "this tool (older, or edited): only its text was read")
         if hp:
             lines, warned = worktree_lines(root, hook)
             for line in lines:
@@ -209,12 +265,22 @@ def status(root: Path) -> int:
         print("ℹ️  this tree carries a tracked .githooks/ that git is not running; "
               "`git config core.hooksPath .githooks` arms it")
     for name in FLOOR_HOOKS[1:]:
-        if not (live / name).is_file():
+        was = reading(live / name)
+        why = {"other": f"the {name} hook in {live} does not call atelier's floor",
+               "off": (f"the {name} hook in {live} is not executable, so git ignores it"
+                       if (live / name).is_file() else f"no {name} hook in {live}")}.get(was)
+        if why:
             warned = True
-            print(f"⚠️ no {name} hook in {live}: the checks of that plane do not run here")
+            print(f"⚠️ {why}: the checks of that plane do not run here")
     tools, source = tools_dir(root)
-    if (Path(tools) / "floor.py").is_file():
+    floor = Path(tools) / "floor.py"
+    if floor.is_file() and b"--plane" in floor.read_bytes():
         print(f"✅ scanners at {tools}  (from {source}; floor.py found)")
+    elif floor.is_file():
+        ok = False
+        print(f"❌ scanners at {tools}  (from {source}): the floor.py there is not atelier's "
+              f"(it knows no --plane), so nothing is scanned.\n"
+              f"   Fix: git config hooks.atelierTools <path to atelier>/tools")
     else:
         ok = False
         print(f"❌ scanners at {tools}  (from {source}): no floor.py, so the hook would "
@@ -231,10 +297,11 @@ def status(root: Path) -> int:
         print("✅ no dead floor hook beside the live ones")
     if not ok:
         print("NOT all set — see ❌ above")
-    elif warned:
-        print("all set: commits here are scanned (but see ⚠️ above)")
     else:
-        print("all set: commits here are scanned")
+        print(("all set: commits here are scanned" if armed == "shipped" else
+               "all set, read from its text: the armed hook calls atelier's floor")
+              + (" (but see ⚠️ above)" if warned else ""))
+    tree_line(root)
     return 0 if ok else 1
 
 

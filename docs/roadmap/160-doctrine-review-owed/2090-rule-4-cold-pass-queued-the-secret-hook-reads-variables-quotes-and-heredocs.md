@@ -1,4 +1,4 @@
-- [~] 🎯 (claimed 2027-01-02-1641, session 94708ddd, wt: atelier-qr-9470-secretguard) **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
+- [ ] 🎯 **Rule-4 cold pass queued: the hook that stops secret files being printed now reads variables, quoted separators and heredocs (`320/1130`, `320/1180`).**
       `tools/secretguard.py` judges every Bash command a session runs on a
       machine that wires it. Authored 2026-12-13 by queue run 7191800f (Opus 5.5
       orchestrating an Opus 5.5 worker), which queues this and does not take it.
@@ -67,3 +67,17 @@
         (note), the queue pointer carries the bar answers and questions that rule 4 puts
         elsewhere; it is for whoever keeps the handoff rules. *Routing:* the GV1 to GV5 and GV7 to GV10 fixes go to the next build session on
         `tools/secretguard.py`, per the brief's follow-up checklist; GV11 and GV12 owe nothing.
+      - **Repaired 2027-01-02 (Opus 5.6 build worker, queue run 94708ddd),** with `160/1620`'s findings on
+        the same tool; each has a test that fails without it. `GV1`: a later value replaces an earlier
+        one only as a stage of its own, sure to run in the same shell; all eleven rows refuse, and a
+        reused loop name still passes. `GV2`, the code half: no input of the four stalls or crashes
+        it, each is a timed test, and 3,000 random commands must raise nothing. `GV3`: as `SG1`.
+        `GV4`: every row of the table, the joined lines included, and a named script's input is data
+        again. The hook keeps a reading of its own beside `commandwords.py`, and says so and why in
+        its text; the twin line in `commandwords.py` is deferred, that file being held for its review.
+        `GV5`: globs and defaults; a glob that names only a kind (`*`, `*.pem`) is still its own text.
+        `GV7`: all but `${!D}`, `${D%$E}`, a verb in a variable and a `$'..'` escape, which the
+        docstring names. `GV8`: a message given to `git` or `gh` is prose, and the two heredoc rows;
+        `echo "use: D=.env; cat \$D"` is still refused. `GV9`: the missing cases and the surviving
+        mutants that mark behaviour. `GV10`: the docstring and the README rewritten to the code.
+        *Left, the principal's:* `GV6`, and the wiring half of `GV2`.

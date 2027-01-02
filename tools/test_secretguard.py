@@ -6,14 +6,20 @@ stdout. Every path, host, container and tool name here is fictional.
 The ESTATE cases are the original guard's own selftest, carried over with its
 estate paths moved into a repo-level config: the generalisation must block and
 allow exactly what the original did once the same paths are configured."""
+import importlib.util
 import json
 import os
+import random
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "secretguard.py")
+_spec = importlib.util.spec_from_file_location("secretguard", HOOK)
+secretguard = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(secretguard)
 
 ESTATE_CONFIG = """\
 # a fictional service estate's secret paths
@@ -54,6 +60,8 @@ ESTATE = [
     (True, "python3 tools/config-read.py --key k --reveal f.yaml > >(cat)"),
     (True, "tools/gamectl.py config show mc-home /data/x.yml --key k --reveal | cat"),
     (True, "cat /run/secrets/x; python3 tools/config-read.py f"),
+    (True, "grep -n config-read.py /run/secrets/x"),
+    (True, "cat tools/config-read.py /run/secrets/x"),
     (True, "python3 -c 'import os' tools/config-read.py; cat /run/secrets/x"),
     (True, "tools/gamectl.py rcon mc-home cat /server/forwarding.secret"),
     # ... while the legitimate forms still pass
@@ -111,6 +119,13 @@ DEFAULTS = [
     (False, "git commit -F - <<EOF\ndocs: never cat .env\n\ncat .env printed it once\nEOF"),
     (False, "cat > notes.md <<'EOF'\nrun: grep KEY .env\nEOF"),
 ]
+
+# Every built-in shape, one by one (160/1620 SG8).
+SHAPES = [(True, "cat x/" + name) for name in (
+    ".env", ".env.local", "prod.env", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "server.key", "privkey1.pem",
+    "tls-key.pem", "tls_key.pem", ".netrc", ".pgpass", ".git-credentials", ".aws/credentials")] + [
+    (True, "cat /run/secrets/x")] + [
+    (False, "cat x/.env." + name) for name in ("example", "sample", "template", "dist", "defaults")]
 
 # Everyday commands on files that are not secret, a bare `shasum` among them:
 # the hook stands in front of every one a session runs.
@@ -291,6 +306,368 @@ QUOTED = [
 ]
 
 
+# A digest or a count excuses the read its own pipeline holds, and no other (160/1620
+# SG1, 160/2090 GV3). Built-in set alone.
+SINKS = [
+    # an unrelated count or digest excuses nothing
+    (True, "cat .env; ls | wc -l"),
+    (True, "cat .env && echo --- && ls -la | wc -l"),
+    (True, "ls | wc -l; cat .env"),
+    (True, "git status --short | wc -l; head -20 .env"),
+    (True, "ls | wc -l\ncat .env"),
+    (True, "cat .env || ls | wc -l"),
+    (True, "cat .env & ls | wc -l"),
+    (True, "D=.env; ls | wc -l; cat \"$D\""),
+    (True, "D=.env; cat \"$D\"; ls | wc -l"),
+    (True, "D=.env; cat \"$D\" | sha256sum; cat \"$D\""),
+    (True, "for f in *.env; do echo \"== $f\"; cat \"$f\"; done; ls | wc -l"),
+    (True, "cat .env; cat .env | wc -l"),
+    (True, "{ cat .env; }; ls | wc -l"),
+    (True, "if true; then cat .env; fi; ls | wc -l"),
+    (True, "ssh h 'cat .env; ls | wc -l'"),
+    (True, "ssh h 'cat .env; ls'; ls | wc -l"),
+    # one that is text, or a comment, is no sink
+    (True, "echo '| wc'; cat .env"),
+    (True, "cat .env; : '| wc'"),
+    (True, "cat .env # | wc"),
+    (True, "cat .env; bash <<EOF\nls | wc -l\nEOF"),
+    # shown or stored on the way to the sink
+    (True, "cat .env | tee /dev/stderr | wc -l"),
+    (True, "cat .env | tee x"),
+    (True, "cat .env | sort"),
+    (True, "cat .env | sort | uniq -c"),
+    (True, "cat .env | sudo tee /tmp/x | sha256sum"),
+    (True, "cat .env | sort | wc -l | cat; head .env | sort"),
+    (True, "{ cat .env | tee /dev/tty; } | wc -l"),
+    (True, "cat .env >&2 | wc -l"),
+    (True, "cat .env > /tmp/x | wc -l"),
+    (True, "{ cat .env; } >&2 | wc -l"),
+    (True, "awk '{print > \"/dev/stderr\"}' .env | wc -l"),
+    # the read's own pipeline ends in one, at any distance and through any group
+    (False, "cat .env | wc -l"),
+    (False, "cat .env |& wc -l"),
+    (False, "cat .env 2>/dev/null | sha256sum | cut -c1-8"),
+    (False, "cat .env 2>&1 | sha256sum"),
+    (False, "cat .env | tr -d '\\n' | sha256sum"),
+    (False, "grep KEY .env | sort -u | wc -l; ls"),
+    (False, "ls; cat .env | wc -l; ls"),
+    (False, "cat .env |\n  wc -l"),
+    (False, "cat .env \\\n  | wc -l"),
+    (False, "cat .env | # how long\n  wc -l"),
+    (False, "awk '$1 > 0' .env | wc -l"),
+    (False, "{ cat .env; echo x; } | sha256sum"),
+    (False, "(cd /x; cat .env; ls) | sha256sum"),
+    (False, "{ (cat .env; ls); ls; } | wc -l"),
+    (False, "for f in *.env; do cat \"$f\"; done | sha256sum"),
+    (False, "for f in *.env; do cat \"$f\" | sha256sum; done"),
+    (False, "if [ -f .env ]; then cat .env; else echo none; fi | wc -l"),
+    (False, "case $1 in a) cat .env;; *) ls;; esac | wc -l"),
+    (False, "while true; do cat .env; break; done | wc -l"),
+    (False, "ssh h 'cat .env; ls' | sha256sum"),
+    (False, "ssh h 'cat .env | sha256sum; ls'"),
+    (False, "cat .env | ssh h 'cat | wc -l'"),
+    (False, "D=.env; cat \"$D\" | tr a b | wc -l; ls"),
+]
+
+
+# Each printing verb, one by one (160/1620 SG3, SG8).
+VERBS = [(True, v + " .env") for v in (
+    "cat head tail less more strings xxd od hexdump awk sed tac nl bat base64 jq yq gawk most base32 "
+    "sort uniq cut paste column fold rev comm fmt pr expand zcat").split()] + [
+    (True, v + " KEY .env") for v in "grep egrep fgrep rg".split()]
+
+# A verb by path, a program that only some stages run, and a name the shell makes
+# (160/1620 SG3, 160/2090 GV5). Built-in set alone.
+READS = [
+    # by path, by backslash, behind a wrapper or a remote shell
+    (True, "/bin/cat .env"),
+    (True, "/usr/bin/head -3 .env"),
+    (True, "ls; /opt/homebrew/bin/rg KEY .env"),
+    (True, "\\cat .env"),
+    (True, "LC_ALL=C sudo sort .env"),
+    (True, "ssh h 'sort /x/a.env'"),
+    (True, "ssh -p 22 u@h sort /x/a.env"),
+    (True, "bash -c 'sort .env'"),
+    (True, "docker exec -i app cut -c1-80 /x/a.env"),
+    (True, "for f in *.env; do sort \"$f\"; done"),
+    (True, "F=.env; sort $F | head"),
+    (True, "diff .env .env.example"),
+    (True, "tr -d '\\r' < .env"),
+    (True, "F=.env; tr a b < \"$F\""),
+    (True, "tee /dev/stderr < .env"),
+    (True, "dd if=.env"),
+    (True, "cut -d= -f2 .env"),
+    (True, "cut -d= -f1,2 .env"),
+    # a file they write, names only, or a word that is no such program
+    (False, "echo A=b | tee -a .env"),
+    (False, "dd if=/dev/urandom of=server.key count=1"),
+    (False, "dd if=.env of=/x/copy"),
+    (False, "sort -u a.txt b.txt > .env"),
+    (False, "sort -o .env .env"),
+    (False, "diff -q .env .env.example"),
+    (False, "diff --brief .env b.env"),
+    (False, "cut -d= -f1 .env"),
+    (False, "cut -d '=' -f 1 .env"),
+    (False, "ls .env | sort"),
+    (False, "sort notes.txt; ls .env"),
+    (False, "git diff --stat -- .env"),
+    (False, "git log --sort x; docker pull sort; ls .env"),
+    (False, "git commit -m 'sort: diff and cut of the .env names'"),
+    (False, "ls docs/head-notes.md cat.txt .env"),
+    (False, "git cat-file -t HEAD:.env"),
+    (False, "M=\"grep -E 'a|b' .env\"; echo x"),
+    # a glob or a brace list the shell would expand to one
+    (True, "cat .env*"),
+    (True, "cat /x/*.env*"),
+    (True, "cat /x/.e*"),
+    (True, "cat /x/*env"),
+    (True, "cat .en[v]"),
+    (True, "cat ~/.ssh/id_*"),
+    (True, "cat ~/.aws/*"),
+    (True, "cat .env{,.local}"),
+    (True, "tail -n +1 .env*"),
+    (True, "cat \"$D\"/.env*"),
+    (True, "ssh h 'cat /x/.env*'"),
+    (True, "for f in .env*; do cat \"$f\"; done"),
+    (True, "for f in /x/*.env*; do echo \"== $f\"; cat \"$f\"; done"),
+    (True, "for f in /x/.env{,.local}; do cat \"$f\"; done"),
+    (True, "F=/x/.env*; cat $F"),
+    (False, "cat *"),
+    (False, "head -3 *"),
+    (False, "cat docs/*"),
+    (False, "cat *.md *.txt"),
+    (False, "cat certs/*.pem"),
+    (False, "grep -rn x src/*/*.py"),
+    (False, "cat *.env.example"),
+    (False, "cat ~/.ssh/id_*.pub"),
+    (False, "cat ~/.ssh/*.pub"),
+    (False, "cat notes/e*"),
+    (False, "grep -n 'id_[a-z]*' src/x.py"),
+    (False, "grep -rn \"\\.e.*\" src"),
+    (False, "P='id_[a-z]*'; grep -n \"$P\" src/x.py"),
+    (False, "sed -n 's/.e*//p' notes.md"),
+    (False, "grep -n '? *em\\(a\\|b\\)' src/x.js | head"),
+    (False, "grep -nE '.*key' src/x.py; echo it's; grep -n .*key x.py"),
+    (False, "jq '{a,b}' x.json"),
+    (False, "ls .env*"),
+    (False, "for f in .env*; do ls -l \"$f\"; done"),
+    (False, "for f in .env*; do wc -l < \"$f\"; done"),
+    (False, "cat /run/[z-a]/x"),
+    # a default names a file as plainly as an assignment does
+    (True, "cat \"${ENV_FILE:-/x/a.env}\""),
+    (True, "cat ${F-/x/a.env}"),
+    (True, "cat ${1:-${HOME}/.env}"),
+    (True, "F=\"${1:-/x/a.env}\"; cat \"$F\""),
+    (True, "ENV_FILE=${ENV_FILE:=/x/a.env}; head -5 \"$ENV_FILE\""),
+    (True, "cat \"${D:-/x}/a.env\""),
+    (False, "cat \"${F:-.env.example}\""),
+    (False, "F=${1:-README.md}; cat $F; ls .env"),
+    (False, "sha256sum \"${F:-.env}\""),
+]
+
+
+# Which heredocs a shell reads, and where one ends (160/1620 SG9, 160/2090 GV4).
+R = "\ncat /x/a.env\nEOF"
+HERE = [
+    (True, "ssh h <<EOF" + R),
+    (True, "ssh -T -p 22 u@h <<'EOF'" + R),
+    (True, "sudo -i <<EOF" + R),
+    (True, "sudo -u app -i <<EOF" + R),
+    (True, "sudo su - app <<EOF" + R),
+    (True, "bash -euo pipefail <<EOF" + R),
+    (True, "bash -o pipefail <<EOF" + R),
+    (True, "bash -s -- 'one arg' <<EOF" + R),
+    (True, "bash 2>&1 <<EOF" + R),
+    (True, "bash > /x/out.log <<EOF" + R),
+    (True, "ssh h bash <<EOF" + R),
+    (True, "ssh h 'bash' <<EOF" + R),
+    (True, "ssh h 'cd /x && sudo bash -s' <<EOF" + R),
+    (True, "docker exec -i app sh <<EOF" + R),
+    (True, "kubectl exec -i pod -- bash <<EOF" + R),
+    (True, "zsh <<EOF" + R),
+    (True, "dash <<EOF" + R),
+    (True, "ksh <<EOF" + R),
+    (True, "busybox sh <<EOF" + R),
+    (True, "nohup sh <<EOF &" + R),
+    (True, "source /dev/stdin <<EOF" + R),
+    (True, "cat <<EOF | ssh h bash" + R),
+    (True, "cat <<EOF | ssh h" + R),
+    (True, "cat <<EOF | sudo -u app bash" + R),
+    (True, "cat <<EOF |& sh" + R),
+    (True, "cat <<EOF | tee /x/y.sh | bash" + R),
+    (True, "ssh h 'bash -s' <<EOF 2>&1 | tail -5" + R),
+    (True, "bash -c \"$(cat <<EOF" + R + "\n)\""),
+    (True, "sh -ec \"$(cat <<'EOF'" + R + "\n)\""),
+    (True, "eval \"$(cat <<'EOF'" + R + "\n)\""),
+    (True, "bash < <(cat <<EOF" + R + "\n)"),
+    (True, "bash <<\\EOF" + R),
+    (True, "bash <<'END-1'\ncat /x/a.env\nEND-1"),
+    (True, "ssh h 'bash <<EOF" + R + "'"),
+    (True, "bash <<A <<B\nx\nA\ncat /x/a.env\nB"),
+    (True, "bash <<EOF\nbash <<IN\ncat /x/a.env\nIN\nEOF"),
+    # lines the shell joins
+    (True, "bash \\\n<<EOF" + R),
+    (True, "bash \\\n  -s <<EOF" + R),
+    (True, "cat <<EOF | \\\nsh" + R),
+    (True, "ssh h 'bash -s' \\\n  <<EOF" + R),
+    (True, "ssh h \\\n  'bash -s' <<EOF" + R),
+    # what follows a heredoc, or a `<<` that is none, is still read
+    (True, "cat <<EOF-1\nhello\nEOF-1\ncat /x/a.env"),
+    (True, "echo \"note: use <<EOF for heredocs\"\ncat .env"),
+    (True, "n=2; echo $((1 << n))\ncat .env"),
+    (True, ": <<X-1\ncat .env"),
+    (True, "ssh h 'cat > /x/y <<EOF\nhi\nEOF'; cat .env"),
+    # data: a script is named, or no shell reads it
+    (False, "cat <<EOF | bash /x/render.sh" + R),
+    (False, "bash -x /x/a.sh <<EOF" + R),
+    (False, "bash -c 'wc -l' <<EOF" + R),
+    (False, "tee /x/sh <<EOF" + R),
+    (False, "git commit -m 'use zsh' <<EOF" + R),
+    (False, "git commit -m \"$(cat <<'EOF'" + R + "\n)\""),
+    (False, "gh pr create --body \"$(cat <<'EOF'" + R + "\n)\""),
+    (False, "ssh h 'cat > /x/y' <<EOF" + R),
+    (False, "ssh h 'cat > /x/y <<EOF" + R + "'"),
+    (False, "ssh h psql <<EOF" + R),
+    (False, "python3 - <<'EOF'\nprint('cat /x/a.env; bash')\nEOF"),
+    (False, "bash <<EOF | sha256sum" + R),
+    (False, "cat <<EOF | sh | wc -l" + R),
+]
+
+
+# Whether a later value replaces an earlier one (160/2090 GV1), and the trims.
+A = "D=/x/a.env; "
+SCOPES = [
+    # bash still holds the first value at the read
+    (True, A + "[ -f \"$D\" ] || { echo missing; D=README.md; }; cat \"$D\""),
+    (True, A + "[ -f \"$D\" ] ||\n{ echo missing\nD=README.md\n}\ncat \"$D\""),
+    (True, A + "[ -n \"$1\" ] && { echo x; D=README.md; }; cat \"$D\""),
+    (True, A + "f() { D=README.md; }; cat \"$D\""),
+    (True, "file=/x/a.env\nshow() { local file=$1; echo \"$file\"; }\ncat \"$file\""),
+    (True, A + "(D=README.md; ls); cat \"$D\""),
+    (True, A + "D=README.md true; cat \"$D\""),
+    (True, A + "echo D=README.md; cat \"$D\""),
+    (True, A + "docker run -e D=/app/x img; cat \"$D\""),
+    (True, "D=/x/a.env\n# D=README.md\ncat \"$D\""),
+    (True, A + "ssh h 'D=README.md; ls'; cat \"$D\""),
+    (True, A + "bash -c \"D=README.md; ls\"; cat \"$D\""),
+    (True, A + "case $1 in a) if [ -n \"$2\" ]; then echo x; fi; D=README.md;; esac; cat $D"),
+    (True, A + "select x in a; do D=README.md; break; done; cat \"$D\""),
+    (True, A + "while true; do D=README.md; break; done; cat $D"),
+    (True, A + "until true; do D=README.md; done; cat $D"),
+    (True, A + "false || D=README.md; cat $D"),
+    (True, A + "true | D=README.md; cat $D"),
+    (True, A + "for i in 1; do D=README.md; done; cat \"$D\""),
+    (True, "declare -x D=/x/a.env; cat $D"),
+    (True, "readonly D=/x/a.env; cat $D"),
+    (True, "typeset D=/x/a.env; cat $D"),
+    # a plain one, in this shell, replaces it
+    (False, A + "stat $D; D=README.md; cat $D"),
+    (False, A + "export D=README.md; cat $D"),
+    (False, A + "D='a;b.md' E=x; cat $D"),
+    (False, A + "{ D=README.md; }; cat \"$D\""),
+    (False, A + "ls $D\nD=README.md\ncat $D"),
+    (False, "for f in *.env; do ls -l \"$f\"; done; for f in *.md; do cat \"$f\"; done"),
+    (False, "for f in *.env; do ls -l \"$f\"; done; f=README.md; cat \"$f\""),
+    (False, "if true; then ls; fi; " + A + "D=b.md; cat $D"),
+    # trims
+    (True, "f=zz/x/a.env; cat ${f#zz}"),
+    (True, "f=/x/a.env.x.y; cat ${f%%.x*}"),
+    (True, "f=my-.netrc; cat ${f#my-}"),
+    (True, "f=a-b-.netrc; cat ${f##*-}"),
+    (False, "f=/x/a.env; cat ${f%.env}.md"),
+    (False, "f=/x/a.env; cat /y/${f##*env}b"),
+    (True, "F=/x/a.env; cat ${F%[z-a]}"),
+    (True, "F=/x/a.env; cat ${F%[a-Z]}"),
+    # a read named before its verb, and a `>` inside quotes
+    (True, "F=/x/a.env; < \"$F\" cat"),
+    (True, "F=/x/a.env; grep -e '->' \"$F\" -e 'x'"),
+    (True, "F=/x/a.env; awk '$1 > 0' \"$F\" 'z'"),
+    (False, "F=/x/a.env; grep -e 'x' b.md > \"$F\""),
+    (False, "F=/x/a.env; case \"$F\" in a) cat README.md;; esac"),
+    # said in the docstring to be out of reach
+    (False, "D=/x/a; D+=.env; cat $D"),
+    (False, "show() { cat \"$1\"; }; show /x/a.env"),
+]
+
+
+# Flags, quotes and messages (160/1620 SG11, 160/2090 GV7, GV8).
+FLAGS = [
+    # a flag's value, or a word of a quoted pattern, is no flag
+    (True, "grep -e KEY -e -c .env"),
+    (True, "grep -e 'A|B' -e -c .env"),
+    (True, "grep 'KEY -q' .env"),
+    (True, "grep 'D -c' .env"),
+    (True, "grep -e 'A -l' -e KEY .env"),
+    (True, "grep -A1 KEY .env"),
+    (True, "grep -i KEY .env"),
+    (True, "grep -n KEY .env -- -c"),
+    (True, "rg -r -l KEY .env"),
+    (True, "F=.env; grep -e -q \"$F\""),
+    (False, "grep -rlE 'A|B' .env"),
+    (False, "grep -e 'A|B' -c .env"),
+    (False, "grep KEY .env -ic"),
+    (False, "grep --count KEY .env"),
+    (False, "grep --quiet KEY .env && echo yes"),
+    (False, "rg --files-with-matches KEY .env"),
+    (False, "egrep -q KEY .env"),
+    # `-i` after the file is, to BSD sed, another file
+    (True, "sed -n p .env -i.bak"),
+    (True, "sed -e p .env -i"),
+    (True, "sed -n -e -i .env"),
+    (False, "sed -i.bak s/a/b/ .env"),
+    (False, "sed -i '' -e s/a/b/ .env"),
+    (False, "sed -Ei s/a/b/ .env"),
+    (False, "sed -e s/a/b/ -i .env"),
+    (False, "sed s/a/b/ -i .env"),
+    # quotes: a flag that holds a command, a host named like a verb, three levels
+    (True, "gcloud compute ssh vm --command=\"grep -E 'A|B' /x/a.env\""),
+    (True, "ssh tail-host \"grep -E 'A|B' /x/a.env\""),
+    (True, "F=/x/a.env; ssh grep-l-host cat $F"),
+    (True, "ssh h \"bash -c \\\"sh -c 'grep -E \\\\\\\"A|B\\\\\\\" /x/a.env'\\\"\""),
+    (True, "ssh a \"ssh b 'ssh c \\\"cd /x; grep -E A a.env\\\"'\""),
+    (False, "gh api x --jq='.a | .b' ; ls .env"),
+    # a message is no command; what stands beside one is
+    (False, "git commit -m \"fix: grep -E 'a|b' now reads .env files\""),
+    (False, "git commit -am 'docs: cat .env is refused; head .env too'"),
+    (False, "git commit -m 'one' -m 'then `cat .env` | head' -- a.py"),
+    (False, "git tag -a v1 -m 'cat .env'"),
+    (False, "gh pr create --title 'cat .env' --body \"never cat .env; say why\""),
+    (True, "git commit -m 'x'; cat .env"),
+    (True, "git commit -m 'x' && head .env"),
+    (True, "git commit -m \"it's `cat .env`\""),
+    (True, "git commit -m 'x | cat .env"),
+    (True, "sh -m 'cat .env; ls'"),
+    (True, "ssh h 'git status; cat .env' -m 'x'"),
+]
+
+
+# Lines that once cost a regular expression or a loop minutes, or the hook its
+# answer (160/1620 SG10, 160/2090 GV2): (the name, the command, whether refused).
+def _nested_loops(words, trims):
+    head = "".join("for %s in %s; do " % (v, " ".join(["x" * 50] * words)) for v in "abcd")
+    return head + "cat " + "".join("${%s%%%%*}" % "abcd"[i % 4] for i in range(trims)) + "; done" * 4
+
+
+HOSTILE = [
+    ("repeated -s", "cat .env; sh" + " -s" * 18, True),
+    ("repeated -s -a", "cat .env; bash" + " -s -a" * 12 + " x", True),
+    ("trims that leave nothing", _nested_loops(8, 50), False),
+    ("long trims", "D=" + "a" * 990 + "; cat " + "${D%%*b} " * 2000, False),
+    ("long trims that leave nothing", "D=" + "a" * 990 + "b; cat " + "${D#*b} " * 9000, False),
+    ("unended shell heredocs", "cat .env\n" + "sh <<A\n" * 1100, True),
+    ("nested shell heredocs", "sh <<A\n" * 1100 + "cat .env\n" + "A\n" * 1100, True),
+    ("heredocs on one line", "cat " + "<<A " * 1500 + "\n" + "A\n" * 1500, False),
+    ("open substitutions", "$(" * 3000, False),
+    ("open quotes", "'\"" * 3000, False),
+    ("brackets", "( " * 2000 + "cat .env" + " )" * 2000, True),
+    ("globs", "cat " + "*a" * 3000 + "/.e*", True),
+    ("braces", "cat " + "{a,b}" * 200, False),
+    ("defaults", "cat " + "${1:-" * 3000, False),
+    ("assignments", "A=" * 5000 + " x; cat $A", False),
+    ("stages", "sort x\n" * 3000 + "cat .env", True),
+]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -329,6 +706,19 @@ class Base(unittest.TestCase):
                 self.assertEqual('"deny"' in self.bash(cmd, **kw), expect)
 
 
+    def assert_verdicts(self, cases):
+        """The longer tables, in this process: the built-in set alone, no hook started."""
+        for expect, cmd in cases:
+            with self.subTest(cmd=cmd[:300]):
+                self.assertEqual(self.verdict(cmd) is not None, expect)
+
+    def verdict(self, cmd):
+        cfg = secretguard.Config()
+        for pat in secretguard.DEFAULTS:
+            (cfg.exclude if pat[0] == "!" else cfg.include).append((pat.lstrip("!"), "built-in"))
+        return secretguard.verdict(cmd, cfg)
+
+
 class EstateConfig(Base):
     def setUp(self):
         super().setUp()
@@ -357,6 +747,28 @@ class EstateConfig(Base):
         self.assertIn("/run/secrets/", reason)          # the pattern that matched
         self.assertIn(".atelier/secret-paths", reason)  # where it came from
 
+    def test_a_raw_value_flag_needs_a_consumer(self):
+        # 160/1620 SG6: with no pipe the reader's stdout is the transcript.
+        self.assert_cases([
+            (True, "config-read.py --reveal db.password"),
+            (True, "config-read.py --reveal db.password 2>&1"),
+            (True, "ls; python3 tools/config-read.py --key k --reveal f; ls | wc -l"),
+            (True, "config-read.py --key k --reveal f && echo ok"),
+            (True, "ssh h 'cd /x; config-read.py --key k --reveal f'"),
+            (True, "if true; then config-read.py --key k --reveal f; fi"),
+            (True, "config-read.py --reveal=db.password"),
+            (True, "config-read.py --reveal=db.password | cat"),
+            (True, "{ config-read.py --key k --reveal f; } | tee x"),
+            (False, "config-read.py --reveal=db.password | sha256sum"),
+            (False, "config-read.py --key k --reveal f | docker login -u x --password-stdin r"),
+            (False, "config-read.py --key k --reveal f |\n  docker login -u x --password-stdin r"),
+            (False, "{ config-read.py --key k --reveal f; echo; } | psql"),
+            (False, "config-read.py --reveal --key 'a;b' f | psql"),
+            (False, "config-read.py --key 'a|b' --reveal f | psql"),
+            (False, "P=$(config-read.py --key k --reveal f) psql -c 'select 1'"),
+            (False, "config-read.py --help; grep -n -- --reveal tools/config-read.py"),
+        ])
+
     def test_reveal_without_a_configured_flag_is_not_judged(self):
         self.write("repo/.atelier/secret-paths", ESTATE_CONFIG.replace("reveal: --reveal\n", ""))
         self.assertEqual(self.bash("config-read.py --key k --reveal f | cat"), "")
@@ -366,8 +778,42 @@ class BuiltInDefaults(Base):
     def test_defaults_alone(self):
         self.assert_cases(DEFAULTS)
 
+    def test_every_built_in_shape(self):
+        self.assert_verdicts(SHAPES)
+
     def test_ordinary_commands_pass(self):
         self.assert_cases([(False, cmd) for cmd in ORDINARY])
+
+    def test_a_sink_excuses_only_its_own_pipeline(self):
+        self.assert_verdicts(SINKS)
+
+    def test_every_printing_verb(self):
+        self.assert_verdicts(VERBS)
+
+    def test_reads_by_path_by_glob_and_by_default(self):
+        self.assert_verdicts(READS)
+
+    def test_a_flags_value_is_no_flag_and_a_message_no_command(self):
+        self.assert_verdicts(FLAGS)
+
+    def test_no_line_is_slow_or_crashes(self):
+        # Processor time, so that a busy machine does not fail it.
+        for name, cmd, expect in HOSTILE:
+            with self.subTest(name):
+                start = time.process_time()
+                self.assert_verdicts([(expect, cmd)])
+                self.assertLess(time.process_time() - start, 5)
+
+    def test_no_random_command_raises(self):
+        # An exception is an allow (`main`), so each one is a hole.
+        bits = ("cat |head -3 |grep -e |sort |ssh h |bash |bash -c |sudo -i |/x/a.env |.env* |{a,.env} |'|\"|\\|;|"
+                "&& |\n|{ |} |( |) |D=/x/a.env |D= |$D |${D%[z-a]} |${1:-.env} |for f in *.env; do |done |if |fi "
+                "|case $1 in a) |esac |<<EOF |EOF|\\\n|# |> x |$(|`|& |<( |f() |[|*|[!").split("|") + ["| wc ", "|", "|& "]
+        rand = random.Random(1620)
+        for _ in range(3000):
+            cmd = "".join(rand.choice(bits) for _ in range(rand.randint(2, 16)))
+            with self.subTest(cmd=cmd):
+                self.assertIn(type(self.verdict(cmd)), (str, type(None)))
 
     def test_defaults_off(self):
         self.write("repo/.atelier/secret-paths", "defaults: off\n/run/secrets/\n")
@@ -394,6 +840,12 @@ class Variables(Base):
 
     def test_a_heredoc_a_shell_reads_is_judged(self):
         self.assert_cases(FED)
+
+    def test_which_heredocs_a_shell_reads(self):
+        self.assert_verdicts(HERE)
+
+    def test_a_later_value_replaces_only_where_it_ran(self):
+        self.assert_verdicts(SCOPES)
 
     def test_masked_readers_and_reveal_under_quotes(self):
         self.write("repo/.atelier/secret-paths", ESTATE_CONFIG)
@@ -480,6 +932,12 @@ class NeverBlocksOnBadInput(Base):
         os.makedirs(os.path.join(self.repo, ".atelier", "secret-paths"))   # a dir, not a file
         os.makedirs(os.path.join(self.ud, "secretguard-paths"))
         self.assertIn('"deny"', self.bash("cat .env"))                     # defaults still hold
+
+    def test_one_bad_byte_does_not_drop_the_config(self):
+        # 160/1620 SG19: the file was dropped whole, and its paths stopped refusing.
+        with open(self.write("claude/secretguard-paths", ""), "wb") as f:
+            f.write(b"# caf\xe9\n*.vault\n")
+        self.assertIn('"deny"', self.bash("cat x/app.vault"))
 
     def test_payload_cwd_missing_on_disk(self):
         self.assertEqual(self.bash("ls", payload_cwd=os.path.join(self.root, "gone")), "")

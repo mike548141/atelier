@@ -49,11 +49,15 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import date, datetime
 from pathlib import Path
 
 TAG = "stashscan"
 GIT_TIMEOUT_S = 10
+# All the git calls of one hook run together: inside the 10 s its wiring gives it,
+# so a slow git ends in a `no result` line and not in a hook killed in silence.
+HOOK_BUDGET_S = 7
 # NUL-separated: a stash subject is free text and has held every printable
 # separator. `%gt` is not a valid placeholder, and the work's age is wanted
 # anyway, not the reflog entry's.
@@ -64,18 +68,27 @@ class CannotCheck(RuntimeError):
     """The stack could not be read: exit 2, never a silent pass."""
 
 
+class NotACheckout(CannotCheck):
+    """Git answered, and there is no repository here (or no such directory)."""
+
+
+_deadline = None        # time.monotonic() by which a hook run's git calls must end
+
+
 def _git(repo, *args) -> str:
+    limit = GIT_TIMEOUT_S if _deadline is None else max(0.01, _deadline - time.monotonic())
     try:
         r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                           text=True, timeout=GIT_TIMEOUT_S)
+                           text=True, timeout=limit, env=dict(os.environ, LC_ALL="C"))
     except FileNotFoundError as e:
         raise CannotCheck("git is not installed") from e
     except (OSError, subprocess.SubprocessError) as e:
         raise CannotCheck(f"git {' '.join(args)} could not run: {e}") from e
     if r.returncode != 0:
         tail = (r.stderr or "").strip().splitlines()
-        raise CannotCheck(f"git {' '.join(args)}: "
-                          f"{tail[-1] if tail else 'exit %d' % r.returncode}")
+        none = "not a git repository" in r.stderr or "cannot change to" in r.stderr
+        raise (NotACheckout if none else CannotCheck)(
+            f"git {' '.join(args)}: {tail[-1] if tail else 'exit %d' % r.returncode}")
     return r.stdout
 
 
@@ -173,7 +186,10 @@ def _tree(repo) -> None:
     here = str(Path(__file__).resolve().parent)
     if here not in sys.path:        # `python3 -I` leaves the script dir off
         sys.path.insert(0, here)
-    import treeline
+    try:
+        import treeline
+    except ImportError:     # a copy without it: the verdict is already printed
+        return
     text = treeline.line(Path(repo).resolve())
     if text:
         print(text)
@@ -182,25 +198,29 @@ def _tree(repo) -> None:
 def hook_output(cwd) -> dict | None:
     """The SessionStart JSON for `cwd`, or None when there is nothing to say.
 
-    Not a checkout: nothing (not this hook's business). A git failure inside a
-    checkout: a 'no result' line to the model, never silence that reads as clean."""
-    try:
-        _git(cwd, "rev-parse", "--git-dir")
-    except CannotCheck:
-        return None
+    Git says it is no checkout: nothing (not this hook's business). Any other git
+    failure, a slow git included: a 'no result' line to the model, never silence
+    that reads as clean. An entry's subject is left out: by default it quotes the
+    HEAD commit's, which in a cloned repository is someone else's text."""
+    global _deadline
+    _deadline = time.monotonic() + HOOK_BUDGET_S
     try:
         home = stack_home(cwd)
         entries = read_stack(cwd)
+    except NotACheckout:
+        return None
     except CannotCheck as e:
         return {"hookSpecificOutput": {"hookEventName": "SessionStart",
                 "additionalContext": f"{TAG}: no result: {e}. The shared stash "
                                      f"stack was NOT checked."}}
+    finally:
+        _deadline = None
     today = date.today()
     old = stale(entries, today)
     if not old:
         return None
     rows = "; ".join(f"{e['selector']} {(today - e['when'].date()).days}d old"
-                     f"{' autostash' if e['autostash'] else ''} '{e['subject'][:60]}'"
+                     f"{' autostash' if e['autostash'] else ''} {e['sha'][:8]}"
                      for e in old)
     head = (f"{len(old)} stash entr{'y' if len(old) == 1 else 'ies'} older than "
             f"today on the stack every worktree of this repo shares")

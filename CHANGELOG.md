@@ -5,6 +5,21 @@ newest first. Everything stays under _Unreleased_ until there's a reason to tag.
 
 ## [Unreleased]
 
+### Fixed (2027-01-02 — `secretguard` and `deadhook`: two ways each said yes wrongly, `160/1620`, `160/2090`)
+- **`secretguard`.** One harmless count or digest anywhere in a command (`cat .env; ls | wc -l`) excused every read in
+  it. It now excuses only the read whose own pipeline ends in it, with no `tee` or redirect on the way. Also caught: a
+  verb by path, `sort`, `cut`, `diff` and the like, globs, braces and defaults that name a secret file, a raw-value
+  flag with no pipe after it, and more heredocs a shell reads. A variable is judged by where its value was set.
+- It no longer refuses a commit message or a pull-request body that only mentions such a command, and no short line
+  stalls it.
+- **`deadhook --status`** said "all set: commits here are scanned" over any executable file named `pre-commit`. It now
+  reads the armed hook: only the shipped copy earns that sentence, an edited one that calls the floor is named as read
+  from its text, and a hook that calls no floor exits 1.
+- **`stashscan --hook`** says "no result" when git is slow or fails, and quotes no stash subject. **`treeline`** says
+  "git gave no answer" where it has none.
+- *Adopter action.* If `deadhook --status` now exits 1, your hook is another tool's, or reaches the floor through a
+  script of yours: check that commits are really scanned.
+
 ### Fixed (2027-01-02 — `licenscan` reads the common copyleft licences as themselves, `160/1730`)
 - The publishers' GPL-3.0, LGPL-3.0 and MPL-2.0 texts read as AGPL-3.0, and EPL-2.0 as GPL-2.0, because each names
   the other in its body. So a repo that declared GPL-3.0 correctly was blocked, and declaring the wrong licence

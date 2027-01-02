@@ -1,4 +1,4 @@
-- [~] 🎯 (claimed 2027-01-02-1639, session 94708ddd, wt: atelier-qr-9470-secretguard) **Rule-4 cold pass queued: `secretguard`, `deadhook`, `stashscan`,
+- [ ] 🎯 **Rule-4 cold pass queued: `secretguard`, `deadhook`, `stashscan`,
       `treeline` and `pins.py --floor` (`450/010` rows 6–10).** A hook that
       denies Bash commands, a line every child's floor run now prints, and a
       new verdict mode on the pin tool, built by workers of session
@@ -68,3 +68,32 @@
         ae7a4122-c3d5-440e-bbf2-d6c6f92f49c3 (off-tier, formed no finding); sibling and review log
         folded into the brief:
         [verdict, reconcile, folded sibling and review log](../../reviews/2026-11-29-1934-secretguard-deadhook-stashscan-treeline-pins-floor-cold.md).
+      - **Repaired 2027-01-02 (Opus 5.6 build worker, queue run 94708ddd).** The plain repairs of the
+        findings below; each has a test that fails without it.
+        `SG1`: a count or digest excuses only the read whose own pipeline, or whose group's, ends in
+        it. `SG2`: `--status` reads the armed hook; only the shipped copy earns "commits here are
+        scanned", a hook that calls no floor exits 1. `SG3`: a verb by path, the display programs, and
+        globs, braces and defaults that name a secret; what stays out of reach is listed in the
+        docstring. `SG6`: a raw-value flag with no pipe after it, and `--flag=value`. `SG8`: the
+        fifteen broken copies each fail a suite now (the three of `pins` by tests only). `SG9`,
+        `SG10`, `SG11`: as found; `SG10`'s pattern is gone. `SG12`, `SG13`, `SG14`, `SG15`: as found.
+        `SG17`: the README names what a child's own verifier did that `--floor` does not. `SG18`:
+        `deadhook --status` prints the tree line. `SG19`: the README's list, the `EVIDENCE.md`
+        sentence, and a config with one bad byte. `SG22`: the floor runs isolated and on an ASCII
+        terminal. `SG23`: said in the README.
+        *Deferred, needs `tools/pins.py`, held for its review:* `SG18`'s tree line for `--floor`, and
+        `SG23`'s closing sentence in the tool.
+        *Left, a choice inside a repair:* `SG6`'s counsel to name the safe consumers and refuse every
+        other (a consumer not on the list is still trusted), and `SG3`'s recursive greps, `xargs`,
+        copies and `git diff`. *Left, the principal's:* `SG4`, `SG5`, `SG7`, `SG16`. *Nothing owed:*
+        `SG20`, `SG21`, and the census rows `SG19` names, which are dated records.
+        *Built and not landed yet:* `SG22`, and `SG8`'s three cases of `pins`. They touch
+        `tools/floor.py` and `tools/test_pins.py`, which two queued reviews are about to read
+        (`160/1920`, `160/2060`), so they wait on a branch of queue run 94708ddd.
+      - The re-check of `SG1` and `SG2` is `160/2320`. The bar, asked of the fixes:
+        - Commitment: every session's belief that reading a secret file is refused, and the proof
+          that commits are scanned.
+        - Worst failure: a read that is excused or not recognised prints a credential into a kept
+          transcript.
+        - Why the floor misses it: a miss is silent, the tests hold only shapes someone thought of,
+          and real commands rarely name a secret file.
