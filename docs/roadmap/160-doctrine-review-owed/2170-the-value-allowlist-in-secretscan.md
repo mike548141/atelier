@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: `.secretscanvalues`, the digest that vouches for
+- [~] 🎯 (claimed 2027-01-02-1758, session 94708ddd, wt: atelier-qr-9470-later) **Rule-4 cold pass queued: `.secretscanvalues`, the digest that vouches for
       one value in `secretscan` (`320/140`).** Authored 2026-12-14 by queue run
       4817868d (Opus 5.5 orchestrating an Opus 5.5 worker), which queues this and
       neither briefs nor takes it. Owed reviews run in the next drain.

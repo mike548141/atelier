@@ -1,4 +1,4 @@
-- [ ] 🎯 **Rule-4 cold pass queued: the plain-tree walk counts what it prunes, and two
+- [~] 🎯 (claimed 2027-01-02-1758, session 94708ddd, wt: atelier-qr-9470-later) **Rule-4 cold pass queued: the plain-tree walk counts what it prunes, and two
       scanners warn on it (`320/900`).** The authoring session (f8dd3843, `atelier-31`,
       Opus 5.5, principal-opened by `/atelier:work run`, whose Opus worker wrote it) queues this
       and neither briefs nor takes it.
