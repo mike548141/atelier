@@ -69,3 +69,9 @@
         the scrub bullet says no scanner reads the contents of files in history, so that half
         is a hand read. PF4 PF5 PF9 PF11 PF15 are choices, not built. Re-check owed, in a drain
         he orders.
+      - **Re-check briefed 2027-01-02 UTC, NOT run:** it joins the full re-run on `160/2260`, one
+        pass and one verdict
+        ([`2027-01-02-0447-full-rerun-publishscan-and-its-ignore-loader-cold.md`](../../reviews/2027-01-02-0447-full-rerun-publishscan-and-its-ignore-loader-cold.md),
+        § *The fix to confirm*). It covers `PF1`, and every other repair listed above with it.
+        Waiting on the principal's approval of the review tier. The findings listed above as
+        choices stay open.
