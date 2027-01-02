@@ -130,3 +130,28 @@
         finding): put the classification to him with the verdict's lens 4 in front of him.
         Routing: the fixes he picks become build items under `210` (the instruments' features
         section, beside `210/780` and `210/810`).
+      - ✅ **2027-01-02 UTC — findings repaired (queue run 94708ddd, an Opus 5.6 build worker),** on
+        the principal's approval of the plain repairs (`420/060`). In `instruments/ccapple`, its
+        tests and its man page, on synthetic stores only; no real store was opened.
+        - *Repaired:* `WZ1` (the sender's id tells senders apart and is in every row; a name a
+          person chose for themselves is printed as that, with the id; no name means
+          `unidentified sender`, never a guess); `WZ2`, `WZ5` (a chat is resolved over every store
+          at once; status posts never stand in for the chat, and are marked); `WZ3` (a name with no
+          readable Contacts store exits 1); `WZ4` (a refusal counts the chats a number cannot
+          find); `WZ6` (an attachment by message type: image, video, voice, file; any other prints
+          its number); `WZ7`, `WZ8`, `WZ9`, `WZ10`, `WZ11`, `WZ13`, `WZ18`, `WZ21`; `WZ14` (the
+          threat list and `--json`; text output was already made safe under `AX3`).
+        - *Already fixed, now pinned:* `WZ17`. Since 2026-12-27 the tests load the tool with a
+          HOME that does not exist. The module now fails if any test opens a database outside the
+          temporary folder.
+        - *Repaired in part:* `WZ12` (`--chat` takes every word in any order, a name with an at
+          sign, and an unnamed chat's JID; an exact name counts the longer ones it left out).
+          `--all-matches` with no name still does nothing. `WZ15` and `WZ19` in the man page and
+          ADR 0006; the older changelog entry is left as written and answered by the new one.
+        - *Left as a choice:* whether `status` should exit 0 on a Mac that does not have WhatsApp
+          (`WZ15`); the page now says it exits 1.
+        - *Nothing to do:* `WZ16`, `WZ20`.
+        - *Not settled without a live read:* whether the app ever gives a one-to-one chat the name
+          its other person chose. `name_source` says `chat` there, and the page says the store does
+          not tell. One count settles it: one-to-one sessions whose `ZPARTNERNAME` equals the
+          `ZWAPROFILEPUSHNAME` name for the same JID, for people not in Contacts.
