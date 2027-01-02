@@ -269,6 +269,10 @@ _SPDX_ALIASES = {
     "0bsd": "0BSD", "zlib": "Zlib",
     "cc0-1.0": "CC0-1.0", "cc0": "CC0-1.0", "cc0 1.0": "CC0-1.0",
     "cc0 1.0 universal": "CC0-1.0",
+    # SPDX's full name, and the two ways a shields.io badge writes the id or
+    # its short form (`_` is a space, `--` a hyphen): 160/1730 LC7.
+    "creative commons zero v1.0 universal": "CC0-1.0",
+    "cc0_1.0": "CC0-1.0", "cc0--1.0": "CC0-1.0",
     "mpl-2.0": "MPL-2.0", "mpl 2.0": "MPL-2.0", "mozilla public license 2.0": "MPL-2.0",
     "epl-2.0": "EPL-2.0",
     # No -only/-or-later entries here: normalise_spdx strips those suffixes
@@ -350,8 +354,11 @@ def normalise_spdx(raw: str) -> str | None:
 
 _PYPROJECT_LICENSE = re.compile(
     r"""(?im)^\s*license\s*=\s*(?:\{[^}]*?(?:text|expression)\s*=\s*)?["']([^"']+)["']""")
+# The OSI classifiers (the name is captured), and CC0's, which is not under
+# "OSI Approved" and is captured whole to meet `_TROVE_CLASSIFIERS`.
 _PYPROJECT_CLASSIFIER = re.compile(
-    r"""(?im)["']\s*License\s*::\s*OSI Approved\s*::\s*([^"']+?)["']""")
+    r"""(?im)["']\s*(?:License\s*::\s*OSI Approved\s*::\s*"""
+    r"""|(?=License\s*::\s*CC0 ))([^"']+?)["']""")
 _JSON_LICENSE = re.compile(r'(?im)(?:^|[{,])\s*"license"\s*:\s*"([^"]+)"')
 _TOML_LICENSE = re.compile(r"""(?im)^\s*license\s*=\s*["']([^"']+)["']""")
 _SETUPCFG_LICENSE = re.compile(r"""(?im)^\s*license\s*=\s*([^\n#]+)""")

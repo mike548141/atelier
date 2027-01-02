@@ -251,7 +251,10 @@ class Normalise(unittest.TestCase):
     def test_cc0_spellings(self):
         # 320/890: the SPDX id, its common short forms, and PyPI's classifier,
         # which sits outside "OSI Approved".
+        # 160/1730 LC7 adds SPDX's full name and shields.io's badge spellings.
         for raw in ("CC0-1.0", "cc0", "CC0 1.0", "CC0 1.0 Universal",
+                    "Creative Commons Zero v1.0 Universal", "CC0_1.0",
+                    "CC0--1.0",
                     "License :: CC0 1.0 Universal (CC0 1.0) Public Domain "
                     "Dedication"):
             with self.subTest(raw=raw):
@@ -443,6 +446,18 @@ class ScanRepo(unittest.TestCase):
         mismatch = [f for f in rep.findings if f.kind == "mismatch"]
         self.assertTrue(mismatch)
         self.assertEqual(mismatch[0].severity, "high")
+
+    def test_the_cc0_classifier_is_read_from_a_pyproject(self):
+        # 160/1730 LC7: it sits outside "OSI Approved", so the extractor never
+        # saw it and an MIT LICENSE beside it drew nothing.
+        files = ("pyproject.toml",
+                 'classifiers = [\n  "License :: CC0 1.0 Universal (CC0 1.0) '
+                 'Public Domain Dedication",\n]\n')
+        bad = lc.scan_repo(lc.Path("."), [("LICENSE", MIT), files], None)
+        self.assertEqual([("mismatch", "high")],
+                         [(f.kind, f.severity) for f in bad.findings])
+        self.assertTrue(
+            lc.scan_repo(lc.Path("."), [("LICENSE", CC0), files], None).clean)
 
     def test_ambiguous_classifier_still_warns(self):
         rep = lc.scan_repo(lc.Path("."), [
