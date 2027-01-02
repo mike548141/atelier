@@ -1,4 +1,4 @@
-- [ ] **Hand-up: doctrine says which model to pick and nothing on how hard
+- [~] (claimed 2027-01-02-1752, session 94708ddd, wt: atelier-qr-9470-doctrine) **Hand-up: doctrine says which model to pick and nothing on how hard
       it should work, and the principal has asked for that advice.**
 
       A hand-up from a private child, under `PROPAGATION.md` § *Pointing
