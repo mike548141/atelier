@@ -102,6 +102,70 @@ class IdentifyText(unittest.TestCase):
         self.assertIsNone(lc.identify_license_text("all rights reserved, no really"))
 
 
+# Short, exact passages from the publishers' own texts: each licence's title,
+# and the sentence in it that names ANOTHER licence. A title-only stub cannot
+# see that second half, which is where 160/1730 LC1 hid.
+GPL3_TEXT = (
+    "                    GNU GENERAL PUBLIC LICENSE\n"
+    "                       Version 3, 29 June 2007\n\n"
+    "  13. Use with the GNU Affero General Public License.\n\n"
+    "  Notwithstanding any other provision of this License, you have\n"
+    "permission to link or combine any covered work with a work licensed\n"
+    "under version 3 of the GNU Affero General Public License into a single\n")
+MPL2_TEXT = (
+    "Mozilla Public License Version 2.0\n"
+    "==================================\n\n"
+    '1.12. "Secondary License"\n'
+    "    means either the GNU General Public License, Version 2.0, the GNU\n"
+    "    Lesser General Public License, Version 2.1, the GNU Affero General\n"
+    "    Public License, Version 3.0, or any later versions of those\n"
+    "    licenses.\n")
+EPL2_TEXT = (
+    "Eclipse Public License - v 2.0\n\n"
+    '"Secondary License" means either the GNU General Public License,\n'
+    "Version 2.0, or any later versions of that license, including any\n"
+    "exceptions or additional permissions as identified by the initial\n"
+    "Contributor.\n")
+# SPDX's LGPL-3.0 appends the whole GPL-3.0, Affero section and all.
+LGPL3_TEXT = (
+    "GNU LESSER GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\n"
+    "This version of the GNU Lesser General Public License incorporates the "
+    "terms and conditions of version 3 of the GNU General Public License, "
+    "supplemented by the additional permissions listed below.\n\n") + GPL3_TEXT
+
+
+class NamesAnotherLicence(unittest.TestCase):
+    """160/1730 LC1: a text is read by its own title, not by a licence it names."""
+
+    def test_each_reads_as_itself(self):
+        for want, body in (("GPL-3.0", GPL3_TEXT), ("MPL-2.0", MPL2_TEXT),
+                           ("EPL-2.0", EPL2_TEXT), ("LGPL-3.0", LGPL3_TEXT)):
+            with self.subTest(want):
+                self.assertEqual(lc.identify_license_text(body), want)
+                self.assertTrue(
+                    lc.scan_repo(lc.Path("."), [("LICENSE", body)], want).clean)
+
+    def test_a_markdown_heading_still_titles_the_text(self):
+        body = GPL3_TEXT.replace(
+            "GNU GENERAL PUBLIC LICENSE\n                       Version 3",
+            "GNU GENERAL PUBLIC LICENSE\n===================\n## Version 3")
+        self.assertEqual(lc.identify_license_text(body), "GPL-3.0")
+
+    def test_the_how_to_apply_notice_is_still_read(self):
+        # No title beside its version: the loose phrases still answer.
+        notice = ("you can redistribute it under the terms of the GNU General "
+                  "Public License as published by the Free Software "
+                  "Foundation, either version 3 of the License")
+        self.assertEqual(lc.identify_license_text(notice), "GPL-3.0")
+
+    def test_two_titles_keep_the_stronger_one(self):
+        # A title decides only among copyleft licences: a permissive title
+        # above a GPL text does not make the file permissive.
+        gpl2 = "\n\nGNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991\n"
+        self.assertEqual(lc.identify_license_text(APACHE + gpl2), "GPL-2.0")
+        self.assertEqual(lc.identify_license_text(MPL2_TEXT + gpl2), "GPL-2.0")
+
+
 class Normalise(unittest.TestCase):
     def test_cc0_spellings(self):
         # 320/890: the SPDX id, its common short forms, and PyPI's classifier,

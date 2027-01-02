@@ -177,10 +177,10 @@ def family(spdx: str) -> str:
     return "unknown"
 
 
-# Signature phrases that identify a full LICENSE body → SPDX id. Ordered: the
-# more specific string first (AGPL/LGPL contain "GENERAL PUBLIC LICENSE", so they
-# must be tested before GPL; BSD-3 before BSD-2 since 3-clause is 2-clause + a
-# clause). All matched case-insensitively against whitespace-collapsed text.
+# Signature phrases that identify a full LICENSE body → SPDX id, tried after
+# `_TITLES` below. Ordered: the more specific string first (AGPL/LGPL contain
+# "GENERAL PUBLIC LICENSE", so they must be tested before GPL; BSD-3 before
+# BSD-2 since 3-clause is 2-clause + a clause). All matched case-insensitively against whitespace-collapsed text.
 _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
     ("AGPL-3.0", ("gnu affero general public license", "version 3")),
     ("LGPL-3.0", ("gnu lesser general public license", "version 3")),
@@ -214,9 +214,34 @@ _TEXT_SIGNATURES: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+# 160/1730 LC1: the copyleft texts NAME one another (GPL-3.0 the Affero licence;
+# MPL-2.0 and EPL-2.0 the GNU ones), so phrases found anywhere read three of
+# them as a licence they merely mention. A title is the name with its version
+# straight after it: only spaces or heading markup between, where every one of
+# those mentions has a comma or other words. Titles are tried first, in the
+# table's order; a text with none (a how-to-apply notice) falls to the phrases.
+# Copyleft only, so a title can never turn a copyleft reading permissive.
+_SEP = r"[ #*_=\-]*"
+_TITLES: list[tuple[str, "re.Pattern[str]"]] = [
+    (spdx, re.compile(re.escape(name) + _SEP + re.escape(version)))
+    for spdx, name, version in (
+        ("AGPL-3.0", "gnu affero general public license", "version 3"),
+        ("LGPL-3.0", "gnu lesser general public license", "version 3"),
+        ("LGPL-2.1", "gnu lesser general public license", "version 2.1"),
+        ("GPL-3.0", "gnu general public license", "version 3"),
+        ("GPL-2.0", "gnu general public license", "version 2"),
+        ("MPL-2.0", "mozilla public license", "version 2.0"),
+        ("EPL-2.0", "eclipse public license", "v 2.0"),
+    )
+]
+
+
 def identify_license_text(text: str) -> str | None:
     """Best-effort SPDX id for a full licence body, or None if unrecognised."""
     hay = re.sub(r"\s+", " ", text).lower()
+    for spdx, title in _TITLES:
+        if title.search(hay):
+            return spdx
     for spdx, needles in _TEXT_SIGNATURES:
         if all(n in hay for n in needles):
             return spdx
