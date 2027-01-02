@@ -195,13 +195,14 @@ def worktree_lines(root: Path, hook: Path) -> tuple[list[str], bool]:
 
 def tools_dir(root: Path) -> tuple[str, str]:
     """(dir, where it came from), resolved as atelier's pre-commit hook does:
-    ATELIER_TOOLS, then `git config hooks.atelierTools`, then in-repo tools/."""
+    ATELIER_TOOLS, then `git config hooks.atelierTools`, then in-repo tools/. A
+    relative one is relative to the top of the work tree, where git runs the hook."""
     env = os.environ.get("ATELIER_TOOLS")
     if env:
-        return env, "ATELIER_TOOLS"
+        return str(root / env), "ATELIER_TOOLS"
     cfg = git("config", "--get", "hooks.atelierTools")
     if cfg:
-        return cfg, "hooks.atelierTools"
+        return str(root / cfg), "hooks.atelierTools"
     return str(root / "tools"), "in-repo tools/"
 
 
@@ -219,6 +220,20 @@ def reading(hook: Path) -> str:
     if shipped.is_file() and shipped.read_bytes() == text:
         return "shipped"
     return "calls" if CALLS[hook.name].search(text) else "other"
+
+
+def tree_line(root: Path) -> None:
+    """The tree this answer is about, which depends on the shell's directory."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:        # `python3 -I` leaves the script dir off
+        sys.path.insert(0, here)
+    try:
+        import treeline
+    except ImportError:     # a copy without it: the verdict is already printed
+        return
+    text = treeline.line(root)
+    if text:
+        print(text)
 
 
 def status(root: Path) -> int:
@@ -286,6 +301,7 @@ def status(root: Path) -> int:
         print(("all set: commits here are scanned" if armed == "shipped" else
                "all set, read from its text: the armed hook calls atelier's floor")
               + (" (but see ⚠️ above)" if warned else ""))
+    tree_line(root)
     return 0 if ok else 1
 
 

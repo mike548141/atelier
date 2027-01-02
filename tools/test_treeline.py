@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
@@ -61,6 +62,31 @@ class TreeLine(unittest.TestCase):
         r = subprocess.run([sys.executable, str(TOOLS / "treeline.py"), str(a)],
                            cwd=str(b), capture_output=True, text=True, env=self.env)
         self.assertEqual(r.stdout.rstrip("\n"), treeline.line(a))
+
+    def test_with_no_argument_it_is_the_directory_the_shell_is_in(self):
+        # 160/1620 SG15: a drifted shell must not be told the script's own checkout.
+        b = self.tree("beta", "drifted")
+        r = subprocess.run([sys.executable, str(TOOLS / "treeline.py")], cwd=str(b),
+                           capture_output=True, text=True, env=self.env)
+        self.assertEqual(r.stdout.rstrip("\n"), treeline.line(b))
+        self.assertIn(f"tree {b} · drifted@", r.stdout)
+
+    def test_a_slow_or_absent_git_is_no_answer_not_no_checkout(self):
+        a = self.tree("alpha")
+        for error in (subprocess.TimeoutExpired("git", 2), FileNotFoundError("git")):
+            with self.subTest(error=error), \
+                    mock.patch.object(treeline.subprocess, "run", side_effect=error):
+                self.assertEqual(treeline.line(a), f"  tree {a} · git gave no answer")
+
+    def test_a_git_that_turns_slow_half_way_is_no_answer_either(self):
+        a, real = self.tree("alpha"), subprocess.run
+
+        def run(cmd, **kw):
+            if "--short" in cmd:
+                raise subprocess.TimeoutExpired("git", 2)
+            return real(cmd, **kw)
+        with mock.patch.object(treeline.subprocess, "run", run):
+            self.assertEqual(treeline.line(a), f"  tree {a} · git gave no answer")
 
     def test_detached_head_says_so(self):
         a = self.tree("alpha")

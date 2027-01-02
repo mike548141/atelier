@@ -326,6 +326,37 @@ class Verdicts(Base):
         self.assertIn("⚠️ no commit-msg hook", out)
         self.assertIn("but see ⚠️ above", out)
 
+    def test_a_relative_path_is_read_from_the_top_of_the_work_tree(self):
+        # 160/1620 SG12 (the tools) and SG8 (core.hooksPath): wherever the shell is.
+        f = self.fix()
+        f.git(f.main, "config", "core.hooksPath", ".githooks")
+        (f.main / "vendored").mkdir()
+        (f.main / "vendored" / "floor.py").write_text("# --plane\n")
+        (f.main / "sub").mkdir()
+        env = {k: v for k, v in f.env.items() if k != "ATELIER_TOOLS"}
+        by_env = dict(env, ATELIER_TOOLS="vendored")
+        f.git(f.main, "config", "hooks.atelierTools", "vendored")
+        for cwd, args, e in ((f.main, (), env), (f.main / "sub", (), env), (f.dir, ("-C", str(f.main)), env),
+                             (f.main / "sub", (), by_env)):
+            with self.subTest(cwd=cwd, by_env=e is by_env):
+                rc, out, _ = f.run(cwd, "--status", *args, env=e)
+                self.assertEqual(rc, 0, out)
+                self.assertIn(f"scanners at {f.main}/vendored ", out)
+                self.assertIn("(.githooks/pre-commit is executable)", out)
+
+    def test_the_environment_wins_over_the_config_as_in_the_hook(self):
+        f = self.fix()
+        f.git(f.main, "config", "hooks.atelierTools", str(f.dir / "gone"))
+        rc, out, _ = f.status(f.main)
+        self.assertEqual(rc, 0, out)
+        self.assertIn(f"scanners at {f.tools}  (from ATELIER_TOOLS", out)
+
+    def test_status_names_the_tree_it_answers_for(self):
+        f = self.fix()
+        for tree, mark in ((f.main, "main@"), (f.wt, "wt@")):
+            last = f.status(tree)[1].splitlines()[-1]
+            self.assertTrue(last.startswith(f"  tree {tree} · {mark}"), last)
+
     def put(self, f, name, text, mode=0o755):
         p = f.main / ".githooks" / name
         p.write_text(text)

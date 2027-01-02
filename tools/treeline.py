@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """treeline -- the second, indented line a check prints naming the tree it read.
 
-    python3 tools/treeline.py [DIR]     print DIR's line (default: this checkout)
+    python3 tools/treeline.py [DIR]     print DIR's line (default: the directory
+                                        the shell is in, drifted or not)
 
 Why (board 450/010 row 9, first built in an estate child repo): a session's
 shell cwd drifted out of its worktree through one compound command holding a
@@ -21,6 +22,7 @@ The shape, two spaces in like the `coverage:` line it sits beside:
   worktree               a linked worktree, where parallel sessions work
   REBASE IN PROGRESS     the commonest way to be detached by accident
   not a git checkout     said out loud: an absent identity reads as a clean one
+  git gave no answer     it was too slow, or would not run: nothing is known
   ⚠ not the git root: X  the tree read is not where git says the tree starts
   tools in-tree | tools <dir> · <branch>@<sha>
                          which checkout's scanners ran; a child runs atelier's,
@@ -31,7 +33,8 @@ back. A caller passes the resolved root it actually scanned; a helper that
 re-derived it from the cwd would print the right answer in every ordinary run
 and the wrong one in exactly the drifted case it exists to catch.
 
-It never raises and never gates: a lookup that fails degrades to a plainer line.
+`line()` never raises and never gates: a lookup that fails degrades to a plainer
+line. A caller guards the import, for a copy of the tools without this file.
 `ATELIER_NO_TREE_LINE=1` suppresses it (`line()` then returns None). Stdlib
 only. Node instruments have no twin yet: none of them is a check with a verdict
 a wrong tree would falsify; the first that is gets one in the same shape.
@@ -52,14 +55,18 @@ ENV_OFF = "ATELIER_NO_TREE_LINE"
 GIT_TIMEOUT_S = 2      # a wedged index must not hold a verdict hostage
 
 
+NO_ANSWER = "git gave no answer"
+
+
 def _git(root, *args, env=None):
-    """Stripped stdout of a read-only git call in `root`, or None. `env` is None
-    for the tree the check read, and `filewalk.other_repo_env()` for any other."""
+    """Stripped stdout of a read-only git call in `root`; None where git says no,
+    and NO_ANSWER where it did not answer. `env` is None for the tree the check
+    read, and `filewalk.other_repo_env()` for any other."""
     try:
         r = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
                            text=True, timeout=GIT_TIMEOUT_S, env=env)
     except (OSError, subprocess.SubprocessError, ValueError):
-        return None
+        return NO_ANSWER
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -73,6 +80,8 @@ def _real(p) -> str:
 def _head(root, env=None) -> str:
     branch = (_git(root, "rev-parse", "--abbrev-ref", "HEAD", env=env) or "").split("\n")[0]
     sha = (_git(root, "rev-parse", "--short", "HEAD", env=env) or "").split("\n")[0]
+    if NO_ANSWER in (branch, sha):
+        return NO_ANSWER
     if not branch and not sha:
         return "no commits yet"
     if branch in ("", "HEAD"):
@@ -86,6 +95,8 @@ def identity(root, env=None) -> list[str]:
                  "--git-common-dir", env=env)
     if not paths:
         return ["not a git checkout"]
+    if paths == NO_ANSWER:
+        return [NO_ANSWER]
     rows = paths.split("\n") + ["", "", ""]
     top, git_dir, common = rows[0], rows[1], rows[2]
     if common and not os.path.isabs(common):      # relative to the -C dir
@@ -126,7 +137,7 @@ def line(root, tools=None) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[0]).resolve() if argv else Path(__file__).resolve().parent.parent
+    root = Path(argv[0] if argv else ".").resolve()
     text = line(root)
     if text:
         print(text)
